@@ -1,0 +1,18 @@
+{
+  "name": "@poe2-planner/data-sync",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sync": "tsx src/index.ts sync",
+    "validate-curated": "tsx src/index.ts validate-curated",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@poe2-planner/domain": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "tsx": "^4.19.4"
+  }
+}
