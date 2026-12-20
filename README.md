@@ -1,5 +1,38 @@
 <img src="assets/icon.svg" width="64" height="64" alt="">
 
-# Path of Exile 2
+# PoE 2 Hybrid Build & Support Planner
 
-Created in [T3 Code](https://t3.codes).
+Client-only TypeScript monorepo for exploratory *Path of Exile 2* build planning (Macro Combo Board + Micro Support Workbench + Passive Tree Notable Advisor).
+
+See [docs/CONCEPT.md](docs/CONCEPT.md) for architecture and workflow details, and GitHub Issues for the active backlog.
+
+## Quickstart
+
+**Prerequisites:** Node.js `>= 20` and `pnpm` (`10+`).
+
+```bash
+pnpm install
+pnpm test
+pnpm dev
+```
+
+## Scripts
+
+- `pnpm dev` – Start the client-only React web app (`apps/web`)
+- `pnpm test` – Run all Vitest unit tests across workspace packages
+- `pnpm typecheck` – Run strict TypeScript checks across all packages
+- `pnpm build` – Typecheck all packages and build the production SPA bundle
+- `pnpm sync-data` – Sync & compile PoB2 game data into `data/generated/` *(implemented in S1.2)*
+- `pnpm validate-curated` – Validate curated YAML overlays in `data/curated/` *(implemented in S1.3)*
+
+## Workspace Layout
+
+- `packages/domain` – Pure TypeScript domain models & logic (framework-free, unit-tested)
+- `packages/data-sync` – PoB2 data pipeline & curated YAML schema validation
+- `apps/web` – React + TypeScript + Vite + Tailwind CSS client-only SPA
+- `data/curated` – Human-editable YAML overrides (PR-friendly)
+- `data/generated` – Generated JSON data bundles (never edit manually)
+
+## Attribution
+
+Game data sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.

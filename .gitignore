@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+.env
+.env.local
+.env.*.local
+packages/data-sync/.cache/
+.DS_Store
+Thumbs.db
