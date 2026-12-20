@@ -6,13 +6,18 @@
   "scripts": {
     "sync": "tsx src/index.ts sync",
     "validate-curated": "tsx src/index.ts validate-curated",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@poe2-planner/domain": "workspace:*"
+    "@poe2-planner/domain": "workspace:*",
+    "luaparse": "^0.3.1"
   },
   "devDependencies": {
+    "@types/luaparse": "^0.2.13",
     "@types/node": "^22.15.3",
-    "tsx": "^4.19.4"
+    "tsx": "^4.19.4",
+    "vitest": "^3.2.7"
   }
 }

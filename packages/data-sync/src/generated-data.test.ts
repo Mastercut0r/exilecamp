@@ -1,0 +1,123 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { describe, expect, it } from "vitest";
+import type {
+  GeneratedSkillsDataset,
+  GeneratedSupportsDataset,
+  GeneratedTreeDataset,
+} from "@poe2-planner/domain";
+import { REPO_ROOT } from "./config.js";
+
+async function readGeneratedJson<T>(fileName: string): Promise<T> {
+  const fullPath = path.join(REPO_ROOT, "data", "generated", fileName);
+  const content = await readFile(fullPath, "utf8");
+  return JSON.parse(content) as T;
+}
+
+describe("generated PoB2 datasets (data/generated/*.json)", () => {
+  it("contains valid active skills including Druid Shapeshift forms (Bear, Wolf, Wyvern)", async () => {
+    const dataset = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+    expect(dataset.meta.schemaVersion).toBe(1);
+    expect(dataset.skills.length).toBeGreaterThan(500);
+    expect(dataset.skillTypes.length).toBeGreaterThan(250);
+
+    const ids = new Set(dataset.skills.map((s) => s.id));
+    expect(ids.size).toBe(dataset.skills.length);
+
+    const moltenCrash = dataset.skills.find((s) => s.name === "Molten Crash");
+    expect(moltenCrash).toBeDefined();
+    expect(moltenCrash?.weaponRequirements).toContain("Talisman");
+    expect(moltenCrash?.skillTypes).toEqual(
+      expect.arrayContaining(["Shapeshift", "Bear", "Slam", "ConsumesRage"]),
+    );
+
+    const rollingMagma = dataset.skills.find((s) => s.name === "Rolling Magma");
+    expect(rollingMagma).toBeDefined();
+    expect(rollingMagma?.skillTypes).toEqual(
+      expect.arrayContaining(["Shapeshift", "Wyvern", "Detonator"]),
+    );
+
+    const wolfSkills = dataset.skills.filter((s) =>
+      s.skillTypes.includes("Wolf"),
+    );
+    expect(wolfSkills.length).toBeGreaterThan(0);
+  });
+
+  it("contains valid support gems with gemFamily, tier, isLineage, and RPN rules", async () => {
+    const dataset =
+      await readGeneratedJson<GeneratedSupportsDataset>("supports.json");
+    expect(dataset.meta.schemaVersion).toBe(1);
+    expect(dataset.supports.length).toBeGreaterThan(600);
+
+    const ids = new Set(dataset.supports.map((s) => s.id));
+    expect(ids.size).toBe(dataset.supports.length);
+
+    const aftershock1 = dataset.supports.find((s) => s.name === "Aftershock I");
+    const aftershock2 = dataset.supports.find((s) => s.name === "Aftershock II");
+    expect(aftershock1).toBeDefined();
+    expect(aftershock2).toBeDefined();
+    expect(aftershock1?.gemFamily).toBe(aftershock2?.gemFamily);
+    expect(aftershock1?.requireSkillTypes).toEqual(["Slam"]);
+    expect(aftershock1?.excludeSkillTypes).toContain("UsedByProxy");
+
+    const rapid1 = dataset.supports.find((s) => s.name === "Rapid Attacks I");
+    const rapid2 = dataset.supports.find((s) => s.name === "Rapid Attacks II");
+    expect(rapid1).toBeDefined();
+    expect(rapid2).toBeDefined();
+    expect(rapid1?.gemFamily).toBe("Rapid Attacks");
+    expect(rapid2?.gemFamily).toBe("Rapid Attacks");
+    expect(rapid2!.tier).toBeGreaterThan(rapid1!.tier);
+
+    const lineageSupports = dataset.supports.filter((s) => s.isLineage);
+    expect(lineageSupports.length).toBeGreaterThan(0);
+
+    const rpnSupports = dataset.supports.filter(
+      (s) =>
+        s.excludeSkillTypes.includes("AND") ||
+        s.excludeSkillTypes.includes("NOT") ||
+        s.requireSkillTypes.includes("OR"),
+    );
+    expect(rpnSupports.length).toBeGreaterThan(0);
+  });
+
+  it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {
+    const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+    expect(tree.meta.schemaVersion).toBe(1);
+    expect(tree.nodes.length).toBe(5443);
+
+    const druid = tree.classes.find((c) => c.name === "Druid");
+    expect(druid).toEqual({
+      name: "Druid",
+      startNodeId: 61525,
+      ascendancies: ["Oracle", "Shaman"],
+    });
+
+    const nodeById = new Map(tree.nodes.map((n) => [n.id, n]));
+    const druidStart = nodeById.get(61525);
+    expect(druidStart).toBeDefined();
+    expect(druidStart?.kind).toBe("classStart");
+    expect(druidStart?.neighbors.length).toBeGreaterThan(0);
+
+    // Every single edge across all 5,443 nodes must be symmetric
+    for (const node of tree.nodes) {
+      for (const neighborId of node.neighbors) {
+        const neighbor = nodeById.get(neighborId);
+        expect(neighbor).toBeDefined();
+        expect(neighbor?.neighbors).toContain(node.id);
+      }
+    }
+
+    const connectedMainNotables = tree.nodes.filter(
+      (n) => n.kind === "notable" && !n.anointOnly,
+    );
+    const anointOnlyNotables = tree.nodes.filter((n) => n.anointOnly === true);
+    const keystones = tree.nodes.filter((n) => n.kind === "keystone");
+
+    expect(connectedMainNotables.length).toBe(1049);
+    expect(anointOnlyNotables.length).toBe(17);
+    expect(keystones.length).toBe(38);
+    expect(anointOnlyNotables.every((n) => (n.recipe?.length ?? 0) > 0)).toBe(
+      true,
+    );
+  });
+});
