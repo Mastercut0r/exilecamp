@@ -1,0 +1,173 @@
+# PoE 2 Hybrid Build & Support Planner – Konzept
+
+> **Status:** Konzept v0.1 (Pre-MVP)  
+> **Zielgruppe:** Erst für den eigenen Einsatz beim ersten PoE-2-Durchlauf, architektonisch vorbereitet für Open Source.
+
+---
+
+## 1. Vision & Problemstellung
+
+*Path of Exile 2* bietet enorme Freiheiten bei Skills, Support-Gems und dem passiven Skillbaum – lässt Spieler bei der Auswahl aber weitgehend allein. Bestehende Tools bedienen andere Bedürfnisse:
+
+| Tool-Typ | Beispiel | Fokus |
+| :--- | :--- | :--- |
+| **Build-Guides** | Maxroll, Mobalytics | Fertige Meta-Builds zum Nachbauen |
+| **Meta-Statistiken** | poe.ninja | Was die Top-Spieler im Endgame nutzen |
+| **Min-Max-Rechner** | Path of Building 2 (PoB2) | Exakte DPS-/EHP-Optimierung bis ins letzte Prozent |
+| **Diese App** | **Hybrid Build & Support Planner** | **Exploratives Build-Design (Makro) + fundierte Support- & Notable-Entscheidungen inkl. Spielgefühl (Mikro)** |
+
+**Kernprinzip:** Die App schränkt Kreativität nicht ein, sondern strukturiert Entscheidungen – mit **DPS als einem Indikator unter mehreren** (neben AoE/Clear, Spielgefühl/Speed, Kontrolle/Ailments, Synergien und Kosten/Trade-offs).
+
+---
+
+## 2. Architektur-Leitplanken
+
+1. **Client-Only Web-App (kein Backend nötig):**
+   - Alle Berechnungen (PoB2-Code-Import, Support-Kompatibilität, Kombo-Graph, Varianten-Vergleich, Skillbaum-BFS) laufen komplett im Browser.
+   - **0 € Hosting** (GitHub Pages / Cloudflare Pages / Vercel), `localStorage` + JSON-/URL-Export.
+   - Lokal mit einem Befehl startbar (`pnpm install && pnpm dev`).
+2. **Automatisierte Spieldaten aus Open-Source-Quellen:**
+   - Ein `data-sync`-Skript bezieht Skillbaum, Gems, Skill-Tags und Support-Regeln direkt aus dem Open-Source-Repository [`PathOfBuildingCommunity/PathOfBuilding-PoE2`](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) und kompiliert sie in kompaktes JSON.
+   - Kein manuelles Nachpflegen von hunderten Gems bei neuen Patches.
+3. **Regelbasierte + kuratierte „Spielgefühl“-Schicht (PR-freundlich):**
+   - ~80–85 % der Effekte und Kombo-Beziehungen werden regelbasiert aus den Spieldaten abgeleitet.
+   - Eine dünne, menschenlesbare YAML-Schicht (`data/curated/`) ergänzt qualitative Bewertungen (*Spielgefühl, Clear-Qualität, spezielle Trade-offs, Kombo-Tipps*) – per Schema validiert und ideal für spätere Community-PRs.
+
+---
+
+## 3. User Journey & Kern-Workflows
+
+Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro ↔ Mikro)** plus **Notable-Advisor** für den passiven Skillbaum.
+
+### Phase 1: Kontext & Build-Profil
+- **Einstieg A (Neuer Charakter):** Klasse (+ optional Ascendancy) und grobe Ausrichtung wählen.
+- **Einstieg B (Import):** PoB2-Import-Code einfügen → übernimmt Klasse, Level, geskillten Baum und ggf. vorhandene Skills.
+- **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
+
+### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
+Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen:
+- **Rollen-Slots (4–6 Karten):** z. B. `Clear / Allrounder`, `Setup / Generator`, `Boss / Payoff`, `Utility / Mobility`, `Spirit / Persistent Buffs`.
+- **Top-Down-Skill-Auswahl:** Geführter Trichter über Archetyp/Form (z. B. *Druid → Shapeshift → Bear / Wolf / Wyvern*), Schadenstyp und Rolle.
+- **Producer → Consumer Kombo-Beziehungen:**
+  - Jeder Skill trägt Mechanik-Schnittstellen (`Produces`, z. B. `Freeze`, `Armour Break`, `Rage`, `Charges` und `Consumes / ScalesWith`, z. B. `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `Payoff`).
+  - Die App erkennt offene Bedingungen (*„Dein Payoff-Skill braucht `Freeze` – passende Setup-Skills oder Supports anzeigen“*).
+
+### Phase 3: Mikro-Workbench (Skill & Support-Gem Labor)
+Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit dem Makro-Kontext**:
+- **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), optional später Filter nach `Tier` / `isLineage`.
+- **Kompatible Supports nach Absicht gruppiert:**
+  - *Schaden / Skalierung* (More Damage, Speed, Crit, Penetration)
+  - *Fläche & Clear* (AoE, Splash, Chain/Fork, Projektile)
+  - *Kontrolle & Synergien* (Freeze/Stun/Shock-Buildup, Exposure, Armour Break)
+  - *Komfort & Defensive* (Mana, Leech, schnellerer Wind-up, Movement)
+  - Gruppierung nach `gemFamily` (z. B. *Rapid Attacks I / II* zusammengefasst, um Duplikat-Rauschen zu vermeiden).
+  - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren.
+- **Side-by-Side Varianten-Vergleich (2–3 Varianten):**
+  - Vergleich über mehrere Dimensionen: *relativer Schadens-Faktor (Orientierungswert)*, *Speed/Spielgefühl*, *AoE/Clear*, *Kontrolle/Synergie*, *Mana-Kosten & Trade-offs*.
+- **Rückkopplung ins Makro-Board:**
+  - Aktive Variante fließt direkt ins Makro-Board zurück.
+  - Supports, die neue Mechaniken hinzufügen (z. B. `Armour Break` oder `Exposure`), aktualisieren den Makro-Kombo-Loop automatisch.
+  - Build-weite Übersicht bereits vergebener Supports.
+
+### Phase 4: Passive Skill Tree – Notable-Advisor (Stufe 2)
+- Arbeitet auf den gesammelten Skalierungs-Tags des Makro-Builds (optional auf 1 Skill filterbar).
+- **Ziel-Filter:** `Schaden`, `Synergie/Ailments`, `Defensive`, `Komfort/AoE/Speed`, `Keystones`.
+- **Multi-Source BFS** ab dem aktuellen Baum (oder Klassen-Startknoten) berechnet für jedes relevante Notable:
+  - Minimale Punktkosten inkl. Travel-Nodes
+  - Effizienz (Relevanz pro investiertem Punkt)
+  - Konkreter Pfad als kompakte Baum-Ausschnitt-Vorschau
+- **Interaktives Einplanen:** Vorgemerkte Notables werden temporär dem Baum zugeschlagen, sodass sich die Distanzen zu den nächsten Zielen live aktualisieren.
+
+---
+
+## 4. Datenarchitektur (Ergebnisse des PoB2-Realitätschecks)
+
+Validiert gegen `PathOfBuildingCommunity/PathOfBuilding-PoE2` (Branch `dev`, **PoE 2 `1.0`**):
+
+| Datenquelle im PoB2-Repo | Format | Enthaltene Daten | Wichtige technische Hinweise |
+| :--- | :--- | :--- | :--- |
+| `src/TreeData/1_0/tree.json` | JSON (2,5 MB) | 10 Klassen (inkl. Druid: `Oracle`, `Shaman`), 5.443 Nodes, 1.049 verbundene Main-Notables, 17 reine Anoint-Notables (`recipe`), 38 Keystones, fertige `stats[]`, Koordinaten | **Kanten in `connections` sind einseitig gespeichert** → beim Graph-Aufbau zwingend symmetrisieren! Ascendancy-/Class-Start-Grenzen bei BFS beachten. |
+| `src/Data/Global.lua` | Lua | `SkillType`-Enum (330+ Flags) | Enthält native PoE-2-Kombo-Flags (`Payoff`, `Detonator`, `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `ConsumesRage`, `GeneratesCharges`, `Shapeshift`, `Bear`, `Wolf`, `Wyvern`, …). |
+| `src/Data/Gems.lua` | Lua (685 KB) | 1.248 Einträge (~664 aktive Skills, ~660 Supports), `Tier`, `gemFamily`, `weaponRequirements`, `tagString`, `grantedEffectId` | 1:1-Join über `grantedEffectId` zu `Skills/*.lua`. `Tier` & `reqStr/Dex/Int` direkt nutzbar für späteren Progression-Filter. |
+| `src/Data/Skills/act_*.lua`, `sup_*.lua` | Lua | `description`, `skillTypes`, `requireSkillTypes`, `excludeSkillTypes`, `addSkillTypes`, `manaMultiplier`, `isLineage`, `constantStats` | **`requireSkillTypes` & `excludeSkillTypes` nutzen RPN (Postfix-Logik)** mit `AND` / `OR` / `NOT` → eigener Stack-Evaluator sichert 100 % spieltreue Kompatibilität. |
+
+### Zwei-Schichten-Datenmodell
+
+```text
+Layer 1 (generiert, nicht manuell editieren):
+  data/generated/
+    skills.json      # Aktive Skills + normalisierte Tags + abgeleitete Produces/Consumes
+    supports.json    # Supports + RPN-Regeln + gemFamily + Tier + auto-klassifizierte Effekte
+    tree.json        # Kompakter, symmetrisierter Graph + Notables + Keystones + Koordinaten
+
+Layer 2 (kuratiert, PR-freundlich, per Zod-Schema validiert):
+  data/curated/
+    supports.yaml    # Spielgefühl-Tags, qualitative Hinweise, spezielle Trade-offs
+    combos.yaml      # Ergänzende Producer/Consumer-Beziehungen & Archetyp-Hinweise
+```
+
+---
+
+## 5. High-Level Domain-Modell
+
+```ts
+// Statische Spieldaten (Domain-Sicht)
+SkillDefinition     // id, name, gemType, tier, weaponReqs[], tags[], skillTypes[], produces[], consumes[], description
+SupportDefinition   // id, name, gemFamily, tier, isLineage, requireExpr(RPN), excludeExpr(RPN), addSkillTypes[],
+                    // manaMultiplier, intents[], effects[], drawbacks[], addsProduces[], curatedNotes?
+PassiveTreeGraph    // classes[], nodesById, adjacencyList (symmetrisch), notableIds[], keystoneIds[], anointOnlyIds[]
+
+// Nutzer-Zustand (clientseitig, JSON-serialisierbar)
+BuildPlan           // Makro-Dokument
+  ├── meta          // name, class, ascendancy, level?, importedNodeIds[]
+  ├── focusTags     // aus Baum abgeleitet + manuell übersteuerbar
+  ├── skillSlots[]  // role, skillId, activeVariantId, variants: SupportVariant[1..3]
+  ├── comboLinks[]  // automatisch erkannte + manuell gepinnte Producer -> Consumer Links
+  └── plannedNodes  // vorgemerkte Notables im Baum
+```
+
+---
+
+## 6. Tech-Stack & Projektstruktur
+
+**Stack:** Reines **TypeScript-Monorepo** (ein gemeinsames Typsystem für Pipeline, Domain-Engine, Schema-Validierung und UI; nur Node.js als lokale Voraussetzung):
+
+- **Package Manager / Workspace:** `pnpm` Workspaces
+- **Frontend (`apps/web`):** React + TypeScript + Vite + Tailwind CSS
+- **Domain & Tests (`packages/domain`):** Reines TypeScript + Vitest (RPN-Matcher, Kombo-Graph, Support-Scoring, BFS-Pfadsuche, PoB2-Code-Parser)
+- **Data Sync (`packages/data-sync`):** Node/TypeScript CLI zum Laden, Parsen (`PoB2` Lua/JSON), Auto-Taggen und Mergen mit `data/curated/*.yaml` (inkl. `zod`-Validierung)
+
+```text
+.
+├── docs/
+│   └── CONCEPT.md
+├── data/
+│   ├── curated/         # Menschlich gepflegte Spielgefühl- & Kombo-Overrides (YAML)
+│   └── generated/       # Kompiliertes JSON-Bundle für den Client
+├── packages/
+│   ├── domain/          # Kernlogik & gemeinsame Typen (framework-frei, unit-getestet)
+│   └── data-sync/       # PoB2-Importer, Lua-Parser, Auto-Tagger, Schema-Validator
+└── apps/
+    └── web/             # Client-Only React SPA
+```
+
+---
+
+## 7. Roadmap
+
+- **Meilenstein 0 – Daten-Pipeline & Core-Engine (Vertikaler Spike):**
+  - Monorepo aufsetzen, `data-sync` bauen, RPN-Kompatibilitäts-Engine + Multi-Source-BFS implementieren und per Unit-Tests (u. a. am Beispiel *Druid / Shapeshift*) verifizieren.
+- **Meilenstein 1 – MVP (Makro-Board + Mikro-Workbench):**
+  - Einstieg über Klasse/Archetyp, Makro-Kombo-Board (Rollen + Producer→Consumer), Mikro-Support-Discovery & 2–3-Varianten-Vergleich, lokales Speichern & JSON-Export.
+- **Meilenstein 2 – Notable-Advisor & PoB2-Import:**
+  - Clientseitiger PoB2-Code-Import (Baum → Build-Profil), BFS-Notable-Empfehlungen mit Punktkosten, kompakte Pfad-Vorschau und interaktives Einplanen.
+- **Meilenstein 3 – Optionaler Zukunftsausbau:**
+  - Progression-/Kampagnen-Filter (Gem-Tier / Level), direkter GGG OAuth-Import über schlanken Serverless-Proxy, Open-Source-Release & Community-PR-Workflow für `data/curated/`.
+
+---
+
+## 8. Lizenz & Attribution (Hinweis für späteres Open Source)
+
+- Eigener Code: z. B. MIT-Lizenz.
+- Datenquelle: `PathOfBuildingCommunity/PathOfBuilding-PoE2` (MIT-Lizenz).
+- *Path of Exile 2* sowie alle zugehörigen Spieldaten, Namen und Texte sind Eigentum von **Grinding Gear Games** (nicht-kommerzielle Fan-Tool-Nutzung, entsprechende Kennzeichnung im README/Footer).
