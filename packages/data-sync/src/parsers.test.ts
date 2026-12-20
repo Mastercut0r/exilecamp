@@ -1,0 +1,264 @@
+import { describe, expect, it } from "vitest";
+import {
+  parseGemsLua,
+  parseGlobalSkillTypes,
+  parseSkillsLua,
+} from "./lua-ast.js";
+import { parsePob2TreeJson } from "./parse-tree.js";
+import { buildSkillsAndSupportsDatasets } from "./sync.js";
+
+const SAMPLE_META = {
+  schemaVersion: 1 as const,
+  sourceRepo: "test/repo",
+  sourceRef: "dev",
+  treeVersion: "1_0",
+};
+
+describe("PoB2 Lua parsers", () => {
+  it("extracts sorted SkillType names including 1.0 aliases from Global.lua", () => {
+    const src = `
+SkillType = {
+  Attack = 1,
+  Slam = 93,
+  Shapeshift = 157,
+  ConsumesRage = 224,
+  Hit = 7,
+  NOT = 75,
+  AND = 74,
+}
+`;
+    expect(parseGlobalSkillTypes(src)).toEqual([
+      "AND",
+      "Attack",
+      "ConsumesRage",
+      "Hit",
+      "NOT",
+      "Shapeshift",
+      "Slam",
+    ]);
+  });
+
+  it("parses Gems.lua and applies Lua last-key-wins semantics on duplicate Metadata keys", () => {
+    const src = `
+return {
+  ["Metadata/Items/Gems/SkillGemMoltenCrash"] = {
+    name = "Molten Crash",
+    variantId = "MoltenCrash",
+    grantedEffectId = "MoltenCrashPlayer",
+    tags = {
+      grants_active_skill = true,
+      attack = true,
+      shapeshift = true,
+      bear = true,
+      slam = true,
+      fire = true,
+    },
+    gemType = "Attack",
+    tagString = "Shapeshift, Bear, Slam, Fire",
+    weaponRequirements = "Talisman",
+    reqStr = 0,
+    reqDex = 0,
+    reqInt = 0,
+    Tier = 0,
+  },
+  ["Metadata/Items/Gems/SkillGemDuplicate"] = {
+    name = "Old Entry",
+    variantId = "DupSupport",
+    grantedEffectId = "SupportDup",
+    tags = { support = true },
+    Tier = 1,
+  },
+  ["Metadata/Items/Gems/SkillGemDuplicate"] = {
+    name = "New Entry",
+    variantId = "DupSupport",
+    grantedEffectId = "SupportDup",
+    tags = { support = true, fire = true },
+    gemFamily = "Dup Family",
+    Tier = 2,
+  },
+}
+`;
+    const gems = parseGemsLua(src);
+    expect(gems).toHaveLength(2);
+
+    const molten = gems.find((g) => g.variantId === "MoltenCrash");
+    expect(molten).toBeDefined();
+    expect(molten?.isActive).toBe(true);
+    expect(molten?.weaponRequirements).toEqual(["Talisman"]);
+    expect(molten?.tags).toEqual(["attack", "bear", "fire", "shapeshift", "slam"]);
+
+    const dup = gems.find((g) => g.variantId === "DupSupport");
+    expect(dup?.name).toBe("New Entry");
+    expect(dup?.tier).toBe(2);
+    expect(dup?.gemFamily).toBe("Dup Family");
+  });
+
+  it("preserves exact RPN order for requireSkillTypes and excludeSkillTypes in Skills Lua", () => {
+    const src = `
+return function(skills, mod, flag, skill)
+skills["SupportAncestralCallPlayer"] = {
+  name = "Ancestral Call I",
+  description = "Supports Strikes.",
+  support = true,
+  isLineage = false,
+  requireSkillTypes = { SkillType.Strike, SkillType.SpecialAncestralBoost, },
+  addSkillTypes = { SkillType.HasUsageCondition, },
+  excludeSkillTypes = { SkillType.UsedByProxy, SkillType.HasUsageCondition, SkillType.IsTempestBell, SkillType.NOT, SkillType.AND, },
+  gemFamily = { "BoostedStrike", },
+  ignoreMinionTypes = true,
+  levels = {
+    [1] = { levelRequirement = 0, manaMultiplier = 20, },
+  },
+  statSets = {
+    [1] = {
+      constantStats = {
+        { "support_attack_speed_+%_final", -15 },
+      },
+      stats = {
+        "support_ancestral_call_strike_is_ancestral_boosted",
+      },
+      baseMods = {
+        mod("Speed", "MORE", -15),
+      },
+    },
+  },
+}
+end
+`;
+    const parsed = parseSkillsLua(src);
+    const effect = parsed.get("SupportAncestralCallPlayer");
+    expect(effect).toBeDefined();
+    expect(effect?.requireSkillTypes).toEqual(["Strike", "SpecialAncestralBoost"]);
+    expect(effect?.excludeSkillTypes).toEqual([
+      "UsedByProxy",
+      "HasUsageCondition",
+      "IsTempestBell",
+      "NOT",
+      "AND",
+    ]);
+    expect(effect?.addSkillTypes).toEqual(["HasUsageCondition"]);
+    expect(effect?.manaMultiplier).toBe(20);
+    expect(effect?.constantStats).toEqual([
+      { id: "support_attack_speed_+%_final", value: -15 },
+    ]);
+    expect(effect?.stats).toEqual([
+      "support_ancestral_call_strike_is_ancestral_boosted",
+    ]);
+  });
+
+  it("produces byte-for-byte deterministic skills and supports datasets", () => {
+    const gems = parseGemsLua(`
+return {
+  ["Metadata/Items/Gems/B"] = {
+    name = "B Skill",
+    variantId = "BSkill",
+    grantedEffectId = "BSkillPlayer",
+    tags = { grants_active_skill = true },
+    Tier = 1,
+  },
+  ["Metadata/Items/Gems/A"] = {
+    name = "A Skill",
+    variantId = "ASkill",
+    grantedEffectId = "ASkillPlayer",
+    tags = { grants_active_skill = true },
+    Tier = 1,
+  },
+}
+`);
+    const effects = parseSkillsLua(`
+return function(skills)
+  skills["ASkillPlayer"] = { name = "A Skill", skillTypes = { [SkillType.Cold] = true, [SkillType.Area] = true } }
+  skills["BSkillPlayer"] = { name = "B Skill", skillTypes = { [SkillType.Fire] = true } }
+end
+`);
+
+    const run1 = buildSkillsAndSupportsDatasets({
+      meta: SAMPLE_META,
+      skillTypes: ["Area", "Cold", "Fire"],
+      gems,
+      effectsById: effects,
+    });
+    const run2 = buildSkillsAndSupportsDatasets({
+      meta: SAMPLE_META,
+      skillTypes: ["Area", "Cold", "Fire"],
+      gems: [...gems].reverse(),
+      effectsById: effects,
+    });
+
+    expect(JSON.stringify(run1)).toBe(JSON.stringify(run2));
+    expect(run1.skillsDataset.skills.map((s) => s.id)).toEqual(["ASkill", "BSkill"]);
+  });
+});
+
+describe("parsePob2TreeJson", () => {
+  it("symmetrizes one-way connections, marks anoint-only notables, and computes coordinates", () => {
+    const rawTree = JSON.stringify({
+      classes: [{ name: "Druid", ascendancies: [{ name: "Shaman" }, { name: "Oracle" }] }],
+      groups: {
+        "1": { x: 100, y: 200 },
+      },
+      constants: {
+        orbitRadii: [0, 82],
+        skillsPerOrbit: [1, 12],
+        orbitAnglesByOrbit: [[0], [0, Math.PI / 2]],
+      },
+      min_x: -100,
+      max_x: 100,
+      min_y: -200,
+      max_y: 200,
+      nodes: {
+        "61525": {
+          skill: 61525,
+          name: "TEMPLAR",
+          classesStart: ["Templar", "Druid"],
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          connections: [{ id: 1001, orbit: 0 }],
+          stats: [],
+        },
+        "1001": {
+          skill: 1001,
+          name: "Connected Notable",
+          isNotable: true,
+          group: 1,
+          orbit: 1,
+          orbitIndex: 1,
+          connections: [],
+          stats: ["20% increased Shapeshift Damage"],
+        },
+        "1002": {
+          skill: 1002,
+          name: "Anoint Only Notable",
+          isNotable: true,
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          connections: [],
+          recipe: ["Paranoia", "Greed", "Isolation"],
+          stats: ["12% faster Ailments"],
+        },
+      },
+    });
+
+    const parsed = parsePob2TreeJson(rawTree, SAMPLE_META);
+    expect(parsed.classes).toEqual([
+      { name: "Druid", startNodeId: 61525, ascendancies: ["Oracle", "Shaman"] },
+    ]);
+
+    const startNode = parsed.nodes.find((n) => n.id === 61525);
+    const connected = parsed.nodes.find((n) => n.id === 1001);
+    const anointOnly = parsed.nodes.find((n) => n.id === 1002);
+
+    expect(startNode?.neighbors).toEqual([1001]);
+    // Must be symmetrized back to 61525 even though 1001 had connections: []
+    expect(connected?.neighbors).toEqual([61525]);
+    expect(connected?.anointOnly).toBeUndefined();
+    expect(connected?.x).toBe(182);
+    expect(connected?.y).toBe(200);
+
+    expect(anointOnly?.neighbors).toEqual([]);
+    expect(anointOnly?.anointOnly).toBe(true);
+    expect(anointOnly?.recipe).toEqual(["Paranoia", "Greed", "Isolation"]);
+  });
+});

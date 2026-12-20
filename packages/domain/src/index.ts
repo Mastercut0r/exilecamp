@@ -1,3 +1,5 @@
+export * from "./data-types.js";
+
 export const BUILD_PLAN_SCHEMA_VERSION = 1 as const;
 
 export type SkillRole =

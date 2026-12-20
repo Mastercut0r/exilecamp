@@ -1,0 +1,62 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export interface SyncConfig {
+  readonly sourceRepo: string;
+  readonly sourceRef: string;
+  readonly treeVersion: string;
+  readonly cacheDir: string;
+  readonly outputDir: string;
+  readonly offline: boolean;
+  readonly refresh: boolean;
+}
+
+const THIS_DIR = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(THIS_DIR, "../../..");
+
+export function resolveSyncConfig(argv: readonly string[]): SyncConfig {
+  const getArg = (flag: string): string | undefined => {
+    const idx = argv.indexOf(flag);
+    if (idx !== -1 && idx + 1 < argv.length) {
+      return argv[idx + 1];
+    }
+    const prefix = `${flag}=`;
+    const inline = argv.find((a) => a.startsWith(prefix));
+    return inline ? inline.slice(prefix.length) : undefined;
+  };
+
+  return {
+    sourceRepo:
+      getArg("--repo") ??
+      process.env["POB2_REPO"] ??
+      "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+    sourceRef: getArg("--ref") ?? process.env["POB2_REF"] ?? "dev",
+    treeVersion:
+      getArg("--tree-version") ?? process.env["POB2_TREE_VERSION"] ?? "1_0",
+    cacheDir: path.resolve(
+      getArg("--cache-dir") ??
+        process.env["POB2_CACHE_DIR"] ??
+        path.join(REPO_ROOT, "packages", "data-sync", ".cache"),
+    ),
+    outputDir: path.resolve(
+      getArg("--output-dir") ?? path.join(REPO_ROOT, "data", "generated"),
+    ),
+    offline: argv.includes("--offline"),
+    refresh: argv.includes("--refresh"),
+  };
+}
+
+export function getPob2SourceFiles(treeVersion: string): readonly string[] {
+  return [
+    "src/Data/Global.lua",
+    "src/Data/Gems.lua",
+    "src/Data/Skills/act_str.lua",
+    "src/Data/Skills/act_dex.lua",
+    "src/Data/Skills/act_int.lua",
+    "src/Data/Skills/sup_str.lua",
+    "src/Data/Skills/sup_dex.lua",
+    "src/Data/Skills/sup_int.lua",
+    "src/Data/Skills/other.lua",
+    `src/TreeData/${treeVersion}/tree.json`,
+  ] as const;
+}

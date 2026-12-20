@@ -1,0 +1,225 @@
+import { mkdir, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  GENERATED_DATA_SCHEMA_VERSION,
+  type GeneratedDatasetMeta,
+  type GeneratedSkillsDataset,
+  type GeneratedSupportsDataset,
+  type GeneratedTreeDataset,
+  type SkillDefinition,
+  type SupportDefinition,
+} from "@poe2-planner/domain";
+import { getPob2SourceFiles, type SyncConfig } from "./config.js";
+import { loadPob2File } from "./fetcher.js";
+import {
+  parseGemsLua,
+  parseGlobalSkillTypes,
+  parseSkillsLua,
+  type RawGemEntry,
+  type RawSkillEffect,
+} from "./lua-ast.js";
+import { parsePob2TreeJson } from "./parse-tree.js";
+
+export interface SyncSummary {
+  readonly skillCount: number;
+  readonly supportCount: number;
+  readonly unresolvedGemEffects: readonly string[];
+  readonly treeNodeCount: number;
+  readonly connectedMainNotables: number;
+  readonly anointOnlyNotables: number;
+  readonly keystoneCount: number;
+  readonly outputFiles: readonly string[];
+}
+
+export function buildSkillsAndSupportsDatasets(params: {
+  meta: GeneratedDatasetMeta;
+  skillTypes: readonly string[];
+  gems: readonly RawGemEntry[];
+  effectsById: ReadonlyMap<string, RawSkillEffect>;
+}): {
+  skillsDataset: GeneratedSkillsDataset;
+  supportsDataset: GeneratedSupportsDataset;
+  unresolvedGemEffects: string[];
+} {
+  const skills: SkillDefinition[] = [];
+  const supports: SupportDefinition[] = [];
+  const unresolvedGemEffects: string[] = [];
+
+  for (const gem of params.gems) {
+    const effect = params.effectsById.get(gem.grantedEffectId);
+    if (!effect) {
+      unresolvedGemEffects.push(`${gem.name} (${gem.grantedEffectId})`);
+    }
+
+    if (gem.isSupport || effect?.support) {
+      supports.push({
+        id: gem.variantId,
+        name: gem.name,
+        gemId: gem.gemId,
+        grantedEffectId: gem.grantedEffectId,
+        gemFamily: gem.gemFamily ?? effect?.gemFamily ?? gem.name,
+        tier: gem.tier,
+        isLineage: effect?.isLineage ?? false,
+        reqStr: gem.reqStr,
+        reqDex: gem.reqDex,
+        reqInt: gem.reqInt,
+        tags: gem.tags,
+        tagString: gem.tagString,
+        description: effect?.description ?? "",
+        manaMultiplier: effect?.manaMultiplier ?? 0,
+        requireSkillTypes: effect?.requireSkillTypes ?? [],
+        excludeSkillTypes: effect?.excludeSkillTypes ?? [],
+        addSkillTypes: effect?.addSkillTypes ?? [],
+        ignoreMinionTypes: effect?.ignoreMinionTypes ?? false,
+        constantStats: effect?.constantStats ?? [],
+        stats: effect?.stats ?? [],
+      });
+    } else if (gem.isActive) {
+      skills.push({
+        id: gem.variantId,
+        name: gem.name,
+        gemId: gem.gemId,
+        grantedEffectId: gem.grantedEffectId,
+        gemType: gem.gemType,
+        tier: gem.tier,
+        reqStr: gem.reqStr,
+        reqDex: gem.reqDex,
+        reqInt: gem.reqInt,
+        weaponRequirements: gem.weaponRequirements,
+        tags: gem.tags,
+        tagString: gem.tagString,
+        skillTypes: effect?.skillTypes ?? [],
+        description: effect?.description ?? "",
+        ...(effect?.castTime !== undefined ? { castTime: effect.castTime } : {}),
+        ...(effect?.baseManaCost !== undefined
+          ? { baseManaCost: effect.baseManaCost }
+          : {}),
+        ...(effect?.spiritReservation !== undefined
+          ? { spiritReservation: effect.spiritReservation }
+          : {}),
+        constantStats: effect?.constantStats ?? [],
+        stats: effect?.stats ?? [],
+      });
+    }
+  }
+
+  skills.sort((a, b) => a.id.localeCompare(b.id));
+  supports.sort((a, b) => a.id.localeCompare(b.id));
+  unresolvedGemEffects.sort();
+
+  const seenSkillIds = new Set<string>();
+  for (const s of skills) {
+    if (seenSkillIds.has(s.id)) {
+      throw new Error(`Duplicate skill id detected: "${s.id}"`);
+    }
+    seenSkillIds.add(s.id);
+  }
+  const seenSupportIds = new Set<string>();
+  for (const s of supports) {
+    if (seenSupportIds.has(s.id)) {
+      throw new Error(`Duplicate support id detected: "${s.id}"`);
+    }
+    seenSupportIds.add(s.id);
+  }
+
+  return {
+    skillsDataset: {
+      meta: params.meta,
+      skillTypes: params.skillTypes,
+      skills,
+    },
+    supportsDataset: {
+      meta: params.meta,
+      supports,
+    },
+    unresolvedGemEffects,
+  };
+}
+
+export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
+  const sourceFiles = getPob2SourceFiles(config.treeVersion);
+  const loaded = new Map<string, string>();
+
+  for (const file of sourceFiles) {
+    loaded.set(file, await loadPob2File(config, file));
+  }
+
+  const meta: GeneratedDatasetMeta = {
+    schemaVersion: GENERATED_DATA_SCHEMA_VERSION,
+    sourceRepo: config.sourceRepo,
+    sourceRef: config.sourceRef,
+    treeVersion: config.treeVersion,
+  };
+
+  const skillTypes = parseGlobalSkillTypes(loaded.get("src/Data/Global.lua")!);
+  const gems = parseGemsLua(loaded.get("src/Data/Gems.lua")!);
+
+  const effectsById = new Map<string, RawSkillEffect>();
+  const skillLuaFiles = [
+    "src/Data/Skills/act_str.lua",
+    "src/Data/Skills/act_dex.lua",
+    "src/Data/Skills/act_int.lua",
+    "src/Data/Skills/sup_str.lua",
+    "src/Data/Skills/sup_dex.lua",
+    "src/Data/Skills/sup_int.lua",
+    "src/Data/Skills/other.lua",
+  ];
+
+  for (const file of skillLuaFiles) {
+    const parsed = parseSkillsLua(loaded.get(file)!);
+    for (const [id, effect] of parsed) {
+      effectsById.set(id, effect);
+    }
+  }
+
+  const { skillsDataset, supportsDataset, unresolvedGemEffects } =
+    buildSkillsAndSupportsDatasets({
+      meta,
+      skillTypes,
+      gems,
+      effectsById,
+    });
+
+  const treeDataset: GeneratedTreeDataset = parsePob2TreeJson(
+    loaded.get(`src/TreeData/${config.treeVersion}/tree.json`)!,
+    meta,
+  );
+
+  await mkdir(config.outputDir, { recursive: true });
+
+  const skillsPath = path.join(config.outputDir, "skills.json");
+  const supportsPath = path.join(config.outputDir, "supports.json");
+  const treePath = path.join(config.outputDir, "tree.json");
+
+  await Promise.all([
+    writeFile(skillsPath, `${JSON.stringify(skillsDataset, null, 2)}\n`, "utf8"),
+    writeFile(
+      supportsPath,
+      `${JSON.stringify(supportsDataset, null, 2)}\n`,
+      "utf8",
+    ),
+    // Compact JSON for tree.json (5,443 nodes) to keep client bundle small
+    writeFile(treePath, `${JSON.stringify(treeDataset)}\n`, "utf8"),
+  ]);
+
+  const connectedMainNotables = treeDataset.nodes.filter(
+    (n) => n.kind === "notable" && !n.anointOnly,
+  ).length;
+  const anointOnlyNotables = treeDataset.nodes.filter(
+    (n) => n.anointOnly === true,
+  ).length;
+  const keystoneCount = treeDataset.nodes.filter(
+    (n) => n.kind === "keystone",
+  ).length;
+
+  return {
+    skillCount: skillsDataset.skills.length,
+    supportCount: supportsDataset.supports.length,
+    unresolvedGemEffects,
+    treeNodeCount: treeDataset.nodes.length,
+    connectedMainNotables,
+    anointOnlyNotables,
+    keystoneCount,
+    outputFiles: [skillsPath, supportsPath, treePath],
+  };
+}
