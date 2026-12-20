@@ -15,7 +15,6 @@
     "validate-curated": "pnpm --filter @poe2-planner/data-sync validate-curated"
   },
   "devDependencies": {
-    "typescript": "^5.8.3",
-    "vitest": "^3.2.4"
+    "typescript": "^5.8.3"
   }
 }
