@@ -141,6 +141,10 @@ export interface UiMessages {
     readonly dimDamageConditionalHint: string;
     readonly dimDamageWhyToggleOpen: string;
     readonly dimDamageWhyToggleClose: string;
+    readonly detailsToggleOpen: string;
+    readonly detailsToggleClose: string;
+    readonly detailsFeelNotesHeading: string;
+    readonly detailsTradeoffsHeading: string;
     readonly dimDamageHitLabel: string;
     readonly dimDamageSpeedLabel: string;
     readonly dimDamageBreakdownEmpty: string;
@@ -505,6 +509,10 @@ const EN_MESSAGES: UiMessages = {
     dimDamageConditionalHint: "Includes conditional modifiers",
     dimDamageWhyToggleOpen: "Why this factor?",
     dimDamageWhyToggleClose: "Hide breakdown",
+    detailsToggleOpen: "Details & breakdown",
+    detailsToggleClose: "Hide details",
+    detailsFeelNotesHeading: "Playstyle & feel notes",
+    detailsTradeoffsHeading: "Trade-offs & restrictions",
     dimDamageHitLabel: "Hit Damage",
     dimDamageSpeedLabel: "Speed",
     dimDamageBreakdownEmpty:
@@ -884,6 +892,10 @@ const DE_MESSAGES: UiMessages = {
     dimDamageConditionalHint: "Enthält bedingte Boni",
     dimDamageWhyToggleOpen: "Warum dieser Faktor?",
     dimDamageWhyToggleClose: "Erklärung ausblenden",
+    detailsToggleOpen: "Details & Aufschlüsselung",
+    detailsToggleClose: "Details ausblenden",
+    detailsFeelNotesHeading: "Spielgefühl & Hinweise",
+    detailsTradeoffsHeading: "Trade-offs & Einschränkungen",
     dimDamageHitLabel: "Treffer-Schaden",
     dimDamageSpeedLabel: "Tempo",
     dimDamageBreakdownEmpty:

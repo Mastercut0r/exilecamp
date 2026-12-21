@@ -8,9 +8,7 @@ import {
   resolveLocalizedText,
   type BuildPlan,
   type BuildSkillSlot,
-  type ClearRating,
   type ComparedSupportVariant,
-  type FeelRating,
   type MechanicTag,
   type RadarAxisKey,
   type SkillDefinition,
@@ -110,106 +108,6 @@ function formatSignedPercent(value: number): string {
   return `${formatted}%`;
 }
 
-function formatSignedPoints(value: number): string {
-  if (value > 0) return `+${value}`;
-  return `${value}`;
-}
-
-function clampBarPercent(value: number, min = 0, max = 100): number {
-  return Math.max(min, Math.min(max, Math.round(value)));
-}
-
-function getFeelRatingMeta(
-  rating: FeelRating,
-  copy: UiMessages["variantComparison"],
-): { readonly label: string; readonly className: string } {
-  switch (rating) {
-    case "snappy":
-      return {
-        label: copy.dimSpeedRatingSnappy,
-        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-      };
-    case "faster":
-      return {
-        label: copy.dimSpeedRatingFaster,
-        className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-      };
-    case "slower":
-      return {
-        label: copy.dimSpeedRatingSlower,
-        className: "border-rose-500/40 bg-rose-500/15 text-rose-200",
-      };
-    default:
-      return {
-        label: copy.dimSpeedRatingNeutral,
-        className: "border-slate-700 bg-slate-800/80 text-slate-300",
-      };
-  }
-}
-
-function getClearRatingMeta(
-  rating: ClearRating,
-  copy: UiMessages["variantComparison"],
-): { readonly label: string; readonly className: string } {
-  switch (rating) {
-    case "strong":
-      return {
-        label: copy.dimAoeRatingStrong,
-        className: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-      };
-    case "improved":
-      return {
-        label: copy.dimAoeRatingImproved,
-        className: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-      };
-    case "reduced":
-      return {
-        label: copy.dimAoeRatingReduced,
-        className: "border-amber-500/40 bg-amber-500/15 text-amber-200",
-      };
-    default:
-      return {
-        label: copy.dimAoeRatingNeutral,
-        className: "border-slate-700 bg-slate-800/80 text-slate-300",
-      };
-  }
-}
-
-function DeltaPill({
-  value,
-  formatted,
-  invertPolarity = false,
-  suffix,
-  neutralLabel,
-}: {
-  readonly value: number;
-  readonly formatted: string;
-  readonly invertPolarity?: boolean;
-  readonly suffix: string;
-  readonly neutralLabel: string;
-}) {
-  if (Math.abs(value) < 0.05) {
-    return (
-      <span className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-500">
-        {neutralLabel}
-      </span>
-    );
-  }
-
-  const isPositiveOutcome = invertPolarity ? value < 0 : value > 0;
-  const toneClass = isPositiveOutcome
-    ? "border-emerald-500/35 bg-emerald-500/12 text-emerald-200"
-    : "border-rose-500/35 bg-rose-500/12 text-rose-200";
-
-  return (
-    <span
-      className={`rounded border px-1.5 py-0.5 text-[10px] font-mono font-medium ${toneClass}`}
-    >
-      {formatted} {suffix}
-    </span>
-  );
-}
-
 export function SupportVariantComparisonPanel({
   build,
   slot,
@@ -241,10 +139,7 @@ export function SupportVariantComparisonPanel({
     [missingMechanics],
   );
 
-  const [baselineVariantId, setBaselineVariantId] = useState<
-    string | undefined
-  >(activeMacroVariant?.id);
-  const [expandedDamageIds, setExpandedDamageIds] = useState<
+  const [expandedDetailsIds, setExpandedDetailsIds] = useState<
     Readonly<Record<string, boolean>>
   >({});
   const [creatingNew, setCreatingNew] = useState(false);
@@ -259,24 +154,13 @@ export function SupportVariantComparisonPanel({
 
   // Reset UI states when switching skill slot
   useEffect(() => {
-    setBaselineVariantId(activeMacroVariant?.id);
-    setExpandedDamageIds({});
+    setExpandedDetailsIds({});
     setCreatingNew(false);
     setNewVariantName("");
     setRenamingVariantId(null);
     setRenameDraft("");
     setFocusedRadarAxis(null);
   }, [slot.id]);
-
-  // Keep baseline valid if the previous baseline was deleted
-  useEffect(() => {
-    if (
-      baselineVariantId &&
-      !visibleVariants.some((variant) => variant.id === baselineVariantId)
-    ) {
-      setBaselineVariantId(activeMacroVariant?.id ?? visibleVariants[0]?.id);
-    }
-  }, [baselineVariantId, visibleVariants, activeMacroVariant?.id]);
 
   const comparison = useMemo(
     () =>
@@ -286,9 +170,11 @@ export function SupportVariantComparisonPanel({
           plan: build,
           currentSlotId: slot.id,
         },
-        ...(baselineVariantId ? { baselineVariantId } : {}),
+        ...(activeMacroVariant?.id
+          ? { baselineVariantId: activeMacroVariant.id }
+          : {}),
       }),
-    [visibleVariants, supports, skill, build, slot.id, baselineVariantId],
+    [visibleVariants, supports, skill, build, slot.id, activeMacroVariant?.id],
   );
 
   const radarSeries = useMemo(
@@ -315,46 +201,6 @@ export function SupportVariantComparisonPanel({
 
   const resolvedSkillName =
     resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
-
-  // Relative bar scale ceilings across the compared variants
-  const maxDamageMultiplier = useMemo(() => {
-    const highest = Math.max(
-      1.5,
-      ...comparison.variants.map((item) => item.evaluation.damage.combinedMultiplier),
-    );
-    return highest;
-  }, [comparison.variants]);
-
-  const maxAoeScore = useMemo(
-    () =>
-      Math.max(
-        10,
-        ...comparison.variants.map((item) => item.evaluation.aoeClear.score),
-      ),
-    [comparison.variants],
-  );
-
-  const maxControlScore = useMemo(
-    () =>
-      Math.max(
-        8,
-        ...comparison.variants.map(
-          (item) => item.evaluation.controlSynergy.score,
-        ),
-      ),
-    [comparison.variants],
-  );
-
-  const maxManaPercent = useMemo(
-    () =>
-      Math.max(
-        160,
-        ...comparison.variants.map((item) =>
-          Math.round(item.evaluation.costsAndTradeoffs.manaMultiplier * 100),
-        ),
-      ),
-    [comparison.variants],
-  );
 
   const canAddMoreVariants = visibleVariants.length < MAX_SUPPORT_VARIANTS;
 
@@ -394,8 +240,8 @@ export function SupportVariantComparisonPanel({
     setRenameDraft("");
   }
 
-  function toggleDamageBreakdown(variantId: string) {
-    setExpandedDamageIds((prev) => ({
+  function toggleVariantDetails(variantId: string) {
+    setExpandedDetailsIds((prev) => ({
       ...prev,
       [variantId]: !prev[variantId],
     }));
@@ -570,16 +416,11 @@ export function SupportVariantComparisonPanel({
                         renamingVariantId === item.evaluation.variantId
                       }
                       renameDraft={renameDraft}
-                      isDamageExpanded={Boolean(
-                        expandedDamageIds[item.evaluation.variantId],
+                      isDetailsExpanded={Boolean(
+                        expandedDetailsIds[item.evaluation.variantId],
                       )}
                       canDuplicate={canAddMoreVariants}
                       canDelete={visibleVariants.length > 0}
-                      hasMultipleVariants={comparison.variants.length > 1}
-                      maxDamageMultiplier={maxDamageMultiplier}
-                      maxAoeScore={maxAoeScore}
-                      maxControlScore={maxControlScore}
-                      maxManaPercent={maxManaPercent}
                       missingMechanicSet={missingMechanicSet}
                       skillsById={skillsById}
                       supportsById={supportsById}
@@ -587,9 +428,6 @@ export function SupportVariantComparisonPanel({
                       messages={messages}
                       onSelectEditing={() =>
                         onSelectEditingVariant(item.evaluation.variantId)
-                      }
-                      onSetBaseline={() =>
-                        setBaselineVariantId(item.evaluation.variantId)
                       }
                       onDuplicate={() =>
                         onDuplicateVariant(item.evaluation.variantId)
@@ -609,8 +447,8 @@ export function SupportVariantComparisonPanel({
                       onActivate={() =>
                         onActivateVariant(item.evaluation.variantId)
                       }
-                      onToggleDamageBreakdown={() =>
-                        toggleDamageBreakdown(item.evaluation.variantId)
+                      onToggleDetails={() =>
+                        toggleVariantDetails(item.evaluation.variantId)
                       }
                     />
 
@@ -692,21 +530,15 @@ interface VariantComparisonCardProps {
   readonly editedCardFrameClass: string;
   readonly isRenaming: boolean;
   readonly renameDraft: string;
-  readonly isDamageExpanded: boolean;
+  readonly isDetailsExpanded: boolean;
   readonly canDuplicate: boolean;
   readonly canDelete: boolean;
-  readonly hasMultipleVariants: boolean;
-  readonly maxDamageMultiplier: number;
-  readonly maxAoeScore: number;
-  readonly maxControlScore: number;
-  readonly maxManaPercent: number;
   readonly missingMechanicSet: ReadonlySet<MechanicTag>;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onSelectEditing: () => void;
-  readonly onSetBaseline: () => void;
   readonly onDuplicate: () => void;
   readonly onStartRename: () => void;
   readonly onChangeRenameDraft: (next: string) => void;
@@ -714,7 +546,7 @@ interface VariantComparisonCardProps {
   readonly onCancelRename: () => void;
   readonly onDelete: () => void;
   readonly onActivate: () => void;
-  readonly onToggleDamageBreakdown: () => void;
+  readonly onToggleDetails: () => void;
 }
 
 function VariantComparisonCard({
@@ -728,21 +560,15 @@ function VariantComparisonCard({
   editedCardFrameClass,
   isRenaming,
   renameDraft,
-  isDamageExpanded,
+  isDetailsExpanded,
   canDuplicate,
   canDelete,
-  hasMultipleVariants,
-  maxDamageMultiplier,
-  maxAoeScore,
-  maxControlScore,
-  maxManaPercent,
   missingMechanicSet,
   skillsById,
   supportsById,
   locale,
   messages,
   onSelectEditing,
-  onSetBaseline,
   onDuplicate,
   onStartRename,
   onChangeRenameDraft,
@@ -750,74 +576,32 @@ function VariantComparisonCard({
   onCancelRename,
   onDelete,
   onActivate,
-  onToggleDamageBreakdown,
+  onToggleDetails,
 }: VariantComparisonCardProps) {
   const copy = messages.variantComparison;
-  const { evaluation, isBaseline, deltaFromBaseline } = item;
+  const { evaluation } = item;
 
-  const damageBarWidth = clampBarPercent(
-    (evaluation.damage.combinedMultiplier / maxDamageMultiplier) * 100,
-    8,
-    100,
-  );
-  const speedBarWidth = clampBarPercent(
-    ((evaluation.speedFeel.speedPercentDelta + 30) / 80) * 100,
-    6,
-    100,
-  );
-  const aoeBarWidth = clampBarPercent(
-    evaluation.aoeClear.score <= 0
-      ? 10
-      : (evaluation.aoeClear.score / maxAoeScore) * 100,
-    8,
-    100,
-  );
-  const controlBarWidth = clampBarPercent(
-    evaluation.controlSynergy.score <= 0
-      ? 8
-      : (evaluation.controlSynergy.score / maxControlScore) * 100,
-    8,
-    100,
-  );
-  const manaPercent = Math.round(
-    evaluation.costsAndTradeoffs.manaMultiplier * 100,
-  );
-  const manaBarWidth = clampBarPercent(
-    (manaPercent / maxManaPercent) * 100,
-    10,
-    100,
-  );
-
-  const feelMeta = getFeelRatingMeta(evaluation.speedFeel.rating, copy);
-  const clearMeta = getClearRatingMeta(evaluation.aoeClear.rating, copy);
-
-  const aoeBadges: string[] = [];
-  if (evaluation.aoeClear.areaPercentDelta !== 0) {
-    aoeBadges.push(
-      `${formatSignedPercent(evaluation.aoeClear.areaPercentDelta)} ${copy.dimAoeAreaSuffix}`,
+  const hasDamageDetails =
+    evaluation.damage.breakdown.length > 0 ||
+    evaluation.damage.qualitativeNotes.length > 0;
+  const resolvedFeelNotes = evaluation.speedFeel.feelNotes
+    .map((note) => ({
+      supportId: note.supportId,
+      supportName: note.supportName,
+      text:
+        resolveLocalizedText(note.feelSummary, locale) ??
+        resolveLocalizedText(note.curatedNotes, locale),
+    }))
+    .filter((note): note is { supportId: string; supportName: string; text: string } =>
+      Boolean(note.text),
     );
-  }
-  if (evaluation.aoeClear.additionalProjectiles > 0) {
-    aoeBadges.push(
-      `+${evaluation.aoeClear.additionalProjectiles} ${copy.dimAoeProjSuffix}`,
-    );
-  }
-  if (evaluation.aoeClear.chains > 0) {
-    aoeBadges.push(
-      `+${evaluation.aoeClear.chains} ${copy.dimAoeChainSuffix}`,
-    );
-  }
-  if (evaluation.aoeClear.pierces > 0) {
-    aoeBadges.push(
-      `+${evaluation.aoeClear.pierces} ${copy.dimAoePierceSuffix}`,
-    );
-  }
-  if (evaluation.aoeClear.hasFork) {
-    aoeBadges.push(copy.dimAoeForkBadge);
-  }
-  if (evaluation.aoeClear.hasAftershockOrSplash) {
-    aoeBadges.push(copy.dimAoeAftershockBadge);
-  }
+  const hasFeelOrComfort =
+    resolvedFeelNotes.length > 0 ||
+    evaluation.speedFeel.comfortEffects.length > 0;
+  const hasDrawbacks = evaluation.costsAndTradeoffs.drawbacks.length > 0;
+  const hasInspectableDetails =
+    evaluation.supportIds.length > 0 &&
+    (hasDamageDetails || hasFeelOrComfort || hasDrawbacks);
 
   // Editing status ALWAYS owns the outer accent frame so it is never masked
   // by the green Macro-Active status (which renders its own top status bar).
@@ -848,9 +632,9 @@ function VariantComparisonCard({
       data-active-macro={isActiveMacro ? "true" : "false"}
       aria-current={isEditing ? "true" : undefined}
       onClick={handleCardClick}
-      className={`flex flex-1 flex-col justify-between gap-4 p-4 transition ${cardBorderClass}`}
+      className={`flex flex-1 flex-col justify-between gap-3.5 p-4 transition ${cardBorderClass}`}
     >
-      <div className="space-y-4">
+      <div className="space-y-3">
         {/* Independent Macro-Active status banner so Editing (Amber) and Macro-Active (Emerald) never mask each other */}
         {isActiveMacro && (
           <div
@@ -876,8 +660,8 @@ function VariantComparisonCard({
           </div>
         )}
 
-        {/* Card Header: Name, Badges, Inline Rename, Support List */}
-        <div className="space-y-2.5 border-b border-slate-800/90 pb-3">
+        {/* Card Header: Name, Editing Badge, Inline Rename, Actions & PoE-2 Socket Bar */}
+        <div className="space-y-2.5">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               {isRenaming ? (
@@ -920,26 +704,12 @@ function VariantComparisonCard({
                       <span>{copy.editingBadge}</span>
                     </span>
                   )}
-                  {hasMultipleVariants && isBaseline && (
-                    <span className="rounded-full border border-sky-500/40 bg-sky-500/12 px-2 py-0.5 text-[10px] font-medium text-sky-200">
-                      {copy.baselineBadge}
-                    </span>
-                  )}
                 </div>
               )}
             </div>
 
             {!isRenaming && (
               <div className="flex items-center gap-1">
-                {hasMultipleVariants && !isBaseline && (
-                  <button
-                    type="button"
-                    onClick={onSetBaseline}
-                    className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-300 transition hover:border-sky-400/60 hover:text-sky-200"
-                  >
-                    {copy.setAsBaselineButton}
-                  </button>
-                )}
                 <button
                   type="button"
                   onClick={onStartRename}
@@ -991,455 +761,248 @@ function VariantComparisonCard({
           />
         </div>
 
-        {/* Dimension 1: Damage Orientation + Expandable Breakdown */}
-        <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                {copy.dimDamageTitle}
-              </span>
-              <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.2 text-[10px] text-slate-400">
-                ~ {copy.dimDamageApproxBadge}
-              </span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-sm font-bold text-amber-200">
-                {formatSignedPercent(evaluation.damage.combinedPercentDelta)}
-                {evaluation.damage.hasConditionalModifiers ? "*" : ""}
-              </span>
-              {hasMultipleVariants && !isBaseline && (
-                <DeltaPill
-                  value={deltaFromBaseline.relativeDamagePercent}
-                  formatted={formatSignedPercent(
-                    deltaFromBaseline.relativeDamagePercent,
+        {/* Compact Key Signals (only rendered when relevant — numeric 5-axis comparison lives in the Radar Chart above) */}
+        {(evaluation.controlSynergy.addedProduces.length > 0 ||
+          evaluation.costsAndTradeoffs.addedCooldowns.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            {evaluation.controlSynergy.addedProduces.map((mechanic) => {
+              const closesGap = missingMechanicSet.has(mechanic);
+              return (
+                <span
+                  key={mechanic}
+                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                    closesGap
+                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
+                      : "border-violet-500/40 bg-violet-500/15 text-violet-200"
+                  }`}
+                >
+                  <span>+{getMechanicLabel(mechanic, locale)}</span>
+                  {closesGap && (
+                    <span className="rounded bg-emerald-950/80 px-1 text-[9px] text-emerald-300">
+                      {copy.dimControlClosesGapBadge}
+                    </span>
                   )}
-                  suffix={copy.deltaVsBaselineSuffix}
-                  neutralLabel={copy.deltaSameAsBaseline}
-                />
-              )}
+                </span>
+              );
+            })}
+            {evaluation.costsAndTradeoffs.addedCooldowns.map((cd, idx) => (
+              <span
+                key={`${cd.supportId}-${idx}`}
+                className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200"
+              >
+                {copy.dimCostsCooldownPrefix} {cd.label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Build-Wide Duplicate / Family Conflict Notice (only if active in another slot) */}
+        {evaluation.buildConflicts.length > 0 && (
+          <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-2.5 py-2 text-[11px] text-amber-100">
+            <div className="font-semibold text-amber-200">
+              {copy.dimCostsBuildConflictHeading}
             </div>
+            <ul className="mt-1 space-y-0.5">
+              {evaluation.buildConflicts.map((conflict) => {
+                const targets = conflict.conflictingSlots
+                  .map((target) => {
+                    const targetSkill = target.skillId
+                      ? skillsById.get(target.skillId)
+                      : undefined;
+                    const skillLabel = targetSkill
+                      ? (resolveLocalizedText(
+                          targetSkill.localizedName,
+                          locale,
+                        ) ?? targetSkill.name)
+                      : getSkillRoleLabel(target.role, locale);
+                    return `${skillLabel} (${getSkillRoleLabel(target.role, locale)})`;
+                  })
+                  .join(", ");
+                return (
+                  <li key={conflict.supportId}>
+                    • <strong>{conflict.supportName}</strong> → {targets}{" "}
+                    <span className="text-amber-300/80">
+                      (
+                      {conflict.kind === "exactDuplicate"
+                        ? copy.dimCostsBuildConflictExact
+                        : copy.dimCostsBuildConflictFamily}
+                      )
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
           </div>
+        )}
 
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-400 transition-all"
-              style={{ width: `${damageBarWidth}%` }}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 text-[11px]">
-            <span className="font-mono text-slate-400">
-              {copy.dimDamageHitLabel}{" "}
-              <strong className="text-slate-200">
-                ×{evaluation.damage.hitMultiplier.toFixed(2)}
-              </strong>{" "}
-              · {copy.dimDamageSpeedLabel}{" "}
-              <strong className="text-slate-200">
-                ×{evaluation.damage.speedMultiplier.toFixed(2)}
-              </strong>
-            </span>
+        {/* Collapsible Details Drawer: Damage Breakdown ("Why this factor?"), Feel Notes & Trade-offs */}
+        {hasInspectableDetails && (
+          <div className="pt-0.5">
             <button
               type="button"
-              onClick={onToggleDamageBreakdown}
-              aria-expanded={isDamageExpanded}
-              className="font-medium text-amber-300 underline decoration-amber-500/40 underline-offset-2 transition hover:text-amber-200"
+              onClick={onToggleDetails}
+              aria-expanded={isDetailsExpanded}
+              data-testid={`variant-details-toggle-${evaluation.variantId}`}
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300 transition hover:text-amber-200"
             >
-              {isDamageExpanded
-                ? copy.dimDamageWhyToggleClose
-                : copy.dimDamageWhyToggleOpen}
+              <span aria-hidden="true" className="text-[10px] text-amber-300">
+                {isDetailsExpanded ? "▾" : "▸"}
+              </span>
+              <span className="underline decoration-slate-600 underline-offset-2 hover:decoration-amber-400/60">
+                {isDetailsExpanded
+                  ? copy.detailsToggleClose
+                  : copy.detailsToggleOpen}
+              </span>
             </button>
-          </div>
 
-          {evaluation.damage.hasConditionalModifiers && (
-            <p className="text-[10px] text-amber-300/80">
-              * {copy.dimDamageConditionalHint}
-            </p>
-          )}
-
-          {isDamageExpanded && (
-            <div className="mt-2 space-y-2 rounded-lg border border-slate-800 bg-slate-950/90 p-2.5 text-[11px]">
-              {evaluation.damage.breakdown.length === 0 ? (
-                <p className="text-slate-400">{copy.dimDamageBreakdownEmpty}</p>
-              ) : (
-                <ul className="space-y-1">
-                  {evaluation.damage.breakdown.map((entry, idx) => (
-                    <li
-                      key={`${entry.supportId}-${entry.label}-${idx}`}
-                      className="flex items-start justify-between gap-2 text-slate-300"
-                    >
-                      <span className="min-w-0">
+            {isDetailsExpanded && (
+              <div
+                data-testid={`variant-details-panel-${evaluation.variantId}`}
+                className="mt-2 space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[11px]"
+              >
+                {hasDamageDetails && (
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      <span>{copy.dimDamageWhyToggleOpen}</span>
+                      <span className="font-mono font-normal normal-case text-slate-300">
+                        {copy.dimDamageHitLabel}{" "}
                         <strong className="text-slate-100">
-                          {entry.supportName}:
+                          ×{evaluation.damage.hitMultiplier.toFixed(2)}
                         </strong>{" "}
-                        {entry.label}
-                        {entry.isConditional && (
-                          <span className="ml-1 rounded bg-amber-500/15 px-1 text-[10px] text-amber-200">
-                            cond.
-                          </span>
-                        )}
+                        · {copy.dimDamageSpeedLabel}{" "}
+                        <strong className="text-slate-100">
+                          ×{evaluation.damage.speedMultiplier.toFixed(2)}
+                        </strong>
                       </span>
-                      {entry.percentDelta !== undefined && (
-                        <span
-                          className={`shrink-0 font-mono font-semibold ${
-                            entry.percentDelta >= 0
-                              ? "text-emerald-300"
-                              : "text-rose-300"
-                          }`}
-                        >
-                          {formatSignedPercent(entry.percentDelta)}
-                        </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                    </div>
 
-              {evaluation.damage.qualitativeNotes.length > 0 && (
-                <div className="border-t border-slate-800/80 pt-2">
-                  <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                    {copy.dimDamageQualitativeHeading}
+                    {evaluation.damage.breakdown.length > 0 && (
+                      <ul className="space-y-1">
+                        {evaluation.damage.breakdown.map((entry, idx) => (
+                          <li
+                            key={`${entry.supportId}-${entry.label}-${idx}`}
+                            className="flex items-start justify-between gap-2 text-slate-300"
+                          >
+                            <span className="min-w-0">
+                              <strong className="text-slate-100">
+                                {entry.supportName}:
+                              </strong>{" "}
+                              {entry.label}
+                              {entry.isConditional && (
+                                <span className="ml-1 rounded bg-amber-500/15 px-1 text-[10px] text-amber-200">
+                                  cond.
+                                </span>
+                              )}
+                            </span>
+                            {entry.percentDelta !== undefined && (
+                              <span
+                                className={`shrink-0 font-mono font-semibold ${
+                                  entry.percentDelta >= 0
+                                    ? "text-emerald-300"
+                                    : "text-rose-300"
+                                }`}
+                              >
+                                {formatSignedPercent(entry.percentDelta)}
+                              </span>
+                            )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {evaluation.damage.qualitativeNotes.length > 0 && (
+                      <div className="border-t border-slate-800/80 pt-1.5">
+                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                          {copy.dimDamageQualitativeHeading}
+                        </div>
+                        <ul className="mt-1 space-y-0.5 text-slate-300">
+                          {evaluation.damage.qualitativeNotes.map((note, idx) => (
+                            <li key={`${note.supportId}-${idx}`}>
+                              •{" "}
+                              <strong className="text-slate-200">
+                                {note.supportName}:
+                              </strong>{" "}
+                              {note.label}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {evaluation.damage.hasConditionalModifiers && (
+                      <p className="text-[10px] text-amber-300/80">
+                        * {copy.dimDamageConditionalHint}
+                      </p>
+                    )}
                   </div>
-                  <ul className="mt-1 space-y-0.5 text-slate-300">
-                    {evaluation.damage.qualitativeNotes.map((note, idx) => (
-                      <li key={`${note.supportId}-${idx}`}>
-                        • <strong className="text-slate-200">{note.supportName}:</strong>{" "}
-                        {note.label}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              )}
-            </div>
-          )}
-        </div>
+                )}
 
-        {/* Dimension 2: Speed & Playstyle Feel */}
-        <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-              {copy.dimSpeedFeelTitle}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${feelMeta.className}`}
-              >
-                {feelMeta.label}
-              </span>
-              <span className="font-mono text-xs font-semibold text-slate-200">
-                {formatSignedPercent(evaluation.speedFeel.speedPercentDelta)}
-              </span>
-              {hasMultipleVariants && !isBaseline && (
-                <DeltaPill
-                  value={deltaFromBaseline.speedPercentPoints}
-                  formatted={formatSignedPercent(
-                    deltaFromBaseline.speedPercentPoints,
-                  )}
-                  suffix={copy.deltaVsBaselineSuffix}
-                  neutralLabel={copy.deltaSameAsBaseline}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-sky-500 to-cyan-400 transition-all"
-              style={{ width: `${speedBarWidth}%` }}
-            />
-          </div>
-
-          {evaluation.speedFeel.feelNotes.length > 0 && (
-            <ul className="space-y-1 pt-0.5 text-[11px] text-slate-300">
-              {evaluation.speedFeel.feelNotes.slice(0, 2).map((note) => {
-                const text =
-                  resolveLocalizedText(note.feelSummary, locale) ??
-                  resolveLocalizedText(note.curatedNotes, locale);
-                if (!text) return null;
-                return (
-                  <li key={note.supportId} className="leading-snug">
-                    <span className="font-semibold text-sky-200">
-                      {note.supportName}:
-                    </span>{" "}
-                    {text}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {evaluation.speedFeel.comfortEffects.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {evaluation.speedFeel.comfortEffects
-                .slice(0, 3)
-                .map((effect, idx) => (
-                  <span
-                    key={`${effect.supportId}-${idx}`}
-                    className="rounded border border-slate-700/80 bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-300"
-                  >
-                    {effect.label}
-                  </span>
-                ))}
-            </div>
-          )}
-        </div>
-
-        {/* Dimension 3: AoE & Clear */}
-        <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-              {copy.dimAoeClearTitle}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span
-                className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${clearMeta.className}`}
-              >
-                {clearMeta.label}
-              </span>
-              {hasMultipleVariants && !isBaseline && (
-                <DeltaPill
-                  value={deltaFromBaseline.aoeClearScoreDelta}
-                  formatted={formatSignedPoints(
-                    deltaFromBaseline.aoeClearScoreDelta,
-                  )}
-                  suffix={copy.deltaVsBaselineSuffix}
-                  neutralLabel={copy.deltaSameAsBaseline}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className={`h-full rounded-full transition-all ${
-                evaluation.aoeClear.score < 0
-                  ? "bg-amber-500/70"
-                  : "bg-gradient-to-r from-emerald-500 to-teal-400"
-              }`}
-              style={{ width: `${aoeBarWidth}%` }}
-            />
-          </div>
-
-          {aoeBadges.length === 0 ? (
-            <p className="text-[11px] text-slate-500">{copy.dimAoeNone}</p>
-          ) : (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {aoeBadges.map((badge) => (
-                <span
-                  key={badge}
-                  className="rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-200"
-                >
-                  {badge}
-                </span>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Dimension 4: Control & Synergy (incl. new Produces) */}
-        <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-              {copy.dimControlSynergyTitle}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-xs text-slate-300">
-                Score {evaluation.controlSynergy.score}
-              </span>
-              {hasMultipleVariants && !isBaseline && (
-                <DeltaPill
-                  value={deltaFromBaseline.controlSynergyScoreDelta}
-                  formatted={formatSignedPoints(
-                    deltaFromBaseline.controlSynergyScoreDelta,
-                  )}
-                  suffix={copy.deltaVsBaselineSuffix}
-                  neutralLabel={copy.deltaSameAsBaseline}
-                />
-              )}
-            </div>
-          </div>
-
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-all"
-              style={{ width: `${controlBarWidth}%` }}
-            />
-          </div>
-
-          {evaluation.controlSynergy.addedProduces.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1 pt-0.5">
-              <span className="text-[10px] font-semibold text-slate-400">
-                {copy.dimControlProducesLabel}
-              </span>
-              {evaluation.controlSynergy.addedProduces.map((mechanic) => {
-                const closesGap = missingMechanicSet.has(mechanic);
-                return (
-                  <span
-                    key={mechanic}
-                    className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
-                      closesGap
-                        ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
-                        : "border-violet-500/40 bg-violet-500/15 text-violet-200"
+                {hasFeelOrComfort && (
+                  <div
+                    className={`space-y-1 ${
+                      hasDamageDetails ? "border-t border-slate-800/80 pt-2" : ""
                     }`}
                   >
-                    <span>+{getMechanicLabel(mechanic, locale)}</span>
-                    {closesGap && (
-                      <span className="rounded bg-emerald-950/80 px-1 text-[9px] text-emerald-300">
-                        {copy.dimControlClosesGapBadge}
-                      </span>
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {copy.detailsFeelNotesHeading}
+                    </div>
+                    {resolvedFeelNotes.length > 0 && (
+                      <ul className="space-y-1 text-slate-300">
+                        {resolvedFeelNotes.map((note) => (
+                          <li key={note.supportId} className="leading-snug">
+                            <span className="font-semibold text-sky-200">
+                              {note.supportName}:
+                            </span>{" "}
+                            {note.text}
+                          </li>
+                        ))}
+                      </ul>
                     )}
-                  </span>
-                );
-              })}
-            </div>
-          )}
+                    {evaluation.speedFeel.comfortEffects.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-0.5">
+                        {evaluation.speedFeel.comfortEffects.map((effect, idx) => (
+                          <span
+                            key={`${effect.supportId}-${idx}`}
+                            className="rounded border border-slate-700/80 bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-300"
+                          >
+                            {effect.label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
 
-          {hasMultipleVariants &&
-            !isBaseline &&
-            (deltaFromBaseline.gainedProduces.length > 0 ||
-              deltaFromBaseline.lostProduces.length > 0) && (
-              <div className="flex flex-wrap gap-1 text-[10px]">
-                {deltaFromBaseline.gainedProduces.map((mechanic) => (
-                  <span
-                    key={`gain-${mechanic}`}
-                    className="rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-emerald-200"
+                {hasDrawbacks && (
+                  <div
+                    className={`space-y-1 ${
+                      hasDamageDetails || hasFeelOrComfort
+                        ? "border-t border-slate-800/80 pt-2"
+                        : ""
+                    }`}
                   >
-                    + {getMechanicLabel(mechanic, locale)}
-                  </span>
-                ))}
-                {deltaFromBaseline.lostProduces.map((mechanic) => (
-                  <span
-                    key={`lost-${mechanic}`}
-                    className="rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-rose-200"
-                  >
-                    − {getMechanicLabel(mechanic, locale)}
-                  </span>
-                ))}
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                      {copy.detailsTradeoffsHeading}
+                    </div>
+                    <ul className="space-y-0.5 text-rose-200/90">
+                      {evaluation.costsAndTradeoffs.drawbacks.map(
+                        (drawback, idx) => (
+                          <li key={`${drawback.supportId}-${idx}`}>
+                            •{" "}
+                            <span className="text-slate-300">
+                              {drawback.supportName}:
+                            </span>{" "}
+                            {drawback.label}
+                          </li>
+                        ),
+                      )}
+                    </ul>
+                  </div>
+                )}
               </div>
             )}
-
-          {evaluation.controlSynergy.effects.length > 0 ? (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {evaluation.controlSynergy.effects
-                .slice(0, 3)
-                .map((effect, idx) => (
-                  <span
-                    key={`${effect.supportId}-${idx}`}
-                    className="rounded border border-slate-700/80 bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-300"
-                  >
-                    {effect.label}
-                  </span>
-                ))}
-            </div>
-          ) : evaluation.controlSynergy.addedProduces.length === 0 ? (
-            <p className="text-[11px] text-slate-500">{copy.dimControlNone}</p>
-          ) : null}
-        </div>
-
-        {/* Dimension 5: Mana Costs & Trade-offs + Build Conflicts */}
-        <div className="space-y-1.5 rounded-lg border border-slate-800/80 bg-slate-900/45 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-              {copy.dimCostsTradeoffsTitle}
-            </span>
-            <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-mono text-xs font-semibold text-amber-200">
-                {manaPercent}% {copy.dimCostsManaLabel}
-              </span>
-              {hasMultipleVariants && !isBaseline && (
-                <DeltaPill
-                  value={deltaFromBaseline.manaPercentPoints}
-                  formatted={formatSignedPercent(
-                    deltaFromBaseline.manaPercentPoints,
-                  )}
-                  invertPolarity
-                  suffix={copy.deltaVsBaselineSuffix}
-                  neutralLabel={copy.deltaSameAsBaseline}
-                />
-              )}
-            </div>
           </div>
-
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-            <div
-              className={`h-full rounded-full transition-all ${
-                manaPercent > 150
-                  ? "bg-rose-500"
-                  : manaPercent > 120
-                    ? "bg-amber-500"
-                    : "bg-emerald-500"
-              }`}
-              style={{ width: `${manaBarWidth}%` }}
-            />
-          </div>
-
-          {evaluation.costsAndTradeoffs.addedCooldowns.length > 0 && (
-            <div className="flex flex-wrap gap-1 pt-0.5">
-              {evaluation.costsAndTradeoffs.addedCooldowns.map((cd, idx) => (
-                <span
-                  key={`${cd.supportId}-${idx}`}
-                  className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200"
-                >
-                  {copy.dimCostsCooldownPrefix} {cd.label}
-                </span>
-              ))}
-            </div>
-          )}
-
-          {evaluation.costsAndTradeoffs.drawbacks.length === 0 ? (
-            <p className="text-[11px] text-slate-500">
-              {copy.dimCostsNoDrawbacks}
-            </p>
-          ) : (
-            <ul className="space-y-0.5 pt-0.5 text-[11px] text-rose-200/90">
-              {evaluation.costsAndTradeoffs.drawbacks
-                .slice(0, 4)
-                .map((drawback, idx) => (
-                  <li key={`${drawback.supportId}-${idx}`}>
-                    • <span className="text-slate-300">{drawback.supportName}:</span>{" "}
-                    {drawback.label}
-                  </li>
-                ))}
-            </ul>
-          )}
-
-          {evaluation.buildConflicts.length > 0 && (
-            <div className="mt-2 rounded-md border border-amber-500/40 bg-amber-950/35 px-2.5 py-2 text-[11px] text-amber-100">
-              <div className="font-semibold text-amber-200">
-                {copy.dimCostsBuildConflictHeading}
-              </div>
-              <ul className="mt-1 space-y-0.5">
-                {evaluation.buildConflicts.map((conflict) => {
-                  const targets = conflict.conflictingSlots
-                    .map((target) => {
-                      const targetSkill = target.skillId
-                        ? skillsById.get(target.skillId)
-                        : undefined;
-                      const skillLabel = targetSkill
-                        ? (resolveLocalizedText(
-                            targetSkill.localizedName,
-                            locale,
-                          ) ?? targetSkill.name)
-                        : getSkillRoleLabel(target.role, locale);
-                      return `${skillLabel} (${getSkillRoleLabel(target.role, locale)})`;
-                    })
-                    .join(", ");
-                  return (
-                    <li key={conflict.supportId}>
-                      • <strong>{conflict.supportName}</strong> → {targets}{" "}
-                      <span className="text-amber-300/80">
-                        (
-                        {conflict.kind === "exactDuplicate"
-                          ? copy.dimCostsBuildConflictExact
-                          : copy.dimCostsBuildConflictFamily}
-                        )
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-        </div>
+        )}
       </div>
 
       {/* Footer Actions: Edit & "Als aktiv übernehmen" */}

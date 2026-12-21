@@ -727,15 +727,23 @@ describe("web UI render smoke checks", () => {
     expect(workbenchDe).toContain("Smooth Clear");
     expect(workbenchDe).toContain("Boss Burst");
     expect(workbenchDe).toContain("Hybrid Utility");
-    expect(workbenchDe).toContain("Relativer Schadens-Faktor");
-    expect(workbenchDe).toContain("Warum dieser Faktor?");
-    expect(workbenchDe).toContain("Speed &amp; Spielgefühl");
+    // 5-axis comparison lives in the Radar Chart (not duplicated as 5 bar blocks per card)
+    expect(workbenchDe).toContain('data-testid="comparison-radar-panel"');
+    expect(workbenchDe).toContain("Schaden");
+    expect(workbenchDe).toContain("Speed &amp; Gefühl");
     expect(workbenchDe).toContain("AoE &amp; Clear");
     expect(workbenchDe).toContain("Kontrolle &amp; Synergie");
-    expect(workbenchDe).toContain("Mana-Kosten &amp; Trade-offs");
+    expect(workbenchDe).toContain("Mana &amp; Komfort");
+    expect(workbenchDe).not.toContain("Relativer Schadens-Faktor");
+    expect(workbenchDe).not.toContain("Mana-Kosten &amp; Trade-offs");
+    expect(workbenchDe).not.toContain("Keine weiteren Trade-offs außer Mana-Kosten");
+    // Streamlined cards keep essential signals + collapsible details drawer
+    expect(workbenchDe).toContain("Details &amp; Aufschlüsselung");
+    expect(workbenchDe).toContain(
+      'data-testid="variant-details-toggle-var-clear"',
+    );
     expect(workbenchDe).toContain("✓ Aktiv im Makro-Board");
     expect(workbenchDe).toContain("Als aktiv übernehmen");
-    expect(workbenchDe).toContain("vs. Basis");
     expect(workbenchDe).toContain("Rüstungsbruch");
     expect(workbenchDe).toContain("Schließt Lücke");
     // Rapid Attacks is also active in payoff slot -> build conflict notice
@@ -1169,6 +1177,14 @@ describe("web UI render smoke checks", () => {
     expect(col2HtmlEn).toContain("Connected to Support Explorer below");
     expect(col2HtmlEn).toContain(
       'aria-label="Quick-switch variant being edited"',
+    );
+    // Streamlined cards: variant with supports has collapsible Details toggle; empty variant omits it
+    expect(col2HtmlEn).toContain("Details &amp; breakdown");
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-details-toggle-var-clear"',
+    );
+    expect(col2HtmlEn).not.toContain(
+      'data-testid="variant-details-toggle-var-control"',
     );
 
     // 3) Column 3 edited (rightmost column): top-right corner merges cleanly
