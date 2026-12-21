@@ -14,6 +14,7 @@ import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
+import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { TopDownSkillPickerModal } from "./components/TopDownSkillPickerModal";
 import { getMechanicLabel } from "./i18n/mechanics";
 import { getUiMessages } from "./i18n/messages";
@@ -454,5 +455,157 @@ describe("web UI render smoke checks", () => {
     expect(html).toContain("Elemental Spells");
     expect(html).toContain("Melee");
     expect(html).toContain("All Skills");
+  });
+
+  it("renders SupportExplorerWorkbench in German with role context, socket limit 2-5, beginner Lineage/Untiered hints, categories, family stages, and cross-slot notice", () => {
+    const setupSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.tags.includes("wolf") &&
+        skill.skillTypes.includes("Attack") &&
+        skill.skillTypes.includes("Melee"),
+    );
+    const otherSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.id !== setupSkill?.id &&
+        skill.skillTypes.includes("Attack") &&
+        skill.skillTypes.includes("Melee"),
+    );
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (support) => support.id === "RapidAttacksSupport",
+    );
+    expect(setupSkill).toBeDefined();
+    expect(otherSkill).toBeDefined();
+    expect(rapidAttacks).toBeDefined();
+    if (!setupSkill || !otherSkill || !rapidAttacks) return;
+
+    const build = createEmptyBuildPlan({
+      id: "b-workbench-de",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Wolf", "Cold"],
+      skillSlots: [
+        {
+          id: "slot-setup",
+          role: "setup",
+          skillId: setupSkill.id,
+          variants: [],
+        },
+        {
+          id: "slot-clear",
+          role: "clear",
+          skillId: otherSkill.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Standard",
+              supportIds: [rapidAttacks.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const htmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={setupSkill}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    // Full-view navigation & role context header
+    expect(htmlDe).toContain("← Zurück zum Makro-Board");
+    expect(htmlDe).toContain(setupSkill.name);
+    expect(htmlDe).toContain("Rolle: Setup / Generator");
+    expect(htmlDe).toContain("Fokus auf Kontrolle");
+
+    // Socket limit 2-5
+    expect(htmlDe).toContain("Socket-Limit");
+    expect(htmlDe).toContain("0 / 5 Sockets belegt");
+
+    // Lineage & Untiered beginner explanations
+    expect(htmlDe).toContain("Was sind Lineage-Supports?");
+    expect(htmlDe).toContain("ausgeblendet");
+    expect(htmlDe).toContain("Ohne Tier (Tier 0):");
+    expect(htmlDe).toContain("Supports ohne Tier (Tier 0) einbeziehen");
+
+    // All 5 required categories
+    expect(htmlDe).toContain("Empfohlen für Rolle");
+    expect(htmlDe).toContain("Schaden");
+    expect(htmlDe).toContain("Clear / AoE");
+    expect(htmlDe).toContain("Kontrolle &amp; Synergie");
+    expect(htmlDe).toContain("Komfort &amp; Defensive");
+
+    // Cross-slot usage notice for Rapid Attacks used in Clear slot
+    expect(htmlDe).toContain("Bereits genutzt in:");
+    expect(htmlDe).toContain(otherSkill.name);
+  });
+
+  it("renders SupportExplorerWorkbench in English with curated feel notes and open build combo gap boost", () => {
+    const payoffSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.consumes.includes("ArmourBreak") &&
+        !skill.produces.includes("ArmourBreak"),
+    );
+    const setupMeleeSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.skillTypes.includes("Attack") &&
+        skill.skillTypes.includes("Melee") &&
+        !skill.produces.includes("ArmourBreak"),
+    );
+    expect(payoffSkill).toBeDefined();
+    expect(setupMeleeSkill).toBeDefined();
+    if (!payoffSkill || !setupMeleeSkill) return;
+
+    const build = createEmptyBuildPlan({
+      id: "b-workbench-en",
+      name: "Armour Break Combo",
+      className: "Warrior",
+      skillSlots: [
+        {
+          id: "slot-setup",
+          role: "setup",
+          skillId: setupMeleeSkill.id,
+          variants: [],
+        },
+        {
+          id: "slot-payoff",
+          role: "payoff",
+          skillId: payoffSkill.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const htmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={setupMeleeSkill}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(htmlEn).toContain("← Back to Macro Board");
+    expect(htmlEn).toContain("Role: Setup / Generator");
+    expect(htmlEn).toContain("Recommended for Role");
+    expect(htmlEn).toContain("What are Lineage Supports?");
+    expect(htmlEn).toContain("Untiered Supports:");
+    expect(htmlEn).toContain("Closes Build Gap:");
+    expect(htmlEn).toContain("Armour Break");
   });
 });

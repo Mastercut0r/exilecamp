@@ -388,6 +388,85 @@ export function clearSkillSlot(plan: BuildPlan, slotId: string): BuildPlan {
   return changed ? { ...plan, skillSlots: nextSlots } : plan;
 }
 
+export interface SetSlotActiveSupportsOptions {
+  readonly defaultVariantId?: string;
+  readonly defaultVariantName?: string;
+}
+
+/**
+ * Updates the support list of the active variant for a skill slot.
+ * If the slot has no variants yet and `supportIds` is non-empty, creates an
+ * initial default variant and marks it active.
+ */
+export function setSlotActiveSupports(
+  plan: BuildPlan,
+  slotId: string,
+  supportIds: readonly string[],
+  options: SetSlotActiveSupportsOptions = {},
+): BuildPlan {
+  const normalizedIds: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of supportIds) {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    normalizedIds.push(trimmed);
+  }
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+
+    const existingActive = getActiveSupportVariant(slot);
+    if (existingActive) {
+      const sameSupports =
+        existingActive.supportIds.length === normalizedIds.length &&
+        existingActive.supportIds.every((id, index) => id === normalizedIds[index]);
+      if (sameSupports) {
+        return slot;
+      }
+      changed = true;
+      return {
+        ...slot,
+        activeVariantId: existingActive.id,
+        variants: slot.variants.map((variant) =>
+          variant.id === existingActive.id
+            ? { ...variant, supportIds: normalizedIds }
+            : variant,
+        ),
+      };
+    }
+
+    if (normalizedIds.length === 0) {
+      return slot;
+    }
+
+    const baseVariantId = options.defaultVariantId?.trim() || "variant-1";
+    const baseVariantName = options.defaultVariantName?.trim() || "Default";
+    let uniqueVariantId = baseVariantId;
+    let suffix = 2;
+    while (slot.variants.some((variant) => variant.id === uniqueVariantId)) {
+      uniqueVariantId = `${baseVariantId}-${suffix}`;
+      suffix += 1;
+    }
+
+    changed = true;
+    const createdVariant: SupportVariant = {
+      id: uniqueVariantId,
+      name: baseVariantName,
+      supportIds: normalizedIds,
+    };
+
+    return {
+      ...slot,
+      activeVariantId: createdVariant.id,
+      variants: [...slot.variants, createdVariant],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }

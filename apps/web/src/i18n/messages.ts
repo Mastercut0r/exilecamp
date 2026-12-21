@@ -97,8 +97,68 @@ export interface UiMessages {
     readonly supportsCountSuffix: string;
     readonly unknownSkillWarning: string;
     readonly spiritUnit: string;
-    readonly optimizeSupportsNoticePrefix: string;
-    readonly optimizeSupportsNoticeSuffix: string;
+  };
+  readonly supportExplorer: {
+    readonly backToMacroBoard: string;
+    readonly workbenchBadge: string;
+    readonly roleLabelPrefix: string;
+    readonly switchSlotLabel: string;
+    readonly defaultVariantName: string;
+    readonly openGapsBannerPrefix: string;
+    readonly openGapsBannerSuffix: string;
+    readonly socketBarHeading: string;
+    readonly socketLimitLabel: string;
+    readonly socketsUsedSuffix: string;
+    readonly clearAllSocketsButton: string;
+    readonly emptySocketSlotLabel: string;
+    readonly removeSocketedAriaPrefix: string;
+    readonly overSocketLimitWarning: string;
+    readonly combinedManaLabel: string;
+    readonly searchPlaceholder: string;
+    readonly clearSearch: string;
+    readonly compatibleSummarySupports: string;
+    readonly compatibleSummaryFamilies: string;
+    readonly lineageFilterLabel: string;
+    readonly lineageExclude: string;
+    readonly lineageInclude: string;
+    readonly lineageOnly: string;
+    readonly lineageHiddenCountSuffix: string;
+    readonly lineageBeginnerHintTitle: string;
+    readonly lineageBeginnerHint: string;
+    readonly tierFilterLabel: string;
+    readonly allTiersLabel: string;
+    readonly tierPrefix: string;
+    readonly includeUntieredLabel: string;
+    readonly untieredBeginnerHintTitle: string;
+    readonly untieredBeginnerHint: string;
+    readonly categoryRecommended: string;
+    readonly categoryDamage: string;
+    readonly categoryClearAoe: string;
+    readonly categoryControlSynergy: string;
+    readonly categoryUtilityDefense: string;
+    readonly stageSelectorLabel: string;
+    readonly manaCostPrefix: string;
+    readonly manaNoPenalty: string;
+    readonly tierUntieredBadge: string;
+    readonly lineageBadge: string;
+    readonly curatedBadge: string;
+    readonly fillsGapBadgePrefix: string;
+    readonly addsProducesPrefix: string;
+    readonly coreEffectsHeading: string;
+    readonly tradeoffsHeading: string;
+    readonly curatedNoteHeading: string;
+    readonly usedInOtherSlotPrefix: string;
+    readonly usedInOtherSlotFamilyNote: string;
+    readonly socketedBadge: string;
+    readonly socketButton: string;
+    readonly unsocketButton: string;
+    readonly switchStageButtonPrefix: string;
+    readonly socketLimitFullButton: string;
+    readonly conflictWithSocketedPrefix: string;
+    readonly noResultsTitle: string;
+    readonly noResultsHint: string;
+    readonly matchesInOtherCategoriesPrefix: string;
+    readonly resetFiltersButton: string;
   };
   readonly comboOverview: {
     readonly sectionTitle: string;
@@ -270,8 +330,74 @@ const EN_MESSAGES: UiMessages = {
     supportsCountSuffix: "Supports",
     unknownSkillWarning: "Skill not found in current dataset",
     spiritUnit: "Spirit",
-    optimizeSupportsNoticePrefix: "Support workbench for",
-    optimizeSupportsNoticeSuffix: "is coming in S4.1.",
+  },
+  supportExplorer: {
+    backToMacroBoard: "← Back to Macro Board",
+    workbenchBadge: "Micro Workbench · Support Explorer",
+    roleLabelPrefix: "Role:",
+    switchSlotLabel: "Skill Slot",
+    defaultVariantName: "Default",
+    openGapsBannerPrefix: "Open build combo gaps:",
+    openGapsBannerSuffix:
+      "— compatible supports that cover these mechanics are highlighted at the top of Recommended.",
+    socketBarHeading: "Socketed Supports",
+    socketLimitLabel: "Socket Limit",
+    socketsUsedSuffix: "sockets used",
+    clearAllSocketsButton: "Clear all",
+    emptySocketSlotLabel: "Open Support Socket",
+    removeSocketedAriaPrefix: "Remove support",
+    overSocketLimitWarning:
+      "More supports are currently socketed than your selected socket limit. Remove a support or raise the limit to socket additional gems.",
+    combinedManaLabel: "Combined Mana Multiplier",
+    searchPlaceholder:
+      "Search compatible supports by name, tag, effect, or feel note...",
+    clearSearch: "Clear",
+    compatibleSummarySupports: "compatible supports",
+    compatibleSummaryFamilies: "gem families",
+    lineageFilterLabel: "Lineage Supports",
+    lineageExclude: "Hidden",
+    lineageInclude: "Include All",
+    lineageOnly: "Only Lineage",
+    lineageHiddenCountSuffix: "hidden",
+    lineageBeginnerHintTitle: "What are Lineage Supports?",
+    lineageBeginnerHint:
+      "Specialized endgame supports that are not available early in the campaign. Hidden by default so beginners only see accessible supports.",
+    tierFilterLabel: "Support Tier",
+    allTiersLabel: "All Tiers",
+    tierPrefix: "Tier",
+    includeUntieredLabel: "Include untiered supports (Tier 0)",
+    untieredBeginnerHintTitle: "Untiered Supports:",
+    untieredBeginnerHint:
+      "Some regular supports (e.g. Armour Break, Ruthless) have no explicit tier in PoB2 data. Use this switch to include or exclude them when filtering by tier.",
+    categoryRecommended: "Recommended for Role",
+    categoryDamage: "Damage",
+    categoryClearAoe: "Clear / AoE",
+    categoryControlSynergy: "Control & Synergy",
+    categoryUtilityDefense: "Comfort & Defense",
+    stageSelectorLabel: "Gem Stage",
+    manaCostPrefix: "Mana",
+    manaNoPenalty: "100% Mana (No penalty)",
+    tierUntieredBadge: "No Tier",
+    lineageBadge: "Lineage",
+    curatedBadge: "Curated Feel",
+    fillsGapBadgePrefix: "Closes Build Gap:",
+    addsProducesPrefix: "Adds:",
+    coreEffectsHeading: "Core Effects",
+    tradeoffsHeading: "Trade-offs & Restrictions",
+    curatedNoteHeading: "Playstyle & Feel Note",
+    usedInOtherSlotPrefix: "Already used in:",
+    usedInOtherSlotFamilyNote: "same gem family",
+    socketedBadge: "Socketed",
+    socketButton: "+ Socket",
+    unsocketButton: "Remove",
+    switchStageButtonPrefix: "Switch to",
+    socketLimitFullButton: "Socket Limit Full",
+    conflictWithSocketedPrefix: "Conflicts with:",
+    noResultsTitle: "No compatible supports match the current view.",
+    noResultsHint:
+      "Try another category, clear the search query, or broaden your Lineage / Tier filters.",
+    matchesInOtherCategoriesPrefix: "Matches in other categories:",
+    resetFiltersButton: "Reset filters",
   },
   comboOverview: {
     sectionTitle: "Combo Loop & Synergies",
@@ -448,8 +574,74 @@ const DE_MESSAGES: UiMessages = {
     supportsCountSuffix: "Supports",
     unknownSkillWarning: "Skill im aktuellen Datensatz nicht gefunden",
     spiritUnit: "Spirit",
-    optimizeSupportsNoticePrefix: "Support-Workbench für",
-    optimizeSupportsNoticeSuffix: "folgt in S4.1.",
+  },
+  supportExplorer: {
+    backToMacroBoard: "← Zurück zum Makro-Board",
+    workbenchBadge: "Mikro-Workbench · Support-Explorer",
+    roleLabelPrefix: "Rolle:",
+    switchSlotLabel: "Skill-Slot",
+    defaultVariantName: "Standard",
+    openGapsBannerPrefix: "Offene Kombo-Lücken im Build:",
+    openGapsBannerSuffix:
+      "– kompatible Supports, die diese Mechaniken liefern, stehen oben unter Empfohlen.",
+    socketBarHeading: "Gesockelte Supports",
+    socketLimitLabel: "Socket-Limit",
+    socketsUsedSuffix: "Sockets belegt",
+    clearAllSocketsButton: "Alle entfernen",
+    emptySocketSlotLabel: "Freier Support-Socket",
+    removeSocketedAriaPrefix: "Support entfernen",
+    overSocketLimitWarning:
+      "Es sind aktuell mehr Supports gesockelt als dein gewähltes Socket-Limit erlaubt. Entferne Supports oder erhöhe das Limit, um weitere zu sockeln.",
+    combinedManaLabel: "Mana-Multiplikator gesamt",
+    searchPlaceholder:
+      "Kompatible Supports suchen (Name, Tag, Effekt, Spielgefühl-Notiz)...",
+    clearSearch: "Leeren",
+    compatibleSummarySupports: "kompatible Supports",
+    compatibleSummaryFamilies: "Gem-Familien",
+    lineageFilterLabel: "Lineage-Supports",
+    lineageExclude: "Ausgeblendet",
+    lineageInclude: "Alle anzeigen",
+    lineageOnly: "Nur Lineage",
+    lineageHiddenCountSuffix: "ausgeblendet",
+    lineageBeginnerHintTitle: "Was sind Lineage-Supports?",
+    lineageBeginnerHint:
+      "Spezielle Endgame-Supports, die zu Spielbeginn nicht verfügbar sind – deshalb für Einsteiger standardmäßig ausgeblendet.",
+    tierFilterLabel: "Support-Tier",
+    allTiersLabel: "Alle Tiers",
+    tierPrefix: "Tier",
+    includeUntieredLabel: "Supports ohne Tier (Tier 0) einbeziehen",
+    untieredBeginnerHintTitle: "Ohne Tier (Tier 0):",
+    untieredBeginnerHint:
+      "Einzelne reguläre Supports (z. B. Armour Break, Ruthless) besitzen in den PoB2-Daten kein explizites Tier und lassen sich bei aktivem Tier-Filter hier gezielt ein- oder ausschließen.",
+    categoryRecommended: "Empfohlen für Rolle",
+    categoryDamage: "Schaden",
+    categoryClearAoe: "Clear / AoE",
+    categoryControlSynergy: "Kontrolle & Synergie",
+    categoryUtilityDefense: "Komfort & Defensive",
+    stageSelectorLabel: "Gem-Stufe",
+    manaCostPrefix: "Mana",
+    manaNoPenalty: "100 % Mana (kein Aufschlag)",
+    tierUntieredBadge: "Ohne Tier",
+    lineageBadge: "Lineage",
+    curatedBadge: "Spielgefühl",
+    fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
+    addsProducesPrefix: "Liefert:",
+    coreEffectsHeading: "Kernwirkung",
+    tradeoffsHeading: "Trade-offs & Nachteile",
+    curatedNoteHeading: "Spielgefühl & Hinweis",
+    usedInOtherSlotPrefix: "Bereits genutzt in:",
+    usedInOtherSlotFamilyNote: "gleiche Gem-Familie",
+    socketedBadge: "Gesockelt",
+    socketButton: "+ Sockeln",
+    unsocketButton: "Entfernen",
+    switchStageButtonPrefix: "Wechseln auf",
+    socketLimitFullButton: "Socket-Limit voll",
+    conflictWithSocketedPrefix: "Konflikt mit:",
+    noResultsTitle: "Keine kompatiblen Supports für diese Ansicht gefunden.",
+    noResultsHint:
+      "Wechsle die Kategorie, leere die Suche oder passe die Lineage- bzw. Tier-Filter an.",
+    matchesInOtherCategoriesPrefix: "Treffer in anderen Kategorien:",
+    resetFiltersButton: "Filter zurücksetzen",
   },
   comboOverview: {
     sectionTitle: "Kombo-Loop & Synergien",
