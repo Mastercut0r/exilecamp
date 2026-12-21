@@ -161,11 +161,12 @@ export const RADAR_NORMALIZATION_ANCHORS = {
   aoeNegativeMaxScore: 10,
   /** Control/Synergy score +12 => 100; 0 => 50 (neutral) */
   controlPositiveMaxScore: 12,
-  /** +80% mana cost => -50 pts; -40% mana cost => +50 pts */
-  manaCostPenaltyMaxPercent: 80,
+  /** +60% mana cost => -50 pts; -40% mana cost => +50 pts */
+  manaCostPenaltyMaxPercent: 60,
   manaSavingsBonusMaxPercent: 40,
-  /** Each comfort effect (duration, recovery, defense, mana efficiency) lifts comfort up to cap. */
-  comfortEffectBonusPerEntry: 8,
+  /** Direct mana-efficiency effects strongly lift Mana & Comfort; general comfort (duration, recovery, defense) lifts modestly. */
+  manaEfficiencyEffectBonusPerEntry: 10,
+  generalComfortEffectBonusPerEntry: 4,
   comfortEffectBonusCap: 24,
   /** Each non-mana drawback slightly reduces comfort up to cap. */
   drawbackPenaltyPerEntry: 6,
@@ -332,7 +333,8 @@ function normalizeManaComfortAxis(
   evaluation: SupportVariantEvaluation,
 ): ManaComfortRadarAxisScore {
   const manaPercentDelta = evaluation.costsAndTradeoffs.manaPercentDelta;
-  const comfortEffectCount = evaluation.speedFeel.comfortEffects.length;
+  const comfortEffects = evaluation.speedFeel.comfortEffects;
+  const comfortEffectCount = comfortEffects.length;
   const drawbackCount = evaluation.costsAndTradeoffs.drawbacks.length;
 
   let manaOffset = 0;
@@ -352,9 +354,17 @@ function normalizeManaComfortAxis(
       (RADAR_MAX_SCORE - RADAR_NEUTRAL_SCORE);
   }
 
+  const rawComfortBonus = comfortEffects.reduce(
+    (sum, effect) =>
+      sum +
+      (effect.kind === "manaEfficiency"
+        ? RADAR_NORMALIZATION_ANCHORS.manaEfficiencyEffectBonusPerEntry
+        : RADAR_NORMALIZATION_ANCHORS.generalComfortEffectBonusPerEntry),
+    0,
+  );
   const comfortBonus = Math.min(
     RADAR_NORMALIZATION_ANCHORS.comfortEffectBonusCap,
-    comfortEffectCount * RADAR_NORMALIZATION_ANCHORS.comfortEffectBonusPerEntry,
+    rawComfortBonus,
   );
   const drawbackPenalty = Math.min(
     RADAR_NORMALIZATION_ANCHORS.drawbackPenaltyCap,

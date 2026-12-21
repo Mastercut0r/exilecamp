@@ -232,6 +232,44 @@ describe("variant-radar normalization", () => {
     expect(profile.byKey.manaComfort.raw.manaPercentDelta).toBe(35);
   });
 
+  it("keeps +20% Mana Cost visibly indented below neutral even when paired with a secondary duration comfort effect", () => {
+    const supElem = makeSupport({
+      id: "sup-elem",
+      name: "Elemental Armament I",
+      manaMultiplier: 20,
+      effects: [{ kind: "moreDamage", value: 20, label: "+20% more Damage" }],
+      drawbacks: [{ kind: "manaMultiplier", value: 20, label: "+20% Mana Cost" }],
+    });
+    const supIceBite = makeSupport({
+      id: "sup-ice-bite",
+      name: "Ice Bite I",
+      manaMultiplier: 0,
+      effects: [
+        { kind: "addedDamage", value: 25, label: "+25% extra/added Damage" },
+        { kind: "duration", value: 50, label: "+50% Duration" },
+      ],
+    });
+
+    const profile = normalizeVariantToRadarProfile(
+      evaluateSupportVariant(
+        {
+          id: "v-lunar",
+          name: "Default",
+          supportIds: [SUP_RAPID.id, supIceBite.id, supElem.id],
+        },
+        [SUP_RAPID, supIceBite, supElem],
+      ),
+    );
+
+    // 50 - (20/60)*50 + 4 = 37 -> clearly indented well inside the 50% neutral ring
+    expect(profile.byKey.manaComfort.score).toBe(37);
+    expect(profile.byKey.manaComfort.polarity).toBe("negative");
+    expect(profile.byKey.manaComfort.contributorSupportIds).toEqual([
+      supElem.id,
+      supIceBite.id,
+    ]);
+  });
+
   it("distinguishes Smooth Clear (AoE + Speed) vs Control vs Comfort profiles transparently", () => {
     const clearProfile = normalizeVariantToRadarProfile(
       evaluateSupportVariant(
