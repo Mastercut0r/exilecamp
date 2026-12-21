@@ -112,6 +112,7 @@ export interface StatValue {
 export interface SkillDefinition {
   readonly id: string;
   readonly name: string;
+  readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
   readonly gemType: string;
@@ -140,6 +141,7 @@ export interface SkillDefinition {
 export interface SupportDefinition {
   readonly id: string;
   readonly name: string;
+  readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
   readonly gemFamily: string;
@@ -187,6 +189,7 @@ export type PassiveNodeKind =
 export interface PassiveNode {
   readonly id: number;
   readonly name: string;
+  readonly localizedName?: LocalizedText;
   readonly kind: PassiveNodeKind;
   readonly stats: readonly string[];
   /** Symmetrized, sorted adjacency list of connected passive node IDs. */

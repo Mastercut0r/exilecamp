@@ -27,6 +27,10 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
 
     const moltenCrash = dataset.skills.find((s) => s.name === "Molten Crash");
     expect(moltenCrash).toBeDefined();
+    expect(moltenCrash?.localizedName).toEqual({
+      en: "Molten Crash",
+      de: "Geschmolzener Einschlag",
+    });
     expect(moltenCrash?.weaponRequirements).toContain("Talisman");
     expect(moltenCrash?.skillTypes).toEqual(
       expect.arrayContaining(["Shapeshift", "Bear", "Slam", "ConsumesRage"]),
@@ -133,6 +137,7 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     const result = await runValidateCurated(config);
     expect(result.curatedSupportCount).toBeGreaterThanOrEqual(15);
     expect(result.curatedSkillCount).toBeGreaterThanOrEqual(15);
+    expect(result.germanNameCount).toBeGreaterThanOrEqual(8);
   });
 
   it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {

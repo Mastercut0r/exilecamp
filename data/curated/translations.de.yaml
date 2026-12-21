@@ -1,0 +1,17 @@
+# Curated German ("de") display name translations for Skills, Supports, and Passive Tree Nodes.
+# Canonical English names come directly from PoB2; add verified German ingame names here.
+# Automated bulk import from RePoE / PoE 2 German client data is tracked as a separate issue.
+# Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
+schemaVersion: 1
+locale: de
+skills:
+  IceNova: "Eisnova"
+  HeraldOfIce: "Herold des Eises"
+  LeapSlam: "Sprunghieb"
+  MoltenCrash: "Geschmolzener Einschlag"
+supports:
+  MagnifiedAreaSupport: "Vergrößerter Bereich I"
+  MagnifiedAreaSupportTwo: "Vergrößerter Bereich II"
+  ConcentratedAreaSupport: "Konzentrierter Bereich"
+  BrutalitySupport: "Brutalität I"
+nodes: {}

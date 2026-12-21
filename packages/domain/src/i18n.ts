@@ -7,6 +7,11 @@ export interface LocalizedText {
   readonly de?: string;
 }
 
+export interface LocalizedNamedEntity {
+  readonly name: string;
+  readonly localizedName?: LocalizedText;
+}
+
 export function resolveLocalizedText(
   text: LocalizedText | undefined,
   locale: SupportedLocale = DEFAULT_LOCALE,
@@ -16,4 +21,28 @@ export function resolveLocalizedText(
     return text.de;
   }
   return text.en;
+}
+
+export function getDisplayName(
+  entity: LocalizedNamedEntity,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+): string {
+  return resolveLocalizedText(entity.localizedName, locale) ?? entity.name;
+}
+
+/**
+ * Matches a search query across canonical English and all available localized names,
+ * so players switching game language can always find skills/supports/nodes by either name.
+ */
+export function matchesLocalizedQuery(
+  entity: LocalizedNamedEntity,
+  rawQuery: string,
+): boolean {
+  const query = rawQuery.trim().toLowerCase();
+  if (query.length === 0) return true;
+
+  if (entity.name.toLowerCase().includes(query)) return true;
+  if (entity.localizedName?.en.toLowerCase().includes(query)) return true;
+  if (entity.localizedName?.de?.toLowerCase().includes(query)) return true;
+  return false;
 }

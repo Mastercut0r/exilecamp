@@ -5,6 +5,7 @@ import {
   applyCuratedSupportOverride,
   parseCuratedCombosYaml,
   parseCuratedSupportsYaml,
+  parseCuratedTranslationsYaml,
   validateCuratedReferences,
 } from "./curated.js";
 
@@ -88,13 +89,26 @@ skills:
     addProduces: [Freeze]
 `);
 
+    const translationsDe = parseCuratedTranslationsYaml(`
+schemaVersion: 1
+locale: de
+skills:
+  NonExistentTranslatedSkill: "Geister-Skill"
+supports: {}
+nodes:
+  "9999999": "Falscher Knoten"
+`);
+
     expect(() =>
       validateCuratedReferences({
-        curated: { supports, combos },
+        curated: { supports, combos, translationsDe },
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),
+        validNodeIds: new Set([61525]),
       }),
-    ).toThrow(/NonExistentSupport[\s\S]*NonExistentSkill/);
+    ).toThrow(
+      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999/,
+    );
   });
 });
 
@@ -103,6 +117,7 @@ describe("curated override merging", () => {
     const baseSkill: SkillDefinition = {
       id: "WyvernDevour",
       name: "Devour",
+      localizedName: { en: "Devour" },
       gemId: "Metadata/Items/Gems/SkillGemDevour",
       grantedEffectId: "DevourPlayer",
       gemType: "Attack",
@@ -139,6 +154,7 @@ describe("curated override merging", () => {
     const baseSupport: SupportDefinition = {
       id: "BitingFrostSupport",
       name: "Biting Frost I",
+      localizedName: { en: "Biting Frost I" },
       gemId: "Metadata/Items/Gems/SkillGemBitingFrostSupport",
       grantedEffectId: "SupportBitingFrostPlayer",
       gemFamily: "Biting Frost",

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   BUILD_PLAN_SCHEMA_VERSION,
   createEmptyBuildPlan,
+  getDisplayName,
+  matchesLocalizedQuery,
   resolveLocalizedText,
 } from "./index.js";
 
@@ -38,5 +40,26 @@ describe("resolveLocalizedText", () => {
       "English fallback",
     );
     expect(resolveLocalizedText(undefined, "de")).toBeUndefined();
+  });
+});
+
+describe("getDisplayName & matchesLocalizedQuery", () => {
+  const iceNova = {
+    name: "Ice Nova",
+    localizedName: { en: "Ice Nova", de: "Eisnova" },
+  };
+
+  it("resolves display name per locale with English fallback", () => {
+    expect(getDisplayName(iceNova, "en")).toBe("Ice Nova");
+    expect(getDisplayName(iceNova, "de")).toBe("Eisnova");
+    expect(getDisplayName({ name: "Maul" }, "de")).toBe("Maul");
+  });
+
+  it("matches search queries across both English and German names", () => {
+    expect(matchesLocalizedQuery(iceNova, "ice")).toBe(true);
+    expect(matchesLocalizedQuery(iceNova, "Eisnova")).toBe(true);
+    expect(matchesLocalizedQuery(iceNova, "eis")).toBe(true);
+    expect(matchesLocalizedQuery(iceNova, "fireball")).toBe(false);
+    expect(matchesLocalizedQuery(iceNova, "  ")).toBe(true);
   });
 });

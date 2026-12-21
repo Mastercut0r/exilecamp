@@ -84,6 +84,7 @@ export function buildSkillsAndSupportsDatasets(params: {
       supports.push({
         id: gem.variantId,
         name: gem.name,
+        localizedName: { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
         gemFamily: gem.gemFamily ?? effect?.gemFamily ?? gem.name,
@@ -125,6 +126,7 @@ export function buildSkillsAndSupportsDatasets(params: {
       skills.push({
         id: gem.variantId,
         name: gem.name,
+        localizedName: { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
         gemType: gem.gemType,
@@ -180,12 +182,17 @@ export function buildSkillsAndSupportsDatasets(params: {
     });
 
     skills = skills.map((skill) =>
-      applyCuratedSkillOverride(skill, params.curated?.combos.skills[skill.id]),
+      applyCuratedSkillOverride(
+        skill,
+        params.curated?.combos.skills[skill.id],
+        params.curated?.translationsDe.skills[skill.id],
+      ),
     );
     supports = supports.map((support) =>
       applyCuratedSupportOverride(
         support,
         params.curated?.supports.supports[support.id],
+        params.curated?.translationsDe.supports[support.id],
       ),
     );
   }
@@ -207,25 +214,33 @@ export function buildSkillsAndSupportsDatasets(params: {
 export async function runValidateCurated(config: SyncConfig): Promise<{
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
+  readonly germanNameCount: number;
 }> {
   const curated = await loadCuratedData(config.curatedDir);
-  const [skillsRaw, supportsRaw] = await Promise.all([
+  const [skillsRaw, supportsRaw, treeRaw] = await Promise.all([
     readFile(path.join(config.outputDir, "skills.json"), "utf8"),
     readFile(path.join(config.outputDir, "supports.json"), "utf8"),
+    readFile(path.join(config.outputDir, "tree.json"), "utf8"),
   ]);
 
   const skillsDataset = JSON.parse(skillsRaw) as GeneratedSkillsDataset;
   const supportsDataset = JSON.parse(supportsRaw) as GeneratedSupportsDataset;
+  const treeDataset = JSON.parse(treeRaw) as GeneratedTreeDataset;
 
   validateCuratedReferences({
     curated,
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
+    validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
   });
 
   return {
     curatedSkillCount: Object.keys(curated.combos.skills).length,
     curatedSupportCount: Object.keys(curated.supports.supports).length,
+    germanNameCount:
+      Object.keys(curated.translationsDe.skills).length +
+      Object.keys(curated.translationsDe.supports).length +
+      Object.keys(curated.translationsDe.nodes).length,
   };
 }
 
@@ -276,10 +291,25 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       curated,
     });
 
-  const treeDataset: GeneratedTreeDataset = parsePob2TreeJson(
+  const parsedTree: GeneratedTreeDataset = parsePob2TreeJson(
     loaded.get(`src/TreeData/${config.treeVersion}/tree.json`)!,
     meta,
   );
+
+  validateCuratedReferences({
+    curated,
+    validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
+    validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
+    validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
+  });
+
+  const treeDataset: GeneratedTreeDataset = {
+    ...parsedTree,
+    nodes: parsedTree.nodes.map((node) => {
+      const de = curated.translationsDe.nodes[String(node.id)];
+      return de ? { ...node, localizedName: { en: node.name, de } } : node;
+    }),
+  };
 
   await mkdir(config.outputDir, { recursive: true });
 
