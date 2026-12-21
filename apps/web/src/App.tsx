@@ -5,12 +5,13 @@ import {
   createEmptyBuildPlan,
   ensureDefaultRoleSlots,
   removeSkillSlot,
+  setSlotActiveSupports,
   toggleFocusTag,
   updateBuildPlanMeta,
   updateSkillSlotRole,
   type BuildPlan,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -23,6 +24,7 @@ import { CreateBuildModal } from "./components/CreateBuildModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
+import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
@@ -47,7 +49,15 @@ export function App() {
   const [importExportTab, setImportExportTab] = useState<
     "import" | "export" | null
   >(null);
+  const [activeWorkbenchSlotId, setActiveWorkbenchSlotId] = useState<
+    string | null
+  >(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const skillsById = useMemo(
+    () => new Map(POE2_SKILLS.map((skill) => [skill.id, skill])),
+    [],
+  );
 
   useEffect(() => {
     const saved = savePersistedBuilds(store);
@@ -64,6 +74,31 @@ export function App() {
     store.builds.find((build) => build.id === store.activeBuildId) ??
     store.builds[0] ??
     null;
+
+  const activeWorkbenchSlot =
+    activeBuild && activeWorkbenchSlotId
+      ? activeBuild.skillSlots.find(
+          (slot) => slot.id === activeWorkbenchSlotId,
+        ) ?? null
+      : null;
+
+  const activeWorkbenchSkill =
+    activeWorkbenchSlot?.skillId
+      ? skillsById.get(activeWorkbenchSlot.skillId) ?? null
+      : null;
+
+  useEffect(() => {
+    setActiveWorkbenchSlotId(null);
+  }, [activeBuild?.id]);
+
+  useEffect(() => {
+    if (
+      activeWorkbenchSlotId !== null &&
+      (!activeWorkbenchSlot || !activeWorkbenchSkill)
+    ) {
+      setActiveWorkbenchSlotId(null);
+    }
+  }, [activeWorkbenchSlotId, activeWorkbenchSlot, activeWorkbenchSkill]);
 
   function showToast(text: string) {
     setToastMessage(text);
@@ -231,6 +266,26 @@ export function App() {
               </aside>
             </div>
           </div>
+        ) : activeWorkbenchSlot !== null && activeWorkbenchSkill !== null ? (
+          <SupportExplorerWorkbench
+            build={activeBuild}
+            slot={activeWorkbenchSlot}
+            skill={activeWorkbenchSkill}
+            skills={POE2_SKILLS}
+            supports={POE2_SUPPORTS}
+            locale={locale}
+            messages={messages}
+            onBackToMacroBoard={() => setActiveWorkbenchSlotId(null)}
+            onSelectSlot={(slotId) => setActiveWorkbenchSlotId(slotId)}
+            onUpdateSlotSupports={(slotId, supportIds) =>
+              updateActiveBuild((current) =>
+                setSlotActiveSupports(current, slotId, supportIds, {
+                  defaultVariantName:
+                    messages.supportExplorer.defaultVariantName,
+                }),
+              )
+            }
+          />
         ) : (
           <div className="space-y-6">
             <BuildProfileCard
@@ -312,11 +367,11 @@ export function App() {
               onRemoveSlot={(slotId) =>
                 updateActiveBuild((current) => removeSkillSlot(current, slotId))
               }
-              onOptimizeSupports={(_slot, skillName) =>
-                showToast(
-                  `${messages.macroBoard.optimizeSupportsNoticePrefix} "${skillName}" ${messages.macroBoard.optimizeSupportsNoticeSuffix}`,
-                )
-              }
+              onOptimizeSupports={(slot) => {
+                if (slot.skillId && skillsById.has(slot.skillId)) {
+                  setActiveWorkbenchSlotId(slot.id);
+                }
+              }}
             />
           </div>
         )}

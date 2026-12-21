@@ -1,0 +1,743 @@
+import {
+  analyzeMacroCombos,
+  DEFAULT_SUPPORT_SOCKETS,
+  exploreCompatibleSupports,
+  getActiveSupportVariant,
+  getKeySkillTags,
+  getSkillRoleLabel,
+  getSkillRoleSupportFocus,
+  MAX_SUPPORT_SOCKETS,
+  MIN_SUPPORT_SOCKETS,
+  resolveLocalizedText,
+  SUPPORT_EXPLORER_CATEGORIES,
+  type BuildPlan,
+  type BuildSkillSlot,
+  type LineageFilterMode,
+  type SkillDefinition,
+  type SkillRole,
+  type SupportDefinition,
+  type SupportedLocale,
+  type SupportExplorerCategory,
+} from "@poe2-planner/domain";
+import { useEffect, useMemo, useState } from "react";
+import { getMechanicLabel } from "../i18n/mechanics";
+import type { UiMessages } from "../i18n/messages";
+import { SupportFamilyCard } from "./SupportFamilyCard";
+
+interface SupportExplorerWorkbenchProps {
+  readonly build: BuildPlan;
+  readonly slot: BuildSkillSlot;
+  readonly skill: SkillDefinition;
+  readonly skills: readonly SkillDefinition[];
+  readonly supports: readonly SupportDefinition[];
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+  readonly onBackToMacroBoard: () => void;
+  readonly onSelectSlot: (slotId: string) => void;
+  readonly onUpdateSlotSupports: (
+    slotId: string,
+    supportIds: readonly string[],
+  ) => void;
+}
+
+const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
+  clear: "bg-amber-400",
+  setup: "bg-sky-400",
+  payoff: "bg-rose-400",
+  utility: "bg-emerald-400",
+  spirit: "bg-cyan-400",
+};
+
+const SOCKET_LIMIT_OPTIONS = [2, 3, 4, 5] as const;
+
+function getCategoryLabel(
+  category: SupportExplorerCategory,
+  copy: UiMessages["supportExplorer"],
+): string {
+  switch (category) {
+    case "recommended":
+      return copy.categoryRecommended;
+    case "damage":
+      return copy.categoryDamage;
+    case "clearAoe":
+      return copy.categoryClearAoe;
+    case "controlSynergy":
+      return copy.categoryControlSynergy;
+    case "utilityDefense":
+      return copy.categoryUtilityDefense;
+  }
+}
+
+export function SupportExplorerWorkbench({
+  build,
+  slot,
+  skill,
+  skills,
+  supports,
+  locale,
+  messages,
+  onBackToMacroBoard,
+  onSelectSlot,
+  onUpdateSlotSupports,
+}: SupportExplorerWorkbenchProps) {
+  const copy = messages.supportExplorer;
+
+  const activeVariant = getActiveSupportVariant(slot);
+  const socketedSupportIds = activeVariant?.supportIds ?? [];
+
+  const [socketLimit, setSocketLimit] = useState<number>(() =>
+    Math.min(
+      MAX_SUPPORT_SOCKETS,
+      Math.max(
+        MIN_SUPPORT_SOCKETS,
+        Math.max(DEFAULT_SUPPORT_SOCKETS, socketedSupportIds.length),
+      ),
+    ),
+  );
+  const [activeCategory, setActiveCategory] =
+    useState<SupportExplorerCategory>("recommended");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [lineageMode, setLineageMode] = useState<LineageFilterMode>("exclude");
+  const [selectedTiers, setSelectedTiers] = useState<readonly number[]>([]);
+  const [includeUntiered, setIncludeUntiered] = useState(true);
+
+  // Reset search & category when switching to a different skill slot
+  useEffect(() => {
+    setActiveCategory("recommended");
+    setSearchQuery("");
+  }, [slot.id]);
+
+  const skillsById = useMemo(
+    () => new Map(skills.map((item) => [item.id, item])),
+    [skills],
+  );
+  const supportsById = useMemo(
+    () => new Map(supports.map((item) => [item.id, item])),
+    [supports],
+  );
+
+  const comboAnalysis = useMemo(
+    () => analyzeMacroCombos(build, { skills, supports }),
+    [build, skills, supports],
+  );
+  const missingMechanics = useMemo(
+    () => comboAnalysis.missingMechanics.map((gap) => gap.mechanic),
+    [comboAnalysis.missingMechanics],
+  );
+
+  const explorerResult = useMemo(
+    () =>
+      exploreCompatibleSupports(skill, slot.role, supports, {
+        socketedSupportIds,
+        lineage: lineageMode,
+        ...(selectedTiers.length > 0 ? { tiers: selectedTiers } : {}),
+        includeUntiered,
+        searchQuery,
+        locale,
+        missingMechanics,
+        buildContext: {
+          plan: build,
+          currentSlotId: slot.id,
+        },
+      }),
+    [
+      skill,
+      slot.role,
+      slot.id,
+      supports,
+      socketedSupportIds,
+      lineageMode,
+      selectedTiers,
+      includeUntiered,
+      searchQuery,
+      locale,
+      missingMechanics,
+      build,
+    ],
+  );
+
+  const resolvedSkillName =
+    resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
+  const roleLabel = getSkillRoleLabel(slot.role, locale);
+  const roleFocus = getSkillRoleSupportFocus(slot.role);
+  const roleFocusText =
+    resolveLocalizedText(roleFocus.summary, locale) ?? roleFocus.summary.en;
+  const keyTags = getKeySkillTags(skill, 6);
+
+  const resolvedSocketedSupports = socketedSupportIds.map((id) => ({
+    id,
+    support: supportsById.get(id),
+  }));
+
+  const combinedManaMultiplier = resolvedSocketedSupports.reduce(
+    (product, item) => {
+      if (!item.support) return product;
+      return product * Math.max(0, 1 + item.support.manaMultiplier / 100);
+    },
+    1,
+  );
+  const combinedManaPercent = Math.round(combinedManaMultiplier * 100);
+
+  const otherAssignedSlots = build.skillSlots.filter(
+    (candidate) =>
+      candidate.skillId !== undefined && skillsById.has(candidate.skillId),
+  );
+
+  const visibleGroups = explorerResult.groupsByCategory[activeCategory];
+  const otherCategoriesWithMatches = SUPPORT_EXPLORER_CATEGORIES.filter(
+    (category) =>
+      category !== activeCategory && explorerResult.categoryCounts[category] > 0,
+  );
+
+  const openGapsCoveredByCompatible = useMemo(() => {
+    const covered = new Set<string>();
+    for (const group of explorerResult.groups) {
+      for (const mechanic of group.fillsMissingMechanics) {
+        covered.add(mechanic);
+      }
+    }
+    return missingMechanics.filter((mechanic) => covered.has(mechanic));
+  }, [explorerResult.groups, missingMechanics]);
+
+  function handleSocketSupport(supportId: string, replaceSupportId?: string) {
+    if (replaceSupportId) {
+      const next = socketedSupportIds.map((id) =>
+        id === replaceSupportId ? supportId : id,
+      );
+      onUpdateSlotSupports(slot.id, next);
+      return;
+    }
+
+    if (
+      socketedSupportIds.includes(supportId) ||
+      socketedSupportIds.length >= socketLimit
+    ) {
+      return;
+    }
+
+    onUpdateSlotSupports(slot.id, [...socketedSupportIds, supportId]);
+  }
+
+  function handleUnsocketSupport(supportId: string) {
+    onUpdateSlotSupports(
+      slot.id,
+      socketedSupportIds.filter((id) => id !== supportId),
+    );
+  }
+
+  function handleToggleTier(tier: number) {
+    setSelectedTiers((prev) =>
+      prev.includes(tier)
+        ? prev.filter((item) => item !== tier)
+        : [...prev, tier].sort((a, b) => a - b),
+    );
+  }
+
+  function handleResetFilters() {
+    setSearchQuery("");
+    setLineageMode("exclude");
+    setSelectedTiers([]);
+    setIncludeUntiered(true);
+    setActiveCategory("recommended");
+  }
+
+  const emptySocketSlotsCount = Math.max(
+    0,
+    socketLimit - resolvedSocketedSupports.length,
+  );
+  const isOverSocketLimit = resolvedSocketedSupports.length > socketLimit;
+
+  return (
+    <div className="space-y-6">
+      {/* Top Navigation & Skill Switcher Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={onBackToMacroBoard}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-100 transition hover:border-amber-400/60 hover:bg-slate-800"
+        >
+          {copy.backToMacroBoard}
+        </button>
+
+        {otherAssignedSlots.length > 1 && (
+          <div className="flex flex-wrap items-center gap-2">
+            <label
+              htmlFor="workbench-slot-switcher"
+              className="text-xs text-slate-400"
+            >
+              {copy.switchSlotLabel}:
+            </label>
+            <select
+              id="workbench-slot-switcher"
+              value={slot.id}
+              onChange={(event) => onSelectSlot(event.target.value)}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-100 focus:border-amber-400 focus:outline-none"
+            >
+              {otherAssignedSlots.map((candidate) => {
+                const candidateSkill = candidate.skillId
+                  ? skillsById.get(candidate.skillId)
+                  : undefined;
+                const candidateName = candidateSkill
+                  ? (resolveLocalizedText(
+                      candidateSkill.localizedName,
+                      locale,
+                    ) ?? candidateSkill.name)
+                  : candidate.id;
+                return (
+                  <option key={candidate.id} value={candidate.id}>
+                    {candidateName} ({getSkillRoleLabel(candidate.role, locale)})
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+        )}
+      </div>
+
+      {/* Skill & Macro-Role Context Header */}
+      <section
+        aria-labelledby="support-explorer-heading"
+        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+              {copy.workbenchBadge}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1
+                id="support-explorer-heading"
+                className="text-2xl font-semibold tracking-tight text-slate-50"
+              >
+                {resolvedSkillName}
+              </h1>
+              <span className="rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300">
+                {skill.gemType}
+              </span>
+              {skill.spiritReservation !== undefined &&
+                skill.spiritReservation > 0 && (
+                  <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-200">
+                    {skill.spiritReservation} {messages.macroBoard.spiritUnit}
+                  </span>
+                )}
+            </div>
+
+            {/* Role context callout (AC #1) */}
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-slate-700/90 bg-slate-950/75 px-3 py-1.5 text-sm">
+              <span
+                aria-hidden="true"
+                className={`h-2.5 w-2.5 rounded-full ${ROLE_ACCENT_DOT[slot.role]}`}
+              />
+              <span className="font-semibold text-amber-200">
+                {copy.roleLabelPrefix} {roleLabel}
+              </span>
+              <span className="text-slate-500">–</span>
+              <span className="text-slate-200">{roleFocusText}</span>
+            </div>
+
+            {keyTags.length > 0 && (
+              <div className="flex flex-wrap gap-1.5 pt-1">
+                {keyTags.map((tag) => (
+                  <span
+                    key={tag}
+                    className="rounded-md border border-slate-700 bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-slate-300"
+                  >
+                    {tag.charAt(0).toUpperCase() + tag.slice(1)}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-right">
+            <div className="text-[11px] uppercase tracking-wider text-slate-400">
+              {copy.combinedManaLabel}
+            </div>
+            <div className="mt-1 text-xl font-semibold font-mono text-amber-200">
+              {combinedManaPercent}%
+            </div>
+            <div className="mt-0.5 text-[11px] text-slate-400">
+              {resolvedSocketedSupports.length} / {socketLimit}{" "}
+              {copy.socketsUsedSuffix}
+            </div>
+          </div>
+        </div>
+
+        {/* Open build combo gap callout if compatible supports can cover them */}
+        {openGapsCoveredByCompatible.length > 0 && (
+          <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 text-xs text-emerald-100">
+            <span className="font-semibold">{copy.openGapsBannerPrefix} </span>
+            {openGapsCoveredByCompatible
+              .map((mechanic) => getMechanicLabel(mechanic, locale))
+              .join(", ")}{" "}
+            <span className="text-emerald-200/85">
+              {copy.openGapsBannerSuffix}
+            </span>
+          </div>
+        )}
+
+        {/* Socket Bar & Socket-Limit Selector (2-5) */}
+        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/65 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                {copy.socketBarHeading}
+              </h2>
+              <div className="flex items-center gap-1.5">
+                <span className="text-xs text-slate-400">
+                  {copy.socketLimitLabel}:
+                </span>
+                <div
+                  role="group"
+                  aria-label={copy.socketLimitLabel}
+                  className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5"
+                >
+                  {SOCKET_LIMIT_OPTIONS.map((limit) => {
+                    const active = socketLimit === limit;
+                    return (
+                      <button
+                        key={limit}
+                        type="button"
+                        onClick={() => setSocketLimit(limit)}
+                        aria-pressed={active}
+                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
+                          active
+                            ? "bg-amber-500 text-slate-950"
+                            : "text-slate-300 hover:text-slate-100"
+                        }`}
+                      >
+                        {limit}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {resolvedSocketedSupports.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onUpdateSlotSupports(slot.id, [])}
+                className="text-xs font-medium text-slate-400 transition hover:text-rose-300"
+              >
+                {copy.clearAllSocketsButton}
+              </button>
+            )}
+          </div>
+
+          {isOverSocketLimit && (
+            <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
+              {copy.overSocketLimitWarning}
+            </p>
+          )}
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
+            {resolvedSocketedSupports.map(({ id, support }, index) => {
+              const supportName = support
+                ? (resolveLocalizedText(support.localizedName, locale) ??
+                  support.name)
+                : id;
+              const manaPercent = support ? 100 + support.manaMultiplier : 100;
+              const exceedsLimit = index >= socketLimit;
+
+              return (
+                <div
+                  key={`${id}-${index}`}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
+                    exceedsLimit
+                      ? "border-amber-500/50 bg-amber-950/25"
+                      : "border-emerald-500/40 bg-emerald-950/20"
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-slate-100">
+                      {supportName}
+                    </div>
+                    <div className="text-[11px] font-mono text-slate-400">
+                      {manaPercent}% {copy.manaCostPrefix}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleUnsocketSupport(id)}
+                    aria-label={`${copy.removeSocketedAriaPrefix} ${supportName}`}
+                    className="shrink-0 rounded p-1 text-xs text-slate-400 transition hover:bg-slate-800 hover:text-rose-300"
+                  >
+                    ✕
+                  </button>
+                </div>
+              );
+            })}
+
+            {Array.from({ length: emptySocketSlotsCount }).map((_, idx) => (
+              <div
+                key={`empty-socket-${idx}`}
+                className="flex items-center justify-center rounded-lg border border-dashed border-slate-700/80 bg-slate-900/40 px-3 py-2.5 text-xs text-slate-500"
+              >
+                {copy.emptySocketSlotLabel}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Filters, Beginner Explanations & Category Explorer */}
+      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6">
+        {/* Search + Compatible Count Summary */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="relative min-w-[260px] flex-1">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder={copy.searchPlaceholder}
+              aria-label={copy.searchPlaceholder}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 pr-20 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+            />
+            {searchQuery.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100"
+              >
+                {copy.clearSearch}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
+            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1">
+              {explorerResult.totalCompatibleFamilies}{" "}
+              {copy.compatibleSummaryFamilies}
+            </span>
+            <span className="rounded-full border border-slate-800 bg-slate-950/70 px-3 py-1 text-slate-400">
+              {explorerResult.totalCompatibleSupports}{" "}
+              {copy.compatibleSummarySupports}
+            </span>
+          </div>
+        </div>
+
+        {/* Lineage & Tier / Untiered Filter Panel with Beginner Explanations */}
+        <div className="mt-4 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 lg:grid-cols-2">
+          {/* Lineage Filter */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-200">
+                {copy.lineageFilterLabel}
+              </span>
+              {lineageMode === "exclude" &&
+                explorerResult.compatibleLineageCount > 0 && (
+                  <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] font-medium text-fuchsia-200">
+                    {explorerResult.compatibleLineageCount}{" "}
+                    {copy.lineageHiddenCountSuffix}
+                  </span>
+                )}
+            </div>
+
+            <div
+              role="group"
+              aria-label={copy.lineageFilterLabel}
+              className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1"
+            >
+              {(
+                [
+                  { mode: "exclude", label: copy.lineageExclude },
+                  { mode: "include", label: copy.lineageInclude },
+                  { mode: "only", label: copy.lineageOnly },
+                ] as const
+              ).map((option) => {
+                const active = lineageMode === option.mode;
+                return (
+                  <button
+                    key={option.mode}
+                    type="button"
+                    onClick={() => setLineageMode(option.mode)}
+                    aria-pressed={active}
+                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                      active
+                        ? "bg-amber-500 text-slate-950 font-semibold"
+                        : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                    }`}
+                  >
+                    {option.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              <strong className="text-slate-300">
+                {copy.lineageBeginnerHintTitle}
+              </strong>{" "}
+              {copy.lineageBeginnerHint}
+            </p>
+          </div>
+
+          {/* Tier & Untiered Filter */}
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-slate-200">
+                {copy.tierFilterLabel}
+              </span>
+              {explorerResult.compatibleUntieredCount > 0 && (
+                <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+                  {explorerResult.compatibleUntieredCount}{" "}
+                  {copy.tierUntieredBadge}
+                </span>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedTiers([])}
+                aria-pressed={selectedTiers.length === 0}
+                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                  selectedTiers.length === 0
+                    ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
+                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+                }`}
+              >
+                {copy.allTiersLabel}
+              </button>
+              {explorerResult.availableTiers.map((tier) => {
+                const active = selectedTiers.includes(tier);
+                return (
+                  <button
+                    key={tier}
+                    type="button"
+                    onClick={() => handleToggleTier(tier)}
+                    aria-pressed={active}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-mono font-medium transition ${
+                      active
+                        ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
+                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
+                    }`}
+                  >
+                    {copy.tierPrefix} {tier}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label
+              className={`flex items-center gap-2 pt-0.5 text-xs ${
+                selectedTiers.length === 0
+                  ? "text-slate-500"
+                  : "cursor-pointer text-slate-200"
+              }`}
+            >
+              <input
+                type="checkbox"
+                checked={includeUntiered}
+                disabled={selectedTiers.length === 0}
+                onChange={(event) => setIncludeUntiered(event.target.checked)}
+                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-amber-500 disabled:opacity-45"
+              />
+              <span>{copy.includeUntieredLabel}</span>
+            </label>
+
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              <strong className="text-slate-300">
+                {copy.untieredBeginnerHintTitle}
+              </strong>{" "}
+              {copy.untieredBeginnerHint}
+            </p>
+          </div>
+        </div>
+
+        {/* 5 Category Tabs */}
+        <div
+          role="tablist"
+          aria-label="Support Categories"
+          className="mt-5 flex flex-wrap gap-2 border-b border-slate-800 pb-4"
+        >
+          {SUPPORT_EXPLORER_CATEGORIES.map((category) => {
+            const isActive = activeCategory === category;
+            const count = explorerResult.categoryCounts[category];
+            return (
+              <button
+                key={category}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => setActiveCategory(category)}
+                className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
+                  isActive
+                    ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                    : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600 hover:text-slate-100"
+                }`}
+              >
+                <span>{getCategoryLabel(category, copy)}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono ${
+                    isActive
+                      ? "bg-amber-500/30 text-amber-100"
+                      : "bg-slate-800 text-slate-400"
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Support Family Cards Grid */}
+        {visibleGroups.length === 0 ? (
+          <div className="mt-6 rounded-xl border border-dashed border-slate-700 bg-slate-950/50 p-8 text-center">
+            <p className="text-sm font-semibold text-slate-200">
+              {copy.noResultsTitle}
+            </p>
+            <p className="mt-1 text-xs text-slate-400">{copy.noResultsHint}</p>
+
+            {otherCategoriesWithMatches.length > 0 && (
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <span className="text-xs text-slate-400">
+                  {copy.matchesInOtherCategoriesPrefix}
+                </span>
+                {otherCategoriesWithMatches.map((category) => (
+                  <button
+                    key={category}
+                    type="button"
+                    onClick={() => setActiveCategory(category)}
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                  >
+                    {getCategoryLabel(category, copy)} (
+                    {explorerResult.categoryCounts[category]})
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="mt-4 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+            >
+              {copy.resetFiltersButton}
+            </button>
+          </div>
+        ) : (
+          <div className="mt-5 grid gap-4 md:grid-cols-2">
+            {visibleGroups.map((group) => (
+              <SupportFamilyCard
+                key={group.gemFamily}
+                group={group}
+                socketLimit={socketLimit}
+                socketedCount={resolvedSocketedSupports.length}
+                skillsById={skillsById}
+                supportsById={supportsById}
+                locale={locale}
+                messages={messages}
+                onSocketSupport={handleSocketSupport}
+                onUnsocketSupport={handleUnsocketSupport}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

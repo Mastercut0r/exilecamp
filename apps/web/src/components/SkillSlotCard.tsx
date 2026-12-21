@@ -424,8 +424,9 @@ export function SkillSlotCard({
       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
         <button
           type="button"
+          disabled={!skill}
           onClick={() => onOptimizeSupports(slot, resolvedSkillName)}
-          className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300"
+          className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
         >
           {messages.macroBoard.optimizeSupportsButton}
         </button>
