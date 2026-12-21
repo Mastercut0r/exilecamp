@@ -291,6 +291,19 @@ export interface UiMessages {
     readonly selectSkillAction: string;
     readonly close: string;
   };
+  readonly socketBar: {
+    readonly regionAriaPrefix: string;
+    readonly activeSkillBadge: string;
+    readonly emptySocketLabel: string;
+    readonly emptySocketClickHint: string;
+    readonly emptySocketAria: string;
+    readonly unknownSupportLabel: string;
+    readonly overLimitBadge: string;
+    readonly lineageBadge: string;
+    readonly tierPrefix: string;
+    readonly manaCostSuffix: string;
+    readonly removeSupportAriaPrefix: string;
+  };
   readonly storage: {
     readonly saveErrorBanner: string;
     readonly buildCreatedToast: string;
@@ -617,6 +630,19 @@ const EN_MESSAGES: UiMessages = {
     currentSkillBadge: "Current",
     selectSkillAction: "Select",
     close: "Close",
+  },
+  socketBar: {
+    regionAriaPrefix: "Skill socket bar for",
+    activeSkillBadge: "Active Skill",
+    emptySocketLabel: "Empty Support Socket",
+    emptySocketClickHint: "Click to configure supports",
+    emptySocketAria: "Empty support socket — click to configure supports",
+    unknownSupportLabel: "Unknown support",
+    overLimitBadge: "Over socket limit",
+    lineageBadge: "Lineage",
+    tierPrefix: "Tier",
+    manaCostSuffix: "Mana",
+    removeSupportAriaPrefix: "Remove support",
   },
   storage: {
     saveErrorBanner:
@@ -947,6 +973,19 @@ const DE_MESSAGES: UiMessages = {
     currentSkillBadge: "Aktiv",
     selectSkillAction: "Auswählen",
     close: "Schließen",
+  },
+  socketBar: {
+    regionAriaPrefix: "Skill-Socket-Leiste für",
+    activeSkillBadge: "Aktiver Skill",
+    emptySocketLabel: "Leerer Support-Socket",
+    emptySocketClickHint: "Klicken, um Supports zu konfigurieren",
+    emptySocketAria: "Leerer Support-Socket – klicken, um Supports zu konfigurieren",
+    unknownSupportLabel: "Unbekannter Support",
+    overLimitBadge: "Über Socket-Limit",
+    lineageBadge: "Lineage",
+    tierPrefix: "Tier",
+    manaCostSuffix: "Mana",
+    removeSupportAriaPrefix: "Support entfernen",
   },
   storage: {
     saveErrorBanner:

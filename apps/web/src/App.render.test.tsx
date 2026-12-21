@@ -15,6 +15,7 @@ import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
+import { SkillSocketBar } from "./components/SkillSocketBar";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { TopDownSkillPickerModal } from "./components/TopDownSkillPickerModal";
 import { getMechanicLabel } from "./i18n/mechanics";
@@ -779,5 +780,134 @@ describe("web UI render smoke checks", () => {
     expect(macroAfterDe).not.toContain("Fehlendes Setup:");
     expect(macroAfterDe).toContain("Keine doppelten Supports");
     expect(macroAfterDe).toContain(armourBreakSupport.name);
+  });
+
+  it("renders PoE-2 SkillSocketBar with Str/Dex/Int/Hybrid color coding, empty sockets, lineage markers, and both Macro + Comparison views", () => {
+    const lunarAssault = POE2_SKILLS.find((skill) => skill.id === "LunarAssault");
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (support) => support.id === "RapidAttacksSupport",
+    );
+    const iceBite = POE2_SUPPORTS.find(
+      (support) => support.id === "IceBiteSupport",
+    );
+    const elementalArmament = POE2_SUPPORTS.find(
+      (support) => support.id === "ElementalArmamentSupport",
+    );
+    const lineageSupport = POE2_SUPPORTS.find((support) => support.isLineage);
+
+    expect(lunarAssault).toBeDefined();
+    expect(rapidAttacks).toBeDefined();
+    expect(iceBite).toBeDefined();
+    expect(elementalArmament).toBeDefined();
+    expect(lineageSupport).toBeDefined();
+    if (
+      !lunarAssault ||
+      !rapidAttacks ||
+      !iceBite ||
+      !elementalArmament ||
+      !lineageSupport
+    ) {
+      return;
+    }
+
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+
+    // 1) Standalone SkillSocketBar with hybrid skill + 3 attribute colors + 1 lineage + 1 empty socket
+    const barHtmlEn = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[
+          rapidAttacks.id,
+          iceBite.id,
+          elementalArmament.id,
+          lineageSupport.id,
+        ]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="macro"
+        locale="en"
+        messages={getUiMessages("en")}
+        onEmptySocketClick={() => {}}
+      />,
+    );
+
+    expect(barHtmlEn).toContain('data-testid="skill-socket-bar"');
+    expect(barHtmlEn).toContain('data-socket-color="strInt"');
+    expect(barHtmlEn).toContain('data-socket-color="dex"');
+    expect(barHtmlEn).toContain('data-socket-color="int"');
+    expect(barHtmlEn).toContain('data-socket-color="str"');
+    expect(barHtmlEn).toContain('data-socket-lineage="true"');
+    expect(barHtmlEn).toContain('data-socket-state="empty"');
+    expect(barHtmlEn).toContain("LA");
+    expect(barHtmlEn).toContain("RA");
+    expect(barHtmlEn).toContain("IB");
+    expect(barHtmlEn).toContain("EA");
+    expect(barHtmlEn).toContain("Rapid Attacks I");
+    expect(barHtmlEn).toContain("Ice Bite I");
+    expect(barHtmlEn).toContain("Elemental Armament I");
+    expect(barHtmlEn).toContain(
+      "Empty support socket — click to configure supports",
+    );
+
+    // 2) Integrated in MacroBoard (SkillSlotCard) and SupportExplorerWorkbench (Workbench + VariantComparison)
+    const build = createEmptyBuildPlan({
+      id: "b-socket-bar",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-default",
+          variants: [
+            {
+              id: "var-default",
+              name: "Default",
+              supportIds: [
+                rapidAttacks.id,
+                iceBite.id,
+                elementalArmament.id,
+              ],
+            },
+          ],
+        },
+      ],
+    });
+
+    const macroHtmlDe = renderToStaticMarkup(
+      <MacroBoard
+        build={build}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroHtmlDe).toContain('data-density="macro"');
+    expect(macroHtmlDe).toContain("3 / 5 Supports");
+    expect(macroHtmlDe).toContain(
+      "Leerer Support-Socket – klicken, um Supports zu konfigurieren",
+    );
+
+    const workbenchHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(workbenchHtmlDe).toContain('data-density="workbench"');
+    expect(workbenchHtmlDe).toContain('data-density="comparison"');
+    expect(workbenchHtmlDe).toContain("Support entfernen Rapid Attacks I");
   });
 });

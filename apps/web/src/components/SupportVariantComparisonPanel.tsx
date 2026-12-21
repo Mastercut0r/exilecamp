@@ -2,6 +2,7 @@ import {
   compareSupportVariants,
   getActiveSupportVariant,
   getSkillRoleLabel,
+  MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
   resolveLocalizedText,
   type BuildPlan,
@@ -17,6 +18,7 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { SkillSocketBar } from "./SkillSocketBar";
 
 interface SupportVariantComparisonPanelProps {
   readonly build: BuildPlan;
@@ -26,6 +28,7 @@ interface SupportVariantComparisonPanelProps {
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
   readonly editingVariantId: string | undefined;
+  readonly socketLimit?: number;
   readonly missingMechanics: readonly MechanicTag[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
@@ -154,6 +157,7 @@ export function SupportVariantComparisonPanel({
   skillsById,
   supportsById,
   editingVariantId,
+  socketLimit = MAX_SUPPORT_SOCKETS,
   missingMechanics,
   locale,
   messages,
@@ -421,6 +425,8 @@ export function SupportVariantComparisonPanel({
               <VariantComparisonCard
                 key={item.evaluation.variantId}
                 item={item}
+                skill={skill}
+                socketLimit={socketLimit}
                 isActiveMacro={
                   activeMacroVariant?.id === item.evaluation.variantId
                 }
@@ -476,6 +482,8 @@ export function SupportVariantComparisonPanel({
 
 interface VariantComparisonCardProps {
   readonly item: ComparedSupportVariant;
+  readonly skill: SkillDefinition;
+  readonly socketLimit: number;
   readonly isActiveMacro: boolean;
   readonly isEditing: boolean;
   readonly isRenaming: boolean;
@@ -507,6 +515,8 @@ interface VariantComparisonCardProps {
 
 function VariantComparisonCard({
   item,
+  skill,
+  socketLimit,
   isActiveMacro,
   isEditing,
   isRenaming,
@@ -713,30 +723,20 @@ function VariantComparisonCard({
             )}
           </div>
 
-          {/* Socketed Support Chips */}
-          {evaluation.supportIds.length === 0 ? (
-            <p className="text-[11px] italic text-slate-500">
-              {copy.noSupportsInVariant}
-            </p>
-          ) : (
-            <div className="flex flex-wrap gap-1">
-              {evaluation.supportIds.map((supportId, index) => {
-                const support = supportsById.get(supportId);
-                const label = support
-                  ? (resolveLocalizedText(support.localizedName, locale) ??
-                    support.name)
-                  : supportId;
-                return (
-                  <span
-                    key={`${supportId}-${index}`}
-                    className="rounded border border-slate-700/90 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-200"
-                  >
-                    {label}
-                  </span>
-                );
-              })}
-            </div>
-          )}
+          {/* PoE-2 Skill Socket Bar */}
+          <SkillSocketBar
+            skill={skill}
+            skillDisplayName={
+              resolveLocalizedText(skill.localizedName, locale) ?? skill.name
+            }
+            supportIds={evaluation.supportIds}
+            supportsById={supportsById}
+            socketCount={socketLimit}
+            density="comparison"
+            locale={locale}
+            messages={messages}
+            emptyHint={copy.noSupportsInVariant}
+          />
         </div>
 
         {/* Dimension 1: Damage Orientation + Expandable Breakdown */}

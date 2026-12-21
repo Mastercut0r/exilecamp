@@ -2,6 +2,7 @@ import {
   getActiveSupportVariant,
   getKeySkillTags,
   getSkillRoleLabel,
+  MAX_SUPPORT_SOCKETS,
   resolveLocalizedText,
   SKILL_ROLES,
   type BuildSkillSlot,
@@ -16,6 +17,7 @@ import {
 } from "@poe2-planner/domain";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { SkillSocketBar } from "./SkillSocketBar";
 
 export interface SlotComboSummary {
   readonly resolved: ResolvedBuildSlotMechanics;
@@ -182,11 +184,6 @@ export function SkillSlotCard({
     : 0;
 
   const activeSupportIds = activeVariant?.supportIds ?? [];
-  const activeSupportNames = activeSupportIds.map((supportId) => {
-    const entry = supportsById.get(supportId);
-    if (!entry) return supportId;
-    return resolveLocalizedText(entry.localizedName, locale) ?? entry.name;
-  });
 
   const producesEntries = comboSummary?.resolved.produces ?? [];
   const consumesEntries = comboSummary?.resolved.consumes ?? [];
@@ -386,56 +383,52 @@ export function SkillSlotCard({
           </div>
         )}
 
-        {/* Active support summary */}
-        <div className="rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-slate-400">
-            <span>{messages.macroBoard.supportsSummaryHeading}</span>
+        {/* Active support socket bar (PoE-2 capsule container) */}
+        <div className="rounded-xl border border-amber-500/25 bg-gradient-to-b from-slate-900/90 to-slate-950/95 p-3 shadow-inner shadow-black/40">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="font-semibold text-amber-200/90">
+                {messages.macroBoard.supportsSummaryHeading}
+              </span>
+              {activeVariant && activeVariant.name.trim().length > 0 && (
+                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-emerald-200">
+                  <span>{messages.macroBoard.activeVariantPrefix}</span>
+                  <span>{activeVariant.name}</span>
+                </span>
+              )}
+            </div>
             <div className="flex items-center gap-1.5">
               {slot.variants.length > 1 && (
-                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.2 font-mono text-[10px] normal-case text-amber-200">
+                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] normal-case tracking-normal text-amber-200">
                   {slot.variants.length}{" "}
                   {slot.variants.length === 1
                     ? messages.macroBoard.variantsCountSingular
                     : messages.macroBoard.variantsCountPlural}
                 </span>
               )}
-              <span className="font-mono text-slate-300">
-                {activeSupportIds.length}{" "}
+              <span className="rounded border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
+                {activeSupportIds.length} / {MAX_SUPPORT_SOCKETS}{" "}
                 {messages.macroBoard.supportsCountSuffix}
               </span>
             </div>
           </div>
-          {activeSupportNames.length === 0 ? (
-            <div className="mt-1 space-y-0.5">
-              {activeVariant && activeVariant.name.trim().length > 0 && (
-                <div className="text-xs font-medium text-emerald-300">
-                  {messages.macroBoard.activeVariantPrefix} {activeVariant.name}
-                </div>
-              )}
-              <p className="text-xs italic text-slate-500">
-                {messages.macroBoard.noSupportsYet}
-              </p>
-            </div>
-          ) : (
-            <div className="mt-1.5 space-y-1">
-              {activeVariant && activeVariant.name.trim().length > 0 && (
-                <div className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-200">
-                  <span>{messages.macroBoard.activeVariantPrefix}</span>
-                  <span>{activeVariant.name}</span>
-                </div>
-              )}
-              <div className="flex flex-wrap gap-1">
-                {activeSupportNames.map((supportName, index) => (
-                  <span
-                    key={`${activeSupportIds[index]}-${index}`}
-                    className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[11px] text-slate-200"
-                  >
-                    {supportName}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
+
+          <SkillSocketBar
+            skill={skill}
+            skillDisplayName={resolvedSkillName}
+            supportIds={activeSupportIds}
+            supportsById={supportsById}
+            socketCount={MAX_SUPPORT_SOCKETS}
+            density="macro"
+            locale={locale}
+            messages={messages}
+            onEmptySocketClick={
+              skill
+                ? () => onOptimizeSupports(slot, resolvedSkillName)
+                : undefined
+            }
+            emptyHint={messages.macroBoard.noSupportsYet}
+          />
         </div>
       </div>
 

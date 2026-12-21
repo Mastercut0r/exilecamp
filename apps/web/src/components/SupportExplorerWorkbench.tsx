@@ -24,6 +24,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { generateVariantId } from "../storage/build-storage";
+import { SkillSocketBar } from "./SkillSocketBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
 import { SupportVariantComparisonPanel } from "./SupportVariantComparisonPanel";
 
@@ -332,10 +333,6 @@ export function SupportExplorerWorkbench({
     setActiveCategory("recommended");
   }
 
-  const emptySocketSlotsCount = Math.max(
-    0,
-    socketLimit - resolvedSocketedSupports.length,
-  );
   const isOverSocketLimit = resolvedSocketedSupports.length > socketLimit;
 
   return (
@@ -539,52 +536,19 @@ export function SupportExplorerWorkbench({
             </p>
           )}
 
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
-            {resolvedSocketedSupports.map(({ id, support }, index) => {
-              const supportName = support
-                ? (resolveLocalizedText(support.localizedName, locale) ??
-                  support.name)
-                : id;
-              const manaPercent = support ? 100 + support.manaMultiplier : 100;
-              const exceedsLimit = index >= socketLimit;
-
-              return (
-                <div
-                  key={`${id}-${index}`}
-                  className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 ${
-                    exceedsLimit
-                      ? "border-amber-500/50 bg-amber-950/25"
-                      : "border-emerald-500/40 bg-emerald-950/20"
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-slate-100">
-                      {supportName}
-                    </div>
-                    <div className="text-[11px] font-mono text-slate-400">
-                      {manaPercent}% {copy.manaCostPrefix}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleUnsocketSupport(id)}
-                    aria-label={`${copy.removeSocketedAriaPrefix} ${supportName}`}
-                    className="shrink-0 rounded p-1 text-xs text-slate-400 transition hover:bg-slate-800 hover:text-rose-300"
-                  >
-                    ✕
-                  </button>
-                </div>
-              );
-            })}
-
-            {Array.from({ length: emptySocketSlotsCount }).map((_, idx) => (
-              <div
-                key={`empty-socket-${idx}`}
-                className="flex items-center justify-center rounded-lg border border-dashed border-slate-700/80 bg-slate-900/40 px-3 py-2.5 text-xs text-slate-500"
-              >
-                {copy.emptySocketSlotLabel}
-              </div>
-            ))}
+          <div className="mt-3">
+            <SkillSocketBar
+              skill={skill}
+              skillDisplayName={resolvedSkillName}
+              supportIds={socketedSupportIds}
+              supportsById={supportsById}
+              socketCount={socketLimit}
+              density="workbench"
+              locale={locale}
+              messages={messages}
+              onRemoveSupport={handleUnsocketSupport}
+              emptyHint={copy.emptySocketSlotLabel}
+            />
           </div>
         </div>
       </section>
@@ -598,6 +562,7 @@ export function SupportExplorerWorkbench({
         skillsById={skillsById}
         supportsById={supportsById}
         editingVariantId={editingVariant?.id}
+        socketLimit={socketLimit}
         missingMechanics={missingMechanics}
         locale={locale}
         messages={messages}
