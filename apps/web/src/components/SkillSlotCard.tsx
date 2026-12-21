@@ -5,17 +5,31 @@ import {
   resolveLocalizedText,
   SKILL_ROLES,
   type BuildSkillSlot,
+  type ComboLink,
+  type ComboMechanicSource,
+  type MechanicTag,
+  type ResolvedBuildSlotMechanics,
   type SkillDefinition,
   type SkillRole,
+  type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import type { SupportLabelEntry } from "virtual:poe2-support-labels";
+import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+
+export interface SlotComboSummary {
+  readonly resolved: ResolvedBuildSlotMechanics;
+  readonly outgoingLinks: readonly ComboLink[];
+  readonly incomingLinks: readonly ComboLink[];
+  readonly missingMechanics: ReadonlySet<MechanicTag>;
+}
 
 interface SkillSlotCardProps {
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition | undefined;
-  readonly supportLabelsById: ReadonlyMap<string, SupportLabelEntry>;
+  readonly skillsById: ReadonlyMap<string, SkillDefinition>;
+  readonly supportsById: ReadonlyMap<string, SupportDefinition>;
+  readonly comboSummary?: SlotComboSummary;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onPickSkill: (slotId: string) => void;
@@ -52,10 +66,51 @@ function formatTagLabel(tag: string): string {
   return tag.charAt(0).toUpperCase() + tag.slice(1);
 }
 
+function resolveSkillDisplayName(
+  skillId: string,
+  skillsById: ReadonlyMap<string, SkillDefinition>,
+  locale: SupportedLocale,
+): string {
+  const skill = skillsById.get(skillId);
+  if (!skill) return skillId;
+  return resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
+}
+
+function resolveSupportSourceNames(
+  sources: readonly ComboMechanicSource[],
+  supportsById: ReadonlyMap<string, SupportDefinition>,
+  locale: SupportedLocale,
+): readonly string[] {
+  const names: string[] = [];
+  for (const source of sources) {
+    if (source.kind !== "support") continue;
+    const support = supportsById.get(source.supportId);
+    names.push(
+      support
+        ? (resolveLocalizedText(support.localizedName, locale) ?? support.name)
+        : source.supportId,
+    );
+  }
+  return names;
+}
+
+function uniqueStrings(values: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const value of values) {
+    if (seen.has(value)) continue;
+    seen.add(value);
+    result.push(value);
+  }
+  return result;
+}
+
 export function SkillSlotCard({
   slot,
   skill,
-  supportLabelsById,
+  skillsById,
+  supportsById,
+  comboSummary,
   locale,
   messages,
   onPickSkill,
@@ -128,10 +183,16 @@ export function SkillSlotCard({
 
   const activeSupportIds = activeVariant?.supportIds ?? [];
   const activeSupportNames = activeSupportIds.map((supportId) => {
-    const entry = supportLabelsById.get(supportId);
+    const entry = supportsById.get(supportId);
     if (!entry) return supportId;
     return resolveLocalizedText(entry.localizedName, locale) ?? entry.name;
   });
+
+  const producesEntries = comboSummary?.resolved.produces ?? [];
+  const consumesEntries = comboSummary?.resolved.consumes ?? [];
+  const hasComboMechanics =
+    producesEntries.length > 0 || consumesEntries.length > 0;
+  const comboCopy = messages.comboOverview;
 
   return (
     <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700">
@@ -199,6 +260,129 @@ export function SkillSlotCard({
                 +{remainingTagCount}
               </span>
             )}
+          </div>
+        )}
+
+        {/* Combo mechanics & link badges */}
+        {hasComboMechanics && (
+          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-3 py-2">
+            <div className="text-[11px] uppercase tracking-wider text-slate-400">
+              {comboCopy.slotMechanicsHeading}
+            </div>
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {producesEntries.map((entry) => {
+                const mechanicLabel = getMechanicLabel(entry.mechanic, locale);
+                const matchingLinks = (comboSummary?.outgoingLinks ?? []).filter(
+                  (link) => link.mechanic === entry.mechanic,
+                );
+                const isLinked = matchingLinks.length > 0;
+                const targets = uniqueStrings(
+                  matchingLinks.map((link) =>
+                    link.isSelfLink
+                      ? comboCopy.slotSelfTarget
+                      : resolveSkillDisplayName(
+                          link.consumerSkillId,
+                          skillsById,
+                          locale,
+                        ),
+                  ),
+                );
+                const supportSources = resolveSupportSourceNames(
+                  entry.sources,
+                  supportsById,
+                  locale,
+                );
+
+                return (
+                  <span
+                    key={`produces-${entry.mechanic}`}
+                    title={
+                      supportSources.length > 0
+                        ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
+                        : undefined
+                    }
+                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                      isLinked
+                        ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
+                        : "border-slate-700/90 bg-slate-900/90 text-slate-300"
+                    }`}
+                  >
+                    <span className="text-[10px] opacity-80">
+                      {comboCopy.slotProducesPrefix}:
+                    </span>
+                    <span>{mechanicLabel}</span>
+                    {isLinked && (
+                      <span className="text-emerald-300/90">
+                        → {targets.join(", ")}
+                      </span>
+                    )}
+                    {supportSources.length > 0 && (
+                      <span className="rounded bg-slate-950/70 px-1 text-[10px] text-sky-300">
+                        +{comboCopy.slotViaSupportSuffix}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+
+              {consumesEntries.map((entry) => {
+                const mechanicLabel = getMechanicLabel(entry.mechanic, locale);
+                const isMissing =
+                  comboSummary?.missingMechanics.has(entry.mechanic) ?? false;
+                const matchingLinks = (comboSummary?.incomingLinks ?? []).filter(
+                  (link) => link.mechanic === entry.mechanic,
+                );
+                const producers = uniqueStrings(
+                  matchingLinks.map((link) =>
+                    link.isSelfLink
+                      ? comboCopy.slotSelfTarget
+                      : resolveSkillDisplayName(
+                          link.producerSkillId,
+                          skillsById,
+                          locale,
+                        ),
+                  ),
+                );
+                const supportSources = resolveSupportSourceNames(
+                  entry.sources,
+                  supportsById,
+                  locale,
+                );
+
+                return (
+                  <span
+                    key={`consumes-${entry.mechanic}`}
+                    title={
+                      supportSources.length > 0
+                        ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
+                        : undefined
+                    }
+                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                      isMissing
+                        ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
+                        : "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
+                    }`}
+                  >
+                    <span className="text-[10px] opacity-85">
+                      {isMissing
+                        ? `${comboCopy.slotMissingPrefix}:`
+                        : `${comboCopy.slotConsumesPrefix}:`}
+                    </span>
+                    <span>{mechanicLabel}</span>
+                    {!isMissing && producers.length > 0 && (
+                      <span className="text-emerald-300/90">
+                        ← {producers.join(", ")}
+                      </span>
+                    )}
+                    {supportSources.length > 0 && (
+                      <span className="rounded bg-slate-950/70 px-1 text-[10px] text-amber-200">
+                        +{comboCopy.slotViaSupportSuffix}
+                      </span>
+                    )}
+                  </span>
+                );
+              })}
+            </div>
           </div>
         )}
 

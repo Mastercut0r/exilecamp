@@ -13,7 +13,7 @@ import {
 import { useEffect, useState } from "react";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
-import { POE2_SUPPORT_LABELS } from "virtual:poe2-support-labels";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import {
   CreateBuildForm,
@@ -25,6 +25,7 @@ import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
+import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
 import {
   appendImportedBuild,
   generateBuildId,
@@ -259,7 +260,7 @@ export function App() {
             <MacroBoard
               build={activeBuild}
               skills={POE2_SKILLS}
-              supportLabels={POE2_SUPPORT_LABELS}
+              supports={POE2_SUPPORTS}
               locale={locale}
               messages={messages}
               onCreateDefaultSlots={() => {
@@ -287,6 +288,14 @@ export function App() {
                   }),
                 )
               }
+              onQuickAddSetupSkill={(skillId, skillName) => {
+                updateActiveBuild((current) =>
+                  quickAddSetupSkill(current, skillId, generateSlotId),
+                );
+                showToast(
+                  `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
+                );
+              }}
               onAssignSkill={(slotId, skillId) =>
                 updateActiveBuild((current) =>
                   assignSkillToSlot(current, slotId, skillId),
