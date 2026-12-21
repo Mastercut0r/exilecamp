@@ -1,0 +1,156 @@
+# Curated Macro Combo overrides (Producer -> Consumer relationships & notes).
+# Base language: English ("en", required). First alternative language: German ("de", optional).
+# Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
+schemaVersion: 1
+skills:
+  # --- Druid: Bear (Rage -> Slam / Fissure loop) ---
+  BearMaul:
+    addProduces:
+      - Rage
+    curatedNotes:
+      en: "Primary Bear Rage generator — feeds Rage spenders like Molten Crash, Furious Slam, and Rampage."
+      de: "Primärer Bären-Rage-Generator – versorgt Rage-Verbraucher wie Molten Crash, Furious Slam und Rampage."
+
+  FerociousRoar:
+    addProduces:
+      - Rage
+      - Empower
+    curatedNotes:
+      en: "Instant Bear opener that bursts Rage and empowers your next heavy Slam."
+      de: "Bären-Opener für sofortige Rage und eine Verstärkung deines nächsten schweren Slams."
+
+  MoltenCrash:
+    addConsumes:
+      - Rage
+    curatedNotes:
+      en: "High-impact Bear Slam payoff — spends Rage to spawn extra Molten Fissures."
+      de: "Wuchtiger Bären-Slam-Payoff – verbraucht Rage für zusätzliche Molten Fissures."
+
+  FuriousSlam:
+    addConsumes:
+      - Rage
+    curatedNotes:
+      en: "Core Bear Slam that spends Rage for wider shockwaves — pairs naturally with Maul."
+      de: "Kern-Bären-Slam, der Rage für stärkere Schockwellen nutzt – harmoniert direkt mit Maul."
+
+  BearFuryOfTheMountain:
+    addConsumes:
+      - Rage
+    curatedNotes:
+      en: "Channeled fissure slam that scales with Rage consumption."
+      de: "Kanalisierter Fissure-Slam, der stark über Rage-Verbrauch skaliert."
+
+  BearRampage:
+    addConsumes:
+      - Rage
+    curatedNotes:
+      en: "Mobile Bear clear skill that sustains its charge by spending Rage."
+      de: "Mobiler Bären-Clear-Skill, der seinen Ansturm über Rage verlängert."
+
+  # --- Druid: Wolf (Cold / Freeze -> Payoff loop) ---
+  LunarAssault:
+    addProduces:
+      - Chill
+      - Freeze
+    curatedNotes:
+      en: "Agile Werewolf cold opener — reliably builds Freeze for Arctic Howl or Biting Frost payoffs."
+      de: "Agiler Werwolf-Kälte-Opener – baut zuverlässig Freeze für Arctic Howl oder Biting-Frost-Payoffs auf."
+
+  WolfArcticHowl:
+    addProduces:
+      - Freeze
+      - Empower
+    curatedNotes:
+      en: "Shatters/freezes primed targets and empowers follow-up Werewolf strikes."
+      de: "Friert vorbereitete Gegner sofort ein und verstärkt nachfolgende Werwolf-Angriffe."
+
+  WolfPounce:
+    addProduces:
+      - Mark
+    curatedNotes:
+      en: "Gap-closer and mark/trigger utility for fluid Werewolf pack-to-pack movement."
+      de: "Gap-Closer und Mark-/Trigger-Utility für flüssiges Springen von Gruppe zu Gruppe als Werwolf."
+
+  # --- Druid: Wyvern (Power Charges & Detonator loop) ---
+  WyvernDevour:
+    addProduces:
+      - PowerCharge
+    addConsumes:
+      - Corpse
+    curatedNotes:
+      en: "Reliable Power Charge generator via corpses/culls — fuels Oil Barrage, Rend, and Flame Breath."
+      de: "Verlässlicher Power-Charge-Generator über Leichen/Culls – füttert Oil Barrage, Rend und Flame Breath."
+
+  WingBlast:
+    addProduces:
+      - PowerCharge
+    curatedNotes:
+      en: "Disengage and Power Charge generator when priming enemies for Wyvern spenders."
+      de: "Rückzugs-Skill und Power-Charge-Generator zum Vorbereiten von Wyvern-Spendern."
+
+  OilBarrage:
+    addConsumes:
+      - PowerCharge
+    curatedNotes:
+      en: "Consumes Power Charges for heavy projectile barrages and creates flammable Oil Ground."
+      de: "Verbraucht Power Charges für starke Projektil-Salven und legt brennbaren Öl-Boden aus."
+
+  RollingMagma:
+    addProduces:
+      - Detonate
+      - Ignite
+    curatedNotes:
+      en: "Wyvern fire projectile and detonator — ignites Oil Ground and detonates fissures/hazards."
+      de: "Wyvern-Feuerprojektil und Detonator – entzündet Öl-Boden und zündet Fissures/Hazards."
+
+  WyvernFlameBreath:
+    addConsumes:
+      - PowerCharge
+      - Rage
+    curatedNotes:
+      en: "Channeled aerial fire finisher that supercharges off Power Charges and Rage."
+      de: "Kanalisierter Feuer-Finisher aus der Luft, der durch Power Charges und Rage stark skaliert."
+
+  WyvernRend:
+    addConsumes:
+      - PowerCharge
+    curatedNotes:
+      en: "Fast melee cleave that spends Power Charges for empowered lightning-charged slashes."
+      de: "Schneller Nahkampf-Cleave, der Power Charges für verstärkte Treffer verbraucht."
+
+  # --- Non-Shapeshift reference combos ---
+  FrostBomb:
+    addProduces:
+      - Exposure
+      - Infusion
+    curatedNotes:
+      en: "Classic cold setup orb: applies Elemental Exposure and leaves Cold Infusions for payoff spells."
+      de: "Klassischer Kälte-Setup-Orb: verteilt Elemental Exposure und erzeugt Cold Infusions für Payoff-Zauber."
+
+  IceNova:
+    addConsumes:
+      - Infusion
+    curatedNotes:
+      en: "Cold AoE payoff that gains major area/power when consuming Cold Infusions or cast on Frostbolt."
+      de: "Kälte-AoE-Payoff, der durch Cold Infusions oder Frostbolt deutlich stärker und größer wird."
+
+  HeraldOfIce:
+    addConsumes:
+      - Freeze
+    curatedNotes:
+      en: "Persistent Spirit clear engine — triggers icy chain explosions whenever you shatter frozen enemies."
+      de: "Persistenter Spirit-Clear-Motor – löst Eis-Explosionen aus, sobald eingefrorene Gegner zersplittern."
+
+  LeapSlam:
+    addConsumes:
+      - ArmourBreak
+    curatedNotes:
+      en: "Mobile Slam payoff that rewards an Armour Break setup."
+      de: "Mobiler Slam-Payoff, der ein Armour-Break-Setup belohnt."
+
+  Boneshatter:
+    addConsumes:
+      - Stun
+    curatedNotes:
+      en: "Heavy Stun payoff — pair with a fast Stun-priming opener like Rolling Slam."
+      de: "Heavy-Stun-Payoff – ideal kombiniert mit einem schnellen Stun-Opener wie Rolling Slam."

@@ -1,4 +1,101 @@
+import type { LocalizedText } from "./i18n.js";
+
 export const GENERATED_DATA_SCHEMA_VERSION = 1 as const;
+
+export const SUPPORT_INTENTS = [
+  "damage",
+  "clearAoe",
+  "controlSynergy",
+  "utilityDefense",
+] as const;
+export type SupportIntent = (typeof SUPPORT_INTENTS)[number];
+
+export const MECHANIC_TAGS = [
+  "ArmourBreak",
+  "Bleed",
+  "Blind",
+  "Chill",
+  "Corpse",
+  "Curse",
+  "Daze",
+  "Detonate",
+  "Empower",
+  "EnduranceCharge",
+  "Exposure",
+  "Freeze",
+  "FrenzyCharge",
+  "Glory",
+  "Hinder",
+  "Ignite",
+  "Infusion",
+  "Maim",
+  "Mark",
+  "Parried",
+  "Pin",
+  "Poison",
+  "PowerCharge",
+  "Rage",
+  "Shock",
+  "Stun",
+] as const;
+export type MechanicTag = (typeof MECHANIC_TAGS)[number];
+
+export const SUPPORT_EFFECT_KINDS = [
+  "moreDamage",
+  "increasedDamage",
+  "addedDamage",
+  "penetration",
+  "crit",
+  "moreSpeed",
+  "increasedSpeed",
+  "areaOfEffect",
+  "additionalProjectiles",
+  "chain",
+  "fork",
+  "pierce",
+  "aftershock",
+  "ailmentBuildup",
+  "armourBreak",
+  "stunBuildup",
+  "duration",
+  "cooldownRecovery",
+  "manaEfficiency",
+  "leechRecovery",
+  "defense",
+  "trigger",
+  "chargeGeneration",
+  "comboPayoff",
+] as const;
+export type SupportEffectKind = (typeof SUPPORT_EFFECT_KINDS)[number];
+
+export interface SupportEffectSummary {
+  readonly kind: SupportEffectKind;
+  readonly value?: number;
+  readonly statId?: string;
+  readonly label: string;
+}
+
+export const SUPPORT_DRAWBACK_KINDS = [
+  "manaMultiplier",
+  "lessDamage",
+  "lessSpeed",
+  "lessArea",
+  "addedCooldown",
+  "usageCondition",
+  "cannotInflictAilment",
+  "cannotDealDamageType",
+  "consumesResource",
+  "limitRestriction",
+  "other",
+] as const;
+export type SupportDrawbackKind = (typeof SUPPORT_DRAWBACK_KINDS)[number];
+
+export interface SupportDrawback {
+  readonly kind: SupportDrawbackKind;
+  readonly value?: number;
+  readonly statId?: string;
+  readonly label: string;
+}
 
 export interface GeneratedDatasetMeta {
   readonly schemaVersion: typeof GENERATED_DATA_SCHEMA_VERSION;
@@ -15,6 +112,7 @@ export interface StatValue {
 export interface SkillDefinition {
   readonly id: string;
   readonly name: string;
+  readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
   readonly gemType: string;
@@ -32,11 +130,18 @@ export interface SkillDefinition {
   readonly spiritReservation?: number;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  /** Mechanics reliably produced/applied by this skill (auto + curated). */
+  readonly produces: readonly MechanicTag[];
+  /** Mechanics consumed or required as payoff by this skill (auto + curated). */
+  readonly consumes: readonly MechanicTag[];
+  readonly curatedNotes?: LocalizedText;
+  readonly isCurated: boolean;
 }
 
 export interface SupportDefinition {
   readonly id: string;
   readonly name: string;
+  readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
   readonly gemFamily: string;
@@ -57,6 +162,19 @@ export interface SupportDefinition {
   readonly ignoreMinionTypes: boolean;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  /** High-level player intent categories for discovery & filtering. */
+  readonly intents: readonly SupportIntent[];
+  /** Transparent, structured positive effects used by the variant comparison engine. */
+  readonly effects: readonly SupportEffectSummary[];
+  /** Explicit costs, penalties, and behavioral restrictions. */
+  readonly drawbacks: readonly SupportDrawback[];
+  /** Additional mechanics this support enables a skill to produce. */
+  readonly addsProduces: readonly MechanicTag[];
+  /** Additional mechanics this support causes a skill to consume. */
+  readonly addsConsumes: readonly MechanicTag[];
+  readonly feelSummary?: LocalizedText;
+  readonly curatedNotes?: LocalizedText;
+  readonly isCurated: boolean;
 }
 
 export type PassiveNodeKind =
@@ -71,6 +189,7 @@ export type PassiveNodeKind =
 export interface PassiveNode {
   readonly id: number;
   readonly name: string;
+  readonly localizedName?: LocalizedText;
   readonly kind: PassiveNodeKind;
   readonly stats: readonly string[];
   /** Symmetrized, sorted adjacency list of connected passive node IDs. */
