@@ -100,6 +100,37 @@ export interface UiMessages {
     readonly optimizeSupportsNoticePrefix: string;
     readonly optimizeSupportsNoticeSuffix: string;
   };
+  readonly comboOverview: {
+    readonly sectionTitle: string;
+    readonly activeCombosBadgeSingular: string;
+    readonly activeCombosBadgePlural: string;
+    readonly missingSetupsBadgeSingular: string;
+    readonly missingSetupsBadgePlural: string;
+    readonly allSetupsCoveredBadge: string;
+    readonly quietStateHint: string;
+    readonly activeLinksHeading: string;
+    readonly selfComboBadge: string;
+    readonly viaSupportPrefix: string;
+    readonly missingSetupsHeading: string;
+    readonly missingSetupPrefix: string;
+    readonly neededByLabel: string;
+    readonly suggestedSkillsHeading: string;
+    readonly addSetupSkillTitlePrefix: string;
+    readonly matchesProfileShort: string;
+    readonly noSkillSuggestions: string;
+    readonly suggestedSupportsHeading: string;
+    readonly fitsSlotsPrefix: string;
+    readonly alreadyUsedBadge: string;
+    readonly lineageBadge: string;
+    readonly tierPrefix: string;
+    readonly noSupportSuggestions: string;
+    readonly slotMechanicsHeading: string;
+    readonly slotProducesPrefix: string;
+    readonly slotConsumesPrefix: string;
+    readonly slotMissingPrefix: string;
+    readonly slotSelfTarget: string;
+    readonly slotViaSupportSuffix: string;
+  };
   readonly skillPicker: {
     readonly modalTitlePrefix: string;
     readonly activeProfilePrefix: string;
@@ -129,6 +160,8 @@ export interface UiMessages {
     readonly buildDuplicatedToast: string;
     readonly buildDeletedToast: string;
     readonly defaultSlotsCreatedToast: string;
+    readonly setupSkillAddedToastPrefix: string;
+    readonly setupSkillAddedToastSuffix: string;
   };
 }
 
@@ -240,6 +273,39 @@ const EN_MESSAGES: UiMessages = {
     optimizeSupportsNoticePrefix: "Support workbench for",
     optimizeSupportsNoticeSuffix: "is coming in S4.1.",
   },
+  comboOverview: {
+    sectionTitle: "Combo Loop & Synergies",
+    activeCombosBadgeSingular: "active combo",
+    activeCombosBadgePlural: "active combos",
+    missingSetupsBadgeSingular: "missing setup",
+    missingSetupsBadgePlural: "missing setups",
+    allSetupsCoveredBadge: "All setups covered",
+    quietStateHint:
+      "No Producer → Consumer combo links or open setup requirements detected yet. Add payoff/setup skills or mechanic-adding supports to see live synergies.",
+    activeLinksHeading: "Active Producer → Consumer Links",
+    selfComboBadge: "Self-Combo",
+    viaSupportPrefix: "via",
+    missingSetupsHeading: "Open Setup Gaps",
+    missingSetupPrefix: "Missing Setup:",
+    neededByLabel: "Needed by:",
+    suggestedSkillsHeading: "Suggested Setup Skills (1-click add to Setup)",
+    addSetupSkillTitlePrefix: "Add to Setup / Generator:",
+    matchesProfileShort: "Profile",
+    noSkillSuggestions: "No additional setup skills available for this mechanic.",
+    suggestedSupportsHeading: "Compatible Producer Supports",
+    fitsSlotsPrefix: "Fits:",
+    alreadyUsedBadge: "In Build",
+    lineageBadge: "Lineage",
+    tierPrefix: "T",
+    noSupportSuggestions:
+      "No RPN-compatible support adds this mechanic to your current skills.",
+    slotMechanicsHeading: "Combo Mechanics",
+    slotProducesPrefix: "Produces",
+    slotConsumesPrefix: "Consumes",
+    slotMissingPrefix: "Missing",
+    slotSelfTarget: "Self",
+    slotViaSupportSuffix: "Support",
+  },
   skillPicker: {
     modalTitlePrefix: "Choose Skill ·",
     activeProfilePrefix: "Profile focus:",
@@ -272,6 +338,8 @@ const EN_MESSAGES: UiMessages = {
     buildDuplicatedToast: "Build duplicated.",
     buildDeletedToast: "Build deleted.",
     defaultSlotsCreatedToast: "Standard role slots added.",
+    setupSkillAddedToastPrefix: "Added",
+    setupSkillAddedToastSuffix: "to Setup / Generator.",
   },
 };
 
@@ -383,6 +451,39 @@ const DE_MESSAGES: UiMessages = {
     optimizeSupportsNoticePrefix: "Support-Workbench für",
     optimizeSupportsNoticeSuffix: "folgt in S4.1.",
   },
+  comboOverview: {
+    sectionTitle: "Kombo-Loop & Synergien",
+    activeCombosBadgeSingular: "aktive Kombo",
+    activeCombosBadgePlural: "aktive Kombos",
+    missingSetupsBadgeSingular: "fehlendes Setup",
+    missingSetupsBadgePlural: "fehlende Setups",
+    allSetupsCoveredBadge: "Alle Setups abgedeckt",
+    quietStateHint:
+      "Noch keine Producer → Consumer-Verbindungen oder offenen Setup-Lücken erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
+    activeLinksHeading: "Aktive Producer → Consumer-Verbindungen",
+    selfComboBadge: "Eigen-Kombo",
+    viaSupportPrefix: "über",
+    missingSetupsHeading: "Offene Setup-Lücken",
+    missingSetupPrefix: "Fehlendes Setup:",
+    neededByLabel: "Benötigt von:",
+    suggestedSkillsHeading: "Passende Setup-Skills (1-Klick in Setup übernehmen)",
+    addSetupSkillTitlePrefix: "Zu Setup / Generator hinzufügen:",
+    matchesProfileShort: "Profil",
+    noSkillSuggestions: "Keine weiteren Setup-Skills für diese Mechanik verfügbar.",
+    suggestedSupportsHeading: "Kompatible Supports (Info & Ziel-Slots)",
+    fitsSlotsPrefix: "Passt in:",
+    alreadyUsedBadge: "Im Build",
+    lineageBadge: "Lineage",
+    tierPrefix: "T",
+    noSupportSuggestions:
+      "Kein RPN-kompatibler Support fügt diese Mechanik deinen aktuellen Skills hinzu.",
+    slotMechanicsHeading: "Kombo-Mechaniken",
+    slotProducesPrefix: "Erzeugt",
+    slotConsumesPrefix: "Nutzt",
+    slotMissingPrefix: "Fehlt",
+    slotSelfTarget: "Selbst",
+    slotViaSupportSuffix: "Support",
+  },
   skillPicker: {
     modalTitlePrefix: "Skill wählen ·",
     activeProfilePrefix: "Profil-Fokus:",
@@ -416,6 +517,8 @@ const DE_MESSAGES: UiMessages = {
     buildDuplicatedToast: "Build dupliziert.",
     buildDeletedToast: "Build gelöscht.",
     defaultSlotsCreatedToast: "Standard-Rollen-Slots angelegt.",
+    setupSkillAddedToastPrefix: "Übernommen:",
+    setupSkillAddedToastSuffix: "in Setup / Generator.",
   },
 };
 

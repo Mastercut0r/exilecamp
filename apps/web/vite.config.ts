@@ -9,8 +9,8 @@ const VIRTUAL_CLASSES_ID = "virtual:poe2-classes";
 const RESOLVED_VIRTUAL_CLASSES_ID = `\0${VIRTUAL_CLASSES_ID}`;
 const VIRTUAL_SKILLS_ID = "virtual:poe2-skills";
 const RESOLVED_VIRTUAL_SKILLS_ID = `\0${VIRTUAL_SKILLS_ID}`;
-const VIRTUAL_SUPPORT_LABELS_ID = "virtual:poe2-support-labels";
-const RESOLVED_VIRTUAL_SUPPORT_LABELS_ID = `\0${VIRTUAL_SUPPORT_LABELS_ID}`;
+const VIRTUAL_SUPPORTS_ID = "virtual:poe2-supports";
+const RESOLVED_VIRTUAL_SUPPORTS_ID = `\0${VIRTUAL_SUPPORTS_ID}`;
 
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
 const TREE_JSON_PATH = resolve(CURRENT_DIR, "../../data/generated/tree.json");
@@ -33,8 +33,8 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === VIRTUAL_SKILLS_ID) {
         return RESOLVED_VIRTUAL_SKILLS_ID;
       }
-      if (id === VIRTUAL_SUPPORT_LABELS_ID) {
-        return RESOLVED_VIRTUAL_SUPPORT_LABELS_ID;
+      if (id === VIRTUAL_SUPPORTS_ID) {
+        return RESOLVED_VIRTUAL_SUPPORTS_ID;
       }
       return undefined;
     },
@@ -49,21 +49,10 @@ function poe2DataVirtualModulesPlugin(): Plugin {
         const parsed = JSON.parse(raw) as { skills: unknown };
         return `export const POE2_SKILLS = ${JSON.stringify(parsed.skills)};\n`;
       }
-      if (id === RESOLVED_VIRTUAL_SUPPORT_LABELS_ID) {
+      if (id === RESOLVED_VIRTUAL_SUPPORTS_ID) {
         const raw = readFileSync(SUPPORTS_JSON_PATH, "utf8");
-        const parsed = JSON.parse(raw) as {
-          supports: Array<{
-            id: string;
-            name: string;
-            localizedName: unknown;
-          }>;
-        };
-        const compact = parsed.supports.map((support) => ({
-          id: support.id,
-          name: support.name,
-          localizedName: support.localizedName,
-        }));
-        return `export const POE2_SUPPORT_LABELS = ${JSON.stringify(compact)};\n`;
+        const parsed = JSON.parse(raw) as { supports: unknown };
+        return `export const POE2_SUPPORTS = ${JSON.stringify(parsed.supports)};\n`;
       }
       return undefined;
     },

@@ -1,18 +1,35 @@
 import {
+  analyzeMacroCombos,
   BUILD_PLAN_SCHEMA_VERSION,
   createEmptyBuildPlan,
+  isSupportCompatible,
+  MECHANIC_TAGS,
 } from "@poe2-planner/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
-import { POE2_SUPPORT_LABELS } from "virtual:poe2-support-labels";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { TopDownSkillPickerModal } from "./components/TopDownSkillPickerModal";
+import { getMechanicLabel } from "./i18n/mechanics";
 import { getUiMessages } from "./i18n/messages";
+import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
+
+const NOOP_MACRO_HANDLERS = {
+  onCreateDefaultSlots: () => {},
+  onAddEmptySlot: () => {},
+  onAddSlotWithSkill: () => {},
+  onQuickAddSetupSkill: () => {},
+  onAssignSkill: () => {},
+  onChangeSlotRole: () => {},
+  onClearSkillSlot: () => {},
+  onRemoveSlot: () => {},
+  onOptimizeSupports: () => {},
+} as const;
 
 describe("web UI render smoke checks", () => {
   it("loads all 10 PoE 2 classes from data/generated/tree.json via virtual module", () => {
@@ -83,21 +100,36 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    expect(html).toContain(`&quot;schemaVersion&quot;: ${BUILD_PLAN_SCHEMA_VERSION}`);
+    expect(html).toContain(
+      `&quot;schemaVersion&quot;: ${BUILD_PLAN_SCHEMA_VERSION}`,
+    );
     expect(html).toContain("Storm Weaver");
     expect(html).toContain("Download .json");
   });
 
-  it("loads skills and support labels from generated data via virtual modules", () => {
+  it("loads full skills and supports catalogs from generated data via virtual modules", () => {
     expect(POE2_SKILLS.length).toBeGreaterThan(500);
-    expect(POE2_SUPPORT_LABELS.length).toBeGreaterThan(600);
+    expect(POE2_SUPPORTS.length).toBeGreaterThan(600);
+    expect(
+      POE2_SUPPORTS.some((support) => support.addsProduces.length > 0),
+    ).toBe(true);
+  });
+
+  it("provides localized labels in EN and DE for every MechanicTag", () => {
+    for (const mechanic of MECHANIC_TAGS) {
+      expect(getMechanicLabel(mechanic, "en").length).toBeGreaterThan(0);
+      expect(getMechanicLabel(mechanic, "de").length).toBeGreaterThan(0);
+    }
+    expect(getMechanicLabel("Freeze", "en")).toBe("Freeze");
+    expect(getMechanicLabel("Freeze", "de")).toBe("Einfrieren");
+    expect(getMechanicLabel("ArmourBreak", "de")).toBe("Rüstungsbruch");
   });
 
   it("renders MacroBoard with all 5 roles, 1-click default slots CTA, and assigned skill cards in German", () => {
     const sampleSkill = POE2_SKILLS.find((skill) =>
       skill.tags.includes("wolf"),
     );
-    const sampleSupport = POE2_SUPPORT_LABELS[0];
+    const sampleSupport = POE2_SUPPORTS[0];
     expect(sampleSkill).toBeDefined();
     expect(sampleSupport).toBeDefined();
     if (!sampleSkill || !sampleSupport) return;
@@ -113,17 +145,10 @@ describe("web UI render smoke checks", () => {
       <MacroBoard
         build={emptyBuild}
         skills={POE2_SKILLS}
-        supportLabels={POE2_SUPPORT_LABELS}
+        supports={POE2_SUPPORTS}
         locale="de"
         messages={getUiMessages("de")}
-        onCreateDefaultSlots={() => {}}
-        onAddEmptySlot={() => {}}
-        onAddSlotWithSkill={() => {}}
-        onAssignSkill={() => {}}
-        onChangeSlotRole={() => {}}
-        onClearSkillSlot={() => {}}
-        onRemoveSlot={() => {}}
-        onOptimizeSupports={() => {}}
+        {...NOOP_MACRO_HANDLERS}
       />,
     );
 
@@ -161,17 +186,10 @@ describe("web UI render smoke checks", () => {
       <MacroBoard
         build={populatedBuild}
         skills={POE2_SKILLS}
-        supportLabels={POE2_SUPPORT_LABELS}
+        supports={POE2_SUPPORTS}
         locale="de"
         messages={getUiMessages("de")}
-        onCreateDefaultSlots={() => {}}
-        onAddEmptySlot={() => {}}
-        onAddSlotWithSkill={() => {}}
-        onAssignSkill={() => {}}
-        onChangeSlotRole={() => {}}
-        onClearSkillSlot={() => {}}
-        onRemoveSlot={() => {}}
-        onOptimizeSupports={() => {}}
+        {...NOOP_MACRO_HANDLERS}
       />,
     );
 
@@ -179,6 +197,238 @@ describe("web UI render smoke checks", () => {
     expect(populatedHtml).toContain("Supports optimieren");
     expect(populatedHtml).toContain("Mapping");
     expect(populatedHtml).toContain(sampleSupport.name);
+  });
+
+  it("renders open setup gaps with profile skill & compatible support suggestions, then live-updates to active Producer -> Consumer links", () => {
+    const freezePayoffSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.consumes.includes("Freeze") && !skill.produces.includes("Freeze"),
+    );
+    expect(freezePayoffSkill).toBeDefined();
+    if (!freezePayoffSkill) return;
+
+    const buildWithGap = createEmptyBuildPlan({
+      id: "b-freeze-gap",
+      name: "Frost Payoff",
+      className: "Druid",
+      focusTags: ["Cold", "Melee", "Shapeshift"],
+      skillSlots: [
+        {
+          id: "slot-setup-empty",
+          role: "setup",
+          variants: [],
+        },
+        {
+          id: "slot-payoff-1",
+          role: "payoff",
+          skillId: freezePayoffSkill.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const gapAnalysis = analyzeMacroCombos(
+      buildWithGap,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+    const freezeGap = gapAnalysis.missingMechanics.find(
+      (gap) => gap.mechanic === "Freeze",
+    );
+    expect(freezeGap).toBeDefined();
+    expect(freezeGap?.suggestions.skills.length).toBeGreaterThan(0);
+    if (!freezeGap) return;
+
+    const firstSuggestedSkill = freezeGap.suggestions.skills[0];
+    expect(firstSuggestedSkill).toBeDefined();
+    if (!firstSuggestedSkill) return;
+
+    // 1) Render with open Freeze gap (EN + DE)
+    const gapHtmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={buildWithGap}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(gapHtmlEn).toContain("Combo Loop &amp; Synergies");
+    expect(gapHtmlEn).toContain("Missing Setup:");
+    expect(gapHtmlEn).toContain("Freeze");
+    expect(gapHtmlEn).toContain(firstSuggestedSkill.skill.name);
+    expect(gapHtmlEn).toContain("Missing:");
+
+    const gapHtmlDe = renderToStaticMarkup(
+      <MacroBoard
+        build={buildWithGap}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(gapHtmlDe).toContain("Fehlendes Setup:");
+    expect(gapHtmlDe).toContain("Einfrieren");
+    expect(gapHtmlDe).toContain("Fehlt:");
+
+    // 2) 1-click quick-add fills the existing empty setup slot and closes the gap live
+    const updatedBuild = quickAddSetupSkill(
+      buildWithGap,
+      firstSuggestedSkill.skill.id,
+      (role) => `slot-${role}-new`,
+    );
+    expect(updatedBuild.skillSlots).toHaveLength(2);
+    expect(updatedBuild.skillSlots[0]?.skillId).toBe(
+      firstSuggestedSkill.skill.id,
+    );
+
+    const linkedHtmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={updatedBuild}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(linkedHtmlEn).toContain("Active Producer → Consumer Links");
+    expect(linkedHtmlEn).toContain(firstSuggestedSkill.skill.name);
+    expect(linkedHtmlEn).toContain(freezePayoffSkill.name);
+    expect(linkedHtmlEn).toContain("Produces:");
+    expect(linkedHtmlEn).toContain("Consumes:");
+    expect(linkedHtmlEn).not.toContain("Missing Setup:");
+  });
+
+  it("shows RPN-compatible support suggestions with target slots and updates links live when a mechanic-adding support is active", () => {
+    // Find a real (payoffSkill, fillerSupport, mechanic) triplet from generated data
+    // where the payoff skill consumes `mechanic` (without producing it) and a compatible
+    // support adds `mechanic` to `addsProduces`.
+    let matchedTrip:
+      | {
+          readonly skill: (typeof POE2_SKILLS)[number];
+          readonly support: (typeof POE2_SUPPORTS)[number];
+          readonly mechanic: (typeof MECHANIC_TAGS)[number];
+        }
+      | undefined;
+
+    for (const skill of POE2_SKILLS) {
+      for (const mechanic of skill.consumes) {
+        if (skill.produces.includes(mechanic)) continue;
+        const support = POE2_SUPPORTS.find(
+          (candidate) =>
+            candidate.addsProduces.includes(mechanic) &&
+            isSupportCompatible(skill, candidate, []),
+        );
+        if (support) {
+          matchedTrip = { skill, support, mechanic };
+          break;
+        }
+      }
+      if (matchedTrip) break;
+    }
+
+    expect(matchedTrip).toBeDefined();
+    if (!matchedTrip) return;
+
+    const buildBeforeSupport = createEmptyBuildPlan({
+      id: "b-sup-before",
+      name: "Support Synergy Test",
+      className: "Warrior",
+      skillSlots: [
+        {
+          id: "slot-payoff",
+          role: "payoff",
+          skillId: matchedTrip.skill.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const beforeHtml = renderToStaticMarkup(
+      <MacroBoard
+        build={buildBeforeSupport}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(beforeHtml).toContain("Missing Setup:");
+    expect(beforeHtml).toContain("Compatible Producer Supports");
+    expect(beforeHtml).toContain("Fits:");
+    expect(beforeHtml).toContain(matchedTrip.skill.name);
+
+    const buildWithSupport = createEmptyBuildPlan({
+      id: "b-sup-after",
+      name: "Support Synergy Test",
+      className: "Warrior",
+      skillSlots: [
+        {
+          id: "slot-payoff",
+          role: "payoff",
+          skillId: matchedTrip.skill.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Self-Setup",
+              supportIds: [matchedTrip.support.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const afterHtml = renderToStaticMarkup(
+      <MacroBoard
+        build={buildWithSupport}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(afterHtml).toContain("Active Producer → Consumer Links");
+    expect(afterHtml).toContain("Self-Combo");
+    expect(afterHtml).toContain(matchedTrip.support.name);
+    expect(afterHtml).toContain("+Support");
+  });
+
+  it("quickAddSetupSkill creates a new setup slot when none is empty and avoids duplicates", () => {
+    const base = createEmptyBuildPlan({
+      id: "b-quick",
+      name: "Quick Add",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-setup-1",
+          role: "setup",
+          skillId: "existing-setup",
+          variants: [],
+        },
+      ],
+    });
+
+    const added = quickAddSetupSkill(base, "new-setup", (role) => `new-${role}`);
+    expect(added.skillSlots).toHaveLength(2);
+    expect(added.skillSlots[1]).toMatchObject({
+      id: "new-setup",
+      role: "setup",
+      skillId: "new-setup",
+    });
+
+    const duplicate = quickAddSetupSkill(
+      added,
+      "new-setup",
+      (role) => `dup-${role}`,
+    );
+    expect(duplicate).toBe(added);
   });
 
   it("renders TopDownSkillPickerModal with highlighted profile archetypes and Shapeshift subforms", () => {

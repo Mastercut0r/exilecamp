@@ -1,28 +1,33 @@
 import {
+  analyzeMacroCombos,
   getSkillRoleMeta,
   resolveLocalizedText,
   SKILL_ROLES,
   type BuildPlan,
   type BuildSkillSlot,
+  type ComboLink,
+  type MechanicTag,
   type SkillDefinition,
   type SkillRole,
+  type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useState } from "react";
-import type { SupportLabelEntry } from "virtual:poe2-support-labels";
 import type { UiMessages } from "../i18n/messages";
-import { SkillSlotCard } from "./SkillSlotCard";
+import { MacroComboOverview } from "./MacroComboOverview";
+import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
 
 interface MacroBoardProps {
   readonly build: BuildPlan;
   readonly skills: readonly SkillDefinition[];
-  readonly supportLabels: readonly SupportLabelEntry[];
+  readonly supports: readonly SupportDefinition[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onCreateDefaultSlots: () => void;
   readonly onAddEmptySlot: (role: SkillRole) => void;
   readonly onAddSlotWithSkill: (role: SkillRole, skillId: string) => void;
+  readonly onQuickAddSetupSkill: (skillId: string, skillName: string) => void;
   readonly onAssignSkill: (slotId: string, skillId: string) => void;
   readonly onChangeSlotRole: (slotId: string, role: SkillRole) => void;
   readonly onClearSkillSlot: (slotId: string) => void;
@@ -31,7 +36,12 @@ interface MacroBoardProps {
 }
 
 type PickerTarget =
-  | { readonly mode: "existingSlot"; readonly slotId: string; readonly role: SkillRole; readonly currentSkillId?: string }
+  | {
+      readonly mode: "existingSlot";
+      readonly slotId: string;
+      readonly role: SkillRole;
+      readonly currentSkillId?: string;
+    }
   | { readonly mode: "newSlot"; readonly role: SkillRole };
 
 const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
@@ -42,15 +52,19 @@ const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
   spirit: "bg-cyan-400",
 };
 
+const MAX_SKILL_SUGGESTIONS = 6;
+const MAX_SUPPORT_SUGGESTIONS = 5;
+
 export function MacroBoard({
   build,
   skills,
-  supportLabels,
+  supports,
   locale,
   messages,
   onCreateDefaultSlots,
   onAddEmptySlot,
   onAddSlotWithSkill,
+  onQuickAddSetupSkill,
   onAssignSkill,
   onChangeSlotRole,
   onClearSkillSlot,
@@ -67,10 +81,67 @@ export function MacroBoard({
     () => new Map(skills.map((skill) => [skill.id, skill])),
     [skills],
   );
-  const supportLabelsById = useMemo(
-    () => new Map(supportLabels.map((entry) => [entry.id, entry])),
-    [supportLabels],
+  const supportsById = useMemo(
+    () => new Map(supports.map((support) => [support.id, support])),
+    [supports],
   );
+
+  const comboAnalysis = useMemo(
+    () =>
+      analyzeMacroCombos(
+        build,
+        { skills, supports },
+        {
+          maxSkillSuggestions: MAX_SKILL_SUGGESTIONS,
+          maxSupportSuggestions: MAX_SUPPORT_SUGGESTIONS,
+        },
+      ),
+    [build, skills, supports],
+  );
+
+  const slotComboSummariesById = useMemo(() => {
+    const outgoingBySlot = new Map<string, ComboLink[]>();
+    const incomingBySlot = new Map<string, ComboLink[]>();
+    const missingBySlot = new Map<string, Set<MechanicTag>>();
+
+    for (const link of comboAnalysis.links) {
+      const outgoing = outgoingBySlot.get(link.producerSlotId);
+      if (outgoing) {
+        outgoing.push(link);
+      } else {
+        outgoingBySlot.set(link.producerSlotId, [link]);
+      }
+
+      const incoming = incomingBySlot.get(link.consumerSlotId);
+      if (incoming) {
+        incoming.push(link);
+      } else {
+        incomingBySlot.set(link.consumerSlotId, [link]);
+      }
+    }
+
+    for (const gap of comboAnalysis.missingMechanics) {
+      for (const slotId of gap.consumerSlotIds) {
+        const set = missingBySlot.get(slotId);
+        if (set) {
+          set.add(gap.mechanic);
+        } else {
+          missingBySlot.set(slotId, new Set([gap.mechanic]));
+        }
+      }
+    }
+
+    const summaries = new Map<string, SlotComboSummary>();
+    for (const resolved of comboAnalysis.slots) {
+      summaries.set(resolved.slotId, {
+        resolved,
+        outgoingLinks: outgoingBySlot.get(resolved.slotId) ?? [],
+        incomingLinks: incomingBySlot.get(resolved.slotId) ?? [],
+        missingMechanics: missingBySlot.get(resolved.slotId) ?? new Set(),
+      });
+    }
+    return summaries;
+  }, [comboAnalysis]);
 
   const assignedCount = build.skillSlots.filter(
     (slot) => slot.skillId !== undefined,
@@ -161,6 +232,16 @@ export function MacroBoard({
         </div>
       )}
 
+      {/* Live Producer -> Consumer Combo Overview & Gap Hints */}
+      <MacroComboOverview
+        analysis={comboAnalysis}
+        skillsById={skillsById}
+        supportsById={supportsById}
+        locale={locale}
+        messages={messages}
+        onQuickAddSetupSkill={onQuickAddSetupSkill}
+      />
+
       {/* Role sections */}
       <div className="mt-6 space-y-5">
         {SKILL_ROLES.map((role) => {
@@ -228,7 +309,9 @@ export function MacroBoard({
                       skill={
                         slot.skillId ? skillsById.get(slot.skillId) : undefined
                       }
-                      supportLabelsById={supportLabelsById}
+                      skillsById={skillsById}
+                      supportsById={supportsById}
+                      comboSummary={slotComboSummariesById.get(slot.id)}
                       locale={locale}
                       messages={messages}
                       onPickSkill={handleOpenPickerForSlot}
