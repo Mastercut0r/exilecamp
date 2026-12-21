@@ -12,6 +12,7 @@ import {
   type ComparedSupportVariant,
   type FeelRating,
   type MechanicTag,
+  type RadarAxisKey,
   type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
@@ -193,6 +194,9 @@ export function SupportVariantComparisonPanel({
     null,
   );
   const [renameDraft, setRenameDraft] = useState("");
+  const [focusedRadarAxis, setFocusedRadarAxis] = useState<RadarAxisKey | null>(
+    null,
+  );
 
   // Reset UI states when switching skill slot
   useEffect(() => {
@@ -202,6 +206,7 @@ export function SupportVariantComparisonPanel({
     setNewVariantName("");
     setRenamingVariantId(null);
     setRenameDraft("");
+    setFocusedRadarAxis(null);
   }, [slot.id]);
 
   // Keep baseline valid if the previous baseline was deleted
@@ -236,6 +241,18 @@ export function SupportVariantComparisonPanel({
       })),
     [comparison, activeMacroVariant?.id, editingVariantId],
   );
+
+  const radarHighlightsByVariantId = useMemo(() => {
+    if (!focusedRadarAxis) return null;
+    const map = new Map<string, ReadonlySet<string>>();
+    for (const entry of radarSeries) {
+      map.set(
+        entry.profile.variantId,
+        new Set(entry.profile.byKey[focusedRadarAxis].contributorSupportIds),
+      );
+    }
+    return map;
+  }, [focusedRadarAxis, radarSeries]);
 
   const resolvedSkillName =
     resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
@@ -442,6 +459,8 @@ export function SupportVariantComparisonPanel({
             mode="comparison"
             locale={locale}
             messages={messages}
+            supportsById={supportsById}
+            onFocusedAxisChange={setFocusedRadarAxis}
           />
 
           <div className={`mt-4 grid gap-4 ${gridColsClass}`}>
@@ -451,6 +470,9 @@ export function SupportVariantComparisonPanel({
                 item={item}
                 skill={skill}
                 socketLimit={socketLimit}
+                highlightedSupportIds={
+                  radarHighlightsByVariantId?.get(item.evaluation.variantId)
+                }
                 isActiveMacro={
                   activeMacroVariant?.id === item.evaluation.variantId
                 }
@@ -508,6 +530,7 @@ interface VariantComparisonCardProps {
   readonly item: ComparedSupportVariant;
   readonly skill: SkillDefinition;
   readonly socketLimit: number;
+  readonly highlightedSupportIds?: ReadonlySet<string>;
   readonly isActiveMacro: boolean;
   readonly isEditing: boolean;
   readonly isRenaming: boolean;
@@ -541,6 +564,7 @@ function VariantComparisonCard({
   item,
   skill,
   socketLimit,
+  highlightedSupportIds,
   isActiveMacro,
   isEditing,
   isRenaming,
@@ -759,6 +783,7 @@ function VariantComparisonCard({
             density="comparison"
             locale={locale}
             messages={messages}
+            highlightedSupportIds={highlightedSupportIds}
             emptyHint={copy.noSupportsInVariant}
           />
         </div>

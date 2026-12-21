@@ -317,6 +317,8 @@ export interface UiMessages {
     readonly valueComfortSuffix: string;
     readonly valueTradeoffSingular: string;
     readonly valueTradeoffPlural: string;
+    readonly contributorsPrefix: string;
+    readonly noContributorsForAxis: string;
     readonly svgAriaPrefix: string;
   };
   readonly socketBar: {
@@ -686,6 +688,8 @@ const EN_MESSAGES: UiMessages = {
     valueComfortSuffix: "comfort",
     valueTradeoffSingular: "trade-off",
     valueTradeoffPlural: "trade-offs",
+    contributorsPrefix: "From:",
+    noContributorsForAxis: "No socketed support affects this axis",
     svgAriaPrefix: "5-axis radar chart comparing support profile for",
   },
   socketBar: {
@@ -1058,6 +1062,8 @@ const DE_MESSAGES: UiMessages = {
     valueComfortSuffix: "Komfort",
     valueTradeoffSingular: "Trade-off",
     valueTradeoffPlural: "Trade-offs",
+    contributorsPrefix: "Durch:",
+    noContributorsForAxis: "Kein gesockelter Support beeinflusst diese Achse",
     svgAriaPrefix: "5-Achsen-Netzdiagramm des Support-Profils für",
   },
   socketBar: {

@@ -28,6 +28,11 @@ export interface SkillSocketBarProps {
   readonly onRemoveSupport?: (supportId: string) => void;
   readonly showSupportLabels?: boolean;
   readonly emptyHint?: string;
+  /**
+   * Optional external highlight filter (e.g. when hovering an axis on the Radar Chart).
+   * When provided, matching supports glow/lift like mouse-over and non-matching supports dim slightly.
+   */
+  readonly highlightedSupportIds?: ReadonlySet<string>;
 }
 
 interface GemColorTheme {
@@ -153,10 +158,12 @@ export function SkillSocketBar({
   onRemoveSupport,
   showSupportLabels = true,
   emptyHint,
+  highlightedSupportIds,
 }: SkillSocketBarProps) {
   const patternId = useId();
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
+  const hasExternalHighlight = highlightedSupportIds !== undefined;
 
   const copy = messages.socketBar;
   const normalizedSocketCount = Math.max(1, socketCount);
@@ -410,7 +417,12 @@ export function SkillSocketBar({
             const colorLabel = getGemSocketColorLabel(profile.color, locale);
             const manaPercent = support ? 100 + support.manaMultiplier : 100;
             const exceedsLimit = index >= normalizedSocketCount;
-            const isHighlighted = highlightedIndex === index;
+            const isExternallyHighlighted =
+              hasExternalHighlight && highlightedSupportIds.has(supportId);
+            const isExternallyDimmed =
+              hasExternalHighlight && !isExternallyHighlighted;
+            const isHighlighted =
+              highlightedIndex === index || isExternallyHighlighted;
             const feelSummary = support?.feelSummary
               ? resolveLocalizedText(support.feelSummary, locale)
               : undefined;
@@ -436,6 +448,13 @@ export function SkillSocketBar({
                   data-socket-state="filled"
                   data-socket-color={profile.color}
                   data-socket-lineage={profile.isLineage ? "true" : "false"}
+                  data-radar-highlighted={
+                    hasExternalHighlight
+                      ? isExternallyHighlighted
+                        ? "true"
+                        : "false"
+                      : undefined
+                  }
                   aria-label={`${supportName} (${colorLabel})`}
                   aria-describedby={
                     isTooltipOpen ? `${patternId}-tip-${index}` : undefined
@@ -458,7 +477,13 @@ export function SkillSocketBar({
                       : profile.isLineage
                         ? "border-fuchsia-300 ring-1 ring-amber-300/70 shadow-[0_0_12px_rgba(217,70,239,0.5)]"
                         : theme.bezelRingClass
-                  } ${isHighlighted ? "scale-110" : "hover:scale-105"}`}
+                  } ${
+                    isExternallyHighlighted
+                      ? "scale-110 ring-2 ring-amber-300/90 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
+                      : isHighlighted
+                        ? "scale-110"
+                        : "hover:scale-105"
+                  } ${isExternallyDimmed ? "opacity-35" : "opacity-100"}`}
                 >
                   <span
                     style={getOrbStyle(theme.orbBackground)}
@@ -574,11 +599,23 @@ export function SkillSocketBar({
               const theme = GEM_COLOR_THEMES[profile.color];
               const manaPercent = support ? 100 + support.manaMultiplier : 100;
               const exceedsLimit = index >= normalizedSocketCount;
-              const isHighlighted = highlightedIndex === index;
+              const isExternallyHighlighted =
+                hasExternalHighlight && highlightedSupportIds.has(supportId);
+              const isExternallyDimmed =
+                hasExternalHighlight && !isExternallyHighlighted;
+              const isHighlighted =
+                highlightedIndex === index || isExternallyHighlighted;
 
               return (
                 <span
                   key={`socket-label-${supportId}-${index}`}
+                  data-radar-highlighted={
+                    hasExternalHighlight
+                      ? isExternallyHighlighted
+                        ? "true"
+                        : "false"
+                      : undefined
+                  }
                   onMouseEnter={() => {
                     setHighlightedIndex(index);
                     setActiveTooltip(`support-${index}`);
@@ -597,7 +634,11 @@ export function SkillSocketBar({
                       : isHighlighted
                         ? theme.chipActiveClass
                         : theme.chipClass
-                  }`}
+                  } ${
+                    isExternallyHighlighted
+                      ? "ring-1 ring-amber-300/80 shadow-[0_0_10px_rgba(251,191,36,0.28)]"
+                      : ""
+                  } ${isExternallyDimmed ? "opacity-40" : "opacity-100"}`}
                 >
                   <span
                     aria-hidden="true"

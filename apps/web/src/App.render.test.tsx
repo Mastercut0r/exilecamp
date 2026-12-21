@@ -1021,5 +1021,24 @@ describe("web UI render smoke checks", () => {
     expect(workbenchHtmlDe).toContain(
       "Gestrichelte Linie = Neutral-Basis (0 %)",
     );
+
+    // 3) SkillSocketBar highlights radar-contributing supports and dims non-contributors
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+    const highlightedBarHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id, iceBite.id, elementalArmament.id]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="macro"
+        locale="en"
+        messages={getUiMessages("en")}
+        highlightedSupportIds={new Set([rapidAttacks.id])}
+      />,
+    );
+    expect(highlightedBarHtml).toContain('data-radar-highlighted="true"');
+    expect(highlightedBarHtml).toContain('data-radar-highlighted="false"');
+    expect(highlightedBarHtml).toContain("opacity-35");
   });
 });

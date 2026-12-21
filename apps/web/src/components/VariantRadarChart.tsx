@@ -2,7 +2,9 @@ import {
   MAX_RADAR_VARIANTS,
   RADAR_AXIS_KEYS,
   RADAR_NEUTRAL_SCORE,
+  resolveLocalizedText,
   type RadarAxisKey,
+  type SupportDefinition,
   type SupportedLocale,
   type VariantRadarAxisScore,
   type VariantRadarProfile,
@@ -23,6 +25,8 @@ interface VariantRadarChartProps {
   readonly mode: "macro" | "comparison";
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
+  readonly supportsById?: ReadonlyMap<string, SupportDefinition>;
+  readonly onFocusedAxisChange?: (axis: RadarAxisKey | null) => void;
 }
 
 interface SeriesPalette {
@@ -298,11 +302,28 @@ export function VariantRadarChart({
   mode,
   locale,
   messages,
+  supportsById,
+  onFocusedAxisChange,
 }: VariantRadarChartProps) {
   const copy = messages.radarChart;
   const chartUid = useId();
   const visibleSeries = series.slice(0, MAX_RADAR_VARIANTS);
-  const [focusedAxis, setFocusedAxis] = useState<RadarAxisKey | null>(null);
+  const [focusedAxis, setFocusedAxisState] = useState<RadarAxisKey | null>(null);
+
+  function updateFocusedAxis(next: RadarAxisKey | null) {
+    if (next === focusedAxis) return;
+    setFocusedAxisState(next);
+    onFocusedAxisChange?.(next);
+  }
+
+  function resolveSupportNames(ids: readonly string[]): readonly string[] {
+    if (!supportsById) return ids;
+    return ids.map((id) => {
+      const support = supportsById.get(id);
+      if (!support) return id;
+      return resolveLocalizedText(support.localizedName, locale) ?? support.name;
+    });
+  }
 
   if (visibleSeries.length === 0) {
     return null;
@@ -442,10 +463,6 @@ export function VariantRadarChart({
               {entry.profile.axes.map((axis, axisIndex) => {
                 const pt = polarPoint(axisIndex, axis.score);
                 const isAxisFocused = focusedAxis === axis.key;
-                const tooltipText = `${entry.profile.variantName} · ${getAxisLabel(
-                  axis.key,
-                  copy,
-                )}: ${formatAxisDetailValue(axis, locale, copy)}`;
 
                 return (
                   <circle
@@ -460,12 +477,10 @@ export function VariantRadarChart({
                     }
                     stroke="#020617"
                     strokeWidth={1.5}
-                    onMouseEnter={() => setFocusedAxis(axis.key)}
-                    onMouseLeave={() => setFocusedAxis(null)}
+                    onMouseEnter={() => updateFocusedAxis(axis.key)}
+                    onMouseLeave={() => updateFocusedAxis(null)}
                     className="cursor-pointer transition-all"
-                  >
-                    <title>{tooltipText}</title>
-                  </circle>
+                  />
                 );
               })}
             </g>
@@ -495,22 +510,21 @@ export function VariantRadarChart({
             role="button"
             tabIndex={0}
             aria-label={`${label} — ${hoverSummary}`}
-            onMouseEnter={() => setFocusedAxis(key)}
-            onMouseLeave={() => setFocusedAxis(null)}
-            onFocus={() => setFocusedAxis(key)}
-            onBlur={() => setFocusedAxis(null)}
+            onMouseEnter={() => updateFocusedAxis(key)}
+            onMouseLeave={() => updateFocusedAxis(null)}
+            onFocus={() => updateFocusedAxis(key)}
+            onBlur={() => updateFocusedAxis(null)}
             onClick={() =>
-              setFocusedAxis((prev) => (prev === key ? null : key))
+              updateFocusedAxis(focusedAxis === key ? null : key)
             }
             onKeyDown={(event) => {
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
-                setFocusedAxis((prev) => (prev === key ? null : key));
+                updateFocusedAxis(focusedAxis === key ? null : key);
               }
             }}
             className="cursor-pointer focus:outline-none"
           >
-            <title>{`${label}: ${hoverSummary}`}</title>
             <text
               x={placement.x}
               y={placement.y}
@@ -569,15 +583,33 @@ export function VariantRadarChart({
 
         <div className="min-h-[28px] rounded-lg border border-slate-800/80 bg-slate-950/75 px-2.5 py-1.5 text-[11px]">
           {inspectedAxis ? (
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold text-amber-200">
-                {getAxisLabel(inspectedAxis.key, copy)}
-              </span>
-              <span
-                className={`font-mono font-semibold ${getPolarityTextClass(inspectedAxis)}`}
-              >
-                {formatAxisDetailValue(inspectedAxis, locale, copy)}
-              </span>
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold text-amber-200">
+                  {getAxisLabel(inspectedAxis.key, copy)}
+                </span>
+                <span
+                  className={`font-mono font-semibold ${getPolarityTextClass(inspectedAxis)}`}
+                >
+                  {formatAxisDetailValue(inspectedAxis, locale, copy)}
+                </span>
+              </div>
+              <div className="text-[10.5px] text-slate-400">
+                {inspectedAxis.contributorSupportIds.length > 0 ? (
+                  <>
+                    <span className="font-medium text-slate-300">
+                      {copy.contributorsPrefix}
+                    </span>{" "}
+                    <span className="text-amber-100/90">
+                      {resolveSupportNames(
+                        inspectedAxis.contributorSupportIds,
+                      ).join(", ")}
+                    </span>
+                  </>
+                ) : (
+                  <span className="italic">{copy.noContributorsForAxis}</span>
+                )}
+              </div>
             </div>
           ) : isAllEmpty ? (
             <p className="text-slate-400">{copy.emptyBaselineHint}</p>
@@ -653,12 +685,12 @@ export function VariantRadarChart({
                 <button
                   key={key}
                   type="button"
-                  onMouseEnter={() => setFocusedAxis(key)}
-                  onMouseLeave={() => setFocusedAxis(null)}
-                  onFocus={() => setFocusedAxis(key)}
-                  onBlur={() => setFocusedAxis(null)}
+                  onMouseEnter={() => updateFocusedAxis(key)}
+                  onMouseLeave={() => updateFocusedAxis(null)}
+                  onFocus={() => updateFocusedAxis(key)}
+                  onBlur={() => updateFocusedAxis(null)}
                   onClick={() =>
-                    setFocusedAxis((prev) => (prev === key ? null : key))
+                    updateFocusedAxis(focusedAxis === key ? null : key)
                   }
                   className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition ${
                     isSelected

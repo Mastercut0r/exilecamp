@@ -266,11 +266,24 @@ describe("variant-radar normalization", () => {
 
     // Smooth Clear spikes in Speed & AoE, dips slightly in Mana (+20%)
     expect(clearProfile.byKey.speedFeel.score).toBeGreaterThan(65);
+    expect(clearProfile.byKey.speedFeel.contributorSupportIds).toEqual([
+      SUP_RAPID.id,
+    ]);
     expect(clearProfile.byKey.aoeClear.score).toBeGreaterThan(90);
+    expect(clearProfile.byKey.aoeClear.contributorSupportIds).toEqual([
+      SUP_MAGNIFIED.id,
+    ]);
     expect(clearProfile.byKey.manaComfort.score).toBeLessThan(RADAR_NEUTRAL_SCORE);
+    expect(clearProfile.byKey.manaComfort.contributorSupportIds).toEqual([
+      SUP_MAGNIFIED.id,
+    ]);
+    expect(clearProfile.byKey.controlSynergy.contributorSupportIds).toEqual([]);
 
     // Control spikes in Control/Synergy and preserves addedProduces metadata
     expect(controlProfile.byKey.controlSynergy.score).toBeGreaterThan(80);
+    expect(controlProfile.byKey.controlSynergy.contributorSupportIds).toEqual([
+      SUP_CONTROL.id,
+    ]);
     expect(controlProfile.byKey.controlSynergy.raw.addedProduces).toEqual([
       "Exposure",
       "Freeze",
@@ -280,6 +293,9 @@ describe("variant-radar normalization", () => {
     expect(comfortProfile.byKey.manaComfort.score).toBeGreaterThan(80);
     expect(comfortProfile.byKey.manaComfort.polarity).toBe("positive");
     expect(comfortProfile.byKey.manaComfort.raw.manaPercentDelta).toBe(-20);
+    expect(comfortProfile.byKey.manaComfort.contributorSupportIds).toEqual([
+      SUP_MANA_COMFORT.id,
+    ]);
   });
 
   it("clamps extreme positive and negative values strictly within [0, 100]", () => {

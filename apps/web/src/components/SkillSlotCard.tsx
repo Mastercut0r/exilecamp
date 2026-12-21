@@ -11,13 +11,14 @@ import {
   type ComboLink,
   type ComboMechanicSource,
   type MechanicTag,
+  type RadarAxisKey,
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
   type SkillRole,
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { SkillSocketBar } from "./SkillSocketBar";
@@ -127,6 +128,9 @@ export function SkillSlotCard({
 }: SkillSlotCardProps) {
   const roleLabel = getSkillRoleLabel(slot.role, locale);
   const activeVariant = getActiveSupportVariant(slot);
+  const [focusedRadarAxis, setFocusedRadarAxis] = useState<RadarAxisKey | null>(
+    null,
+  );
 
   const activeRadarProfile = useMemo(() => {
     if (!slot.skillId) return null;
@@ -147,6 +151,13 @@ export function SkillSlotCard({
     skill,
     messages.supportExplorer.defaultVariantName,
   ]);
+
+  const highlightedSupportIds = useMemo(() => {
+    if (!focusedRadarAxis || !activeRadarProfile) return undefined;
+    return new Set(
+      activeRadarProfile.byKey[focusedRadarAxis].contributorSupportIds,
+    );
+  }, [focusedRadarAxis, activeRadarProfile]);
 
   if (!slot.skillId) {
     return (
@@ -447,6 +458,7 @@ export function SkillSlotCard({
             density="macro"
             locale={locale}
             messages={messages}
+            highlightedSupportIds={highlightedSupportIds}
             onEmptySocketClick={
               skill
                 ? () => onOptimizeSupports(slot, resolvedSkillName)
@@ -465,6 +477,8 @@ export function SkillSlotCard({
             mode="macro"
             locale={locale}
             messages={messages}
+            supportsById={supportsById}
+            onFocusedAxisChange={setFocusedRadarAxis}
           />
         )}
       </div>

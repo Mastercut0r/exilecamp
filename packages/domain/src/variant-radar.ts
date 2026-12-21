@@ -76,6 +76,8 @@ export interface DamageRadarAxisScore {
   readonly score: number;
   readonly deltaFromNeutral: number;
   readonly polarity: RadarAxisPolarity;
+  /** Unique support IDs contributing to this axis (in deterministic support order). */
+  readonly contributorSupportIds: readonly string[];
   readonly raw: DamageRadarRawMetric;
 }
 
@@ -84,6 +86,7 @@ export interface SpeedFeelRadarAxisScore {
   readonly score: number;
   readonly deltaFromNeutral: number;
   readonly polarity: RadarAxisPolarity;
+  readonly contributorSupportIds: readonly string[];
   readonly raw: SpeedFeelRadarRawMetric;
 }
 
@@ -92,6 +95,7 @@ export interface AoeClearRadarAxisScore {
   readonly score: number;
   readonly deltaFromNeutral: number;
   readonly polarity: RadarAxisPolarity;
+  readonly contributorSupportIds: readonly string[];
   readonly raw: AoeClearRadarRawMetric;
 }
 
@@ -100,6 +104,7 @@ export interface ControlSynergyRadarAxisScore {
   readonly score: number;
   readonly deltaFromNeutral: number;
   readonly polarity: RadarAxisPolarity;
+  readonly contributorSupportIds: readonly string[];
   readonly raw: ControlSynergyRadarRawMetric;
 }
 
@@ -108,6 +113,7 @@ export interface ManaComfortRadarAxisScore {
   readonly score: number;
   readonly deltaFromNeutral: number;
   readonly polarity: RadarAxisPolarity;
+  readonly contributorSupportIds: readonly string[];
   readonly raw: ManaComfortRadarRawMetric;
 }
 
@@ -200,6 +206,17 @@ function normalizeSignedLinear(
   return clampRadarScore(RADAR_NEUTRAL_SCORE + offset);
 }
 
+function uniqueSupportIds(ids: readonly string[]): readonly string[] {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    result.push(id);
+  }
+  return result;
+}
+
 function normalizeDamageAxis(
   evaluation: SupportVariantEvaluation,
 ): DamageRadarAxisScore {
@@ -208,11 +225,16 @@ function normalizeDamageAxis(
     RADAR_NORMALIZATION_ANCHORS.damagePositiveMaxPercent,
     RADAR_NORMALIZATION_ANCHORS.damageNegativeMaxPercent,
   );
+  const contributorSupportIds = uniqueSupportIds([
+    ...evaluation.damage.breakdown.map((entry) => entry.supportId),
+    ...evaluation.damage.qualitativeNotes.map((entry) => entry.supportId),
+  ]);
   return {
     key: "damage",
     score,
     deltaFromNeutral: score - RADAR_NEUTRAL_SCORE,
     polarity: classifyPolarity(score),
+    contributorSupportIds,
     raw: {
       combinedPercentDelta: evaluation.damage.combinedPercentDelta,
       hitMultiplier: evaluation.damage.hitMultiplier,
@@ -231,11 +253,15 @@ function normalizeSpeedFeelAxis(
     RADAR_NORMALIZATION_ANCHORS.speedPositiveMaxPercent,
     RADAR_NORMALIZATION_ANCHORS.speedNegativeMaxPercent,
   );
+  const contributorSupportIds = uniqueSupportIds(
+    evaluation.speedFeel.breakdown.map((entry) => entry.supportId),
+  );
   return {
     key: "speedFeel",
     score,
     deltaFromNeutral: score - RADAR_NEUTRAL_SCORE,
     polarity: classifyPolarity(score),
+    contributorSupportIds,
     raw: {
       speedPercentDelta: evaluation.speedFeel.speedPercentDelta,
       speedMultiplier: evaluation.speedFeel.speedMultiplier,
@@ -252,11 +278,15 @@ function normalizeAoeClearAxis(
     RADAR_NORMALIZATION_ANCHORS.aoePositiveMaxScore,
     RADAR_NORMALIZATION_ANCHORS.aoeNegativeMaxScore,
   );
+  const contributorSupportIds = uniqueSupportIds(
+    evaluation.aoeClear.breakdown.map((entry) => entry.supportId),
+  );
   return {
     key: "aoeClear",
     score,
     deltaFromNeutral: score - RADAR_NEUTRAL_SCORE,
     polarity: classifyPolarity(score),
+    contributorSupportIds,
     raw: {
       score: evaluation.aoeClear.score,
       areaPercentDelta: evaluation.aoeClear.areaPercentDelta,
@@ -278,12 +308,17 @@ function normalizeControlSynergyAxis(
     (clampedRawScore / RADAR_NORMALIZATION_ANCHORS.controlPositiveMaxScore) *
     (RADAR_MAX_SCORE - RADAR_NEUTRAL_SCORE);
   const score = clampRadarScore(RADAR_NEUTRAL_SCORE + offset);
+  const contributorSupportIds = uniqueSupportIds([
+    ...evaluation.controlSynergy.breakdown.map((entry) => entry.supportId),
+    ...evaluation.controlSynergy.effects.map((entry) => entry.supportId),
+  ]);
 
   return {
     key: "controlSynergy",
     score,
     deltaFromNeutral: score - RADAR_NEUTRAL_SCORE,
     polarity: classifyPolarity(score),
+    contributorSupportIds,
     raw: {
       score: evaluation.controlSynergy.score,
       addedProducesCount: evaluation.controlSynergy.addedProduces.length,
@@ -329,12 +364,18 @@ function normalizeManaComfortAxis(
   const score = clampRadarScore(
     RADAR_NEUTRAL_SCORE + manaOffset + comfortBonus - drawbackPenalty,
   );
+  const contributorSupportIds = uniqueSupportIds([
+    ...evaluation.costsAndTradeoffs.manaBreakdown.map((entry) => entry.supportId),
+    ...evaluation.speedFeel.comfortEffects.map((entry) => entry.supportId),
+    ...evaluation.costsAndTradeoffs.drawbacks.map((entry) => entry.supportId),
+  ]);
 
   return {
     key: "manaComfort",
     score,
     deltaFromNeutral: score - RADAR_NEUTRAL_SCORE,
     polarity: classifyPolarity(score),
+    contributorSupportIds,
     raw: {
       manaPercentDelta,
       manaMultiplier: evaluation.costsAndTradeoffs.manaMultiplier,
