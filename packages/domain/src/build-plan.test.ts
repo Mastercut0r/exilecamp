@@ -3,12 +3,17 @@ import {
   BUILD_PLAN_SCHEMA_VERSION,
   FOCUS_TAG_CATALOG,
   FOCUS_TAG_CATEGORIES,
+  MAX_SUPPORT_VARIANTS,
   SKILL_ROLES,
   addSkillSlot,
   assignSkillToSlot,
   clearSkillSlot,
   createEmptyBuildPlan,
+  createSlotVariant,
+  deleteSlotVariant,
+  duplicateSlotVariant,
   ensureDefaultRoleSlots,
+  getActiveSupportVariant,
   getFocusTagDefinition,
   getFocusTagLabel,
   getFocusTagsByCategory,
@@ -16,7 +21,11 @@ import {
   getSkillRoleMeta,
   parseBuildPlanJson,
   removeSkillSlot,
+  renameSlotVariant,
   serializeBuildPlanJson,
+  setSlotActiveSupports,
+  setSlotActiveVariant,
+  setSlotVariantSupports,
   toggleFocusTag,
   updateBuildPlanMeta,
   updateSkillSlotRole,
@@ -310,5 +319,113 @@ describe("Macro skill slot operations & role metadata", () => {
     // Removing slot deletes it completely
     const removed = removeSkillSlot(cleared, "s1");
     expect(removed.skillSlots).toHaveLength(0);
+  });
+});
+
+describe("Support variant management (max 3 variants per slot)", () => {
+  it("creates, duplicates, renames, edits independently, activates, and deletes variants up to MAX_SUPPORT_VARIANTS", () => {
+    const initial = createEmptyBuildPlan({
+      id: "b-variants",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-clear",
+          role: "clear",
+          skillId: "LunarAssault",
+          variants: [],
+        },
+      ],
+    });
+
+    // Creating first variant automatically makes it active
+    const withFirst = createSlotVariant(initial, "slot-clear", {
+      id: "v-clear",
+      name: "Smooth Clear",
+      supportIds: ["SupA", "SupB", "SupA"],
+    });
+    expect(withFirst.skillSlots[0]?.variants).toEqual([
+      { id: "v-clear", name: "Smooth Clear", supportIds: ["SupA", "SupB"] },
+    ]);
+    expect(withFirst.skillSlots[0]?.activeVariantId).toBe("v-clear");
+
+    // Duplicating keeps activeVariantId on the original variant
+    const withDup = duplicateSlotVariant(withFirst, "slot-clear", "v-clear", {
+      id: "v-boss",
+      name: "Boss Burst",
+    });
+    expect(withDup.skillSlots[0]?.variants).toHaveLength(2);
+    expect(withDup.skillSlots[0]?.activeVariantId).toBe("v-clear");
+    expect(withDup.skillSlots[0]?.variants[1]).toEqual({
+      id: "v-boss",
+      name: "Boss Burst",
+      supportIds: ["SupA", "SupB"],
+    });
+
+    // Editing the non-active duplicate does NOT change the active macro variant
+    const editedBoss = setSlotVariantSupports(withDup, "slot-clear", "v-boss", [
+      "SupC",
+      "SupD",
+    ]);
+    expect(editedBoss.skillSlots[0]?.activeVariantId).toBe("v-clear");
+    expect(getActiveSupportVariant(editedBoss.skillSlots[0]!)?.supportIds).toEqual(
+      ["SupA", "SupB"],
+    );
+    expect(editedBoss.skillSlots[0]?.variants[1]?.supportIds).toEqual([
+      "SupC",
+      "SupD",
+    ]);
+
+    // Adding a 3rd variant succeeds, adding a 4th is blocked by MAX_SUPPORT_VARIANTS (3)
+    const withThird = createSlotVariant(editedBoss, "slot-clear", {
+      id: "v-safe",
+      name: "Safe Utility",
+      supportIds: ["SupE"],
+    });
+    expect(withThird.skillSlots[0]?.variants).toHaveLength(MAX_SUPPORT_VARIANTS);
+
+    const blockedFourth = createSlotVariant(withThird, "slot-clear", {
+      name: "Fourth Should Not Be Added",
+    });
+    expect(blockedFourth).toBe(withThird);
+
+    const blockedDup = duplicateSlotVariant(withThird, "slot-clear", "v-clear");
+    expect(blockedDup).toBe(withThird);
+
+    // Renaming a variant works and ignores blank names
+    const renamed = renameSlotVariant(
+      withThird,
+      "slot-clear",
+      "v-safe",
+      "  Freeze Utility  ",
+    );
+    expect(renamed.skillSlots[0]?.variants[2]?.name).toBe("Freeze Utility");
+    expect(renameSlotVariant(renamed, "slot-clear", "v-safe", "   ")).toBe(
+      renamed,
+    );
+
+    // Activating "Boss Burst" switches activeVariantId immediately
+    const activatedBoss = setSlotActiveVariant(renamed, "slot-clear", "v-boss");
+    expect(activatedBoss.skillSlots[0]?.activeVariantId).toBe("v-boss");
+    expect(
+      getActiveSupportVariant(activatedBoss.skillSlots[0]!)?.name,
+    ).toBe("Boss Burst");
+
+    // Deleting the active variant falls back cleanly to the first remaining variant
+    const deletedActive = deleteSlotVariant(
+      activatedBoss,
+      "slot-clear",
+      "v-boss",
+    );
+    expect(deletedActive.skillSlots[0]?.variants).toHaveLength(2);
+    expect(deletedActive.skillSlots[0]?.activeVariantId).toBe("v-clear");
+
+    // setSlotActiveSupports remains backwards-compatible and updates active variant
+    const updatedActive = setSlotActiveSupports(deletedActive, "slot-clear", [
+      "SupX",
+    ]);
+    expect(
+      getActiveSupportVariant(updatedActive.skillSlots[0]!)?.supportIds,
+    ).toEqual(["SupX"]);
   });
 });

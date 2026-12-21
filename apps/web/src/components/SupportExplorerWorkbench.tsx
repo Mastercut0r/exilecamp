@@ -7,6 +7,7 @@ import {
   getSkillRoleLabel,
   getSkillRoleSupportFocus,
   MAX_SUPPORT_SOCKETS,
+  MAX_SUPPORT_VARIANTS,
   MIN_SUPPORT_SOCKETS,
   resolveLocalizedText,
   SUPPORT_EXPLORER_CATEGORIES,
@@ -22,7 +23,9 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { generateVariantId } from "../storage/build-storage";
 import { SupportFamilyCard } from "./SupportFamilyCard";
+import { SupportVariantComparisonPanel } from "./SupportVariantComparisonPanel";
 
 interface SupportExplorerWorkbenchProps {
   readonly build: BuildPlan;
@@ -36,7 +39,29 @@ interface SupportExplorerWorkbenchProps {
   readonly onSelectSlot: (slotId: string) => void;
   readonly onUpdateSlotSupports: (
     slotId: string,
+    variantId: string | undefined,
     supportIds: readonly string[],
+  ) => void;
+  readonly onCreateVariant?: (
+    slotId: string,
+    variantId: string,
+    name: string,
+  ) => void;
+  readonly onDuplicateVariant?: (
+    slotId: string,
+    sourceVariantId: string,
+    newVariantId: string,
+  ) => void;
+  readonly onRenameVariant?: (
+    slotId: string,
+    variantId: string,
+    nextName: string,
+  ) => void;
+  readonly onDeleteVariant?: (slotId: string, variantId: string) => void;
+  readonly onActivateVariant?: (
+    slotId: string,
+    variantId: string,
+    variantName: string,
   ) => void;
 }
 
@@ -79,11 +104,28 @@ export function SupportExplorerWorkbench({
   onBackToMacroBoard,
   onSelectSlot,
   onUpdateSlotSupports,
+  onCreateVariant,
+  onDuplicateVariant,
+  onRenameVariant,
+  onDeleteVariant,
+  onActivateVariant,
 }: SupportExplorerWorkbenchProps) {
   const copy = messages.supportExplorer;
+  const variantCopy = messages.variantComparison;
 
-  const activeVariant = getActiveSupportVariant(slot);
-  const socketedSupportIds = activeVariant?.supportIds ?? [];
+  const activeMacroVariant = getActiveSupportVariant(slot);
+  const [editingVariantId, setEditingVariantId] = useState<string | undefined>(
+    () => activeMacroVariant?.id ?? slot.variants[0]?.id,
+  );
+
+  const editingVariant =
+    (editingVariantId
+      ? slot.variants.find((variant) => variant.id === editingVariantId)
+      : undefined) ??
+    activeMacroVariant ??
+    slot.variants[0];
+
+  const socketedSupportIds = editingVariant?.supportIds ?? [];
 
   const [socketLimit, setSocketLimit] = useState<number>(() =>
     Math.min(
@@ -101,11 +143,24 @@ export function SupportExplorerWorkbench({
   const [selectedTiers, setSelectedTiers] = useState<readonly number[]>([]);
   const [includeUntiered, setIncludeUntiered] = useState(true);
 
-  // Reset search & category when switching to a different skill slot
+  // Reset search, category & editing variant when switching to a different skill slot
   useEffect(() => {
     setActiveCategory("recommended");
     setSearchQuery("");
+    setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
   }, [slot.id]);
+
+  // Keep editingVariantId synchronized if variants are added/deleted
+  useEffect(() => {
+    if (
+      editingVariantId &&
+      !slot.variants.some((variant) => variant.id === editingVariantId)
+    ) {
+      setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
+    } else if (!editingVariantId && slot.variants[0]) {
+      setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0].id);
+    }
+  }, [editingVariantId, slot.variants, activeMacroVariant?.id]);
 
   const skillsById = useMemo(
     () => new Map(skills.map((item) => [item.id, item])),
@@ -204,7 +259,7 @@ export function SupportExplorerWorkbench({
       const next = socketedSupportIds.map((id) =>
         id === replaceSupportId ? supportId : id,
       );
-      onUpdateSlotSupports(slot.id, next);
+      onUpdateSlotSupports(slot.id, editingVariant?.id, next);
       return;
     }
 
@@ -215,14 +270,50 @@ export function SupportExplorerWorkbench({
       return;
     }
 
-    onUpdateSlotSupports(slot.id, [...socketedSupportIds, supportId]);
+    onUpdateSlotSupports(slot.id, editingVariant?.id, [
+      ...socketedSupportIds,
+      supportId,
+    ]);
   }
 
   function handleUnsocketSupport(supportId: string) {
     onUpdateSlotSupports(
       slot.id,
+      editingVariant?.id,
       socketedSupportIds.filter((id) => id !== supportId),
     );
+  }
+
+  function handleCreateVariant(name: string) {
+    if (!onCreateVariant || slot.variants.length >= MAX_SUPPORT_VARIANTS) {
+      return;
+    }
+    const newId = generateVariantId();
+    onCreateVariant(slot.id, newId, name);
+    setEditingVariantId(newId);
+  }
+
+  function handleDuplicateVariant(sourceVariantId: string) {
+    if (!onDuplicateVariant || slot.variants.length >= MAX_SUPPORT_VARIANTS) {
+      return;
+    }
+    const newId = generateVariantId();
+    onDuplicateVariant(slot.id, sourceVariantId, newId);
+    setEditingVariantId(newId);
+  }
+
+  function handleRenameVariant(variantId: string, nextName: string) {
+    onRenameVariant?.(slot.id, variantId, nextName);
+  }
+
+  function handleDeleteVariant(variantId: string) {
+    onDeleteVariant?.(slot.id, variantId);
+  }
+
+  function handleActivateVariant(variantId: string) {
+    const target = slot.variants.find((variant) => variant.id === variantId);
+    if (!target) return;
+    onActivateVariant?.(slot.id, variantId, target.name);
   }
 
   function handleToggleTier(tier: number) {
@@ -384,6 +475,20 @@ export function SupportExplorerWorkbench({
               <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 {copy.socketBarHeading}
               </h2>
+              {editingVariant && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                  <span>{editingVariant.name}</span>
+                  {activeMacroVariant?.id === editingVariant.id ? (
+                    <span className="rounded bg-emerald-500/20 px-1.5 text-[10px] text-emerald-200">
+                      {variantCopy.activeInMacroBadge}
+                    </span>
+                  ) : (
+                    <span className="rounded bg-slate-900/75 px-1.5 text-[10px] text-amber-300">
+                      {variantCopy.editingBadge}
+                    </span>
+                  )}
+                </span>
+              )}
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-slate-400">
                   {copy.socketLimitLabel}:
@@ -418,7 +523,9 @@ export function SupportExplorerWorkbench({
             {resolvedSocketedSupports.length > 0 && (
               <button
                 type="button"
-                onClick={() => onUpdateSlotSupports(slot.id, [])}
+                onClick={() =>
+                  onUpdateSlotSupports(slot.id, editingVariant?.id, [])
+                }
                 className="text-xs font-medium text-slate-400 transition hover:text-rose-300"
               >
                 {copy.clearAllSocketsButton}
@@ -481,6 +588,26 @@ export function SupportExplorerWorkbench({
           </div>
         </div>
       </section>
+
+      {/* Side-by-Side Variant Comparison (up to 3 variants) */}
+      <SupportVariantComparisonPanel
+        build={build}
+        slot={slot}
+        skill={skill}
+        supports={supports}
+        skillsById={skillsById}
+        supportsById={supportsById}
+        editingVariantId={editingVariant?.id}
+        missingMechanics={missingMechanics}
+        locale={locale}
+        messages={messages}
+        onSelectEditingVariant={setEditingVariantId}
+        onCreateVariant={handleCreateVariant}
+        onDuplicateVariant={handleDuplicateVariant}
+        onRenameVariant={handleRenameVariant}
+        onDeleteVariant={handleDeleteVariant}
+        onActivateVariant={handleActivateVariant}
+      />
 
       {/* Filters, Beginner Explanations & Category Explorer */}
       <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6">

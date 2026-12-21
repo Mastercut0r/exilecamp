@@ -14,6 +14,7 @@ import {
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { BuildSupportOverview } from "./BuildSupportOverview";
 import { MacroComboOverview } from "./MacroComboOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
@@ -240,6 +241,16 @@ export function MacroBoard({
         locale={locale}
         messages={messages}
         onQuickAddSetupSkill={onQuickAddSetupSkill}
+      />
+
+      {/* Build-Wide Active Supports Overview */}
+      <BuildSupportOverview
+        build={build}
+        skillsById={skillsById}
+        supports={supports}
+        supportsById={supportsById}
+        locale={locale}
+        messages={messages}
       />
 
       {/* Role sections */}

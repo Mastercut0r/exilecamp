@@ -388,21 +388,40 @@ export function SkillSlotCard({
 
         {/* Active support summary */}
         <div className="rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2">
-          <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-slate-400">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-slate-400">
             <span>{messages.macroBoard.supportsSummaryHeading}</span>
-            <span className="font-mono text-slate-300">
-              {activeSupportIds.length} {messages.macroBoard.supportsCountSuffix}
-            </span>
+            <div className="flex items-center gap-1.5">
+              {slot.variants.length > 1 && (
+                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.2 font-mono text-[10px] normal-case text-amber-200">
+                  {slot.variants.length}{" "}
+                  {slot.variants.length === 1
+                    ? messages.macroBoard.variantsCountSingular
+                    : messages.macroBoard.variantsCountPlural}
+                </span>
+              )}
+              <span className="font-mono text-slate-300">
+                {activeSupportIds.length}{" "}
+                {messages.macroBoard.supportsCountSuffix}
+              </span>
+            </div>
           </div>
           {activeSupportNames.length === 0 ? (
-            <p className="mt-1 text-xs italic text-slate-500">
-              {messages.macroBoard.noSupportsYet}
-            </p>
+            <div className="mt-1 space-y-0.5">
+              {activeVariant && activeVariant.name.trim().length > 0 && (
+                <div className="text-xs font-medium text-emerald-300">
+                  {messages.macroBoard.activeVariantPrefix} {activeVariant.name}
+                </div>
+              )}
+              <p className="text-xs italic text-slate-500">
+                {messages.macroBoard.noSupportsYet}
+              </p>
+            </div>
           ) : (
             <div className="mt-1.5 space-y-1">
               {activeVariant && activeVariant.name.trim().length > 0 && (
-                <div className="text-xs font-medium text-slate-300">
-                  {activeVariant.name}
+                <div className="inline-flex items-center gap-1 rounded border border-emerald-500/30 bg-emerald-500/10 px-1.5 py-0.5 text-[11px] font-medium text-emerald-200">
+                  <span>{messages.macroBoard.activeVariantPrefix}</span>
+                  <span>{activeVariant.name}</span>
                 </div>
               )}
               <div className="flex flex-wrap gap-1">

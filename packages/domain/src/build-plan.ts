@@ -6,6 +6,7 @@ import {
 } from "./i18n.js";
 
 export const BUILD_PLAN_SCHEMA_VERSION = 1 as const;
+export const MAX_SUPPORT_VARIANTS = 3 as const;
 
 export const SKILL_ROLES = [
   "clear",
@@ -393,6 +394,295 @@ export interface SetSlotActiveSupportsOptions {
   readonly defaultVariantName?: string;
 }
 
+export interface CreateSlotVariantParams {
+  readonly id?: string;
+  readonly name: string;
+  readonly supportIds?: readonly string[];
+  readonly activate?: boolean;
+}
+
+export interface DuplicateSlotVariantParams {
+  readonly id?: string;
+  readonly name?: string;
+  readonly activate?: boolean;
+}
+
+function normalizeSupportIds(supportIds: readonly string[]): string[] {
+  const normalizedIds: string[] = [];
+  const seen = new Set<string>();
+  for (const raw of supportIds) {
+    const trimmed = raw.trim();
+    if (trimmed.length === 0 || seen.has(trimmed)) continue;
+    seen.add(trimmed);
+    normalizedIds.push(trimmed);
+  }
+  return normalizedIds;
+}
+
+function createUniqueVariantId(
+  existingVariants: readonly SupportVariant[],
+  preferredId?: string,
+): string {
+  const baseId = preferredId?.trim() || "variant-1";
+  let uniqueId = baseId;
+  let suffix = 2;
+  while (existingVariants.some((variant) => variant.id === uniqueId)) {
+    uniqueId = `${baseId}-${suffix}`;
+    suffix += 1;
+  }
+  return uniqueId;
+}
+
+/**
+ * Adds a new named support variant to a skill slot (up to `MAX_SUPPORT_VARIANTS`).
+ * If the slot had no variants yet or `params.activate` is true, marks the new variant active.
+ */
+export function createSlotVariant(
+  plan: BuildPlan,
+  slotId: string,
+  params: CreateSlotVariantParams,
+): BuildPlan {
+  const trimmedName = params.name.trim();
+  if (trimmedName.length === 0) return plan;
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (slot.variants.length >= MAX_SUPPORT_VARIANTS) return slot;
+
+    const createdVariant: SupportVariant = {
+      id: createUniqueVariantId(
+        slot.variants,
+        params.id ?? `variant-${slot.variants.length + 1}`,
+      ),
+      name: trimmedName,
+      supportIds: params.supportIds ? normalizeSupportIds(params.supportIds) : [],
+    };
+
+    const existingActive = getActiveSupportVariant(slot);
+    const nextActiveId =
+      params.activate || !existingActive
+        ? createdVariant.id
+        : existingActive.id;
+
+    changed = true;
+    return {
+      ...slot,
+      activeVariantId: nextActiveId,
+      variants: [...slot.variants, createdVariant],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Duplicates an existing support variant within a skill slot (up to `MAX_SUPPORT_VARIANTS`).
+ * By default, keeps the slot's current `activeVariantId` unchanged so the user can tweak
+ * the duplicate safely before adopting it into the Macro Board.
+ */
+export function duplicateSlotVariant(
+  plan: BuildPlan,
+  slotId: string,
+  sourceVariantId: string,
+  params: DuplicateSlotVariantParams = {},
+): BuildPlan {
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (slot.variants.length >= MAX_SUPPORT_VARIANTS) return slot;
+
+    const source = slot.variants.find((variant) => variant.id === sourceVariantId);
+    if (!source) return slot;
+
+    const customName = params.name?.trim();
+    const copyName =
+      customName && customName.length > 0
+        ? customName
+        : `${source.name} (${slot.variants.length + 1})`;
+
+    const duplicatedVariant: SupportVariant = {
+      id: createUniqueVariantId(
+        slot.variants,
+        params.id ?? `variant-${slot.variants.length + 1}`,
+      ),
+      name: copyName,
+      supportIds: [...source.supportIds],
+    };
+
+    const existingActive = getActiveSupportVariant(slot);
+    const nextActiveId =
+      params.activate || !existingActive
+        ? duplicatedVariant.id
+        : existingActive.id;
+
+    changed = true;
+    return {
+      ...slot,
+      activeVariantId: nextActiveId,
+      variants: [...slot.variants, duplicatedVariant],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Renames an existing support variant on a skill slot. Blank names are ignored.
+ */
+export function renameSlotVariant(
+  plan: BuildPlan,
+  slotId: string,
+  variantId: string,
+  nextName: string,
+): BuildPlan {
+  const trimmedName = nextName.trim();
+  if (trimmedName.length === 0) return plan;
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    const target = slot.variants.find((variant) => variant.id === variantId);
+    if (!target || target.name === trimmedName) return slot;
+
+    changed = true;
+    return {
+      ...slot,
+      variants: slot.variants.map((variant) =>
+        variant.id === variantId ? { ...variant, name: trimmedName } : variant,
+      ),
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Removes a support variant from a skill slot.
+ * If the removed variant was active, falls back to the first remaining variant (or `undefined`).
+ */
+export function deleteSlotVariant(
+  plan: BuildPlan,
+  slotId: string,
+  variantId: string,
+): BuildPlan {
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (!slot.variants.some((variant) => variant.id === variantId)) return slot;
+
+    const remaining = slot.variants.filter((variant) => variant.id !== variantId);
+    const nextActiveId =
+      slot.activeVariantId === variantId
+        ? remaining[0]?.id
+        : (slot.activeVariantId ?? remaining[0]?.id);
+
+    changed = true;
+    return {
+      id: slot.id,
+      role: slot.role,
+      ...(slot.skillId ? { skillId: slot.skillId } : {}),
+      ...(nextActiveId ? { activeVariantId: nextActiveId } : {}),
+      variants: remaining,
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Marks one of a skill slot's existing support variants as the active variant
+ * used by the Macro Board, combo analysis, and build-wide support overview.
+ */
+export function setSlotActiveVariant(
+  plan: BuildPlan,
+  slotId: string,
+  variantId: string,
+): BuildPlan {
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (!slot.variants.some((variant) => variant.id === variantId)) return slot;
+    if (slot.activeVariantId === variantId) return slot;
+
+    changed = true;
+    return {
+      ...slot,
+      activeVariantId: variantId,
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Updates the support list of a specific variant in a skill slot without
+ * changing which variant is active on the Macro Board.
+ * If `variantId` is omitted (or the slot has no matching variant yet), creates
+ * an initial default variant when `supportIds` is non-empty and marks it active.
+ */
+export function setSlotVariantSupports(
+  plan: BuildPlan,
+  slotId: string,
+  variantId: string | undefined,
+  supportIds: readonly string[],
+  options: SetSlotActiveSupportsOptions = {},
+): BuildPlan {
+  const normalizedIds = normalizeSupportIds(supportIds);
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+
+    const targetVariant =
+      variantId !== undefined
+        ? slot.variants.find((variant) => variant.id === variantId)
+        : getActiveSupportVariant(slot);
+
+    if (targetVariant) {
+      const sameSupports =
+        targetVariant.supportIds.length === normalizedIds.length &&
+        targetVariant.supportIds.every((id, index) => id === normalizedIds[index]);
+      if (sameSupports) {
+        return slot;
+      }
+      changed = true;
+      return {
+        ...slot,
+        variants: slot.variants.map((variant) =>
+          variant.id === targetVariant.id
+            ? { ...variant, supportIds: normalizedIds }
+            : variant,
+        ),
+      };
+    }
+
+    if (normalizedIds.length === 0) {
+      return slot;
+    }
+
+    const baseVariantName = options.defaultVariantName?.trim() || "Default";
+    const createdVariant: SupportVariant = {
+      id: createUniqueVariantId(
+        slot.variants,
+        options.defaultVariantId ?? "variant-1",
+      ),
+      name: baseVariantName,
+      supportIds: normalizedIds,
+    };
+
+    const existingActive = getActiveSupportVariant(slot);
+    changed = true;
+    return {
+      ...slot,
+      activeVariantId: existingActive ? existingActive.id : createdVariant.id,
+      variants: [...slot.variants, createdVariant],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
 /**
  * Updates the support list of the active variant for a skill slot.
  * If the slot has no variants yet and `supportIds` is non-empty, creates an
@@ -404,67 +694,15 @@ export function setSlotActiveSupports(
   supportIds: readonly string[],
   options: SetSlotActiveSupportsOptions = {},
 ): BuildPlan {
-  const normalizedIds: string[] = [];
-  const seen = new Set<string>();
-  for (const raw of supportIds) {
-    const trimmed = raw.trim();
-    if (trimmed.length === 0 || seen.has(trimmed)) continue;
-    seen.add(trimmed);
-    normalizedIds.push(trimmed);
-  }
-
-  let changed = false;
-  const nextSlots = plan.skillSlots.map((slot) => {
-    if (slot.id !== slotId) return slot;
-
-    const existingActive = getActiveSupportVariant(slot);
-    if (existingActive) {
-      const sameSupports =
-        existingActive.supportIds.length === normalizedIds.length &&
-        existingActive.supportIds.every((id, index) => id === normalizedIds[index]);
-      if (sameSupports) {
-        return slot;
-      }
-      changed = true;
-      return {
-        ...slot,
-        activeVariantId: existingActive.id,
-        variants: slot.variants.map((variant) =>
-          variant.id === existingActive.id
-            ? { ...variant, supportIds: normalizedIds }
-            : variant,
-        ),
-      };
-    }
-
-    if (normalizedIds.length === 0) {
-      return slot;
-    }
-
-    const baseVariantId = options.defaultVariantId?.trim() || "variant-1";
-    const baseVariantName = options.defaultVariantName?.trim() || "Default";
-    let uniqueVariantId = baseVariantId;
-    let suffix = 2;
-    while (slot.variants.some((variant) => variant.id === uniqueVariantId)) {
-      uniqueVariantId = `${baseVariantId}-${suffix}`;
-      suffix += 1;
-    }
-
-    changed = true;
-    const createdVariant: SupportVariant = {
-      id: uniqueVariantId,
-      name: baseVariantName,
-      supportIds: normalizedIds,
-    };
-
-    return {
-      ...slot,
-      activeVariantId: createdVariant.id,
-      variants: [...slot.variants, createdVariant],
-    };
-  });
-
-  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+  const slot = plan.skillSlots.find((candidate) => candidate.id === slotId);
+  const activeVariant = slot ? getActiveSupportVariant(slot) : undefined;
+  return setSlotVariantSupports(
+    plan,
+    slotId,
+    activeVariant?.id,
+    supportIds,
+    options,
+  );
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

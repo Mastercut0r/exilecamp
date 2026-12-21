@@ -4,6 +4,7 @@ import {
   createEmptyBuildPlan,
   isSupportCompatible,
   MECHANIC_TAGS,
+  setSlotActiveVariant,
 } from "@poe2-planner/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -607,5 +608,176 @@ describe("web UI render smoke checks", () => {
     expect(htmlEn).toContain("Untiered Supports:");
     expect(htmlEn).toContain("Closes Build Gap:");
     expect(htmlEn).toContain("Armour Break");
+  });
+
+  it("renders Side-by-Side Variant Comparison with 3 named variants, deltas, all S2.3 dimensions, and macro feedback updating Combo Loop & Build-Wide Support Overview", () => {
+    const payoffSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.consumes.includes("ArmourBreak") &&
+        !skill.produces.includes("ArmourBreak"),
+    );
+    const setupMeleeSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.skillTypes.includes("Attack") &&
+        skill.skillTypes.includes("Melee") &&
+        !skill.produces.includes("ArmourBreak"),
+    );
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (support) => support.id === "RapidAttacksSupport",
+    );
+    const areaSupport = POE2_SUPPORTS.find(
+      (support) =>
+        support.effects.some((e) => e.kind === "areaOfEffect") &&
+        setupMeleeSkill &&
+        isSupportCompatible(setupMeleeSkill, support, []),
+    );
+    const damageSupport = POE2_SUPPORTS.find(
+      (support) =>
+        support.effects.some((e) => e.kind === "moreDamage" && e.value) &&
+        setupMeleeSkill &&
+        isSupportCompatible(setupMeleeSkill, support, []),
+    );
+    const armourBreakSupport = POE2_SUPPORTS.find(
+      (support) =>
+        support.addsProduces.includes("ArmourBreak") &&
+        setupMeleeSkill &&
+        isSupportCompatible(setupMeleeSkill, support, []),
+    );
+
+    expect(payoffSkill).toBeDefined();
+    expect(setupMeleeSkill).toBeDefined();
+    expect(rapidAttacks).toBeDefined();
+    expect(areaSupport).toBeDefined();
+    expect(damageSupport).toBeDefined();
+    expect(armourBreakSupport).toBeDefined();
+    if (
+      !payoffSkill ||
+      !setupMeleeSkill ||
+      !rapidAttacks ||
+      !areaSupport ||
+      !damageSupport ||
+      !armourBreakSupport
+    ) {
+      return;
+    }
+
+    const buildWithVariants = createEmptyBuildPlan({
+      id: "b-variant-compare",
+      name: "Wolf Combo",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-setup",
+          role: "setup",
+          skillId: setupMeleeSkill.id,
+          activeVariantId: "var-clear",
+          variants: [
+            {
+              id: "var-clear",
+              name: "Smooth Clear",
+              supportIds: [rapidAttacks.id, areaSupport.id],
+            },
+            {
+              id: "var-boss",
+              name: "Boss Burst",
+              supportIds: [damageSupport.id, armourBreakSupport.id],
+            },
+            {
+              id: "var-hybrid",
+              name: "Hybrid Utility",
+              supportIds: [rapidAttacks.id, armourBreakSupport.id],
+            },
+          ],
+        },
+        {
+          id: "slot-payoff",
+          role: "payoff",
+          skillId: payoffSkill.id,
+          activeVariantId: "var-payoff-main",
+          variants: [
+            {
+              id: "var-payoff-main",
+              name: "Main",
+              supportIds: [rapidAttacks.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    // 1) Workbench renders all 3 variants side by side in German
+    const workbenchDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildWithVariants}
+        slot={buildWithVariants.skillSlots[0]!}
+        skill={setupMeleeSkill}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(workbenchDe).toContain("Side-by-Side Varianten-Vergleich");
+    expect(workbenchDe).toContain("3 / 3 Varianten");
+    expect(workbenchDe).toContain("Smooth Clear");
+    expect(workbenchDe).toContain("Boss Burst");
+    expect(workbenchDe).toContain("Hybrid Utility");
+    expect(workbenchDe).toContain("Relativer Schadens-Faktor");
+    expect(workbenchDe).toContain("Warum dieser Faktor?");
+    expect(workbenchDe).toContain("Speed &amp; Spielgefühl");
+    expect(workbenchDe).toContain("AoE &amp; Clear");
+    expect(workbenchDe).toContain("Kontrolle &amp; Synergie");
+    expect(workbenchDe).toContain("Mana-Kosten &amp; Trade-offs");
+    expect(workbenchDe).toContain("✓ Aktiv im Makro-Board");
+    expect(workbenchDe).toContain("Als aktiv übernehmen");
+    expect(workbenchDe).toContain("vs. Basis");
+    expect(workbenchDe).toContain("Rüstungsbruch");
+    expect(workbenchDe).toContain("Schließt Lücke");
+    // Rapid Attacks is also active in payoff slot -> build conflict notice
+    expect(workbenchDe).toContain("Bereits in anderem Slot aktiv:");
+
+    // 2) MacroBoard before activating Boss Burst: ArmourBreak gap is open, Rapid Attacks duplicated
+    const macroBeforeDe = renderToStaticMarkup(
+      <MacroBoard
+        build={buildWithVariants}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroBeforeDe).toContain("Build-weite Support-Übersicht");
+    expect(macroBeforeDe).toContain("Fehlendes Setup:");
+    expect(macroBeforeDe).toContain("Mehrfachbelegung erkannt");
+    expect(macroBeforeDe).toContain("3 Varianten");
+
+    // 3) Activate "Boss Burst" (which adds ArmourBreak and drops duplicate Rapid Attacks)
+    const buildAfterActivate = setSlotActiveVariant(
+      buildWithVariants,
+      "slot-setup",
+      "var-boss",
+    );
+
+    const macroAfterDe = renderToStaticMarkup(
+      <MacroBoard
+        build={buildAfterActivate}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroAfterDe).toContain("Aktiv:");
+    expect(macroAfterDe).toContain("Boss Burst");
+    expect(macroAfterDe).toContain("Aktive Producer → Consumer-Verbindungen");
+    expect(macroAfterDe).not.toContain("Fehlendes Setup:");
+    expect(macroAfterDe).toContain("Keine doppelten Supports");
+    expect(macroAfterDe).toContain(armourBreakSupport.name);
   });
 });

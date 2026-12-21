@@ -95,8 +95,85 @@ export interface UiMessages {
     readonly supportsSummaryHeading: string;
     readonly noSupportsYet: string;
     readonly supportsCountSuffix: string;
+    readonly variantsCountSingular: string;
+    readonly variantsCountPlural: string;
+    readonly activeVariantPrefix: string;
     readonly unknownSkillWarning: string;
     readonly spiritUnit: string;
+  };
+  readonly buildSupportOverview: {
+    readonly sectionTitle: string;
+    readonly activeSupportsCountSuffix: string;
+    readonly skillsWithSupportsSuffix: string;
+    readonly noConflictsBadge: string;
+    readonly duplicateNoticeSingular: string;
+    readonly duplicateNoticePlural: string;
+    readonly sameFamilyTag: string;
+    readonly exactDuplicateTag: string;
+    readonly emptyHint: string;
+  };
+  readonly variantComparison: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly maxVariantsBadgeSuffix: string;
+    readonly newVariantButton: string;
+    readonly newVariantPlaceholder: string;
+    readonly newVariantCreateAction: string;
+    readonly duplicateVariantButton: string;
+    readonly renameVariantButton: string;
+    readonly renameSaveButton: string;
+    readonly deleteVariantButton: string;
+    readonly activeInMacroBadge: string;
+    readonly editingBadge: string;
+    readonly baselineBadge: string;
+    readonly setAsBaselineButton: string;
+    readonly editVariantButton: string;
+    readonly adoptAsActiveButton: string;
+    readonly activeAlreadyButton: string;
+    readonly emptyVariantsHint: string;
+    readonly singleVariantCompareHint: string;
+    readonly limitReachedHint: string;
+    readonly noSupportsInVariant: string;
+    readonly dimDamageTitle: string;
+    readonly dimDamageApproxBadge: string;
+    readonly dimDamageConditionalHint: string;
+    readonly dimDamageWhyToggleOpen: string;
+    readonly dimDamageWhyToggleClose: string;
+    readonly dimDamageHitLabel: string;
+    readonly dimDamageSpeedLabel: string;
+    readonly dimDamageBreakdownEmpty: string;
+    readonly dimDamageQualitativeHeading: string;
+    readonly dimSpeedFeelTitle: string;
+    readonly dimSpeedRatingSlower: string;
+    readonly dimSpeedRatingNeutral: string;
+    readonly dimSpeedRatingFaster: string;
+    readonly dimSpeedRatingSnappy: string;
+    readonly dimAoeClearTitle: string;
+    readonly dimAoeRatingReduced: string;
+    readonly dimAoeRatingNeutral: string;
+    readonly dimAoeRatingImproved: string;
+    readonly dimAoeRatingStrong: string;
+    readonly dimAoeAreaSuffix: string;
+    readonly dimAoeProjSuffix: string;
+    readonly dimAoeChainSuffix: string;
+    readonly dimAoePierceSuffix: string;
+    readonly dimAoeForkBadge: string;
+    readonly dimAoeAftershockBadge: string;
+    readonly dimAoeNone: string;
+    readonly dimControlSynergyTitle: string;
+    readonly dimControlProducesLabel: string;
+    readonly dimControlClosesGapBadge: string;
+    readonly dimControlNone: string;
+    readonly dimCostsTradeoffsTitle: string;
+    readonly dimCostsManaLabel: string;
+    readonly dimCostsNoDrawbacks: string;
+    readonly dimCostsCooldownPrefix: string;
+    readonly dimCostsBuildConflictHeading: string;
+    readonly dimCostsBuildConflictExact: string;
+    readonly dimCostsBuildConflictFamily: string;
+    readonly deltaVsBaselineSuffix: string;
+    readonly deltaSameAsBaseline: string;
+    readonly presetNames: readonly [string, string, string];
   };
   readonly supportExplorer: {
     readonly backToMacroBoard: string;
@@ -222,6 +299,8 @@ export interface UiMessages {
     readonly defaultSlotsCreatedToast: string;
     readonly setupSkillAddedToastPrefix: string;
     readonly setupSkillAddedToastSuffix: string;
+    readonly variantActivatedToastPrefix: string;
+    readonly variantActivatedToastSuffix: string;
   };
 }
 
@@ -328,8 +407,90 @@ const EN_MESSAGES: UiMessages = {
     supportsSummaryHeading: "Active Supports",
     noSupportsYet: "No supports configured yet",
     supportsCountSuffix: "Supports",
+    variantsCountSingular: "variant",
+    variantsCountPlural: "variants",
+    activeVariantPrefix: "Active:",
     unknownSkillWarning: "Skill not found in current dataset",
     spiritUnit: "Spirit",
+  },
+  buildSupportOverview: {
+    sectionTitle: "Build-Wide Active Supports",
+    activeSupportsCountSuffix: "active supports",
+    skillsWithSupportsSuffix: "skills configured",
+    noConflictsBadge: "No duplicate supports",
+    duplicateNoticeSingular: "shared support notice",
+    duplicateNoticePlural: "shared support notices",
+    sameFamilyTag: "Same gem family",
+    exactDuplicateTag: "Used in multiple skills",
+    emptyHint:
+      "No supports are actively socketed yet. Open any skill in the Support Explorer to build and compare support variants.",
+  },
+  variantComparison: {
+    sectionTitle: "Side-by-Side Variant Comparison",
+    sectionSubtitle:
+      "Create or duplicate up to 3 named support setups and weigh DPS orientation, feel, clear, synergies, and mana trade-offs side by side.",
+    maxVariantsBadgeSuffix: "variants",
+    newVariantButton: "+ New Variant",
+    newVariantPlaceholder: 'e.g. "Smooth Clear" or "Boss Burst"',
+    newVariantCreateAction: "Create",
+    duplicateVariantButton: "Duplicate",
+    renameVariantButton: "Rename",
+    renameSaveButton: "Save",
+    deleteVariantButton: "Delete",
+    activeInMacroBadge: "Active on Macro Board",
+    editingBadge: "Editing",
+    baselineBadge: "Baseline",
+    setAsBaselineButton: "Set as Baseline",
+    editVariantButton: "Edit Supports",
+    adoptAsActiveButton: "Set as Active",
+    activeAlreadyButton: "✓ Active on Macro Board",
+    emptyVariantsHint:
+      "Socket supports below or create your first named variant (e.g. Smooth Clear) to start comparing setups.",
+    singleVariantCompareHint:
+      "Duplicate this variant or create a second one to compare deltas side by side.",
+    limitReachedHint: "Maximum of 3 comparison variants reached for this skill.",
+    noSupportsInVariant: "No supports socketed yet",
+    dimDamageTitle: "Damage Orientation",
+    dimDamageApproxBadge: "Orientation",
+    dimDamageConditionalHint: "Includes conditional modifiers",
+    dimDamageWhyToggleOpen: "Why this factor?",
+    dimDamageWhyToggleClose: "Hide breakdown",
+    dimDamageHitLabel: "Hit Damage",
+    dimDamageSpeedLabel: "Speed",
+    dimDamageBreakdownEmpty:
+      "No direct multiplicative hit or speed damage modifiers in this setup.",
+    dimDamageQualitativeHeading: "Qualitative scaling (unweighted)",
+    dimSpeedFeelTitle: "Speed & Feel",
+    dimSpeedRatingSlower: "Slower",
+    dimSpeedRatingNeutral: "Neutral",
+    dimSpeedRatingFaster: "Faster",
+    dimSpeedRatingSnappy: "Snappy",
+    dimAoeClearTitle: "AoE & Clear",
+    dimAoeRatingReduced: "Reduced",
+    dimAoeRatingNeutral: "Neutral",
+    dimAoeRatingImproved: "Improved",
+    dimAoeRatingStrong: "Strong",
+    dimAoeAreaSuffix: "Area",
+    dimAoeProjSuffix: "Proj",
+    dimAoeChainSuffix: "Chain",
+    dimAoePierceSuffix: "Pierce",
+    dimAoeForkBadge: "Fork",
+    dimAoeAftershockBadge: "Aftershock / Splash",
+    dimAoeNone: "Baseline AoE & coverage",
+    dimControlSynergyTitle: "Control & Synergy",
+    dimControlProducesLabel: "New Produces:",
+    dimControlClosesGapBadge: "Closes Gap",
+    dimControlNone: "No added control or combo mechanics",
+    dimCostsTradeoffsTitle: "Mana & Trade-offs",
+    dimCostsManaLabel: "Mana Cost",
+    dimCostsNoDrawbacks: "No extra trade-offs beyond mana cost",
+    dimCostsCooldownPrefix: "Cooldown:",
+    dimCostsBuildConflictHeading: "Already active in another slot:",
+    dimCostsBuildConflictExact: "exact duplicate",
+    dimCostsBuildConflictFamily: "same family",
+    deltaVsBaselineSuffix: "vs. base",
+    deltaSameAsBaseline: "Same as base",
+    presetNames: ["Smooth Clear", "Boss Burst", "Control / Setup"],
   },
   supportExplorer: {
     backToMacroBoard: "← Back to Macro Board",
@@ -466,6 +627,8 @@ const EN_MESSAGES: UiMessages = {
     defaultSlotsCreatedToast: "Standard role slots added.",
     setupSkillAddedToastPrefix: "Added",
     setupSkillAddedToastSuffix: "to Setup / Generator.",
+    variantActivatedToastPrefix: "Active variant set to",
+    variantActivatedToastSuffix: "— Macro Board & Combo Loop updated.",
   },
 };
 
@@ -572,8 +735,91 @@ const DE_MESSAGES: UiMessages = {
     supportsSummaryHeading: "Aktive Supports",
     noSupportsYet: "Noch keine Supports konfiguriert",
     supportsCountSuffix: "Supports",
+    variantsCountSingular: "Variante",
+    variantsCountPlural: "Varianten",
+    activeVariantPrefix: "Aktiv:",
     unknownSkillWarning: "Skill im aktuellen Datensatz nicht gefunden",
     spiritUnit: "Spirit",
+  },
+  buildSupportOverview: {
+    sectionTitle: "Build-weite Support-Übersicht",
+    activeSupportsCountSuffix: "aktive Supports",
+    skillsWithSupportsSuffix: "Skills bestückt",
+    noConflictsBadge: "Keine doppelten Supports",
+    duplicateNoticeSingular: "Mehrfachbelegung erkannt",
+    duplicateNoticePlural: "Mehrfachbelegungen erkannt",
+    sameFamilyTag: "Gleiche Gem-Familie",
+    exactDuplicateTag: "In mehreren Skills aktiv",
+    emptyHint:
+      "Noch keine Supports aktiv gesockelt. Öffne einen Skill im Support-Explorer, um Varianten zu bauen und zu vergleichen.",
+  },
+  variantComparison: {
+    sectionTitle: "Side-by-Side Varianten-Vergleich",
+    sectionSubtitle:
+      "Lege bis zu 3 benannte Support-Varianten an oder dupliziere sie und wäge Schadens-Faktor, Spielgefühl, AoE/Clear, Synergien und Mana-Kosten direkt gegeneinander ab.",
+    maxVariantsBadgeSuffix: "Varianten",
+    newVariantButton: "+ Neue Variante",
+    newVariantPlaceholder: 'z. B. „Smooth Clear“ oder „Boss Burst“',
+    newVariantCreateAction: "Anlegen",
+    duplicateVariantButton: "Duplizieren",
+    renameVariantButton: "Umbenennen",
+    renameSaveButton: "Speichern",
+    deleteVariantButton: "Löschen",
+    activeInMacroBadge: "Aktiv im Makro-Board",
+    editingBadge: "In Bearbeitung",
+    baselineBadge: "Basis",
+    setAsBaselineButton: "Als Basis",
+    editVariantButton: "Supports bearbeiten",
+    adoptAsActiveButton: "Als aktiv übernehmen",
+    activeAlreadyButton: "✓ Aktiv im Makro-Board",
+    emptyVariantsHint:
+      "Sockle unten Supports ein oder lege deine erste benannte Variante (z. B. Smooth Clear) an, um Varianten zu vergleichen.",
+    singleVariantCompareHint:
+      "Dupliziere diese Variante oder lege eine zweite an, um Deltas direkt nebeneinander zu vergleichen.",
+    limitReachedHint:
+      "Maximal 3 Vergleichs-Varianten pro Skill erreicht.",
+    noSupportsInVariant: "Noch keine Supports gesockelt",
+    dimDamageTitle: "Relativer Schadens-Faktor",
+    dimDamageApproxBadge: "Orientierungswert",
+    dimDamageConditionalHint: "Enthält bedingte Boni",
+    dimDamageWhyToggleOpen: "Warum dieser Faktor?",
+    dimDamageWhyToggleClose: "Erklärung ausblenden",
+    dimDamageHitLabel: "Treffer-Schaden",
+    dimDamageSpeedLabel: "Tempo",
+    dimDamageBreakdownEmpty:
+      "Keine direkten multiplikativen Schadens- oder Tempo-Modifikatoren enthalten.",
+    dimDamageQualitativeHeading: "Qualitative Skalierung (ungewichtet)",
+    dimSpeedFeelTitle: "Speed & Spielgefühl",
+    dimSpeedRatingSlower: "Langsamer",
+    dimSpeedRatingNeutral: "Neutral",
+    dimSpeedRatingFaster: "Schneller",
+    dimSpeedRatingSnappy: "Sehr direkt",
+    dimAoeClearTitle: "AoE & Clear",
+    dimAoeRatingReduced: "Kleiner",
+    dimAoeRatingNeutral: "Neutral",
+    dimAoeRatingImproved: "Verbessert",
+    dimAoeRatingStrong: "Stark",
+    dimAoeAreaSuffix: "Fläche",
+    dimAoeProjSuffix: "Proj.",
+    dimAoeChainSuffix: "Chain",
+    dimAoePierceSuffix: "Pierce",
+    dimAoeForkBadge: "Fork",
+    dimAoeAftershockBadge: "Aftershock / Splash",
+    dimAoeNone: "Standard-AoE & Abdeckung",
+    dimControlSynergyTitle: "Kontrolle & Synergie",
+    dimControlProducesLabel: "Neue Produces:",
+    dimControlClosesGapBadge: "Schließt Lücke",
+    dimControlNone: "Keine zusätzlichen Kontroll- oder Kombo-Effekte",
+    dimCostsTradeoffsTitle: "Mana-Kosten & Trade-offs",
+    dimCostsManaLabel: "Mana-Kosten",
+    dimCostsNoDrawbacks: "Keine weiteren Trade-offs außer Mana-Kosten",
+    dimCostsCooldownPrefix: "Cooldown:",
+    dimCostsBuildConflictHeading: "Bereits in anderem Slot aktiv:",
+    dimCostsBuildConflictExact: "exakt doppelt",
+    dimCostsBuildConflictFamily: "gleiche Familie",
+    deltaVsBaselineSuffix: "vs. Basis",
+    deltaSameAsBaseline: "Wie Basis",
+    presetNames: ["Smooth Clear", "Boss Burst", "Kontrolle / Setup"],
   },
   supportExplorer: {
     backToMacroBoard: "← Zurück zum Makro-Board",
@@ -711,6 +957,8 @@ const DE_MESSAGES: UiMessages = {
     defaultSlotsCreatedToast: "Standard-Rollen-Slots angelegt.",
     setupSkillAddedToastPrefix: "Übernommen:",
     setupSkillAddedToastSuffix: "in Setup / Generator.",
+    variantActivatedToastPrefix: "Aktive Variante übernommen:",
+    variantActivatedToastSuffix: "– Makro-Board & Kombo-Loop aktualisiert.",
   },
 };
 

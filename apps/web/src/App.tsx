@@ -3,9 +3,14 @@ import {
   assignSkillToSlot,
   clearSkillSlot,
   createEmptyBuildPlan,
+  createSlotVariant,
+  deleteSlotVariant,
+  duplicateSlotVariant,
   ensureDefaultRoleSlots,
   removeSkillSlot,
-  setSlotActiveSupports,
+  renameSlotVariant,
+  setSlotActiveVariant,
+  setSlotVariantSupports,
   toggleFocusTag,
   updateBuildPlanMeta,
   updateSkillSlotRole,
@@ -277,14 +282,47 @@ export function App() {
             messages={messages}
             onBackToMacroBoard={() => setActiveWorkbenchSlotId(null)}
             onSelectSlot={(slotId) => setActiveWorkbenchSlotId(slotId)}
-            onUpdateSlotSupports={(slotId, supportIds) =>
+            onUpdateSlotSupports={(slotId, variantId, supportIds) =>
               updateActiveBuild((current) =>
-                setSlotActiveSupports(current, slotId, supportIds, {
+                setSlotVariantSupports(current, slotId, variantId, supportIds, {
                   defaultVariantName:
                     messages.supportExplorer.defaultVariantName,
                 }),
               )
             }
+            onCreateVariant={(slotId, variantId, name) =>
+              updateActiveBuild((current) =>
+                createSlotVariant(current, slotId, {
+                  id: variantId,
+                  name,
+                }),
+              )
+            }
+            onDuplicateVariant={(slotId, sourceVariantId, newVariantId) =>
+              updateActiveBuild((current) =>
+                duplicateSlotVariant(current, slotId, sourceVariantId, {
+                  id: newVariantId,
+                }),
+              )
+            }
+            onRenameVariant={(slotId, variantId, nextName) =>
+              updateActiveBuild((current) =>
+                renameSlotVariant(current, slotId, variantId, nextName),
+              )
+            }
+            onDeleteVariant={(slotId, variantId) =>
+              updateActiveBuild((current) =>
+                deleteSlotVariant(current, slotId, variantId),
+              )
+            }
+            onActivateVariant={(slotId, variantId, variantName) => {
+              updateActiveBuild((current) =>
+                setSlotActiveVariant(current, slotId, variantId),
+              );
+              showToast(
+                `${messages.storage.variantActivatedToastPrefix} "${variantName}" ${messages.storage.variantActivatedToastSuffix}`,
+              );
+            }}
           />
         ) : (
           <div className="space-y-6">
