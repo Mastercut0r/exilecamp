@@ -73,18 +73,62 @@ export interface UiMessages {
     readonly importSuccessToast: string;
     readonly close: string;
   };
-  readonly macroPlaceholder: {
-    readonly badge: string;
-    readonly title: string;
-    readonly description: string;
-    readonly readyProfileLabel: string;
-    readonly noTagsSelected: string;
+  readonly macroBoard: {
+    readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly skillsAssignedLabel: string;
+    readonly createDefaultSlotsButton: string;
+    readonly fillMissingRolesButton: string;
+    readonly emptyBoardHeading: string;
+    readonly emptyBoardDescription: string;
+    readonly addAndPickSkill: string;
+    readonly addEmptySlot: string;
+    readonly emptyRoleHint: string;
+    readonly emptySlotLabel: string;
+    readonly chooseSkillButton: string;
+    readonly changeSkillButton: string;
+    readonly clearSkillButton: string;
+    readonly removeSlotButton: string;
+    readonly removeSlotAria: string;
+    readonly roleSelectAria: string;
+    readonly optimizeSupportsButton: string;
+    readonly supportsSummaryHeading: string;
+    readonly noSupportsYet: string;
+    readonly supportsCountSuffix: string;
+    readonly unknownSkillWarning: string;
+    readonly spiritUnit: string;
+    readonly optimizeSupportsNoticePrefix: string;
+    readonly optimizeSupportsNoticeSuffix: string;
+  };
+  readonly skillPicker: {
+    readonly modalTitlePrefix: string;
+    readonly activeProfilePrefix: string;
+    readonly noProfileTagsHint: string;
+    readonly searchPlaceholder: string;
+    readonly clearSearch: string;
+    readonly step1Heading: string;
+    readonly step1Hint: string;
+    readonly matchesProfileBadge: string;
+    readonly skillsCountSuffix: string;
+    readonly backToArchetypes: string;
+    readonly allSubforms: string;
+    readonly damageTypeLabel: string;
+    readonly allDamageTypes: string;
+    readonly resultsHeading: string;
+    readonly noResultsTitle: string;
+    readonly noResultsHint: string;
+    readonly searchAllSkillsButton: string;
+    readonly resetFiltersButton: string;
+    readonly currentSkillBadge: string;
+    readonly selectSkillAction: string;
+    readonly close: string;
   };
   readonly storage: {
     readonly saveErrorBanner: string;
     readonly buildCreatedToast: string;
     readonly buildDuplicatedToast: string;
     readonly buildDeletedToast: string;
+    readonly defaultSlotsCreatedToast: string;
   };
 }
 
@@ -167,13 +211,59 @@ const EN_MESSAGES: UiMessages = {
     importSuccessToast: "Build imported successfully.",
     close: "Close",
   },
-  macroPlaceholder: {
-    badge: "Coming in S3.2",
-    title: "Macro Skill & Combo Board",
-    description:
-      "Your active build profile and focus tags will automatically pre-sort skill suggestions and highlight Producer → Consumer combos here.",
-    readyProfileLabel: "Active profile context:",
-    noTagsSelected: "No focus tags selected yet",
+  macroBoard: {
+    sectionTitle: "Macro Role Board",
+    sectionSubtitle:
+      "Organize your build loop by role and pick skills in 2–3 clicks. Add or remove slots freely.",
+    skillsAssignedLabel: "skills assigned",
+    createDefaultSlotsButton: "Create 5 Standard Role Slots",
+    fillMissingRolesButton: "Fill Missing Roles",
+    emptyBoardHeading: "Start mapping out your gameplay loop",
+    emptyBoardDescription:
+      "Create all 5 standard role slots with one click, or pick a skill directly in any role below.",
+    addAndPickSkill: "+ Pick Skill",
+    addEmptySlot: "+ Empty Slot",
+    emptyRoleHint: "No slot in this role yet.",
+    emptySlotLabel: "Empty skill slot",
+    chooseSkillButton: "+ Choose Skill",
+    changeSkillButton: "Change",
+    clearSkillButton: "Clear",
+    removeSlotButton: "Remove",
+    removeSlotAria: "Remove slot",
+    roleSelectAria: "Skill slot role",
+    optimizeSupportsButton: "Optimize Supports",
+    supportsSummaryHeading: "Active Supports",
+    noSupportsYet: "No supports configured yet",
+    supportsCountSuffix: "Supports",
+    unknownSkillWarning: "Skill not found in current dataset",
+    spiritUnit: "Spirit",
+    optimizeSupportsNoticePrefix: "Support workbench for",
+    optimizeSupportsNoticeSuffix: "is coming in S4.1.",
+  },
+  skillPicker: {
+    modalTitlePrefix: "Choose Skill ·",
+    activeProfilePrefix: "Profile focus:",
+    noProfileTagsHint: "No focus tags active — all archetypes shown equally.",
+    searchPlaceholder: "Search skills by name, tag, weapon or mechanic...",
+    clearSearch: "Clear",
+    step1Heading: "1. Pick an Archetype or Form",
+    step1Hint:
+      "Options matching your build profile are highlighted first. Every archetype remains selectable.",
+    matchesProfileBadge: "Matches Profile",
+    skillsCountSuffix: "skills",
+    backToArchetypes: "← All Archetypes",
+    allSubforms: "All",
+    damageTypeLabel: "Damage Type",
+    allDamageTypes: "All",
+    resultsHeading: "Matching Skills",
+    noResultsTitle: "No skills match the current filter combination.",
+    noResultsHint:
+      "Try clearing the damage type filter or searching across all skills.",
+    searchAllSkillsButton: "Search all skills",
+    resetFiltersButton: "Reset filters",
+    currentSkillBadge: "Current",
+    selectSkillAction: "Select",
+    close: "Close",
   },
   storage: {
     saveErrorBanner:
@@ -181,6 +271,7 @@ const EN_MESSAGES: UiMessages = {
     buildCreatedToast: "Build created.",
     buildDuplicatedToast: "Build duplicated.",
     buildDeletedToast: "Build deleted.",
+    defaultSlotsCreatedToast: "Standard role slots added.",
   },
 };
 
@@ -263,13 +354,60 @@ const DE_MESSAGES: UiMessages = {
     importSuccessToast: "Build erfolgreich importiert.",
     close: "Schließen",
   },
-  macroPlaceholder: {
-    badge: "Folgt in S3.2",
-    title: "Makro-Skill- & Kombo-Board",
-    description:
-      "Dein aktives Build-Profil und deine Fokus-Tags sortieren hier künftig Skill-Vorschläge vor und erkennen Producer → Consumer-Kombos.",
-    readyProfileLabel: "Aktiver Profil-Kontext:",
-    noTagsSelected: "Noch keine Fokus-Tags gewählt",
+  macroBoard: {
+    sectionTitle: "Makro-Rollen-Board",
+    sectionSubtitle:
+      "Ordne deine Skills klaren Rollen zu und finde passende Skills in 2–3 Klicks. Slots sind frei hinzufüg- und entfernbar.",
+    skillsAssignedLabel: "Skills belegt",
+    createDefaultSlotsButton: "Standard-5-Rollen anlegen",
+    fillMissingRolesButton: "Fehlende Rollen ergänzen",
+    emptyBoardHeading: "Entwirf deinen Gameplay-Loop",
+    emptyBoardDescription:
+      "Lege mit einem Klick alle 5 Standard-Rollen-Slots an oder wähle direkt einen Skill in einer Rolle unten.",
+    addAndPickSkill: "+ Skill wählen",
+    addEmptySlot: "+ Leerer Slot",
+    emptyRoleHint: "Noch kein Slot in dieser Rolle.",
+    emptySlotLabel: "Leerer Skill-Slot",
+    chooseSkillButton: "+ Skill wählen",
+    changeSkillButton: "Wechseln",
+    clearSkillButton: "Leeren",
+    removeSlotButton: "Entfernen",
+    removeSlotAria: "Slot entfernen",
+    roleSelectAria: "Rolle des Skill-Slots",
+    optimizeSupportsButton: "Supports optimieren",
+    supportsSummaryHeading: "Aktive Supports",
+    noSupportsYet: "Noch keine Supports konfiguriert",
+    supportsCountSuffix: "Supports",
+    unknownSkillWarning: "Skill im aktuellen Datensatz nicht gefunden",
+    spiritUnit: "Spirit",
+    optimizeSupportsNoticePrefix: "Support-Workbench für",
+    optimizeSupportsNoticeSuffix: "folgt in S4.1.",
+  },
+  skillPicker: {
+    modalTitlePrefix: "Skill wählen ·",
+    activeProfilePrefix: "Profil-Fokus:",
+    noProfileTagsHint:
+      "Keine Fokus-Tags aktiv – alle Archetypen gleichrangig angezeigt.",
+    searchPlaceholder: "Skill suchen nach Name, Tag, Waffe oder Mechanik...",
+    clearSearch: "Leeren",
+    step1Heading: "1. Archetyp oder Form wählen",
+    step1Hint:
+      "Zum Build-Profil passende Optionen sind hervorgehoben. Alle anderen bleiben frei wählbar.",
+    matchesProfileBadge: "Passt zum Profil",
+    skillsCountSuffix: "Skills",
+    backToArchetypes: "← Alle Archetypen",
+    allSubforms: "Alle",
+    damageTypeLabel: "Schadenstyp",
+    allDamageTypes: "Alle",
+    resultsHeading: "Passende Skills",
+    noResultsTitle: "Keine Skills für diese Filterkombination gefunden.",
+    noResultsHint:
+      "Setze den Schadenstyp-Filter zurück oder suche über alle Skills.",
+    searchAllSkillsButton: "In allen Skills suchen",
+    resetFiltersButton: "Filter zurücksetzen",
+    currentSkillBadge: "Aktiv",
+    selectSkillAction: "Auswählen",
+    close: "Schließen",
   },
   storage: {
     saveErrorBanner:
@@ -277,6 +415,7 @@ const DE_MESSAGES: UiMessages = {
     buildCreatedToast: "Build angelegt.",
     buildDuplicatedToast: "Build dupliziert.",
     buildDeletedToast: "Build gelöscht.",
+    defaultSlotsCreatedToast: "Standard-Rollen-Slots angelegt.",
   },
 };
 

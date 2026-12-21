@@ -1,9 +1,18 @@
-import { createEmptyBuildPlan } from "@poe2-planner/domain";
+import {
+  assignSkillToSlot,
+  createEmptyBuildPlan,
+  ensureDefaultRoleSlots,
+  parseBuildPlanJson,
+  removeSkillSlot,
+  serializeBuildPlanJson,
+  updateSkillSlotRole,
+} from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
 import {
   BUILDS_STORAGE_KEY,
   appendImportedBuild,
   buildExportFilename,
+  generateSlotId,
   loadPersistedBuilds,
   savePersistedBuilds,
   type StorageLike,
@@ -130,5 +139,52 @@ describe("build-storage", () => {
       className: "Druid",
     });
     expect(buildExportFilename(plan)).toBe("poe2-build-frost-wolf-shaman-v1.json");
+  });
+
+  it("persists and round-trips macro skill slots through localStorage and JSON export/import", () => {
+    const storage = createMemoryStorage();
+    let plan = createEmptyBuildPlan({
+      id: "build-wolf-1",
+      name: "Frost Wolf",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      focusTags: ["Shapeshift", "Wolf", "Cold"],
+    });
+
+    plan = ensureDefaultRoleSlots(plan, (role) => generateSlotId(role));
+    expect(plan.skillSlots).toHaveLength(5);
+
+    const clearSlot = plan.skillSlots.find((slot) => slot.role === "clear");
+    const utilitySlot = plan.skillSlots.find((slot) => slot.role === "utility");
+    expect(clearSlot).toBeDefined();
+    expect(utilitySlot).toBeDefined();
+    if (!clearSlot || !utilitySlot) return;
+
+    plan = assignSkillToSlot(plan, clearSlot.id, "LunarAssault");
+    plan = updateSkillSlotRole(plan, clearSlot.id, "payoff");
+    plan = removeSkillSlot(plan, utilitySlot.id);
+
+    expect(
+      savePersistedBuilds({ builds: [plan], activeBuildId: plan.id }, storage),
+    ).toBe(true);
+
+    const reloaded = loadPersistedBuilds(storage);
+    expect(reloaded.builds).toHaveLength(1);
+    expect(reloaded.builds[0]?.skillSlots).toHaveLength(4);
+    expect(
+      reloaded.builds[0]?.skillSlots.find((slot) => slot.id === clearSlot.id),
+    ).toEqual({
+      id: clearSlot.id,
+      role: "payoff",
+      skillId: "LunarAssault",
+      variants: [],
+    });
+
+    const exportedJson = serializeBuildPlanJson(reloaded.builds[0]!);
+    const reimported = parseBuildPlanJson(exportedJson);
+    expect(reimported.ok).toBe(true);
+    if (reimported.ok) {
+      expect(reimported.buildPlan).toEqual(reloaded.builds[0]);
+    }
   });
 });

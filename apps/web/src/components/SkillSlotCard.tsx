@@ -1,0 +1,277 @@
+import {
+  getActiveSupportVariant,
+  getKeySkillTags,
+  getSkillRoleLabel,
+  resolveLocalizedText,
+  SKILL_ROLES,
+  type BuildSkillSlot,
+  type SkillDefinition,
+  type SkillRole,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
+import type { SupportLabelEntry } from "virtual:poe2-support-labels";
+import type { UiMessages } from "../i18n/messages";
+
+interface SkillSlotCardProps {
+  readonly slot: BuildSkillSlot;
+  readonly skill: SkillDefinition | undefined;
+  readonly supportLabelsById: ReadonlyMap<string, SupportLabelEntry>;
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+  readonly onPickSkill: (slotId: string) => void;
+  readonly onChangeRole: (slotId: string, role: SkillRole) => void;
+  readonly onClearSkill: (slotId: string) => void;
+  readonly onRemoveSlot: (slotId: string) => void;
+  readonly onOptimizeSupports: (slot: BuildSkillSlot, skillName: string) => void;
+}
+
+function getTagToneClass(tag: string): string {
+  switch (tag) {
+    case "fire":
+      return "border-orange-500/35 bg-orange-500/10 text-orange-200";
+    case "cold":
+      return "border-sky-500/35 bg-sky-500/10 text-sky-200";
+    case "lightning":
+      return "border-indigo-400/35 bg-indigo-500/10 text-indigo-200";
+    case "chaos":
+      return "border-fuchsia-500/35 bg-fuchsia-500/10 text-fuchsia-200";
+    case "physical":
+      return "border-stone-500/40 bg-stone-500/15 text-stone-200";
+    case "shapeshift":
+    case "bear":
+    case "wolf":
+    case "wyvern":
+      return "border-emerald-500/35 bg-emerald-500/10 text-emerald-200";
+    default:
+      return "border-slate-700 bg-slate-800/80 text-slate-300";
+  }
+}
+
+function formatTagLabel(tag: string): string {
+  if (tag.length === 0) return tag;
+  return tag.charAt(0).toUpperCase() + tag.slice(1);
+}
+
+export function SkillSlotCard({
+  slot,
+  skill,
+  supportLabelsById,
+  locale,
+  messages,
+  onPickSkill,
+  onChangeRole,
+  onClearSkill,
+  onRemoveSlot,
+  onOptimizeSupports,
+}: SkillSlotCardProps) {
+  const roleLabel = getSkillRoleLabel(slot.role, locale);
+  const activeVariant = getActiveSupportVariant(slot);
+
+  if (!slot.skillId) {
+    return (
+      <article className="flex flex-col justify-between gap-4 rounded-xl border border-dashed border-slate-700/90 bg-slate-950/55 p-4 transition hover:border-amber-500/45">
+        <div className="flex items-start justify-between gap-2">
+          <div>
+            <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+              {roleLabel}
+            </span>
+            <p className="mt-2 text-sm font-medium text-slate-400">
+              {messages.macroBoard.emptySlotLabel}
+            </p>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <select
+              aria-label={messages.macroBoard.roleSelectAria}
+              value={slot.role}
+              onChange={(event) =>
+                onChangeRole(slot.id, event.target.value as SkillRole)
+              }
+              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 focus:border-amber-400 focus:outline-none"
+            >
+              {SKILL_ROLES.map((role) => (
+                <option key={role} value={role}>
+                  {getSkillRoleLabel(role, locale)}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              onClick={() => onRemoveSlot(slot.id)}
+              aria-label={messages.macroBoard.removeSlotAria}
+              title={messages.macroBoard.removeSlotButton}
+              className="rounded-md p-1 text-xs text-slate-400 transition hover:bg-slate-800 hover:text-rose-300"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onPickSkill(slot.id)}
+          className="w-full rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20"
+        >
+          {messages.macroBoard.chooseSkillButton}
+        </button>
+      </article>
+    );
+  }
+
+  const resolvedSkillName = skill
+    ? (resolveLocalizedText(skill.localizedName, locale) ?? skill.name)
+    : slot.skillId;
+  const keyTags = skill ? getKeySkillTags(skill, 5) : [];
+  const remainingTagCount = skill
+    ? Math.max(0, skill.tags.length - keyTags.length)
+    : 0;
+
+  const activeSupportIds = activeVariant?.supportIds ?? [];
+  const activeSupportNames = activeSupportIds.map((supportId) => {
+    const entry = supportLabelsById.get(supportId);
+    if (!entry) return supportId;
+    return resolveLocalizedText(entry.localizedName, locale) ?? entry.name;
+  });
+
+  return (
+    <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700">
+      <div className="space-y-3">
+        {/* Card top row: Skill name + Role switcher */}
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4 className="truncate text-base font-semibold text-slate-50">
+                {resolvedSkillName}
+              </h4>
+              {skill?.spiritReservation !== undefined &&
+                skill.spiritReservation > 0 && (
+                  <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[11px] font-medium text-cyan-200">
+                    {skill.spiritReservation} {messages.macroBoard.spiritUnit}
+                  </span>
+                )}
+            </div>
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
+              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-200">
+                {roleLabel}
+              </span>
+              {skill && (
+                <span className="text-slate-500">· {skill.gemType}</span>
+              )}
+            </div>
+          </div>
+
+          <select
+            aria-label={messages.macroBoard.roleSelectAria}
+            value={slot.role}
+            onChange={(event) =>
+              onChangeRole(slot.id, event.target.value as SkillRole)
+            }
+            className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-300 focus:border-amber-400 focus:outline-none"
+          >
+            {SKILL_ROLES.map((role) => (
+              <option key={role} value={role}>
+                {getSkillRoleLabel(role, locale)}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        {/* Unknown skill warning (e.g., from an outdated JSON import) */}
+        {!skill && (
+          <p className="rounded-lg border border-amber-500/30 bg-amber-950/40 px-2.5 py-1.5 text-xs text-amber-200">
+            {messages.macroBoard.unknownSkillWarning}
+          </p>
+        )}
+
+        {/* Most important tags */}
+        {keyTags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5">
+            {keyTags.map((tag) => (
+              <span
+                key={tag}
+                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${getTagToneClass(tag)}`}
+              >
+                {formatTagLabel(tag)}
+              </span>
+            ))}
+            {remainingTagCount > 0 && (
+              <span className="rounded-md border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-500">
+                +{remainingTagCount}
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Active support summary */}
+        <div className="rounded-lg border border-slate-800/90 bg-slate-900/70 px-3 py-2">
+          <div className="flex items-center justify-between gap-2 text-[11px] uppercase tracking-wider text-slate-400">
+            <span>{messages.macroBoard.supportsSummaryHeading}</span>
+            <span className="font-mono text-slate-300">
+              {activeSupportIds.length} {messages.macroBoard.supportsCountSuffix}
+            </span>
+          </div>
+          {activeSupportNames.length === 0 ? (
+            <p className="mt-1 text-xs italic text-slate-500">
+              {messages.macroBoard.noSupportsYet}
+            </p>
+          ) : (
+            <div className="mt-1.5 space-y-1">
+              {activeVariant && activeVariant.name.trim().length > 0 && (
+                <div className="text-xs font-medium text-slate-300">
+                  {activeVariant.name}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-1">
+                {activeSupportNames.map((supportName, index) => (
+                  <span
+                    key={`${activeSupportIds[index]}-${index}`}
+                    className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-[11px] text-slate-200"
+                  >
+                    {supportName}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Footer actions */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+        <button
+          type="button"
+          onClick={() => onOptimizeSupports(slot, resolvedSkillName)}
+          className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-300"
+        >
+          {messages.macroBoard.optimizeSupportsButton}
+        </button>
+
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onPickSkill(slot.id)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+          >
+            {messages.macroBoard.changeSkillButton}
+          </button>
+          <button
+            type="button"
+            onClick={() => onClearSkill(slot.id)}
+            className="rounded-lg border border-slate-800 bg-slate-900/60 px-2 py-1.5 text-xs text-slate-400 transition hover:border-slate-700 hover:text-slate-200"
+          >
+            {messages.macroBoard.clearSkillButton}
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemoveSlot(slot.id)}
+            aria-label={messages.macroBoard.removeSlotAria}
+            title={messages.macroBoard.removeSlotButton}
+            className="rounded-lg border border-rose-500/25 bg-rose-500/5 px-2 py-1.5 text-xs text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}

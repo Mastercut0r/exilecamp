@@ -1,4 +1,9 @@
-import type { LocalizedText } from "./i18n.js";
+import {
+  DEFAULT_LOCALE,
+  resolveLocalizedText,
+  type LocalizedText,
+  type SupportedLocale,
+} from "./i18n.js";
 
 export const BUILD_PLAN_SCHEMA_VERSION = 1 as const;
 
@@ -10,6 +15,75 @@ export const SKILL_ROLES = [
   "spirit",
 ] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
+
+export interface SkillRoleMeta {
+  readonly id: SkillRole;
+  readonly label: LocalizedText;
+  readonly description: LocalizedText;
+}
+
+export const SKILL_ROLE_META: readonly SkillRoleMeta[] = [
+  {
+    id: "clear",
+    label: { en: "Clear / Allrounder", de: "Clear / Allrounder" },
+    description: {
+      en: "Primary pack-clearing and everyday mapping skills.",
+      de: "Haupt-Skills für schnellen Clear und Allround-Kampf.",
+    },
+  },
+  {
+    id: "setup",
+    label: { en: "Setup / Generator", de: "Setup / Generator" },
+    description: {
+      en: "Skills that apply ailments, armour break, rage, or charges.",
+      de: "Skills, die Ailments, Rüstungsbruch, Wut oder Ladungen erzeugen.",
+    },
+  },
+  {
+    id: "payoff",
+    label: { en: "Boss / Payoff", de: "Boss / Payoff" },
+    description: {
+      en: "Heavy single-target hitters and combo finishers.",
+      de: "Starke Einzelziel-Skills und Kombo-Finisher.",
+    },
+  },
+  {
+    id: "utility",
+    label: { en: "Utility / Mobility", de: "Utility / Mobility" },
+    description: {
+      en: "Movement, curses, marks, warcries, and defensive tools.",
+      de: "Bewegung, Flüche, Male, Kriegsschreie und Defensive.",
+    },
+  },
+  {
+    id: "spirit",
+    label: { en: "Spirit / Buffs", de: "Spirit / Buffs" },
+    description: {
+      en: "Persistent spirit reservations, heralds, auras, and triggers.",
+      de: "Dauerhafte Spirit-Reservierungen, Herolde, Auren und Trigger.",
+    },
+  },
+] as const;
+
+const SKILL_ROLE_META_BY_ID: ReadonlyMap<SkillRole, SkillRoleMeta> = new Map(
+  SKILL_ROLE_META.map((meta) => [meta.id, meta]),
+);
+
+export function getSkillRoleMeta(role: SkillRole): SkillRoleMeta {
+  const meta = SKILL_ROLE_META_BY_ID.get(role);
+  if (!meta) {
+    throw new Error(`Unknown skill role: ${String(role)}`);
+  }
+  return meta;
+}
+
+export function getSkillRoleLabel(
+  role: SkillRole,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+): string {
+  const meta = getSkillRoleMeta(role);
+  return resolveLocalizedText(meta.label, locale) ?? meta.id;
+}
 
 const SKILL_ROLE_SET: ReadonlySet<string> = new Set(SKILL_ROLES);
 
@@ -182,6 +256,136 @@ export function updateBuildPlanMeta(
       importedNodeIds: [...plan.meta.importedNodeIds],
     },
   };
+}
+
+export function addSkillSlot(
+  plan: BuildPlan,
+  params: {
+    readonly id: string;
+    readonly role: SkillRole;
+    readonly skillId?: string;
+  },
+): BuildPlan {
+  const trimmedId = params.id.trim();
+  if (trimmedId.length === 0) return plan;
+  if (plan.skillSlots.some((slot) => slot.id === trimmedId)) return plan;
+
+  const trimmedSkillId = params.skillId?.trim();
+  const nextSlot: BuildSkillSlot = {
+    id: trimmedId,
+    role: params.role,
+    ...(trimmedSkillId ? { skillId: trimmedSkillId } : {}),
+    variants: [],
+  };
+
+  return {
+    ...plan,
+    skillSlots: [...plan.skillSlots, nextSlot],
+  };
+}
+
+/**
+ * Adds one empty slot for each standard `SKILL_ROLES` role that does not yet have a slot.
+ */
+export function ensureDefaultRoleSlots(
+  plan: BuildPlan,
+  createSlotId: (role: SkillRole) => string,
+): BuildPlan {
+  const existingRoles = new Set(plan.skillSlots.map((slot) => slot.role));
+  const additions: BuildSkillSlot[] = [];
+
+  for (const role of SKILL_ROLES) {
+    if (existingRoles.has(role)) continue;
+    additions.push({
+      id: createSlotId(role),
+      role,
+      variants: [],
+    });
+  }
+
+  if (additions.length === 0) {
+    return plan;
+  }
+
+  return {
+    ...plan,
+    skillSlots: [...plan.skillSlots, ...additions],
+  };
+}
+
+export function removeSkillSlot(plan: BuildPlan, slotId: string): BuildPlan {
+  if (!plan.skillSlots.some((slot) => slot.id === slotId)) {
+    return plan;
+  }
+  return {
+    ...plan,
+    skillSlots: plan.skillSlots.filter((slot) => slot.id !== slotId),
+  };
+}
+
+export function updateSkillSlotRole(
+  plan: BuildPlan,
+  slotId: string,
+  role: SkillRole,
+): BuildPlan {
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId || slot.role === role) return slot;
+    changed = true;
+    return {
+      ...slot,
+      role,
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Assigns an active skill to an existing slot.
+ * If replacing a different skill, existing support variants are cleared so incompatible supports are not carried over.
+ */
+export function assignSkillToSlot(
+  plan: BuildPlan,
+  slotId: string,
+  skillId: string,
+): BuildPlan {
+  const trimmedSkillId = skillId.trim();
+  if (trimmedSkillId.length === 0) return plan;
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (slot.skillId === trimmedSkillId) return slot;
+    changed = true;
+    return {
+      id: slot.id,
+      role: slot.role,
+      skillId: trimmedSkillId,
+      variants: [],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Clears the assigned skill and support variants from a slot while keeping the empty slot on the board.
+ */
+export function clearSkillSlot(plan: BuildPlan, slotId: string): BuildPlan {
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+    if (slot.skillId === undefined && slot.variants.length === 0) return slot;
+    changed = true;
+    return {
+      id: slot.id,
+      role: slot.role,
+      variants: [],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

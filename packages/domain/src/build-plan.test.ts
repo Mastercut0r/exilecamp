@@ -3,14 +3,23 @@ import {
   BUILD_PLAN_SCHEMA_VERSION,
   FOCUS_TAG_CATALOG,
   FOCUS_TAG_CATEGORIES,
+  SKILL_ROLES,
+  addSkillSlot,
+  assignSkillToSlot,
+  clearSkillSlot,
   createEmptyBuildPlan,
+  ensureDefaultRoleSlots,
   getFocusTagDefinition,
   getFocusTagLabel,
   getFocusTagsByCategory,
+  getSkillRoleLabel,
+  getSkillRoleMeta,
   parseBuildPlanJson,
+  removeSkillSlot,
   serializeBuildPlanJson,
   toggleFocusTag,
   updateBuildPlanMeta,
+  updateSkillSlotRole,
   validateBuildPlan,
 } from "./index.js";
 
@@ -204,5 +213,102 @@ describe("FOCUS_TAG_CATALOG", () => {
     expect(getFocusTagLabel("Shapeshift", "de")).toBe("Gestaltwandeln");
     // Falls back gracefully for custom/unknown tags
     expect(getFocusTagLabel("CustomLegacyTag", "de")).toBe("CustomLegacyTag");
+  });
+});
+
+describe("Macro skill slot operations & role metadata", () => {
+  it("provides localized metadata for all 5 standard roles", () => {
+    expect(SKILL_ROLES).toEqual([
+      "clear",
+      "setup",
+      "payoff",
+      "utility",
+      "spirit",
+    ]);
+    for (const role of SKILL_ROLES) {
+      const meta = getSkillRoleMeta(role);
+      expect(meta.label.en).toBeTruthy();
+      expect(meta.description.en).toBeTruthy();
+      expect(meta.description.de).toBeTruthy();
+    }
+    expect(getSkillRoleLabel("clear", "de")).toBe("Clear / Allrounder");
+    expect(getSkillRoleLabel("payoff", "en")).toBe("Boss / Payoff");
+  });
+
+  it("creates standard role slots idempotently via ensureDefaultRoleSlots", () => {
+    const empty = createEmptyBuildPlan({
+      id: "b1",
+      name: "Frost Wolf",
+      className: "Druid",
+    });
+
+    const withDefaults = ensureDefaultRoleSlots(empty, (role) => `slot-${role}`);
+    expect(withDefaults.skillSlots).toHaveLength(5);
+    expect(withDefaults.skillSlots.map((slot) => slot.role)).toEqual([
+      "clear",
+      "setup",
+      "payoff",
+      "utility",
+      "spirit",
+    ]);
+
+    // Running again does not duplicate already present roles
+    const secondPass = ensureDefaultRoleSlots(
+      withDefaults,
+      (role) => `slot-dup-${role}`,
+    );
+    expect(secondPass).toBe(withDefaults);
+  });
+
+  it("adds, assigns, re-roles, clears, and removes skill slots immutably", () => {
+    const initial = createEmptyBuildPlan({
+      id: "b1",
+      name: "Frost Wolf",
+      className: "Druid",
+    });
+
+    const withSlot = addSkillSlot(initial, {
+      id: "s1",
+      role: "setup",
+    });
+    expect(withSlot.skillSlots).toHaveLength(1);
+    expect(withSlot.skillSlots[0]?.skillId).toBeUndefined();
+
+    // Duplicate ID is ignored
+    expect(addSkillSlot(withSlot, { id: "s1", role: "clear" })).toBe(withSlot);
+
+    // Assign a skill
+    const assigned = assignSkillToSlot(withSlot, "s1", "LunarAssault");
+    expect(assigned.skillSlots[0]?.skillId).toBe("LunarAssault");
+
+    // Simulate configured support variant on that slot
+    const withVariants = {
+      ...assigned,
+      skillSlots: assigned.skillSlots.map((slot) => ({
+        ...slot,
+        activeVariantId: "v1",
+        variants: [{ id: "v1", name: "Main", supportIds: ["SupA"] }],
+      })),
+    };
+
+    // Changing role preserves assigned skill & variants
+    const rerolled = updateSkillSlotRole(withVariants, "s1", "payoff");
+    expect(rerolled.skillSlots[0]?.role).toBe("payoff");
+    expect(rerolled.skillSlots[0]?.variants).toHaveLength(1);
+
+    // Assigning a different skill clears stale variants
+    const swapped = assignSkillToSlot(rerolled, "s1", "Maul");
+    expect(swapped.skillSlots[0]?.skillId).toBe("Maul");
+    expect(swapped.skillSlots[0]?.variants).toEqual([]);
+    expect(swapped.skillSlots[0]?.activeVariantId).toBeUndefined();
+
+    // Clearing slot keeps the slot in place without skill/variants
+    const cleared = clearSkillSlot(swapped, "s1");
+    expect(cleared.skillSlots).toHaveLength(1);
+    expect(cleared.skillSlots[0]?.skillId).toBeUndefined();
+
+    // Removing slot deletes it completely
+    const removed = removeSkillSlot(cleared, "s1");
+    expect(removed.skillSlots).toHaveLength(0);
   });
 });
