@@ -217,7 +217,7 @@ export function SkillSlotCard({
 
   return (
     <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700 md:col-span-2">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(290px,0.85fr)] lg:items-stretch">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,1fr)] lg:items-stretch">
         <div className="space-y-3">
           {/* Card top row: Skill name + Role switcher */}
         <div className="flex flex-wrap items-start justify-between gap-2">

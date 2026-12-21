@@ -53,11 +53,11 @@ const SERIES_PALETTES: readonly SeriesPalette[] = [
   },
 ] as const;
 
-const VIEWBOX_WIDTH = 440;
-const VIEWBOX_HEIGHT = 284;
-const CENTER_X = 220;
-const CENTER_Y = 146;
-const RADIUS = 82;
+const VIEWBOX_WIDTH = 500;
+const VIEWBOX_HEIGHT = 332;
+const CENTER_X = 250;
+const CENTER_Y = 174;
+const RADIUS = 114;
 const GRID_LEVELS = [25, RADAR_NEUTRAL_SCORE, 75, 100] as const;
 
 function axisAngleRadians(index: number): number {
@@ -102,15 +102,15 @@ interface LabelPlacement {
 function getAxisLabelPlacement(index: number): LabelPlacement {
   switch (index) {
     case 0: // Top: Damage
-      return { x: CENTER_X, y: 28, textAnchor: "middle" };
+      return { x: CENTER_X, y: 22, textAnchor: "middle" };
     case 1: // Upper-Right: Speed & Feel
-      return { x: CENTER_X + RADIUS + 12, y: CENTER_Y - 26, textAnchor: "start" };
+      return { x: CENTER_X + RADIUS + 10, y: CENTER_Y - 34, textAnchor: "start" };
     case 2: // Lower-Right: AoE & Clear
-      return { x: CENTER_X + 56, y: CENTER_Y + RADIUS + 18, textAnchor: "start" };
+      return { x: CENTER_X + 68, y: CENTER_Y + RADIUS + 2, textAnchor: "start" };
     case 3: // Lower-Left: Control & Synergy
-      return { x: CENTER_X - 56, y: CENTER_Y + RADIUS + 18, textAnchor: "end" };
+      return { x: CENTER_X - 68, y: CENTER_Y + RADIUS + 2, textAnchor: "end" };
     default: // Upper-Left: Mana & Comfort
-      return { x: CENTER_X - RADIUS - 12, y: CENTER_Y - 26, textAnchor: "end" };
+      return { x: CENTER_X - RADIUS - 10, y: CENTER_Y - 34, textAnchor: "end" };
   }
 }
 
@@ -336,8 +336,8 @@ export function VariantRadarChart({
       aria-labelledby={`${chartUid}-title ${chartUid}-desc`}
       className={
         mode === "macro"
-          ? "mx-auto h-auto w-full max-w-[340px] select-none overflow-visible"
-          : "mx-auto h-auto w-full max-w-[380px] select-none overflow-visible"
+          ? "mx-auto h-auto w-full max-w-[500px] select-none overflow-visible"
+          : "mx-auto h-auto w-full max-w-[500px] select-none overflow-visible"
       }
     >
       <title id={`${chartUid}-title`}>{svgAriaLabel}</title>
@@ -353,11 +353,11 @@ export function VariantRadarChart({
             fill={isNeutral ? "rgba(15, 23, 42, 0.35)" : "none"}
             stroke={
               isNeutral
-                ? "rgba(148, 163, 184, 0.75)"
-                : "rgba(71, 85, 105, 0.45)"
+                ? "rgba(203, 213, 225, 0.85)"
+                : "rgba(100, 116, 139, 0.5)"
             }
-            strokeWidth={isNeutral ? 1.4 : 1}
-            strokeDasharray={isNeutral ? "4 3" : undefined}
+            strokeWidth={isNeutral ? 1.6 : 1.1}
+            strokeDasharray={isNeutral ? "5 3.5" : undefined}
             data-radar-ring={isNeutral ? "neutral" : String(level)}
           />
         );
@@ -376,10 +376,10 @@ export function VariantRadarChart({
             y2={tip.y}
             stroke={
               isHighlighted
-                ? "rgba(251, 191, 36, 0.75)"
-                : "rgba(71, 85, 105, 0.45)"
+                ? "rgba(251, 191, 36, 0.85)"
+                : "rgba(100, 116, 139, 0.5)"
             }
-            strokeWidth={isHighlighted ? 1.6 : 1}
+            strokeWidth={isHighlighted ? 1.9 : 1.1}
           />
         );
       })}
@@ -388,16 +388,17 @@ export function VariantRadarChart({
       <circle
         cx={CENTER_X}
         cy={CENTER_Y}
-        r={2}
-        fill="rgba(148, 163, 184, 0.45)"
+        r={2.5}
+        fill="rgba(148, 163, 184, 0.55)"
       />
 
       {/* Neutral baseline tick marker ("0%") near top of the 50% ring */}
       <text
-        x={CENTER_X + 6}
-        y={CENTER_Y - RADIUS * 0.5 + 3}
-        fontSize={9}
-        fill="rgba(148, 163, 184, 0.85)"
+        x={CENTER_X + 7}
+        y={CENTER_Y - RADIUS * 0.5 + 4}
+        fontSize={11}
+        fontWeight={600}
+        fill="rgba(203, 213, 225, 0.9)"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
       >
         0%
@@ -427,14 +428,14 @@ export function VariantRadarChart({
                   entry.profile.supportCount === 0
                     ? 0.08
                     : isHighlightedVariant
-                      ? 0.26
+                      ? 0.28
                       : 0.14
                 }
                 stroke={palette.stroke}
-                strokeWidth={isHighlightedVariant ? 2.3 : 1.6}
+                strokeWidth={isHighlightedVariant ? 2.6 : 1.9}
                 strokeLinejoin="round"
                 strokeDasharray={
-                  entry.profile.supportCount === 0 ? "3 3" : undefined
+                  entry.profile.supportCount === 0 ? "3.5 3.5" : undefined
                 }
               />
 
@@ -451,14 +452,14 @@ export function VariantRadarChart({
                     key={axis.key}
                     cx={pt.x}
                     cy={pt.y}
-                    r={isAxisFocused ? 5 : isHighlightedVariant ? 3.5 : 2.8}
+                    r={isAxisFocused ? 6 : isHighlightedVariant ? 4.4 : 3.4}
                     fill={
                       axis.polarity === "negative" && visibleSeries.length === 1
                         ? "#fb7185"
                         : palette.stroke
                     }
                     stroke="#020617"
-                    strokeWidth={1.3}
+                    strokeWidth={1.5}
                     onMouseEnter={() => setFocusedAxis(axis.key)}
                     onMouseLeave={() => setFocusedAxis(null)}
                     className="cursor-pointer transition-all"
@@ -514,18 +515,18 @@ export function VariantRadarChart({
               x={placement.x}
               y={placement.y}
               textAnchor={placement.textAnchor}
-              fontSize={11.5}
+              fontSize={13.5}
               fontWeight={isFocused ? 700 : 600}
-              fill={isFocused ? "#fde68a" : "#e2e8f0"}
+              fill={isFocused ? "#fde68a" : "#f1f5f9"}
             >
               {label}
             </text>
             {singleAxis && (
               <text
                 x={placement.x}
-                y={placement.y + 14}
+                y={placement.y + 17}
                 textAnchor={placement.textAnchor}
-                fontSize={10.5}
+                fontSize={12.5}
                 fontWeight={600}
                 fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                 fill={getPolaritySvgFill(singleAxis)}
@@ -547,7 +548,7 @@ export function VariantRadarChart({
     return (
       <div
         data-testid="macro-skill-radar"
-        className="flex h-full flex-col justify-between rounded-xl border border-slate-800/90 bg-slate-900/55 p-3.5"
+        className="flex h-full flex-col justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/55 p-3"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
@@ -607,7 +608,7 @@ export function VariantRadarChart({
         </span>
       </div>
 
-      <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(280px,380px)_minmax(0,1fr)]">
+      <div className="mt-3 grid items-center gap-4 lg:grid-cols-[minmax(360px,500px)_minmax(0,1fr)]">
         {/* Left: SVG Radar Chart */}
         <div className="flex items-center justify-center">{radarSvg}</div>
 
