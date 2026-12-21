@@ -128,6 +128,8 @@ export interface UiMessages {
     readonly baselineBadge: string;
     readonly setAsBaselineButton: string;
     readonly editVariantButton: string;
+    readonly selectVariantToEditAriaPrefix: string;
+    readonly editingCardTargetHint: string;
     readonly adoptAsActiveButton: string;
     readonly activeAlreadyButton: string;
     readonly emptyVariantsHint: string;
@@ -181,6 +183,9 @@ export interface UiMessages {
     readonly roleLabelPrefix: string;
     readonly switchSlotLabel: string;
     readonly defaultVariantName: string;
+    readonly editingVariantContextLabel: string;
+    readonly editingVariantQuickSwitchAria: string;
+    readonly editingVariantEmptyHint: string;
     readonly openGapsBannerPrefix: string;
     readonly openGapsBannerSuffix: string;
     readonly socketBarHeading: string;
@@ -485,6 +490,8 @@ const EN_MESSAGES: UiMessages = {
     baselineBadge: "Baseline",
     setAsBaselineButton: "Set as Baseline",
     editVariantButton: "Edit Supports",
+    selectVariantToEditAriaPrefix: "Edit supports for variant",
+    editingCardTargetHint: "Connected to Support Explorer below",
     adoptAsActiveButton: "Set as Active",
     activeAlreadyButton: "✓ Active on Macro Board",
     emptyVariantsHint:
@@ -541,6 +548,10 @@ const EN_MESSAGES: UiMessages = {
     roleLabelPrefix: "Role:",
     switchSlotLabel: "Skill Slot",
     defaultVariantName: "Default",
+    editingVariantContextLabel: "Socketing into",
+    editingVariantQuickSwitchAria: "Quick-switch variant being edited",
+    editingVariantEmptyHint:
+      "Socketing your first support automatically creates the Default variant.",
     openGapsBannerPrefix: "Open build combo gaps:",
     openGapsBannerSuffix:
       "— compatible supports that cover these mechanics are highlighted at the top of Recommended.",
@@ -857,6 +868,8 @@ const DE_MESSAGES: UiMessages = {
     baselineBadge: "Basis",
     setAsBaselineButton: "Als Basis",
     editVariantButton: "Supports bearbeiten",
+    selectVariantToEditAriaPrefix: "Supports bearbeiten für Variante",
+    editingCardTargetHint: "Mit dem Support-Explorer darunter verbunden",
     adoptAsActiveButton: "Als aktiv übernehmen",
     activeAlreadyButton: "✓ Aktiv im Makro-Board",
     emptyVariantsHint:
@@ -914,6 +927,10 @@ const DE_MESSAGES: UiMessages = {
     roleLabelPrefix: "Rolle:",
     switchSlotLabel: "Skill-Slot",
     defaultVariantName: "Standard",
+    editingVariantContextLabel: "Bestücke Variante",
+    editingVariantQuickSwitchAria: "Schnellwechsel der bearbeiteten Variante",
+    editingVariantEmptyHint:
+      "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
     openGapsBannerPrefix: "Offene Kombo-Lücken im Build:",
     openGapsBannerSuffix:
       "– kompatible Supports, die diese Mechaniken liefern, stehen oben unter Empfohlen.",

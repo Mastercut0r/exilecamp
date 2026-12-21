@@ -17,7 +17,7 @@ import {
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { SkillSocketBar } from "./SkillSocketBar";
@@ -41,6 +41,64 @@ interface SupportVariantComparisonPanelProps {
   readonly onRenameVariant: (variantId: string, nextName: string) => void;
   readonly onDeleteVariant: (variantId: string) => void;
   readonly onActivateVariant: (variantId: string) => void;
+  readonly connectedExplorer?: ReactNode;
+}
+
+interface BridgeLayoutClasses {
+  readonly gridCols: string;
+  readonly editedCardFrame: string;
+  readonly columnBridgeVisible: string;
+  readonly nonEditedSpacerVisible: string;
+  readonly mobileBridgeVisible: string;
+  readonly explorerCornerClass: string;
+}
+
+function getBridgeLayoutClasses(
+  variantCount: number,
+  editingIndex: number,
+): BridgeLayoutClasses {
+  if (variantCount <= 1) {
+    return {
+      gridCols: "grid-cols-1",
+      editedCardFrame: "rounded-t-xl rounded-b-none border-x-2 border-t-2 border-b-0",
+      columnBridgeVisible: "flex",
+      nonEditedSpacerVisible: "hidden",
+      mobileBridgeVisible: "hidden",
+      explorerCornerClass: "rounded-b-2xl rounded-t-none",
+    };
+  }
+
+  if (variantCount === 2) {
+    const explorerCornerClass =
+      editingIndex === 0
+        ? "rounded-2xl lg:rounded-tl-none"
+        : editingIndex === 1
+          ? "rounded-2xl lg:rounded-tr-none"
+          : "rounded-2xl";
+    return {
+      gridCols: "grid-cols-1 lg:grid-cols-2",
+      editedCardFrame: "rounded-xl border-2 lg:rounded-b-none lg:border-b-0",
+      columnBridgeVisible: "hidden lg:flex",
+      nonEditedSpacerVisible: "hidden lg:block h-6",
+      mobileBridgeVisible: "flex lg:hidden",
+      explorerCornerClass,
+    };
+  }
+
+  const explorerCornerClass =
+    editingIndex === 0
+      ? "rounded-2xl xl:rounded-tl-none"
+      : editingIndex === 2
+        ? "rounded-2xl xl:rounded-tr-none"
+        : "rounded-2xl";
+  return {
+    gridCols: "grid-cols-1 xl:grid-cols-3",
+    editedCardFrame: "rounded-xl border-2 xl:rounded-b-none xl:border-b-0",
+    columnBridgeVisible: "hidden xl:flex",
+    nonEditedSpacerVisible: "hidden xl:block h-6",
+    mobileBridgeVisible: "flex xl:hidden",
+    explorerCornerClass,
+  };
 }
 
 function formatSignedPercent(value: number): string {
@@ -170,6 +228,7 @@ export function SupportVariantComparisonPanel({
   onRenameVariant,
   onDeleteVariant,
   onActivateVariant,
+  connectedExplorer,
 }: SupportVariantComparisonPanelProps) {
   const copy = messages.variantComparison;
   const visibleVariants = useMemo(
@@ -342,12 +401,18 @@ export function SupportVariantComparisonPanel({
     }));
   }
 
-  const gridColsClass =
-    comparison.variants.length >= 3
-      ? "grid-cols-1 xl:grid-cols-3"
-      : comparison.variants.length === 2
-        ? "grid-cols-1 lg:grid-cols-2"
-        : "grid-cols-1";
+  const activeEditingIndex = comparison.variants.findIndex(
+    (item) => item.evaluation.variantId === editingVariantId,
+  );
+  const activeEditingVariantId =
+    activeEditingIndex >= 0
+      ? comparison.variants[activeEditingIndex]?.evaluation.variantId
+      : undefined;
+  const hasConnectedExplorer = connectedExplorer !== undefined;
+  const bridgeLayout = getBridgeLayoutClasses(
+    comparison.variants.length,
+    activeEditingIndex,
+  );
 
   return (
     <section
@@ -439,11 +504,23 @@ export function SupportVariantComparisonPanel({
         </form>
       )}
 
-      {/* Empty or Comparison Grid */}
+      {/* Empty or Comparison Grid + Connected Support Explorer */}
       {comparison.variants.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 px-4 py-5 text-center text-xs text-slate-400">
-          {copy.emptyVariantsHint}
-        </div>
+        <>
+          <div className="mt-4 rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 px-4 py-5 text-center text-xs text-slate-400">
+            {copy.emptyVariantsHint}
+          </div>
+          {hasConnectedExplorer && (
+            <div
+              data-testid="connected-support-explorer"
+              data-connected-variant="none"
+              data-connected-column="0"
+              className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 sm:p-5"
+            >
+              {connectedExplorer}
+            </div>
+          )}
+        </>
       ) : (
         <>
           {comparison.variants.length === 1 && (
@@ -463,62 +540,140 @@ export function SupportVariantComparisonPanel({
             onFocusedAxisChange={setFocusedRadarAxis}
           />
 
-          <div className={`mt-4 grid gap-4 ${gridColsClass}`}>
-            {comparison.variants.map((item) => (
-              <VariantComparisonCard
-                key={item.evaluation.variantId}
-                item={item}
-                skill={skill}
-                socketLimit={socketLimit}
-                highlightedSupportIds={
-                  radarHighlightsByVariantId?.get(item.evaluation.variantId)
+          <div className="mt-4">
+            <div
+              className={`grid items-stretch gap-x-4 gap-y-4 ${bridgeLayout.gridCols}`}
+            >
+              {comparison.variants.map((item, index) => {
+                const isEditingCard =
+                  editingVariantId === item.evaluation.variantId;
+                return (
+                  <div
+                    key={item.evaluation.variantId}
+                    data-testid={`variant-column-${index + 1}`}
+                    className="flex flex-col"
+                  >
+                    <VariantComparisonCard
+                      item={item}
+                      skill={skill}
+                      socketLimit={socketLimit}
+                      highlightedSupportIds={radarHighlightsByVariantId?.get(
+                        item.evaluation.variantId,
+                      )}
+                      isActiveMacro={
+                        activeMacroVariant?.id === item.evaluation.variantId
+                      }
+                      isEditing={isEditingCard}
+                      hasConnectedExplorer={hasConnectedExplorer}
+                      editedCardFrameClass={bridgeLayout.editedCardFrame}
+                      isRenaming={
+                        renamingVariantId === item.evaluation.variantId
+                      }
+                      renameDraft={renameDraft}
+                      isDamageExpanded={Boolean(
+                        expandedDamageIds[item.evaluation.variantId],
+                      )}
+                      canDuplicate={canAddMoreVariants}
+                      canDelete={visibleVariants.length > 0}
+                      hasMultipleVariants={comparison.variants.length > 1}
+                      maxDamageMultiplier={maxDamageMultiplier}
+                      maxAoeScore={maxAoeScore}
+                      maxControlScore={maxControlScore}
+                      maxManaPercent={maxManaPercent}
+                      missingMechanicSet={missingMechanicSet}
+                      skillsById={skillsById}
+                      supportsById={supportsById}
+                      locale={locale}
+                      messages={messages}
+                      onSelectEditing={() =>
+                        onSelectEditingVariant(item.evaluation.variantId)
+                      }
+                      onSetBaseline={() =>
+                        setBaselineVariantId(item.evaluation.variantId)
+                      }
+                      onDuplicate={() =>
+                        onDuplicateVariant(item.evaluation.variantId)
+                      }
+                      onStartRename={() =>
+                        handleStartRename(
+                          item.evaluation.variantId,
+                          item.evaluation.variantName,
+                        )
+                      }
+                      onChangeRenameDraft={setRenameDraft}
+                      onSubmitRename={handleSubmitRename}
+                      onCancelRename={() => setRenamingVariantId(null)}
+                      onDelete={() =>
+                        onDeleteVariant(item.evaluation.variantId)
+                      }
+                      onActivate={() =>
+                        onActivateVariant(item.evaluation.variantId)
+                      }
+                      onToggleDamageBreakdown={() =>
+                        toggleDamageBreakdown(item.evaluation.variantId)
+                      }
+                    />
+
+                    {/* Seamless column-aligned bridge connecting edited card to Support Explorer */}
+                    {hasConnectedExplorer && isEditingCard && (
+                      <div
+                        aria-hidden="true"
+                        data-testid="variant-explorer-bridge"
+                        data-bridge-column={index + 1}
+                        data-bridge-variant={item.evaluation.variantId}
+                        className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[27px] items-center justify-center border-x-2 border-amber-400/85 bg-slate-950`}
+                      >
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                          <span>▾</span>
+                        </span>
+                      </div>
+                    )}
+
+                    {/* Sibling spacer matches bridge net height (24px) so all cards align cleanly */}
+                    {hasConnectedExplorer && !isEditingCard && (
+                      <div
+                        aria-hidden="true"
+                        className={bridgeLayout.nonEditedSpacerVisible}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Stacked/mobile connector tab when cards sit vertically above Explorer */}
+            {hasConnectedExplorer && activeEditingIndex >= 0 && (
+              <div
+                aria-hidden="true"
+                data-testid="variant-explorer-mobile-bridge"
+                className={`${bridgeLayout.mobileBridgeVisible} mt-3 flex-col items-center`}
+              >
+                <div className="h-2.5 w-0.5 bg-amber-400/75" />
+                <div className="relative z-10 -mb-[2px] inline-flex items-center gap-1.5 rounded-t-lg border-x-2 border-t-2 border-amber-400/85 bg-slate-950 px-3 py-0.5 text-[10px] font-semibold text-amber-300">
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                  <span>▾</span>
+                </div>
+              </div>
+            )}
+
+            {/* Visually coupled Support Explorer container */}
+            {hasConnectedExplorer && (
+              <div
+                data-testid="connected-support-explorer"
+                data-connected-variant={activeEditingVariantId ?? "none"}
+                data-connected-column={
+                  activeEditingIndex >= 0 ? activeEditingIndex + 1 : 0
                 }
-                isActiveMacro={
-                  activeMacroVariant?.id === item.evaluation.variantId
-                }
-                isEditing={editingVariantId === item.evaluation.variantId}
-                isRenaming={renamingVariantId === item.evaluation.variantId}
-                renameDraft={renameDraft}
-                isDamageExpanded={Boolean(
-                  expandedDamageIds[item.evaluation.variantId],
-                )}
-                canDuplicate={canAddMoreVariants}
-                canDelete={visibleVariants.length > 0}
-                hasMultipleVariants={comparison.variants.length > 1}
-                maxDamageMultiplier={maxDamageMultiplier}
-                maxAoeScore={maxAoeScore}
-                maxControlScore={maxControlScore}
-                maxManaPercent={maxManaPercent}
-                missingMechanicSet={missingMechanicSet}
-                skillsById={skillsById}
-                supportsById={supportsById}
-                locale={locale}
-                messages={messages}
-                onSelectEditing={() =>
-                  onSelectEditingVariant(item.evaluation.variantId)
-                }
-                onSetBaseline={() =>
-                  setBaselineVariantId(item.evaluation.variantId)
-                }
-                onDuplicate={() =>
-                  onDuplicateVariant(item.evaluation.variantId)
-                }
-                onStartRename={() =>
-                  handleStartRename(
-                    item.evaluation.variantId,
-                    item.evaluation.variantName,
-                  )
-                }
-                onChangeRenameDraft={setRenameDraft}
-                onSubmitRename={handleSubmitRename}
-                onCancelRename={() => setRenamingVariantId(null)}
-                onDelete={() => onDeleteVariant(item.evaluation.variantId)}
-                onActivate={() => onActivateVariant(item.evaluation.variantId)}
-                onToggleDamageBreakdown={() =>
-                  toggleDamageBreakdown(item.evaluation.variantId)
-                }
-              />
-            ))}
+                className={`relative p-4 transition-colors sm:p-5 ${
+                  activeEditingIndex >= 0
+                    ? `${bridgeLayout.explorerCornerClass} border-2 border-amber-400/85 bg-slate-950 shadow-[0_0_28px_-10px_rgba(251,191,36,0.28)]`
+                    : "mt-4 rounded-2xl border border-slate-800 bg-slate-950/75"
+                }`}
+              >
+                {connectedExplorer}
+              </div>
+            )}
           </div>
         </>
       )}
@@ -533,6 +688,8 @@ interface VariantComparisonCardProps {
   readonly highlightedSupportIds?: ReadonlySet<string>;
   readonly isActiveMacro: boolean;
   readonly isEditing: boolean;
+  readonly hasConnectedExplorer: boolean;
+  readonly editedCardFrameClass: string;
   readonly isRenaming: boolean;
   readonly renameDraft: string;
   readonly isDamageExpanded: boolean;
@@ -567,6 +724,8 @@ function VariantComparisonCard({
   highlightedSupportIds,
   isActiveMacro,
   isEditing,
+  hasConnectedExplorer,
+  editedCardFrameClass,
   isRenaming,
   renameDraft,
   isDamageExpanded,
@@ -660,18 +819,63 @@ function VariantComparisonCard({
     aoeBadges.push(copy.dimAoeAftershockBadge);
   }
 
-  const cardBorderClass = isActiveMacro
-    ? "border-emerald-500/55 bg-slate-950/90 shadow-lg shadow-emerald-950/20"
-    : isEditing
-      ? "border-amber-400/55 bg-slate-950/90 shadow-lg shadow-amber-950/15"
-      : "border-slate-800 bg-slate-950/75";
+  // Editing status ALWAYS owns the outer accent frame so it is never masked
+  // by the green Macro-Active status (which renders its own top status bar).
+  const cardBorderClass = isEditing
+    ? `${
+        hasConnectedExplorer ? editedCardFrameClass : "rounded-xl border-2"
+      } border-amber-400/85 bg-slate-950 shadow-[0_0_24px_-8px_rgba(251,191,36,0.32)]`
+    : isActiveMacro
+      ? "cursor-pointer rounded-xl border border-emerald-500/55 bg-slate-950/85 shadow-lg shadow-emerald-950/20 hover:border-amber-400/55 hover:bg-slate-950/95"
+      : "cursor-pointer rounded-xl border border-slate-800 bg-slate-950/75 hover:border-amber-400/45 hover:bg-slate-950/90";
+
+  function handleCardClick(event: React.MouseEvent<HTMLElement>) {
+    if (isEditing || isRenaming) return;
+    const target = event.target;
+    if (
+      target instanceof HTMLElement &&
+      target.closest("button, input, form, a, select, textarea, label")
+    ) {
+      return;
+    }
+    onSelectEditing();
+  }
 
   return (
     <article
       data-testid={`variant-card-${evaluation.variantId}`}
-      className={`flex flex-col justify-between gap-4 rounded-xl border p-4 transition ${cardBorderClass}`}
+      data-editing={isEditing ? "true" : "false"}
+      data-active-macro={isActiveMacro ? "true" : "false"}
+      aria-current={isEditing ? "true" : undefined}
+      onClick={handleCardClick}
+      className={`flex flex-1 flex-col justify-between gap-4 p-4 transition ${cardBorderClass}`}
     >
       <div className="space-y-4">
+        {/* Independent Macro-Active status banner so Editing (Amber) and Macro-Active (Emerald) never mask each other */}
+        {isActiveMacro && (
+          <div
+            data-testid={`variant-macro-active-strip-${evaluation.variantId}`}
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200"
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <span
+                aria-hidden="true"
+                className="h-2 w-2 rounded-full bg-emerald-400"
+              />
+              <span>{copy.activeInMacroBadge}</span>
+            </span>
+            {isEditing && (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-amber-400"
+                />
+                <span>{copy.editingBadge}</span>
+              </span>
+            )}
+          </div>
+        )}
+
         {/* Card Header: Name, Badges, Inline Rename, Support List */}
         <div className="space-y-2.5 border-b border-slate-800/90 pb-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -707,14 +911,13 @@ function VariantComparisonCard({
                   <h3 className="truncate text-sm font-semibold text-slate-50">
                     {evaluation.variantName}
                   </h3>
-                  {isActiveMacro && (
-                    <span className="rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                      {copy.activeInMacroBadge}
-                    </span>
-                  )}
-                  {isEditing && (
-                    <span className="rounded-full border border-amber-400/45 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
-                      {copy.editingBadge}
+                  {isEditing && !isActiveMacro && (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-amber-400"
+                      />
+                      <span>{copy.editingBadge}</span>
                     </span>
                   )}
                   {hasMultipleVariants && isBaseline && (
@@ -1240,33 +1443,46 @@ function VariantComparisonCard({
       </div>
 
       {/* Footer Actions: Edit & "Als aktiv übernehmen" */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-        <button
-          type="button"
-          onClick={onSelectEditing}
-          disabled={isEditing}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-            isEditing
-              ? "cursor-default border-amber-400/35 bg-amber-500/10 text-amber-200"
-              : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
-          }`}
-        >
-          {isEditing ? copy.editingBadge : copy.editVariantButton}
-        </button>
-
-        {isActiveMacro ? (
-          <span className="inline-flex items-center rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
-            {copy.activeAlreadyButton}
-          </span>
-        ) : (
+      <div className="space-y-2 border-t border-slate-800/80 pt-3">
+        {isEditing && hasConnectedExplorer && (
+          <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-300/95">
+            <span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
+            />
+            <span>{copy.editingCardTargetHint}</span>
+          </p>
+        )}
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <button
             type="button"
-            onClick={onActivate}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+            onClick={onSelectEditing}
+            aria-pressed={isEditing}
+            aria-label={`${copy.selectVariantToEditAriaPrefix} ${evaluation.variantName}`}
+            disabled={isEditing}
+            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+              isEditing
+                ? "cursor-default border-amber-400/55 bg-amber-500/15 font-semibold text-amber-100"
+                : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
+            }`}
           >
-            {copy.adoptAsActiveButton}
+            {isEditing ? copy.editingBadge : copy.editVariantButton}
           </button>
-        )}
+
+          {isActiveMacro ? (
+            <span className="inline-flex items-center rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+              {copy.activeAlreadyButton}
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onActivate}
+              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
+            >
+              {copy.adoptAsActiveButton}
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );

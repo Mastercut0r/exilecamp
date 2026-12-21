@@ -36,6 +36,7 @@ interface SupportExplorerWorkbenchProps {
   readonly supports: readonly SupportDefinition[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
+  readonly initialEditingVariantId?: string;
   readonly onBackToMacroBoard: () => void;
   readonly onSelectSlot: (slotId: string) => void;
   readonly onUpdateSlotSupports: (
@@ -102,6 +103,7 @@ export function SupportExplorerWorkbench({
   supports,
   locale,
   messages,
+  initialEditingVariantId,
   onBackToMacroBoard,
   onSelectSlot,
   onUpdateSlotSupports,
@@ -116,7 +118,13 @@ export function SupportExplorerWorkbench({
 
   const activeMacroVariant = getActiveSupportVariant(slot);
   const [editingVariantId, setEditingVariantId] = useState<string | undefined>(
-    () => activeMacroVariant?.id ?? slot.variants[0]?.id,
+    () =>
+      (initialEditingVariantId &&
+      slot.variants.some((variant) => variant.id === initialEditingVariantId)
+        ? initialEditingVariantId
+        : undefined) ??
+      activeMacroVariant?.id ??
+      slot.variants[0]?.id,
   );
 
   const editingVariant =
@@ -334,6 +342,358 @@ export function SupportExplorerWorkbench({
   }
 
   const isOverSocketLimit = resolvedSocketedSupports.length > socketLimit;
+  const visibleSwitcherVariants = slot.variants.slice(0, MAX_SUPPORT_VARIANTS);
+
+  const explorerContent = (
+    <div className="space-y-4">
+      {/* Context Header Bar: Shows active editing target & quick variant switcher */}
+      <div
+        data-testid="explorer-editing-context-bar"
+        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
+          editingVariant
+            ? "border-amber-400/35 bg-amber-500/10"
+            : "border-slate-800 bg-slate-900/75"
+        }`}
+      >
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span
+            aria-hidden="true"
+            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+              editingVariant ? "bg-amber-400" : "bg-slate-500"
+            }`}
+          />
+          {editingVariant ? (
+            <>
+              <span className="font-medium text-amber-200/90">
+                {copy.editingVariantContextLabel}:
+              </span>
+              <strong
+                data-testid="explorer-editing-variant-name"
+                className="text-sm font-semibold text-slate-50"
+              >
+                {editingVariant.name}
+              </strong>
+              <span className="rounded-full border border-amber-400/35 bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] text-amber-200">
+                {resolvedSocketedSupports.length} / {socketLimit}{" "}
+                {copy.socketsUsedSuffix}
+              </span>
+              {activeMacroVariant?.id === editingVariant.id && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                  <span
+                    aria-hidden="true"
+                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                  />
+                  <span>{variantCopy.activeInMacroBadge}</span>
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-slate-300">
+              {copy.editingVariantEmptyHint}
+            </span>
+          )}
+        </div>
+
+        {visibleSwitcherVariants.length > 1 && (
+          <div
+            role="group"
+            aria-label={copy.editingVariantQuickSwitchAria}
+            data-testid="explorer-variant-quick-switcher"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {visibleSwitcherVariants.map((variant) => {
+              const isSelected = editingVariant?.id === variant.id;
+              const isMacro = activeMacroVariant?.id === variant.id;
+              return (
+                <button
+                  key={variant.id}
+                  type="button"
+                  onClick={() => setEditingVariantId(variant.id)}
+                  aria-pressed={isSelected}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                    isSelected
+                      ? "border-amber-400 bg-amber-500 text-slate-950 font-semibold shadow-sm"
+                      : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:text-amber-100"
+                  }`}
+                >
+                  {isMacro && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-1.5 w-1.5 rounded-full ${
+                        isSelected ? "bg-emerald-950" : "bg-emerald-400"
+                      }`}
+                    />
+                  )}
+                  <span>{variant.name}</span>
+                  <span
+                    className={`font-mono text-[10px] ${
+                      isSelected ? "text-slate-900/80" : "text-slate-400"
+                    }`}
+                  >
+                    ({variant.supportIds.length})
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Search + Compatible Count Summary */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="relative min-w-[260px] flex-1">
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={copy.searchPlaceholder}
+            aria-label={copy.searchPlaceholder}
+            className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 pr-20 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
+          />
+          {searchQuery.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100"
+            >
+              {copy.clearSearch}
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
+          <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1">
+            {explorerResult.totalCompatibleFamilies}{" "}
+            {copy.compatibleSummaryFamilies}
+          </span>
+          <span className="rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-slate-400">
+            {explorerResult.totalCompatibleSupports}{" "}
+            {copy.compatibleSummarySupports}
+          </span>
+        </div>
+      </div>
+
+      {/* Lineage & Tier / Untiered Filter Panel with Beginner Explanations */}
+      <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:grid-cols-2">
+        {/* Lineage Filter */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-200">
+              {copy.lineageFilterLabel}
+            </span>
+            {lineageMode === "exclude" &&
+              explorerResult.compatibleLineageCount > 0 && (
+                <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] font-medium text-fuchsia-200">
+                  {explorerResult.compatibleLineageCount}{" "}
+                  {copy.lineageHiddenCountSuffix}
+                </span>
+              )}
+          </div>
+
+          <div
+            role="group"
+            aria-label={copy.lineageFilterLabel}
+            className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1"
+          >
+            {(
+              [
+                { mode: "exclude", label: copy.lineageExclude },
+                { mode: "include", label: copy.lineageInclude },
+                { mode: "only", label: copy.lineageOnly },
+              ] as const
+            ).map((option) => {
+              const active = lineageMode === option.mode;
+              return (
+                <button
+                  key={option.mode}
+                  type="button"
+                  onClick={() => setLineageMode(option.mode)}
+                  aria-pressed={active}
+                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
+                    active
+                      ? "bg-amber-500 text-slate-950 font-semibold"
+                      : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
+                  }`}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            <strong className="text-slate-300">
+              {copy.lineageBeginnerHintTitle}
+            </strong>{" "}
+            {copy.lineageBeginnerHint}
+          </p>
+        </div>
+
+        {/* Tier & Untiered Filter */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-slate-200">
+              {copy.tierFilterLabel}
+            </span>
+            {explorerResult.compatibleUntieredCount > 0 && (
+              <span className="rounded-full border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+                {explorerResult.compatibleUntieredCount}{" "}
+                {copy.tierUntieredBadge}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setSelectedTiers([])}
+              aria-pressed={selectedTiers.length === 0}
+              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                selectedTiers.length === 0
+                  ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
+                  : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+              }`}
+            >
+              {copy.allTiersLabel}
+            </button>
+            {explorerResult.availableTiers.map((tier) => {
+              const active = selectedTiers.includes(tier);
+              return (
+                <button
+                  key={tier}
+                  type="button"
+                  onClick={() => handleToggleTier(tier)}
+                  aria-pressed={active}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-mono font-medium transition ${
+                    active
+                      ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
+                      : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
+                  }`}
+                >
+                  {copy.tierPrefix} {tier}
+                </button>
+              );
+            })}
+          </div>
+
+          <label
+            className={`flex items-center gap-2 pt-0.5 text-xs ${
+              selectedTiers.length === 0
+                ? "text-slate-500"
+                : "cursor-pointer text-slate-200"
+            }`}
+          >
+            <input
+              type="checkbox"
+              checked={includeUntiered}
+              disabled={selectedTiers.length === 0}
+              onChange={(event) => setIncludeUntiered(event.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-amber-500 disabled:opacity-45"
+            />
+            <span>{copy.includeUntieredLabel}</span>
+          </label>
+
+          <p className="text-[11px] leading-relaxed text-slate-400">
+            <strong className="text-slate-300">
+              {copy.untieredBeginnerHintTitle}
+            </strong>{" "}
+            {copy.untieredBeginnerHint}
+          </p>
+        </div>
+      </div>
+
+      {/* 5 Category Tabs */}
+      <div
+        role="tablist"
+        aria-label="Support Categories"
+        className="flex flex-wrap gap-2 border-b border-slate-800 pb-4 pt-1"
+      >
+        {SUPPORT_EXPLORER_CATEGORIES.map((category) => {
+          const isActive = activeCategory === category;
+          const count = explorerResult.categoryCounts[category];
+          return (
+            <button
+              key={category}
+              type="button"
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => setActiveCategory(category)}
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
+                isActive
+                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
+                  : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-slate-100"
+              }`}
+            >
+              <span>{getCategoryLabel(category, copy)}</span>
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono ${
+                  isActive
+                    ? "bg-amber-500/30 text-amber-100"
+                    : "bg-slate-800 text-slate-400"
+                }`}
+              >
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Support Family Cards Grid */}
+      {visibleGroups.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-8 text-center">
+          <p className="text-sm font-semibold text-slate-200">
+            {copy.noResultsTitle}
+          </p>
+          <p className="mt-1 text-xs text-slate-400">{copy.noResultsHint}</p>
+
+          {otherCategoriesWithMatches.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <span className="text-xs text-slate-400">
+                {copy.matchesInOtherCategoriesPrefix}
+              </span>
+              {otherCategoriesWithMatches.map((category) => (
+                <button
+                  key={category}
+                  type="button"
+                  onClick={() => setActiveCategory(category)}
+                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                >
+                  {getCategoryLabel(category, copy)} (
+                  {explorerResult.categoryCounts[category]})
+                </button>
+              ))}
+            </div>
+          )}
+
+          <button
+            type="button"
+            onClick={handleResetFilters}
+            className="mt-4 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+          >
+            {copy.resetFiltersButton}
+          </button>
+        </div>
+      ) : (
+        <div className="grid gap-4 pt-1 md:grid-cols-2">
+          {visibleGroups.map((group) => (
+            <SupportFamilyCard
+              key={group.gemFamily}
+              group={group}
+              socketLimit={socketLimit}
+              socketedCount={resolvedSocketedSupports.length}
+              skillsById={skillsById}
+              supportsById={supportsById}
+              locale={locale}
+              messages={messages}
+              onSocketSupport={handleSocketSupport}
+              onUnsocketSupport={handleUnsocketSupport}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-6">
@@ -553,7 +913,7 @@ export function SupportExplorerWorkbench({
         </div>
       </section>
 
-      {/* Side-by-Side Variant Comparison (up to 3 variants) */}
+      {/* Side-by-Side Variant Comparison seamlessly connected to Support Explorer */}
       <SupportVariantComparisonPanel
         build={build}
         slot={slot}
@@ -572,264 +932,8 @@ export function SupportExplorerWorkbench({
         onRenameVariant={handleRenameVariant}
         onDeleteVariant={handleDeleteVariant}
         onActivateVariant={handleActivateVariant}
+        connectedExplorer={explorerContent}
       />
-
-      {/* Filters, Beginner Explanations & Category Explorer */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6">
-        {/* Search + Compatible Count Summary */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="relative min-w-[260px] flex-1">
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={copy.searchPlaceholder}
-              aria-label={copy.searchPlaceholder}
-              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 pr-20 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
-            />
-            {searchQuery.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery("")}
-                className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100"
-              >
-                {copy.clearSearch}
-              </button>
-            )}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-3 py-1">
-              {explorerResult.totalCompatibleFamilies}{" "}
-              {copy.compatibleSummaryFamilies}
-            </span>
-            <span className="rounded-full border border-slate-800 bg-slate-950/70 px-3 py-1 text-slate-400">
-              {explorerResult.totalCompatibleSupports}{" "}
-              {copy.compatibleSummarySupports}
-            </span>
-          </div>
-        </div>
-
-        {/* Lineage & Tier / Untiered Filter Panel with Beginner Explanations */}
-        <div className="mt-4 grid gap-4 rounded-xl border border-slate-800 bg-slate-950/60 p-4 lg:grid-cols-2">
-          {/* Lineage Filter */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-200">
-                {copy.lineageFilterLabel}
-              </span>
-              {lineageMode === "exclude" &&
-                explorerResult.compatibleLineageCount > 0 && (
-                  <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] font-medium text-fuchsia-200">
-                    {explorerResult.compatibleLineageCount}{" "}
-                    {copy.lineageHiddenCountSuffix}
-                  </span>
-                )}
-            </div>
-
-            <div
-              role="group"
-              aria-label={copy.lineageFilterLabel}
-              className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-slate-900 p-1"
-            >
-              {(
-                [
-                  { mode: "exclude", label: copy.lineageExclude },
-                  { mode: "include", label: copy.lineageInclude },
-                  { mode: "only", label: copy.lineageOnly },
-                ] as const
-              ).map((option) => {
-                const active = lineageMode === option.mode;
-                return (
-                  <button
-                    key={option.mode}
-                    type="button"
-                    onClick={() => setLineageMode(option.mode)}
-                    aria-pressed={active}
-                    className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                      active
-                        ? "bg-amber-500 text-slate-950 font-semibold"
-                        : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
-                    }`}
-                  >
-                    {option.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              <strong className="text-slate-300">
-                {copy.lineageBeginnerHintTitle}
-              </strong>{" "}
-              {copy.lineageBeginnerHint}
-            </p>
-          </div>
-
-          {/* Tier & Untiered Filter */}
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-slate-200">
-                {copy.tierFilterLabel}
-              </span>
-              {explorerResult.compatibleUntieredCount > 0 && (
-                <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-mono text-slate-300">
-                  {explorerResult.compatibleUntieredCount}{" "}
-                  {copy.tierUntieredBadge}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setSelectedTiers([])}
-                aria-pressed={selectedTiers.length === 0}
-                className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
-                  selectedTiers.length === 0
-                    ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
-                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
-                }`}
-              >
-                {copy.allTiersLabel}
-              </button>
-              {explorerResult.availableTiers.map((tier) => {
-                const active = selectedTiers.includes(tier);
-                return (
-                  <button
-                    key={tier}
-                    type="button"
-                    onClick={() => handleToggleTier(tier)}
-                    aria-pressed={active}
-                    className={`rounded-md border px-2.5 py-1 text-xs font-mono font-medium transition ${
-                      active
-                        ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
-                        : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
-                    }`}
-                  >
-                    {copy.tierPrefix} {tier}
-                  </button>
-                );
-              })}
-            </div>
-
-            <label
-              className={`flex items-center gap-2 pt-0.5 text-xs ${
-                selectedTiers.length === 0
-                  ? "text-slate-500"
-                  : "cursor-pointer text-slate-200"
-              }`}
-            >
-              <input
-                type="checkbox"
-                checked={includeUntiered}
-                disabled={selectedTiers.length === 0}
-                onChange={(event) => setIncludeUntiered(event.target.checked)}
-                className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-amber-500 disabled:opacity-45"
-              />
-              <span>{copy.includeUntieredLabel}</span>
-            </label>
-
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              <strong className="text-slate-300">
-                {copy.untieredBeginnerHintTitle}
-              </strong>{" "}
-              {copy.untieredBeginnerHint}
-            </p>
-          </div>
-        </div>
-
-        {/* 5 Category Tabs */}
-        <div
-          role="tablist"
-          aria-label="Support Categories"
-          className="mt-5 flex flex-wrap gap-2 border-b border-slate-800 pb-4"
-        >
-          {SUPPORT_EXPLORER_CATEGORIES.map((category) => {
-            const isActive = activeCategory === category;
-            const count = explorerResult.categoryCounts[category];
-            return (
-              <button
-                key={category}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActiveCategory(category)}
-                className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
-                  isActive
-                    ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                    : "border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-600 hover:text-slate-100"
-                }`}
-              >
-                <span>{getCategoryLabel(category, copy)}</span>
-                <span
-                  className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono ${
-                    isActive
-                      ? "bg-amber-500/30 text-amber-100"
-                      : "bg-slate-800 text-slate-400"
-                  }`}
-                >
-                  {count}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Support Family Cards Grid */}
-        {visibleGroups.length === 0 ? (
-          <div className="mt-6 rounded-xl border border-dashed border-slate-700 bg-slate-950/50 p-8 text-center">
-            <p className="text-sm font-semibold text-slate-200">
-              {copy.noResultsTitle}
-            </p>
-            <p className="mt-1 text-xs text-slate-400">{copy.noResultsHint}</p>
-
-            {otherCategoriesWithMatches.length > 0 && (
-              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                <span className="text-xs text-slate-400">
-                  {copy.matchesInOtherCategoriesPrefix}
-                </span>
-                {otherCategoriesWithMatches.map((category) => (
-                  <button
-                    key={category}
-                    type="button"
-                    onClick={() => setActiveCategory(category)}
-                    className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
-                  >
-                    {getCategoryLabel(category, copy)} (
-                    {explorerResult.categoryCounts[category]})
-                  </button>
-                ))}
-              </div>
-            )}
-
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="mt-4 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
-            >
-              {copy.resetFiltersButton}
-            </button>
-          </div>
-        ) : (
-          <div className="mt-5 grid gap-4 md:grid-cols-2">
-            {visibleGroups.map((group) => (
-              <SupportFamilyCard
-                key={group.gemFamily}
-                group={group}
-                socketLimit={socketLimit}
-                socketedCount={resolvedSocketedSupports.length}
-                skillsById={skillsById}
-                supportsById={supportsById}
-                locale={locale}
-                messages={messages}
-                onSocketSupport={handleSocketSupport}
-                onUnsocketSupport={handleUnsocketSupport}
-              />
-            ))}
-          </div>
-        )}
-      </section>
     </div>
   );
 }
