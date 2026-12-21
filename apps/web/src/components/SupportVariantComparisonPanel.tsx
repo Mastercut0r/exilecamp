@@ -1,4 +1,5 @@
 import {
+  buildComparisonRadarProfiles,
   compareSupportVariants,
   getActiveSupportVariant,
   getSkillRoleLabel,
@@ -19,6 +20,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { SkillSocketBar } from "./SkillSocketBar";
+import { VariantRadarChart } from "./VariantRadarChart";
 
 interface SupportVariantComparisonPanelProps {
   readonly build: BuildPlan;
@@ -225,6 +227,19 @@ export function SupportVariantComparisonPanel({
     [visibleVariants, supports, skill, build, slot.id, baselineVariantId],
   );
 
+  const radarSeries = useMemo(
+    () =>
+      buildComparisonRadarProfiles(comparison).map((profile) => ({
+        profile,
+        isActive: activeMacroVariant?.id === profile.variantId,
+        isEditing: editingVariantId === profile.variantId,
+      })),
+    [comparison, activeMacroVariant?.id, editingVariantId],
+  );
+
+  const resolvedSkillName =
+    resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
+
   // Relative bar scale ceilings across the compared variants
   const maxDamageMultiplier = useMemo(() => {
     const highest = Math.max(
@@ -419,6 +434,15 @@ export function SupportVariantComparisonPanel({
               {copy.singleVariantCompareHint}
             </p>
           )}
+
+          {/* Multi-variant 5-axis SVG Radar Overview (1–3 variants overlaid) */}
+          <VariantRadarChart
+            series={radarSeries}
+            skillName={resolvedSkillName}
+            mode="comparison"
+            locale={locale}
+            messages={messages}
+          />
 
           <div className={`mt-4 grid gap-4 ${gridColsClass}`}>
             {comparison.variants.map((item) => (
