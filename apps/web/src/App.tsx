@@ -1,11 +1,19 @@
 import {
+  addSkillSlot,
+  assignSkillToSlot,
+  clearSkillSlot,
   createEmptyBuildPlan,
+  ensureDefaultRoleSlots,
+  removeSkillSlot,
   toggleFocusTag,
   updateBuildPlanMeta,
+  updateSkillSlotRole,
   type BuildPlan,
 } from "@poe2-planner/domain";
 import { useEffect, useState } from "react";
 import { POE2_CLASSES } from "virtual:poe2-classes";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORT_LABELS } from "virtual:poe2-support-labels";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import {
   CreateBuildForm,
@@ -14,12 +22,13 @@ import {
 import { CreateBuildModal } from "./components/CreateBuildModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
-import { MacroBoardPlaceholder } from "./components/MacroBoardPlaceholder";
+import { MacroBoard } from "./components/MacroBoard";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import {
   appendImportedBuild,
   generateBuildId,
+  generateSlotId,
   loadPersistedBuilds,
   savePersistedBuilds,
   type PersistedBuildsState,
@@ -46,7 +55,7 @@ export function App() {
 
   useEffect(() => {
     if (!toastMessage) return;
-    const timeoutId = window.setTimeout(() => setToastMessage(null), 2600);
+    const timeoutId = window.setTimeout(() => setToastMessage(null), 3600);
     return () => window.clearTimeout(timeoutId);
   }, [toastMessage]);
 
@@ -247,10 +256,58 @@ export function App() {
               onDeleteBuild={handleDeleteActiveBuild}
             />
 
-            <MacroBoardPlaceholder
+            <MacroBoard
               build={activeBuild}
+              skills={POE2_SKILLS}
+              supportLabels={POE2_SUPPORT_LABELS}
               locale={locale}
               messages={messages}
+              onCreateDefaultSlots={() => {
+                updateActiveBuild((current) =>
+                  ensureDefaultRoleSlots(current, (role) =>
+                    generateSlotId(role),
+                  ),
+                );
+                showToast(messages.storage.defaultSlotsCreatedToast);
+              }}
+              onAddEmptySlot={(role) =>
+                updateActiveBuild((current) =>
+                  addSkillSlot(current, {
+                    id: generateSlotId(role),
+                    role,
+                  }),
+                )
+              }
+              onAddSlotWithSkill={(role, skillId) =>
+                updateActiveBuild((current) =>
+                  addSkillSlot(current, {
+                    id: generateSlotId(role),
+                    role,
+                    skillId,
+                  }),
+                )
+              }
+              onAssignSkill={(slotId, skillId) =>
+                updateActiveBuild((current) =>
+                  assignSkillToSlot(current, slotId, skillId),
+                )
+              }
+              onChangeSlotRole={(slotId, role) =>
+                updateActiveBuild((current) =>
+                  updateSkillSlotRole(current, slotId, role),
+                )
+              }
+              onClearSkillSlot={(slotId) =>
+                updateActiveBuild((current) => clearSkillSlot(current, slotId))
+              }
+              onRemoveSlot={(slotId) =>
+                updateActiveBuild((current) => removeSkillSlot(current, slotId))
+              }
+              onOptimizeSupports={(_slot, skillName) =>
+                showToast(
+                  `${messages.macroBoard.optimizeSupportsNoticePrefix} "${skillName}" ${messages.macroBoard.optimizeSupportsNoticeSuffix}`,
+                )
+              }
             />
           </div>
         )}

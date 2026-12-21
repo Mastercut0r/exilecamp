@@ -5,9 +5,13 @@ import {
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { POE2_CLASSES } from "virtual:poe2-classes";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORT_LABELS } from "virtual:poe2-support-labels";
 import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import { ImportExportModal } from "./components/ImportExportModal";
+import { MacroBoard } from "./components/MacroBoard";
+import { TopDownSkillPickerModal } from "./components/TopDownSkillPickerModal";
 import { getUiMessages } from "./i18n/messages";
 
 describe("web UI render smoke checks", () => {
@@ -82,5 +86,123 @@ describe("web UI render smoke checks", () => {
     expect(html).toContain(`&quot;schemaVersion&quot;: ${BUILD_PLAN_SCHEMA_VERSION}`);
     expect(html).toContain("Storm Weaver");
     expect(html).toContain("Download .json");
+  });
+
+  it("loads skills and support labels from generated data via virtual modules", () => {
+    expect(POE2_SKILLS.length).toBeGreaterThan(500);
+    expect(POE2_SUPPORT_LABELS.length).toBeGreaterThan(600);
+  });
+
+  it("renders MacroBoard with all 5 roles, 1-click default slots CTA, and assigned skill cards in German", () => {
+    const sampleSkill = POE2_SKILLS.find((skill) =>
+      skill.tags.includes("wolf"),
+    );
+    const sampleSupport = POE2_SUPPORT_LABELS[0];
+    expect(sampleSkill).toBeDefined();
+    expect(sampleSupport).toBeDefined();
+    if (!sampleSkill || !sampleSupport) return;
+
+    const emptyBuild = createEmptyBuildPlan({
+      id: "b-empty",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Wolf", "Cold"],
+    });
+
+    const emptyHtml = renderToStaticMarkup(
+      <MacroBoard
+        build={emptyBuild}
+        skills={POE2_SKILLS}
+        supportLabels={POE2_SUPPORT_LABELS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onCreateDefaultSlots={() => {}}
+        onAddEmptySlot={() => {}}
+        onAddSlotWithSkill={() => {}}
+        onAssignSkill={() => {}}
+        onChangeSlotRole={() => {}}
+        onClearSkillSlot={() => {}}
+        onRemoveSlot={() => {}}
+        onOptimizeSupports={() => {}}
+      />,
+    );
+
+    expect(emptyHtml).toContain("Makro-Rollen-Board");
+    expect(emptyHtml).toContain("Standard-5-Rollen anlegen");
+    expect(emptyHtml).toContain("Clear / Allrounder");
+    expect(emptyHtml).toContain("Setup / Generator");
+    expect(emptyHtml).toContain("Boss / Payoff");
+    expect(emptyHtml).toContain("Utility / Mobility");
+    expect(emptyHtml).toContain("Spirit / Buffs");
+
+    const populatedBuild = createEmptyBuildPlan({
+      id: "b-pop",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Wolf", "Cold"],
+      skillSlots: [
+        {
+          id: "slot-clear-1",
+          role: "clear",
+          skillId: sampleSkill.id,
+          activeVariantId: "var-1",
+          variants: [
+            {
+              id: "var-1",
+              name: "Mapping",
+              supportIds: [sampleSupport.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const populatedHtml = renderToStaticMarkup(
+      <MacroBoard
+        build={populatedBuild}
+        skills={POE2_SKILLS}
+        supportLabels={POE2_SUPPORT_LABELS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onCreateDefaultSlots={() => {}}
+        onAddEmptySlot={() => {}}
+        onAddSlotWithSkill={() => {}}
+        onAssignSkill={() => {}}
+        onChangeSlotRole={() => {}}
+        onClearSkillSlot={() => {}}
+        onRemoveSlot={() => {}}
+        onOptimizeSupports={() => {}}
+      />,
+    );
+
+    expect(populatedHtml).toContain(sampleSkill.name);
+    expect(populatedHtml).toContain("Supports optimieren");
+    expect(populatedHtml).toContain("Mapping");
+    expect(populatedHtml).toContain(sampleSupport.name);
+  });
+
+  it("renders TopDownSkillPickerModal with highlighted profile archetypes and Shapeshift subforms", () => {
+    const html = renderToStaticMarkup(
+      <TopDownSkillPickerModal
+        role="clear"
+        focusTags={["Shapeshift", "Wolf", "Cold"]}
+        skills={POE2_SKILLS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onSelectSkill={() => {}}
+        onClose={() => {}}
+      />,
+    );
+
+    expect(html).toContain("Choose Skill");
+    expect(html).toContain("Clear / Allrounder");
+    expect(html).toContain("Shapeshift");
+    expect(html).toContain("Matches Profile");
+    expect(html).toContain("Bear (");
+    expect(html).toContain("Wolf (");
+    expect(html).toContain("Wyvern (");
+    expect(html).toContain("Elemental Spells");
+    expect(html).toContain("Melee");
+    expect(html).toContain("All Skills");
   });
 });

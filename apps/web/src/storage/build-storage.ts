@@ -42,6 +42,17 @@ export function generateBuildId(): string {
   return `build-${Date.now().toString(36)}-${randomPart}`;
 }
 
+export function generateSlotId(rolePrefix = "slot"): string {
+  if (
+    typeof crypto !== "undefined" &&
+    typeof crypto.randomUUID === "function"
+  ) {
+    return `slot-${rolePrefix}-${crypto.randomUUID()}`;
+  }
+  const randomPart = Math.random().toString(36).slice(2, 10);
+  return `slot-${rolePrefix}-${Date.now().toString(36)}-${randomPart}`;
+}
+
 /**
  * Loads builds from localStorage safely.
  * Corrupt JSON or invalid individual build entries are skipped rather than crashing the app.
