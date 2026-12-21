@@ -7,3 +7,4 @@ export * from "./support-compatibility.js";
 export * from "./support-explorer.js";
 export * from "./combo-graph.js";
 export * from "./variant-comparison.js";
+export * from "./gem-attributes.js";
