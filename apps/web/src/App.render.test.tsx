@@ -910,4 +910,135 @@ describe("web UI render smoke checks", () => {
     expect(workbenchHtmlDe).toContain('data-density="comparison"');
     expect(workbenchHtmlDe).toContain("Support entfernen Rapid Attacks I");
   });
+
+  it("renders the 5-axis SVG VariantRadarChart in MacroBoard (active variant only, full-width card) and Micro Workbench (1–3 variants overlaid) in EN & DE", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.name === "Lunar Assault");
+    const rapidAttacks = POE2_SUPPORTS.find((s) => s.name === "Rapid Attacks I");
+    const iceBite = POE2_SUPPORTS.find((s) => s.name === "Ice Bite I");
+    const elementalArmament = POE2_SUPPORTS.find(
+      (s) => s.name === "Elemental Armament I",
+    );
+    const controlSupport = POE2_SUPPORTS.find((s) => s.addsProduces.length > 0);
+    expect(lunarAssault).toBeDefined();
+    expect(rapidAttacks).toBeDefined();
+    expect(iceBite).toBeDefined();
+    expect(elementalArmament).toBeDefined();
+    expect(controlSupport).toBeDefined();
+    if (
+      !lunarAssault ||
+      !rapidAttacks ||
+      !iceBite ||
+      !elementalArmament ||
+      !controlSupport
+    ) {
+      return;
+    }
+
+    const build = createEmptyBuildPlan({
+      id: "b-radar-test",
+      name: "Frost Wolf Radar",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-active",
+          variants: [
+            {
+              id: "var-active",
+              name: "Smooth Clear",
+              supportIds: [
+                rapidAttacks.id,
+                iceBite.id,
+                elementalArmament.id,
+              ],
+            },
+            {
+              id: "var-boss",
+              name: "Boss Burst",
+              supportIds: [elementalArmament.id],
+            },
+            {
+              id: "var-control",
+              name: "Control Setup",
+              supportIds: [controlSupport.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    // 1) MacroBoard: full-width assigned skill card with active variant ONLY on the radar
+    const macroHtmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={build}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroHtmlEn).toContain('data-testid="macro-skill-radar"');
+    expect(macroHtmlEn).toContain("md:col-span-2");
+    expect(macroHtmlEn).toContain('data-radar-ring="neutral"');
+    expect(macroHtmlEn).toContain('data-radar-variant="var-active"');
+    expect(macroHtmlEn).not.toContain('data-radar-variant="var-boss"');
+    expect(macroHtmlEn).not.toContain('data-radar-variant="var-control"');
+    expect(macroHtmlEn).toContain("Active Support Profile");
+    expect(macroHtmlEn).toContain("+38%");
+    expect(macroHtmlEn).toContain("+15%");
+    expect(macroHtmlEn).toContain("+20% Mana");
+    expect(macroHtmlEn).toContain('role="img"');
+
+    // 2) Micro Workbench: comparison radar overlays all 3 variants in German with legend & real values
+    const workbenchHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(workbenchHtmlDe).toContain('data-testid="comparison-radar-panel"');
+    expect(workbenchHtmlDe).toContain("Varianten-Profil (Netzdiagramm)");
+    expect(workbenchHtmlDe).toContain('data-radar-ring="neutral"');
+    expect(workbenchHtmlDe).toContain('data-radar-variant="var-active"');
+    expect(workbenchHtmlDe).toContain('data-radar-variant="var-boss"');
+    expect(workbenchHtmlDe).toContain('data-radar-variant="var-control"');
+    expect(workbenchHtmlDe).toContain("Schaden");
+    expect(workbenchHtmlDe).toContain("Speed &amp; Gefühl");
+    expect(workbenchHtmlDe).toContain("AoE &amp; Clear");
+    expect(workbenchHtmlDe).toContain("Kontrolle &amp; Synergie");
+    expect(workbenchHtmlDe).toContain("Mana &amp; Komfort");
+    expect(workbenchHtmlDe).toContain(
+      "Gestrichelte Linie = Neutral-Basis (0 %)",
+    );
+
+    // 3) SkillSocketBar highlights radar-contributing supports and dims non-contributors
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+    const highlightedBarHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id, iceBite.id, elementalArmament.id]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="macro"
+        locale="en"
+        messages={getUiMessages("en")}
+        highlightedSupportIds={new Set([rapidAttacks.id])}
+      />,
+    );
+    expect(highlightedBarHtml).toContain('data-radar-highlighted="true"');
+    expect(highlightedBarHtml).toContain('data-radar-highlighted="false"');
+    expect(highlightedBarHtml).toContain("opacity-35");
+  });
 });

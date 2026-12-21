@@ -291,6 +291,36 @@ export interface UiMessages {
     readonly selectSkillAction: string;
     readonly close: string;
   };
+  readonly radarChart: {
+    readonly macroHeading: string;
+    readonly comparisonHeading: string;
+    readonly neutralReferenceLabel: string;
+    readonly neutralShort: string;
+    readonly emptyBaselineHint: string;
+    readonly hoverAxisHint: string;
+    readonly activeBadge: string;
+    readonly editingBadge: string;
+    readonly axisDamage: string;
+    readonly axisSpeedFeel: string;
+    readonly axisAoeClear: string;
+    readonly axisControlSynergy: string;
+    readonly axisManaComfort: string;
+    readonly valueManaSuffix: string;
+    readonly valueAreaSuffix: string;
+    readonly valueProjSuffix: string;
+    readonly valueChainSuffix: string;
+    readonly valuePierceSuffix: string;
+    readonly valueForkLabel: string;
+    readonly valueAftershockLabel: string;
+    readonly valueScorePrefix: string;
+    readonly valueQualitativeSuffix: string;
+    readonly valueComfortSuffix: string;
+    readonly valueTradeoffSingular: string;
+    readonly valueTradeoffPlural: string;
+    readonly contributorsPrefix: string;
+    readonly noContributorsForAxis: string;
+    readonly svgAriaPrefix: string;
+  };
   readonly socketBar: {
     readonly regionAriaPrefix: string;
     readonly activeSkillBadge: string;
@@ -630,6 +660,37 @@ const EN_MESSAGES: UiMessages = {
     currentSkillBadge: "Current",
     selectSkillAction: "Select",
     close: "Close",
+  },
+  radarChart: {
+    macroHeading: "Active Support Profile",
+    comparisonHeading: "Variant Profile Radar",
+    neutralReferenceLabel: "Dashed line = Neutral baseline (0%)",
+    neutralShort: "Neutral",
+    emptyBaselineHint:
+      "Baseline profile — socket supports to shape this skill's strengths and trade-offs.",
+    hoverAxisHint: "Hover or select any axis to inspect exact orientation values.",
+    activeBadge: "Active",
+    editingBadge: "Editing",
+    axisDamage: "Damage",
+    axisSpeedFeel: "Speed & Feel",
+    axisAoeClear: "AoE & Clear",
+    axisControlSynergy: "Control & Synergy",
+    axisManaComfort: "Mana & Comfort",
+    valueManaSuffix: "Mana",
+    valueAreaSuffix: "Area",
+    valueProjSuffix: "Proj",
+    valueChainSuffix: "Chain",
+    valuePierceSuffix: "Pierce",
+    valueForkLabel: "Fork",
+    valueAftershockLabel: "Splash",
+    valueScorePrefix: "Score",
+    valueQualitativeSuffix: "qual.",
+    valueComfortSuffix: "comfort",
+    valueTradeoffSingular: "trade-off",
+    valueTradeoffPlural: "trade-offs",
+    contributorsPrefix: "From:",
+    noContributorsForAxis: "No socketed support affects this axis",
+    svgAriaPrefix: "5-axis radar chart comparing support profile for",
   },
   socketBar: {
     regionAriaPrefix: "Skill socket bar for",
@@ -973,6 +1034,37 @@ const DE_MESSAGES: UiMessages = {
     currentSkillBadge: "Aktiv",
     selectSkillAction: "Auswählen",
     close: "Schließen",
+  },
+  radarChart: {
+    macroHeading: "Aktives Support-Profil",
+    comparisonHeading: "Varianten-Profil (Netzdiagramm)",
+    neutralReferenceLabel: "Gestrichelte Linie = Neutral-Basis (0 %)",
+    neutralShort: "Neutral",
+    emptyBaselineHint:
+      "Basis-Profil – sockle Supports, um Stärken und Trade-offs dieses Skills zu formen.",
+    hoverAxisHint: "Achse hovern oder auswählen für die exakten Orientierungswerte.",
+    activeBadge: "Aktiv",
+    editingBadge: "Bearb.",
+    axisDamage: "Schaden",
+    axisSpeedFeel: "Speed & Gefühl",
+    axisAoeClear: "AoE & Clear",
+    axisControlSynergy: "Kontrolle & Synergie",
+    axisManaComfort: "Mana & Komfort",
+    valueManaSuffix: "Mana",
+    valueAreaSuffix: "Fläche",
+    valueProjSuffix: "Proj.",
+    valueChainSuffix: "Chain",
+    valuePierceSuffix: "Pierce",
+    valueForkLabel: "Fork",
+    valueAftershockLabel: "Splash",
+    valueScorePrefix: "Score",
+    valueQualitativeSuffix: "qual.",
+    valueComfortSuffix: "Komfort",
+    valueTradeoffSingular: "Trade-off",
+    valueTradeoffPlural: "Trade-offs",
+    contributorsPrefix: "Durch:",
+    noContributorsForAxis: "Kein gesockelter Support beeinflusst diese Achse",
+    svgAriaPrefix: "5-Achsen-Netzdiagramm des Support-Profils für",
   },
   socketBar: {
     regionAriaPrefix: "Skill-Socket-Leiste für",

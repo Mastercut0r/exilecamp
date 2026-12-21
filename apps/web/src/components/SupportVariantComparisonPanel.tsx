@@ -1,4 +1,5 @@
 import {
+  buildComparisonRadarProfiles,
   compareSupportVariants,
   getActiveSupportVariant,
   getSkillRoleLabel,
@@ -11,6 +12,7 @@ import {
   type ComparedSupportVariant,
   type FeelRating,
   type MechanicTag,
+  type RadarAxisKey,
   type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
@@ -19,6 +21,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { SkillSocketBar } from "./SkillSocketBar";
+import { VariantRadarChart } from "./VariantRadarChart";
 
 interface SupportVariantComparisonPanelProps {
   readonly build: BuildPlan;
@@ -191,6 +194,9 @@ export function SupportVariantComparisonPanel({
     null,
   );
   const [renameDraft, setRenameDraft] = useState("");
+  const [focusedRadarAxis, setFocusedRadarAxis] = useState<RadarAxisKey | null>(
+    null,
+  );
 
   // Reset UI states when switching skill slot
   useEffect(() => {
@@ -200,6 +206,7 @@ export function SupportVariantComparisonPanel({
     setNewVariantName("");
     setRenamingVariantId(null);
     setRenameDraft("");
+    setFocusedRadarAxis(null);
   }, [slot.id]);
 
   // Keep baseline valid if the previous baseline was deleted
@@ -224,6 +231,31 @@ export function SupportVariantComparisonPanel({
       }),
     [visibleVariants, supports, skill, build, slot.id, baselineVariantId],
   );
+
+  const radarSeries = useMemo(
+    () =>
+      buildComparisonRadarProfiles(comparison).map((profile) => ({
+        profile,
+        isActive: activeMacroVariant?.id === profile.variantId,
+        isEditing: editingVariantId === profile.variantId,
+      })),
+    [comparison, activeMacroVariant?.id, editingVariantId],
+  );
+
+  const radarHighlightsByVariantId = useMemo(() => {
+    if (!focusedRadarAxis) return null;
+    const map = new Map<string, ReadonlySet<string>>();
+    for (const entry of radarSeries) {
+      map.set(
+        entry.profile.variantId,
+        new Set(entry.profile.byKey[focusedRadarAxis].contributorSupportIds),
+      );
+    }
+    return map;
+  }, [focusedRadarAxis, radarSeries]);
+
+  const resolvedSkillName =
+    resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
 
   // Relative bar scale ceilings across the compared variants
   const maxDamageMultiplier = useMemo(() => {
@@ -420,6 +452,17 @@ export function SupportVariantComparisonPanel({
             </p>
           )}
 
+          {/* Multi-variant 5-axis SVG Radar Overview (1–3 variants overlaid) */}
+          <VariantRadarChart
+            series={radarSeries}
+            skillName={resolvedSkillName}
+            mode="comparison"
+            locale={locale}
+            messages={messages}
+            supportsById={supportsById}
+            onFocusedAxisChange={setFocusedRadarAxis}
+          />
+
           <div className={`mt-4 grid gap-4 ${gridColsClass}`}>
             {comparison.variants.map((item) => (
               <VariantComparisonCard
@@ -427,6 +470,9 @@ export function SupportVariantComparisonPanel({
                 item={item}
                 skill={skill}
                 socketLimit={socketLimit}
+                highlightedSupportIds={
+                  radarHighlightsByVariantId?.get(item.evaluation.variantId)
+                }
                 isActiveMacro={
                   activeMacroVariant?.id === item.evaluation.variantId
                 }
@@ -484,6 +530,7 @@ interface VariantComparisonCardProps {
   readonly item: ComparedSupportVariant;
   readonly skill: SkillDefinition;
   readonly socketLimit: number;
+  readonly highlightedSupportIds?: ReadonlySet<string>;
   readonly isActiveMacro: boolean;
   readonly isEditing: boolean;
   readonly isRenaming: boolean;
@@ -517,6 +564,7 @@ function VariantComparisonCard({
   item,
   skill,
   socketLimit,
+  highlightedSupportIds,
   isActiveMacro,
   isEditing,
   isRenaming,
@@ -735,6 +783,7 @@ function VariantComparisonCard({
             density="comparison"
             locale={locale}
             messages={messages}
+            highlightedSupportIds={highlightedSupportIds}
             emptyHint={copy.noSupportsInVariant}
           />
         </div>

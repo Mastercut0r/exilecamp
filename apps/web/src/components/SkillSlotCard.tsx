@@ -1,23 +1,28 @@
 import {
+  evaluateSupportVariant,
   getActiveSupportVariant,
   getKeySkillTags,
   getSkillRoleLabel,
   MAX_SUPPORT_SOCKETS,
+  normalizeVariantToRadarProfile,
   resolveLocalizedText,
   SKILL_ROLES,
   type BuildSkillSlot,
   type ComboLink,
   type ComboMechanicSource,
   type MechanicTag,
+  type RadarAxisKey,
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
   type SkillRole,
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
+import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { SkillSocketBar } from "./SkillSocketBar";
+import { VariantRadarChart } from "./VariantRadarChart";
 
 export interface SlotComboSummary {
   readonly resolved: ResolvedBuildSlotMechanics;
@@ -123,6 +128,36 @@ export function SkillSlotCard({
 }: SkillSlotCardProps) {
   const roleLabel = getSkillRoleLabel(slot.role, locale);
   const activeVariant = getActiveSupportVariant(slot);
+  const [focusedRadarAxis, setFocusedRadarAxis] = useState<RadarAxisKey | null>(
+    null,
+  );
+
+  const activeRadarProfile = useMemo(() => {
+    if (!slot.skillId) return null;
+    const variantForRadar = activeVariant ?? {
+      id: `${slot.id}-baseline`,
+      name: messages.supportExplorer.defaultVariantName,
+      supportIds: [],
+    };
+    const evaluation = evaluateSupportVariant(variantForRadar, supportsById, {
+      ...(skill ? { skill } : {}),
+    });
+    return normalizeVariantToRadarProfile(evaluation);
+  }, [
+    slot.skillId,
+    slot.id,
+    activeVariant,
+    supportsById,
+    skill,
+    messages.supportExplorer.defaultVariantName,
+  ]);
+
+  const highlightedSupportIds = useMemo(() => {
+    if (!focusedRadarAxis || !activeRadarProfile) return undefined;
+    return new Set(
+      activeRadarProfile.byKey[focusedRadarAxis].contributorSupportIds,
+    );
+  }, [focusedRadarAxis, activeRadarProfile]);
 
   if (!slot.skillId) {
     return (
@@ -192,9 +227,10 @@ export function SkillSlotCard({
   const comboCopy = messages.comboOverview;
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700">
-      <div className="space-y-3">
-        {/* Card top row: Skill name + Role switcher */}
+    <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700 md:col-span-2">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,1fr)] lg:items-stretch">
+        <div className="space-y-3">
+          {/* Card top row: Skill name + Role switcher */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
@@ -422,6 +458,7 @@ export function SkillSlotCard({
             density="macro"
             locale={locale}
             messages={messages}
+            highlightedSupportIds={highlightedSupportIds}
             onEmptySocketClick={
               skill
                 ? () => onOptimizeSupports(slot, resolvedSkillName)
@@ -430,6 +467,20 @@ export function SkillSlotCard({
             emptyHint={messages.macroBoard.noSupportsYet}
           />
         </div>
+        </div>
+
+        {/* Right column: Active Variant Radar Profile */}
+        {activeRadarProfile && (
+          <VariantRadarChart
+            series={[{ profile: activeRadarProfile, isActive: true }]}
+            skillName={resolvedSkillName}
+            mode="macro"
+            locale={locale}
+            messages={messages}
+            supportsById={supportsById}
+            onFocusedAxisChange={setFocusedRadarAxis}
+          />
+        )}
       </div>
 
       {/* Footer actions */}
