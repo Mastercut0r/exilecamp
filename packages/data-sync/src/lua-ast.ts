@@ -174,22 +174,22 @@ function readStringArray(expr: LuaExpression | undefined): string[] {
 
 function readBooleanKeySet(expr: LuaExpression | undefined): string[] {
   if (!expr || expr.type !== "TableConstructorExpression") return [];
-  const result: string[] = [];
+  const result = new Set<string>();
   for (const field of expr.fields) {
     if (field.type === "TableKeyString") {
       if (evalScalar(field.value) === true) {
-        result.push(field.key.name);
+        result.add(field.key.name);
       }
     } else if (field.type === "TableKey") {
       if (evalScalar(field.value) === true) {
         const keyVal = evalScalar(field.key);
         if (typeof keyVal === "string") {
-          result.push(keyVal);
+          result.add(keyVal);
         }
       }
     }
   }
-  return result;
+  return [...result];
 }
 
 function readConstantStats(expr: LuaExpression | undefined): StatValue[] {

@@ -6,7 +6,8 @@ import type {
   GeneratedSupportsDataset,
   GeneratedTreeDataset,
 } from "@poe2-planner/domain";
-import { REPO_ROOT } from "./config.js";
+import { REPO_ROOT, resolveSyncConfig } from "./config.js";
+import { runValidateCurated } from "./sync.js";
 
 async function readGeneratedJson<T>(fileName: string): Promise<T> {
   const fullPath = path.join(REPO_ROOT, "data", "generated", fileName);
@@ -41,6 +42,27 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       s.skillTypes.includes("Wolf"),
     );
     expect(wolfSkills.length).toBeGreaterThan(0);
+
+    // Every skill must have deduplicated skillTypes
+    for (const s of dataset.skills) {
+      expect(new Set(s.skillTypes).size).toBe(s.skillTypes.length);
+    }
+
+    // Verify Druid Shapeshift Producer -> Consumer loops (auto + curated)
+    const bearMaul = dataset.skills.find((s) => s.id === "BearMaul");
+    expect(bearMaul?.produces).toContain("Rage");
+    expect(bearMaul?.isCurated).toBe(true);
+    expect(moltenCrash?.consumes).toContain("Rage");
+
+    const devour = dataset.skills.find((s) => s.id === "WyvernDevour");
+    const oilBarrage = dataset.skills.find((s) => s.id === "OilBarrage");
+    expect(devour?.produces).toContain("PowerCharge");
+    expect(oilBarrage?.consumes).toContain("PowerCharge");
+
+    const lunarAssault = dataset.skills.find((s) => s.id === "LunarAssault");
+    expect(lunarAssault?.produces).toEqual(
+      expect.arrayContaining(["Chill", "Freeze"]),
+    );
   });
 
   it("contains valid support gems with gemFamily, tier, isLineage, and RPN rules", async () => {
@@ -78,6 +100,39 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
         s.requireSkillTypes.includes("OR"),
     );
     expect(rpnSupports.length).toBeGreaterThan(0);
+
+    // Coverage gate: >= 95% of all supports should have at least one intent category
+    const classifiedCount = dataset.supports.filter(
+      (s) => s.intents.length > 0,
+    ).length;
+    expect(classifiedCount / dataset.supports.length).toBeGreaterThanOrEqual(0.95);
+
+    // Curated starter set & bilingual localization checks
+    const curatedSupports = dataset.supports.filter((s) => s.isCurated);
+    expect(curatedSupports.length).toBeGreaterThanOrEqual(15);
+
+    const bitingFrost = dataset.supports.find(
+      (s) => s.id === "BitingFrostSupport",
+    );
+    expect(bitingFrost?.addsConsumes).toContain("Freeze");
+    expect(
+      bitingFrost?.drawbacks.some((d) => d.kind === "cannotInflictAilment"),
+    ).toBe(true);
+    expect(bitingFrost?.feelSummary?.en).toBeTruthy();
+    expect(bitingFrost?.feelSummary?.de).toBeTruthy();
+
+    const heavySwing = dataset.supports.find(
+      (s) => s.id === "MeleePhysicalDamageSupport",
+    );
+    expect(heavySwing?.effects.some((e) => e.kind === "moreDamage")).toBe(true);
+    expect(heavySwing?.drawbacks.some((d) => d.kind === "lessSpeed")).toBe(true);
+  });
+
+  it("passes curated YAML schema and referential integrity validation", async () => {
+    const config = resolveSyncConfig([]);
+    const result = await runValidateCurated(config);
+    expect(result.curatedSupportCount).toBeGreaterThanOrEqual(15);
+    expect(result.curatedSkillCount).toBeGreaterThanOrEqual(15);
   });
 
   it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {

@@ -410,7 +410,10 @@
         "skeletal_chains_aoe_%_health_dealt_as_physical_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AlchemistsBoon",
@@ -446,7 +449,10 @@
         "skill_alchemists_boon_generate_x_charges_for_any_flask_per_minute",
         "recovery_from_flasks_applies_to_allies_in_presence_%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AncestralCry",
@@ -555,7 +561,16 @@
         "warcry_count_power_from_enemies",
         "warcries_knock_back_enemies",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Empower",
+        "Glory",
+        "Ignite"
+      ],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "AncestralSpriits",
@@ -600,7 +615,10 @@
         "triggerable_in_any_set",
         "base_deal_no_damage",
         "skill_triggered_when_summoning_totem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AncestralWarriorTotem",
@@ -667,7 +685,12 @@
         "totem_chaos_resistance_%",
         "base_skill_summons_ancestor_totems",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "AnchorDrop",
@@ -733,7 +756,10 @@
         "can_perform_skill_while_moving",
         "global_always_hit",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AncientGifts",
@@ -795,7 +821,10 @@
       "stats": [
         "breach_flame_spawn_rate_ms",
         "remnant_effect_+%"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AnimusExchange",
@@ -843,7 +872,10 @@
         "animus_exchange_spend_up_to_X_life",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AnimusSplinters",
@@ -883,7 +915,10 @@
         "meta_skill_base_costs_equals_%_total_base_costs_from_all_socketed_skills",
         "base_deal_no_damage",
         "hide_minion_frame"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Apocalypse",
@@ -959,7 +994,12 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Arc",
@@ -1038,7 +1078,12 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_lightning_infusion",
         "is_source_of_chaining_lightning_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "ArcaneParry",
@@ -1092,7 +1137,10 @@
       "stats": [
         "base_deal_no_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Archmage",
@@ -1132,7 +1180,10 @@
       "stats": [
         "archmage_max_mana_permyriad_to_add_to_non_channelled_spell_mana_cost",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArchonOfChayula",
@@ -1206,7 +1257,12 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArcticArmour",
@@ -1260,7 +1316,10 @@
         "spell_maximum_base_cold_damage",
         "maximum_number_of_arctic_armour_stationary_stacks",
         "base_active_skill_buff_stack_gain_frequency_ms"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArcticCyclone",
@@ -1356,7 +1415,10 @@
         "is_area_damage",
         "added_attack_time_applies_to_channel_loop_as_well",
         "channel_start_lock_cancelling_scales_with_attack_speed"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArcticTomb",
@@ -1404,7 +1466,10 @@
       "stats": [
         "arctic_tomb_stages_gained_every_x_ms",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArmourBreaker",
@@ -1458,7 +1523,12 @@
         "is_area_damage",
         "melee_defer_damage_prediction",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArmourPiercingRounds",
@@ -1505,7 +1575,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ArohonguiBloodMoon",
@@ -1612,7 +1687,15 @@
         "active_skill_consumes_a_cold_infusion",
         "projectiles_fire_at_ground",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Bleed",
+        "Freeze"
+      ],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "ArtilleryBallista",
@@ -1682,7 +1765,12 @@
         "can_perform_skill_while_moving",
         "totem_targets_ignoring_action_distance",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Pin"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyAlignFate",
@@ -1732,7 +1820,12 @@
         "hide_minion_frame",
         "skill_does_not_pathfind",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyBleedingConcoction",
@@ -1819,7 +1912,12 @@
         "can_perform_skill_while_moving",
         "replace_main_hand_unarmed_attack_stats_with_nothing_type",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyBloodstalker",
@@ -1902,7 +2000,10 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "skill_reset_a_cooldown_charge_only_from_empty_on_kill_with_any_skill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyCorpseBeetles",
@@ -1951,7 +2052,12 @@
         "maximum_corpse_beetles_allowed",
         "base_deal_no_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "AscendancyCovenantOfBeidat",
@@ -2015,7 +2121,10 @@
         "base_skill_effect_duration",
         "base_secondary_skill_effect_duration",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyCovenantOfGhorr",
@@ -2083,7 +2192,10 @@
         "base_skill_effect_duration",
         "can_perform_skill_while_moving",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyCovenantOfKtash",
@@ -2142,7 +2254,10 @@
         "base_skill_effect_duration",
         "can_perform_skill_while_moving",
         "skill_buff_grants_covenant_of_ktash_grants_soul_eater_to_minions_on_kill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyElementalExpression",
@@ -2192,7 +2307,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyElementalStorm",
@@ -2264,7 +2382,10 @@
         "tornado_hinder",
         "is_triggered_elemental_storm",
         "global_cannot_crit"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyEncasedInJade",
@@ -2303,7 +2424,10 @@
       "stats": [
         "base_skill_effect_duration",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyExplosiveConcoction",
@@ -2382,7 +2506,10 @@
         "can_perform_skill_while_moving",
         "replace_main_hand_unarmed_attack_stats_with_nothing_type",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyFulminatingConcoction",
@@ -2469,7 +2596,12 @@
         "can_perform_skill_while_moving",
         "replace_main_hand_unarmed_attack_stats_with_nothing_type",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyGemlingVirtuousBarrier",
@@ -2533,7 +2665,10 @@
       "stats": [
         "base_active_skill_buff_stack_gain_frequency_ms",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyLifeRemnants",
@@ -2583,7 +2718,10 @@
       "stats": [
         "life_remnants_gain_per_globe",
         "base_deal_no_damage_over_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyMeditate",
@@ -2627,7 +2765,10 @@
         "meditate_energy_shield_recharge_rate_+%_final",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyMomentOfVulnerability",
@@ -2687,7 +2828,14 @@
         "active_skill_show_overload_range",
         "active_skill_show_freeze_range",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "AscendancyPoisonousConcoction",
@@ -2772,7 +2920,12 @@
         "replace_main_hand_unarmed_attack_stats_with_nothing_type",
         "is_area_damage",
         "poisons_you_inflict_can_stack_infintely"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyReleaseDarts",
@@ -2822,7 +2975,12 @@
         "projectile_uses_contact_position",
         "projectiles_travel_at_fixed_height",
         "triggerable_in_any_set"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyScapegoat",
@@ -2856,7 +3014,10 @@
           "value": 1
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyShatteringConcoction",
@@ -2942,7 +3103,12 @@
         "has_freeze_cull",
         "inflict_all_exposure_on_hit",
         "active_skill_show_freeze_range"
-      ]
+      ],
+      "produces": [
+        "Exposure"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancySummonFireDjinn",
@@ -2993,7 +3159,10 @@
         "hide_minion_frame",
         "active_skill_tracks_number_of_damaging_skills_recently_for_minions",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancySummonInfernalHound",
@@ -3049,7 +3218,12 @@
       ],
       "stats": [
         "is_resummoning_minion"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancySummonSandDjinn",
@@ -3099,7 +3273,10 @@
         "is_resummoning_minion",
         "hide_minion_frame",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancySummonWaterDjinn",
@@ -3142,7 +3319,10 @@
         "is_resummoning_minion",
         "hide_minion_frame",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyTriggerElementalSurge",
@@ -3208,7 +3388,10 @@
         "is_area_damage",
         "cannot_consume_power_frenzy_endurance_charges",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AscendancyUnboundAvatar",
@@ -3265,7 +3448,10 @@
       "stats": [
         "base_skill_effect_duration",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AssassinsMark",
@@ -3333,7 +3519,12 @@
         "active_skill_show_assassins_mark_freeze_range",
         "active_skill_show_assassins_mark_pin_range",
         "modifiers_to_mark_effect_also_apply_to_critical_weakness"
-      ]
+      ],
+      "produces": [
+        "Mark"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Attrition",
@@ -3373,7 +3564,10 @@
         "skill_attrition_presence_max_seconds",
         "skill_attrition_culling_strike_at_x_or_more_stacks",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AzmerianSwarm",
@@ -3452,7 +3646,10 @@
         "minion_damage_+%_final_per_different_elemental_ailment_on_target",
         "base_deal_no_damage",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "AzmerianWolf",
@@ -3497,7 +3694,12 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BallLightning",
@@ -3587,7 +3789,12 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_fire_infusion",
         "is_source_of_chaining_lightning_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "Barkskin",
@@ -3628,7 +3835,10 @@
       "stats": [
         "barkskin_armour_to_gain_as_%_of_energy_shield_lost_to_enemy_hits",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Barrage",
@@ -3704,7 +3914,14 @@
         "can_perform_skill_while_moving",
         "base_deal_no_damage",
         "active_skill_ignore_setting_aim_stance"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "BarrierInvocation",
@@ -3754,7 +3971,10 @@
       "stats": [
         "energy_generated_+%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BastionOfLight",
@@ -3807,7 +4027,10 @@
         "base_skill_buff_movement_speed_+%_to_apply",
         "base_skill_buff_life_regeneration_rate_per_minute_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BatwingBrume",
@@ -3876,7 +4099,10 @@
       "stats": [
         "evasion_+%_final_granted_while_within_batwing_brume_bat_swarm",
         "cannot_impale"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BearFuryOfTheMountain",
@@ -3974,7 +4200,18 @@
         "action_do_not_face_target",
         "disable_quadruped_head_movement_when_turning",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [
+        "Rage"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Channeled fissure slam that scales with Rage consumption.",
+        "de": "Kanalisierter Fissure-Slam, der stark über Rage-Verbrauch skaliert."
+      }
     },
     {
       "id": "BearMaul",
@@ -4032,7 +4269,16 @@
       "stats": [
         "is_area_damage",
         "disable_quadruped_head_movement_when_turning"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Primary Bear Rage generator — feeds Rage spenders like Molten Crash, Furious Slam, and Rampage.",
+        "de": "Primärer Bären-Rage-Generator – versorgt Rage-Verbraucher wie Molten Crash, Furious Slam und Rampage."
+      }
     },
     {
       "id": "BearRampage",
@@ -4118,7 +4364,18 @@
         "disable_quadruped_head_movement_when_turning",
         "display_charge_speed_is_move_speed",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [
+        "Rage"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Mobile Bear clear skill that sustains its charge by spending Rage.",
+        "de": "Mobiler Bären-Clear-Skill, der seinen Ansturm über Rage verlängert."
+      }
     },
     {
       "id": "BeetleSwarm",
@@ -4172,7 +4429,12 @@
         "maximum_beetle_swarm_beetles_allowed",
         "base_deal_no_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "Berserk",
@@ -4209,7 +4471,10 @@
       ],
       "stats": [
         "skill_base_rage_effect_+%_to_apply"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BitterDead",
@@ -4274,7 +4539,14 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Chill"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "BlackPowderBlitzReservation",
@@ -4316,7 +4588,14 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Blind",
+        "Detonate",
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BladeConduit",
@@ -4390,7 +4669,10 @@
       "stats": [
         "can_perform_skill_while_moving",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BladeOfNight",
@@ -4452,7 +4734,10 @@
       ],
       "stats": [
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BladePlunge",
@@ -4552,7 +4837,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "triggered_buried_blades_use_both_hands_while_dual_wielding",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BladeVortex",
@@ -4650,7 +4938,10 @@
         "channel_end_ignores_dual_wielding_attack_speed_modifiers",
         "base_skill_show_average_damage_instead_of_dps",
         "attack_is_not_melee_override"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Blasphemy",
@@ -4695,7 +4986,10 @@
       "stats": [
         "curse_apply_as_aura",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlazingGlare",
@@ -4750,7 +5044,12 @@
         "is_area_damage",
         "display_statset_hide_usage_stats",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlazingVortex",
@@ -4849,7 +5148,12 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "quality_display_tornado_shot_is_gem"
-      ]
+      ],
+      "produces": [
+        "Hinder"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlessingOfLunaris",
@@ -4890,7 +5194,10 @@
       "stats": [
         "blessing_of_lunaris_spell_damage_%_to_gain_as_cold_damage",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlinkReservation",
@@ -4927,7 +5234,10 @@
       "stats": [
         "base_deal_no_damage",
         "display_skill_reserves_in_all_weapon_sets"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlinkSandPlayer",
@@ -4976,7 +5286,10 @@
         "base_deal_no_damage",
         "base_skill_enabled_while_mounted",
         "usable_with_talisman"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BloodBoil",
@@ -5036,7 +5349,10 @@
         "blood_boil_application_interval_ms",
         "blood_boil_phys_damage_per_minute_%_corrupted_blood",
         "quality_display_base_skill_effect_duration_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BloodHarvestReservation",
@@ -5071,7 +5387,10 @@
         "base_skill_effect_duration",
         "skill_grants_lose_all_blood_tithe_when_at_x_to_gain_blood_harvest",
         "skill_grants_gain_blood_tithe_instead_of_recovering_life_from_leech_if_no_blood_harvest"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BloodhoundsMark",
@@ -5143,7 +5462,13 @@
       "stats": [
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Mark",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BloodHunt",
@@ -5204,7 +5529,12 @@
         "cannot_cause_bleeding",
         "skill_track_enemy_blood_loss",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Bleed"
+      ],
+      "isCurated": false
     },
     {
       "id": "BloodiedBlade",
@@ -5269,7 +5599,15 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "action_allows_dynamic_namelock_update",
         "base_cannot_apply_parried"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Parried"
+      ],
+      "isCurated": false
     },
     {
       "id": "BloodRage",
@@ -5308,7 +5646,16 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge",
+        "Rage"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Rage"
+      ],
+      "isCurated": false
     },
     {
       "id": "BloodSacrifice",
@@ -5347,7 +5694,12 @@
         "blood_sacrament_duration_ms_+_per_100_life_sacrificed",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlueflameBracersChargedflame",
@@ -5382,7 +5734,12 @@
       "stats": [
         "base_deal_no_damage",
         "dummy_display_blueflame_chargedflame_trigger"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BlueflameBracersFrostfire",
@@ -5419,7 +5776,13 @@
       "stats": [
         "base_deal_no_damage",
         "dummy_display_blueflame_frostflame_trigger"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BoneBlast",
@@ -5489,7 +5852,12 @@
         "spell_maximum_base_physical_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BoneCage",
@@ -5580,7 +5948,12 @@
         "can_perform_skill_while_moving",
         "base_all_damage_can_pin",
         "quality_display_active_skill_pins_as_though_dealt_damage_+%_final_is_gem"
-      ]
+      ],
+      "produces": [
+        "Pin"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BoneOffering",
@@ -5659,7 +6032,10 @@
         "bone_offering_damage_taken_+%_final_after_shield_loss",
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Boneshatter",
@@ -5725,7 +6101,19 @@
         "cannot_heavy_stun",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "skill_can_add_multiple_charges_per_action"
-      ]
+      ],
+      "produces": [
+        "EnduranceCharge",
+        "Stun"
+      ],
+      "consumes": [
+        "Stun"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Heavy Stun payoff — pair with a fast Stun-priming opener like Rolling Slam.",
+        "de": "Heavy-Stun-Payoff – ideal kombiniert mit einem schnellen Stun-Opener wie Rolling Slam."
+      }
     },
     {
       "id": "BonespearField",
@@ -5798,7 +6186,10 @@
         "is_area_damage",
         "global_maim_on_hit",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Bonestorm",
@@ -5893,7 +6284,12 @@
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "projectiles_fire_at_ground",
         "cast_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "Briarpatch",
@@ -5969,7 +6365,10 @@
         "briarpatch_maximum_stored_physical_damage",
         "thorns_damage_modifiers_apply_to_spell_damage",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "BrinerotConduit",
@@ -6047,7 +6446,10 @@
         "can_perform_skill_while_moving",
         "display_thrown_weapon_is_unusable",
         "is_brinerot_conduit_statset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Bunkerbuster",
@@ -6108,7 +6510,13 @@
         "bunkerbuster_minion_permillage_max_life_as_fire_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Pin"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ByrnabasTornadoCold",
@@ -6189,7 +6597,10 @@
         "secondary_skill_triggered_by_primary_skill_of_gem",
         "display_statset_hide_usage_stats",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ByrnabasTornadoLightning",
@@ -6270,7 +6681,10 @@
         "secondary_skill_triggered_by_primary_skill_of_gem",
         "display_statset_hide_usage_stats",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CadigansMasterwork",
@@ -6308,7 +6722,10 @@
         "ascendancy_cadigans_masterwork_chance_%_for_3_mods",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CandlemakersIncinerate",
@@ -6418,7 +6835,16 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_fire_infusion"
-      ]
+      ],
+      "produces": [
+        "Exposure",
+        "Ignite",
+        "Rage"
+      ],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "CastCurseOnBlock",
@@ -6467,7 +6893,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastFireSpellOnHit",
@@ -6516,7 +6945,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastLightningSpellOnHit",
@@ -6565,7 +6997,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnBlock",
@@ -6612,7 +7047,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnCharmUse",
@@ -6659,7 +7097,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnCriticalStrike",
@@ -6703,7 +7144,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnDodge",
@@ -6748,7 +7192,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnElementalAilment",
@@ -6806,7 +7253,14 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Ignite",
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnMeleeKill",
@@ -6849,7 +7303,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnMeleeStun",
@@ -6895,7 +7352,12 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CastOnMinionDeath",
@@ -6924,7 +7386,6 @@
         "HasReservation",
         "Meta",
         "Minion",
-        "Minion",
         "OngoingSkill",
         "Persistent",
         "TriggersOtherSkill"
@@ -6943,7 +7404,10 @@
         "generic_ongoing_trigger_triggers_at_maximum_energy",
         "generic_ongoing_trigger_maximum_energy_is_total_of_socketed_skills",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Chaosbolt",
@@ -7013,7 +7477,10 @@
         "can_perform_skill_while_moving",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChaosSpearTriggerChaosSurge",
@@ -7075,7 +7542,10 @@
         "is_area_damage",
         "cannot_consume_power_frenzy_endurance_charges",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChargedSlash",
@@ -7152,7 +7622,12 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChargedStaff",
@@ -7206,7 +7681,12 @@
       "stats": [
         "charged_staff_attack_minimum_added_lightning_damage_per_stack",
         "charged_staff_attack_maximum_added_lightning_damage_per_stack"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "ChargeRegulation",
@@ -7243,7 +7723,10 @@
         "charge_mastery_armour_evasion_energy_shield_+%_final_with_endurance_charges",
         "consume_frenzy_power_and_endurance_charge_every_x_ms",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChayulaClone",
@@ -7293,7 +7776,10 @@
         "display_statset_hide_usage_stats",
         "melee_attack_hits_grant_owner_chayulas_teachings",
         "squish_dynamic_minion_effects_levels_if_level_insufficient"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChayulaCloneBodySwap",
@@ -7334,7 +7820,10 @@
         "spell_minimum_base_chaos_damage",
         "spell_maximum_base_chaos_damage",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ChayulasGrasp",
@@ -7397,7 +7886,10 @@
       "stats": [
         "base_breach_hand_mine_limit",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CloakOfDarkness",
@@ -7434,7 +7926,10 @@
       ],
       "stats": [
         "skill_buff_grants_gain_X_guard_per_darkness_consumed"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ClusterGrenade",
@@ -7553,7 +8048,10 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ClusterTrap",
@@ -7607,7 +8105,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CobraLash",
@@ -7674,7 +8175,12 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "poisons_you_inflict_can_stack_infintely",
         "projectiles_can_chain_off_to_a_random_direction"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CoilingBolts",
@@ -7751,7 +8257,10 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "modifiers_to_number_of_projectiles_instead_apply_to_splitting",
         "always_chain_from_cursed_enemies"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CombatFrenzy",
@@ -7785,7 +8294,14 @@
       "stats": [
         "skill_combat_frenzy_x_ms_cooldown",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "FrenzyCharge",
+        "Pin"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Comet",
@@ -7843,7 +8359,12 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "active_skill_consumes_a_fire_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "CommandSquireLeapSlam",
@@ -7871,7 +8392,10 @@
       "castTime": 1.4,
       "baseManaCost": 14,
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CommandSquireShieldWall",
@@ -7898,7 +8422,10 @@
       "castTime": 1,
       "baseManaCost": 13,
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CommandSquireWarcry",
@@ -7926,7 +8453,10 @@
       "castTime": 0.8,
       "baseManaCost": 19,
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ConcussiveTrap",
@@ -7983,7 +8513,13 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Ignite",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ConductiveRunes",
@@ -8073,7 +8609,10 @@
         "can_perform_skill_while_moving",
         "cast_time_overrides_attack_duration",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Contagion",
@@ -8154,7 +8693,12 @@
         "can_perform_skill_while_moving",
         "quality_display_contagion_is_gem",
         "inflict_decay_as_dot_child_buff"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ContingencyPlan",
@@ -8215,7 +8759,10 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "display_this_skill_cooldown_does_not_recover_during_buff"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Convalescence",
@@ -8251,7 +8798,10 @@
       "stats": [
         "base_deal_no_damage",
         "display_skill_reserves_in_all_weapon_sets"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CorpseCloud",
@@ -8338,7 +8888,14 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "quality_display_base_skill_effect_duration_is_gem"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "CorpsewadeCorpseCloud",
@@ -8434,7 +8991,14 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "quality_display_base_skill_effect_duration_is_gem"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "CracklingPalm",
@@ -8479,7 +9043,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CrossbowRequiem",
@@ -8539,7 +9106,10 @@
         "crossbow_ammo_skill_does_not_transition",
         "crossbow_ammo_has_no_ammo",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CrushingEarth",
@@ -8653,7 +9223,12 @@
         "projectiles_fire_at_ground",
         "can_perform_skill_while_moving",
         "base_projectiles_cannot_chain"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CrushingFear",
@@ -8720,7 +9295,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CullTheWeak",
@@ -8789,7 +9367,12 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "skill_can_flicker"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CulturalBannerEzomyte",
@@ -8822,7 +9405,6 @@
         "Meta",
         "NoAttackOrCastTime",
         "OngoingSkill",
-        "Persistent",
         "Persistent"
       ],
       "description": "Your placed Banners apply the socketed Curse Skill to any enemies within their area.",
@@ -8841,7 +9423,10 @@
           "value": 1
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CulturalBannerKalguur",
@@ -8891,7 +9476,10 @@
         "base_cooldown_modifiable_repeat_interval_ms",
         "base_cultural_banner_initial_spawned_object_count",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CulturalBannerKarui",
@@ -8944,7 +9532,10 @@
       "stats": [
         "base_cooldown_modifiable_repeat_interval_ms",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CulturalBannerMaraketh",
@@ -8996,7 +9587,12 @@
         "base_cooldown_modifiable_repeat_interval_ms",
         "base_secondary_cooldown_modifiable_repeat_interval_ms",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CulturalBannerVaal",
@@ -9051,7 +9647,10 @@
       ],
       "stats": [
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "CurtainCall",
@@ -9096,7 +9695,12 @@
         "skill_shade_base_maximum_life",
         "active_skill_base_area_of_effect_radius",
         "triggered_by_fidelio_unique_mark_activation"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Cyclone",
@@ -9190,7 +9794,10 @@
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "channel_end_ignores_dual_wielding_attack_speed_modifiers"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DancingMirages",
@@ -9247,7 +9854,10 @@
       "stats": [
         "spell_cast_time_cannot_be_modified",
         "skill_cannot_be_stunned"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DarkEffigy",
@@ -9313,7 +9923,10 @@
         "can_perform_skill_while_moving",
         "totem_targets_ignoring_action_distance",
         "base_skill_summons_spell_casting_totems"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DeadRinger",
@@ -9378,7 +9991,10 @@
         "parent_pays_for_me",
         "is_resummoning_minion",
         "is_player"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DefianceBanner",
@@ -9419,7 +10035,10 @@
       "stats": [
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DemonForm",
@@ -9456,7 +10075,10 @@
         "demon_form_life_loss_per_minute_per_stack",
         "base_deal_no_damage",
         "demon_transformation_cooldown_does_not_tick"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DemonMagus",
@@ -9512,7 +10134,10 @@
         "parent_pays_for_me",
         "is_resummoning_minion",
         "squish_dynamic_minion_effects_levels_if_level_insufficient"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Despair",
@@ -9577,7 +10202,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Detonate",
@@ -9624,7 +10254,12 @@
         "can_perform_skill_while_moving",
         "base_skill_can_ambush",
         "display_no_sockets"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DetonateDead",
@@ -9699,7 +10334,14 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "DetonateLiving",
@@ -9754,7 +10396,10 @@
         "can_perform_skill_while_moving",
         "active_skill_show_cull_range",
         "spells_have_culling_strike"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DetonateMinion",
@@ -9778,7 +10423,10 @@
       "skillTypes": [],
       "description": "",
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DetonatingArrow",
@@ -9853,7 +10501,12 @@
         "has_modular_projectiles_enabled",
         "attack_speed_modifiers_apply_to_over_time_cost",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Discipline",
@@ -9894,7 +10547,10 @@
       "stats": [
         "base_skill_buff_total_maximum_energy_shield_+_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Disengage",
@@ -9973,7 +10629,15 @@
         "base_skill_enabled_while_mounted",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "base_cannot_apply_parried"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Parried"
+      ],
+      "isCurated": false
     },
     {
       "id": "Dominate",
@@ -10047,7 +10711,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "DreadBanner",
@@ -10088,7 +10757,10 @@
       "stats": [
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Duplicity",
@@ -10179,7 +10851,12 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "skill_does_not_play_block_sound"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Earthquake",
@@ -10248,7 +10925,10 @@
         "can_create_jagged_ground",
         "quality_display_earthquake_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Earthrend",
@@ -10317,7 +10997,10 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "branched_blade_pillar_fissures_do_not_create_blades"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Earthshatter",
@@ -10384,7 +11067,10 @@
         "is_area_damage",
         "quality_display_earthshatter_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EchoingStrikes",
@@ -10475,7 +11161,14 @@
         "active_skill_ignore_setting_aim_stance",
         "skill_empowers_other_skills",
         "active_skill_maintains_readied_stance_state"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "Eclipse",
@@ -10551,7 +11244,12 @@
         "eclipse_base_darkness_drain_per_minute",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ElectrocutingArrow",
@@ -10639,7 +11337,10 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "should_use_additive_aiming_animation",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ElectrocutionTrap",
@@ -10693,7 +11394,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ElementalConflux",
@@ -10739,7 +11443,10 @@
       "stats": [
         "skill_elemental_conflux_active_element_damage_+%_final",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ElementalInvocation",
@@ -10804,7 +11511,14 @@
       "stats": [
         "energy_generated_+%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Ignite",
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ElementalSundering",
@@ -10862,7 +11576,17 @@
         "base_deal_no_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [
+        "Ignite",
+        "Shock"
+      ],
+      "consumes": [
+        "Freeze",
+        "Ignite",
+        "Shock"
+      ],
+      "isCurated": false
     },
     {
       "id": "ElementalWeakness",
@@ -10931,7 +11655,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EmberFusillade",
@@ -11011,7 +11740,12 @@
         "quality_display_ember_fusilade_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_lightning_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "EmergencyReload",
@@ -11060,7 +11794,12 @@
         "action_can_be_used_in_aiming_stance",
         "action_can_be_used_in_upward_aiming_stance",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EmpoweredMedallion",
@@ -11105,7 +11844,10 @@
         "base_deal_no_damage",
         "display_statset_no_hit_damage",
         "channel_start_lock_cancelling_scales_with_cast_speed"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EnduringLegacyReservation",
@@ -11141,7 +11883,10 @@
       ],
       "stats": [
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EnervatingNova",
@@ -11219,7 +11964,10 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "base_lightning_damage_can_electrocute"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Enfeeble",
@@ -11283,7 +12031,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Engage",
@@ -11313,7 +12066,6 @@
       "skillTypes": [
         "Area",
         "Attack",
-        "CanCancelActions",
         "CanCancelActions",
         "GeneratesCharges",
         "Hit",
@@ -11358,7 +12110,17 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "base_cannot_apply_parried"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge",
+        "Rage",
+        "Stun"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Parried"
+      ],
+      "isCurated": false
     },
     {
       "id": "EngulfInDarknessFromHitWithChaosSkillsPlayer",
@@ -11412,7 +12174,10 @@
         "is_area_damage",
         "engulfed_in_darkness_triggered_on_hit_with_chaos_skill",
         "triggerable_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Entangle",
@@ -11497,7 +12262,10 @@
         "can_perform_skill_while_moving",
         "disable_visual_hit_effect",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EscapeShot",
@@ -11572,7 +12340,13 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "projectiles_fire_at_ground",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Chill",
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EssenceDrain",
@@ -11642,7 +12416,10 @@
         "should_use_additive_aiming_animation",
         "quality_display_base_skill_effect_duration_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EternalManaTempest",
@@ -11701,7 +12478,12 @@
         "quality_display_mana_tempest_is_gem",
         "storm_skills_follow_target",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EternalMarch",
@@ -11735,7 +12517,10 @@
         "skill_eternal_march_life_per_ward_spent_%",
         "base_skill_is_instant",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EternalRage",
@@ -11769,7 +12554,10 @@
         "ceaseless_rage_base_rage_regeneration_per_minute",
         "base_deal_no_damage",
         "display_skill_reserves_in_all_weapon_sets"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EternalScreams",
@@ -11821,7 +12609,12 @@
         "active_skill_disable_impact_audio",
         "disable_visual_hit_effect",
         "damage_does_not_screenshake_on_crit"
-      ]
+      ],
+      "produces": [
+        "Pin"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EtherealKnives",
@@ -11916,7 +12709,10 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "dual_wielding_distribute_hand_used_for_each_projectiles"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ExplodingPoisonToad",
@@ -11971,7 +12767,12 @@
         "main_hand_weapon_minimum_physical_damage",
         "main_hand_weapon_maximum_physical_damage",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ExplosiveGrenade",
@@ -12088,7 +12889,12 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ExplosiveShot",
@@ -12145,7 +12951,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ExplosiveSpear",
@@ -12236,7 +13045,14 @@
         "quality_display_base_number_of_remove_spear_mines_allowed_is_gem",
         "projectiles_move_with_precise_movement",
         "number_of_projectiles_cannot_be_modified"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "ExplosiveTransmutation",
@@ -12279,7 +13095,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Exsanguinate",
@@ -12365,7 +13184,10 @@
         "quality_display_exsanguinate_beam_targets_is_gem",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "EyeOfWinter",
@@ -12437,7 +13259,10 @@
         "single_primary_projectile",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FallingThunder",
@@ -12504,7 +13329,12 @@
       ],
       "stats": [
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "FangsOfAgnar",
@@ -12573,7 +13403,10 @@
         "is_area_damage",
         "destroy_frost_wall_segment_on_hit",
         "action_attack_or_cast_time_uses_animation_length"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FangsOfFrost",
@@ -12637,7 +13470,12 @@
         "consume_parried_on_hit",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "base_cannot_apply_parried"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Parried"
+      ],
+      "isCurated": false
     },
     {
       "id": "FeastOfFlesh",
@@ -12703,7 +13541,12 @@
         "feast_of_flesh_recover_X_mana_per_corpse_consumed",
         "base_deal_no_spell_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "FeralInvocation",
@@ -12764,7 +13607,10 @@
         "energy_generated_+%",
         "base_deal_no_damage_over_time",
         "hide_minion_frame"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FerociousRoar",
@@ -12825,7 +13671,18 @@
         "warcry_grant_break_X_armour_on_hit",
         "warcry_minimum_benefit_if_monster_power_present",
         "disable_quadruped_head_movement_when_turning"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak",
+        "Empower",
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Instant Bear opener that bursts Rage and empowers your next heavy Slam.",
+        "de": "Bären-Opener für sofortige Rage und eine Verstärkung deines nächsten schweren Slams."
+      }
     },
     {
       "id": "Fireball",
@@ -12894,7 +13751,12 @@
         "should_use_additive_aiming_animation",
         "active_skill_consumes_a_fire_infusion",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "Firebolt",
@@ -12966,7 +13828,10 @@
         "projectile_uses_contact_direction",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Firestorm",
@@ -13075,7 +13940,12 @@
         "active_skill_consumes_a_cold_infusion",
         "active_skill_consumes_a_fire_infusion",
         "active_skill_consumes_a_lightning_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "FireTrap",
@@ -13130,7 +14000,12 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Flameblast",
@@ -13205,7 +14080,10 @@
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "cast_speed_modifiers_apply_to_over_time_cost",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FlameEffigy",
@@ -13270,7 +14148,10 @@
         "can_perform_skill_while_moving",
         "totem_targets_ignoring_action_distance",
         "base_skill_summons_spell_casting_totems"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Flamewalker",
@@ -13320,7 +14201,12 @@
         "display_skill_deals_secondary_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FlameWall",
@@ -13403,7 +14289,14 @@
         "can_perform_skill_while_moving",
         "quality_hide_display_character_panel",
         "active_skill_consumes_a_lightning_infusion"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "FlashGrenade",
@@ -13509,7 +14402,12 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FlickerStrike",
@@ -13560,7 +14458,12 @@
         "base_skill_show_average_damage_instead_of_dps",
         "cannot_gain_power_charges_during_skill",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "ForgeHammer",
@@ -13657,7 +14560,10 @@
         "can_perform_skill_while_moving",
         "display_this_skill_cooldown_does_not_recover_during_buff",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FortifyingCry",
@@ -13746,7 +14652,14 @@
         "can_perform_skill_while_moving",
         "warcry_minimum_benefit_if_monster_power_present",
         "cannot_cancel_skill_before_contact_point"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "FragmentationRounds",
@@ -13798,7 +14711,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FragmentsOfThePast",
@@ -13833,7 +14751,6 @@
         "GamepadDeflectable",
         "Hit",
         "Limit",
-        "Projectile",
         "Projectile",
         "Sustained",
         "Totemable",
@@ -13878,7 +14795,10 @@
       ],
       "stats": [
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FreezingMark",
@@ -13952,7 +14872,12 @@
         "can_perform_skill_while_moving",
         "quality_display_freezing_mark_is_gem",
         "active_skill_show_freeze_range_from_freezing_mark"
-      ]
+      ],
+      "produces": [
+        "Mark"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FreezingSalvo",
@@ -13984,7 +14909,6 @@
         "CannotChain",
         "Cold",
         "GroundTargetedProjectile",
-        "HasSeals",
         "HasSeals",
         "Hit",
         "MirageArcherCanUse",
@@ -14045,7 +14969,10 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "base_modifiers_to_number_of_projectiles_instead_apply_to_repeats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FreezingShards",
@@ -14114,7 +15041,10 @@
         "projectile_uses_contact_direction",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FreezingTrap",
@@ -14170,7 +15100,12 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FrostBolt",
@@ -14232,7 +15167,12 @@
         "maintain_projectile_direction_when_using_contact_position",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Chill"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FrostBomb",
@@ -14338,7 +15278,17 @@
         "cannot_cancel_skill_before_contact_point",
         "can_perform_skill_while_moving",
         "infusions_have_infinite_pickup_range"
-      ]
+      ],
+      "produces": [
+        "Exposure",
+        "Infusion"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Classic cold setup orb: applies Elemental Exposure and leaves Cold Infusions for payoff spells.",
+        "de": "Klassischer Kälte-Setup-Orb: verteilt Elemental Exposure und erzeugt Cold Infusions für Payoff-Zauber."
+      }
     },
     {
       "id": "FrostDarts",
@@ -14404,7 +15354,12 @@
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze_or_chill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "FrostflameNova",
@@ -14465,7 +15420,13 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FrostWall",
@@ -14567,7 +15528,12 @@
         "can_perform_skill_while_moving",
         "is_ice_crystal_explosion",
         "active_skill_consumes_a_lightning_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "FrozenLocus",
@@ -14634,7 +15600,10 @@
         "base_deal_no_damage",
         "active_skill_is_ignored_by_mantra_of_destruction",
         "quality_display_active_skill_ground_effect_radius_+%_final_per_second_max_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Fulmination",
@@ -14685,7 +15654,10 @@
       "stats": [
         "skill_wrath_aura_shared_damage_+%_to_other_shocked_enemies_in_presence",
         "never_shock"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FungalTerrain",
@@ -14747,7 +15719,10 @@
         "fungal_terrain_number_of_mushrooms_per_use",
         "fungal_terrain_maximum_mushrooms",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "FuriousSlam",
@@ -14826,7 +15801,16 @@
       "stats": [
         "is_area_damage",
         "disable_quadruped_head_movement_when_turning"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Rage"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Core Bear Slam that spends Rage for wider shockwaves — pairs naturally with Maul.",
+        "de": "Kern-Bären-Slam, der Rage für stärkere Schockwellen nutzt – harmoniert direkt mit Maul."
+      }
     },
     {
       "id": "FuturePast",
@@ -14872,7 +15856,10 @@
       "stats": [
         "base_secondary_skill_effect_duration",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GalvanicField",
@@ -14936,7 +15923,12 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GalvanicRounds",
@@ -14989,7 +15981,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GasArrow",
@@ -15065,7 +16060,12 @@
         "should_use_additive_aiming_animation",
         "is_area_damage",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GatheringStorm",
@@ -15155,7 +16155,10 @@
         "quality_display_gathering_storm_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GelidPalm",
@@ -15200,7 +16203,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GeminiSurge",
@@ -15267,7 +16273,10 @@
         "is_area_damage",
         "cannot_consume_power_frenzy_endurance_charges",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Geyser",
@@ -15343,7 +16352,12 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GhostDance",
@@ -15388,7 +16402,10 @@
         "base_deal_no_damage",
         "quality_display_ghost_dance_is_gem",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GlacialBolt",
@@ -15442,7 +16459,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GlacialCascade",
@@ -15468,7 +16488,6 @@
       ],
       "tagString": "Melee, AoE, Cold, Payoff",
       "skillTypes": [
-        "Area",
         "Area",
         "Attack",
         "Cold",
@@ -15527,7 +16546,14 @@
         "never_freeze",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": false
     },
     {
       "id": "GlacialLance",
@@ -15630,7 +16656,14 @@
         "projectiles_cannot_return",
         "number_of_projectiles_cannot_be_modified",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Chill"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "GladiatorsProwess",
@@ -15691,7 +16724,17 @@
         "active_skill_show_crush_range",
         "crushing_blow",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Bleed",
+        "Stun"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Parried",
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "GravenStakes",
@@ -15741,7 +16784,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GrimBargain",
@@ -15778,7 +16824,10 @@
       ],
       "stats": [
         "skill_buff_grants_skills_count_as_consuming_darkness_amount_+%"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GrimFeast",
@@ -15830,7 +16879,10 @@
       "stats": [
         "grim_remnant_max_health_stored",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GrimPillars",
@@ -15914,7 +16966,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "GuillotineDrop",
@@ -15989,7 +17044,12 @@
         "active_skill_show_cull_range",
         "kill_enemy_on_hit_if_under_10%_life",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Haemorrhage",
@@ -16064,7 +17124,12 @@
         "cannot_cause_bleeding",
         "visual_hit_effect_physical_is_blood",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HailstormRounds",
@@ -16122,7 +17187,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HammerOfTheGods",
@@ -16203,7 +17271,12 @@
         "global_always_hit",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HandOfChayula",
@@ -16261,7 +17334,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HarbingerOfMadness",
@@ -16323,7 +17399,10 @@
         "secondary_maximum_base_physical_damage",
         "is_area_damage",
         "display_skill_deals_secondary_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HeartOfIce",
@@ -16370,7 +17449,12 @@
         "enemies_in_presence_freeze_threshold_+%_final",
         "base_skill_show_average_damage_instead_of_dps",
         "skill_chill_magnitude_is_aura_magnitude"
-      ]
+      ],
+      "produces": [
+        "Chill"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HeraldOfAsh",
@@ -16421,7 +17505,12 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HeraldOfBlood",
@@ -16473,7 +17562,14 @@
         "base_deal_no_damage",
         "display_herald_of_blood_behaviour",
         "quality_display_herald_of_blood_is_gem"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [
+        "Bleed"
+      ],
+      "isCurated": false
     },
     {
       "id": "HeraldOfChayula",
@@ -16529,7 +17625,10 @@
         "skill_grants_apply_X_decay_on_hit_with_non_herald_attacks",
         "skill_show_decay_indicator_when_enemies_have_X_decay",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HeraldOfIce",
@@ -16577,7 +17676,16 @@
         "base_deal_no_damage",
         "display_statset_no_hit_damage",
         "display_herald_of_ice_behaviour"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Persistent Spirit clear engine — triggers icy chain explosions whenever you shatter frozen enemies.",
+        "de": "Persistenter Spirit-Clear-Motor – löst Eis-Explosionen aus, sobald eingefrorene Gegner zersplittern."
+      }
     },
     {
       "id": "HeraldOfPlague",
@@ -16617,7 +17725,13 @@
         "herald_of_agony_poison_spread_on_kill_radius_base_magnitude_to_grant",
         "hinder_chance_%_on_spreading_poioson",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Hinder",
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HeraldOfThunder",
@@ -16663,7 +17777,10 @@
       "stats": [
         "herald_of_thunder_storm_max_hits",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Hexblast",
@@ -16741,7 +17858,10 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "show_curse_hexblastable"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HighVelocityRounds",
@@ -16795,7 +17915,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "ArmourBreak"
+      ],
+      "isCurated": false
     },
     {
       "id": "HisFoulEmergence",
@@ -16864,7 +17989,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "comet_fall_time_uses_animation_length"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HisWinnowingFlame",
@@ -16926,7 +18054,12 @@
         "kill_enemy_on_hit_if_under_10%_life",
         "never_ignite",
         "cannot_cancel_skill_before_contact_point"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Ignite"
+      ],
+      "isCurated": false
     },
     {
       "id": "HollowFocus",
@@ -16996,7 +18129,14 @@
         "active_skill_show_crush_range",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval",
         "is_bell_skill"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "HollowForm",
@@ -17075,7 +18215,12 @@
         "can_perform_skill_while_moving",
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "cannot_gain_power_charges_during_skill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "HollowResonance",
@@ -17127,7 +18272,10 @@
         "is_spectral_bell_shockwave",
         "base_skill_show_average_damage_instead_of_dps",
         "is_bell_skill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HollowShell",
@@ -17186,7 +18334,10 @@
         "skill_hollow_shell_spent_ward_%_to_grant_as_guard",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HolyflameLink",
@@ -17231,7 +18382,10 @@
         "flame_link_maximum_fire_attack_damage",
         "flame_link_minions_take_damage_+%_final",
         "link_skills_can_target_minions"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HonourboundBlade",
@@ -17275,7 +18429,10 @@
         "skill_cannot_gain_valour_while_honourbound",
         "display_statset_hide_usage_stats",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "HyenaCackle",
@@ -17323,7 +18480,12 @@
         "skill_hyena_cackle_size",
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [
+        "Hinder"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IceFragments",
@@ -17405,7 +18567,10 @@
         "projectiles_can_shotgun",
         "secondary_skill_triggered_by_primary_skill_of_gem",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IceNova",
@@ -17496,7 +18661,16 @@
         "global_knockback",
         "can_perform_skill_while_moving",
         "active_skill_consumes_a_cold_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Cold AoE payoff that gains major area/power when consuming Cold Infusions or cast on Frostbolt.",
+        "de": "Kälte-AoE-Payoff, der durch Cold Infusions oder Frostbolt deutlich stärker und größer wird."
+      }
     },
     {
       "id": "IceShards",
@@ -17550,7 +18724,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IceShot",
@@ -17627,7 +18804,10 @@
         "should_use_additive_aiming_animation",
         "disable_visual_hit_effect",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Icestorm",
@@ -17728,7 +18908,15 @@
         "cold_damage_cannot_chill",
         "never_freeze",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [
+        "Chill",
+        "Freeze"
+      ],
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": false
     },
     {
       "id": "IceStrike",
@@ -17787,7 +18975,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IceTippedArrows",
@@ -17821,7 +19012,6 @@
         "CannotChain",
         "CannotTerrainChain",
         "ConsumesCharges",
-        "Cooldown",
         "Cooldown",
         "DoesNotBreakStealth",
         "Duration",
@@ -17864,7 +19054,14 @@
       ],
       "stats": [
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "IdleHands",
@@ -17913,7 +19110,10 @@
         "hide_minion_frame",
         "skill_does_not_pathfind",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Impurity",
@@ -17956,7 +19156,10 @@
       "stats": [
         "base_skill_buff_chaos_damage_resistance_%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IncendiaryShot",
@@ -18008,7 +19211,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Incinerate",
@@ -18117,7 +19325,15 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_fire_infusion",
         "active_skill_compounding_ignites"
-      ]
+      ],
+      "produces": [
+        "Ignite",
+        "Rage"
+      ],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "InevitableAgony",
@@ -18178,7 +19394,10 @@
       "stats": [
         "active_skill_base_area_of_effect_radius",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "InfernallCry",
@@ -18258,7 +19477,14 @@
         "display_statset_no_hit_damage",
         "warcry_minimum_benefit_if_monster_power_present",
         "cannot_cancel_skill_before_contact_point"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "InfernalStep",
@@ -18319,7 +19545,12 @@
         "ignores_proximity_shield",
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Intimidate",
@@ -18399,7 +19630,14 @@
         "can_perform_skill_while_moving",
         "warcry_minimum_benefit_if_monster_power_present",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "IntoTheBreach",
@@ -18461,7 +19699,10 @@
       "stats": [
         "breach_flame_spawn_rate_ms",
         "remnant_effect_+%"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IntoTheShadows",
@@ -18515,7 +19756,10 @@
         "skill_into_the_shadows_triggered_when_hit",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IronWard",
@@ -18553,7 +19797,10 @@
         "warding_steel_gains_%_of_damage_from_mitigated_physical_damage",
         "base_deal_no_damage",
         "quality_display_warding_steel_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "IzarosPrototype",
@@ -18602,7 +19849,10 @@
         "base_skill_summons_generic_totems",
         "totem_targets_ignoring_action_distance",
         "skill_summons_charge_detonator"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "JaggedEdge",
@@ -18645,7 +19895,10 @@
         "skill_buff_grants_maximum_jagged_edges_+",
         "skill_buff_grants_jagged_edge_melee_attack_minimum_added_physical_damage",
         "skill_buff_grants_jagged_edge_melee_attack_maximum_added_physical_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "KillingPalm",
@@ -18723,7 +19976,12 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "skill_can_flicker"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "KineticOverload",
@@ -18832,7 +20090,12 @@
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LeapSlam",
@@ -18917,7 +20180,18 @@
         "base_skill_show_average_damage_instead_of_dps",
         "cannot_break_armour",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [
+        "ArmourBreak"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Mobile Slam payoff that rewards an Armour Break setup.",
+        "de": "Mobiler Slam-Payoff, der ein Armour-Break-Setup belohnt."
+      }
     },
     {
       "id": "LeechBearer",
@@ -18964,7 +20238,10 @@
       "stats": [
         "leech_bearer_maximum_stored_physical_damage",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Leylines",
@@ -19021,7 +20298,10 @@
         "skill_leylines_damage_+%_final",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightlessStalker",
@@ -19070,7 +20350,10 @@
       "stats": [
         "is_resummoning_minion",
         "no_minion_duration"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightningArrow",
@@ -19154,7 +20437,10 @@
         "should_use_additive_aiming_animation",
         "quality_display_lightning_arrow_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightningBolt",
@@ -19218,7 +20504,12 @@
         "spell_maximum_base_lightning_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightningConduit",
@@ -19271,7 +20562,10 @@
         "spell_maximum_base_lightning_damage",
         "lightning_conduit_x_additional_strikes_if_consumed_a_shock",
         "never_shock"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightningRod",
@@ -19364,7 +20658,10 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LightningSpear",
@@ -19461,7 +20758,12 @@
         "projectiles_cannot_return",
         "projectiles_can_split_from_terrain",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "LightningWarp",
@@ -19538,7 +20840,12 @@
         "is_area_damage",
         "active_skill_show_cull_range",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Infusion"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LiguriumSelfSacrifice",
@@ -19575,7 +20882,10 @@
         "self_sacrifice_recover_%_of_sacrificed_life_as_energy_shield",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LingeringIllusion",
@@ -19612,7 +20922,12 @@
       "constantStats": [],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LivingBombPlayer",
@@ -19693,7 +21008,12 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "infusions_have_infinite_pickup_range"
-      ]
+      ],
+      "produces": [
+        "Infusion"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "LunarAssault",
@@ -19749,7 +21069,17 @@
         "active_skill_hit_damage_freeze_multiplier_+%_final",
         "active_skill_chill_effect_+%_final",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Chill",
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Agile Werewolf cold opener — reliably builds Freeze for Arctic Howl or Biting Frost payoffs.",
+        "de": "Agiler Werwolf-Kälte-Opener – baut zuverlässig Freeze für Arctic Howl oder Biting-Frost-Payoffs auf."
+      }
     },
     {
       "id": "MagmaBarrier",
@@ -19802,7 +21132,12 @@
         "igneous_shield_gain_endurance_charge_on_block",
         "base_deal_no_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [
+        "EnduranceCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MagneticSalvo",
@@ -19860,7 +21195,10 @@
         "skill_can_fire_arrows",
         "projectile_uses_contact_position",
         "quality_display_base_number_of_projectiles_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Malice",
@@ -19907,7 +21245,10 @@
       "stats": [
         "critical_chance_against_aura_apply_brittle_every_x_ms",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MaligarosPerfection",
@@ -19990,7 +21331,10 @@
         "channel_start_ignores_dual_wielding_attack_speed_modifiers",
         "channel_end_ignores_dual_wielding_attack_speed_modifiers",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ManaDrain",
@@ -20037,7 +21381,12 @@
       "stats": [
         "mana_drain_base_mana_leech_amount",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Hinder"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ManaRemnants",
@@ -20086,7 +21435,10 @@
       "stats": [
         "mana_remnants_mana_gain_per_globe",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ManaTempest",
@@ -20155,7 +21507,12 @@
         "display_this_skill_cooldown_does_not_recover_during_buff",
         "can_perform_skill_while_moving",
         "quality_display_mana_tempest_is_gem"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ManifestWeapon",
@@ -20203,7 +21560,10 @@
       ],
       "stats": [
         "is_resummoning_minion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MantraOfDestruction",
@@ -20279,7 +21639,12 @@
         "combo_only_stacks_from_hits_with_weapon_restriction",
         "base_deal_no_damage",
         "quality_display_active_skill_required_number_of_combo_stacks_is_gem"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MetaDeadeyeMarks",
@@ -20334,7 +21699,10 @@
           "value": 1
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MetaSpellTotem",
@@ -20415,7 +21783,13 @@
         "base_number_of_totems_allowed",
         "base_skill_summons_spell_casting_totems",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "EnduranceCharge",
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "MidnightStar",
@@ -20473,7 +21847,10 @@
         "display_statset_hide_usage_stats",
         "base_skill_cannot_generate_energy",
         "base_skill_cannot_generate_midnight_star_petals"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MirageArcher",
@@ -20511,7 +21888,10 @@
       "castTime": 0,
       "spiritReservation": 60,
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MirageDeadeye",
@@ -20552,7 +21932,10 @@
           "value": 1
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MirrorOfRefraction",
@@ -20607,7 +21990,10 @@
         "base_is_projectile",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval",
         "returning_projectiles_cannot_trigger_mirror_nova"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MistRaven",
@@ -20658,7 +22044,12 @@
         "display_statset_no_hit_damage",
         "use_owners_culling_threshold_instead_of_your_own",
         "kill_enemy_on_hit_if_under_10%_life"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MoltenBlast",
@@ -20750,7 +22141,12 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "double_number_of_projectiles_from_dual_wielding",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MoltenCrash",
@@ -20834,7 +22230,16 @@
       "stats": [
         "quality_display_base_skill_effect_duration_is_gem",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Rage"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "High-impact Bear Slam payoff — spends Rage to spawn extra Molten Fissures.",
+        "de": "Wuchtiger Bären-Slam-Payoff – verbraucht Rage für zusätzliche Molten Fissures."
+      }
     },
     {
       "id": "MoltenForge",
@@ -20865,7 +22270,6 @@
       "skillTypes": [
         "Area",
         "Attack",
-        "Cooldown",
         "Cooldown",
         "Duration",
         "Hit",
@@ -20911,7 +22315,10 @@
         "cannot_damage_bell_or_anvil",
         "can_perform_skill_while_moving",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MoltenShower",
@@ -20973,7 +22380,10 @@
         "is_area_damage",
         "skill_has_trigger_from_unique_item",
         "triggerable_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MortarCannon",
@@ -21043,7 +22453,10 @@
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage",
         "totem_targets_ignoring_action_distance"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MountainsWake",
@@ -21098,7 +22511,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving",
         "skill_has_trigger_from_unique_item"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MountedCharge",
@@ -21192,7 +22608,14 @@
         "replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type",
         "display_charge_speed_is_move_speed",
         "is_mobile_banner"
-      ]
+      ],
+      "produces": [
+        "Glory",
+        "Rage",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "MutewindTempest",
@@ -21282,7 +22705,10 @@
         "can_perform_skill_while_moving",
         "display_thrown_weapon_is_unusable",
         "is_mutewind_tempest_statset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "NightfallShieldThrow",
@@ -21358,7 +22784,10 @@
         "projectiles_cannot_fork",
         "projectiles_cannot_split",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Nightmare",
@@ -21436,7 +22865,12 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "summons_demon_shade"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "NullTrap",
@@ -21492,7 +22926,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "OakswornFlame",
@@ -21553,7 +22990,10 @@
         "skill_leylines_all_damage_%_to_gain_as_fire",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "OilBarrage",
@@ -21673,7 +23113,16 @@
         "projectiles_fire_at_ground",
         "skill_do_not_elapse_channel_time_while_barraging",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Consumes Power Charges for heavy projectile barrages and creates flammable Oil Ground.",
+        "de": "Verbraucht Power Charges für starke Projektil-Salven und legt brennbaren Öl-Boden aus."
+      }
     },
     {
       "id": "OilGrenade",
@@ -21791,7 +23240,10 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "OrbOfStorms",
@@ -21898,7 +23350,12 @@
         "can_perform_skill_while_moving",
         "is_source_of_chaining_lightning_damage",
         "infusions_have_infinite_pickup_range"
-      ]
+      ],
+      "produces": [
+        "Infusion"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "OverwhelmingPresence",
@@ -21935,7 +23392,10 @@
         "skill_overwhelming_pressure_aura_enemy_stun_threshold_+%_final",
         "skill_overwhelming_pressure_aura_enemy_ailment_threshold_+%_final",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PainOffering",
@@ -22006,7 +23466,10 @@
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Parry",
@@ -22113,7 +23576,13 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "base_skill_applies_parry"
-      ]
+      ],
+      "produces": [
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ParryDagger",
@@ -22212,7 +23681,13 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "base_skill_applies_parry"
-      ]
+      ],
+      "produces": [
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ParrySword",
@@ -22313,7 +23788,13 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "base_skill_applies_parry"
-      ]
+      ],
+      "produces": [
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ParrySwordTwoHand",
@@ -22412,7 +23893,13 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "base_skill_applies_parry"
-      ]
+      ],
+      "produces": [
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PerfectDraw",
@@ -22486,7 +23973,10 @@
         "attack_speed_cannot_be_modified",
         "base_skill_applies_parry",
         "channelled_skill_does_not_break_stealth_until_channelling_ends"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PerfectSquall",
@@ -22573,7 +24063,10 @@
         "skill_moving_start_slowdown",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PerfectStrike",
@@ -22656,7 +24149,10 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Perforate",
@@ -22737,7 +24233,12 @@
         "is_area_damage",
         "active_skill_skips_to_final_strike_when_used_from_readied_stance",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PermafrostBolts",
@@ -22790,7 +24291,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PestilentVolley",
@@ -22875,7 +24381,12 @@
         "dual_wielding_distribute_hand_used_for_each_projectiles",
         "base_projectiles_cannot_chain",
         "display_projectiles_distributed_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PhantasmalArrowPlayer",
@@ -22947,7 +24458,12 @@
         "can_perform_skill_while_moving",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PinnacleOfPower",
@@ -23000,7 +24516,12 @@
         "base_skill_is_instant",
         "base_deal_no_damage",
         "quality_stat_elemental_power_elemental_damage_+%_final_per_power_charge_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "PlagueBearer",
@@ -23042,7 +24563,12 @@
       "stats": [
         "plague_bearer_maximum_stored_poison_damage",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlasmaBlast",
@@ -23096,7 +24622,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefault1HMace",
@@ -23138,7 +24667,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefault1HSword",
@@ -23190,7 +24722,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefault2HMace",
@@ -23232,7 +24767,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefault2HSword",
@@ -23284,7 +24822,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultBow",
@@ -23343,7 +24884,10 @@
         "should_use_additive_aiming_animation",
         "has_modular_projectiles_enabled",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultCrossbow",
@@ -23427,7 +24971,10 @@
         "disable_visual_hit_effect",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultDagger",
@@ -23477,7 +25024,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultDaggerDagger",
@@ -23532,7 +25082,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultGrenadeLauncher",
@@ -23627,7 +25180,10 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultMaceMace",
@@ -23671,7 +25227,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultQuarterstaff",
@@ -23713,7 +25272,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultSpear",
@@ -23760,7 +25322,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultSpearOffHand",
@@ -23803,7 +25368,10 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultSpearThrow",
@@ -23868,7 +25436,12 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving",
         "has_modular_projectiles_enabled"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultSwordShield",
@@ -23920,7 +25493,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PlayerDefaultSwordSword",
@@ -23973,7 +25549,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PoisonBurstArrow",
@@ -24040,7 +25619,12 @@
         "should_use_additive_aiming_animation",
         "disable_visual_hit_effect",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PoisonTrap",
@@ -24097,7 +25681,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PoweredByVerisium",
@@ -24128,7 +25715,12 @@
       "constantStats": [],
       "stats": [
         "verisium_infusion_skill_number_of_verisium_infusion_to_grant"
-      ]
+      ],
+      "produces": [
+        "Infusion"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PowerSiphon",
@@ -24179,7 +25771,12 @@
         "active_skill_show_cull_range",
         "can_perform_skill_while_moving",
         "spells_have_culling_strike"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Powertread",
@@ -24236,7 +25833,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "skill_can_add_multiple_charges_per_action"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PrimalBounty",
@@ -24284,7 +25886,12 @@
         "multishot_empowered_damage_%_to_gain_as_cold",
         "base_deal_no_damage",
         "skill_triggered_by_owl_feathers"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PrimalStrikes",
@@ -24370,7 +25977,14 @@
         "primal_strikes_stag_is_scaled_with_area_of_effect",
         "never_shock",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Exposure"
+      ],
+      "consumes": [
+        "Shock"
+      ],
+      "isCurated": false
     },
     {
       "id": "ProfaneRitual",
@@ -24446,7 +26060,15 @@
         "can_perform_skill_while_moving",
         "spell_damage_modifiers_apply_to_skill_dot",
         "inflict_decay_as_dot_child_buff"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [
+        "Corpse",
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "PurityOfFire",
@@ -24489,7 +26111,10 @@
       "stats": [
         "base_skill_buff_fire_damage_resistance_%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PurityOfIce",
@@ -24532,7 +26157,10 @@
       "stats": [
         "base_skill_buff_cold_damage_resistance_%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PurityOfLightning",
@@ -24575,7 +26203,10 @@
       "stats": [
         "base_skill_buff_lightning_damage_resistance_%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "PyromanticPact",
@@ -24623,7 +26254,10 @@
         "base_deal_no_damage",
         "skill_tracks_mana_in_chunks_of_100",
         "skill_tracks_high_mana"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Radiance",
@@ -24672,7 +26306,12 @@
         "base_skill_show_average_damage_instead_of_dps",
         "additive_modifiers_to_light_radius_also_apply_to_area_of_effect",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RagingSpirits",
@@ -24739,7 +26378,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RainOfArrows",
@@ -24836,7 +26478,12 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "quality_display_base_number_of_projectiles_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "RainOfBlades",
@@ -24891,7 +26538,12 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RainOfSteel",
@@ -24996,7 +26648,12 @@
         "base_is_projectile",
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RaiseHusk",
@@ -25071,7 +26728,10 @@
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage",
         "skill_has_trigger_from_unique_item"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RaiseZombie",
@@ -25155,7 +26815,13 @@
         "power_charged_zombie_hit_damage_+%_final",
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse",
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "Rake",
@@ -25227,7 +26893,12 @@
         "quality_display_spear_puncture_is_gem",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RapidAssault",
@@ -25285,7 +26956,12 @@
         "melee_defer_damage_prediction",
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RapidShot",
@@ -25337,7 +27013,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RavenousSwarm",
@@ -25392,7 +27071,12 @@
         "ravenous_swarm_maximum_swarm_count",
         "display_statset_no_hit_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Reap",
@@ -25446,7 +27130,10 @@
         "kill_enemy_on_hit_if_under_10%_life",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "cannot_cancel_skill_before_contact_point"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ReapersInvocation",
@@ -25497,7 +27184,10 @@
       "stats": [
         "energy_generated_+%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RedbladeForge",
@@ -25584,7 +27274,10 @@
         "can_perform_skill_while_moving",
         "display_thrown_weapon_is_unusable",
         "is_redbladeforge_statset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Redirection",
@@ -25687,7 +27380,14 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "is_area_damage",
         "base_skill_applies_parry"
-      ]
+      ],
+      "produces": [
+        "Blind",
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Reflection",
@@ -25719,7 +27419,10 @@
         "base_deal_no_damage",
         "no_minion_duration",
         "hide_minion_frame"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Refutation",
@@ -25784,7 +27487,13 @@
         "display_statset_no_hit_damage",
         "can_perform_skill_while_moving",
         "display_this_skill_cooldown_does_not_recover_during_buff"
-      ]
+      ],
+      "produces": [
+        "Parried",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ReleaseToxins",
@@ -25850,7 +27559,10 @@
         "skill_is_triggered_before_trap_from_same_weapon_set",
         "triggerable_in_any_set",
         "any_weapon_type_allowed"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RemnantsOfKalguur",
@@ -25905,7 +27617,10 @@
       "stats": [
         "ward_remnants_gain_per_globe",
         "base_deal_no_damage_over_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RendingDash",
@@ -26000,7 +27715,12 @@
         "cannot_apply_wind_blade",
         "kill_enemy_on_hit_if_under_10%_life",
         "active_skill_show_cull_range"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Repulsion",
@@ -26072,7 +27792,13 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ResonatingShield",
@@ -26151,7 +27877,12 @@
         "cannot_be_empowered_by_warcries",
         "replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RhoaMount",
@@ -26198,7 +27929,12 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RighteousDescent",
@@ -26260,7 +27996,10 @@
       ],
       "stats": [
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RitualSacrifice",
@@ -26310,7 +28049,12 @@
         "quality_display_base_skill_effect_duration_is_gem",
         "base_deal_no_damage",
         "action_attack_or_cast_time_uses_animation_length"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "RollingMagma",
@@ -26418,7 +28162,17 @@
         "projectile_uses_contact_direction",
         "can_perform_skill_while_moving",
         "disable_quadruped_head_control"
-      ]
+      ],
+      "produces": [
+        "Detonate",
+        "Ignite"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Wyvern fire projectile and detonator — ignites Oil Ground and detonates fissures/hazards.",
+        "de": "Wyvern-Feuerprojektil und Detonator – entzündet Öl-Boden und zündet Fissures/Hazards."
+      }
     },
     {
       "id": "RollingSlam",
@@ -26485,7 +28239,12 @@
         "console_do_not_cancel_from_turn_angle",
         "base_deal_no_damage",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RunicReprieve",
@@ -26561,7 +28320,12 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "non_ward_damage_taken_from_blocked_hits_is_taken_to_ward_as_well"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "RunicTempering",
@@ -26614,7 +28378,10 @@
       "stats": [
         "display_skill_deals_thorns_damage",
         "display_skill_deals_secondary_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Sacrifice",
@@ -26651,7 +28418,10 @@
         "harvester_minion_resummon_speed_+%_final",
         "base_deal_no_damage",
         "display_skill_reserves_in_all_weapon_sets"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Sandblast",
@@ -26727,7 +28497,12 @@
         "can_perform_skill_while_moving",
         "display_statset_hide_usage_stats",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SandScour",
@@ -26799,7 +28574,15 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [
+        "FrenzyCharge",
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "SanguineRevelry",
@@ -26852,7 +28635,13 @@
         "sanguine_revelry_rage_gain_per_pickup",
         "base_deal_no_damage",
         "usable_with_talisman"
-      ]
+      ],
+      "produces": [
+        "Bleed",
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SavageFury",
@@ -26893,7 +28682,10 @@
           "value": 20
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ScatteringCalamity",
@@ -26970,7 +28762,10 @@
         "can_perform_skill_while_moving",
         "projectile_uses_contact_position",
         "quality_display_ember_fusilade_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ScavengedPlating",
@@ -27021,7 +28816,10 @@
         "scavenged_plating_thorns_minimum_physical_damage",
         "scavenged_plating_thorns_maximum_physical_damage",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ScrapCollector",
@@ -27068,7 +28866,10 @@
         "surpassing_chance_%_to_gain_x_scrap_part_remnants_on_grenade_or_trap_detonation",
         "skill_buff_grants_maximum_ordnance_+",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SeethingMetal",
@@ -27136,7 +28937,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SeismicCry",
@@ -27213,7 +29017,15 @@
         "crushing_blow",
         "active_skill_show_crush_range",
         "warcry_minimum_benefit_if_monster_power_present"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "EnduranceCharge",
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "SerpentBearer",
@@ -27256,7 +29068,12 @@
         "serpent_bearer_gains_venom_per_minute",
         "serpent_bearer_maximum_stored_poison_damage",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShadowAssault",
@@ -27323,7 +29140,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_skips_to_final_strike_when_ambushing"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShadowExtraction",
@@ -27376,7 +29196,10 @@
         "skill_shade_base_maximum_life",
         "base_consume_engulfed_in_darkness_on_hit",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShadowIllusion",
@@ -27418,7 +29241,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShadowstepReservation",
@@ -27471,7 +29297,10 @@
         "base_deal_no_damage",
         "base_skill_enabled_while_mounted",
         "usable_with_talisman"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShardOfWinter",
@@ -27568,7 +29397,12 @@
         "active_skill_consumes_a_cold_infusion",
         "projectiles_fire_at_ground",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "ShardScavenger",
@@ -27615,7 +29449,15 @@
         "base_secondary_skill_effect_duration",
         "base_skill_effect_duration",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Ignite",
+        "Shock"
+      ],
+      "consumes": [
+        "ArmourBreak"
+      ],
+      "isCurated": false
     },
     {
       "id": "ShatteringPalm",
@@ -27676,7 +29518,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShatteringSpite",
@@ -27748,7 +29593,10 @@
         "cannot_inflict_bloodstone_lance",
         "life_leech_also_recovers_based_on_elemental_damage_types",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShieldBlock",
@@ -27856,7 +29704,12 @@
         "replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type",
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShieldCharge",
@@ -27951,7 +29804,12 @@
         "replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type",
         "display_charge_speed_is_move_speed",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShieldThrowParryDash",
@@ -28040,7 +29898,12 @@
         "can_perform_skill_while_moving",
         "shield_throw_projectile_speed_modifiers_apply_inversely_to_flight_time",
         "always_pierce"
-      ]
+      ],
+      "produces": [
+        "Daze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShieldWall",
@@ -28123,7 +29986,10 @@
         "quality_display_shield_wall_is_gem",
         "replace_off_hand_unarmed_attack_stats_with_shield_wieldable_type",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShockAndAwe",
@@ -28197,7 +30063,13 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "active_skill_maintains_readied_stance_state"
-      ]
+      ],
+      "produces": [
+        "Glory",
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShockburstShards",
@@ -28251,7 +30123,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShockchainArrow",
@@ -28347,7 +30222,12 @@
         "always_pierce_non_shocked_enemies_if_targeting_shocked_enemy",
         "never_shock",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Shock"
+      ],
+      "isCurated": false
     },
     {
       "id": "ShockGrenade",
@@ -28459,7 +30339,10 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShockwaveTotem",
@@ -28528,7 +30411,10 @@
         "base_skill_summons_melee_attacking_totems",
         "totem_targets_ignoring_action_distance",
         "cannot_create_jagged_ground"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ShrapnelTrap",
@@ -28578,7 +30464,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Shroud",
@@ -28656,7 +30545,10 @@
         "can_perform_skill_while_moving",
         "skill_reset_a_cooldown_charge_only_from_empty_on_kill_with_any_skill",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiegeBallista",
@@ -28728,7 +30620,10 @@
         "can_perform_skill_while_moving",
         "totem_targets_ignoring_action_distance",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiegeCascade",
@@ -28785,7 +30680,10 @@
         "base_deal_no_damage",
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiegeOfSands",
@@ -28854,7 +30752,10 @@
       "stats": [
         "sandstorm_waltz_max_stages",
         "killing_blows_will_slice_enemies"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiegeOfTime",
@@ -28934,7 +30835,12 @@
       "stats": [
         "sandstorm_waltz_max_stages",
         "killing_blows_will_slice_enemies"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SigilOfLife",
@@ -29009,7 +30915,10 @@
         "base_skill_effect_duration",
         "display_sigil_of_power_stage_gain_delay",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SigilOfPower",
@@ -29080,7 +30989,10 @@
         "base_skill_effect_duration",
         "display_sigil_of_power_stage_gain_delay",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiphonElements",
@@ -29136,7 +31048,15 @@
       "stats": [
         "remnant_pickup_range_+%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Ignite",
+        "Infusion",
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SiphoningStrike",
@@ -29201,7 +31121,16 @@
         "global_knockback",
         "base_consume_enemy_shock_on_hit",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "PowerCharge",
+        "Shock"
+      ],
+      "consumes": [
+        "PowerCharge",
+        "Shock"
+      ],
+      "isCurated": false
     },
     {
       "id": "SirensScales",
@@ -29236,7 +31165,10 @@
         "skill_mana_degeneration_per_minute",
         "skill_physical_damage_taken_+",
         "skill_cold_damage_taken_+"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalArsonist",
@@ -29287,7 +31219,12 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalBrute",
@@ -29338,7 +31275,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalCleric",
@@ -29384,7 +31324,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalFrostMage",
@@ -29433,7 +31376,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalReaver",
@@ -29486,7 +31432,12 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalSniper",
@@ -29539,7 +31490,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalStormMage",
@@ -29588,7 +31542,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SkeletalWarrior",
@@ -29644,7 +31601,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Skewer",
@@ -29723,7 +31683,10 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "base_skill_show_average_damage_instead_of_dps",
         "light_stun_on_applied_open_weakness"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Skyfall",
@@ -29812,7 +31775,14 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "active_skill_consumes_a_verisium_infusion"
-      ]
+      ],
+      "produces": [
+        "Glory"
+      ],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "SlicingWinds",
@@ -29888,7 +31858,14 @@
         "cannot_cancel_skill_before_contact_point",
         "can_perform_skill_while_moving",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "SmashToSmithereens",
@@ -29949,7 +31926,13 @@
         "display_statset_hide_usage_stats",
         "display_no_sockets",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "ArmourBreak",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Snap",
@@ -30041,7 +32024,16 @@
         "never_shock",
         "never_ignite",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Infusion"
+      ],
+      "consumes": [
+        "Freeze",
+        "Ignite",
+        "Shock"
+      ],
+      "isCurated": false
     },
     {
       "id": "Snipe",
@@ -30128,7 +32120,12 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem",
         "channelled_skill_does_not_break_stealth_until_channelling_ends"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": false
     },
     {
       "id": "SnipersMark",
@@ -30192,7 +32189,15 @@
         "enemy_additional_critical_strike_multiplier_against_self",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "FrenzyCharge",
+        "Mark"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "SolarOrb",
@@ -30270,7 +32275,10 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SorceryWard",
@@ -30328,7 +32336,10 @@
         "aegis_recharge_delay_ms",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SoulCrystal",
@@ -30388,7 +32399,10 @@
         "monster_no_life_es_scaling_from_rarity",
         "is_tame_undead",
         "skill_is_disabled_without_grave_command"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SoulExtraction",
@@ -30477,7 +32491,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "spell_damage_modifiers_apply_to_skill_dot"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SoulOffering",
@@ -30537,7 +32554,10 @@
         "can_perform_skill_while_moving",
         "display_statset_no_hit_damage",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Soulrend",
@@ -30605,7 +32625,10 @@
         "always_pierce",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Spark",
@@ -30685,7 +32708,12 @@
         "projectile_uses_contact_direction",
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Infusion"
+      ],
+      "isCurated": false
     },
     {
       "id": "Spearfield",
@@ -30759,7 +32787,10 @@
         "is_area_damage",
         "global_maim_on_hit",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SpearOfSolaris",
@@ -30840,7 +32871,15 @@
         "base_is_projectile",
         "global_always_hit",
         "base_skill_enabled_while_mounted"
-      ]
+      ],
+      "produces": [
+        "Freeze",
+        "Glory",
+        "Ignite",
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Spellslinger",
@@ -30893,7 +32932,10 @@
       "stats": [
         "energy_generated_+%",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SpiralingConspiracy",
@@ -30953,7 +32995,10 @@
         "is_resummoning_minion",
         "display_statset_no_hit_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SpiralVolley",
@@ -31022,7 +33067,12 @@
         "projectile_uses_contact_position",
         "projectile_uses_contact_direction",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "SpiritsOfSolerai",
@@ -31081,7 +33131,10 @@
         "base_number_of_spirits_of_solerai_allowed",
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SpiritVessel",
@@ -31109,7 +33162,6 @@
         "HasReservation",
         "Meta",
         "Minion",
-        "Persistent",
         "Persistent"
       ],
       "description": "Summons a Shapeshifting Spirit Vessel Companion that uses copies of socketed Bear, Werewolf, and Wyvern Skills.",
@@ -31129,7 +33181,10 @@
         "allow_minion_to_slam_as_a_player",
         "allow_minion_to_warcry_as_a_player",
         "squish_dynamic_minion_effects_levels_if_level_insufficient"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SquireCompanion",
@@ -31194,7 +33249,10 @@
         "display_statset_hide_usage_stats",
         "squish_dynamic_minion_effects_levels_if_level_insufficient",
         "minion_elemental_resistance_30%"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StaffConsecrate",
@@ -31255,7 +33313,10 @@
       "stats": [
         "consecrated_ground_effect_+%",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StaggeringPalm",
@@ -31329,7 +33390,12 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "skill_can_flicker"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Stun"
+      ],
+      "isCurated": false
     },
     {
       "id": "Stampede",
@@ -31420,7 +33486,12 @@
         "display_charge_speed_is_move_speed",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "attack_speed_cannot_be_modified"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StarbornOnslaught",
@@ -31529,7 +33600,14 @@
       "stats": [
         "is_area_damage",
         "fissures_nova"
-      ]
+      ],
+      "produces": [
+        "Chill",
+        "Freeze",
+        "Glory"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StoneWard",
@@ -31564,7 +33642,10 @@
       "stats": [
         "stone_ward_maximum_stored_mitigated_physical_damage",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StormblastBolts",
@@ -31619,7 +33700,10 @@
         "display_statset_hide_usage_stats",
         "quality_display_base_number_of_crossbow_bolts_is_gem",
         "can_be_used_instantly_in_any_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StormcallerArrow",
@@ -31697,7 +33781,12 @@
         "can_perform_skill_while_moving",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Stormhunt",
@@ -31775,7 +33864,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "attack_speed_modifiers_apply_to_over_time_cost"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "StormLance",
@@ -31884,7 +33976,12 @@
         "always_pierce",
         "base_projectiles_cannot_chain",
         "projectiles_move_with_precise_movement"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "StormWave",
@@ -31958,7 +34055,10 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "quality_display_active_skill_base_secondary_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SulphiteGrenade",
@@ -32091,7 +34191,12 @@
         "disable_visual_hit_effect",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SummonBeast",
@@ -32141,7 +34246,10 @@
         "is_resummoning_minion",
         "display_statset_no_hit_damage",
         "monster_no_life_es_scaling_from_rarity"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SummonSpectre",
@@ -32186,7 +34294,10 @@
       "stats": [
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SummonSpiritOfNgamahu",
@@ -32246,7 +34357,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Sunder",
@@ -32338,7 +34452,12 @@
         "cannot_break_armour",
         "skill_effect_duration_is_sundered_armour_duration",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "ArmourBreak"
+      ],
+      "isCurated": false
     },
     {
       "id": "SuperchargedSlam",
@@ -32420,7 +34539,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "quality_display_supercharged_slam_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SupportingFire",
@@ -32464,7 +34586,10 @@
       ],
       "stats": [
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SuspendInTime",
@@ -32514,7 +34639,10 @@
       ],
       "stats": [
         "skill_has_trigger_from_unique_item"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "SwordEviscerate",
@@ -32608,7 +34736,12 @@
         "cannot_gain_frenzy_charges_during_skill",
         "killing_blows_will_slice_enemies",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "TameBeast",
@@ -32667,7 +34800,12 @@
         "quality_display_base_skill_effect_duration_is_gem",
         "display_tame_beast_mod_limit",
         "usable_with_talisman"
-      ]
+      ],
+      "produces": [
+        "Hinder"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TasaliosCharge",
@@ -32693,7 +34831,6 @@
       ],
       "tagString": "Melee, Strike, AoE, Physical, Cold, Payoff",
       "skillTypes": [
-        "Area",
         "Area",
         "Attack",
         "AttackInPlace",
@@ -32731,7 +34868,14 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": false
     },
     {
       "id": "TearThroughReality",
@@ -32793,7 +34937,10 @@
       "stats": [
         "is_area_damage",
         "killing_blows_will_slice_enemies"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TemperWeapon",
@@ -32843,7 +34990,12 @@
       "stats": [
         "base_deal_no_damage",
         "no_cost"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TempestBell",
@@ -32926,7 +35078,10 @@
         "base_deal_no_damage",
         "combo_only_stacks_from_hits_with_weapon_restriction",
         "is_bell_skill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TempestFlurry",
@@ -32992,7 +35147,12 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TemporalChains",
@@ -33056,7 +35216,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TemporalRift",
@@ -33109,7 +35274,10 @@
       "stats": [
         "spell_cast_time_cannot_be_modified",
         "skill_cannot_be_stunned"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TheStarsAnswer",
@@ -33186,7 +35354,10 @@
       "stats": [
         "base_deal_no_damage",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ThrashingVines",
@@ -33296,7 +35467,10 @@
         "spell_maximum_base_physical_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ThunderousImpact",
@@ -33355,7 +35529,10 @@
         "skill_has_trigger_from_unique_item",
         "skill_tracks_have_sprinted_recently",
         "replace_main_hand_unarmed_attack_stats_with_nothing_type"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ThunderousLeap",
@@ -33426,7 +35603,12 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
-      ]
+      ],
+      "produces": [
+        "Detonate"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Thunderstorm",
@@ -33531,7 +35713,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage",
         "base_inflicts_drenched"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TimeFreeze",
@@ -33576,7 +35761,10 @@
       ],
       "stats": [
         "cannot_cancel_skill_before_contact_point"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TimeOfNeed",
@@ -33613,7 +35801,10 @@
         "skill_time_of_need_gain_x_life",
         "base_deal_no_damage",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TimeSnap",
@@ -33639,7 +35830,10 @@
       "castTime": 0.6,
       "baseManaCost": 20,
       "constantStats": [],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Tornado",
@@ -33745,7 +35939,10 @@
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "spell_damage_modifiers_apply_to_skill_dot"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TornadoShot",
@@ -33835,7 +36032,12 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "quality_display_tornado_shot_is_gem"
-      ]
+      ],
+      "produces": [
+        "Hinder"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ToxicDomain",
@@ -33921,7 +36123,10 @@
         "toxic_domain_healing_per_minute_+",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ToxicGrenade",
@@ -34032,7 +36237,12 @@
         "quality_display_active_skill_ground_effect_radius_+%_final_per_second_max_is_gem",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ToxicGrowth",
@@ -34143,7 +36353,10 @@
         "disable_visual_hit_effect",
         "quality_display_base_number_of_projectiles_is_gem",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TrailOfCaltrops",
@@ -34202,7 +36415,10 @@
       "stats": [
         "base_deal_no_damage",
         "generic_ongoing_trigger_does_not_use_energy"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Transience",
@@ -34244,7 +36460,10 @@
         "base_skill_aura_buff_cooldown_recovery_speed_+%_to_apply",
         "base_skill_aura_buff_skill_speed_+%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TrapConduit",
@@ -34297,7 +36516,10 @@
         "skill_is_triggered_after_trap_from_same_weapon_set",
         "triggerable_in_any_set",
         "any_weapon_type_allowed"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredAbyssalApparition",
@@ -34333,7 +36555,14 @@
       "stats": [
         "damage_+%_final_from_lich_apparition_cloned_skill",
         "skill_is_not_considered_a_skill"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "TriggeredBloodMoonCrystal",
@@ -34410,7 +36639,12 @@
         "base_is_projectile",
         "ballistic_projectiles_always_bounce",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Bleed"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredBloodNovaFromLifeFlask",
@@ -34472,7 +36706,10 @@
         "global_always_hit",
         "base_skill_show_average_damage_instead_of_dps",
         "triggered_on_using_life_flask"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredBuriedBladeFromFrenzyCharge",
@@ -34534,7 +36771,10 @@
         "triggered_buried_blade_on_hit_from_frenzy_charge_spent",
         "display_statset_hide_usage_stats",
         "is_buried_blade_stat_set"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredFleshChunksOnKill",
@@ -34608,7 +36848,10 @@
         "ballistic_projectiles_always_bounce",
         "triggerable_in_any_set",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredImpalingBladeOnStun",
@@ -34658,7 +36901,12 @@
         "display_statset_hide_usage_stats",
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredMoonbeamFromPowerCharge",
@@ -34719,7 +36967,12 @@
         "attack_is_not_melee_override",
         "base_skill_show_average_damage_instead_of_dps",
         "triggered_moonbeam_on_hit_from_power_charge_spent"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "TriggeredSandDiskBloodGround",
@@ -34765,7 +37018,10 @@
         "base_physical_damage_to_deal_per_minute",
         "is_triggered_sand_disk_blood_ground",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredSkitteringStoneOnSlam",
@@ -34817,7 +37073,10 @@
           "value": 100
         }
       ],
-      "stats": []
+      "stats": [],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriggeredToxicPustuleOnPoison",
@@ -34893,7 +37152,12 @@
         "is_area_damage",
         "skill_no_cost_or_reservation",
         "triggered_on_poison"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Trinity",
@@ -34947,7 +37211,10 @@
         "trinity_damage_+%_final_to_grant_per_50_resonance",
         "trinity_resonance_to_grant",
         "quality_display_trinity_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "TriskelionCascade",
@@ -35003,7 +37270,12 @@
         "triskelion_cascade_next_skill_area_of_effect_+%_final",
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Twister",
@@ -35109,7 +37381,12 @@
         "base_is_projectile",
         "always_pierce",
         "active_skill_ignore_setting_aim_stance"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Unearth",
@@ -35201,7 +37478,12 @@
         "can_perform_skill_while_moving",
         "quality_display_base_skill_effect_duration_is_gem",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "UniqueAtziriHerald",
@@ -35252,7 +37534,12 @@
         "base_deal_no_damage",
         "display_herald_of_blood_behaviour",
         "quality_display_herald_of_blood_is_gem"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Bleed"
+      ],
+      "isCurated": false
     },
     {
       "id": "UniqueBreachLightningBolt",
@@ -35285,7 +37572,6 @@
         "Multicastable",
         "Spell",
         "Totemable",
-        "Triggerable",
         "Triggerable",
         "Triggered",
         "Unleashable",
@@ -35325,7 +37611,12 @@
         "spell_maximum_base_lightning_damage",
         "is_area_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "UniqueDuskVigilTriggeredBlazingCluster",
@@ -35410,7 +37701,10 @@
         "quality_display_ember_fusilade_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_lightning_infusion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "UniqueEarthboundTriggeredSpark",
@@ -35498,7 +37792,10 @@
         "projectile_uses_contact_direction",
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Unleash",
@@ -35554,7 +37851,12 @@
       "stats": [
         "staff_unleash_cooldown_%_of_cast_time",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ValakosCharge",
@@ -35605,7 +37907,10 @@
         "cast_on_damage_taken_threshold",
         "cast_on_damage_taken_only_tracks_lightning",
         "should_have_cast_when_damage_taken_charge_buff"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VaultingImpact",
@@ -35669,7 +37974,10 @@
         "is_area_damage",
         "visual_hit_effect_physical_is_wind",
         "cannot_daze"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VerisiumManifestation",
@@ -35712,7 +38020,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VileDisruption",
@@ -35800,7 +38111,10 @@
         "is_area_damage",
         "active_skill_show_cull_range",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VineArrow",
@@ -35890,7 +38204,10 @@
         "has_modular_projectiles_enabled",
         "can_perform_skill_while_moving",
         "disable_visual_hit_effect"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VipersBite",
@@ -35950,7 +38267,12 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "is_area_damage",
         "active_skill_show_primed_for_vipers_bite"
-      ]
+      ],
+      "produces": [
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "ViperStrike",
@@ -36025,7 +38347,13 @@
         "global_poison_on_hit",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "Empower",
+        "Poison"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VividStampede",
@@ -36097,7 +38425,10 @@
         "skill_triggered_on_hit_while_have_vivid_stag_wisps",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VoidIllusion",
@@ -36139,7 +38470,10 @@
       ],
       "stats": [
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VolatileDead",
@@ -36205,7 +38539,14 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Ignite"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": false
     },
     {
       "id": "VolcanicFissure",
@@ -36287,7 +38628,10 @@
         "is_area_damage",
         "quality_display_base_skill_effect_duration_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Volcano",
@@ -36321,7 +38665,6 @@
         "GamepadDeflectable",
         "Hit",
         "Limit",
-        "Projectile",
         "Projectile",
         "Spell",
         "Sustained",
@@ -36412,7 +38755,12 @@
         "cast_speed_modifiers_apply_to_over_time_cost",
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VoltaicBarrier",
@@ -36495,7 +38843,10 @@
         "can_perform_skill_while_moving",
         "never_shock",
         "base_lightning_damage_can_electrocute"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "VoltaicMark",
@@ -36567,7 +38918,12 @@
         "base_deal_no_damage",
         "can_perform_skill_while_moving",
         "active_skill_show_overload_range_from_voltaic_mark"
-      ]
+      ],
+      "produces": [
+        "Mark"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Vulnerability",
@@ -36632,7 +38988,12 @@
         "skill_curses_cannot_apply_to_targets_above_level",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [
+        "Curse"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WalkingCalamity",
@@ -36735,7 +39096,13 @@
         "base_deal_no_damage",
         "disable_quadruped_head_movement_when_turning",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Glory",
+        "Rage"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WarBanner",
@@ -36776,7 +39143,10 @@
       "stats": [
         "base_deal_no_damage",
         "display_statset_hide_usage_stats"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WardboundMinions",
@@ -36835,7 +39205,10 @@
         "wardbound_minions_summon_minion_for_every_X_runic_ward_spent",
         "base_number_of_wardbound_minions_allowed",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Warmth",
@@ -36877,7 +39250,10 @@
         "base_skill_buff_damage_taken_goes_to_mana_%_to_apply",
         "base_skill_buff_recoup_speed_%_to_apply",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WaveOfFrost",
@@ -36935,7 +39311,12 @@
         "is_area_damage",
         "has_freeze_cull",
         "active_skill_show_freeze_range"
-      ]
+      ],
+      "produces": [
+        "Freeze"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WeaponmasterBloodLossReservation",
@@ -36976,7 +39357,10 @@
       "stats": [
         "skill_grants_leech_life_equal_to_%_blood_loss_consumed",
         "skill_grants_leech_%_blood_loss_of_target_on_kill"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WeaponmasterEncrust",
@@ -37042,7 +39426,12 @@
         "triggerable_in_any_set",
         "sand_disks_do_not_move",
         "cannot_stun"
-      ]
+      ],
+      "produces": [
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WeaponmasterTriggeredBladePillar",
@@ -37114,7 +39503,12 @@
         "display_statset_hide_usage_stats",
         "is_buried_blade_stat_set",
         "weaponmaster_trigger_buried_blade_on_slam"
-      ]
+      ],
+      "produces": [
+        "Shock"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WeaverTrap",
@@ -37172,7 +39566,10 @@
         "is_hazard",
         "base_deal_no_damage",
         "can_perform_skill_while_moving"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WerewolfPack",
@@ -37220,7 +39617,10 @@
         "skill_werewolf_pack_size",
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WhirlingAssault",
@@ -37271,7 +39671,10 @@
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WhirlingBlades",
@@ -37337,7 +39740,10 @@
         "projectile_uses_contact_direction",
         "check_for_targets_between_initiator_and_projectile_source",
         "dual_wielding_distribute_hand_used_for_each_projectiles"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WhirlingSlash",
@@ -37401,7 +39807,12 @@
         "sandstorm_swipe_display",
         "global_knockback",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WhirlwindLance",
@@ -37475,7 +39886,14 @@
         "can_perform_skill_while_moving",
         "has_modular_projectiles_enabled",
         "quality_display_sandstorm_swipe_is_gem"
-      ]
+      ],
+      "produces": [
+        "Blind"
+      ],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "WhispersOfTheDamned",
@@ -37556,7 +39974,12 @@
         "cannot_cancel_skill_before_contact_point",
         "can_perform_skill_while_moving",
         "warcry_minimum_benefit_if_monster_power_present"
-      ]
+      ],
+      "produces": [
+        "Empower"
+      ],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WildProtector",
@@ -37596,7 +40019,10 @@
       ],
       "stats": [
         "is_resummoning_minion"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WindBlast",
@@ -37678,7 +40104,10 @@
         "is_area_damage",
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WindDancer",
@@ -37727,7 +40156,10 @@
       "stats": [
         "wind_dancer_stages_gained_every_x_ms",
         "base_deal_no_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WindSerpentsFury",
@@ -37794,7 +40226,12 @@
         "is_area_damage",
         "visual_hit_effect_physical_is_wind",
         "precise_cursor_targeting_uses_contact_point_height_offset"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "FrenzyCharge"
+      ],
+      "isCurated": false
     },
     {
       "id": "WingBlast",
@@ -37883,7 +40320,17 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "skill_can_add_multiple_charges_per_action",
         "cannot_heavy_stun"
-      ]
+      ],
+      "produces": [
+        "PowerCharge",
+        "Stun"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Disengage and Power Charge generator when priming enemies for Wyvern spenders.",
+        "de": "Rückzugs-Skill und Power-Charge-Generator zum Vorbereiten von Wyvern-Spendern."
+      }
     },
     {
       "id": "Wither",
@@ -37945,7 +40392,10 @@
       ],
       "stats": [
         "active_skill_withered_base_duration_ms"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WitheringPresence",
@@ -37989,7 +40439,10 @@
       ],
       "stats": [
         "skill_withering_presence_frequency_ms"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WolfArcticHowl",
@@ -38090,7 +40543,19 @@
         "has_freeze_cull",
         "wolf_warcry_apply_effect_on_freeze",
         "active_skill_show_freeze_range"
-      ]
+      ],
+      "produces": [
+        "Empower",
+        "Freeze"
+      ],
+      "consumes": [
+        "EnduranceCharge"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Shatters/freezes primed targets and empowers follow-up Werewolf strikes.",
+        "de": "Friert vorbereitete Gegner sofort ein und verstärkt nachfolgende Werwolf-Angriffe."
+      }
     },
     {
       "id": "WolfCrossSlash",
@@ -38165,7 +40630,10 @@
       ],
       "stats": [
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WolfLunarBlessing",
@@ -38200,7 +40668,6 @@
         "Cooldown",
         "Duration",
         "Shapeshift",
-        "Shapeshift",
         "Warcry",
         "Wolf"
       ],
@@ -38229,7 +40696,12 @@
         "wolf_lunar_blessing_all_damage_%_to_gain_as_cold_damage",
         "global_knockback",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "Rage"
+      ],
+      "isCurated": false
     },
     {
       "id": "WolfPack",
@@ -38276,7 +40748,10 @@
         "skill_wolf_pack_size",
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WolfPounce",
@@ -38342,7 +40817,16 @@
         "is_area_damage",
         "leap_slam_always_knockback_within_range",
         "base_skill_show_average_damage_instead_of_dps"
-      ]
+      ],
+      "produces": [
+        "Mark"
+      ],
+      "consumes": [],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Gap-closer and mark/trigger utility for fluid Werewolf pack-to-pack movement.",
+        "de": "Gap-Closer und Mark-/Trigger-Utility für flüssiges Springen von Gruppe zu Gruppe als Werwolf."
+      }
     },
     {
       "id": "WolfShred",
@@ -38418,7 +40902,10 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "Worldcutter",
@@ -38494,7 +40981,10 @@
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
-      ]
+      ],
+      "produces": [],
+      "consumes": [],
+      "isCurated": false
     },
     {
       "id": "WyvernDevour",
@@ -38589,7 +41079,18 @@
         "active_skill_show_cull_range",
         "disable_quadruped_head_control",
         "is_area_damage"
-      ]
+      ],
+      "produces": [
+        "PowerCharge"
+      ],
+      "consumes": [
+        "Corpse"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Reliable Power Charge generator via corpses/culls — fuels Oil Barrage, Rend, and Flame Breath.",
+        "de": "Verlässlicher Power-Charge-Generator über Leichen/Culls – füttert Oil Barrage, Rend und Flame Breath."
+      }
     },
     {
       "id": "WyvernFlameBreath",
@@ -38630,7 +41131,6 @@
         "Duration",
         "Fire",
         "Hit",
-        "Shapeshift",
         "Shapeshift",
         "SkillConsumesPowerChargesOnUse",
         "Sustained",
@@ -38705,7 +41205,20 @@
         "active_skill_compounding_ignites",
         "skill_can_be_queued_on_cooldown",
         "attack_is_not_melee_override"
-      ]
+      ],
+      "produces": [
+        "Detonate",
+        "Rage"
+      ],
+      "consumes": [
+        "PowerCharge",
+        "Rage"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Channeled aerial fire finisher that supercharges off Power Charges and Rage.",
+        "de": "Kanalisierter Feuer-Finisher aus der Luft, der durch Power Charges und Rage stark skaliert."
+      }
     },
     {
       "id": "WyvernRend",
@@ -38765,7 +41278,16 @@
       "stats": [
         "is_area_damage",
         "disable_quadruped_head_control"
-      ]
+      ],
+      "produces": [],
+      "consumes": [
+        "PowerCharge"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Fast melee cleave that spends Power Charges for empowered lightning-charged slashes.",
+        "de": "Schneller Nahkampf-Cleave, der Power Charges für verstärkte Treffer verbraucht."
+      }
     }
   ]
 }

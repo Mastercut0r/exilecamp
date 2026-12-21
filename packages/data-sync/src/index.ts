@@ -1,5 +1,5 @@
 import { resolveSyncConfig } from "./config.js";
-import { runDataSync } from "./sync.js";
+import { runDataSync, runValidateCurated } from "./sync.js";
 
 async function main(): Promise<void> {
   const command = process.argv[2] ?? "help";
@@ -12,7 +12,10 @@ async function main(): Promise<void> {
     );
     const summary = await runDataSync(config);
     console.log(
-      `[data-sync] Done: ${summary.skillCount} skills, ${summary.supportCount} supports, ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
+      `[data-sync] Done: ${summary.skillCount} skills (${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.curatedSupportCount} curated), ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
+    );
+    console.log(
+      `[data-sync] Support intents: damage=${summary.supportIntentCounts.damage}, clearAoe=${summary.supportIntentCounts.clearAoe}, controlSynergy=${summary.supportIntentCounts.controlSynergy}, utilityDefense=${summary.supportIntentCounts.utilityDefense}, unclassified=${summary.unclassifiedSupportCount}.`,
     );
     if (summary.unresolvedGemEffects.length > 0) {
       console.warn(
@@ -23,8 +26,10 @@ async function main(): Promise<void> {
   }
 
   if (command === "validate-curated") {
+    const config = resolveSyncConfig(restArgs);
+    const result = await runValidateCurated(config);
     console.log(
-      "[data-sync] Curated YAML validation will be implemented in S1.3.",
+      `[data-sync] Curated YAML valid: ${result.curatedSupportCount} support overrides, ${result.curatedSkillCount} skill combo overrides.`,
     );
     return;
   }

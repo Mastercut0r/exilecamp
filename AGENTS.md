@@ -19,6 +19,7 @@
 - **Workspace-Packages:** Interne Packages (`@poe2-planner/domain`) exportieren TypeScript direkt (`src/index.ts`) – kein separater Vorab-Build nötig.
 - **Keine Phantom-Dependencies:** Jedes Package deklariert alle genutzten `dependencies` und `devDependencies` explizit in seiner eigenen `package.json` (z. B. `vitest` in jedem getesteten Package).
 - **Strict TypeScript & Tests:** Gemeinsame Basis `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`). In Vitest-Tests `describe`, `it`, `expect` explizit aus `"vitest"` importieren (kein `vitest/globals`).
+- **Mehrsprachigkeit (i18n):** Englisch (`en`) ist verpflichtende Basissprache, Deutsch (`de`) ist die erste alternative Sprache (`LocalizedText` + `resolveLocalizedText` aus `@poe2-planner/domain`). Kuratierte Texte in `data/curated/*.yaml` pflegen `en` immer und `de` nach Möglichkeit mit.
 - **Zeilenenden:** `.gitattributes` normiert Textdateien auf `LF`.
 
 ## Bekannte PoB2-Daten-Fallstricke (verifiziert gegen PoE 2 `1.0`)

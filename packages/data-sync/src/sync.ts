@@ -1,4 +1,4 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   GENERATED_DATA_SCHEMA_VERSION,
@@ -8,8 +8,17 @@ import {
   type GeneratedTreeDataset,
   type SkillDefinition,
   type SupportDefinition,
+  type SupportIntent,
 } from "@poe2-planner/domain";
+import { classifySkillMechanics, classifySupport } from "./auto-tagger.js";
 import { getPob2SourceFiles, type SyncConfig } from "./config.js";
+import {
+  applyCuratedSkillOverride,
+  applyCuratedSupportOverride,
+  loadCuratedData,
+  validateCuratedReferences,
+  type LoadedCuratedData,
+} from "./curated.js";
 import { loadPob2File } from "./fetcher.js";
 import {
   parseGemsLua,
@@ -23,6 +32,10 @@ import { parsePob2TreeJson } from "./parse-tree.js";
 export interface SyncSummary {
   readonly skillCount: number;
   readonly supportCount: number;
+  readonly curatedSkillCount: number;
+  readonly curatedSupportCount: number;
+  readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
+  readonly unclassifiedSupportCount: number;
   readonly unresolvedGemEffects: readonly string[];
   readonly treeNodeCount: number;
   readonly connectedMainNotables: number;
@@ -36,13 +49,14 @@ export function buildSkillsAndSupportsDatasets(params: {
   skillTypes: readonly string[];
   gems: readonly RawGemEntry[];
   effectsById: ReadonlyMap<string, RawSkillEffect>;
+  curated?: LoadedCuratedData;
 }): {
   skillsDataset: GeneratedSkillsDataset;
   supportsDataset: GeneratedSupportsDataset;
   unresolvedGemEffects: string[];
 } {
-  const skills: SkillDefinition[] = [];
-  const supports: SupportDefinition[] = [];
+  let skills: SkillDefinition[] = [];
+  let supports: SupportDefinition[] = [];
   const unresolvedGemEffects: string[] = [];
 
   for (const gem of params.gems) {
@@ -52,6 +66,21 @@ export function buildSkillsAndSupportsDatasets(params: {
     }
 
     if (gem.isSupport || effect?.support) {
+      const manaMultiplier = effect?.manaMultiplier ?? 0;
+      const addSkillTypes = effect?.addSkillTypes ?? [];
+      const description = effect?.description ?? "";
+      const constantStats = effect?.constantStats ?? [];
+      const stats = effect?.stats ?? [];
+
+      const autoTagged = classifySupport({
+        manaMultiplier,
+        addSkillTypes,
+        tags: gem.tags,
+        description,
+        constantStats,
+        stats,
+      });
+
       supports.push({
         id: gem.variantId,
         name: gem.name,
@@ -65,16 +94,34 @@ export function buildSkillsAndSupportsDatasets(params: {
         reqInt: gem.reqInt,
         tags: gem.tags,
         tagString: gem.tagString,
-        description: effect?.description ?? "",
-        manaMultiplier: effect?.manaMultiplier ?? 0,
+        description,
+        manaMultiplier,
         requireSkillTypes: effect?.requireSkillTypes ?? [],
         excludeSkillTypes: effect?.excludeSkillTypes ?? [],
-        addSkillTypes: effect?.addSkillTypes ?? [],
+        addSkillTypes,
         ignoreMinionTypes: effect?.ignoreMinionTypes ?? false,
-        constantStats: effect?.constantStats ?? [],
-        stats: effect?.stats ?? [],
+        constantStats,
+        stats,
+        intents: autoTagged.intents,
+        effects: autoTagged.effects,
+        drawbacks: autoTagged.drawbacks,
+        addsProduces: autoTagged.addsProduces,
+        addsConsumes: autoTagged.addsConsumes,
+        isCurated: false,
       });
     } else if (gem.isActive) {
+      const skillTypes = effect?.skillTypes ?? [];
+      const description = effect?.description ?? "";
+      const constantStats = effect?.constantStats ?? [];
+      const stats = effect?.stats ?? [];
+
+      const mechanics = classifySkillMechanics({
+        skillTypes,
+        description,
+        constantStats,
+        stats,
+      });
+
       skills.push({
         id: gem.variantId,
         name: gem.name,
@@ -88,8 +135,8 @@ export function buildSkillsAndSupportsDatasets(params: {
         weaponRequirements: gem.weaponRequirements,
         tags: gem.tags,
         tagString: gem.tagString,
-        skillTypes: effect?.skillTypes ?? [],
-        description: effect?.description ?? "",
+        skillTypes,
+        description,
         ...(effect?.castTime !== undefined ? { castTime: effect.castTime } : {}),
         ...(effect?.baseManaCost !== undefined
           ? { baseManaCost: effect.baseManaCost }
@@ -97,8 +144,11 @@ export function buildSkillsAndSupportsDatasets(params: {
         ...(effect?.spiritReservation !== undefined
           ? { spiritReservation: effect.spiritReservation }
           : {}),
-        constantStats: effect?.constantStats ?? [],
-        stats: effect?.stats ?? [],
+        constantStats,
+        stats,
+        produces: mechanics.produces,
+        consumes: mechanics.consumes,
+        isCurated: false,
       });
     }
   }
@@ -122,6 +172,24 @@ export function buildSkillsAndSupportsDatasets(params: {
     seenSupportIds.add(s.id);
   }
 
+  if (params.curated) {
+    validateCuratedReferences({
+      curated: params.curated,
+      validSkillIds: seenSkillIds,
+      validSupportIds: seenSupportIds,
+    });
+
+    skills = skills.map((skill) =>
+      applyCuratedSkillOverride(skill, params.curated?.combos.skills[skill.id]),
+    );
+    supports = supports.map((support) =>
+      applyCuratedSupportOverride(
+        support,
+        params.curated?.supports.supports[support.id],
+      ),
+    );
+  }
+
   return {
     skillsDataset: {
       meta: params.meta,
@@ -133,6 +201,31 @@ export function buildSkillsAndSupportsDatasets(params: {
       supports,
     },
     unresolvedGemEffects,
+  };
+}
+
+export async function runValidateCurated(config: SyncConfig): Promise<{
+  readonly curatedSkillCount: number;
+  readonly curatedSupportCount: number;
+}> {
+  const curated = await loadCuratedData(config.curatedDir);
+  const [skillsRaw, supportsRaw] = await Promise.all([
+    readFile(path.join(config.outputDir, "skills.json"), "utf8"),
+    readFile(path.join(config.outputDir, "supports.json"), "utf8"),
+  ]);
+
+  const skillsDataset = JSON.parse(skillsRaw) as GeneratedSkillsDataset;
+  const supportsDataset = JSON.parse(supportsRaw) as GeneratedSupportsDataset;
+
+  validateCuratedReferences({
+    curated,
+    validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
+    validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
+  });
+
+  return {
+    curatedSkillCount: Object.keys(curated.combos.skills).length,
+    curatedSupportCount: Object.keys(curated.supports.supports).length,
   };
 }
 
@@ -172,12 +265,15 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     }
   }
 
+  const curated = await loadCuratedData(config.curatedDir);
+
   const { skillsDataset, supportsDataset, unresolvedGemEffects } =
     buildSkillsAndSupportsDatasets({
       meta,
       skillTypes,
       gems,
       effectsById,
+      curated,
     });
 
   const treeDataset: GeneratedTreeDataset = parsePob2TreeJson(
@@ -202,6 +298,22 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     writeFile(treePath, `${JSON.stringify(treeDataset)}\n`, "utf8"),
   ]);
 
+  const supportIntentCounts: Record<SupportIntent, number> = {
+    damage: 0,
+    clearAoe: 0,
+    controlSynergy: 0,
+    utilityDefense: 0,
+  };
+  let unclassifiedSupportCount = 0;
+  for (const sup of supportsDataset.supports) {
+    if (sup.intents.length === 0) {
+      unclassifiedSupportCount += 1;
+    }
+    for (const intent of sup.intents) {
+      supportIntentCounts[intent] += 1;
+    }
+  }
+
   const connectedMainNotables = treeDataset.nodes.filter(
     (n) => n.kind === "notable" && !n.anointOnly,
   ).length;
@@ -215,6 +327,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   return {
     skillCount: skillsDataset.skills.length,
     supportCount: supportsDataset.supports.length,
+    curatedSkillCount: skillsDataset.skills.filter((s) => s.isCurated).length,
+    curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
+      .length,
+    supportIntentCounts,
+    unclassifiedSupportCount,
     unresolvedGemEffects,
     treeNodeCount: treeDataset.nodes.length,
     connectedMainNotables,

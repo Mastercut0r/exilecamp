@@ -6,6 +6,7 @@ export interface SyncConfig {
   readonly sourceRef: string;
   readonly treeVersion: string;
   readonly cacheDir: string;
+  readonly curatedDir: string;
   readonly outputDir: string;
   readonly offline: boolean;
   readonly refresh: boolean;
@@ -37,6 +38,9 @@ export function resolveSyncConfig(argv: readonly string[]): SyncConfig {
       getArg("--cache-dir") ??
         process.env["POB2_CACHE_DIR"] ??
         path.join(REPO_ROOT, "packages", "data-sync", ".cache"),
+    ),
+    curatedDir: path.resolve(
+      getArg("--curated-dir") ?? path.join(REPO_ROOT, "data", "curated"),
     ),
     outputDir: path.resolve(
       getArg("--output-dir") ?? path.join(REPO_ROOT, "data", "generated"),

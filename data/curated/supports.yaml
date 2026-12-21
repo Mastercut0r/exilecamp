@@ -1,0 +1,182 @@
+# Curated "Playstyle & Feel" overrides for Support Gems (PR-friendly, Zod-validated).
+# Base language: English ("en", required). First alternative language: German ("de", optional).
+# Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
+schemaVersion: 1
+supports:
+  RapidAttacksSupport:
+    intents:
+      - damage
+      - utilityDefense
+    feelSummary:
+      en: "Noticeably faster, snappier attacks — smoother animations and quicker setup."
+      de: "Spürbar schnellere, direktere Angriffe – flüssigere Animationen und schnelleres Setup."
+    curatedNotes:
+      en: "Zero mana multiplier makes this a low-friction staple for almost any Attack skill."
+      de: "Ohne Mana-Multiplikator ein unkomplizierter Standard-Support für fast jeden Angriffs-Skill."
+
+  RapidAttacksSupportTwo:
+    intents:
+      - damage
+      - utilityDefense
+    feelSummary:
+      en: "Direct upgrade over Rapid Attacks I for even smoother attack cadence."
+      de: "Direktes Upgrade zu Rapid Attacks I für noch flüssigeres Angriffstempo."
+
+  RapidAttacksSupportThree:
+    intents:
+      - controlSynergy
+      - utilityDefense
+    feelSummary:
+      en: "Extreme speed boost at a steep damage penalty — built for utility or ailment setup skills."
+      de: "Extremer Speed-Boost bei starkem Schadensmalus – ideal für Utility- oder Setup-Skills."
+    curatedNotes:
+      en: "Pairs well with Rage generators like Maul or fast Freeze/Armour Break openers where hit DPS is secondary."
+      de: "Stark auf Rage-Generatoren wie Maul oder schnellen Freeze-/Armour-Break-Openern, bei denen direkter Schaden zweitrangig ist."
+
+  AftershockChanceSupport:
+    intents:
+      - clearAoe
+      - damage
+    feelSummary:
+      en: "Adds a second delayed slam pulse — boosts both pack clear and boss burst."
+      de: "Löst einen zweiten verzögerten Slam aus – stärkt sowohl Pack-Clear als auch Boss-Burst."
+
+  AftershockChanceSupportTwo:
+    intents:
+      - clearAoe
+      - damage
+    feelSummary:
+      en: "Higher aftershock chance makes Slams feel much punchier across packs and bosses."
+      de: "Höhere Aftershock-Chance lässt Slams gegen Gruppen und Bosse deutlich wuchtiger wirken."
+
+  MagnifiedAreaSupport:
+    intents:
+      - clearAoe
+    feelSummary:
+      en: "Big comfort upgrade for clearing packs — hits more enemies per swing at a higher mana cost."
+      de: "Großes Komfort-Upgrade beim Clearen – trifft deutlich mehr Gegner pro Einsatz bei höherem Manaverbrauch."
+    curatedNotes:
+      en: "Does not raise single-target DPS numbers, but drastically improves real-world mapping feel."
+      de: "Erhöht keine Single-Target-DPS-Zahl, verbessert aber das echte Spielgefühl beim Clearen enorm."
+
+  MagnifiedAreaSupportTwo:
+    intents:
+      - clearAoe
+    feelSummary:
+      en: "Massive area coverage for sweeping packs — worth the 30% mana multiplier on clear skills."
+      de: "Riesige Flächenabdeckung für Gruppen – der 30-%-Mana-Multiplikator lohnt sich auf Clear-Skills."
+
+  ConcentratedAreaSupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Classic boss-killer trade-off: strong damage multiplier, but noticeably tighter area."
+      de: "Klassischer Boss-Killer-Kompromiss: starker Schadensmultiplikator, aber spürbar kleinere Fläche."
+    curatedNotes:
+      en: "Great on a dedicated boss payoff skill; feels cramped on a primary pack-clearing skill."
+      de: "Ideal auf einem dedizierten Boss-Payoff-Skill; auf einem reinen Clear-Skill oft zu eng."
+
+  MeleePhysicalDamageSupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Heavy, slower hits — high raw physical multiplier at the cost of a slightly clunkier swing."
+      de: "Wuchtige, langsamere Treffer – starker physischer Multiplikator auf Kosten eines etwas trägeren Schlags."
+    curatedNotes:
+      en: "Pair with attack speed (tree or Rapid Attacks) if the -10% speed penalty makes slow Slams feel sluggish."
+      de: "Mit Attack Speed aus Baum oder Rapid Attacks kombinieren, falls -10 % Tempo langsame Slams zu träge machen."
+
+  HeftSupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Raises peak physical hit ceiling — especially rewarding on big Slams and Stun setups."
+      de: "Hebt die maximale physische Trefferspitze an – besonders lohnend auf großen Slams und Stun-Setups."
+
+  BrutalitySupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Pure physical focus — strong early boost if your skill does not rely on elemental scaling."
+      de: "Reiner physischer Fokus – starker früher Schub, solange der Skill nicht auf Elementarschaden setzt."
+
+  BrutalitySupportThree:
+    intents:
+      - damage
+    feelSummary:
+      en: "Maximum pure physical multiplier, completely locking out elemental and chaos damage."
+      de: "Maximaler rein physischer Multiplikator – blockiert dafür Elementar- und Chaosschaden komplett."
+    curatedNotes:
+      en: "Avoid on elemental Shapeshift skills like Molten Crash or Lunar Assault."
+      de: "Nicht auf elementaren Shapeshift-Skills wie Molten Crash oder Lunar Assault verwenden."
+
+  IceBiteSupport:
+    intents:
+      - damage
+      - controlSynergy
+    feelSummary:
+      en: "Rewards freezing enemies with a juicy cold damage buff — shines in Frost/Wolf setups."
+      de: "Belohnt das Einfrieren von Gegnern mit einem spürbaren Kälteschaden-Buff – glänzt in Frost-/Wolf-Setups."
+
+  BitingFrostSupport:
+    intents:
+      - damage
+      - controlSynergy
+    addsConsumes:
+      - Freeze
+    feelSummary:
+      en: "Turns any hit skill into a Freeze payoff nuke — requires another skill to apply Freeze."
+      de: "Macht jeden Hit-Skill zum Freeze-Payoff-Nuke – erfordert einen anderen Skill, der Freeze aufbaut."
+    curatedNotes:
+      en: "Never put this on your only Freeze applicator because supported skills can no longer Freeze."
+      de: "Niemals auf deinem einzigen Freeze-Auslöser sockeln, da der unterstützte Skill selbst nicht mehr einfriert."
+
+  ArmourExplosionSupport:
+    intents:
+      - clearAoe
+      - controlSynergy
+    addsConsumes:
+      - ArmourBreak
+    feelSummary:
+      en: "Turns Armour Breaks into satisfying pack-clearing explosions."
+      de: "Verwandelt Armour Breaks in befriedigende Flächenexplosionen gegen Gegnergruppen."
+
+  ImpactShockwaveSupport:
+    intents:
+      - clearAoe
+      - controlSynergy
+    feelSummary:
+      en: "Adds AoE splash whenever you Heavy Stun — great clear helper for single-target Strikes."
+      de: "Fügt bei Heavy Stuns eine Schockwelle hinzu – starker Clear-Helfer für Single-Target-Strikes."
+
+  MultishotSupport:
+    intents:
+      - clearAoe
+    feelSummary:
+      en: "Wider projectile spread for effortless pack clear, trading away single-target hit power and speed."
+      de: "Breitere Projektilfächerung für entspanntes Pack-Clearen, dafür spürbar weniger Einzelschaden und Tempo."
+
+  FistOfWarSupport:
+    intents:
+      - damage
+      - clearAoe
+    feelSummary:
+      en: "Turns periodic Slams into huge ancestral screen-clears — shines on slower rotation skills."
+      de: "Macht periodische Slams zu riesigen Ancestral-Treffern – glänzt auf langsameren Rotations-Skills."
+    curatedNotes:
+      en: "High 50% mana multiplier and 6s interval make this best on a deliberate cooldown/payoff Slam."
+      de: "Durch 50 % Mana-Multiplikator und 6s-Intervall ideal auf einem gezielten Payoff-Slam statt Spam-Skill."
+
+  CloseCombatSupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Reliable melee damage multiplier when brawling up close — natural fit for Bear and Wolf."
+      de: "Verlässlicher Nahkampf-Multiplikator im direkten Getümmel – passt natürlich zu Bär und Werwolf."
+
+  ExecuteSupport:
+    intents:
+      - damage
+    feelSummary:
+      en: "Strong finisher multiplier against low-life bosses and rares with a modest mana cost."
+      de: "Starker Finisher-Multiplikator gegen Bosse und Rares mit wenig Leben bei moderaten Manakosten."
