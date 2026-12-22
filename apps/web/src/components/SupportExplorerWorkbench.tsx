@@ -4,19 +4,23 @@ import {
   exploreCompatibleSupports,
   getActiveSupportVariant,
   getKeySkillTags,
-  getSkillRoleLabel,
+  getSkillFocusLabel,
   getSkillRoleSupportFocus,
+  inferDefaultSkillFocus,
+  isSpiritBoardSkill,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
   MIN_SUPPORT_SOCKETS,
   resolveLocalizedText,
+  resolveSkillFocus,
+  SKILL_FOCUSES,
   summarizeVariantMechanics,
   SUPPORT_EXPLORER_CATEGORIES,
   type BuildPlan,
   type BuildSkillSlot,
   type LineageFilterMode,
   type SkillDefinition,
-  type SkillRole,
+  type SkillFocus,
   type SupportDefinition,
   type SupportedLocale,
   type SupportExplorerCategory,
@@ -53,6 +57,7 @@ interface SupportExplorerWorkbenchProps {
   readonly initialEditingVariantId?: string;
   readonly onBackToMacroBoard: () => void;
   readonly onSelectSlot: (slotId: string) => void;
+  readonly onChangeSlotFocus?: (slotId: string, focus: SkillFocus) => void;
   readonly onUpdateSlotSupports: (
     slotId: string,
     variantId: string | undefined,
@@ -81,12 +86,11 @@ interface SupportExplorerWorkbenchProps {
   ) => void;
 }
 
-const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
+const FOCUS_ACCENT_DOT: Record<SkillFocus, string> = {
   clear: "bg-accent-brass-bright",
   setup: "bg-accent-frost",
   payoff: "bg-accent-crimson",
   utility: "bg-accent-jade",
-  spirit: "bg-accent-lineage",
 };
 
 const SOCKET_LIMIT_OPTIONS = [2, 3, 4, 5] as const;
@@ -153,6 +157,7 @@ export function SupportExplorerWorkbench({
   initialEditingVariantId,
   onBackToMacroBoard,
   onSelectSlot,
+  onChangeSlotFocus,
   onUpdateSlotSupports,
   onCreateVariant,
   onDuplicateVariant,
@@ -236,9 +241,14 @@ export function SupportExplorerWorkbench({
     [comboAnalysis.missingMechanics],
   );
 
+  const effectiveFocus = resolveSkillFocus(slot.role, skill);
+  const defaultFocus = useMemo(() => inferDefaultSkillFocus(skill), [skill]);
+  const isUsingDefaultFocus = effectiveFocus === defaultFocus;
+  const isSpiritSkill = useMemo(() => isSpiritBoardSkill(skill), [skill]);
+
   const explorerResult = useMemo(
     () =>
-      exploreCompatibleSupports(skill, slot.role, supports, {
+      exploreCompatibleSupports(skill, effectiveFocus, supports, {
         socketedSupportIds,
         lineage: lineageMode,
         ...(selectedTiers.length > 0 ? { tiers: selectedTiers } : {}),
@@ -255,7 +265,7 @@ export function SupportExplorerWorkbench({
       }),
     [
       skill,
-      slot.role,
+      effectiveFocus,
       slot.id,
       supports,
       socketedSupportIds,
@@ -272,10 +282,15 @@ export function SupportExplorerWorkbench({
 
   const resolvedSkillName =
     resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
-  const roleLabel = getSkillRoleLabel(slot.role, locale);
-  const roleFocus = getSkillRoleSupportFocus(slot.role);
+  const activeFocusLabel = getSkillFocusLabel(effectiveFocus, locale);
+  const defaultFocusLabel = getSkillFocusLabel(defaultFocus, locale);
+  const roleFocus = getSkillRoleSupportFocus(effectiveFocus);
   const roleFocusText =
     resolveLocalizedText(roleFocus.summary, locale) ?? roleFocus.summary.en;
+  const spiritBadgeLabel =
+    skill.spiritReservation !== undefined && skill.spiritReservation > 0
+      ? `${copy.spiritSkillBadge} · ${skill.spiritReservation} ${messages.macroBoard.spiritUnit}`
+      : copy.spiritSkillBadge;
   const keyTags = getKeySkillTags(skill, 6);
 
   const resolvedSocketedSupports = socketedSupportIds.map((id) => ({
@@ -692,9 +707,13 @@ export function SupportExplorerWorkbench({
                       locale,
                     ) ?? candidateSkill.name)
                   : candidate.id;
+                const candidateFocus = resolveSkillFocus(
+                  candidate.role,
+                  candidateSkill,
+                );
                 return (
                   <option key={candidate.id} value={candidate.id}>
-                    {candidateName} ({getSkillRoleLabel(candidate.role, locale)})
+                    {candidateName} ({getSkillFocusLabel(candidateFocus, locale)})
                   </option>
                 );
               })}
@@ -703,48 +722,134 @@ export function SupportExplorerWorkbench({
         )}
       </div>
 
-      {/* Skill & Macro-Role Context Header */}
+      {/* Skill & Support-Focus Context Header */}
       <SectionPanel
         aria-labelledby="support-explorer-heading"
         title={copy.workbenchBadge}
-        headerMeta={
-          <StatusBadge
-            variant="meta"
-            items={[
-              skill.gemType,
-              skill.spiritReservation !== undefined &&
-              skill.spiritReservation > 0
-                ? `${skill.spiritReservation} ${messages.macroBoard.spiritUnit}`
-                : null,
-            ]}
-          />
-        }
+        headerMeta={<StatusBadge variant="meta" items={[skill.gemType]} />}
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-2.5">
-            <h1
-              id="support-explorer-heading"
-              className="text-2xl font-semibold tracking-tight text-ink-primary"
-            >
-              {resolvedSkillName}
-            </h1>
+          <div className="min-w-0 flex-1 space-y-3">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h1
+                id="support-explorer-heading"
+                className="text-2xl font-semibold tracking-tight text-ink-primary"
+              >
+                {resolvedSkillName}
+              </h1>
+              {isSpiritSkill && (
+                <StatusBadge
+                  variant="spirit"
+                  dataTestId="workbench-spirit-badge"
+                >
+                  {spiritBadgeLabel}
+                </StatusBadge>
+              )}
+            </div>
 
-            {/* Role context callout (flat left-accented Callout) */}
-            <Callout tone="brass">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
-                <span
-                  aria-hidden="true"
-                  className={`h-2 w-2 shrink-0 rounded-full ${ROLE_ACCENT_DOT[slot.role]}`}
+            {/* Live 1-Click Support Focus Switcher & Explanation Callout */}
+            <div
+              data-testid="workbench-focus-controls"
+              data-active-focus={effectiveFocus}
+              data-default-focus={defaultFocus}
+              className="space-y-2"
+            >
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  {copy.focusControlLabel}
+                </span>
+                <SegmentedControl<SkillFocus>
+                  ariaLabel={copy.focusSwitcherAria}
+                  dataTestId="workbench-focus-switcher"
+                  size="sm"
+                  value={effectiveFocus}
+                  onChange={(nextFocus) =>
+                    onChangeSlotFocus?.(slot.id, nextFocus)
+                  }
+                  options={SKILL_FOCUSES.map((focus) => {
+                    const focusLabel = getSkillFocusLabel(focus, locale);
+                    const isDefault = focus === defaultFocus;
+                    return {
+                      value: focus,
+                      ariaLabel: isDefault
+                        ? `${focusLabel} (${copy.defaultFocusOptionSuffix})`
+                        : focusLabel,
+                      title: isDefault
+                        ? `${focusLabel} · ${copy.defaultFocusOptionSuffix}`
+                        : focusLabel,
+                      label: (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span
+                            aria-hidden="true"
+                            className={`h-1.5 w-1.5 shrink-0 rounded-full ${FOCUS_ACCENT_DOT[focus]}`}
+                          />
+                          <span>{focusLabel}</span>
+                          {isDefault && (
+                            <span
+                              aria-hidden="true"
+                              className="text-[10px] leading-none text-accent-brass-bright/85"
+                            >
+                              ✦
+                            </span>
+                          )}
+                        </span>
+                      ),
+                    };
+                  })}
                 />
-                <span className="font-semibold text-accent-brass-bright">
-                  {copy.roleLabelPrefix} {roleLabel}
-                </span>
-                <span aria-hidden="true" className="text-ink-muted">
-                  –
-                </span>
-                <span className="text-ink-secondary">{roleFocusText}</span>
               </div>
-            </Callout>
+
+              {/* Active focus explanation callout + subtle default suggestion / reset */}
+              <Callout tone="brass" dataTestId="workbench-focus-summary">
+                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 text-sm">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 shrink-0 rounded-full ${FOCUS_ACCENT_DOT[effectiveFocus]}`}
+                    />
+                    <span className="font-semibold text-accent-brass-bright">
+                      {copy.roleLabelPrefix} {activeFocusLabel}
+                    </span>
+                    <span aria-hidden="true" className="text-ink-muted">
+                      –
+                    </span>
+                    <span className="text-ink-secondary">{roleFocusText}</span>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {isUsingDefaultFocus ? (
+                      <StatusBadge
+                        variant="highlight"
+                        dataTestId="workbench-default-focus-hint"
+                      >
+                        {copy.defaultFocusActiveHint}
+                      </StatusBadge>
+                    ) : (
+                      <>
+                        <StatusBadge
+                          variant="meta"
+                          dataTestId="workbench-default-focus-hint"
+                          items={[
+                            `${copy.defaultFocusPrefix} ${defaultFocusLabel}`,
+                          ]}
+                        />
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-testid="workbench-reset-focus-button"
+                          onClick={() =>
+                            onChangeSlotFocus?.(slot.id, defaultFocus)
+                          }
+                          className="!h-6 !px-2 text-xs"
+                        >
+                          {copy.resetFocusButton}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </Callout>
+            </div>
 
             {keyTags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-0.5">

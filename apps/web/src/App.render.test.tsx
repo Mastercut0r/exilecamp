@@ -4,8 +4,10 @@ import {
   assignSkillToSlot,
   BUILD_PLAN_SCHEMA_VERSION,
   createEmptyBuildPlan,
+  exploreCompatibleSupports,
   GEM_ICON_BASE_URL,
   getBuildSlotBoardCategory,
+  getSkillFocusLabel,
   inferDefaultSkillFocus,
   isSupportCompatible,
   MECHANIC_TAGS,
@@ -13,6 +15,7 @@ import {
   resolveLocalizedText,
   setSlotActiveVariant,
   setSlotVariantSupports,
+  updateSkillSlotRole,
 } from "@poe2-planner/domain";
 import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -736,10 +739,10 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    // Full-view navigation & role context header
+    // Full-view navigation & focus context header
     expect(htmlDe).toContain("← Zurück zum Makro-Board");
     expect(htmlDe).toContain(setupSkill.name);
-    expect(htmlDe).toContain("Rolle: Setup / Generator");
+    expect(htmlDe).toContain("Fokus: Setup / Generator");
     expect(htmlDe).toContain("Fokus auf Kontrolle");
 
     // Socket limit 2-5
@@ -753,7 +756,7 @@ describe("web UI render smoke checks", () => {
     expect(htmlDe).toContain("Supports ohne Tier (Tier 0) einbeziehen");
 
     // All 5 required categories
-    expect(htmlDe).toContain("Empfohlen für Rolle");
+    expect(htmlDe).toContain("Empfohlen für Fokus");
     expect(htmlDe).toContain("Schaden");
     expect(htmlDe).toContain("Clear / AoE");
     expect(htmlDe).toContain("Kontrolle &amp; Synergie");
@@ -816,8 +819,8 @@ describe("web UI render smoke checks", () => {
     );
 
     expect(htmlEn).toContain("← Back to Macro Board");
-    expect(htmlEn).toContain("Role: Setup / Generator");
-    expect(htmlEn).toContain("Recommended for Role");
+    expect(htmlEn).toContain("Focus: Setup / Generator");
+    expect(htmlEn).toContain("Recommended for Focus");
     expect(htmlEn).toContain("What are Lineage Supports?");
     expect(htmlEn).toContain("Untiered Supports:");
     expect(htmlEn).toContain("Closes Build Gap:");
@@ -2203,5 +2206,260 @@ describe("web UI render smoke checks", () => {
     );
     expect(pickerHtml).not.toContain("bg-slate-");
     expect(pickerHtml).not.toContain("rounded-full");
+  });
+
+  it("renders live 1-click Support Focus switcher, default suggestion hint/reset, live ranking update, and MacroBoard persistence in SupportExplorerWorkbench (#61)", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.name === "Lunar Assault");
+    expect(lunarAssault).toBeDefined();
+    if (!lunarAssault) return;
+
+    const defaultFocus = inferDefaultSkillFocus(lunarAssault);
+    const alternateFocus = defaultFocus === "setup" ? "payoff" : "setup";
+
+    const initialBuild = addSkillSlot(
+      createEmptyBuildPlan({
+        id: "b-workbench-focus-61",
+        name: "Frost Wolf",
+        className: "Druid",
+        ascendancyName: "Shaman",
+        focusTags: ["Shapeshift", "Wolf", "Cold", "Freeze"],
+      }),
+      {
+        id: "slot-lunar",
+        skillId: lunarAssault.id,
+        skill: lunarAssault,
+      },
+    );
+
+    // 1) Initial render with default focus: SegmentedControl with all 4 focuses, default hint active, no Reset button, no Spirit badge
+    const defaultHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={initialBuild}
+        slot={initialBuild.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(defaultHtmlDe).toContain('data-testid="workbench-focus-switcher"');
+    expect(defaultHtmlDe).toContain('data-ui="segmented-control"');
+    expect(defaultHtmlDe).toContain('data-option-value="clear"');
+    expect(defaultHtmlDe).toContain('data-option-value="setup"');
+    expect(defaultHtmlDe).toContain('data-option-value="payoff"');
+    expect(defaultHtmlDe).toContain('data-option-value="utility"');
+    expect(defaultHtmlDe).not.toContain('data-option-value="spirit"');
+    expect(defaultHtmlDe).toContain("Clear / Allrounder");
+    expect(defaultHtmlDe).toContain("Setup / Generator");
+    expect(defaultHtmlDe).toContain("Boss / Payoff");
+    expect(defaultHtmlDe).toContain("Utility / Mobility");
+    expect(defaultHtmlDe).toContain(`data-active-focus="${defaultFocus}"`);
+    expect(defaultHtmlDe).toContain(`data-default-focus="${defaultFocus}"`);
+    expect(defaultHtmlDe).toContain(
+      'data-variant="highlight" data-testid="workbench-default-focus-hint"',
+    );
+    expect(defaultHtmlDe).toContain("Standard-Vorschlag");
+    expect(defaultHtmlDe).not.toContain('data-testid="workbench-reset-focus-button"');
+    // Active skill must not render a Spirit badge
+    expect(defaultHtmlDe).not.toContain('data-testid="workbench-spirit-badge"');
+
+    // 2) Switch focus via updateSkillSlotRole -> updates BuildPlan, MacroBoard, live explanation & support ranking
+    const switchedBuild = updateSkillSlotRole(
+      initialBuild,
+      "slot-lunar",
+      alternateFocus,
+    );
+    expect(switchedBuild.skillSlots[0]?.role).toBe(alternateFocus);
+
+    const rankingBefore = exploreCompatibleSupports(
+      lunarAssault,
+      defaultFocus,
+      POE2_SUPPORTS,
+      { focusTags: initialBuild.focusTags },
+    ).groupsByCategory.recommended
+      .slice(0, 6)
+      .map((group) => group.gemFamily);
+    const rankingAfter = exploreCompatibleSupports(
+      lunarAssault,
+      alternateFocus,
+      POE2_SUPPORTS,
+      { focusTags: switchedBuild.focusTags },
+    ).groupsByCategory.recommended
+      .slice(0, 6)
+      .map((group) => group.gemFamily);
+    expect(rankingAfter).not.toEqual(rankingBefore);
+
+    const switchedHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={switchedBuild}
+        slot={switchedBuild.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(switchedHtmlDe).toContain(`data-active-focus="${alternateFocus}"`);
+    expect(switchedHtmlDe).toContain(
+      `Fokus: ${getSkillFocusLabel(alternateFocus, "de")}`,
+    );
+    expect(switchedHtmlDe).toContain(
+      `Standard-Vorschlag: ${getSkillFocusLabel(defaultFocus, "de")}`,
+    );
+    expect(switchedHtmlDe).toContain('data-testid="workbench-reset-focus-button"');
+    expect(switchedHtmlDe).toContain("Zurücksetzen");
+
+    // EN localization check for switched state
+    const switchedHtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={switchedBuild}
+        slot={switchedBuild.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(switchedHtmlEn).toContain("Support Focus");
+    expect(switchedHtmlEn).toContain(
+      `Focus: ${getSkillFocusLabel(alternateFocus, "en")}`,
+    );
+    expect(switchedHtmlEn).toContain(
+      `Default suggestion: ${getSkillFocusLabel(defaultFocus, "en")}`,
+    );
+    expect(switchedHtmlEn).toContain("Reset");
+
+    // MacroBoard immediately reflects the persisted focus change
+    const macroHtml = renderToStaticMarkup(
+      <MacroBoard
+        build={switchedBuild}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroHtml).toContain(`data-skill-focus="${alternateFocus}"`);
+  });
+
+  it("displays a flat Spirit StatusBadge with base reservation in SupportExplorerWorkbench header regardless of selected focus or legacy spirit role (#61)", () => {
+    const heraldOfIce = POE2_SKILLS.find((s) => s.name === "Herald of Ice");
+    const overwhelmingPresence = POE2_SKILLS.find(
+      (s) => s.name === "Overwhelming Presence",
+    );
+    expect(heraldOfIce).toBeDefined();
+    expect(overwhelmingPresence).toBeDefined();
+    if (!heraldOfIce || !overwhelmingPresence) return;
+
+    const build = createEmptyBuildPlan({
+      id: "b-spirit-workbench-61",
+      name: "Frost Wolf Spirit",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-herald-legacy",
+          role: "spirit",
+          skillId: heraldOfIce.id,
+          variants: [],
+        },
+        {
+          id: "slot-presence",
+          role: "utility",
+          skillId: overwhelmingPresence.id,
+          variants: [],
+        },
+      ],
+    });
+
+    // Legacy role="spirit" slot resolves seamlessly to inferred focus while showing flat Spirit badge
+    const heraldLegacyHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={heraldOfIce}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(heraldLegacyHtmlDe).toContain(
+      'data-ui="status-badge" data-variant="spirit" data-testid="workbench-spirit-badge"',
+    );
+    expect(heraldLegacyHtmlDe).toContain("Spirit-Skill · 30 Spirit");
+    expect(heraldLegacyHtmlDe).toContain(
+      `data-active-focus="${inferDefaultSkillFocus(heraldOfIce)}"`,
+    );
+    expect(heraldLegacyHtmlDe).not.toContain('data-option-value="spirit"');
+
+    // Switching Herald of Ice to "clear" keeps the flat Spirit badge intact (EN check)
+    const heraldClearBuild = updateSkillSlotRole(
+      build,
+      "slot-herald-legacy",
+      "clear",
+    );
+    const heraldClearHtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={heraldClearBuild}
+        slot={heraldClearBuild.skillSlots[0]!}
+        skill={heraldOfIce}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(heraldClearHtmlEn).toContain('data-variant="spirit"');
+    expect(heraldClearHtmlEn).toContain("Spirit Skill · 30 Spirit");
+    expect(heraldClearHtmlEn).toContain('data-active-focus="clear"');
+    expect(heraldClearHtmlEn).toContain("Focus: Clear / Allrounder");
+
+    // Overwhelming Presence also shows flat Spirit badge + 30 Spirit
+    const presenceHtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[1]!}
+        skill={overwhelmingPresence}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onChangeSlotFocus={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(presenceHtmlEn).toContain(
+      'data-ui="status-badge" data-variant="spirit" data-testid="workbench-spirit-badge"',
+    );
+    expect(presenceHtmlEn).toContain("Spirit Skill · 30 Spirit");
+    expect(presenceHtmlEn).toContain('data-active-focus="utility"');
   });
 });
