@@ -2,6 +2,7 @@
 
 ## Orientierung & Source of Truth
 - **Architektur & Fachkonzept:** Lies zuerst `docs/CONCEPT.md` für Vision, Makro/Mikro-Workflow, Domain-Modell und bewusste Scope-Grenzen.
+- **UI Design System:** Lies `docs/DESIGN_SYSTEM.md` („Wraeclast Brass & Smoked Umber“) vor jeder Arbeit an `apps/web` – dort sind Farb-/Ebenen-Tokens, die 4-Klassen-Affordance-Grammatik, Radien (`3/4/8 px`, keine ovalen Pills) und alle UI-Primitives verbindlich definiert.
 - **Backlog & Tasks:** **GitHub Issues** sind die einzige Source of Truth für offene Stories (`gh issue list`, `gh issue view <nr>`).
 - **Workflow pro Issue:** 1 Issue = 1 isolierter Branch/Worktree = 1 Pull Request mit `Closes #<nr>` im PR-Body. Halte dich strikt an die Akzeptanzkriterien und den Out-of-Scope-Abschnitt des jeweiligen Tickets. Merge per Squash (schließt das Issue automatisch).
 
@@ -12,7 +13,7 @@
   - `packages/data-sync`: Deterministische PoB2-Daten-Pipeline + Zod-Validierung für `data/curated/*.yaml`.
   - `data/generated/`: Im Repo eingecheckt für Zero-Setup-Offline-Start, **niemals manuell editieren** – nur durch `pnpm sync-data` erzeugen. Keine volatilen Zeitstempel in generierten JSONs; alle Listen deterministisch sortieren.
   - `data/curated/`: Menschenlesbare YAML-Overrides (PR-freundlich, per Schema validiert).
-  - `apps/web`: React + TypeScript + Vite + Tailwind CSS v4 SPA.
+  - `apps/web`: React + TypeScript + Vite + Tailwind CSS v4 SPA. Alle neuen UI-Features und Umbauten nutzen verpflichtend die zentralen Tokens aus `apps/web/src/index.css` und die UI-Primitives aus `apps/web/src/components/ui/` gemäß `docs/DESIGN_SYSTEM.md` (keine neuen Ad-hoc-Button-Styles oder ovalen `rounded-full`-Text-Pills).
 - **Keine exakte PoB-DPS-Engine nachbauen:** Support-Vergleiche nutzen transparente, erklärbare Orientierungsfaktoren und mehrdimensionale Spielgefühl-Profile.
 
 ## Monorepo- & Code-Konventionen

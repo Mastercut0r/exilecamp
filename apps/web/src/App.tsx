@@ -16,7 +16,7 @@ import {
   updateSkillSlotRole,
   type BuildPlan,
 } from "@poe2-planner/domain";
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -42,7 +42,34 @@ import {
   type PersistedBuildsState,
 } from "./storage/build-storage";
 
+const DevUiKitShowcase = import.meta.env.DEV
+  ? lazy(() =>
+      import("./components/ui/UiKitShowcase").then((mod) => ({
+        default: mod.UiKitShowcase,
+      })),
+    )
+  : null;
+
+function isDevUiKitRoute(): boolean {
+  if (!import.meta.env.DEV || typeof window === "undefined") {
+    return false;
+  }
+  return new URLSearchParams(window.location.search).has("ui-kit");
+}
+
 export function App() {
+  if (DevUiKitShowcase !== null && isDevUiKitRoute()) {
+    return (
+      <Suspense fallback={null}>
+        <DevUiKitShowcase />
+      </Suspense>
+    );
+  }
+
+  return <PlannerApp />;
+}
+
+function PlannerApp() {
   const [locale, setLocale] = useLocale();
   const messages = getUiMessages(locale);
 
