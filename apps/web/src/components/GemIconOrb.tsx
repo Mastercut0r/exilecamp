@@ -25,86 +25,91 @@ export const GEM_COLOR_THEMES: Readonly<Record<GemSocketColor, GemColorTheme>> =
         "border-rose-400/85 shadow-[0_0_12px_rgba(244,63,94,0.45),inset_0_1px_2px_rgba(255,255,255,0.35)]",
       dotClass: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.75)]",
       chipClass:
-        "border-rose-500/35 bg-rose-950/35 text-rose-100 hover:border-rose-400/70 hover:bg-rose-950/60",
-      chipActiveClass: "border-rose-400 bg-rose-950/75 text-white",
-      badgeClass: "border-rose-500/40 bg-rose-500/15 text-rose-200",
+        "border-accent-crimson/35 bg-[#291413] text-[#f5d5d2] hover:border-accent-crimson/70 hover:bg-[#351918]",
+      chipActiveClass: "border-accent-crimson bg-[#3c1b1a] text-ink-primary",
+      badgeClass: "bg-accent-crimson/[0.16] text-[#f09b95]",
     },
     dex: {
       orbBackground:
         "radial-gradient(circle at 32% 28%, #a7f3d0 0%, #10b981 36%, #047857 74%, #022c22 100%)",
       bezelRingClass:
         "border-emerald-400/85 shadow-[0_0_12px_rgba(16,185,129,0.45),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]",
+      dotClass: "bg-accent-jade shadow-[0_0_6px_rgba(94,194,133,0.75)]",
       chipClass:
-        "border-emerald-500/35 bg-emerald-950/35 text-emerald-100 hover:border-emerald-400/70 hover:bg-emerald-950/60",
-      chipActiveClass: "border-emerald-400 bg-emerald-950/75 text-white",
-      badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
+        "border-accent-jade/35 bg-[#122219] text-[#cdeed9] hover:border-accent-jade/70 hover:bg-[#172e21]",
+      chipActiveClass: "border-accent-jade bg-[#1b3626] text-ink-primary",
+      badgeClass: "bg-accent-jade/[0.16] text-[#8be0ac]",
     },
     int: {
       orbBackground:
         "radial-gradient(circle at 32% 28%, #bae6fd 0%, #38bdf8 34%, #1d4ed8 74%, #172554 100%)",
       bezelRingClass:
         "border-sky-400/85 shadow-[0_0_12px_rgba(56,189,248,0.48),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.8)]",
+      dotClass: "bg-accent-frost shadow-[0_0_6px_rgba(114,180,222,0.8)]",
       chipClass:
-        "border-sky-500/35 bg-sky-950/40 text-sky-100 hover:border-sky-400/70 hover:bg-sky-950/65",
-      chipActiveClass: "border-sky-400 bg-sky-950/80 text-white",
-      badgeClass: "border-sky-500/40 bg-sky-500/15 text-sky-200",
+        "border-accent-frost/35 bg-[#121e28] text-[#cfe5f5] hover:border-accent-frost/70 hover:bg-[#172735]",
+      chipActiveClass: "border-accent-frost bg-[#1b2f40] text-ink-primary",
+      badgeClass: "bg-accent-frost/[0.16] text-[#9bd0f0]",
     },
     strDex: {
       orbBackground:
         "linear-gradient(135deg, #f87171 0%, #b91c1c 46%, #047857 54%, #34d399 100%)",
       bezelRingClass:
-        "border-amber-300/80 shadow-[0_0_12px_rgba(251,191,36,0.35),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-gradient-to-br from-rose-500 to-emerald-400",
+        "border-accent-brass-bright/80 shadow-[0_0_12px_rgba(227,200,136,0.35),inset_0_1px_2px_rgba(255,255,255,0.35)]",
+      dotClass: "bg-gradient-to-br from-accent-crimson to-accent-jade",
       chipClass:
-        "border-amber-500/35 bg-slate-900/80 text-slate-100 hover:border-amber-400/70",
-      chipActiveClass: "border-amber-400 bg-slate-900 text-white",
-      badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-200",
+        "border-border-brass-dim bg-surface-card text-ink-primary hover:border-border-brass",
+      chipActiveClass:
+        "border-border-brass-bright bg-surface-card-header text-ink-primary",
+      badgeClass: "bg-accent-brass/[0.16] text-accent-brass-bright",
     },
     strInt: {
       orbBackground:
         "linear-gradient(135deg, #f87171 0%, #b91c1c 46%, #1d4ed8 54%, #38bdf8 100%)",
       bezelRingClass:
-        "border-fuchsia-300/75 shadow-[0_0_12px_rgba(192,132,252,0.38),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-gradient-to-br from-rose-500 to-sky-400",
+        "border-accent-lineage/80 shadow-[0_0_12px_rgba(192,132,212,0.38),inset_0_1px_2px_rgba(255,255,255,0.35)]",
+      dotClass: "bg-gradient-to-br from-accent-crimson to-accent-frost",
       chipClass:
-        "border-fuchsia-400/35 bg-slate-900/80 text-slate-100 hover:border-fuchsia-300/70",
-      chipActiveClass: "border-fuchsia-300 bg-slate-900 text-white",
-      badgeClass: "border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-200",
+        "border-accent-lineage/35 bg-surface-card text-ink-primary hover:border-accent-lineage/70",
+      chipActiveClass:
+        "border-accent-lineage bg-surface-card-header text-ink-primary",
+      badgeClass: "bg-accent-lineage/[0.16] text-[#d7a9e6]",
     },
     dexInt: {
       orbBackground:
         "linear-gradient(135deg, #34d399 0%, #047857 46%, #1d4ed8 54%, #38bdf8 100%)",
       bezelRingClass:
-        "border-cyan-300/80 shadow-[0_0_12px_rgba(34,211,238,0.4),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-gradient-to-br from-emerald-400 to-sky-400",
+        "border-accent-frost/80 shadow-[0_0_12px_rgba(114,180,222,0.4),inset_0_1px_2px_rgba(255,255,255,0.35)]",
+      dotClass: "bg-gradient-to-br from-accent-jade to-accent-frost",
       chipClass:
-        "border-cyan-400/35 bg-slate-900/80 text-slate-100 hover:border-cyan-300/70",
-      chipActiveClass: "border-cyan-300 bg-slate-900 text-white",
-      badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-200",
+        "border-accent-frost/35 bg-surface-card text-ink-primary hover:border-accent-frost/70",
+      chipActiveClass:
+        "border-accent-frost bg-surface-card-header text-ink-primary",
+      badgeClass: "bg-accent-frost/[0.16] text-[#9bd0f0]",
     },
     tri: {
       orbBackground:
         "conic-gradient(from 210deg, #ef4444 0deg 120deg, #10b981 120deg 240deg, #38bdf8 240deg 360deg)",
       bezelRingClass:
-        "border-amber-300/85 shadow-[0_0_12px_rgba(251,191,36,0.42),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-amber-300",
+        "border-accent-brass-bright/85 shadow-[0_0_12px_rgba(227,200,136,0.42),inset_0_1px_2px_rgba(255,255,255,0.35)]",
+      dotClass: "bg-accent-brass-bright",
       chipClass:
-        "border-amber-400/35 bg-slate-900/80 text-slate-100 hover:border-amber-300/70",
-      chipActiveClass: "border-amber-300 bg-slate-900 text-white",
-      badgeClass: "border-amber-400/40 bg-amber-500/15 text-amber-200",
+        "border-border-brass-dim bg-surface-card text-ink-primary hover:border-border-brass",
+      chipActiveClass:
+        "border-border-brass-bright bg-surface-card-header text-ink-primary",
+      badgeClass: "bg-accent-brass/[0.16] text-accent-brass-bright",
     },
     neutral: {
       orbBackground:
         "radial-gradient(circle at 32% 28%, #e2e8f0 0%, #94a3b8 38%, #475569 76%, #0f172a 100%)",
       bezelRingClass:
-        "border-slate-300/75 shadow-[0_0_10px_rgba(148,163,184,0.35),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-      dotClass: "bg-slate-300",
+        "border-ink-secondary/75 shadow-[0_0_10px_rgba(191,180,159,0.3),inset_0_1px_2px_rgba(255,255,255,0.35)]",
+      dotClass: "bg-ink-secondary",
       chipClass:
-        "border-slate-500/45 bg-slate-900/80 text-slate-100 hover:border-slate-400",
-      chipActiveClass: "border-slate-300 bg-slate-800 text-white",
-      badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-200",
+        "border-border-card bg-surface-card text-ink-primary hover:border-border-brass-dim",
+      chipActiveClass:
+        "border-border-brass bg-surface-card-header text-ink-primary",
+      badgeClass: "bg-[#ece4d4]/[0.1] text-ink-secondary",
     },
   };
 
@@ -202,7 +207,7 @@ export function GemIconOrb({
           data-testid="gem-icon-image"
           onLoad={() => setImageState({ url: iconUrl, status: "loaded" })}
           onError={() => setImageState({ url: iconUrl, status: "error" })}
-          className={`pointer-events-none absolute inset-0 h-full w-full rounded-full bg-[#090b10] object-cover transition-opacity duration-150 ${
+          className={`pointer-events-none absolute inset-0 h-full w-full rounded-full bg-surface-canvas object-cover transition-opacity duration-150 ${
             isLoaded ? "opacity-100" : "opacity-0"
           }`}
         />
@@ -248,9 +253,9 @@ export function GemIconBadge({
 
   const ringClass =
     kind === "skill"
-      ? "border-amber-300/75 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
+      ? "border-accent-brass-bright/80 shadow-[0_0_8px_rgba(197,166,100,0.28)]"
       : profile.isLineage
-        ? "border-fuchsia-300/90 ring-1 ring-amber-300/60 shadow-[0_0_8px_rgba(217,70,239,0.35)]"
+        ? "border-accent-lineage/90 ring-1 ring-accent-brass/65 shadow-[0_0_8px_rgba(192,132,212,0.35)]"
         : theme.bezelRingClass;
 
   return (
@@ -258,7 +263,7 @@ export function GemIconBadge({
       aria-hidden="true"
       data-testid="gem-icon-badge"
       data-socket-color={profile.color}
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-slate-950 ${sizeClass} ${ringClass}`}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-surface-inset ${sizeClass} ${ringClass}`}
     >
       <GemIconOrb iconPath={gem?.iconPath} name={name} color={profile.color} />
     </span>

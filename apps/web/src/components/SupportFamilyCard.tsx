@@ -17,6 +17,14 @@ import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
+import {
+  Button,
+  Callout,
+  SegmentedControl,
+  StatusBadge,
+  SurfaceCard,
+  type InfoTriggerTone,
+} from "./ui";
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
@@ -36,29 +44,29 @@ interface SupportFamilyCardProps {
 function formatManaBadge(
   manaMultiplier: number,
   copy: UiMessages["supportExplorer"],
-): { readonly label: string; readonly toneClass: string } {
+): { readonly label: string; readonly tone: InfoTriggerTone } {
   const effectivePercent = 100 + manaMultiplier;
   if (manaMultiplier === 0) {
     return {
       label: copy.manaNoPenalty,
-      toneClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-200",
+      tone: "jade",
     };
   }
   if (manaMultiplier < 0) {
     return {
       label: `${effectivePercent}% ${copy.manaCostPrefix} (${manaMultiplier}%)`,
-      toneClass: "border-sky-500/35 bg-sky-500/10 text-sky-200",
+      tone: "frost",
     };
   }
   if (manaMultiplier >= 30) {
     return {
       label: `${effectivePercent}% ${copy.manaCostPrefix} (+${manaMultiplier}%)`,
-      toneClass: "border-rose-500/35 bg-rose-500/10 text-rose-200",
+      tone: "crimson",
     };
   }
   return {
     label: `${effectivePercent}% ${copy.manaCostPrefix} (+${manaMultiplier}%)`,
-    toneClass: "border-amber-500/35 bg-amber-500/10 text-amber-200",
+    tone: "brass",
   };
 }
 
@@ -88,7 +96,12 @@ export function SupportFamilyCard({
     } else if (!stillPresent) {
       setSelectedSupportId(group.defaultSelectedSupportId);
     }
-  }, [group.defaultSelectedSupportId, group.socketedSupportId, group.variants, selectedSupportId]);
+  }, [
+    group.defaultSelectedSupportId,
+    group.socketedSupportId,
+    group.variants,
+    selectedSupportId,
+  ]);
 
   const activeVariant: ExploredSupportVariant =
     group.variants.find((variant) => variant.support.id === selectedSupportId) ??
@@ -130,17 +143,22 @@ export function SupportFamilyCard({
     getFocusTagLabel(tagId, locale),
   );
 
+  const tierMetaLabel = support.isLineage
+    ? null
+    : support.tier > 0
+      ? `${copy.tierPrefix} ${support.tier}`
+      : copy.tierUntieredBadge;
+
   return (
-    <article
-      className={`flex flex-col justify-between gap-3.5 rounded-xl border p-4 transition ${
-        isFamilySocketed
-          ? "border-emerald-500/50 bg-emerald-950/15 shadow-md shadow-emerald-950/30"
-          : "border-slate-800 bg-slate-950/80 hover:border-slate-700"
-      }`}
+    <SurfaceCard
+      as="article"
+      variant={isFamilySocketed ? "socketed" : "default"}
+      padding="md"
+      className="flex flex-col justify-between gap-3.5 transition-colors hover:border-border-brass-dim"
     >
       <div className="space-y-3">
-        {/* Card header: Support icon, name, tier/lineage/curated badges, and Mana Multiplier */}
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        {/* Card header: Support icon, name, flat status/meta, and Mana Multiplier InfoTrigger */}
+        <div className="flex flex-wrap items-start justify-between gap-2.5">
           <div className="flex min-w-0 flex-1 items-start gap-2.5">
             <GemIconBadge
               gem={support}
@@ -149,46 +167,44 @@ export function SupportFamilyCard({
               kind="support"
             />
             <div className="min-w-0 flex-1 space-y-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <h4 className="text-base font-semibold text-slate-50">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h4 className="text-base font-semibold leading-snug text-ink-primary">
                   {displayName}
                 </h4>
                 {isSelectedVariantSocketed && (
-                  <span className="rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold text-emerald-200">
-                    ✓ {copy.socketedBadge}
-                  </span>
-                )}
-                {support.isLineage ? (
-                  <IngameKeywordBadge
-                    keywordId="LineageSupports"
-                    locale={locale}
-                    messages={messages}
-                    className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-xs font-semibold text-fuchsia-200"
-                  >
-                    {copy.lineageBadge}
-                  </IngameKeywordBadge>
-                ) : support.tier > 0 ? (
-                  <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-200">
-                    {copy.tierPrefix} {support.tier}
-                  </span>
-                ) : (
-                  <span className="rounded border border-slate-700/80 bg-slate-900/70 px-2 py-0.5 text-xs text-slate-300">
-                    {copy.tierUntieredBadge}
-                  </span>
-                )}
-                {support.isCurated && (
-                  <span
-                    title={copy.curatedBadgeTitle}
-                    className="rounded border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-xs font-medium text-slate-200"
-                  >
-                    ✎ {copy.curatedBadge}
-                  </span>
+                  <StatusBadge variant="socketed">
+                    {copy.socketedBadge}
+                  </StatusBadge>
                 )}
               </div>
 
-              {support.tagString && (
-                <p className="text-xs text-slate-300">{support.tagString}</p>
-              )}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {support.isLineage ? (
+                  <IngameKeywordBadge
+                    keywordId="LineageSupports"
+                    tone="neutral"
+                    locale={locale}
+                    messages={messages}
+                    className="!bg-accent-lineage/[0.15] !text-[#d7a9e6] hover:!bg-accent-lineage/[0.23]"
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 shrink-0 rotate-45 bg-accent-lineage"
+                      />
+                      <span>{copy.lineageBadge}</span>
+                    </span>
+                  </IngameKeywordBadge>
+                ) : null}
+
+                <StatusBadge
+                  variant="meta"
+                  items={[
+                    tierMetaLabel,
+                    support.tagString ? support.tagString : null,
+                  ]}
+                />
+              </div>
             </div>
           </div>
 
@@ -196,75 +212,60 @@ export function SupportFamilyCard({
             glossaryKey={resolveManaMultiplierGlossaryKey(
               support.manaMultiplier,
             )}
+            tone={manaBadge.tone}
             locale={locale}
             messages={messages}
-            className={`shrink-0 rounded-md border px-2.5 py-0.5 text-xs font-medium ${manaBadge.toneClass}`}
+            className="shrink-0"
           >
             {manaBadge.label}
           </ScalingGlossaryBadge>
         </div>
 
-        {/* gemFamily stage switcher (I / II / III) */}
+        {/* gemFamily stage switcher (I / II / III) in recessed obsidian track */}
         {group.variants.length > 1 && (
-          <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800/90 bg-slate-900/60 px-2.5 py-1.5">
-            <span className="text-xs font-medium text-slate-300">
-              {copy.stageSelectorLabel}:
+          <div className="flex flex-wrap items-center justify-between gap-2 border-y border-border-hairline py-2">
+            <span className="text-xs font-medium text-ink-muted">
+              {copy.stageSelectorLabel}
             </span>
-            <div
-              role="group"
-              aria-label={`${group.gemFamily} ${copy.stageSelectorLabel}`}
-              className="flex flex-wrap items-center gap-1"
-            >
-              {group.variants.map((variant) => {
-                const isSelected = variant.support.id === activeVariant.support.id;
-                return (
-                  <button
-                    key={variant.support.id}
-                    type="button"
-                    onClick={() => setSelectedSupportId(variant.support.id)}
-                    aria-pressed={isSelected}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-semibold transition ${
-                      isSelected
-                        ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                        : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500 hover:text-slate-100"
-                    }`}
-                  >
-                    {variant.isSocketed && (
-                      <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                      />
-                    )}
-                    <span>{variant.stageLabel}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <SegmentedControl
+              ariaLabel={`${group.gemFamily} ${copy.stageSelectorLabel}`}
+              size="sm"
+              roman
+              value={activeVariant.support.id}
+              onChange={setSelectedSupportId}
+              options={group.variants.map((variant) => ({
+                value: variant.support.id,
+                label: variant.stageLabel,
+                indicator: variant.isSocketed ? "jade" : undefined,
+              }))}
+            />
           </div>
         )}
 
-        {/* Build profile match, open combo gap & added mechanics */}
+        {/* Build profile match (flat StatusBadge), open combo gap & added mechanics (flat InfoTriggers) */}
         {(matchedFocusLabels.length > 0 ||
           variantMissingMechanics.length > 0 ||
           support.addsProduces.length > 0) && (
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             {matchedFocusLabels.length > 0 && (
-              <span
-                data-testid="support-profile-match-badge"
-                className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200"
+              <StatusBadge
+                variant="highlight"
+                dataTestId="support-profile-match-badge"
               >
-                ✦ {copy.matchesProfileBadgePrefix} {matchedFocusLabels.join(" · ")}
-              </span>
+                {copy.matchesProfileBadgePrefix}{" "}
+                {matchedFocusLabels.join(" · ")}
+              </StatusBadge>
             )}
             {variantMissingMechanics.map((mechanic) => (
               <IngameKeywordBadge
                 key={`gap-${mechanic}`}
                 mechanic={mechanic}
+                tone="jade"
                 locale={locale}
                 messages={messages}
-                className="rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200"
               >
-                ✦ {copy.fillsGapBadgePrefix} {getMechanicLabel(mechanic, locale)}
+                ✦ {copy.fillsGapBadgePrefix}{" "}
+                {getMechanicLabel(mechanic, locale)}
               </IngameKeywordBadge>
             ))}
             {support.addsProduces
@@ -273,21 +274,22 @@ export function SupportFamilyCard({
                 <IngameKeywordBadge
                   key={`prod-${mechanic}`}
                   mechanic={mechanic}
+                  tone="frost"
                   locale={locale}
                   messages={messages}
-                  className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-200"
                 >
-                  +{copy.addsProducesPrefix} {getMechanicLabel(mechanic, locale)}
+                  +{copy.addsProducesPrefix}{" "}
+                  {getMechanicLabel(mechanic, locale)}
                 </IngameKeywordBadge>
               ))}
           </div>
         )}
 
-        {/* Core effects + concise description */}
+        {/* Core effects (flat InfoTriggers) + concise description */}
         <div className="space-y-2">
           {support.effects.length > 0 && (
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                 {copy.coreEffectsHeading}
               </div>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -295,9 +297,9 @@ export function SupportFamilyCard({
                   <ScalingGlossaryBadge
                     key={`${effect.kind}-${effect.statId ?? index}`}
                     glossaryKey={resolveEffectGlossaryKey(effect)}
+                    tone="neutral"
                     locale={locale}
                     messages={messages}
-                    className="rounded-md border border-slate-700/90 bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-slate-100"
                   >
                     {effect.label}
                   </ScalingGlossaryBadge>
@@ -307,57 +309,53 @@ export function SupportFamilyCard({
           )}
 
           {support.description && (
-            <p className="text-[13px] leading-relaxed text-slate-200">
+            <p className="text-[13px] leading-relaxed text-ink-secondary">
               {support.description}
             </p>
           )}
         </div>
 
-        {/* Trade-offs & restrictions */}
+        {/* Trade-offs & restrictions (Callout with crimson left bar) */}
         {nonManaDrawbacks.length > 0 && (
-          <div className="rounded-lg border border-rose-500/25 bg-rose-950/20 px-3 py-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-rose-300">
-              {copy.tradeoffsHeading}
-            </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <Callout tone="crimson" title={copy.tradeoffsHeading}>
+            <div className="flex flex-wrap gap-1.5">
               {nonManaDrawbacks.map((drawback, index) => (
                 <ScalingGlossaryBadge
                   key={`${drawback.kind}-${drawback.statId ?? index}`}
                   glossaryKey={resolveDrawbackGlossaryKey(drawback)}
+                  tone="crimson"
                   locale={locale}
                   messages={messages}
-                  className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-xs text-rose-200"
                 >
                   {drawback.label}
                 </ScalingGlossaryBadge>
               ))}
             </div>
-          </div>
+          </Callout>
         )}
 
-        {/* Curated feel & notes */}
+        {/* Curated feel & notes (Callout with brass left bar) */}
         {(feelSummary || curatedNotes) && (
-          <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2">
-            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
-              {copy.curatedNoteHeading}
-            </div>
+          <Callout tone="brass" title={copy.curatedNoteHeading}>
             {feelSummary && (
-              <p className="mt-1 text-[13px] font-medium text-amber-100">
+              <p className="text-[13px] font-medium text-ink-primary">
                 {feelSummary}
               </p>
             )}
             {curatedNotes && (
-              <p className="mt-1 text-xs leading-relaxed text-slate-200">
+              <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
                 {curatedNotes}
               </p>
             )}
-          </div>
+          </Callout>
         )}
 
-        {/* Cross-slot usage notice */}
+        {/* Cross-slot usage notice (Callout with frost left bar) */}
         {usedInOtherSlots.length > 0 && (
-          <div className="rounded-lg border border-sky-500/35 bg-sky-950/30 px-2.5 py-1.5 text-xs text-sky-200">
-            <span className="font-semibold">{copy.usedInOtherSlotPrefix} </span>
+          <Callout tone="frost">
+            <span className="font-semibold text-[#9bd0f0]">
+              {copy.usedInOtherSlotPrefix}{" "}
+            </span>
             {usedInOtherSlots
               .map((usage) => {
                 const roleLabel = getSkillRoleLabel(usage.role, locale);
@@ -377,14 +375,14 @@ export function SupportFamilyCard({
                   : `${roleLabel}${familySuffix}`;
               })
               .join(", ")}
-          </div>
+          </Callout>
         )}
       </div>
 
-      {/* Footer action */}
-      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800/80 pt-3">
+      {/* Footer action buttons (Class 1 PoE-2 double-frame signature) */}
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border-hairline pt-3">
         {hasSocketedConflict && (
-          <p className="mr-auto text-xs text-rose-300">
+          <p className="mr-auto text-xs text-accent-crimson">
             {copy.conflictWithSocketedPrefix}{" "}
             {conflictingSupportNames.length > 0
               ? conflictingSupportNames.join(", ")
@@ -393,35 +391,35 @@ export function SupportFamilyCard({
         )}
 
         {isSelectedVariantSocketed ? (
-          <button
-            type="button"
+          <Button
+            variant="danger"
+            size="sm"
             onClick={() => onUnsocketSupport(support.id)}
-            className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:border-rose-400 hover:bg-rose-500/20"
           >
             {copy.unsocketButton}
-          </button>
+          </Button>
         ) : isReplacingStageInSameFamily ? (
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={hasSocketedConflict}
             onClick={() =>
               onSocketSupport(support.id, group.socketedSupportId)
             }
-            className="rounded-lg border border-amber-400/60 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-45"
           >
             {copy.switchStageButtonPrefix} {activeVariant.stageLabel}
-          </button>
+          </Button>
         ) : (
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             disabled={hasSocketedConflict || isSocketLimitFull}
             onClick={() => onSocketSupport(support.id)}
-            className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-400 disabled:cursor-not-allowed disabled:bg-slate-800 disabled:text-slate-500"
           >
             {isSocketLimitFull ? copy.socketLimitFullButton : copy.socketButton}
-          </button>
+          </Button>
         )}
       </div>
-    </article>
+    </SurfaceCard>
   );
 }

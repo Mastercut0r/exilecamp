@@ -27,6 +27,14 @@ import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { VariantRadarChart } from "./VariantRadarChart";
+import {
+  Button,
+  Callout,
+  SectionPanel,
+  StatusBadge,
+  SurfaceCard,
+  TextInput,
+} from "./ui";
 
 interface SupportVariantComparisonPanelProps {
   readonly build: BuildPlan;
@@ -69,24 +77,26 @@ function getBridgeLayoutClasses(
   if (variantCount <= 1) {
     return {
       gridCols: "grid-cols-1",
-      editedCardFrame: "rounded-t-xl rounded-b-none border-x-2 border-t-2 border-b-0",
+      editedCardFrame:
+        "rounded-t-[var(--radius-card)] rounded-b-none border-x-2 border-t-2 border-b-0",
       columnBridgeVisible: "flex",
       nonEditedSpacerVisible: "hidden",
       mobileBridgeVisible: "hidden",
-      explorerCornerClass: "rounded-b-2xl rounded-t-none",
+      explorerCornerClass: "rounded-b-[var(--radius-card)] rounded-t-none",
     };
   }
 
   if (variantCount === 2) {
     const explorerCornerClass =
       editingIndex === 0
-        ? "rounded-2xl lg:rounded-tl-none"
+        ? "rounded-[var(--radius-card)] lg:rounded-tl-none"
         : editingIndex === 1
-          ? "rounded-2xl lg:rounded-tr-none"
-          : "rounded-2xl";
+          ? "rounded-[var(--radius-card)] lg:rounded-tr-none"
+          : "rounded-[var(--radius-card)]";
     return {
       gridCols: "grid-cols-1 lg:grid-cols-2",
-      editedCardFrame: "rounded-xl border-2 lg:rounded-b-none lg:border-b-0",
+      editedCardFrame:
+        "rounded-[var(--radius-card)] border-2 lg:rounded-b-none lg:border-b-0",
       columnBridgeVisible: "hidden lg:flex",
       nonEditedSpacerVisible: "hidden lg:block h-3.5",
       mobileBridgeVisible: "flex lg:hidden",
@@ -96,13 +106,14 @@ function getBridgeLayoutClasses(
 
   const explorerCornerClass =
     editingIndex === 0
-      ? "rounded-2xl xl:rounded-tl-none"
+      ? "rounded-[var(--radius-card)] xl:rounded-tl-none"
       : editingIndex === 2
-        ? "rounded-2xl xl:rounded-tr-none"
-        : "rounded-2xl";
+        ? "rounded-[var(--radius-card)] xl:rounded-tr-none"
+        : "rounded-[var(--radius-card)]";
   return {
     gridCols: "grid-cols-1 xl:grid-cols-3",
-    editedCardFrame: "rounded-xl border-2 xl:rounded-b-none xl:border-b-0",
+    editedCardFrame:
+      "rounded-[var(--radius-card)] border-2 xl:rounded-b-none xl:border-b-0",
     columnBridgeVisible: "hidden xl:flex",
     nonEditedSpacerVisible: "hidden xl:block h-3.5",
     mobileBridgeVisible: "flex xl:hidden",
@@ -273,107 +284,99 @@ export function SupportVariantComparisonPanel({
   );
 
   return (
-    <section
+    <SectionPanel
       aria-labelledby="variant-comparison-heading"
       data-testid="variant-comparison-panel"
-      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6"
+      title={
+        <span id="variant-comparison-heading">{copy.sectionTitle}</span>
+      }
+      subtitle={copy.sectionSubtitle}
+      headerMeta={
+        <StatusBadge
+          variant="meta"
+          items={[
+            `${visibleVariants.length} / ${MAX_SUPPORT_VARIANTS} ${copy.maxVariantsBadgeSuffix}`,
+          ]}
+        />
+      }
+      headerAction={
+        canAddMoreVariants ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setCreatingNew((prev) => !prev);
+              setNewVariantName(suggestNextPresetName());
+            }}
+          >
+            {copy.newVariantButton}
+          </Button>
+        ) : (
+          <StatusBadge variant="meta" items={[copy.limitReachedHint]} />
+        )
+      }
     >
-      {/* Panel Header */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2
-              id="variant-comparison-heading"
-              className="text-lg font-semibold tracking-tight text-slate-100 sm:text-xl"
-            >
-              {copy.sectionTitle}
-            </h2>
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-mono text-slate-200">
-              {visibleVariants.length} / {MAX_SUPPORT_VARIANTS}{" "}
-              {copy.maxVariantsBadgeSuffix}
-            </span>
-          </div>
-          <p className="text-sm leading-relaxed text-slate-300">
-            {copy.sectionSubtitle}
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {canAddMoreVariants ? (
-            <button
-              type="button"
-              onClick={() => {
-                setCreatingNew((prev) => !prev);
-                setNewVariantName(suggestNextPresetName());
-              }}
-              className="rounded-lg border border-amber-500/45 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/25"
-            >
-              {copy.newVariantButton}
-            </button>
-          ) : (
-            <span className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-300">
-              {copy.limitReachedHint}
-            </span>
-          )}
-        </div>
-      </div>
-
       {/* Inline Create Named Variant Bar */}
       {creatingNew && canAddMoreVariants && (
-        <form
-          onSubmit={handleSubmitNewVariant}
-          className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-amber-500/35 bg-slate-950/85 p-3"
-        >
-          <input
-            type="text"
-            value={newVariantName}
-            onChange={(event) => setNewVariantName(event.target.value)}
-            placeholder={copy.newVariantPlaceholder}
-            aria-label={copy.newVariantPlaceholder}
-            className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
-          />
-          <div className="flex flex-wrap items-center gap-1.5">
-            {copy.presetNames.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setNewVariantName(preset)}
-                className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+        <SurfaceCard padding="sm" className="mb-4 border-border-brass/70">
+          <form
+            onSubmit={handleSubmitNewVariant}
+            className="flex flex-wrap items-center gap-2"
+          >
+            <TextInput
+              type="text"
+              size="sm"
+              fullWidth={false}
+              value={newVariantName}
+              onChange={(event) => setNewVariantName(event.target.value)}
+              placeholder={copy.newVariantPlaceholder}
+              aria-label={copy.newVariantPlaceholder}
+              className="min-w-[200px] flex-1"
+            />
+            <div className="flex flex-wrap items-center gap-1">
+              {copy.presetNames.map((preset) => (
+                <Button
+                  key={preset}
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setNewVariantName(preset)}
+                >
+                  {preset}
+                </Button>
+              ))}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <Button type="submit" variant="primary" size="sm">
+                {copy.newVariantCreateAction}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setCreatingNew(false)}
               >
-                {preset}
-              </button>
-            ))}
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="submit"
-              className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-400"
-            >
-              {copy.newVariantCreateAction}
-            </button>
-            <button
-              type="button"
-              onClick={() => setCreatingNew(false)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-slate-500"
-            >
-              {messages.profile.cancel}
-            </button>
-          </div>
-        </form>
+                {messages.profile.cancel}
+              </Button>
+            </div>
+          </form>
+        </SurfaceCard>
       )}
 
       {/* Empty or Comparison Grid + Connected Support Explorer */}
       {comparison.variants.length === 0 ? (
         <>
-          <div className="mt-4 rounded-xl border border-dashed border-slate-700/80 bg-slate-950/50 px-4 py-5 text-center text-xs text-slate-400">
+          <SurfaceCard
+            variant="empty"
+            padding="md"
+            className="py-5 text-center text-xs"
+          >
             {copy.emptyVariantsHint}
-          </div>
+          </SurfaceCard>
           {hasConnectedExplorer && (
             <div
               data-testid="connected-support-explorer"
               data-connected-variant="none"
               data-connected-column="0"
-              className="mt-5 rounded-2xl border border-slate-800 bg-slate-950/75 p-4 sm:p-5"
+              className="mt-5 rounded-[var(--radius-card)] border border-border-card bg-[#0e0c09] p-4 sm:p-5"
             >
               {connectedExplorer}
             </div>
@@ -382,7 +385,7 @@ export function SupportVariantComparisonPanel({
       ) : (
         <>
           {comparison.variants.length === 1 && (
-            <p className="mt-3 text-xs text-slate-400">
+            <p className="mb-3 text-xs text-ink-muted">
               {copy.singleVariantCompareHint}
             </p>
           )}
@@ -481,7 +484,7 @@ export function SupportVariantComparisonPanel({
                         data-testid="variant-explorer-bridge"
                         data-bridge-column={index + 1}
                         data-bridge-variant={item.evaluation.variantId}
-                        className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[17px] border-x-2 border-amber-400/85 bg-slate-950`}
+                        className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[17px] border-x-2 border-border-brass bg-[#0e0c09]`}
                       />
                     )}
 
@@ -504,7 +507,7 @@ export function SupportVariantComparisonPanel({
                 data-testid="variant-explorer-mobile-bridge"
                 className={`${bridgeLayout.mobileBridgeVisible} mt-2 flex-col items-center`}
               >
-                <div className="h-3 w-0.5 bg-amber-400/80" />
+                <div className="h-3 w-0.5 bg-border-brass" />
               </div>
             )}
 
@@ -518,8 +521,8 @@ export function SupportVariantComparisonPanel({
                 }
                 className={`relative p-4 transition-colors sm:p-5 ${
                   activeEditingIndex >= 0
-                    ? `${bridgeLayout.explorerCornerClass} border-2 border-amber-400/85 bg-slate-950 shadow-[0_0_28px_-10px_rgba(251,191,36,0.28)]`
-                    : "mt-4 rounded-2xl border border-slate-800 bg-slate-950/75"
+                    ? `${bridgeLayout.explorerCornerClass} border-2 border-border-brass bg-[#0e0c09] shadow-[0_0_28px_-10px_rgba(197,166,100,0.24)]`
+                    : "mt-4 rounded-[var(--radius-card)] border border-border-card bg-[#0e0c09]"
                 }`}
               >
                 {connectedExplorer}
@@ -528,7 +531,7 @@ export function SupportVariantComparisonPanel({
           </div>
         </>
       )}
-    </section>
+    </SectionPanel>
   );
 }
 
@@ -614,8 +617,11 @@ function VariantComparisonCard({
         resolveLocalizedText(note.feelSummary, locale) ??
         resolveLocalizedText(note.curatedNotes, locale),
     }))
-    .filter((note): note is { supportId: string; supportName: string; text: string } =>
-      Boolean(note.text),
+    .filter(
+      (
+        note,
+      ): note is { supportId: string; supportName: string; text: string } =>
+        Boolean(note.text),
     );
   const hasFeelOrComfort =
     resolvedFeelNotes.length > 0 ||
@@ -625,15 +631,17 @@ function VariantComparisonCard({
     evaluation.supportIds.length > 0 &&
     (hasDamageDetails || hasFeelOrComfort || hasDrawbacks);
 
-  // Editing status ALWAYS owns the outer accent frame (browser-tab metaphor)
+  // Editing status ALWAYS owns the outer antique-brass accent frame (browser-tab metaphor)
   // while Macro-Active lives cleanly in the card header (hidden when only 1 variant exists).
   const cardBorderClass = isEditing
     ? `${
-        hasConnectedExplorer ? editedCardFrameClass : "rounded-xl border-2"
-      } border-amber-400/85 bg-slate-950 shadow-[0_0_24px_-8px_rgba(251,191,36,0.32)]`
+        hasConnectedExplorer
+          ? editedCardFrameClass
+          : "rounded-[var(--radius-card)] border-2"
+      } border-border-brass bg-[#0e0c09] shadow-[0_0_24px_-8px_rgba(197,166,100,0.26)]`
     : isActiveMacro && showMacroToggle
-      ? "cursor-pointer rounded-xl border border-emerald-500/45 bg-slate-950/85 shadow-lg shadow-emerald-950/20 hover:border-amber-400/60 hover:bg-slate-950/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
-      : "cursor-pointer rounded-xl border border-slate-800 bg-slate-950/75 hover:border-amber-400/55 hover:bg-slate-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70";
+      ? "cursor-pointer rounded-[var(--radius-card)] border ui-card-socketed shadow-[0_2px_10px_rgba(0,0,0,0.4)] hover:border-border-brass/75"
+      : "cursor-pointer rounded-[var(--radius-card)] border border-border-card bg-surface-card hover:border-border-brass-dim";
 
   function handleCardClick(event: React.MouseEvent<HTMLElement>) {
     if (isEditing || isRenaming) return;
@@ -670,7 +678,7 @@ function VariantComparisonCard({
       tabIndex={!isEditing && !isRenaming ? 0 : undefined}
       onClick={handleCardClick}
       onKeyDown={handleCardKeyDown}
-      className={`flex flex-1 flex-col gap-3 p-4 transition ${cardBorderClass}`}
+      className={`flex flex-1 flex-col gap-3 p-4 transition-colors ${cardBorderClass}`}
     >
       <div className="space-y-3">
         {/* Card Header: Name, Inline Macro Toggle (when >= 2 variants), Uniform Icon Actions & PoE-2 Socket Bar */}
@@ -682,54 +690,54 @@ function VariantComparisonCard({
                   onSubmit={onSubmitRename}
                   className="flex flex-wrap items-center gap-1.5"
                 >
-                  <input
+                  <TextInput
                     type="text"
+                    size="sm"
+                    fullWidth={false}
                     value={renameDraft}
                     onChange={(event) => onChangeRenameDraft(event.target.value)}
                     aria-label={copy.renameVariantButton}
-                    className="min-w-[120px] flex-1 rounded border border-amber-400 bg-slate-900 px-2.5 py-1 text-sm font-semibold text-slate-100 focus:outline-none"
+                    className="min-w-[120px] flex-1 font-semibold"
                   />
-                  <button
-                    type="submit"
-                    className="rounded bg-amber-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-400"
-                  >
+                  <Button type="submit" variant="primary" size="sm">
                     {copy.renameSaveButton}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={onCancelRename}
-                    className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:border-slate-500"
+                    className="!w-7 !px-0"
                   >
                     ✕
-                  </button>
+                  </Button>
                 </form>
               ) : (
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="truncate text-base font-semibold text-slate-50">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                  <h3 className="truncate text-base font-semibold text-ink-primary">
                     {evaluation.variantName}
                   </h3>
                   {showMacroToggle &&
                     (isActiveMacro ? (
-                      <span
-                        data-testid={`variant-macro-active-badge-${evaluation.variantId}`}
+                      <StatusBadge
+                        variant="socketed"
+                        dataTestId={`variant-macro-active-badge-${evaluation.variantId}`}
                         title={copy.activeInMacroBadge}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200"
                       >
-                        <span aria-hidden="true">★</span>
-                        <span>{copy.macroActiveShortBadge}</span>
-                      </span>
+                        ★ {copy.macroActiveShortBadge}
+                      </StatusBadge>
                     ) : (
-                      <button
-                        type="button"
+                      <Button
+                        variant="secondary"
+                        size="sm"
                         data-testid={`variant-macro-activate-${evaluation.variantId}`}
                         onClick={onActivate}
                         title={copy.adoptAsActiveButton}
                         aria-label={`${copy.adoptAsActiveButton}: ${evaluation.variantName}`}
-                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-700 bg-slate-900/90 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-400/70 hover:bg-emerald-500/15 hover:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
+                        className="!h-6 !px-2 text-[11px]"
                       >
                         <span aria-hidden="true">☆</span>
                         <span>{copy.macroUseShortButton}</span>
-                      </button>
+                      </Button>
                     ))}
                 </div>
               )}
@@ -737,36 +745,39 @@ function VariantComparisonCard({
 
             {!isRenaming && (
               <div className="flex shrink-0 items-center gap-1">
-                <button
-                  type="button"
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={onStartRename}
                   title={copy.renameVariantButton}
                   aria-label={`${copy.renameVariantButton} ${evaluation.variantName}`}
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-xs text-slate-300 transition hover:border-slate-600 hover:text-slate-100"
+                  className="!h-7 !w-7 !px-0"
                 >
                   ✎
-                </button>
+                </Button>
                 {canDuplicate && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={onDuplicate}
                     title={copy.duplicateVariantButton}
                     aria-label={`${copy.duplicateVariantButton} ${evaluation.variantName}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-xs text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                    className="!h-7 !w-7 !px-0"
                   >
                     ⧉
-                  </button>
+                  </Button>
                 )}
                 {canDelete && (
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={onDelete}
                     title={copy.deleteVariantButton}
                     aria-label={`${copy.deleteVariantButton} ${evaluation.variantName}`}
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-rose-500/25 bg-rose-500/5 text-xs text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
+                    className="!h-7 !w-7 !px-0 text-accent-crimson hover:!border-accent-crimson/45 hover:!bg-accent-crimson/15 hover:!text-[#ffe8e5]"
                   >
                     ✕
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -807,27 +818,25 @@ function VariantComparisonCard({
                 <IngameKeywordBadge
                   key={mechanic}
                   mechanic={mechanic}
+                  tone={closesGap ? "jade" : "frost"}
                   locale={locale}
                   messages={messages}
-                  className={`gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
-                    closesGap
-                      ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
-                      : "border-violet-500/40 bg-violet-500/15 text-violet-200"
-                  }`}
                 >
-                  <span>+{getMechanicLabel(mechanic, locale)}</span>
-                  {closesGap && (
-                    <span className="rounded bg-emerald-950/80 px-1.5 text-xs text-emerald-300">
-                      {copy.dimControlClosesGapBadge}
-                    </span>
-                  )}
+                  <span className="inline-flex items-center gap-1">
+                    <span>+{getMechanicLabel(mechanic, locale)}</span>
+                    {closesGap && (
+                      <span className="font-semibold text-accent-jade">
+                        · {copy.dimControlClosesGapBadge}
+                      </span>
+                    )}
+                  </span>
                 </IngameKeywordBadge>
               );
             })}
             {evaluation.costsAndTradeoffs.addedCooldowns.map((cd, idx) => (
               <span
                 key={`${cd.supportId}-${idx}`}
-                className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200"
+                className="rounded-[var(--radius-chip)] bg-accent-brass/[0.12] px-1.5 py-0.5 text-xs font-medium text-accent-brass-bright"
               >
                 {copy.dimCostsCooldownPrefix} {cd.label}
               </span>
@@ -835,13 +844,10 @@ function VariantComparisonCard({
           </div>
         )}
 
-        {/* Build-Wide Duplicate / Family Conflict Notice (only if active in another slot) */}
+        {/* Build-Wide Duplicate / Family Conflict Notice (Callout with brass left bar) */}
         {evaluation.buildConflicts.length > 0 && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-3 py-2 text-xs text-amber-100">
-            <div className="font-semibold text-amber-200">
-              {copy.dimCostsBuildConflictHeading}
-            </div>
-            <ul className="mt-1 space-y-0.5">
+          <Callout tone="brass" title={copy.dimCostsBuildConflictHeading}>
+            <ul className="space-y-0.5">
               {evaluation.buildConflicts.map((conflict) => {
                 const targets = conflict.conflictingSlots
                   .map((target) => {
@@ -859,8 +865,12 @@ function VariantComparisonCard({
                   .join(", ");
                 return (
                   <li key={conflict.supportId}>
-                    • <strong>{conflict.supportName}</strong> → {targets}{" "}
-                    <span className="text-amber-300/85">
+                    •{" "}
+                    <strong className="text-ink-primary">
+                      {conflict.supportName}
+                    </strong>{" "}
+                    → {targets}{" "}
+                    <span className="text-accent-brass-bright/90">
                       (
                       {conflict.kind === "exactDuplicate"
                         ? copy.dimCostsBuildConflictExact
@@ -871,45 +881,50 @@ function VariantComparisonCard({
                 );
               })}
             </ul>
-          </div>
+          </Callout>
         )}
 
         {/* Collapsible Details Drawer: Damage Breakdown ("Why this factor?"), Feel Notes & Trade-offs */}
         {hasInspectableDetails && (
           <div className="pt-0.5">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={onToggleDetails}
               aria-expanded={isDetailsExpanded}
               data-testid={`variant-details-toggle-${evaluation.variantId}`}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 transition hover:text-amber-200"
+              className="!h-6 !px-1.5 text-xs"
             >
-              <span aria-hidden="true" className="text-xs text-amber-300">
+              <span
+                aria-hidden="true"
+                className="text-xs text-accent-brass-bright"
+              >
                 {isDetailsExpanded ? "▾" : "▸"}
               </span>
-              <span className="underline decoration-slate-500 underline-offset-2 hover:decoration-amber-400/60">
+              <span>
                 {isDetailsExpanded
                   ? copy.detailsToggleClose
                   : copy.detailsToggleOpen}
               </span>
-            </button>
+            </Button>
 
             {isDetailsExpanded && (
-              <div
+              <SurfaceCard
+                padding="sm"
                 data-testid={`variant-details-panel-${evaluation.variantId}`}
-                className="mt-2 space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs"
+                className="mt-2 space-y-2.5 text-xs"
               >
                 {hasDamageDetails && (
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                       <span>{copy.dimDamageWhyToggleOpen}</span>
-                      <span className="font-mono font-normal normal-case text-slate-200">
+                      <span className="font-mono font-normal normal-case text-ink-secondary">
                         {copy.dimDamageHitLabel}{" "}
-                        <strong className="text-slate-100">
+                        <strong className="text-ink-primary">
                           ×{evaluation.damage.hitMultiplier.toFixed(2)}
                         </strong>{" "}
                         · {copy.dimDamageSpeedLabel}{" "}
-                        <strong className="text-slate-100">
+                        <strong className="text-ink-primary">
                           ×{evaluation.damage.speedMultiplier.toFixed(2)}
                         </strong>
                       </span>
@@ -920,24 +935,25 @@ function VariantComparisonCard({
                         {evaluation.damage.breakdown.map((entry, idx) => (
                           <li
                             key={`${entry.supportId}-${entry.label}-${idx}`}
-                            className="flex items-start justify-between gap-2 text-slate-200"
+                            className="flex items-start justify-between gap-2 text-ink-secondary"
                           >
                             <span className="min-w-0">
-                              <strong className="text-slate-100">
+                              <strong className="text-ink-primary">
                                 {entry.supportName}:
                               </strong>{" "}
                               <ScalingGlossaryBadge
                                 glossaryKey={resolveFactorContributionGlossaryKey(
                                   entry,
                                 )}
+                                inline
+                                tone="neutral"
                                 locale={locale}
                                 messages={messages}
-                                className="text-slate-200"
                               >
                                 {entry.label}
                               </ScalingGlossaryBadge>
                               {entry.isConditional && (
-                                <span className="ml-1 rounded bg-amber-500/15 px-1.5 text-xs text-amber-200">
+                                <span className="ml-1 rounded-[var(--radius-chip)] bg-accent-brass/[0.15] px-1.5 text-[11px] text-accent-brass-bright">
                                   cond.
                                 </span>
                               )}
@@ -946,8 +962,8 @@ function VariantComparisonCard({
                               <span
                                 className={`shrink-0 font-mono font-semibold ${
                                   entry.percentDelta >= 0
-                                    ? "text-emerald-300"
-                                    : "text-rose-300"
+                                    ? "text-accent-jade"
+                                    : "text-accent-crimson"
                                 }`}
                               >
                                 {formatSignedPercent(entry.percentDelta)}
@@ -959,33 +975,36 @@ function VariantComparisonCard({
                     )}
 
                     {evaluation.damage.qualitativeNotes.length > 0 && (
-                      <div className="border-t border-slate-800/80 pt-1.5">
-                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                      <div className="border-t border-border-hairline pt-1.5">
+                        <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                           {copy.dimDamageQualitativeHeading}
                         </div>
-                        <ul className="mt-1 space-y-0.5 text-slate-200">
-                          {evaluation.damage.qualitativeNotes.map((note, idx) => (
-                            <li key={`${note.supportId}-${idx}`}>
-                              •{" "}
-                              <strong className="text-slate-100">
-                                {note.supportName}:
-                              </strong>{" "}
-                              <ScalingGlossaryBadge
-                                glossaryKey={resolveEffectGlossaryKey(note)}
-                                locale={locale}
-                                messages={messages}
-                                className="text-slate-200"
-                              >
-                                {note.label}
-                              </ScalingGlossaryBadge>
-                            </li>
-                          ))}
+                        <ul className="mt-1 space-y-0.5 text-ink-secondary">
+                          {evaluation.damage.qualitativeNotes.map(
+                            (note, idx) => (
+                              <li key={`${note.supportId}-${idx}`}>
+                                •{" "}
+                                <strong className="text-ink-primary">
+                                  {note.supportName}:
+                                </strong>{" "}
+                                <ScalingGlossaryBadge
+                                  glossaryKey={resolveEffectGlossaryKey(note)}
+                                  inline
+                                  tone="neutral"
+                                  locale={locale}
+                                  messages={messages}
+                                >
+                                  {note.label}
+                                </ScalingGlossaryBadge>
+                              </li>
+                            ),
+                          )}
                         </ul>
                       </div>
                     )}
 
                     {evaluation.damage.hasConditionalModifiers && (
-                      <p className="text-xs text-amber-300/90">
+                      <p className="text-xs text-accent-brass-bright/90">
                         * {copy.dimDamageConditionalHint}
                       </p>
                     )}
@@ -995,17 +1014,19 @@ function VariantComparisonCard({
                 {hasFeelOrComfort && (
                   <div
                     className={`space-y-1 ${
-                      hasDamageDetails ? "border-t border-slate-800/80 pt-2" : ""
+                      hasDamageDetails
+                        ? "border-t border-border-hairline pt-2"
+                        : ""
                     }`}
                   >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                       {copy.detailsFeelNotesHeading}
                     </div>
                     {resolvedFeelNotes.length > 0 && (
-                      <ul className="space-y-1 text-slate-200">
+                      <ul className="space-y-1 text-ink-secondary">
                         {resolvedFeelNotes.map((note) => (
                           <li key={note.supportId} className="leading-snug">
-                            <span className="font-semibold text-sky-200">
+                            <span className="font-semibold text-[#9bd0f0]">
                               {note.supportName}:
                             </span>{" "}
                             {note.text}
@@ -1015,17 +1036,19 @@ function VariantComparisonCard({
                     )}
                     {evaluation.speedFeel.comfortEffects.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
-                        {evaluation.speedFeel.comfortEffects.map((effect, idx) => (
-                          <ScalingGlossaryBadge
-                            key={`${effect.supportId}-${idx}`}
-                            glossaryKey={resolveEffectGlossaryKey(effect)}
-                            locale={locale}
-                            messages={messages}
-                            className="rounded border border-slate-700/80 bg-slate-950/80 px-2 py-0.5 text-xs text-slate-200"
-                          >
-                            {effect.label}
-                          </ScalingGlossaryBadge>
-                        ))}
+                        {evaluation.speedFeel.comfortEffects.map(
+                          (effect, idx) => (
+                            <ScalingGlossaryBadge
+                              key={`${effect.supportId}-${idx}`}
+                              glossaryKey={resolveEffectGlossaryKey(effect)}
+                              tone="neutral"
+                              locale={locale}
+                              messages={messages}
+                            >
+                              {effect.label}
+                            </ScalingGlossaryBadge>
+                          ),
+                        )}
                       </div>
                     )}
                   </div>
@@ -1035,26 +1058,27 @@ function VariantComparisonCard({
                   <div
                     className={`space-y-1 ${
                       hasDamageDetails || hasFeelOrComfort
-                        ? "border-t border-slate-800/80 pt-2"
+                        ? "border-t border-border-hairline pt-2"
                         : ""
                     }`}
                   >
-                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+                    <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                       {copy.detailsTradeoffsHeading}
                     </div>
-                    <ul className="space-y-0.5 text-rose-200/95">
+                    <ul className="space-y-0.5 text-[#f09b95]">
                       {evaluation.costsAndTradeoffs.drawbacks.map(
                         (drawback, idx) => (
                           <li key={`${drawback.supportId}-${idx}`}>
                             •{" "}
-                            <span className="text-slate-200">
+                            <span className="text-ink-secondary">
                               {drawback.supportName}:
                             </span>{" "}
                             <ScalingGlossaryBadge
                               glossaryKey={resolveDrawbackGlossaryKey(drawback)}
+                              inline
+                              tone="crimson"
                               locale={locale}
                               messages={messages}
-                              className="text-rose-200"
                             >
                               {drawback.label}
                             </ScalingGlossaryBadge>
@@ -1064,7 +1088,7 @@ function VariantComparisonCard({
                     </ul>
                   </div>
                 )}
-              </div>
+              </SurfaceCard>
             )}
           </div>
         )}

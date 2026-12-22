@@ -1149,7 +1149,7 @@ describe("web UI render smoke checks", () => {
     expect(col1HtmlDe).toContain(
       'data-testid="variant-macro-activate-var-boss"',
     );
-    expect(col1HtmlDe).toContain("border-amber-400/85");
+    expect(col1HtmlDe).toContain("border-border-brass");
     expect(col1HtmlDe).toContain("xl:rounded-b-none xl:border-b-0");
     expect(col1HtmlDe).toContain('data-testid="variant-explorer-bridge"');
     expect(col1HtmlDe).toContain(
@@ -1325,9 +1325,11 @@ describe("web UI render smoke checks", () => {
       />,
     );
     expect(oneColHtml).toContain(
-      "rounded-t-xl rounded-b-none border-x-2 border-t-2 border-b-0",
+      "rounded-t-[var(--radius-card)] rounded-b-none border-x-2 border-t-2 border-b-0",
     );
-    expect(oneColHtml).toContain("rounded-b-2xl rounded-t-none");
+    expect(oneColHtml).toContain(
+      "rounded-b-[var(--radius-card)] rounded-t-none",
+    );
     expect(oneColHtml).not.toContain(
       'data-testid="variant-macro-active-badge-var-only"',
     );
@@ -1495,6 +1497,7 @@ describe("web UI render smoke checks", () => {
     expect(htmlEn).toContain("Ice Bite I");
     expect(htmlEn).toContain("Elemental Armament I");
     expect(htmlEn).toContain("Feel Note");
+    expect(htmlEn).not.toContain("✎ Feel Note");
     expect(htmlEn).not.toContain("★ Curated Feel");
     expect(htmlEn).not.toContain(">Armour Explosion<");
 
@@ -1515,7 +1518,8 @@ describe("web UI render smoke checks", () => {
 
     expect(htmlDe).toContain("Passt zum Profil:");
     expect(htmlDe).toContain("Kälte · Einfrieren");
-    expect(htmlDe).toContain("Spielgefühl-Notiz");
+    expect(htmlDe).toContain("Spielgefühl &amp; Hinweis");
+    expect(htmlDe).not.toContain("✎ Spielgefühl-Notiz");
     expect(htmlDe).not.toContain("★ Spielgefühl");
   });
 

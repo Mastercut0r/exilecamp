@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { POE2_SCALING_GLOSSARY } from "virtual:poe2-scaling-glossary";
 import type { UiMessages } from "../i18n/messages";
 import { InfoTooltip, type TooltipPlacement } from "./InfoTooltip";
+import { InfoTrigger, type InfoTriggerTone } from "./ui";
 
 const SCALING_GLOSSARY_INDEX: ReadonlyMap<
   ScalingGlossaryKey,
@@ -24,15 +25,24 @@ export function getScalingGlossaryIndex(): ReadonlyMap<
   return SCALING_GLOSSARY_INDEX;
 }
 
-const CATEGORY_BADGE_CLASS: Readonly<Record<ScalingGlossaryCategory, string>> =
-  {
-    multiplicative:
-      "border-amber-400/45 bg-amber-500/15 text-amber-200",
-    additive: "border-sky-400/45 bg-sky-500/15 text-sky-200",
-    baseScaling: "border-violet-400/45 bg-violet-500/15 text-violet-200",
-    mechanic: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
-    tradeoff: "border-rose-400/45 bg-rose-500/15 text-rose-200",
-  };
+const CATEGORY_TAG_CLASS: Readonly<Record<ScalingGlossaryCategory, string>> = {
+  multiplicative: "bg-accent-brass/[0.15] text-accent-brass-bright",
+  additive: "bg-accent-frost/[0.14] text-[#9bd0f0]",
+  baseScaling: "bg-accent-lineage/[0.16] text-[#d7a9e6]",
+  mechanic: "bg-accent-jade/[0.14] text-[#8be0ac]",
+  tradeoff: "bg-accent-crimson/[0.15] text-[#f09b95]",
+};
+
+const INLINE_TONE_CLASS: Readonly<Record<InfoTriggerTone, string>> = {
+  neutral:
+    "text-ink-primary border-ink-secondary/55 hover:bg-[#ece4d4]/[0.08]",
+  jade: "text-[#8be0ac] border-accent-jade/65 hover:bg-accent-jade/[0.14]",
+  brass:
+    "text-accent-brass-bright border-accent-brass/75 hover:bg-accent-brass/[0.15]",
+  crimson:
+    "text-[#f09b95] border-accent-crimson/65 hover:bg-accent-crimson/[0.14]",
+  frost: "text-[#9bd0f0] border-accent-frost/65 hover:bg-accent-frost/[0.14]",
+};
 
 export interface ScalingGlossaryTooltipCardProps {
   readonly entry: ResolvedScalingGlossaryEntry;
@@ -43,8 +53,7 @@ export interface ScalingGlossaryTooltipCardProps {
 
 /**
  * Presentational tooltip card for a resolved scaling glossary entry.
- * Exported separately so follow-up features (like #43 socket summaries) can
- * compose glossary explanations with per-support breakdowns.
+ * Uses Wraeclast Brass & Smoked Umber elevated popover typography and flat category tags.
  */
 export function ScalingGlossaryTooltipCard({
   entry,
@@ -58,23 +67,23 @@ export function ScalingGlossaryTooltipCard({
       data-glossary-category={entry.category}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="text-sm font-semibold leading-snug text-slate-50">
+        <span className="font-display text-sm font-semibold leading-snug tracking-[0.02em] text-accent-brass-bright">
           {entry.title}
         </span>
         <span
-          className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${CATEGORY_BADGE_CLASS[entry.category]}`}
+          className={`shrink-0 rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-semibold ${CATEGORY_TAG_CLASS[entry.category]}`}
         >
           {entry.categoryLabel}
         </span>
       </div>
 
-      <p className="text-xs leading-relaxed text-slate-200">
+      <p className="text-xs leading-relaxed text-ink-secondary">
         {entry.summary}
       </p>
 
       {entry.ruleOfThumb && (
-        <p className="border-t border-slate-800 pt-1.5 text-xs leading-snug text-amber-200">
-          <span className="font-semibold text-amber-300">
+        <p className="border-t border-border-hairline pt-1.5 text-xs leading-snug text-ink-primary">
+          <span className="font-semibold text-accent-brass-bright">
             ✦ {ruleOfThumbLabel}:{" "}
           </span>
           {entry.ruleOfThumb}
@@ -82,7 +91,9 @@ export function ScalingGlossaryTooltipCard({
       )}
 
       {extraContent && (
-        <div className="border-t border-slate-800 pt-1.5">{extraContent}</div>
+        <div className="border-t border-border-hairline pt-1.5">
+          {extraContent}
+        </div>
       )}
     </div>
   );
@@ -93,6 +104,9 @@ export interface ScalingGlossaryBadgeProps {
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly children: ReactNode;
+  readonly tone?: InfoTriggerTone;
+  /** Renders as a borderless inline prose trigger (no chip fill) for list lines. */
+  readonly inline?: boolean;
   readonly className?: string;
   readonly preferredPlacement?: TooltipPlacement;
   readonly extraContent?: ReactNode;
@@ -101,15 +115,16 @@ export interface ScalingGlossaryBadgeProps {
 }
 
 /**
- * Wraps an existing effect, trade-off, or breakdown badge in an accessible
- * scaling-mechanics tooltip with a subtle dotted underline indicator and zero
- * extra layout footprint at rest.
+ * Wraps an effect, trade-off, or breakdown label in an accessible scaling-mechanics
+ * tooltip using the Class 4 flat, borderless `InfoTrigger` signature.
  */
 export function ScalingGlossaryBadge({
   glossaryKey,
   locale,
   messages,
   children,
+  tone = "neutral",
+  inline = false,
   className = "",
   preferredPlacement = "top",
   extraContent,
@@ -124,29 +139,60 @@ export function ScalingGlossaryBadge({
 
   if (!entry) {
     return (
-      <span className={className} data-testid={dataTestId}>
+      <span
+        className={
+          inline
+            ? className
+            : `inline-flex items-center rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.05] px-1.5 py-0.5 text-xs font-medium text-ink-primary ${className}`.trim()
+        }
+        data-testid={dataTestId}
+      >
         {children}
       </span>
     );
   }
 
+  const tooltipContent = (
+    <ScalingGlossaryTooltipCard
+      entry={entry}
+      ruleOfThumbLabel={messages.scalingTooltip.ruleOfThumbLabel}
+      extraContent={extraContent}
+    />
+  );
+
+  const ariaLabel = `${messages.scalingTooltip.explainAriaPrefix}: ${entry.title}`;
+  const resolvedTriggerTestId =
+    dataTestId ?? `scaling-glossary-trigger-${entry.key}`;
+  const resolvedTooltipTestId = `scaling-glossary-tooltip-${entry.key}`;
+
+  if (inline) {
+    return (
+      <InfoTooltip
+        dataTestId={resolvedTriggerTestId}
+        tooltipTestId={resolvedTooltipTestId}
+        preferredPlacement={preferredPlacement}
+        defaultOpen={defaultOpen}
+        ariaLabel={ariaLabel}
+        className={`inline rounded-[var(--radius-chip)] border-0 border-b border-dotted px-0.5 font-medium transition-colors ${INLINE_TONE_CLASS[tone]} ${className}`.trim()}
+        content={tooltipContent}
+      >
+        {children}
+      </InfoTooltip>
+    );
+  }
+
   return (
-    <InfoTooltip
-      dataTestId={dataTestId ?? `scaling-glossary-trigger-${entry.key}`}
-      tooltipTestId={`scaling-glossary-tooltip-${entry.key}`}
-      preferredPlacement={preferredPlacement}
+    <InfoTrigger
+      tone={tone}
+      dataTestId={resolvedTriggerTestId}
+      tooltipTestId={resolvedTooltipTestId}
+      tooltipPlacement={preferredPlacement}
       defaultOpen={defaultOpen}
-      ariaLabel={`${messages.scalingTooltip.explainAriaPrefix}: ${entry.title}`}
-      className={`inline-flex items-center underline decoration-dotted decoration-current/55 underline-offset-2 transition hover:brightness-110 ${className}`}
-      content={
-        <ScalingGlossaryTooltipCard
-          entry={entry}
-          ruleOfThumbLabel={messages.scalingTooltip.ruleOfThumbLabel}
-          extraContent={extraContent}
-        />
-      }
+      aria-label={ariaLabel}
+      className={className}
+      tooltipContent={tooltipContent}
     >
       {children}
-    </InfoTooltip>
+    </InfoTrigger>
   );
 }

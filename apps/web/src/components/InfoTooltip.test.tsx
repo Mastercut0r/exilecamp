@@ -104,7 +104,9 @@ describe("ScalingGlossaryTooltip & SupportFamilyCard integration", () => {
 
     expect(enHtml).toContain('role="tooltip"');
     expect(enHtml).toContain("aria-describedby=");
-    expect(enHtml).toContain("decoration-dotted");
+    expect(enHtml).toContain("border-dotted");
+    expect(enHtml).toContain("ui-popover-frame");
+    expect(enHtml).toContain("font-display");
     expect(enHtml).toContain("More Damage (Multiplicative)");
     expect(enHtml).toContain("Multiplicative");
     expect(enHtml).toContain("Rule of thumb");
@@ -191,13 +193,19 @@ describe("ScalingGlossaryTooltip & SupportFamilyCard integration", () => {
       />,
     );
 
-    // Trigger badges carry accessible glossary hooks and dotted underline indicators
+    // Trigger badges carry accessible glossary hooks and flat InfoTrigger dotted underline indicators
+    expect(cardHtml).toContain('data-ui="surface-card"');
     expect(cardHtml).toContain('data-testid="scaling-glossary-trigger-moreDamage"');
     expect(cardHtml).toContain('data-testid="scaling-glossary-trigger-lessSpeed"');
     expect(cardHtml).toContain(
       'data-testid="scaling-glossary-trigger-manaMultiplier"',
     );
-    expect(cardHtml).toContain("decoration-dotted");
+    expect(cardHtml).toContain("border-dotted");
+    expect(cardHtml).toContain("cursor-help");
+    expect(cardHtml).toContain('data-ui="callout"');
+    expect(cardHtml).toContain('data-ui="button"');
+    // Misleading edit-icon Feel Note badge is removed
+    expect(cardHtml).not.toContain("✎ ");
     // At rest, no tooltip popovers are rendered into the card DOM
     expect(cardHtml).not.toContain('role="tooltip"');
   });

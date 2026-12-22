@@ -10,6 +10,7 @@ import {
 } from "@poe2-planner/domain";
 import { useMemo } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { SectionPanel, StatusBadge } from "./ui";
 
 interface BuildSupportOverviewProps {
   readonly build: BuildPlan;
@@ -129,8 +130,10 @@ export function BuildSupportOverview({
           };
         })
         .sort((a, b) => {
-          const conflictA = a.hasExactDuplicate || a.hasSameFamilyConflict ? 0 : 1;
-          const conflictB = b.hasExactDuplicate || b.hasSameFamilyConflict ? 0 : 1;
+          const conflictA =
+            a.hasExactDuplicate || a.hasSameFamilyConflict ? 0 : 1;
+          const conflictB =
+            b.hasExactDuplicate || b.hasSameFamilyConflict ? 0 : 1;
           if (conflictA !== conflictB) return conflictA - conflictB;
           return a.supportName.localeCompare(b.supportName, locale);
         });
@@ -148,59 +151,61 @@ export function BuildSupportOverview({
     }, [build, supports, supportsById, skillsById, locale]);
 
   return (
-    <div
+    <SectionPanel
+      as="div"
       data-testid="build-support-overview"
-      className="mt-5 rounded-xl border border-slate-800/90 bg-slate-950/60 p-4"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-base font-semibold text-slate-100">
-            {copy.sectionTitle}
-          </h3>
-          <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs font-mono text-slate-200">
-            {totalUsages} {copy.activeSupportsCountSuffix}
-          </span>
-          {configuredSkillsCount > 0 && (
-            <span className="rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-0.5 text-xs font-mono text-slate-300">
-              {configuredSkillsCount} {copy.skillsWithSupportsSuffix}
-            </span>
-          )}
-        </div>
-
-        {totalUsages > 0 &&
-          (conflictCount === 0 ? (
-            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
-              {copy.noConflictsBadge}
-            </span>
+      className="mt-5"
+      padding="sm"
+      title={copy.sectionTitle}
+      headerMeta={
+        <StatusBadge
+          variant="meta"
+          items={[
+            `${totalUsages} ${copy.activeSupportsCountSuffix}`,
+            configuredSkillsCount > 0
+              ? `${configuredSkillsCount} ${copy.skillsWithSupportsSuffix}`
+              : null,
+          ]}
+        />
+      }
+      headerAction={
+        totalUsages > 0 ? (
+          conflictCount === 0 ? (
+            <StatusBadge variant="saved">{copy.noConflictsBadge}</StatusBadge>
           ) : (
-            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
+            <StatusBadge variant="highlight">
               {conflictCount}{" "}
               {conflictCount === 1
                 ? copy.duplicateNoticeSingular
                 : copy.duplicateNoticePlural}
-            </span>
-          ))}
-      </div>
-
+            </StatusBadge>
+          )
+        ) : undefined
+      }
+    >
       {groupedUsages.length === 0 ? (
-        <p className="mt-2 text-sm text-slate-300">{copy.emptyHint}</p>
+        <p className="text-sm text-ink-muted">{copy.emptyHint}</p>
       ) : (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
           {groupedUsages.map((usage) => {
             const hasConflict =
               usage.hasExactDuplicate || usage.hasSameFamilyConflict;
             return (
               <div
                 key={usage.supportId}
-                className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
+                className={`inline-flex flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border px-2.5 py-1.5 text-xs ${
                   hasConflict
-                    ? "border-amber-500/45 bg-amber-950/30 text-amber-100"
-                    : "border-slate-800 bg-slate-900/80 text-slate-200"
+                    ? "border-accent-brass/55 bg-accent-brass/[0.09] text-ink-primary"
+                    : "border-border-hairline bg-surface-card text-ink-secondary"
                 }`}
               >
-                <span className="font-semibold">{usage.supportName}</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-xs text-slate-300">
+                <span className="font-semibold text-ink-primary">
+                  {usage.supportName}
+                </span>
+                <span aria-hidden="true" className="text-ink-muted">
+                  ·
+                </span>
+                <span className="text-xs text-ink-secondary">
                   {usage.slots
                     .map((slot) =>
                       slot.variantName
@@ -210,12 +215,12 @@ export function BuildSupportOverview({
                     .join(", ")}
                 </span>
                 {usage.hasExactDuplicate && (
-                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-200">
+                  <span className="rounded-[var(--radius-chip)] bg-accent-brass/[0.16] px-1.5 py-0.5 text-[11px] font-semibold text-accent-brass-bright">
                     {copy.exactDuplicateTag}
                   </span>
                 )}
                 {usage.hasSameFamilyConflict && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-200">
+                  <span className="rounded-[var(--radius-chip)] bg-accent-brass/[0.14] px-1.5 py-0.5 text-[11px] font-medium text-accent-brass-bright">
                     {copy.sameFamilyTag}
                   </span>
                 )}
@@ -224,6 +229,6 @@ export function BuildSupportOverview({
           })}
         </div>
       )}
-    </div>
+    </SectionPanel>
   );
 }
