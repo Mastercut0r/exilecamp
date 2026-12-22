@@ -370,18 +370,14 @@ export function SupportFamilyCard({
       </div>
 
       {/* Footer action */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-        {hasSocketedConflict ? (
-          <p className="text-xs text-rose-300">
+      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-800/80 pt-3">
+        {hasSocketedConflict && (
+          <p className="mr-auto text-xs text-rose-300">
             {copy.conflictWithSocketedPrefix}{" "}
             {conflictingSupportNames.length > 0
               ? conflictingSupportNames.join(", ")
               : conflictResult.reasons.join(", ")}
           </p>
-        ) : (
-          <span className="text-xs text-slate-400">
-            {group.gemFamily}
-          </span>
         )}
 
         {isSelectedVariantSocketed ? (

@@ -124,6 +124,8 @@ export interface UiMessages {
     readonly renameSaveButton: string;
     readonly deleteVariantButton: string;
     readonly activeInMacroBadge: string;
+    readonly macroActiveShortBadge: string;
+    readonly macroUseShortButton: string;
     readonly editingBadge: string;
     readonly baselineBadge: string;
     readonly setAsBaselineButton: string;
@@ -509,6 +511,8 @@ const EN_MESSAGES: UiMessages = {
     renameSaveButton: "Save",
     deleteVariantButton: "Delete",
     activeInMacroBadge: "Active on Macro Board",
+    macroActiveShortBadge: "Macro Active",
+    macroUseShortButton: "Use on Macro",
     editingBadge: "Editing",
     baselineBadge: "Baseline",
     setAsBaselineButton: "Set as Baseline",
@@ -910,6 +914,8 @@ const DE_MESSAGES: UiMessages = {
     renameSaveButton: "Speichern",
     deleteVariantButton: "Löschen",
     activeInMacroBadge: "Aktiv im Makro-Board",
+    macroActiveShortBadge: "Makro aktiv",
+    macroUseShortButton: "Für Makro",
     editingBadge: "In Bearbeitung",
     baselineBadge: "Basis",
     setAsBaselineButton: "Als Basis",

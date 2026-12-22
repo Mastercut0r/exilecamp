@@ -385,11 +385,10 @@ export function SupportExplorerWorkbench({
   }
 
   const isOverSocketLimit = resolvedSocketedSupports.length > socketLimit;
-  const visibleSwitcherVariants = slot.variants.slice(0, MAX_SUPPORT_VARIANTS);
 
   const explorerContent = (
     <div className="space-y-4">
-      {/* Context Header Bar: Shows active editing target & quick variant switcher */}
+      {/* Context Header Bar: Shows active editing target */}
       <div
         data-testid="explorer-editing-context-bar"
         className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
@@ -420,15 +419,6 @@ export function SupportExplorerWorkbench({
                 {resolvedSocketedSupports.length} / {socketLimit}{" "}
                 {copy.socketsUsedSuffix}
               </span>
-              {activeMacroVariant?.id === editingVariant.id && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
-                  <span
-                    aria-hidden="true"
-                    className="h-1.5 w-1.5 rounded-full bg-emerald-400"
-                  />
-                  <span>{variantCopy.activeInMacroBadge}</span>
-                </span>
-              )}
             </>
           ) : (
             <span className="text-slate-300">
@@ -436,50 +426,6 @@ export function SupportExplorerWorkbench({
             </span>
           )}
         </div>
-
-        {visibleSwitcherVariants.length > 1 && (
-          <div
-            role="group"
-            aria-label={copy.editingVariantQuickSwitchAria}
-            data-testid="explorer-variant-quick-switcher"
-            className="flex flex-wrap items-center gap-1.5"
-          >
-            {visibleSwitcherVariants.map((variant) => {
-              const isSelected = editingVariant?.id === variant.id;
-              const isMacro = activeMacroVariant?.id === variant.id;
-              return (
-                <button
-                  key={variant.id}
-                  type="button"
-                  onClick={() => setEditingVariantId(variant.id)}
-                  aria-pressed={isSelected}
-                  className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                    isSelected
-                      ? "border-amber-400 bg-amber-500 text-slate-950 font-semibold shadow-sm"
-                      : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:text-amber-100"
-                  }`}
-                >
-                  {isMacro && (
-                    <span
-                      aria-hidden="true"
-                      className={`h-1.5 w-1.5 rounded-full ${
-                        isSelected ? "bg-emerald-950" : "bg-emerald-400"
-                      }`}
-                    />
-                  )}
-                  <span>{variant.name}</span>
-                  <span
-                    className={`font-mono text-xs ${
-                      isSelected ? "text-slate-900/80" : "text-slate-300"
-                    }`}
-                  >
-                    ({variant.supportIds.length})
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
       </div>
 
       {/* Search + Compatible Count Summary */}
@@ -878,15 +824,16 @@ export function SupportExplorerWorkbench({
               {editingVariant && (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-200">
                   <span>{editingVariant.name}</span>
-                  {activeMacroVariant?.id === editingVariant.id ? (
-                    <span className="rounded bg-emerald-500/20 px-1.5 text-xs text-emerald-200">
-                      {variantCopy.activeInMacroBadge}
-                    </span>
-                  ) : (
-                    <span className="rounded bg-slate-900/75 px-1.5 text-xs text-amber-300">
-                      {variantCopy.editingBadge}
-                    </span>
-                  )}
+                  {slot.variants.length > 1 &&
+                    (activeMacroVariant?.id === editingVariant.id ? (
+                      <span className="rounded bg-emerald-500/20 px-1.5 text-xs text-emerald-200">
+                        {variantCopy.macroActiveShortBadge}
+                      </span>
+                    ) : (
+                      <span className="rounded bg-slate-900/75 px-1.5 text-xs text-amber-300">
+                        {variantCopy.editingBadge}
+                      </span>
+                    ))}
                 </span>
               )}
               <div className="flex items-center gap-1.5">
