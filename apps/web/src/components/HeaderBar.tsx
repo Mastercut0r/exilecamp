@@ -1,4 +1,5 @@
 import type { BuildPlan, SupportedLocale } from "@poe2-planner/domain";
+import type { ReactNode } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { Button, SegmentedControl, Select } from "./ui";
 
@@ -7,6 +8,7 @@ interface HeaderBarProps {
   readonly activeBuildId: string | null;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
+  readonly workspaceNav?: ReactNode;
   readonly onSelectBuild: (buildId: string) => void;
   readonly onOpenCreateModal: () => void;
   readonly onOpenImportExport: (initialTab: "import" | "export") => void;
@@ -33,6 +35,7 @@ export function HeaderBar({
   activeBuildId,
   locale,
   messages,
+  workspaceNav,
   onSelectBuild,
   onOpenCreateModal,
   onOpenImportExport,
@@ -42,7 +45,7 @@ export function HeaderBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border-card bg-surface-panel/95 shadow-[0_2px_12px_rgba(0,0,0,0.45)] backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 xl:px-10">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8 xl:px-10">
         <div className="flex items-center gap-3">
           <div
             aria-hidden="true"
@@ -108,6 +111,8 @@ export function HeaderBar({
           />
         </div>
       </div>
+
+      {workspaceNav}
     </header>
   );
 }
