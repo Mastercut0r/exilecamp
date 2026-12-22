@@ -355,6 +355,11 @@
       color 130ms ease;
   }
 
+  .ui-workspace-tab:focus-visible {
+    outline: 2px solid var(--color-accent-brass-bright);
+    outline-offset: -2px;
+  }
+
   .ui-workspace-tab:hover:not([aria-selected="true"]) {
     color: var(--color-ink-primary);
     background-color: rgba(236, 228, 212, 0.045);

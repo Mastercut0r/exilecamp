@@ -184,15 +184,25 @@ function PlannerApp() {
     ? (getActiveSupportVariant(activeWorkbenchSlot)?.supportIds.length ?? 0)
     : null;
 
-  const selectWorkspaceTab = useCallback((nextTab: WorkspaceTab) => {
-    setActiveTab(nextTab);
-    if (typeof window !== "undefined") {
-      const targetHash = formatWorkspaceTabHash(nextTab);
-      if (window.location.hash !== targetHash) {
-        window.history.pushState(null, "", targetHash);
+  const selectWorkspaceTab = useCallback(
+    (nextTab: WorkspaceTab, options?: { readonly focusTab?: boolean }) => {
+      setActiveTab(nextTab);
+      if (typeof window !== "undefined") {
+        const targetHash = formatWorkspaceTabHash(nextTab);
+        if (window.location.hash !== targetHash) {
+          window.history.pushState(null, "", targetHash);
+        }
+        if (options?.focusTab) {
+          window.requestAnimationFrame(() => {
+            document
+              .getElementById(`workspace-tab-${nextTab}`)
+              ?.focus({ preventScroll: true });
+          });
+        }
       }
-    }
-  }, []);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -228,7 +238,7 @@ function PlannerApp() {
       const mappedTab = mapNumberKeyToWorkspaceTab(event.key);
       if (mappedTab === null) return;
       event.preventDefault();
-      selectWorkspaceTab(mappedTab);
+      selectWorkspaceTab(mappedTab, { focusTab: true });
     }
 
     window.addEventListener("keydown", handleKeyDown);

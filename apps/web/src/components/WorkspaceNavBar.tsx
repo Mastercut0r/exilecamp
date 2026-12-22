@@ -1,10 +1,23 @@
 import type { BuildPlan } from "@poe2-planner/domain";
-import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
+import { createPortal } from "react-dom";
 import type { UiMessages } from "../i18n/messages";
 import {
   WORKSPACE_TABS,
   type WorkspaceTab,
 } from "../state/workspace-navigation";
+import {
+  computeTooltipViewportPosition,
+  type ComputedTooltipPosition,
+} from "./InfoTooltip";
 import { StatusBadge } from "./ui";
 
 export interface WorkspaceNavBarProps {
@@ -18,6 +31,18 @@ export interface WorkspaceNavBarProps {
   readonly messages: UiMessages;
   readonly onSelectTab: (tab: WorkspaceTab) => void;
   readonly onJumpToComboGaps: () => void;
+}
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+interface ActiveHoverTooltip {
+  readonly id: string;
+  readonly anchor: HTMLElement;
+  readonly heading: string;
+  readonly shortcut?: string;
+  readonly description: string;
+  readonly detail?: string;
 }
 
 function ProfileIcon() {
@@ -111,8 +136,9 @@ interface TabItemDescriptor {
   readonly shortcut: string;
   readonly label: string;
   readonly icon: ReactNode;
-  readonly telemetry: ReactNode;
-  readonly statusDotClass?: string;
+  readonly subtitle?: ReactNode;
+  readonly tooltipDescription: string;
+  readonly tooltipDetail?: string;
 }
 
 export function WorkspaceNavBar({
@@ -130,6 +156,72 @@ export function WorkspaceNavBar({
   const tabRefs = useRef<Partial<Record<WorkspaceTab, HTMLButtonElement | null>>>(
     {},
   );
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [hoveredTooltip, setHoveredTooltip] =
+    useState<ActiveHoverTooltip | null>(null);
+  const [tooltipPosition, setTooltipPosition] =
+    useState<ComputedTooltipPosition | null>(null);
+
+  // Keep focus in sync with activeTab if focus was already inside the tablist
+  // (e.g. when navigating via 1-4 shortcuts or browser Back/Forward).
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const activeElement = document.activeElement;
+    if (!activeElement) return;
+    const focusedTab = WORKSPACE_TABS.find(
+      (tabId) => tabRefs.current[tabId] === activeElement,
+    );
+    if (focusedTab !== undefined && focusedTab !== activeTab) {
+      tabRefs.current[activeTab]?.focus({ preventScroll: true });
+    }
+  }, [activeTab]);
+
+  const updateTooltipPosition = useCallback(() => {
+    if (
+      typeof window === "undefined" ||
+      !hoveredTooltip ||
+      !tooltipRef.current
+    ) {
+      return;
+    }
+    const triggerRect = hoveredTooltip.anchor.getBoundingClientRect();
+    const tooltipRect = tooltipRef.current.getBoundingClientRect();
+    setTooltipPosition(
+      computeTooltipViewportPosition(
+        triggerRect,
+        { width: tooltipRect.width, height: tooltipRect.height },
+        { width: window.innerWidth, height: window.innerHeight },
+        "bottom",
+      ),
+    );
+  }, [hoveredTooltip]);
+
+  useIsomorphicLayoutEffect(() => {
+    if (!hoveredTooltip) {
+      setTooltipPosition(null);
+      return;
+    }
+    updateTooltipPosition();
+  }, [hoveredTooltip, updateTooltipPosition]);
+
+  useEffect(() => {
+    if (!hoveredTooltip || typeof window === "undefined") return;
+
+    function handleKeyDown(event: globalThis.KeyboardEvent) {
+      if (event.key === "Escape") {
+        setHoveredTooltip(null);
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", updateTooltipPosition);
+    window.addEventListener("scroll", updateTooltipPosition, true);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", updateTooltipPosition);
+      window.removeEventListener("scroll", updateTooltipPosition, true);
+    };
+  }, [hoveredTooltip, updateTooltipPosition]);
 
   const copy = messages.navigation;
   const focusTagsCount = build.focusTags.length;
@@ -138,12 +230,54 @@ export function WorkspaceNavBar({
     ? `${build.meta.className} · ${build.meta.ascendancyName}`
     : build.meta.className;
 
-  const macroStatusDot =
-    missingCombosCount > 0
-      ? "bg-accent-brass-bright shadow-[0_0_6px_rgba(227,200,136,0.75)]"
-      : activeCombosCount > 0
-        ? "bg-accent-jade shadow-[0_0_6px_rgba(94,194,133,0.8)]"
-        : undefined;
+  const profileDetail =
+    focusTagsCount > 0
+      ? `${classSummary} · ${focusTagsCount} ${
+          focusTagsCount === 1
+            ? copy.profileTagsSingular
+            : copy.profileTagsPlural
+        }`
+      : `${classSummary} · ${copy.tooltipProfileNoTags}`;
+
+  const macroDetailParts: string[] = [];
+  if (assignedSkillsCount > 0) {
+    macroDetailParts.push(
+      `${assignedSkillsCount} ${
+        assignedSkillsCount === 1
+          ? copy.tooltipMacroSkillsSingular
+          : copy.tooltipMacroSkillsPlural
+      }`,
+    );
+  } else {
+    macroDetailParts.push(copy.tooltipMacroNoSkills);
+  }
+  if (activeCombosCount > 0) {
+    macroDetailParts.push(
+      `${activeCombosCount} ${
+        activeCombosCount === 1
+          ? copy.pulseCombosSingular
+          : copy.pulseCombosPlural
+      }`,
+    );
+  }
+  if (missingCombosCount > 0) {
+    macroDetailParts.push(
+      `${missingCombosCount} ${
+        missingCombosCount === 1
+          ? copy.pulseGapsSingular
+          : copy.pulseGapsPlural
+      }`,
+    );
+  }
+
+  const supportDetail =
+    activeSupportLabSkillName !== null
+      ? `${copy.tooltipSupportsActivePrefix} ${activeSupportLabSkillName}${
+          activeSupportLabSocketCount !== null
+            ? ` (${activeSupportLabSocketCount} ${copy.tooltipSupportsSocketsSuffix})`
+            : ""
+        }`
+      : copy.tooltipSupportsEmpty;
 
   const tabs: readonly TabItemDescriptor[] = [
     {
@@ -151,66 +285,51 @@ export function WorkspaceNavBar({
       shortcut: "1",
       label: copy.tabProfile,
       icon: <ProfileIcon />,
-      statusDotClass:
-        focusTagsCount === 0
-          ? "bg-accent-brass/75"
-          : undefined,
-      telemetry:
-        focusTagsCount > 0 ? (
-          <span className="font-mono text-[11px] text-ink-muted">
-            {focusTagsCount}
-          </span>
-        ) : (
-          <span className="hidden font-mono text-[11px] text-ink-muted sm:inline">
-            0
-          </span>
-        ),
+      tooltipDescription: copy.tooltipProfileDesc,
+      tooltipDetail: profileDetail,
     },
     {
       id: "macro",
       shortcut: "2",
       label: copy.tabMacro,
       icon: <MacroBoardIcon />,
-      statusDotClass: macroStatusDot,
-      telemetry: (
-        <span className="font-mono text-[11px] text-ink-muted">
-          {assignedSkillsCount}
-        </span>
-      ),
+      tooltipDescription: copy.tooltipMacroDesc,
+      tooltipDetail: macroDetailParts.join(" · "),
     },
     {
       id: "supports",
       shortcut: "3",
       label: copy.tabSupports,
       icon: <SupportLabIcon />,
-      statusDotClass:
-        activeSupportLabSocketCount !== null && activeSupportLabSocketCount > 0
-          ? "bg-accent-jade shadow-[0_0_5px_rgba(94,194,133,0.75)]"
-          : undefined,
-      telemetry:
+      subtitle:
         activeSupportLabSkillName !== null ? (
           <span className="hidden max-w-28 truncate font-mono text-[11px] text-ink-muted md:inline">
             · {activeSupportLabSkillName}
           </span>
-        ) : (
-          <span className="font-mono text-[11px] text-ink-muted/75">0</span>
-        ),
+        ) : undefined,
+      tooltipDescription: copy.tooltipSupportsDesc,
+      tooltipDetail: supportDetail,
     },
     {
       id: "tree",
       shortcut: "4",
       label: copy.tabTree,
       icon: <PassiveTreeIcon />,
-      telemetry:
+      subtitle:
         importedNodesCount > 0 ? (
           <span className="font-mono text-[11px] text-ink-muted">
-            {importedNodesCount}
+            · {importedNodesCount} {copy.treeNodesSuffix}
           </span>
         ) : (
           <span className="font-mono text-[10px] tracking-wider text-ink-muted/80 uppercase">
             {copy.treeSoonMeta}
           </span>
         ),
+      tooltipDescription: copy.tooltipTreeDesc,
+      tooltipDetail:
+        importedNodesCount > 0
+          ? `${importedNodesCount} ${copy.treeNodesSuffix}`
+          : undefined,
     },
   ];
 
@@ -234,9 +353,77 @@ export function WorkspaceNavBar({
     event.preventDefault();
     const nextTab = WORKSPACE_TABS[nextIndex];
     if (!nextTab) return;
+    setHoveredTooltip(null);
     onSelectTab(nextTab);
-    tabRefs.current[nextTab]?.focus();
+    tabRefs.current[nextTab]?.focus({ preventScroll: true });
   }
+
+  function showTooltip(
+    id: string,
+    anchor: HTMLElement,
+    heading: string,
+    description: string,
+    detail?: string,
+    shortcut?: string,
+  ) {
+    setHoveredTooltip({
+      id,
+      anchor,
+      heading,
+      description,
+      detail,
+      shortcut,
+    });
+  }
+
+  function hideTooltip(id: string) {
+    setHoveredTooltip((current) => (current?.id === id ? null : current));
+  }
+
+  const tooltipPopover = hoveredTooltip ? (
+    <div
+      ref={tooltipRef}
+      id={`workspace-nav-tooltip-${hoveredTooltip.id}`}
+      role="tooltip"
+      data-testid="workspace-nav-tooltip"
+      style={
+        tooltipPosition
+          ? {
+              position: "fixed",
+              top: `${tooltipPosition.top}px`,
+              left: `${tooltipPosition.left}px`,
+            }
+          : {
+              position: "fixed",
+              top: "-9999px",
+              left: "-9999px",
+              visibility: "hidden",
+            }
+      }
+      className="ui-popover-frame pointer-events-none z-[60] w-72 max-w-[calc(100vw-24px)] space-y-1.5 p-3 text-left"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-display text-xs font-semibold tracking-[0.05em] text-accent-brass-bright uppercase">
+          {hoveredTooltip.heading}
+        </span>
+        {hoveredTooltip.shortcut && (
+          <span className="font-mono text-[10px] text-ink-muted">
+            {copy.shortcutHintPrefix} {hoveredTooltip.shortcut}
+          </span>
+        )}
+      </div>
+      <p className="text-xs leading-relaxed text-ink-secondary">
+        {hoveredTooltip.description}
+      </p>
+      {hoveredTooltip.detail && (
+        <div className="border-t border-border-hairline pt-1.5 font-mono text-[11px] text-ink-primary">
+          {hoveredTooltip.detail}
+        </div>
+      )}
+    </div>
+  ) : null;
+
+  const canPortal = typeof document !== "undefined" && Boolean(document.body);
 
   return (
     <div
@@ -251,6 +438,7 @@ export function WorkspaceNavBar({
         >
           {tabs.map((tab, index) => {
             const isActive = tab.id === activeTab;
+            const tooltipKey = `tab-${tab.id}`;
             return (
               <button
                 key={tab.id}
@@ -262,30 +450,43 @@ export function WorkspaceNavBar({
                 role="tab"
                 aria-selected={isActive}
                 aria-controls={`workspace-tabpanel-${tab.id}`}
+                aria-describedby={
+                  hoveredTooltip?.id === tooltipKey
+                    ? `workspace-nav-tooltip-${tooltipKey}`
+                    : undefined
+                }
                 tabIndex={isActive ? 0 : -1}
-                title={`${tab.label} (${copy.shortcutHintPrefix} ${tab.shortcut})`}
                 data-testid={`workspace-tab-${tab.id}`}
-                onClick={() => onSelectTab(tab.id)}
+                onClick={() => {
+                  setHoveredTooltip(null);
+                  onSelectTab(tab.id);
+                }}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
+                onMouseEnter={(event) =>
+                  showTooltip(
+                    tooltipKey,
+                    event.currentTarget,
+                    tab.label,
+                    tab.tooltipDescription,
+                    tab.tooltipDetail,
+                    tab.shortcut,
+                  )
+                }
+                onMouseLeave={() => hideTooltip(tooltipKey)}
+                onBlur={() => hideTooltip(tooltipKey)}
                 className="ui-workspace-tab relative flex shrink-0 items-center gap-2 px-3.5 py-2 text-xs font-semibold tracking-[0.02em] whitespace-nowrap sm:text-[13px]"
               >
                 <span
                   className={
                     isActive
                       ? "text-accent-brass-bright"
-                      : "text-ink-muted transition-colors group-hover:text-ink-secondary"
+                      : "text-ink-muted transition-colors"
                   }
                 >
                   {tab.icon}
                 </span>
                 <span>{tab.label}</span>
-                {tab.statusDotClass && (
-                  <span
-                    aria-hidden="true"
-                    className={`h-1.5 w-1.5 shrink-0 rounded-full ${tab.statusDotClass}`}
-                  />
-                )}
-                {tab.telemetry}
+                {tab.subtitle}
               </button>
             );
           })}
@@ -296,8 +497,22 @@ export function WorkspaceNavBar({
           {activeTab !== "profile" && (
             <button
               type="button"
-              onClick={() => onSelectTab("profile")}
-              title={copy.quickProfileTitle}
+              onClick={() => {
+                setHoveredTooltip(null);
+                onSelectTab("profile");
+              }}
+              onMouseEnter={(event) =>
+                showTooltip(
+                  "quick-profile",
+                  event.currentTarget,
+                  copy.tabProfile,
+                  copy.quickProfileTitle,
+                  profileDetail,
+                  "1",
+                )
+              }
+              onMouseLeave={() => hideTooltip("quick-profile")}
+              onBlur={() => hideTooltip("quick-profile")}
               data-testid="workspace-quick-profile-context"
               className="ui-btn ui-btn-ghost flex items-center gap-2 px-2.5 py-1 text-xs"
             >
@@ -319,8 +534,24 @@ export function WorkspaceNavBar({
           {missingCombosCount > 0 ? (
             <button
               type="button"
-              onClick={onJumpToComboGaps}
-              title={copy.pulseGapsTitle}
+              onClick={() => {
+                setHoveredTooltip(null);
+                onJumpToComboGaps();
+              }}
+              onMouseEnter={(event) =>
+                showTooltip(
+                  "pulse-gaps",
+                  event.currentTarget,
+                  `${missingCombosCount} ${
+                    missingCombosCount === 1
+                      ? copy.pulseGapsSingular
+                      : copy.pulseGapsPlural
+                  }`,
+                  copy.pulseGapsTitle,
+                )
+              }
+              onMouseLeave={() => hideTooltip("pulse-gaps")}
+              onBlur={() => hideTooltip("pulse-gaps")}
               data-testid="workspace-pulse-gaps"
               className="ui-workspace-pulse-alert flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold"
             >
@@ -333,18 +564,54 @@ export function WorkspaceNavBar({
               </span>
             </button>
           ) : activeCombosCount > 0 ? (
-            <StatusBadge
-              variant="saved"
-              dataTestId="workspace-pulse-healthy"
+            <span
+              tabIndex={0}
+              onMouseEnter={(event) =>
+                showTooltip(
+                  "pulse-healthy",
+                  event.currentTarget,
+                  `${activeCombosCount} ${
+                    activeCombosCount === 1
+                      ? copy.pulseCombosSingular
+                      : copy.pulseCombosPlural
+                  }`,
+                  copy.pulseHealthyTooltip,
+                )
+              }
+              onMouseLeave={() => hideTooltip("pulse-healthy")}
+              onFocus={(event) =>
+                showTooltip(
+                  "pulse-healthy",
+                  event.currentTarget,
+                  `${activeCombosCount} ${
+                    activeCombosCount === 1
+                      ? copy.pulseCombosSingular
+                      : copy.pulseCombosPlural
+                  }`,
+                  copy.pulseHealthyTooltip,
+                )
+              }
+              onBlur={() => hideTooltip("pulse-healthy")}
+              className="cursor-help"
             >
-              {activeCombosCount}{" "}
-              {activeCombosCount === 1
-                ? copy.pulseCombosSingular
-                : copy.pulseCombosPlural}
-            </StatusBadge>
+              <StatusBadge
+                variant="saved"
+                dataTestId="workspace-pulse-healthy"
+              >
+                {activeCombosCount}{" "}
+                {activeCombosCount === 1
+                  ? copy.pulseCombosSingular
+                  : copy.pulseCombosPlural}
+              </StatusBadge>
+            </span>
           ) : null}
         </div>
       </div>
+
+      {tooltipPopover &&
+        (canPortal
+          ? createPortal(tooltipPopover, document.body)
+          : tooltipPopover)}
     </div>
   );
 }

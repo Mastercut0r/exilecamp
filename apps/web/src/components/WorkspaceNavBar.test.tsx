@@ -53,6 +53,9 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).toContain("3 Tags");
     expect(html).toContain('data-testid="workspace-pulse-gaps"');
     expect(html).toContain("Combo Gaps");
+    // No cryptic unexplained status dots inside tab buttons
+    expect(html).not.toContain("bg-accent-jade shadow-[0_0_6px_rgba(94,194,133,0.8)]");
+    expect(html).not.toContain("bg-accent-brass/75");
   });
 
   it("renders healthy combo StatusBadge when no gaps exist and hides quick profile button on profile tab", () => {
@@ -93,7 +96,8 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).not.toContain('data-testid="workspace-pulse-gaps"');
     expect(html).toContain('data-testid="workspace-pulse-healthy"');
     expect(html).toContain("2 Kombos aktiv");
-    // Shows imported node count instead of "Bald" when nodes are already imported
+    // Shows imported node count with explicit unit instead of "Bald"
+    expect(html).toContain("· 3 Nodes");
     expect(html).not.toContain(">Bald<");
   });
 

@@ -26,8 +26,20 @@ export interface UiMessages {
     readonly pulseGapsTitle: string;
     readonly pulseCombosSingular: string;
     readonly pulseCombosPlural: string;
+    readonly pulseHealthyTooltip: string;
     readonly quickProfileTitle: string;
     readonly shortcutHintPrefix: string;
+    readonly tooltipProfileDesc: string;
+    readonly tooltipProfileNoTags: string;
+    readonly tooltipMacroDesc: string;
+    readonly tooltipMacroSkillsSingular: string;
+    readonly tooltipMacroSkillsPlural: string;
+    readonly tooltipMacroNoSkills: string;
+    readonly tooltipSupportsDesc: string;
+    readonly tooltipSupportsActivePrefix: string;
+    readonly tooltipSupportsSocketsSuffix: string;
+    readonly tooltipSupportsEmpty: string;
+    readonly tooltipTreeDesc: string;
     readonly supportLabEmptyTitle: string;
     readonly supportLabEmptyDescription: string;
     readonly supportLabEmptyCta: string;
@@ -448,11 +460,30 @@ const EN_MESSAGES: UiMessages = {
     treeNodesSuffix: "Nodes",
     pulseGapsSingular: "Combo Gap",
     pulseGapsPlural: "Combo Gaps",
-    pulseGapsTitle: "Jump to open setup & combo gaps on the Macro Board",
+    pulseGapsTitle:
+      "At least one skill consumes a mechanic (e.g. Freeze or Armour Break) that nothing in your build produces yet. Click to jump to Open Setup Gaps.",
     pulseCombosSingular: "Combo active",
     pulseCombosPlural: "Combos active",
-    quickProfileTitle: "Open Build Profile & Focus Tags",
+    pulseHealthyTooltip:
+      "All Producer → Consumer combo conditions on your Macro Board are currently covered with 0 open gaps.",
+    quickProfileTitle:
+      "Current class and active Focus Tags. Click to edit your Build Profile.",
     shortcutHintPrefix: "Key",
+    tooltipProfileDesc:
+      "Configure build name, class, ascendancy, and Focus Tags that prioritize suggestions.",
+    tooltipProfileNoTags: "No Focus Tags selected yet",
+    tooltipMacroDesc:
+      "Organize role slots, pick active skills, and inspect Producer → Consumer combo loops.",
+    tooltipMacroSkillsSingular: "skill assigned",
+    tooltipMacroSkillsPlural: "skills assigned",
+    tooltipMacroNoSkills: "No skills assigned yet",
+    tooltipSupportsDesc:
+      "Explore compatible support gems, configure 2–5 sockets, and compare up to 3 variants.",
+    tooltipSupportsActivePrefix: "Selected skill:",
+    tooltipSupportsSocketsSuffix: "supports socketed",
+    tooltipSupportsEmpty: "Assign a skill on the Macro Board first",
+    tooltipTreeDesc:
+      "Milestone 2 preview: Multi-source BFS pathing and Notable recommendations for your build.",
     supportLabEmptyTitle: "No active skill selected yet",
     supportLabEmptyDescription:
       "Assign at least one active skill on the Macro Board to explore compatible support gems, configure 2–5 sockets, and compare variants.",
@@ -904,11 +935,30 @@ const DE_MESSAGES: UiMessages = {
     treeNodesSuffix: "Nodes",
     pulseGapsSingular: "Kombo-Lücke",
     pulseGapsPlural: "Kombo-Lücken",
-    pulseGapsTitle: "Zu offenen Setup- & Kombo-Lücken im Makro-Board springen",
+    pulseGapsTitle:
+      "Mindestens ein Skill verbraucht eine Mechanik (z. B. Einfrieren oder Rüstungsbruch), die dein Build noch nicht erzeugt. Klick springt zu den offenen Setup-Lücken.",
     pulseCombosSingular: "Kombo aktiv",
     pulseCombosPlural: "Kombos aktiv",
-    quickProfileTitle: "Build-Profil & Fokus-Tags öffnen",
+    pulseHealthyTooltip:
+      "Alle Producer → Consumer Kombo-Bedingungen im Makro-Board sind abgedeckt (0 offene Lücken).",
+    quickProfileTitle:
+      "Aktuelle Klasse und aktive Fokus-Tags. Klick öffnet das Build-Profil.",
     shortcutHintPrefix: "Taste",
+    tooltipProfileDesc:
+      "Build-Name, Klasse, Ascendancy und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
+    tooltipProfileNoTags: "Noch keine Fokus-Tags gewählt",
+    tooltipMacroDesc:
+      "Rollen-Slots strukturieren, aktive Skills wählen und Producer → Consumer Kombos prüfen.",
+    tooltipMacroSkillsSingular: "Skill zugewiesen",
+    tooltipMacroSkillsPlural: "Skills zugewiesen",
+    tooltipMacroNoSkills: "Noch keine Skills zugewiesen",
+    tooltipSupportsDesc:
+      "Kompatible Support-Gems entdecken, 2–5 Sockets bestücken und bis zu 3 Varianten vergleichen.",
+    tooltipSupportsActivePrefix: "Gewählter Skill:",
+    tooltipSupportsSocketsSuffix: "Supports gesockelt",
+    tooltipSupportsEmpty: "Weise zuerst im Makro-Board einen Skill zu",
+    tooltipTreeDesc:
+      "Meilenstein-2-Vorschau: Multi-Source-BFS-Pfadsuche und Notable-Empfehlungen für dein Build.",
     supportLabEmptyTitle: "Noch kein aktiver Skill ausgewählt",
     supportLabEmptyDescription:
       "Weise im Makro-Board mindestens einen aktiven Skill zu, um kompatible Support-Gems zu entdecken, 2–5 Sockets zu bestücken und Varianten zu vergleichen.",
