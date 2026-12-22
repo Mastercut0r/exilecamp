@@ -21,6 +21,7 @@ import {
 import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { VariantRadarChart } from "./VariantRadarChart";
 
@@ -281,12 +282,15 @@ export function SkillSlotCard({
         {keyTags.length > 0 && (
           <div className="flex flex-wrap gap-1.5">
             {keyTags.map((tag) => (
-              <span
+              <IngameKeywordBadge
                 key={tag}
+                tag={tag}
+                locale={locale}
+                messages={messages}
                 className={`rounded-md border px-2 py-0.5 text-xs font-medium ${getTagToneClass(tag)}`}
               >
                 {formatTagLabel(tag)}
-              </span>
+              </IngameKeywordBadge>
             ))}
             {remainingTagCount > 0 && (
               <span className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs text-slate-400">
@@ -327,14 +331,22 @@ export function SkillSlotCard({
                 );
 
                 return (
-                  <span
+                  <IngameKeywordBadge
                     key={`produces-${entry.mechanic}`}
-                    title={
-                      supportSources.length > 0
-                        ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
-                        : undefined
+                    mechanic={entry.mechanic}
+                    locale={locale}
+                    messages={messages}
+                    extraContent={
+                      supportSources.length > 0 ? (
+                        <span>
+                          {comboCopy.viaSupportPrefix}{" "}
+                          <strong className="text-sky-200">
+                            {supportSources.join(", ")}
+                          </strong>
+                        </span>
+                      ) : undefined
                     }
-                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
+                    className={`flex-wrap gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
                       isLinked
                         ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
                         : "border-slate-700/90 bg-slate-900/90 text-slate-200"
@@ -354,7 +366,7 @@ export function SkillSlotCard({
                         +{comboCopy.slotViaSupportSuffix}
                       </span>
                     )}
-                  </span>
+                  </IngameKeywordBadge>
                 );
               })}
 
@@ -383,14 +395,22 @@ export function SkillSlotCard({
                 );
 
                 return (
-                  <span
+                  <IngameKeywordBadge
                     key={`consumes-${entry.mechanic}`}
-                    title={
-                      supportSources.length > 0
-                        ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
-                        : undefined
+                    mechanic={entry.mechanic}
+                    locale={locale}
+                    messages={messages}
+                    extraContent={
+                      supportSources.length > 0 ? (
+                        <span>
+                          {comboCopy.viaSupportPrefix}{" "}
+                          <strong className="text-amber-200">
+                            {supportSources.join(", ")}
+                          </strong>
+                        </span>
+                      ) : undefined
                     }
-                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
+                    className={`flex-wrap gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
                       isMissing
                         ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
                         : "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
@@ -412,7 +432,7 @@ export function SkillSlotCard({
                         +{comboCopy.slotViaSupportSuffix}
                       </span>
                     )}
-                  </span>
+                  </IngameKeywordBadge>
                 );
               })}
             </div>

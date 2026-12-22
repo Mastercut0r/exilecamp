@@ -16,6 +16,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 
 interface TopDownSkillPickerModalProps {
   readonly role: SkillRole;
@@ -467,10 +468,9 @@ export function TopDownSkillPickerModal({
 
                     return (
                       <li key={skill.id}>
-                        <button
-                          type="button"
+                        <div
                           onClick={() => onSelectSkill(skill.id)}
-                          className={`flex w-full items-start justify-between gap-3.5 rounded-xl border p-3.5 text-left transition ${
+                          className={`flex w-full cursor-pointer items-start justify-between gap-3.5 rounded-xl border p-3.5 text-left transition ${
                             isCurrent
                               ? "border-amber-400 bg-amber-500/15"
                               : entry.isProfileMatch
@@ -519,12 +519,15 @@ export function TopDownSkillPickerModal({
 
                             <div className="flex flex-wrap items-center gap-1.5">
                               {displayTags.map((tag) => (
-                                <span
+                                <IngameKeywordBadge
                                   key={tag}
+                                  tag={tag}
+                                  locale={locale}
+                                  messages={messages}
                                   className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs font-medium text-slate-200"
                                 >
                                   {tag.charAt(0).toUpperCase() + tag.slice(1)}
-                                </span>
+                                </IngameKeywordBadge>
                               ))}
                               {skill.weaponRequirements.length > 0 && (
                                 <span className="text-xs text-slate-400">
@@ -534,10 +537,17 @@ export function TopDownSkillPickerModal({
                             </div>
                           </div>
 
-                          <span className="shrink-0 self-center rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-amber-200">
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onSelectSkill(skill.id);
+                            }}
+                            className="shrink-0 self-center rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80"
+                          >
                             {messages.skillPicker.selectSkillAction}
-                          </span>
-                        </button>
+                          </button>
+                        </div>
                       </li>
                     );
                   })}

@@ -1,0 +1,113 @@
+import {
+  extractIngameKeywordReferences,
+  INGAME_KEYWORD_SEED_IDS,
+  resolveKeywordReferenceAlias,
+  type GeneratedDatasetMeta,
+  type GeneratedKeywordsDataset,
+  type IngameKeywordEntry,
+} from "@poe2-planner/domain";
+
+interface RawRepoeKeywordEntry {
+  readonly term?: unknown;
+  readonly definition?: unknown;
+}
+
+export interface ParseRepoeKeywordsOptions {
+  readonly meta: GeneratedDatasetMeta;
+  readonly sourceRepo: string;
+  readonly sourceRef: string;
+  /** Optional custom seed list (defaults to `INGAME_KEYWORD_SEED_IDS`). */
+  readonly seedIds?: readonly string[];
+  /**
+   * Maximum cross-reference expansion depth from seed keywords.
+   * Depth 2 pulls in core referenced gameplay concepts (`Ailments`, `Hit`,
+   * `Resistances`, `DamagingAilments`, `Presence`, etc.) while keeping deep
+   * map/league chains (`MonsterModifiers` -> `ContainsDelirium` -> `MapBoss`)
+   * out of the client bundle.
+   */
+  readonly maxReferenceDepth?: number;
+}
+
+function normalizeKeywordDefinition(raw: string): string {
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
+    .split("\n")
+    .map((line) => line.trimEnd())
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+/**
+ * Parses `repoe-fork/poe2`'s `data/keywords.json` (`KeywordPopups`) and builds
+ * a compact, deterministically sorted `GeneratedKeywordsDataset` containing
+ * all seeded mechanics/skill-tag keywords plus their bounded cross-references.
+ */
+export function parseRepoeKeywords(
+  rawKeywordsJson: string,
+  options: ParseRepoeKeywordsOptions,
+): GeneratedKeywordsDataset {
+  const parsed = JSON.parse(rawKeywordsJson) as Record<
+    string,
+    RawRepoeKeywordEntry | undefined
+  >;
+
+  const seedIds = options.seedIds ?? INGAME_KEYWORD_SEED_IDS;
+  const maxDepth = options.maxReferenceDepth ?? 2;
+
+  const collected = new Map<string, IngameKeywordEntry>();
+  const queue: Array<{ readonly id: string; readonly depth: number }> =
+    seedIds.map((id) => ({
+      id: resolveKeywordReferenceAlias(id),
+      depth: 0,
+    }));
+
+  while (queue.length > 0) {
+    const next = queue.shift()!;
+    if (collected.has(next.id)) {
+      continue;
+    }
+
+    const rawEntry = parsed[next.id];
+    if (!rawEntry || typeof rawEntry !== "object") {
+      continue;
+    }
+
+    const term =
+      typeof rawEntry.term === "string" ? rawEntry.term.trim() : "";
+    const description =
+      typeof rawEntry.definition === "string"
+        ? normalizeKeywordDefinition(rawEntry.definition)
+        : "";
+
+    if (!term || !description) {
+      continue;
+    }
+
+    collected.set(next.id, {
+      id: next.id,
+      term: { en: term },
+      description: { en: description },
+    });
+
+    if (next.depth < maxDepth) {
+      for (const refId of extractIngameKeywordReferences(description)) {
+        if (!collected.has(refId)) {
+          queue.push({ id: refId, depth: next.depth + 1 });
+        }
+      }
+    }
+  }
+
+  const entries = Array.from(collected.values()).sort((a, b) =>
+    a.id.localeCompare(b.id, "en"),
+  );
+
+  return {
+    meta: options.meta,
+    sourceRepo: options.sourceRepo,
+    sourceRef: options.sourceRef,
+    entries,
+  };
+}

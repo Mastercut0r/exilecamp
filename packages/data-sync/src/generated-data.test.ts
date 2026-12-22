@@ -2,9 +2,15 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  buildIngameKeywordIndex,
   GEM_ICON_BASE_URL,
+  lookupMechanicKeyword,
+  lookupSkillTagKeyword,
+  MECHANIC_TAGS,
+  parseIngameKeywordText,
   resolveGemIconUrl,
   SCALING_GLOSSARY_KEYS,
+  type GeneratedKeywordsDataset,
   type GeneratedScalingGlossaryDataset,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
@@ -211,6 +217,92 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       expect(entry.summary.de?.trim().length).toBeGreaterThan(0);
       expect(entry.ruleOfThumb?.en.trim().length).toBeGreaterThan(0);
       expect(entry.ruleOfThumb?.de?.trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("generates a compact, deterministically sorted ingame keywords.json covering all mechanics & core skill tags", async () => {
+    const keywords =
+      await readGeneratedJson<GeneratedKeywordsDataset>("keywords.json");
+    expect(keywords.meta.schemaVersion).toBe(1);
+    expect(keywords.sourceRepo).toBe("repoe-fork/poe2");
+    expect(keywords.entries.length).toBeGreaterThanOrEqual(100);
+    expect(keywords.entries.length).toBeLessThan(260);
+
+    const ids = keywords.entries.map((entry) => entry.id);
+    expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b, "en")));
+    expect(new Set(ids).size).toBe(ids.length);
+
+    const index = buildIngameKeywordIndex(keywords.entries);
+
+    // Every internal MechanicTag must resolve to an official keyword definition
+    for (const mechanic of MECHANIC_TAGS) {
+      const resolved = lookupMechanicKeyword(mechanic, index, "en");
+      expect(resolved, `Missing keyword for MechanicTag "${mechanic}"`).toBeDefined();
+      expect(resolved?.term.trim().length).toBeGreaterThan(0);
+      expect(resolved?.description.trim().length).toBeGreaterThan(0);
+    }
+
+    // Core skill/support tags must resolve cleanly
+    const requiredTags = [
+      "cold",
+      "fire",
+      "lightning",
+      "physical",
+      "chaos",
+      "attack",
+      "spell",
+      "melee",
+      "area",
+      "projectile",
+      "shapeshift",
+      "bear",
+      "wolf",
+      "wyvern",
+      "slam",
+      "strike",
+      "warcry",
+      "minion",
+      "totem",
+      "curse",
+      "mark",
+      "trigger",
+      "duration",
+      "chaining",
+      "lineage",
+    ];
+    for (const tag of requiredTags) {
+      const resolved = lookupSkillTagKeyword(tag, index, "en");
+      expect(resolved, `Missing keyword for skill tag "${tag}"`).toBeDefined();
+      expect(resolved?.description.trim().length).toBeGreaterThan(0);
+    }
+
+    // Cross-references referenced from core keywords (e.g. Freeze -> Ailments) must resolve
+    const freeze = lookupMechanicKeyword("Freeze", index, "en");
+    const freezeSegments = parseIngameKeywordText(freeze!.description, index);
+    expect(
+      freezeSegments.some(
+        (seg) =>
+          seg.kind === "reference" &&
+          seg.keywordId === "Ailments" &&
+          seg.resolvable,
+      ),
+    ).toBe(true);
+
+    // Map/league noise must stay out of the client bundle
+    for (const excluded of [
+      "AbandonedCityMap",
+      "AbyssalDepths",
+      "MapBoss",
+      "ContainsDelirium",
+      "Delirious",
+      "AzmeriSpirit",
+    ]) {
+      expect(index.has(excluded)).toBe(false);
+    }
+
+    // All descriptions must have normalized LF line endings
+    for (const entry of keywords.entries) {
+      expect(entry.description.en).not.toContain("\r");
     }
   });
 

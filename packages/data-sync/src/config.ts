@@ -74,5 +74,9 @@ export function getPob2SourceFiles(treeVersion: string): readonly string[] {
 }
 
 export function getRepoeSourceFiles(): readonly string[] {
-  return ["data/skill_gems.json", "data/base_items.json"] as const;
+  return [
+    "data/skill_gems.json",
+    "data/base_items.json",
+    "data/keywords.json",
+  ] as const;
 }

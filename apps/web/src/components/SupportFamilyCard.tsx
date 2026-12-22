@@ -15,6 +15,7 @@ import { useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 
 interface SupportFamilyCardProps {
@@ -158,9 +159,14 @@ export function SupportFamilyCard({
                   </span>
                 )}
                 {support.isLineage ? (
-                  <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-xs font-semibold text-fuchsia-200">
+                  <IngameKeywordBadge
+                    keywordId="LineageSupports"
+                    locale={locale}
+                    messages={messages}
+                    className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-xs font-semibold text-fuchsia-200"
+                  >
                     {copy.lineageBadge}
-                  </span>
+                  </IngameKeywordBadge>
                 ) : support.tier > 0 ? (
                   <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-200">
                     {copy.tierPrefix} {support.tier}
@@ -251,22 +257,28 @@ export function SupportFamilyCard({
               </span>
             )}
             {variantMissingMechanics.map((mechanic) => (
-              <span
+              <IngameKeywordBadge
                 key={`gap-${mechanic}`}
+                mechanic={mechanic}
+                locale={locale}
+                messages={messages}
                 className="rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200"
               >
                 ✦ {copy.fillsGapBadgePrefix} {getMechanicLabel(mechanic, locale)}
-              </span>
+              </IngameKeywordBadge>
             ))}
             {support.addsProduces
               .filter((mechanic) => !variantMissingMechanics.includes(mechanic))
               .map((mechanic) => (
-                <span
+                <IngameKeywordBadge
                   key={`prod-${mechanic}`}
+                  mechanic={mechanic}
+                  locale={locale}
+                  messages={messages}
                   className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-200"
                 >
                   +{copy.addsProducesPrefix} {getMechanicLabel(mechanic, locale)}
-                </span>
+                </IngameKeywordBadge>
               ))}
           </div>
         )}

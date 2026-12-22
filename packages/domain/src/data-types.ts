@@ -125,6 +125,15 @@ export interface ScalingGlossaryEntry {
   readonly ruleOfThumb?: LocalizedText;
 }
 
+export interface IngameKeywordEntry {
+  /** Canonical RePoE / PoE 2 KeywordPopups key (e.g. "Freeze", "AoESkill", "ArmourBreak"). */
+  readonly id: string;
+  /** Official PoE 2 keyword title (English baseline; extensible for future localization). */
+  readonly term: LocalizedText;
+  /** Official PoE 2 explanation text with normalized LF breaks and `[Key|Label]`/`[Key]` markup. */
+  readonly description: LocalizedText;
+}
+
 export interface GeneratedDatasetMeta {
   readonly schemaVersion: typeof GENERATED_DATA_SCHEMA_VERSION;
   readonly sourceRepo: string;
@@ -268,4 +277,11 @@ export interface GeneratedTreeDataset {
 export interface GeneratedScalingGlossaryDataset {
   readonly meta: GeneratedDatasetMeta;
   readonly entries: readonly ScalingGlossaryEntry[];
+}
+
+export interface GeneratedKeywordsDataset {
+  readonly meta: GeneratedDatasetMeta;
+  readonly sourceRepo: string;
+  readonly sourceRef: string;
+  readonly entries: readonly IngameKeywordEntry[];
 }

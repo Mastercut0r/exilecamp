@@ -11,6 +11,7 @@ import {
 } from "@poe2-planner/domain";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 
 interface MacroComboOverviewProps {
   readonly analysis: MacroComboAnalysis;
@@ -160,9 +161,14 @@ export function MacroComboOverview({
                       />
                       <span className="text-sm font-semibold text-amber-100">
                         {copy.missingSetupPrefix}{" "}
-                        <span className="rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs text-amber-100">
+                        <IngameKeywordBadge
+                          mechanic={gap.mechanic}
+                          locale={locale}
+                          messages={messages}
+                          className="rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs text-amber-100"
+                        >
                           {mechanicLabel}
-                        </span>
+                        </IngameKeywordBadge>
                       </span>
                     </div>
 
@@ -391,9 +397,14 @@ export function MacroComboOverview({
                       >
                         ↻
                       </span>
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200">
+                      <IngameKeywordBadge
+                        mechanic={link.mechanic}
+                        locale={locale}
+                        messages={messages}
+                        className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200"
+                      >
                         {mechanicLabel}
-                      </span>
+                      </IngameKeywordBadge>
                       {consumerSupports.filter(
                         (name) => !producerSupports.includes(name),
                       ).length > 0 && (
@@ -416,9 +427,14 @@ export function MacroComboOverview({
                       >
                         →
                       </span>
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200">
+                      <IngameKeywordBadge
+                        mechanic={link.mechanic}
+                        locale={locale}
+                        messages={messages}
+                        className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200"
+                      >
                         {mechanicLabel}
-                      </span>
+                      </IngameKeywordBadge>
                       <span
                         aria-hidden="true"
                         className="text-emerald-400"

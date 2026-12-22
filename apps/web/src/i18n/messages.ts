@@ -355,6 +355,13 @@ export interface UiMessages {
     readonly ruleOfThumbLabel: string;
     readonly explainAriaPrefix: string;
   };
+  readonly keywordTooltip: {
+    readonly badgeLabel: string;
+    readonly explainAriaPrefix: string;
+    readonly backButtonLabel: string;
+    readonly drillDownHint: string;
+    readonly inspectTermAriaPrefix: string;
+  };
   readonly socketSummary: {
     readonly regionAriaLabel: string;
     readonly moreSuffix: string;
@@ -756,6 +763,13 @@ const EN_MESSAGES: UiMessages = {
   scalingTooltip: {
     ruleOfThumbLabel: "Rule of thumb",
     explainAriaPrefix: "Explain",
+  },
+  keywordTooltip: {
+    badgeLabel: "PoE 2",
+    explainAriaPrefix: "PoE 2 keyword",
+    backButtonLabel: "Back",
+    drillDownHint: "Click highlighted terms for details",
+    inspectTermAriaPrefix: "Inspect keyword",
   },
   socketSummary: {
     regionAriaLabel: "Active scaling & mechanics summary",
@@ -1161,6 +1175,13 @@ const DE_MESSAGES: UiMessages = {
   scalingTooltip: {
     ruleOfThumbLabel: "Faustregel",
     explainAriaPrefix: "Erklärung zu",
+  },
+  keywordTooltip: {
+    badgeLabel: "PoE 2",
+    explainAriaPrefix: "PoE-2-Begriff",
+    backButtonLabel: "Zurück",
+    drillDownHint: "Begriffe anklicken für Details",
+    inspectTermAriaPrefix: "Begriff anzeigen",
   },
   socketSummary: {
     regionAriaLabel: "Zusammenfassung aktiver Skalierungs-Mechaniken",
