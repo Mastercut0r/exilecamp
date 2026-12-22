@@ -13,10 +13,18 @@ import {
   type SkillRole,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import {
+  Button,
+  SegmentedControl,
+  StatusBadge,
+  SurfaceCard,
+  TextInput,
+  ToggleChip,
+} from "./ui";
 
 interface TopDownSkillPickerModalProps {
   readonly role: SkillRole;
@@ -28,6 +36,8 @@ interface TopDownSkillPickerModalProps {
   readonly onSelectSkill: (skillId: string) => void;
   readonly onClose: () => void;
 }
+
+const ALL_SUBFORMS_VALUE = "__all__";
 
 export function TopDownSkillPickerModal({
   role,
@@ -47,7 +57,6 @@ export function TopDownSkillPickerModal({
   const [selectedDamageType, setSelectedDamageType] =
     useState<DamageTypeFilter | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -138,88 +147,85 @@ export function TopDownSkillPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="skill-picker-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm sm:p-5"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-5"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60">
+      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-[var(--radius-card)] border border-border-brass/80 bg-surface-elevated shadow-[inset_0_0_0_1px_#0d0b08,0_20px_50px_rgba(0,0,0,0.8)]">
         {/* Modal Header */}
-        <div className="border-b border-slate-800 px-5 py-4 sm:px-6">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              <h2
-                id="skill-picker-modal-title"
-                className="text-lg font-semibold text-slate-100"
-              >
-                {messages.skillPicker.modalTitlePrefix}{" "}
-                <span className="text-amber-300">{roleLabel}</span>
-              </h2>
-              <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-                <span>{messages.skillPicker.activeProfilePrefix}</span>
-                {focusTags.length === 0 ? (
-                  <span className="italic text-slate-500">
-                    {messages.skillPicker.noProfileTagsHint}
-                  </span>
-                ) : (
-                  focusTags.map((tagId) => (
-                    <span
-                      key={tagId}
-                      className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200"
-                    >
-                      {getFocusTagLabel(tagId, locale)}
-                    </span>
-                  ))
-                )}
-              </div>
-            </div>
+        <div className="ui-panel-header flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
+          <h2
+            id="skill-picker-modal-title"
+            className="font-display text-sm font-semibold tracking-[0.08em] text-accent-brass-bright uppercase"
+          >
+            {messages.skillPicker.modalTitlePrefix}{" "}
+            <span className="text-ink-primary">{roleLabel}</span>
+          </h2>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={onClose}
+            aria-label={messages.skillPicker.close}
+            className="!px-2"
+          >
+            ✕
+          </Button>
+        </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label={messages.skillPicker.close}
-              className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
-            >
-              ✕
-            </button>
+        {/* Active Profile Strip + Always-available Search Bar */}
+        <div className="space-y-3 border-b border-border-hairline bg-surface-panel/80 px-5 py-3.5 sm:px-6">
+          <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+            <span>{messages.skillPicker.activeProfilePrefix}</span>
+            {focusTags.length === 0 ? (
+              <span className="italic text-ink-muted">
+                {messages.skillPicker.noProfileTagsHint}
+              </span>
+            ) : (
+              focusTags.map((tagId) => (
+                <span
+                  key={tagId}
+                  className="rounded-[var(--radius-chip)] bg-accent-brass/[0.13] px-2 py-0.5 text-xs font-medium text-accent-brass-bright"
+                >
+                  {getFocusTagLabel(tagId, locale)}
+                </span>
+              ))
+            )}
           </div>
 
-          {/* Always-available Search Bar */}
-          <div className="mt-4 flex items-center gap-2">
-            <div className="relative flex-1">
-              <input
-                ref={searchInputRef}
+          <div className="flex items-center gap-2">
+            <div className="flex-1">
+              <TextInput
                 type="search"
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder={messages.skillPicker.searchPlaceholder}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
               />
             </div>
             {hasSearch && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="md"
                 onClick={() => setSearchQuery("")}
-                className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:text-slate-100"
               >
                 {messages.skillPicker.clearSearch}
-              </button>
+              </Button>
             )}
           </div>
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6">
+        <div className="flex-1 overflow-y-auto bg-surface-panel/45 px-5 py-4 sm:px-6">
           {!showingResultsStep ? (
             /* Step 1: Top-Down Archetype / Form Cards */
             <div>
-              <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h3 className="text-sm font-semibold text-slate-200">
+              <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-2">
+                <h3 className="text-sm font-semibold text-ink-primary">
                   {messages.skillPicker.step1Heading}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-ink-muted">
                   {messages.skillPicker.step1Hint}
                 </p>
               </div>
@@ -236,42 +242,53 @@ export function TopDownSkillPickerModal({
                     ) ?? "";
 
                   return (
-                    <div
+                    <SurfaceCard
                       key={option.definition.id}
-                      className={`flex flex-col justify-between rounded-xl border p-3.5 transition ${
+                      padding="sm"
+                      className={`flex flex-col justify-between transition-colors ${
                         option.isHighlighted
-                          ? "border-amber-500/50 bg-amber-500/[0.07] hover:border-amber-400"
-                          : "border-slate-800 bg-slate-950/70 hover:border-slate-600"
+                          ? "border-border-brass/85 bg-accent-brass/[0.06] hover:border-border-brass-bright"
+                          : "hover:border-border-brass-dim"
                       }`}
                     >
-                      <button
-                        type="button"
+                      <div
+                        role="button"
+                        tabIndex={0}
                         onClick={() =>
                           handleSelectArchetype(option.definition.id)
                         }
-                        className="text-left focus:outline-none"
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            handleSelectArchetype(option.definition.id);
+                          }
+                        }}
+                        className="cursor-pointer text-left"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="text-sm font-semibold text-slate-100">
+                          <span className="text-sm font-semibold text-ink-primary">
                             {title}
                           </span>
-                          <span className="shrink-0 rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-300">
-                            {option.skillCount}
-                          </span>
+                          <StatusBadge
+                            variant="meta"
+                            items={[String(option.skillCount)]}
+                          />
                         </div>
                         {option.isHighlighted && (
-                          <span className="mt-1.5 inline-flex rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-200">
-                            {messages.skillPicker.matchesProfileBadge}
-                          </span>
+                          <div className="mt-1">
+                            <StatusBadge variant="highlight">
+                              {messages.skillPicker.matchesProfileBadge}
+                            </StatusBadge>
+                          </div>
                         )}
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                           {desc}
                         </p>
-                      </button>
+                      </div>
 
                       {/* Direct 1-click subform quick links (e.g., Bear / Wolf / Wyvern) */}
                       {option.subforms.length > 0 && (
-                        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2.5">
+                        <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border-hairline pt-2.5">
                           {option.subforms.map((sub) => {
                             const subLabel =
                               resolveLocalizedText(
@@ -279,28 +296,31 @@ export function TopDownSkillPickerModal({
                                 locale,
                               ) ?? sub.definition.id;
                             return (
-                              <button
+                              <Button
                                 key={sub.definition.id}
-                                type="button"
+                                variant={
+                                  sub.isHighlighted ? "secondary" : "ghost"
+                                }
+                                size="sm"
                                 onClick={() =>
                                   handleSelectArchetype(
                                     option.definition.id,
                                     sub.definition.id,
                                   )
                                 }
-                                className={`rounded-md border px-2 py-0.5 text-xs font-medium transition ${
+                                className={
                                   sub.isHighlighted
-                                    ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                                    : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500 hover:text-slate-100"
-                                }`}
+                                    ? ""
+                                    : "border-border-hairline bg-surface-panel"
+                                }
                               >
                                 {subLabel} ({sub.skillCount})
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>
                       )}
-                    </div>
+                    </SurfaceCard>
                   );
                 })}
               </div>
@@ -310,87 +330,74 @@ export function TopDownSkillPickerModal({
             <div className="space-y-4">
               {/* Navigation & active archetype */}
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={handleResetToArchetypes}
-                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:border-amber-400/60 hover:text-amber-200"
                   >
                     {messages.skillPicker.backToArchetypes}
-                  </button>
+                  </Button>
                   {activeArchetypeLabel && (
-                    <span className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-2.5 py-1 text-xs font-semibold text-amber-200">
+                    <StatusBadge variant="highlight">
                       {activeArchetypeLabel}
-                    </span>
+                    </StatusBadge>
                   )}
                 </div>
 
-                <span className="text-xs font-medium text-slate-400">
-                  {rankedSkills.length} {messages.skillPicker.skillsCountSuffix}
-                </span>
+                <StatusBadge
+                  variant="meta"
+                  items={[
+                    `${rankedSkills.length} ${messages.skillPicker.skillsCountSuffix}`,
+                  ]}
+                />
               </div>
 
               {/* Subform filter row (if archetype defines subforms) */}
               {activeArchetypeOption &&
                 activeArchetypeOption.subforms.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedSubformId(null)}
-                      className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                        selectedSubformId === null
-                          ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                          : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
-                      }`}
-                    >
-                      {messages.skillPicker.allSubforms} (
-                      {activeArchetypeOption.skillCount})
-                    </button>
-                    {activeArchetypeOption.subforms.map((sub) => {
-                      const subLabel =
-                        resolveLocalizedText(sub.definition.label, locale) ??
-                        sub.definition.id;
-                      const isActive = selectedSubformId === sub.definition.id;
-                      return (
-                        <button
-                          key={sub.definition.id}
-                          type="button"
-                          onClick={() =>
-                            setSelectedSubformId(
-                              isActive ? null : sub.definition.id,
-                            )
-                          }
-                          className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
-                            isActive
-                              ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                              : sub.isHighlighted
-                                ? "border-amber-500/40 bg-amber-500/10 text-amber-200 hover:border-amber-400"
-                                : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
-                          }`}
-                        >
-                          {subLabel} ({sub.skillCount})
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <SegmentedControl
+                    ariaLabel={activeArchetypeLabel ?? messages.skillPicker.allSubforms}
+                    size="sm"
+                    value={selectedSubformId ?? ALL_SUBFORMS_VALUE}
+                    onChange={(next) =>
+                      setSelectedSubformId(
+                        next === ALL_SUBFORMS_VALUE ? null : next,
+                      )
+                    }
+                    options={[
+                      {
+                        value: ALL_SUBFORMS_VALUE,
+                        label: `${messages.skillPicker.allSubforms} (${activeArchetypeOption.skillCount})`,
+                      },
+                      ...activeArchetypeOption.subforms.map((sub) => {
+                        const subLabel =
+                          resolveLocalizedText(sub.definition.label, locale) ??
+                          sub.definition.id;
+                        return {
+                          value: sub.definition.id,
+                          label: `${subLabel} (${sub.skillCount})`,
+                          ...(sub.isHighlighted
+                            ? { indicator: "brass" as const }
+                            : {}),
+                        };
+                      }),
+                    ]}
+                  />
                 )}
 
               {/* Optional Damage Type Filter Row */}
-              <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
-                <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-slate-300">
+              <div className="flex flex-wrap items-center gap-1.5 rounded-[var(--radius-card)] border border-border-hairline bg-surface-inset/70 p-2.5">
+                <span className="mr-1 text-xs font-semibold tracking-wider text-ink-muted uppercase">
                   {messages.skillPicker.damageTypeLabel}:
                 </span>
-                <button
-                  type="button"
-                  onClick={() => setSelectedDamageType(null)}
-                  className={`rounded-md border px-2 py-0.5 text-xs font-medium transition ${
-                    selectedDamageType === null
-                      ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                      : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
-                  }`}
+                <ToggleChip
+                  size="sm"
+                  selected={selectedDamageType === null}
+                  onToggle={() => setSelectedDamageType(null)}
                 >
                   {messages.skillPicker.allDamageTypes}
-                </button>
+                </ToggleChip>
                 {DAMAGE_TYPE_FILTER_META.map((dmg) => {
                   const label =
                     resolveLocalizedText(dmg.label, locale) ?? dmg.id;
@@ -399,63 +406,66 @@ export function TopDownSkillPickerModal({
                     dmg.focusTagId.toLowerCase(),
                   );
                   return (
-                    <button
+                    <ToggleChip
                       key={dmg.id}
-                      type="button"
-                      onClick={() =>
+                      size="sm"
+                      selected={isActive}
+                      onToggle={() =>
                         setSelectedDamageType(isActive ? null : dmg.id)
                       }
-                      className={`rounded-md border px-2 py-0.5 text-xs font-medium transition ${
-                        isActive
-                          ? "border-amber-400 bg-amber-500/20 text-amber-200"
-                          : isProfileDamage
-                            ? "border-amber-500/40 bg-amber-500/10 text-amber-200 hover:border-amber-400"
-                            : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500"
-                      }`}
+                      className={
+                        !isActive && isProfileDamage
+                          ? "border-border-brass/70 text-accent-brass-bright"
+                          : ""
+                      }
                     >
                       {label}
-                    </button>
+                    </ToggleChip>
                   );
                 })}
               </div>
 
               {/* Ranked Skill Results */}
               {rankedSkills.length === 0 ? (
-                <div className="rounded-xl border border-dashed border-slate-700 bg-slate-950/50 p-6 text-center">
-                  <p className="text-sm font-medium text-slate-200">
+                <SurfaceCard
+                  variant="empty"
+                  padding="md"
+                  className="p-6 text-center"
+                >
+                  <p className="text-sm font-medium text-ink-primary">
                     {messages.skillPicker.noResultsTitle}
                   </p>
-                  <p className="mt-1 text-xs text-slate-400">
+                  <p className="mt-1 text-xs text-ink-muted">
                     {messages.skillPicker.noResultsHint}
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2">
                     {selectedArchetypeId !== null &&
                       selectedArchetypeId !== "all" && (
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => {
                             setSelectedArchetypeId("all");
                             setSelectedSubformId(null);
                           }}
-                          className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
                         >
                           {messages.skillPicker.searchAllSkillsButton} (
                           {skills.length})
-                        </button>
+                        </Button>
                       )}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       onClick={() => {
                         setSelectedSubformId(null);
                         setSelectedDamageType(null);
                         setSearchQuery("");
                       }}
-                      className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500"
                     >
                       {messages.skillPicker.resetFiltersButton}
-                    </button>
+                    </Button>
                   </div>
-                </div>
+                </SurfaceCard>
               ) : (
                 <ul className="space-y-2">
                   {rankedSkills.map((entry) => {
@@ -468,14 +478,16 @@ export function TopDownSkillPickerModal({
 
                     return (
                       <li key={skill.id}>
-                        <div
+                        <SurfaceCard
+                          variant={isCurrent ? "socketed" : "default"}
+                          padding="sm"
                           onClick={() => onSelectSkill(skill.id)}
-                          className={`flex w-full cursor-pointer items-start justify-between gap-3.5 rounded-xl border p-3.5 text-left transition ${
+                          className={`flex w-full cursor-pointer items-start justify-between gap-3.5 text-left transition-colors ${
                             isCurrent
-                              ? "border-amber-400 bg-amber-500/15"
+                              ? ""
                               : entry.isProfileMatch
-                                ? "border-amber-500/35 bg-slate-950/85 hover:border-amber-400 hover:bg-slate-900"
-                                : "border-slate-800 bg-slate-950/65 hover:border-slate-600 hover:bg-slate-900"
+                                ? "border-border-brass/70 hover:border-border-brass-bright"
+                                : "hover:border-border-brass-dim"
                           }`}
                         >
                           <GemIconBadge
@@ -485,34 +497,35 @@ export function TopDownSkillPickerModal({
                             kind="skill"
                           />
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-sm font-semibold text-slate-100">
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                              <span className="text-sm font-semibold text-ink-primary">
                                 {skillName}
                               </span>
-                              <span className="text-xs text-slate-500">
-                                {skill.gemType}
-                              </span>
+                              <StatusBadge
+                                variant="meta"
+                                items={[skill.gemType]}
+                              />
                               {skill.spiritReservation !== undefined &&
                                 skill.spiritReservation > 0 && (
-                                  <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-200">
+                                  <span className="rounded-[var(--radius-chip)] bg-accent-frost/[0.13] px-1.5 py-0.5 font-mono text-xs font-medium text-[#9bd0f0]">
                                     {skill.spiritReservation}{" "}
                                     {messages.macroBoard.spiritUnit}
                                   </span>
                                 )}
                               {entry.isProfileMatch && (
-                                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
+                                <StatusBadge variant="highlight">
                                   {messages.skillPicker.matchesProfileBadge}
-                                </span>
+                                </StatusBadge>
                               )}
                               {isCurrent && (
-                                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
+                                <StatusBadge variant="socketed">
                                   {messages.skillPicker.currentSkillBadge}
-                                </span>
+                                </StatusBadge>
                               )}
                             </div>
 
                             {skill.description && (
-                              <p className="line-clamp-2 text-xs leading-relaxed text-slate-300">
+                              <p className="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
                                 {skill.description}
                               </p>
                             )}
@@ -524,30 +537,31 @@ export function TopDownSkillPickerModal({
                                   tag={tag}
                                   locale={locale}
                                   messages={messages}
-                                  className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs font-medium text-slate-200"
                                 >
                                   {tag.charAt(0).toUpperCase() + tag.slice(1)}
                                 </IngameKeywordBadge>
                               ))}
                               {skill.weaponRequirements.length > 0 && (
-                                <span className="text-xs text-slate-400">
-                                  · {skill.weaponRequirements.join(", ")}
-                                </span>
+                                <StatusBadge
+                                  variant="meta"
+                                  items={[skill.weaponRequirements.join(", ")]}
+                                />
                               )}
                             </div>
                           </div>
 
-                          <button
-                            type="button"
+                          <Button
+                            variant="secondary"
+                            size="sm"
                             onClick={(event) => {
                               event.stopPropagation();
                               onSelectSkill(skill.id);
                             }}
-                            className="shrink-0 self-center rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/15 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80"
+                            className="shrink-0 self-center"
                           >
                             {messages.skillPicker.selectSkillAction}
-                          </button>
-                        </div>
+                          </Button>
+                        </SurfaceCard>
                       </li>
                     );
                   })}

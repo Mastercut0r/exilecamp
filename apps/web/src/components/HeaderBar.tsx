@@ -1,5 +1,6 @@
 import type { BuildPlan, SupportedLocale } from "@poe2-planner/domain";
 import type { UiMessages } from "../i18n/messages";
+import { Button, SegmentedControl, Select } from "./ui";
 
 interface HeaderBarProps {
   readonly builds: readonly BuildPlan[];
@@ -11,6 +12,14 @@ interface HeaderBarProps {
   readonly onOpenImportExport: (initialTab: "import" | "export") => void;
   readonly onChangeLocale: (locale: SupportedLocale) => void;
 }
+
+const LOCALE_OPTIONS: readonly {
+  readonly value: SupportedLocale;
+  readonly label: string;
+}[] = [
+  { value: "en", label: "EN" },
+  { value: "de", label: "DE" },
+];
 
 function formatBuildOptionLabel(build: BuildPlan): string {
   const classSummary = build.meta.ascendancyName
@@ -32,94 +41,71 @@ export function HeaderBar({
   const hasBuilds = builds.length > 0;
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8 xl:px-10">
+    <header className="sticky top-0 z-30 border-b border-border-card bg-surface-panel/95 shadow-[0_2px_12px_rgba(0,0,0,0.45)] backdrop-blur-md">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 xl:px-10">
         <div className="flex items-center gap-3">
           <div
             aria-hidden="true"
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-amber-500/40 bg-amber-500/15 text-sm font-bold tracking-wider text-amber-300 shadow-inner shadow-amber-500/10"
+            className="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border-brass bg-gradient-to-b from-[#2b2317] to-[#17130d] text-sm font-bold tracking-[0.08em] text-accent-brass-bright shadow-[inset_0_0_0_1px_#0c0a07,inset_0_1px_0_1px_rgba(227,200,136,0.14),0_1px_3px_rgba(0,0,0,0.5)]"
           >
             P2
           </div>
           <div>
-            <div className="text-sm font-semibold tracking-tight text-slate-100 sm:text-base">
+            <div className="text-sm font-semibold tracking-tight text-ink-primary sm:text-base">
               {messages.appTitle}
             </div>
-            <div className="hidden text-xs text-slate-300 sm:block">
+            <div className="hidden text-xs text-ink-muted sm:block">
               {messages.appSubtitle}
             </div>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
           {hasBuilds && (
             <div className="flex items-center gap-2">
-              <label
-                htmlFor="active-build-select"
-                className="sr-only"
-              >
+              <label htmlFor="active-build-select" className="sr-only">
                 {messages.header.buildSelectorLabel}
               </label>
-              <select
+              <Select
                 id="active-build-select"
+                size="md"
                 value={activeBuildId ?? ""}
                 onChange={(event) => onSelectBuild(event.target.value)}
-                className="max-w-56 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 transition hover:border-slate-600 focus:border-amber-400 focus:outline-none sm:max-w-80 lg:max-w-96"
+                className="max-w-56 sm:max-w-80 lg:max-w-96"
               >
                 {builds.map((build) => (
                   <option key={build.id} value={build.id}>
                     {formatBuildOptionLabel(build)}
                   </option>
                 ))}
-              </select>
+              </Select>
             </div>
           )}
 
           {hasBuilds && (
-            <button
-              type="button"
-              onClick={onOpenCreateModal}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-amber-500 px-3 py-1.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
-            >
+            <Button variant="primary" size="md" onClick={onOpenCreateModal}>
               <span aria-hidden="true">+</span>
               <span>{messages.header.newBuild}</span>
-            </button>
+            </Button>
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="md"
             onClick={() => onOpenImportExport(hasBuilds ? "export" : "import")}
-            className="inline-flex items-center rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-400/50"
           >
             {hasBuilds
               ? messages.header.importExport
               : messages.header.importOnly}
-          </button>
+          </Button>
 
-          <div
-            role="group"
-            aria-label={messages.header.languageLabel}
-            className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5 text-xs font-semibold"
-          >
-            {(["en", "de"] as const).map((code) => {
-              const active = locale === code;
-              return (
-                <button
-                  key={code}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChangeLocale(code)}
-                  className={`rounded-md px-2 py-1 uppercase transition ${
-                    active
-                      ? "bg-amber-500/20 text-amber-300"
-                      : "text-slate-400 hover:text-slate-200"
-                  }`}
-                >
-                  {code}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl
+            ariaLabel={messages.header.languageLabel}
+            size="md"
+            value={locale}
+            onChange={onChangeLocale}
+            options={LOCALE_OPTIONS}
+          />
         </div>
       </div>
     </header>

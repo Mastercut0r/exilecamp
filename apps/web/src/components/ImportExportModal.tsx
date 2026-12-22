@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { buildExportFilename } from "../storage/build-storage";
+import { Button, Callout, SegmentedControl } from "./ui";
 
 interface ImportExportModalProps {
   readonly activeBuild: BuildPlan | null;
@@ -112,84 +113,65 @@ export function ImportExportModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-export-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60">
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[var(--radius-card)] border border-border-brass/80 bg-surface-elevated shadow-[inset_0_0_0_1px_#0d0b08,0_20px_50px_rgba(0,0,0,0.8)]">
         {/* Header */}
-        <div className="flex items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
+        <div className="ui-panel-header flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <h2
             id="import-export-modal-title"
-            className="text-lg font-semibold text-slate-100"
+            className="font-display text-sm font-semibold tracking-[0.08em] text-accent-brass-bright uppercase"
           >
             {messages.importExport.modalTitle}
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onClose}
             aria-label={messages.importExport.close}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
+            className="!px-2"
           >
             ✕
-          </button>
+          </Button>
         </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 border-b border-slate-800 px-6 pt-3">
-          <button
-            type="button"
-            onClick={() => setActiveTab("import")}
-            className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
-              activeTab === "import"
-                ? "border-amber-400 text-amber-300"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            {messages.importExport.tabImport}
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("export")}
-            className={`border-b-2 px-3 py-2 text-sm font-medium transition ${
-              activeTab === "export"
-                ? "border-amber-400 text-amber-300"
-                : "border-transparent text-slate-400 hover:text-slate-200"
-            }`}
-          >
-            {messages.importExport.tabExport}
-          </button>
+        {/* Mode Switcher */}
+        <div className="border-b border-border-hairline bg-surface-panel/75 px-5 py-2.5 sm:px-6">
+          <SegmentedControl
+            ariaLabel={messages.importExport.modalTitle}
+            size="md"
+            value={activeTab}
+            onChange={setActiveTab}
+            options={[
+              { value: "import", label: messages.importExport.tabImport },
+              { value: "export", label: messages.importExport.tabExport },
+            ]}
+          />
         </div>
 
         {/* Body */}
-        <div className="overflow-y-auto p-6">
+        <div className="overflow-y-auto p-5 sm:p-6">
           {activeTab === "export" ? (
             activeBuild ? (
               <div className="space-y-4">
-                <p className="text-sm text-slate-300">
+                <p className="text-sm text-ink-secondary">
                   {messages.importExport.exportHint}
                 </p>
 
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={handleDownloadJson}
-                    className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
-                  >
+                  <Button variant="primary" onClick={handleDownloadJson}>
                     {messages.importExport.downloadButton}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyJson}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-700"
-                  >
+                  </Button>
+                  <Button variant="secondary" onClick={handleCopyJson}>
                     {copied
                       ? messages.importExport.copiedFeedback
                       : messages.importExport.copyButton}
-                  </button>
+                  </Button>
                 </div>
 
                 <textarea
@@ -197,17 +179,17 @@ export function ImportExportModal({
                   rows={12}
                   value={exportedJson}
                   aria-label={messages.importExport.tabExport}
-                  className="w-full rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-xs text-slate-300 focus:border-amber-400 focus:outline-none"
+                  className="ui-inset-field w-full p-3.5 font-mono text-xs leading-relaxed text-ink-secondary focus:outline-none"
                 />
               </div>
             ) : (
-              <p className="text-sm text-slate-400">
+              <p className="text-sm text-ink-muted">
                 {messages.importExport.noActiveBuildToExport}
               </p>
             )
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-slate-300">
+              <p className="text-sm text-ink-secondary">
                 {messages.importExport.importHint}
               </p>
 
@@ -219,19 +201,18 @@ export function ImportExportModal({
                   onChange={handleFileChange}
                   className="hidden"
                 />
-                <button
-                  type="button"
+                <Button
+                  variant="secondary"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-100 transition hover:border-amber-400/60 hover:bg-slate-700"
                 >
                   {messages.importExport.uploadFileButton}
-                </button>
+                </Button>
               </div>
 
               <div>
                 <label
                   htmlFor="import-json-textarea"
-                  className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+                  className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
                 >
                   {messages.importExport.pasteLabel}
                 </label>
@@ -245,24 +226,22 @@ export function ImportExportModal({
                     if (validationIssues.length > 0) setValidationIssues([]);
                     if (fileError) setFileError(null);
                   }}
-                  className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3.5 font-mono text-xs text-slate-100 placeholder-slate-600 focus:border-amber-400 focus:outline-none"
+                  className="ui-inset-field w-full p-3.5 font-mono text-xs leading-relaxed focus:outline-none"
                 />
               </div>
 
               {(fileError || validationIssues.length > 0) && (
-                <div
+                <Callout
+                  tone="crimson"
                   role="alert"
-                  className="rounded-xl border border-rose-500/40 bg-rose-950/50 p-4 text-sm text-rose-200"
+                  title={messages.importExport.errorHeading}
                 >
-                  <div className="font-semibold text-rose-100">
-                    {messages.importExport.errorHeading}
-                  </div>
-                  <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                  <ul className="mt-1 list-disc space-y-1 pl-5 text-xs">
                     {fileError && <li>{fileError}</li>}
                     {validationIssues.map((issue, index) => (
                       <li key={`${issue.code}-${issue.path}-${index}`}>
                         {issue.path !== "$" && (
-                          <code className="mr-1.5 rounded bg-rose-900/70 px-1 py-0.5 text-rose-100">
+                          <code className="mr-1.5 rounded-[var(--radius-chip)] bg-accent-crimson/[0.16] px-1.5 py-0.5 font-mono text-[#f8d8d4]">
                             {issue.path}
                           </code>
                         )}
@@ -270,24 +249,19 @@ export function ImportExportModal({
                       </li>
                     ))}
                   </ul>
-                </div>
+                </Callout>
               )}
 
               <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
-                >
+                <Button variant="ghost" onClick={onClose}>
                   {messages.importExport.close}
-                </button>
-                <button
-                  type="button"
+                </Button>
+                <Button
+                  variant="primary"
                   onClick={() => attemptImport(rawImportText)}
-                  className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
                 >
                   {messages.importExport.importButton}
-                </button>
+                </Button>
               </div>
             </div>
           )}

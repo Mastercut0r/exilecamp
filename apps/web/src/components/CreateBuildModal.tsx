@@ -2,6 +2,7 @@ import type { PassiveClassDefinition } from "@poe2-planner/domain";
 import { useEffect } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { CreateBuildForm, type CreateBuildPayload } from "./CreateBuildForm";
+import { Button } from "./ui";
 
 interface CreateBuildModalProps {
   readonly classes: readonly PassiveClassDefinition[];
@@ -31,38 +32,41 @@ export function CreateBuildModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="create-build-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
       onClick={(event) => {
         if (event.target === event.currentTarget) {
           onClose();
         }
       }}
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl shadow-black/50">
-        <div className="mb-5 flex items-center justify-between gap-4">
+      <div className="w-full max-w-lg overflow-hidden rounded-[var(--radius-card)] border border-border-brass/80 bg-surface-elevated shadow-[inset_0_0_0_1px_#0d0b08,0_20px_50px_rgba(0,0,0,0.8)]">
+        <div className="ui-panel-header flex items-center justify-between gap-4 px-5 py-3.5 sm:px-6">
           <h2
             id="create-build-modal-title"
-            className="text-lg font-semibold text-slate-100"
+            className="font-display text-sm font-semibold tracking-[0.08em] text-accent-brass-bright uppercase"
           >
             {messages.createForm.modalTitle}
           </h2>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={onClose}
             aria-label={messages.createForm.cancel}
-            className="rounded-lg p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-200"
+            className="!px-2"
           >
             ✕
-          </button>
+          </Button>
         </div>
 
-        <CreateBuildForm
-          classes={classes}
-          messages={messages}
-          onSubmit={onCreate}
-          onCancel={onClose}
-          autoFocusName
-        />
+        <div className="p-5 sm:p-6">
+          <CreateBuildForm
+            classes={classes}
+            messages={messages}
+            onSubmit={onCreate}
+            onCancel={onClose}
+            autoFocusName
+          />
+        </div>
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 import type { PassiveClassDefinition } from "@poe2-planner/domain";
 import { useState, type FormEvent } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { Button, Select, TextInput } from "./ui";
 
 export interface CreateBuildPayload {
   readonly name: string;
@@ -63,13 +64,12 @@ export function CreateBuildForm({
       <div>
         <label
           htmlFor="create-build-name"
-          className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+          className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
         >
           {messages.createForm.nameLabel}
         </label>
-        <input
+        <TextInput
           id="create-build-name"
-          type="text"
           value={name}
           autoFocus={autoFocusName}
           placeholder={messages.createForm.namePlaceholder}
@@ -77,10 +77,9 @@ export function CreateBuildForm({
             setName(event.target.value);
             if (nameError) setNameError(null);
           }}
-          className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 placeholder-slate-500 transition focus:border-amber-400 focus:outline-none"
         />
         {nameError && (
-          <p role="alert" className="mt-1.5 text-xs text-rose-400">
+          <p role="alert" className="mt-1.5 text-xs text-accent-crimson">
             {nameError}
           </p>
         )}
@@ -90,36 +89,36 @@ export function CreateBuildForm({
         <div>
           <label
             htmlFor="create-build-class"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+            className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
           >
             {messages.createForm.classLabel}
           </label>
-          <select
+          <Select
             id="create-build-class"
+            fullWidth
             value={className}
             onChange={(event) => handleClassChange(event.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 transition focus:border-amber-400 focus:outline-none"
           >
             {classes.map((item) => (
               <option key={item.name} value={item.name}>
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>
           <label
             htmlFor="create-build-ascendancy"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+            className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
           >
             {messages.createForm.ascendancyLabel}
           </label>
-          <select
+          <Select
             id="create-build-ascendancy"
+            fullWidth
             value={ascendancyName}
             onChange={(event) => setAscendancyName(event.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3.5 py-2 text-sm text-slate-100 transition focus:border-amber-400 focus:outline-none"
           >
             <option value="">{messages.createForm.ascendancyNone}</option>
             {ascendancies.map((asc) => (
@@ -127,26 +126,19 @@ export function CreateBuildForm({
                 {asc}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       <div className="flex items-center justify-end gap-2 pt-2">
         {onCancel && (
-          <button
-            type="button"
-            onClick={onCancel}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-sm font-medium text-slate-300 transition hover:bg-slate-800"
-          >
+          <Button variant="ghost" onClick={onCancel}>
             {messages.createForm.cancel}
-          </button>
+          </Button>
         )}
-        <button
-          type="submit"
-          className="rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/60"
-        >
+        <Button type="submit" variant="primary">
           {messages.createForm.submitCreate}
-        </button>
+        </Button>
       </div>
     </form>
   );

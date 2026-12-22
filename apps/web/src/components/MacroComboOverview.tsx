@@ -12,6 +12,7 @@ import {
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import { Button, Callout, SectionPanel, StatusBadge } from "./ui";
 
 interface MacroComboOverviewProps {
   readonly analysis: MacroComboAnalysis;
@@ -91,56 +92,51 @@ export function MacroComboOverview({
   const copy = messages.comboOverview;
 
   return (
-    <section
+    <SectionPanel
+      as="div"
       aria-labelledby="macro-combo-overview-heading"
-      className="mt-5 rounded-xl border border-slate-800/95 bg-slate-950/65 p-4"
+      padding="sm"
+      title={
+        <span id="macro-combo-overview-heading">{copy.sectionTitle}</span>
+      }
+      headerMeta={
+        hasSignals ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            {linkCount > 0 && (
+              <StatusBadge variant="saved">
+                {linkCount}{" "}
+                {linkCount === 1
+                  ? copy.activeCombosBadgeSingular
+                  : copy.activeCombosBadgePlural}
+              </StatusBadge>
+            )}
+            {missingCount > 0 && (
+              <StatusBadge variant="highlight">
+                {missingCount}{" "}
+                {missingCount === 1
+                  ? copy.missingSetupsBadgeSingular
+                  : copy.missingSetupsBadgePlural}
+              </StatusBadge>
+            )}
+          </div>
+        ) : undefined
+      }
+      headerAction={
+        linkCount > 0 && missingCount === 0 ? (
+          <StatusBadge variant="saved">{copy.allSetupsCoveredBadge}</StatusBadge>
+        ) : undefined
+      }
     >
-      {/* Header + status pills */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3
-            id="macro-combo-overview-heading"
-            className="text-base font-semibold tracking-tight text-slate-100"
-          >
-            {copy.sectionTitle}
-          </h3>
-
-          {linkCount > 0 && (
-            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
-              {linkCount}{" "}
-              {linkCount === 1
-                ? copy.activeCombosBadgeSingular
-                : copy.activeCombosBadgePlural}
-            </span>
-          )}
-
-          {missingCount > 0 && (
-            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
-              {missingCount}{" "}
-              {missingCount === 1
-                ? copy.missingSetupsBadgeSingular
-                : copy.missingSetupsBadgePlural}
-            </span>
-          )}
-
-          {linkCount > 0 && missingCount === 0 && (
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-0.5 text-xs text-emerald-300/95">
-              {copy.allSetupsCoveredBadge}
-            </span>
-          )}
-        </div>
-      </div>
-
       {!hasSignals && (
-        <p className="mt-2 text-sm leading-relaxed text-slate-300">
+        <p className="text-sm leading-relaxed text-ink-muted">
           {copy.quietStateHint}
         </p>
       )}
 
-      {/* Open Setup Gaps (prominent actionable alerts) */}
+      {/* Open Setup Gaps (prominent actionable callouts) */}
       {missingCount > 0 && (
-        <div className="mt-3.5 space-y-2.5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+        <div className="space-y-3">
+          <p className="font-display text-xs font-semibold tracking-[0.06em] text-accent-brass-bright uppercase">
             {copy.missingSetupsHeading}
           </p>
 
@@ -149,31 +145,31 @@ export function MacroComboOverview({
               const mechanicLabel = getMechanicLabel(gap.mechanic, locale);
 
               return (
-                <div
-                  key={gap.mechanic}
-                  className="rounded-lg border border-amber-500/35 bg-amber-500/[0.06] p-3.5"
-                >
+                <Callout key={gap.mechanic} tone="brass" className="py-3">
                   <div className="flex flex-wrap items-baseline justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
                         aria-hidden="true"
-                        className="inline-block h-2 w-2 rounded-full bg-amber-400"
+                        className="inline-block h-1.5 w-1.5 rounded-full bg-accent-brass-bright shadow-[0_0_6px_rgba(227,200,136,0.75)]"
                       />
-                      <span className="text-sm font-semibold text-amber-100">
+                      <span className="text-sm font-semibold text-ink-primary">
                         {copy.missingSetupPrefix}{" "}
                         <IngameKeywordBadge
                           mechanic={gap.mechanic}
+                          tone="brass"
                           locale={locale}
                           messages={messages}
-                          className="rounded border border-amber-400/40 bg-amber-500/20 px-1.5 py-0.5 font-mono text-xs text-amber-100"
+                          className="font-mono"
                         >
                           {mechanicLabel}
                         </IngameKeywordBadge>
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
-                      <span className="text-slate-400">{copy.neededByLabel}</span>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-ink-secondary">
+                      <span className="text-ink-muted">
+                        {copy.neededByLabel}
+                      </span>
                       {gap.consumers.map((consumer) => {
                         const slotLabel = formatSlotLabel(
                           consumer.slotId,
@@ -190,11 +186,11 @@ export function MacroComboOverview({
                         return (
                           <span
                             key={`${gap.mechanic}-${consumer.slotId}`}
-                            className="rounded border border-slate-700/90 bg-slate-900/90 px-2 py-0.5 text-xs font-medium text-slate-200"
+                            className="rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.06] px-2 py-0.5 text-xs font-medium text-ink-primary"
                           >
                             {slotLabel}
                             {supportNames.length > 0 && (
-                              <span className="ml-1 text-amber-300">
+                              <span className="ml-1 text-accent-brass-bright">
                                 ({copy.viaSupportPrefix}{" "}
                                 {supportNames.join(", ")})
                               </span>
@@ -208,13 +204,13 @@ export function MacroComboOverview({
                   {/* Suggestions grid: Setup Skills (1-click) + Compatible Supports (info) */}
                   <div className="mt-3 grid gap-3 lg:grid-cols-2">
                     {/* Setup skills */}
-                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-3">
-                      <p className="text-xs font-medium text-slate-200">
+                    <div className="rounded-[var(--radius-control)] border border-border-hairline bg-surface-panel/85 p-3">
+                      <p className="text-xs font-medium text-ink-primary">
                         {copy.suggestedSkillsHeading}
                       </p>
 
                       {gap.suggestions.skills.length === 0 ? (
-                        <p className="mt-1.5 text-xs italic text-slate-400">
+                        <p className="mt-1.5 text-xs italic text-ink-muted">
                           {copy.noSkillSuggestions}
                         </p>
                       ) : (
@@ -230,9 +226,14 @@ export function MacroComboOverview({
                               .map((tag) => getFocusTagLabel(tag, locale));
 
                             return (
-                              <button
+                              <Button
                                 key={suggestion.skill.id}
-                                type="button"
+                                variant={
+                                  suggestion.matchesProfile
+                                    ? "secondary"
+                                    : "ghost"
+                                }
+                                size="sm"
                                 onClick={() =>
                                   onQuickAddSetupSkill(
                                     suggestion.skill.id,
@@ -240,27 +241,28 @@ export function MacroComboOverview({
                                   )
                                 }
                                 title={`${copy.addSetupSkillTitlePrefix} ${skillName}`}
-                                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition ${
+                                className={
                                   suggestion.matchesProfile
-                                    ? "border-amber-500/45 bg-amber-500/15 text-amber-100 hover:border-amber-400 hover:bg-amber-500/25"
-                                    : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
-                                }`}
+                                    ? ""
+                                    : "border-border-hairline bg-surface-card"
+                                }
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="font-bold text-amber-300"
+                                  className="font-bold text-accent-brass-bright"
                                 >
                                   +
                                 </span>
                                 <span>{skillName}</span>
                                 {suggestion.matchesProfile && (
-                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-medium text-amber-200">
+                                  <span className="text-[11px] font-medium text-accent-brass-bright">
+                                    ·{" "}
                                     {matchedLabels.length > 0
                                       ? matchedLabels.join(" · ")
                                       : copy.matchesProfileShort}
                                   </span>
                                 )}
-                              </button>
+                              </Button>
                             );
                           })}
                         </div>
@@ -268,13 +270,13 @@ export function MacroComboOverview({
                     </div>
 
                     {/* Compatible supports (info + target slots) */}
-                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-3">
-                      <p className="text-xs font-medium text-slate-200">
+                    <div className="rounded-[var(--radius-control)] border border-border-hairline bg-surface-panel/85 p-3">
+                      <p className="text-xs font-medium text-ink-primary">
                         {copy.suggestedSupportsHeading}
                       </p>
 
                       {gap.suggestions.supports.length === 0 ? (
-                        <p className="mt-1.5 text-xs italic text-slate-400">
+                        <p className="mt-1.5 text-xs italic text-ink-muted">
                           {copy.noSupportSuggestions}
                         </p>
                       ) : (
@@ -298,33 +300,36 @@ export function MacroComboOverview({
                             return (
                               <li
                                 key={suggestion.support.id}
-                                className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-md border border-slate-800 bg-slate-900/75 px-2.5 py-1.5 text-xs"
+                                className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-[var(--radius-control)] border border-border-hairline bg-surface-card px-2.5 py-1.5 text-xs"
                               >
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-medium text-slate-100">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="font-medium text-ink-primary">
                                     {supportName}
                                   </span>
                                   {suggestion.support.tier > 0 && (
-                                    <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-xs font-mono text-slate-300">
-                                      {copy.tierPrefix}
-                                      {suggestion.support.tier}
-                                    </span>
+                                    <StatusBadge
+                                      variant="meta"
+                                      items={[
+                                        `${copy.tierPrefix}${suggestion.support.tier}`,
+                                      ]}
+                                    />
                                   )}
                                   {suggestion.support.isLineage && (
-                                    <span className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-1.5 py-0.5 text-xs text-fuchsia-200">
+                                    <StatusBadge variant="lineage">
                                       {copy.lineageBadge}
-                                    </span>
+                                    </StatusBadge>
                                   )}
                                   {suggestion.alreadyUsedInBuild && (
-                                    <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">
-                                      {copy.alreadyUsedBadge}
-                                    </span>
+                                    <StatusBadge
+                                      variant="meta"
+                                      items={[copy.alreadyUsedBadge]}
+                                    />
                                   )}
                                 </div>
 
-                                <span className="text-xs text-slate-300">
+                                <span className="text-xs text-ink-muted">
                                   {copy.fitsSlotsPrefix}{" "}
-                                  <span className="text-slate-200">
+                                  <span className="text-ink-secondary">
                                     {slotLabels.join(", ")}
                                   </span>
                                 </span>
@@ -335,7 +340,7 @@ export function MacroComboOverview({
                       )}
                     </div>
                   </div>
-                </div>
+                </Callout>
               );
             })}
           </div>
@@ -344,8 +349,8 @@ export function MacroComboOverview({
 
       {/* Active Producer -> Consumer Links */}
       {linkCount > 0 && (
-        <div className="mt-3.5 space-y-2">
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+        <div className={missingCount > 0 ? "mt-4 space-y-2" : "space-y-2"}>
+          <p className="font-display text-xs font-semibold tracking-[0.06em] text-accent-jade uppercase">
             {copy.activeLinksHeading}
           </p>
 
@@ -378,74 +383,67 @@ export function MacroComboOverview({
               return (
                 <li
                   key={`${link.mechanic}-${link.producerSlotId}-${link.consumerSlotId}`}
-                  className="inline-flex flex-wrap items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/[0.07] px-2.5 py-1.5 text-xs text-slate-200"
+                  className="inline-flex flex-wrap items-center gap-1.5 rounded-[var(--radius-control)] border border-border-socketed/60 bg-accent-jade/[0.06] px-2.5 py-1.5 text-xs text-ink-secondary"
                 >
-                  <span className="font-medium text-slate-100">
+                  <span className="font-medium text-ink-primary">
                     {producerLabel}
                   </span>
                   {producerSupports.length > 0 && (
-                    <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
+                    <span className="rounded-[var(--radius-chip)] bg-accent-jade/[0.12] px-1.5 py-0.5 text-xs text-[#8be0ac]">
                       + {producerSupports.join(", ")}
                     </span>
                   )}
 
                   {link.isSelfLink ? (
                     <>
-                      <span
-                        aria-hidden="true"
-                        className="text-emerald-400"
-                      >
+                      <span aria-hidden="true" className="text-accent-jade">
                         ↻
                       </span>
                       <IngameKeywordBadge
                         mechanic={link.mechanic}
+                        tone="jade"
                         locale={locale}
                         messages={messages}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200"
+                        className="font-mono"
                       >
                         {mechanicLabel}
                       </IngameKeywordBadge>
                       {consumerSupports.filter(
                         (name) => !producerSupports.includes(name),
                       ).length > 0 && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
+                        <span className="rounded-[var(--radius-chip)] bg-accent-jade/[0.12] px-1.5 py-0.5 text-xs text-[#8be0ac]">
                           +{" "}
                           {consumerSupports
                             .filter((name) => !producerSupports.includes(name))
                             .join(", ")}
                         </span>
                       )}
-                      <span className="text-xs text-emerald-300/90">
+                      <span className="text-xs text-accent-jade">
                         ({copy.selfComboBadge})
                       </span>
                     </>
                   ) : (
                     <>
-                      <span
-                        aria-hidden="true"
-                        className="text-emerald-400"
-                      >
+                      <span aria-hidden="true" className="text-accent-jade">
                         →
                       </span>
                       <IngameKeywordBadge
                         mechanic={link.mechanic}
+                        tone="jade"
                         locale={locale}
                         messages={messages}
-                        className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200"
+                        className="font-mono"
                       >
                         {mechanicLabel}
                       </IngameKeywordBadge>
-                      <span
-                        aria-hidden="true"
-                        className="text-emerald-400"
-                      >
+                      <span aria-hidden="true" className="text-accent-jade">
                         →
                       </span>
-                      <span className="font-medium text-slate-100">
+                      <span className="font-medium text-ink-primary">
                         {consumerLabel}
                       </span>
                       {consumerSupports.length > 0 && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
+                        <span className="rounded-[var(--radius-chip)] bg-accent-jade/[0.12] px-1.5 py-0.5 text-xs text-[#8be0ac]">
                           + {consumerSupports.join(", ")}
                         </span>
                       )}
@@ -457,6 +455,6 @@ export function MacroComboOverview({
           </ul>
         </div>
       )}
-    </section>
+    </SectionPanel>
   );
 }
