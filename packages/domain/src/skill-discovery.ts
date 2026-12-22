@@ -6,6 +6,11 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import {
+  getSkillBoardCategory,
+  isSpiritBoardSkill,
+  type SkillBoardCategory,
+} from "./skill-categorization.js";
 
 export const DAMAGE_TYPE_FILTERS = [
   "physical",
@@ -86,6 +91,8 @@ export interface SkillFilterInput {
   readonly archetypeId?: SkillArchetypeId | null;
   readonly subformId?: string | null;
   readonly damageType?: DamageTypeFilter | null;
+  /** Optional board-category scope/pre-filter (`"active"` vs. `"spirit"`). */
+  readonly boardCategory?: SkillBoardCategory | null;
   readonly searchQuery?: string;
   readonly focusTags?: readonly string[];
   readonly role?: SkillRole;
@@ -196,15 +203,7 @@ function isWarcryOrUtilitySkill(skill: SkillDefinition): boolean {
 }
 
 function isSpiritOrBuffSkill(skill: SkillDefinition): boolean {
-  return (
-    (skill.spiritReservation !== undefined && skill.spiritReservation > 0) ||
-    hasTag(skill, "persistent") ||
-    hasTag(skill, "aura") ||
-    hasTag(skill, "buff") ||
-    hasTag(skill, "meta") ||
-    skill.gemType === "Buff" ||
-    skill.gemType === "Meta"
-  );
+  return isSpiritBoardSkill(skill);
 }
 
 export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
@@ -528,32 +527,43 @@ export function skillMatchesFocusTag(
 /**
  * Returns top-down archetype options with skill counts and build-profile highlighting.
  * Highlighted archetypes are sorted first while keeping all archetypes selectable.
+ *
+ * Works without a required `role` (for the free Macro Board skill picker) and
+ * optionally scopes counts & highlighting to a `boardCategory` (`"active"` or `"spirit"`).
  */
 export function getSkillArchetypeOptions(
   skills: readonly SkillDefinition[],
   options?: {
     readonly focusTags?: readonly string[];
     readonly role?: SkillRole;
+    readonly boardCategory?: SkillBoardCategory | null;
   },
 ): readonly SkillArchetypeOption[] {
   const focusSet = new Set(
     (options?.focusTags ?? []).map((tag) => tag.trim().toLowerCase()),
   );
   const targetRole = options?.role;
+  const targetBoardCategory = options?.boardCategory ?? null;
+  const scopedSkills = targetBoardCategory
+    ? skills.filter(
+        (skill) => getSkillBoardCategory(skill) === targetBoardCategory,
+      )
+    : skills;
 
   const built = SKILL_ARCHETYPES.map((definition, index) => {
-    const matchingSkills = skills.filter(definition.matches);
+    const matchingSkills = scopedSkills.filter(definition.matches);
     const matchedFocusTags = definition.focusTags.filter((tag) =>
       focusSet.has(tag.toLowerCase()),
     );
 
-    const roleDirectMatch =
-      (targetRole === "spirit" && definition.id === "spiritBuffs") ||
+    const directContextMatch =
+      ((targetRole === "spirit" || targetBoardCategory === "spirit") &&
+        definition.id === "spiritBuffs") ||
       (targetRole === "utility" && definition.id === "warcryUtility");
 
     const isHighlighted =
       definition.id !== "all" &&
-      (matchedFocusTags.length > 0 || roleDirectMatch);
+      (matchedFocusTags.length > 0 || directContextMatch);
 
     const subforms: SkillSubformOption[] = definition.subforms.map((sub) => ({
       definition: sub,
@@ -573,7 +583,7 @@ export function getSkillArchetypeOptions(
       } satisfies SkillArchetypeOption,
       index,
       matchWeight:
-        (roleDirectMatch ? 3 : 0) + matchedFocusTags.length * 2,
+        (directContextMatch ? 3 : 0) + matchedFocusTags.length * 2,
     };
   });
 
@@ -598,7 +608,7 @@ function getRoleAffinityScore(skill: SkillDefinition, role: SkillRole): number {
       if (skill.spiritReservation !== undefined && skill.spiritReservation > 0) {
         return 4;
       }
-      if (hasTag(skill, "persistent") || skill.gemType === "Buff") return 3;
+      if (isSpiritBoardSkill(skill)) return 3;
       return 0;
     case "utility":
       if (isWarcryOrUtilitySkill(skill)) return 3;
@@ -670,6 +680,7 @@ export function filterAndRankSkills(
       : undefined;
 
   const damageType = input.damageType ?? null;
+  const boardCategory = input.boardCategory ?? null;
   const searchQuery = input.searchQuery?.trim() ?? "";
   const focusTags = input.focusTags ?? [];
   const locale = input.locale ?? DEFAULT_LOCALE;
@@ -677,6 +688,9 @@ export function filterAndRankSkills(
   const ranked: RankedSkillResult[] = [];
 
   for (const skill of skills) {
+    if (boardCategory && getSkillBoardCategory(skill) !== boardCategory) {
+      continue;
+    }
     if (archetype && !archetype.matches(skill)) continue;
     if (subform && !subform.matches(skill)) continue;
     if (damageType && !hasTag(skill, damageType)) continue;

@@ -1,20 +1,25 @@
+import type { SkillDefinition } from "./data-types.js";
 import {
   DEFAULT_LOCALE,
   resolveLocalizedText,
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import {
+  SKILL_FOCUSES,
+  SKILL_FOCUS_META,
+  getSkillBoardCategory,
+  inferDefaultSkillFocus,
+  resolveSkillFocus,
+  type SkillBoardCategory,
+  type SkillFocus,
+  type SkillFocusInferenceInput,
+} from "./skill-categorization.js";
 
 export const BUILD_PLAN_SCHEMA_VERSION = 1 as const;
 export const MAX_SUPPORT_VARIANTS = 3 as const;
 
-export const SKILL_ROLES = [
-  "clear",
-  "setup",
-  "payoff",
-  "utility",
-  "spirit",
-] as const;
+export const SKILL_ROLES = [...SKILL_FOCUSES, "spirit"] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
 
 export interface SkillRoleMeta {
@@ -24,38 +29,13 @@ export interface SkillRoleMeta {
 }
 
 export const SKILL_ROLE_META: readonly SkillRoleMeta[] = [
-  {
-    id: "clear",
-    label: { en: "Clear / Allrounder", de: "Clear / Allrounder" },
-    description: {
-      en: "Primary pack-clearing and everyday mapping skills.",
-      de: "Haupt-Skills für schnellen Clear und Allround-Kampf.",
-    },
-  },
-  {
-    id: "setup",
-    label: { en: "Setup / Generator", de: "Setup / Generator" },
-    description: {
-      en: "Skills that apply ailments, armour break, rage, or charges.",
-      de: "Skills, die Ailments, Rüstungsbruch, Wut oder Ladungen erzeugen.",
-    },
-  },
-  {
-    id: "payoff",
-    label: { en: "Boss / Payoff", de: "Boss / Payoff" },
-    description: {
-      en: "Heavy single-target hitters and combo finishers.",
-      de: "Starke Einzelziel-Skills und Kombo-Finisher.",
-    },
-  },
-  {
-    id: "utility",
-    label: { en: "Utility / Mobility", de: "Utility / Mobility" },
-    description: {
-      en: "Movement, curses, marks, warcries, and defensive tools.",
-      de: "Bewegung, Flüche, Male, Kriegsschreie und Defensive.",
-    },
-  },
+  ...SKILL_FOCUS_META.map(
+    (meta): SkillRoleMeta => ({
+      id: meta.id,
+      label: meta.label,
+      description: meta.description,
+    }),
+  ),
   {
     id: "spirit",
     label: { en: "Spirit / Buffs", de: "Spirit / Buffs" },
@@ -96,6 +76,12 @@ export interface SupportVariant {
 
 export interface BuildSkillSlot {
   readonly id: string;
+  /**
+   * Primary support-ranking focus (`clear`, `setup`, `payoff`, `utility`).
+   * Retains legacy `"spirit"` compatibility for Schema v1 JSON imports
+   * (resolvable via `resolveSkillFocus`). Designed so future multi-focus tags
+   * can be layered on without breaking existing v1 plans.
+   */
   readonly role: SkillRole;
   /** Active skill ID (`SkillDefinition.id`), or omitted if the slot is empty. */
   readonly skillId?: string;
@@ -103,6 +89,59 @@ export interface BuildSkillSlot {
   readonly activeVariantId?: string;
   /** Support variants (typically 0..3) configured for this skill slot. */
   readonly variants: readonly SupportVariant[];
+}
+
+export interface BuildSpiritSlotReservation {
+  readonly slotId: string;
+  readonly skillId: string;
+  readonly skillName: string;
+  readonly localizedName: LocalizedText;
+  readonly boardCategory: SkillBoardCategory;
+  readonly focus: SkillFocus;
+  readonly spiritReservation: number;
+  readonly hasVariableOrZeroReservation: boolean;
+}
+
+export interface BuildSpiritSummary {
+  /** Sum of base `spiritReservation` across all resolved spirit slots in the build. */
+  readonly totalReservedSpirit: number;
+  /** Total number of resolved spirit-category slots in the build (including 0/variable-cost buffs). */
+  readonly spiritSkillCount: number;
+  /** Number of resolved spirit-category slots with a fixed `spiritReservation > 0`. */
+  readonly reservingSkillCount: number;
+  /** Per-slot spirit reservation breakdown in build slot order. */
+  readonly slots: readonly BuildSpiritSlotReservation[];
+}
+
+export interface AddSkillSlotParams {
+  readonly id: string;
+  /**
+   * Explicit focus/role for the slot.
+   * When omitted and `skill` is provided, defaults to `inferDefaultSkillFocus(skill)`.
+   * When both `role` and `skill` are omitted, defaults to `"clear"`.
+   */
+  readonly role?: SkillRole;
+  readonly skillId?: string;
+  /**
+   * Optional skill definition used to infer the default `SkillFocus` (when `role`
+   * is omitted) and `skillId` (when `skillId` is omitted and `skill.id` is set).
+   */
+  readonly skill?: SkillFocusInferenceInput & { readonly id?: string };
+}
+
+export interface AssignSkillToSlotOptions {
+  /** Optional explicit focus/role override to apply when assigning the skill. */
+  readonly role?: SkillRole;
+  /**
+   * Optional skill definition used to infer a default `SkillFocus` when `role`
+   * is not explicitly provided and `autoInferFocus` is not `false`.
+   */
+  readonly skill?: SkillFocusInferenceInput;
+  /**
+   * When `false`, preserves the slot's existing `role` even if `skill` is passed.
+   * Defaults to `true` whenever `skill` is provided and `role` is omitted.
+   */
+  readonly autoInferFocus?: boolean;
 }
 
 export interface BuildPlanMeta {
@@ -261,20 +300,21 @@ export function updateBuildPlanMeta(
 
 export function addSkillSlot(
   plan: BuildPlan,
-  params: {
-    readonly id: string;
-    readonly role: SkillRole;
-    readonly skillId?: string;
-  },
+  params: AddSkillSlotParams,
 ): BuildPlan {
   const trimmedId = params.id.trim();
   if (trimmedId.length === 0) return plan;
   if (plan.skillSlots.some((slot) => slot.id === trimmedId)) return plan;
 
-  const trimmedSkillId = params.skillId?.trim();
+  const trimmedSkillId =
+    params.skillId?.trim() || params.skill?.id?.trim() || undefined;
+  const resolvedRole: SkillRole =
+    params.role ??
+    (params.skill ? inferDefaultSkillFocus(params.skill) : "clear");
+
   const nextSlot: BuildSkillSlot = {
     id: trimmedId,
-    role: params.role,
+    role: resolvedRole,
     ...(trimmedSkillId ? { skillId: trimmedSkillId } : {}),
     variants: [],
   };
@@ -344,12 +384,16 @@ export function updateSkillSlotRole(
 
 /**
  * Assigns an active skill to an existing slot.
- * If replacing a different skill, existing support variants are cleared so incompatible supports are not carried over.
+ * - If replacing a different skill, existing support variants are cleared so incompatible supports are not carried over.
+ * - When `options.role` is provided, applies that explicit focus/role override.
+ * - When `options.role` is omitted and `options.skill` is provided (and `options.autoInferFocus !== false`),
+ *   automatically sets the slot's focus via `inferDefaultSkillFocus(options.skill)`.
  */
 export function assignSkillToSlot(
   plan: BuildPlan,
   slotId: string,
   skillId: string,
+  options: AssignSkillToSlotOptions = {},
 ): BuildPlan {
   const trimmedSkillId = skillId.trim();
   if (trimmedSkillId.length === 0) return plan;
@@ -357,13 +401,145 @@ export function assignSkillToSlot(
   let changed = false;
   const nextSlots = plan.skillSlots.map((slot) => {
     if (slot.id !== slotId) return slot;
-    if (slot.skillId === trimmedSkillId) return slot;
+
+    const shouldAutoInfer =
+      options.role === undefined &&
+      options.skill !== undefined &&
+      options.autoInferFocus !== false;
+    const nextRole: SkillRole =
+      options.role ??
+      (shouldAutoInfer && options.skill
+        ? inferDefaultSkillFocus(options.skill)
+        : slot.role);
+
+    const skillChanged = slot.skillId !== trimmedSkillId;
+    const roleChanged = slot.role !== nextRole;
+    if (!skillChanged && !roleChanged) return slot;
+
+    changed = true;
+    if (skillChanged) {
+      return {
+        id: slot.id,
+        role: nextRole,
+        skillId: trimmedSkillId,
+        variants: [],
+      };
+    }
+
+    return {
+      ...slot,
+      role: nextRole,
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+function toSkillsMap(
+  skills: readonly SkillDefinition[] | ReadonlyMap<string, SkillDefinition>,
+): ReadonlyMap<string, SkillDefinition> {
+  if (skills instanceof Map) {
+    return skills;
+  }
+  const map = new Map<string, SkillDefinition>();
+  for (const skill of skills as readonly SkillDefinition[]) {
+    map.set(skill.id, skill);
+  }
+  return map;
+}
+
+/**
+ * Resolves which Macro Board section (`"active"` vs. `"spirit"`) a skill slot belongs to.
+ * Uses objective `SkillDefinition` data when the slot's `skillId` is resolved, and falls
+ * back to `slot.role === "spirit" ? "spirit" : "active"` for empty or unresolved legacy slots.
+ */
+export function getBuildSlotBoardCategory(
+  slot: Pick<BuildSkillSlot, "role" | "skillId">,
+  skills: readonly SkillDefinition[] | ReadonlyMap<string, SkillDefinition>,
+): SkillBoardCategory {
+  if (slot.skillId) {
+    const skillsById = toSkillsMap(skills);
+    const skill = skillsById.get(slot.skillId);
+    if (skill) {
+      return getSkillBoardCategory(skill);
+    }
+  }
+  return slot.role === "spirit" ? "spirit" : "active";
+}
+
+/**
+ * Calculates the base Spirit budget summary across all resolved spirit-category slots
+ * in a `BuildPlan`, returning both the total reserved Spirit and a per-slot breakdown.
+ */
+export function calculateBuildSpiritSummary(
+  plan: Pick<BuildPlan, "skillSlots">,
+  skills: readonly SkillDefinition[] | ReadonlyMap<string, SkillDefinition>,
+): BuildSpiritSummary {
+  const skillsById = toSkillsMap(skills);
+  const slots: BuildSpiritSlotReservation[] = [];
+  let totalReservedSpirit = 0;
+  let reservingSkillCount = 0;
+
+  for (const slot of plan.skillSlots) {
+    if (!slot.skillId) continue;
+    const skill = skillsById.get(slot.skillId);
+    if (!skill) continue;
+
+    const boardCategory = getSkillBoardCategory(skill);
+    if (boardCategory !== "spirit") continue;
+
+    const rawReservation = skill.spiritReservation ?? 0;
+    const spiritReservation = rawReservation > 0 ? rawReservation : 0;
+
+    if (spiritReservation > 0) {
+      totalReservedSpirit += spiritReservation;
+      reservingSkillCount += 1;
+    }
+
+    slots.push({
+      slotId: slot.id,
+      skillId: skill.id,
+      skillName: skill.name,
+      localizedName: skill.localizedName,
+      boardCategory,
+      focus: resolveSkillFocus(slot.role, skill),
+      spiritReservation,
+      hasVariableOrZeroReservation: spiritReservation === 0,
+    });
+  }
+
+  return {
+    totalReservedSpirit,
+    spiritSkillCount: slots.length,
+    reservingSkillCount,
+    slots,
+  };
+}
+
+/**
+ * Normalizes any legacy `role: "spirit"` slots in a Schema v1 `BuildPlan` into one of
+ * the 4 primary `SkillFocus` values (`clear`, `setup`, `payoff`, `utility`), inferring
+ * the focus from `skills` when available (or falling back to `"utility"`).
+ *
+ * Non-legacy slots are preserved unchanged; returns the original `plan` reference if no
+ * legacy slots required normalization.
+ */
+export function normalizeLegacyBuildPlanFocuses(
+  plan: BuildPlan,
+  skills?: readonly SkillDefinition[] | ReadonlyMap<string, SkillDefinition>,
+): BuildPlan {
+  const skillsById = skills ? toSkillsMap(skills) : undefined;
+  let changed = false;
+
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.role !== "spirit") return slot;
+    const resolvedSkill =
+      slot.skillId && skillsById ? skillsById.get(slot.skillId) : undefined;
+    const nextFocus = resolveSkillFocus(slot.role, resolvedSkill);
     changed = true;
     return {
-      id: slot.id,
-      role: slot.role,
-      skillId: trimmedSkillId,
-      variants: [],
+      ...slot,
+      role: nextFocus,
     };
   });
 
