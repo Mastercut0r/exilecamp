@@ -129,21 +129,24 @@ export interface UiMessages {
   readonly macroBoard: {
     readonly sectionTitle: string;
     readonly sectionSubtitle: string;
-    readonly skillsAssignedLabel: string;
-    readonly createDefaultSlotsButton: string;
-    readonly fillMissingRolesButton: string;
-    readonly emptyBoardHeading: string;
-    readonly emptyBoardDescription: string;
-    readonly addAndPickSkill: string;
-    readonly addEmptySlot: string;
-    readonly emptyRoleHint: string;
+    readonly skillsCountSingular: string;
+    readonly skillsCountPlural: string;
+    readonly activeCountSuffix: string;
+    readonly spiritCountSuffix: string;
+    readonly addSkillButton: string;
+    readonly addSpiritSkillButton: string;
+    readonly spiritReservedSuffix: string;
+    readonly emptyActiveTitle: string;
+    readonly emptyActiveDescription: string;
+    readonly emptySpiritTitle: string;
+    readonly emptySpiritDescription: string;
     readonly emptySlotLabel: string;
     readonly chooseSkillButton: string;
     readonly changeSkillButton: string;
-    readonly clearSkillButton: string;
     readonly removeSlotButton: string;
     readonly removeSlotAria: string;
-    readonly roleSelectAria: string;
+    readonly focusLabel: string;
+    readonly focusSelectAria: string;
     readonly optimizeSupportsButton: string;
     readonly supportsSummaryHeading: string;
     readonly noSupportsYet: string;
@@ -153,6 +156,8 @@ export interface UiMessages {
     readonly activeVariantPrefix: string;
     readonly unknownSkillWarning: string;
     readonly spiritUnit: string;
+    readonly radarToggleOpen: string;
+    readonly radarToggleClose: string;
   };
   readonly buildSupportOverview: {
     readonly sectionTitle: string;
@@ -334,6 +339,9 @@ export interface UiMessages {
     readonly slotViaSupportSuffix: string;
   };
   readonly skillPicker: {
+    readonly modalTitleAdd: string;
+    readonly modalTitleAddSpirit: string;
+    readonly modalTitleReplace: string;
     readonly modalTitlePrefix: string;
     readonly activeProfilePrefix: string;
     readonly noProfileTagsHint: string;
@@ -353,6 +361,7 @@ export interface UiMessages {
     readonly searchAllSkillsButton: string;
     readonly resetFiltersButton: string;
     readonly currentSkillBadge: string;
+    readonly alreadyInBuildBadge: string;
     readonly selectSkillAction: string;
     readonly close: string;
   };
@@ -473,7 +482,7 @@ const EN_MESSAGES: UiMessages = {
       "Configure build name, class, ascendancy, and Focus Tags that prioritize suggestions.",
     tooltipProfileNoTags: "No Focus Tags selected yet",
     tooltipMacroDesc:
-      "Organize role slots, pick active skills, and inspect Producer → Consumer combo loops.",
+      "Organize active skills & spirit buffs, set support focuses, and inspect Producer → Consumer combo loops.",
     tooltipMacroSkillsSingular: "skill assigned",
     tooltipMacroSkillsPlural: "skills assigned",
     tooltipMacroNoSkills: "No skills assigned yet",
@@ -582,25 +591,29 @@ const EN_MESSAGES: UiMessages = {
     close: "Close",
   },
   macroBoard: {
-    sectionTitle: "Macro Role Board",
+    sectionTitle: "Macro Board",
     sectionSubtitle:
-      "Organize your build loop by role and pick skills in 2–3 clicks. Add or remove slots freely.",
-    skillsAssignedLabel: "skills assigned",
-    createDefaultSlotsButton: "Create 5 Standard Role Slots",
-    fillMissingRolesButton: "Fill Missing Roles",
-    emptyBoardHeading: "Start mapping out your gameplay loop",
-    emptyBoardDescription:
-      "Create all 5 standard role slots with one click, or pick a skill directly in any role below.",
-    addAndPickSkill: "+ Pick Skill",
-    addEmptySlot: "+ Empty Slot",
-    emptyRoleHint: "No slot in this role yet.",
+      "Add active skills and persistent spirit buffs freely — each skill is sorted automatically and gets an editable support focus.",
+    skillsCountSingular: "Skill",
+    skillsCountPlural: "Skills",
+    activeCountSuffix: "Active",
+    spiritCountSuffix: "Spirit",
+    addSkillButton: "+ Add Skill",
+    addSpiritSkillButton: "+ Spirit Skill",
+    spiritReservedSuffix: "Spirit reserved",
+    emptyActiveTitle: "No active skills added yet",
+    emptyActiveDescription:
+      "Add attacks, spells, warcries, marks, or utility skills directly to map out your combat loop.",
+    emptySpiritTitle: "No Spirit buffs or persistent skills yet",
+    emptySpiritDescription:
+      "Add heralds, auras, triggers, or persistent companions — reserved Spirit is summed automatically.",
     emptySlotLabel: "Empty skill slot",
     chooseSkillButton: "+ Choose Skill",
     changeSkillButton: "Change",
-    clearSkillButton: "Clear",
     removeSlotButton: "Remove",
-    removeSlotAria: "Remove slot",
-    roleSelectAria: "Skill slot role",
+    removeSlotAria: "Remove skill",
+    focusLabel: "Focus",
+    focusSelectAria: "Support focus for this skill",
     optimizeSupportsButton: "Optimize Supports",
     supportsSummaryHeading: "Active Supports",
     noSupportsYet: "No supports configured yet",
@@ -610,6 +623,8 @@ const EN_MESSAGES: UiMessages = {
     activeVariantPrefix: "Active:",
     unknownSkillWarning: "Skill not found in current dataset",
     spiritUnit: "Spirit",
+    radarToggleOpen: "Support Profile",
+    radarToggleClose: "Hide Support Profile",
   },
   buildSupportOverview: {
     sectionTitle: "Build-Wide Active Supports",
@@ -805,6 +820,9 @@ const EN_MESSAGES: UiMessages = {
     slotViaSupportSuffix: "Support",
   },
   skillPicker: {
+    modalTitleAdd: "Add Skill",
+    modalTitleAddSpirit: "Add Spirit Skill",
+    modalTitleReplace: "Change Skill",
     modalTitlePrefix: "Choose Skill ·",
     activeProfilePrefix: "Profile focus:",
     noProfileTagsHint: "No focus tags active — all archetypes shown equally.",
@@ -826,6 +844,7 @@ const EN_MESSAGES: UiMessages = {
     searchAllSkillsButton: "Search all skills",
     resetFiltersButton: "Reset filters",
     currentSkillBadge: "Current",
+    alreadyInBuildBadge: "In Build",
     selectSkillAction: "Select",
     close: "Close",
   },
@@ -906,7 +925,7 @@ const EN_MESSAGES: UiMessages = {
     buildDeletedToast: "Build deleted.",
     defaultSlotsCreatedToast: "Standard role slots added.",
     setupSkillAddedToastPrefix: "Added",
-    setupSkillAddedToastSuffix: "to Setup / Generator.",
+    setupSkillAddedToastSuffix: "with Setup / Generator focus.",
     variantActivatedToastPrefix: "Active variant set to",
     variantActivatedToastSuffix: "— Macro Board & Combo Loop updated.",
   },
@@ -948,7 +967,7 @@ const DE_MESSAGES: UiMessages = {
       "Build-Name, Klasse, Ascendancy und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
     tooltipProfileNoTags: "Noch keine Fokus-Tags gewählt",
     tooltipMacroDesc:
-      "Rollen-Slots strukturieren, aktive Skills wählen und Producer → Consumer Kombos prüfen.",
+      "Aktive Skills & Spirit-Buffs frei zusammenstellen, Support-Fokus wählen und Producer → Consumer Kombos prüfen.",
     tooltipMacroSkillsSingular: "Skill zugewiesen",
     tooltipMacroSkillsPlural: "Skills zugewiesen",
     tooltipMacroNoSkills: "Noch keine Skills zugewiesen",
@@ -1057,25 +1076,29 @@ const DE_MESSAGES: UiMessages = {
     close: "Schließen",
   },
   macroBoard: {
-    sectionTitle: "Makro-Rollen-Board",
+    sectionTitle: "Makro-Board",
     sectionSubtitle:
-      "Ordne deine Skills klaren Rollen zu und finde passende Skills in 2–3 Klicks. Slots sind frei hinzufüg- und entfernbar.",
-    skillsAssignedLabel: "Skills belegt",
-    createDefaultSlotsButton: "Standard-5-Rollen anlegen",
-    fillMissingRolesButton: "Fehlende Rollen ergänzen",
-    emptyBoardHeading: "Entwirf deinen Gameplay-Loop",
-    emptyBoardDescription:
-      "Lege mit einem Klick alle 5 Standard-Rollen-Slots an oder wähle direkt einen Skill in einer Rolle unten.",
-    addAndPickSkill: "+ Skill wählen",
-    addEmptySlot: "+ Leerer Slot",
-    emptyRoleHint: "Noch kein Slot in dieser Rolle.",
+      "Füge aktive Skills und dauerhafte Spirit-Buffs frei hinzu – jeder Skill wird automatisch einsortiert und erhält einen anpassbaren Support-Fokus.",
+    skillsCountSingular: "Skill",
+    skillsCountPlural: "Skills",
+    activeCountSuffix: "Aktiv",
+    spiritCountSuffix: "Spirit",
+    addSkillButton: "+ Skill hinzufügen",
+    addSpiritSkillButton: "+ Spirit-Skill",
+    spiritReservedSuffix: "Spirit reserviert",
+    emptyActiveTitle: "Noch keine aktiven Skills hinzugefügt",
+    emptyActiveDescription:
+      "Füge Angriffe, Zauber, Kriegsschreie, Male oder Utility-Skills direkt hinzu, um deinen Kampf-Loop aufzubauen.",
+    emptySpiritTitle: "Noch keine Spirit-Buffs oder dauerhaften Skills",
+    emptySpiritDescription:
+      "Füge Herolde, Auren, Trigger oder Begleiter hinzu – der reservierte Spirit wird automatisch summiert.",
     emptySlotLabel: "Leerer Skill-Slot",
     chooseSkillButton: "+ Skill wählen",
     changeSkillButton: "Wechseln",
-    clearSkillButton: "Leeren",
     removeSlotButton: "Entfernen",
-    removeSlotAria: "Slot entfernen",
-    roleSelectAria: "Rolle des Skill-Slots",
+    removeSlotAria: "Skill entfernen",
+    focusLabel: "Fokus",
+    focusSelectAria: "Support-Fokus für diesen Skill",
     optimizeSupportsButton: "Supports optimieren",
     supportsSummaryHeading: "Aktive Supports",
     noSupportsYet: "Noch keine Supports konfiguriert",
@@ -1085,6 +1108,8 @@ const DE_MESSAGES: UiMessages = {
     activeVariantPrefix: "Aktiv:",
     unknownSkillWarning: "Skill im aktuellen Datensatz nicht gefunden",
     spiritUnit: "Spirit",
+    radarToggleOpen: "Support-Profil",
+    radarToggleClose: "Support-Profil ausblenden",
   },
   buildSupportOverview: {
     sectionTitle: "Build-weite Support-Übersicht",
@@ -1281,6 +1306,9 @@ const DE_MESSAGES: UiMessages = {
     slotViaSupportSuffix: "Support",
   },
   skillPicker: {
+    modalTitleAdd: "Skill hinzufügen",
+    modalTitleAddSpirit: "Spirit-Skill hinzufügen",
+    modalTitleReplace: "Skill wechseln",
     modalTitlePrefix: "Skill wählen ·",
     activeProfilePrefix: "Profil-Fokus:",
     noProfileTagsHint:
@@ -1303,6 +1331,7 @@ const DE_MESSAGES: UiMessages = {
     searchAllSkillsButton: "In allen Skills suchen",
     resetFiltersButton: "Filter zurücksetzen",
     currentSkillBadge: "Aktiv",
+    alreadyInBuildBadge: "Im Build",
     selectSkillAction: "Auswählen",
     close: "Schließen",
   },
@@ -1383,7 +1412,7 @@ const DE_MESSAGES: UiMessages = {
     buildDeletedToast: "Build gelöscht.",
     defaultSlotsCreatedToast: "Standard-Rollen-Slots angelegt.",
     setupSkillAddedToastPrefix: "Übernommen:",
-    setupSkillAddedToastSuffix: "in Setup / Generator.",
+    setupSkillAddedToastSuffix: "mit Fokus Setup / Generator.",
     variantActivatedToastPrefix: "Aktive Variante übernommen:",
     variantActivatedToastSuffix: "– Makro-Board & Kombo-Loop aktualisiert.",
   },

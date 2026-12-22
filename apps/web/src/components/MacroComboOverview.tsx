@@ -1,7 +1,8 @@
 import {
   getFocusTagLabel,
-  getSkillRoleLabel,
+  getSkillFocusLabel,
   resolveLocalizedText,
+  resolveSkillFocus,
   type ComboMechanicSource,
   type MacroComboAnalysis,
   type ResolvedBuildSlotMechanics,
@@ -65,9 +66,13 @@ function formatSlotLabel(
 ): string {
   const slot = resolvedSlotsById.get(slotId);
   if (!slot) return slotId;
+  const skill = skillsById.get(slot.skillId);
   const skillName = resolveSkillName(slot.skillId, skillsById, locale);
-  const roleLabel = getSkillRoleLabel(slot.role, locale);
-  return `${skillName} (${roleLabel})`;
+  const focusLabel = getSkillFocusLabel(
+    resolveSkillFocus(slot.role, skill),
+    locale,
+  );
+  return `${skillName} (${focusLabel})`;
 }
 
 export function MacroComboOverview({

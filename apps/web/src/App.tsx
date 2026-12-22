@@ -2,13 +2,12 @@ import {
   addSkillSlot,
   analyzeMacroCombos,
   assignSkillToSlot,
-  clearSkillSlot,
   createEmptyBuildPlan,
   createSlotVariant,
   deleteSlotVariant,
   duplicateSlotVariant,
-  ensureDefaultRoleSlots,
   getActiveSupportVariant,
+  inferDefaultSkillFocus,
   removeSkillSlot,
   renameSlotVariant,
   resolveLocalizedText,
@@ -477,31 +476,19 @@ function PlannerApp() {
                 supports={POE2_SUPPORTS}
                 locale={locale}
                 messages={messages}
-                onCreateDefaultSlots={() => {
-                  updateActiveBuild((current) =>
-                    ensureDefaultRoleSlots(current, (role) =>
-                      generateSlotId(role),
-                    ),
-                  );
-                  showToast(messages.storage.defaultSlotsCreatedToast);
-                }}
-                onAddEmptySlot={(role) =>
+                onAddSkill={(skillId) => {
+                  const skill = skillsById.get(skillId);
+                  const inferredFocus = skill
+                    ? inferDefaultSkillFocus(skill)
+                    : "clear";
                   updateActiveBuild((current) =>
                     addSkillSlot(current, {
-                      id: generateSlotId(role),
-                      role,
-                    }),
-                  )
-                }
-                onAddSlotWithSkill={(role, skillId) =>
-                  updateActiveBuild((current) =>
-                    addSkillSlot(current, {
-                      id: generateSlotId(role),
-                      role,
+                      id: generateSlotId(inferredFocus),
                       skillId,
+                      ...(skill ? { skill } : {}),
                     }),
-                  )
-                }
+                  );
+                }}
                 onQuickAddSetupSkill={(skillId, skillName) => {
                   updateActiveBuild((current) =>
                     quickAddSetupSkill(current, skillId, generateSlotId),
@@ -510,19 +497,20 @@ function PlannerApp() {
                     `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
                   );
                 }}
-                onAssignSkill={(slotId, skillId) =>
+                onAssignSkill={(slotId, skillId) => {
+                  const skill = skillsById.get(skillId);
                   updateActiveBuild((current) =>
-                    assignSkillToSlot(current, slotId, skillId),
-                  )
-                }
-                onChangeSlotRole={(slotId, role) =>
+                    assignSkillToSlot(
+                      current,
+                      slotId,
+                      skillId,
+                      skill ? { skill } : {},
+                    ),
+                  );
+                }}
+                onChangeSlotFocus={(slotId, focus) =>
                   updateActiveBuild((current) =>
-                    updateSkillSlotRole(current, slotId, role),
-                  )
-                }
-                onClearSkillSlot={(slotId) =>
-                  updateActiveBuild((current) =>
-                    clearSkillSlot(current, slotId),
+                    updateSkillSlotRole(current, slotId, focus),
                   )
                 }
                 onRemoveSlot={(slotId) =>

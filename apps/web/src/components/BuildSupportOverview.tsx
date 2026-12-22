@@ -1,8 +1,9 @@
 import {
   getActiveSupportVariant,
   getBuildActiveSupportUsage,
-  getSkillRoleLabel,
+  getSkillFocusLabel,
   resolveLocalizedText,
+  resolveSkillFocus,
   type BuildPlan,
   type SkillDefinition,
   type SupportDefinition,
@@ -87,10 +88,14 @@ export function BuildSupportOverview({
           : usage.supportName;
 
         const skill = usage.skillId ? skillsById.get(usage.skillId) : undefined;
+        const focusLabel = getSkillFocusLabel(
+          resolveSkillFocus(usage.role, skill),
+          locale,
+        );
         const skillName = skill
           ? (resolveLocalizedText(skill.localizedName, locale) ?? skill.name)
-          : getSkillRoleLabel(usage.role, locale);
-        const roleLabel = getSkillRoleLabel(usage.role, locale);
+          : focusLabel;
+        const roleLabel = focusLabel;
         const slot = slotById.get(usage.slotId);
         const activeVariant = slot ? getActiveSupportVariant(slot) : undefined;
 

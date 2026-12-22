@@ -1,14 +1,18 @@
 import {
   analyzeMacroCombos,
-  getSkillRoleMeta,
+  calculateBuildSpiritSummary,
+  getBuildSlotBoardCategory,
+  getSkillBoardCategoryMeta,
   resolveLocalizedText,
-  SKILL_ROLES,
+  SKILL_BOARD_CATEGORIES,
   type BuildPlan,
   type BuildSkillSlot,
   type ComboLink,
   type MechanicTag,
+  type SkillArchetypeId,
+  type SkillBoardCategory,
   type SkillDefinition,
-  type SkillRole,
+  type SkillFocus,
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
@@ -18,7 +22,7 @@ import { BuildSupportOverview } from "./BuildSupportOverview";
 import { MacroComboOverview } from "./MacroComboOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
-import { Button, Callout, SectionPanel, StatusBadge } from "./ui";
+import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
 
 interface MacroBoardProps {
   readonly build: BuildPlan;
@@ -26,13 +30,10 @@ interface MacroBoardProps {
   readonly supports: readonly SupportDefinition[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
-  readonly onCreateDefaultSlots: () => void;
-  readonly onAddEmptySlot: (role: SkillRole) => void;
-  readonly onAddSlotWithSkill: (role: SkillRole, skillId: string) => void;
+  readonly onAddSkill: (skillId: string) => void;
   readonly onQuickAddSetupSkill: (skillId: string, skillName: string) => void;
   readonly onAssignSkill: (slotId: string, skillId: string) => void;
-  readonly onChangeSlotRole: (slotId: string, role: SkillRole) => void;
-  readonly onClearSkillSlot: (slotId: string) => void;
+  readonly onChangeSlotFocus: (slotId: string, focus: SkillFocus) => void;
   readonly onRemoveSlot: (slotId: string) => void;
   readonly onOptimizeSupports: (slot: BuildSkillSlot, skillName: string) => void;
 }
@@ -41,17 +42,17 @@ type PickerTarget =
   | {
       readonly mode: "existingSlot";
       readonly slotId: string;
-      readonly role: SkillRole;
       readonly currentSkillId?: string;
+      readonly initialArchetypeId?: SkillArchetypeId | null;
     }
-  | { readonly mode: "newSlot"; readonly role: SkillRole };
+  | {
+      readonly mode: "newSkill";
+      readonly initialArchetypeId?: SkillArchetypeId | null;
+    };
 
-const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
-  clear: "bg-accent-brass-bright",
-  setup: "bg-accent-frost",
-  payoff: "bg-accent-crimson",
-  utility: "bg-accent-jade",
-  spirit: "bg-accent-lineage",
+const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
+  active: "bg-accent-brass-bright",
+  spirit: "bg-accent-frost",
 };
 
 const MAX_SKILL_SUGGESTIONS = 6;
@@ -63,13 +64,10 @@ export function MacroBoard({
   supports,
   locale,
   messages,
-  onCreateDefaultSlots,
-  onAddEmptySlot,
-  onAddSlotWithSkill,
+  onAddSkill,
   onQuickAddSetupSkill,
   onAssignSkill,
-  onChangeSlotRole,
-  onClearSkillSlot,
+  onChangeSlotFocus,
   onRemoveSlot,
   onOptimizeSupports,
 }: MacroBoardProps) {
@@ -100,6 +98,37 @@ export function MacroBoard({
       ),
     [build, skills, supports],
   );
+
+  const spiritSummary = useMemo(
+    () => calculateBuildSpiritSummary(build, skillsById),
+    [build, skillsById],
+  );
+
+  const slotsByCategory = useMemo(() => {
+    const active: BuildSkillSlot[] = [];
+    const spirit: BuildSkillSlot[] = [];
+
+    for (const slot of build.skillSlots) {
+      const category = getBuildSlotBoardCategory(slot, skillsById);
+      if (category === "spirit") {
+        spirit.push(slot);
+      } else {
+        active.push(slot);
+      }
+    }
+
+    return { active, spirit } as const;
+  }, [build.skillSlots, skillsById]);
+
+  const existingSkillIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const slot of build.skillSlots) {
+      if (slot.skillId) {
+        ids.add(slot.skillId);
+      }
+    }
+    return ids;
+  }, [build.skillSlots]);
 
   const slotComboSummariesById = useMemo(() => {
     const outgoingBySlot = new Map<string, ComboLink[]>();
@@ -145,23 +174,25 @@ export function MacroBoard({
     return summaries;
   }, [comboAnalysis]);
 
-  const assignedCount = build.skillSlots.filter(
+  const assignedActiveCount = slotsByCategory.active.filter(
     (slot) => slot.skillId !== undefined,
   ).length;
-  const totalSlots = build.skillSlots.length;
-  const presentRoles = new Set(build.skillSlots.map((slot) => slot.role));
-  const hasMissingStandardRoles = SKILL_ROLES.some(
-    (role) => !presentRoles.has(role),
-  );
+  const assignedSpiritCount = slotsByCategory.spirit.filter(
+    (slot) => slot.skillId !== undefined,
+  ).length;
+  const assignedCount = assignedActiveCount + assignedSpiritCount;
 
   function handleOpenPickerForSlot(slotId: string) {
     const slot = build.skillSlots.find((item) => item.id === slotId);
     if (!slot) return;
+    const category = getBuildSlotBoardCategory(slot, skillsById);
     setPickerTarget({
       mode: "existingSlot",
       slotId: slot.id,
-      role: slot.role,
       ...(slot.skillId ? { currentSkillId: slot.skillId } : {}),
+      ...(!slot.skillId && category === "spirit"
+        ? { initialArchetypeId: "spiritBuffs" as const }
+        : {}),
     });
   }
 
@@ -170,60 +201,48 @@ export function MacroBoard({
     if (pickerTarget.mode === "existingSlot") {
       onAssignSkill(pickerTarget.slotId, skillId);
     } else {
-      onAddSlotWithSkill(pickerTarget.role, skillId);
+      onAddSkill(skillId);
     }
     setPickerTarget(null);
   }
 
+  const copy = messages.macroBoard;
+
   return (
     <SectionPanel
       aria-labelledby="macro-board-heading"
-      title={
-        <span id="macro-board-heading">{messages.macroBoard.sectionTitle}</span>
-      }
-      subtitle={messages.macroBoard.sectionSubtitle}
+      title={<span id="macro-board-heading">{copy.sectionTitle}</span>}
+      subtitle={copy.sectionSubtitle}
       headerMeta={
         <StatusBadge
           variant="meta"
           items={[
-            `${assignedCount} / ${totalSlots} ${messages.macroBoard.skillsAssignedLabel}`,
+            `${assignedCount} ${
+              assignedCount === 1
+                ? copy.skillsCountSingular
+                : copy.skillsCountPlural
+            }`,
+            assignedActiveCount > 0
+              ? `${assignedActiveCount} ${copy.activeCountSuffix}`
+              : null,
+            assignedSpiritCount > 0
+              ? `${assignedSpiritCount} ${copy.spiritCountSuffix}`
+              : null,
           ]}
         />
       }
       headerAction={
-        hasMissingStandardRoles ? (
-          <Button variant="secondary" size="sm" onClick={onCreateDefaultSlots}>
-            {totalSlots === 0
-              ? messages.macroBoard.createDefaultSlotsButton
-              : messages.macroBoard.fillMissingRolesButton}
-          </Button>
-        ) : undefined
+        <Button
+          variant="primary"
+          size="sm"
+          data-testid="macro-add-skill-button"
+          onClick={() => setPickerTarget({ mode: "newSkill" })}
+        >
+          {copy.addSkillButton}
+        </Button>
       }
       padding="md"
     >
-      {/* Helpful 1-click onboarding callout when the board has 0 slots */}
-      {totalSlots === 0 && (
-        <Callout
-          tone="brass"
-          title={messages.macroBoard.emptyBoardHeading}
-          className="mb-5"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs text-ink-secondary">
-              {messages.macroBoard.emptyBoardDescription}
-            </p>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={onCreateDefaultSlots}
-              className="shrink-0"
-            >
-              {messages.macroBoard.createDefaultSlotsButton}
-            </Button>
-          </div>
-        </Callout>
-      )}
-
       {/* Live Producer -> Consumer Combo Overview & Gap Hints */}
       <MacroComboOverview
         analysis={comboAnalysis}
@@ -244,68 +263,129 @@ export function MacroBoard({
         messages={messages}
       />
 
-      {/* Role sections */}
-      <div className="mt-5 space-y-4">
-        {SKILL_ROLES.map((role) => {
-          const roleMeta = getSkillRoleMeta(role);
-          const roleLabel =
-            resolveLocalizedText(roleMeta.label, locale) ?? role;
-          const roleDescription =
-            resolveLocalizedText(roleMeta.description, locale) ?? "";
-          const roleSlots = build.skillSlots.filter(
-            (slot) => slot.role === role,
-          );
+      {/* Two Automatic PoE 2 Board Sections: Active Skills & Spirit / Persistent Buffs */}
+      <div className="mt-5 space-y-5">
+        {SKILL_BOARD_CATEGORIES.map((category) => {
+          const categoryMeta = getSkillBoardCategoryMeta(category);
+          const categoryLabel =
+            resolveLocalizedText(categoryMeta.label, locale) ?? category;
+          const categoryDescription =
+            resolveLocalizedText(categoryMeta.description, locale) ?? "";
+          const categorySlots = slotsByCategory[category];
+          const isSpiritSection = category === "spirit";
 
           return (
-            <div
-              key={role}
+            <section
+              key={category}
+              data-testid={`macro-section-${category}`}
+              aria-labelledby={`macro-section-heading-${category}`}
               className="rounded-[var(--radius-card)] border border-border-hairline bg-surface-inset/55 p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span
-                      aria-hidden="true"
-                      className={`h-2 w-2 shrink-0 rounded-full ${ROLE_ACCENT_DOT[role]}`}
-                    />
-                    <h3 className="text-sm font-semibold text-ink-primary sm:text-base">
-                      {roleLabel}
-                    </h3>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                    <div className="flex items-center gap-2">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 shrink-0 rounded-full ${CATEGORY_ACCENT_DOT[category]}`}
+                      />
+                      <h3
+                        id={`macro-section-heading-${category}`}
+                        className="text-sm font-semibold text-ink-primary sm:text-base"
+                      >
+                        {categoryLabel}
+                      </h3>
+                    </div>
+
                     <StatusBadge
                       variant="meta"
-                      items={[String(roleSlots.length)]}
+                      items={[String(categorySlots.length)]}
                     />
+
+                    {isSpiritSection &&
+                      (spiritSummary.totalReservedSpirit > 0 ? (
+                        <StatusBadge
+                          variant="spirit"
+                          dataTestId="macro-spirit-budget-badge"
+                        >
+                          {spiritSummary.totalReservedSpirit}{" "}
+                          {copy.spiritReservedSuffix}
+                        </StatusBadge>
+                      ) : (
+                        <StatusBadge
+                          variant="meta"
+                          dataTestId="macro-spirit-budget-badge"
+                          items={[`0 ${copy.spiritReservedSuffix}`]}
+                        />
+                      ))}
                   </div>
                   <p className="mt-0.5 text-xs text-ink-muted sm:text-sm">
-                    {roleDescription}
+                    {categoryDescription}
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    onClick={() => setPickerTarget({ mode: "newSlot", role })}
-                  >
-                    {messages.macroBoard.addAndPickSkill}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => onAddEmptySlot(role)}
-                  >
-                    {messages.macroBoard.addEmptySlot}
-                  </Button>
-                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  data-testid={
+                    isSpiritSection
+                      ? "macro-add-spirit-skill-button"
+                      : "macro-section-add-active-button"
+                  }
+                  onClick={() =>
+                    setPickerTarget({
+                      mode: "newSkill",
+                      ...(isSpiritSection
+                        ? { initialArchetypeId: "spiritBuffs" as const }
+                        : {}),
+                    })
+                  }
+                >
+                  {isSpiritSection
+                    ? copy.addSpiritSkillButton
+                    : copy.addSkillButton}
+                </Button>
               </div>
 
-              {roleSlots.length === 0 ? (
-                <p className="mt-3 text-sm italic text-ink-muted">
-                  {messages.macroBoard.emptyRoleHint}
-                </p>
+              {categorySlots.length === 0 ? (
+                <SurfaceCard
+                  variant="empty"
+                  padding="md"
+                  className="mt-3.5 flex flex-wrap items-center justify-between gap-4"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-medium text-ink-primary">
+                      {isSpiritSection
+                        ? copy.emptySpiritTitle
+                        : copy.emptyActiveTitle}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {isSpiritSection
+                        ? copy.emptySpiritDescription
+                        : copy.emptyActiveDescription}
+                    </p>
+                  </div>
+                  <Button
+                    variant={isSpiritSection ? "secondary" : "primary"}
+                    size="sm"
+                    onClick={() =>
+                      setPickerTarget({
+                        mode: "newSkill",
+                        ...(isSpiritSection
+                          ? { initialArchetypeId: "spiritBuffs" as const }
+                          : {}),
+                      })
+                    }
+                    className="shrink-0"
+                  >
+                    {isSpiritSection
+                      ? copy.addSpiritSkillButton
+                      : copy.addSkillButton}
+                  </Button>
+                </SurfaceCard>
               ) : (
-                <div className="mt-3.5 grid gap-4 md:grid-cols-2">
-                  {roleSlots.map((slot) => (
+                <div className="mt-3.5 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+                  {categorySlots.map((slot) => (
                     <SkillSlotCard
                       key={slot.id}
                       slot={slot}
@@ -318,28 +398,29 @@ export function MacroBoard({
                       locale={locale}
                       messages={messages}
                       onPickSkill={handleOpenPickerForSlot}
-                      onChangeRole={onChangeSlotRole}
-                      onClearSkill={onClearSkillSlot}
+                      onChangeFocus={onChangeSlotFocus}
                       onRemoveSlot={onRemoveSlot}
                       onOptimizeSupports={onOptimizeSupports}
                     />
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           );
         })}
       </div>
 
-      {/* Top-Down Skill Picker Modal */}
+      {/* Direct, Role-Free Top-Down Skill Picker Modal */}
       {pickerTarget !== null && (
         <TopDownSkillPickerModal
-          role={pickerTarget.role}
+          mode={pickerTarget.mode === "existingSlot" ? "replace" : "add"}
+          initialArchetypeId={pickerTarget.initialArchetypeId ?? null}
           currentSkillId={
             pickerTarget.mode === "existingSlot"
               ? pickerTarget.currentSkillId
               : undefined
           }
+          existingSkillIds={existingSkillIds}
           focusTags={build.focusTags}
           skills={skills}
           locale={locale}
