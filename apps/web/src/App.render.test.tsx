@@ -749,10 +749,13 @@ describe("web UI render smoke checks", () => {
     expect(workbenchDe).not.toContain("Relativer Schadens-Faktor");
     expect(workbenchDe).not.toContain("Mana-Kosten &amp; Trade-offs");
     expect(workbenchDe).not.toContain("Keine weiteren Trade-offs außer Mana-Kosten");
-    // Streamlined cards keep essential signals + collapsible details drawer
-    expect(workbenchDe).toContain("Details &amp; Aufschlüsselung");
+    // Streamlined cards keep essential signals + collapsible details drawer (expanded by default)
+    expect(workbenchDe).toContain("Details ausblenden");
     expect(workbenchDe).toContain(
-      'data-testid="variant-details-toggle-var-clear"',
+      'aria-expanded="true" data-testid="variant-details-toggle-var-clear"',
+    );
+    expect(workbenchDe).toContain(
+      'data-testid="variant-details-panel-var-clear"',
     );
     expect(workbenchDe).toContain("✓ Aktiv im Makro-Board");
     expect(workbenchDe).toContain("Als aktiv übernehmen");
@@ -1188,13 +1191,19 @@ describe("web UI render smoke checks", () => {
     expect(col2HtmlEn).toContain(
       'aria-label="Quick-switch variant being edited"',
     );
-    // Streamlined cards: variant with supports has collapsible Details toggle; empty variant omits it
-    expect(col2HtmlEn).toContain("Details &amp; breakdown");
+    // Streamlined cards: variant with supports has collapsible Details drawer expanded by default; empty variant omits it
+    expect(col2HtmlEn).toContain("Hide details");
     expect(col2HtmlEn).toContain(
-      'data-testid="variant-details-toggle-var-clear"',
+      'aria-expanded="true" data-testid="variant-details-toggle-var-clear"',
+    );
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-details-panel-var-clear"',
     );
     expect(col2HtmlEn).not.toContain(
       'data-testid="variant-details-toggle-var-control"',
+    );
+    expect(col2HtmlEn).not.toContain(
+      'data-testid="variant-details-panel-var-control"',
     );
 
     // 3) Column 3 edited (rightmost column): top-right corner merges cleanly

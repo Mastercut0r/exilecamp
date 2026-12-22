@@ -150,7 +150,7 @@ export function SupportVariantComparisonPanel({
     [missingMechanics],
   );
 
-  const [expandedDetailsIds, setExpandedDetailsIds] = useState<
+  const [collapsedDetailsIds, setCollapsedDetailsIds] = useState<
     Readonly<Record<string, boolean>>
   >({});
   const [creatingNew, setCreatingNew] = useState(false);
@@ -165,7 +165,7 @@ export function SupportVariantComparisonPanel({
 
   // Reset UI states when switching skill slot
   useEffect(() => {
-    setExpandedDetailsIds({});
+    setCollapsedDetailsIds({});
     setCreatingNew(false);
     setNewVariantName("");
     setRenamingVariantId(null);
@@ -252,7 +252,7 @@ export function SupportVariantComparisonPanel({
   }
 
   function toggleVariantDetails(variantId: string) {
-    setExpandedDetailsIds((prev) => ({
+    setCollapsedDetailsIds((prev) => ({
       ...prev,
       [variantId]: !prev[variantId],
     }));
@@ -427,9 +427,9 @@ export function SupportVariantComparisonPanel({
                         renamingVariantId === item.evaluation.variantId
                       }
                       renameDraft={renameDraft}
-                      isDetailsExpanded={Boolean(
-                        expandedDetailsIds[item.evaluation.variantId],
-                      )}
+                      isDetailsExpanded={
+                        !collapsedDetailsIds[item.evaluation.variantId]
+                      }
                       canDuplicate={canAddMoreVariants}
                       canDelete={visibleVariants.length > 0}
                       missingMechanicSet={missingMechanicSet}
