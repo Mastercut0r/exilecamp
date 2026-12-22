@@ -7,8 +7,9 @@ import {
 
 /**
  * Adds a suggested setup skill to the build in 1 click:
- * - If an empty `setup` role slot already exists, assigns the skill there.
- * - Otherwise appends a new `setup` role slot with the skill assigned.
+ * - If a legacy empty `setup` slot already exists, assigns the skill there.
+ * - Otherwise appends a new slot with focus `setup` and the skill assigned
+ *   (automatically placed into Active Skills or Spirit & Persistent Buffs on the Macro Board).
  * - No-op if the skill is already assigned to any slot in the build.
  */
 export function quickAddSetupSkill(

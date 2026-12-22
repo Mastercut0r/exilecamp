@@ -1,11 +1,16 @@
 import {
+  addSkillSlot,
   analyzeMacroCombos,
+  assignSkillToSlot,
   BUILD_PLAN_SCHEMA_VERSION,
   createEmptyBuildPlan,
   GEM_ICON_BASE_URL,
+  getBuildSlotBoardCategory,
+  inferDefaultSkillFocus,
   isSupportCompatible,
   MECHANIC_TAGS,
   resolveGemIconUrl,
+  resolveLocalizedText,
   setSlotActiveVariant,
   setSlotVariantSupports,
 } from "@poe2-planner/domain";
@@ -20,6 +25,7 @@ import { BuildProfileCard } from "./components/BuildProfileCard";
 import { GemIconOrb } from "./components/GemIconOrb";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
+import { SkillSlotCard } from "./components/SkillSlotCard";
 import {
   FilledSupportSocket,
   SkillSocketBar,
@@ -35,13 +41,10 @@ import { getUiMessages } from "./i18n/messages";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
 
 const NOOP_MACRO_HANDLERS = {
-  onCreateDefaultSlots: () => {},
-  onAddEmptySlot: () => {},
-  onAddSlotWithSkill: () => {},
+  onAddSkill: () => {},
   onQuickAddSetupSkill: () => {},
   onAssignSkill: () => {},
-  onChangeSlotRole: () => {},
-  onClearSkillSlot: () => {},
+  onChangeSlotFocus: () => {},
   onRemoveSlot: () => {},
   onOptimizeSupports: () => {},
 } as const;
@@ -140,15 +143,24 @@ describe("web UI render smoke checks", () => {
     expect(getMechanicLabel("ArmourBreak", "de")).toBe("Rüstungsbruch");
   });
 
-  it("renders MacroBoard with all 5 roles, 1-click default slots CTA, and assigned skill cards in German", () => {
-    const sampleSkill = POE2_SKILLS.find((skill) =>
-      skill.tags.includes("wolf"),
-    );
-    const sampleSupport = POE2_SUPPORTS[0];
-    expect(sampleSkill).toBeDefined();
-    expect(sampleSupport).toBeDefined();
-    if (!sampleSkill || !sampleSupport) return;
+  it("renders free 2-section MacroBoard (Active Skills & Spirit/Buffs) with direct CTAs, 8 Werewolf reference skills, 60 Spirit budget, and 4-option focus Select in DE & EN (#60)", () => {
+    const findByName = (name: string) => {
+      const found = POE2_SKILLS.find((skill) => skill.name === name);
+      expect(found, `Missing skill ${name}`).toBeDefined();
+      return found!;
+    };
 
+    const shred = findByName("Shred");
+    const lunarAssault = findByName("Lunar Assault");
+    const crossSlash = findByName("Cross Slash");
+    const arcticHowl = findByName("Arctic Howl");
+    const pounce = findByName("Pounce");
+    const frostBomb = findByName("Frost Bomb");
+    const heraldOfIce = findByName("Herald of Ice");
+    const overwhelmingPresence = findByName("Overwhelming Presence");
+    const sampleSupport = POE2_SUPPORTS[0]!;
+
+    // 1) Empty board: 2 areas, direct CTAs, zero 5-role placeholder boilerplate
     const emptyBuild = createEmptyBuildPlan({
       id: "b-empty",
       name: "Frost Wolf",
@@ -156,7 +168,7 @@ describe("web UI render smoke checks", () => {
       focusTags: ["Shapeshift", "Wolf", "Cold"],
     });
 
-    const emptyHtml = renderToStaticMarkup(
+    const emptyHtmlDe = renderToStaticMarkup(
       <MacroBoard
         build={emptyBuild}
         skills={POE2_SKILLS}
@@ -167,39 +179,66 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    expect(emptyHtml).toContain("Makro-Rollen-Board");
-    expect(emptyHtml).toContain("Standard-5-Rollen anlegen");
-    expect(emptyHtml).toContain("Clear / Allrounder");
-    expect(emptyHtml).toContain("Setup / Generator");
-    expect(emptyHtml).toContain("Boss / Payoff");
-    expect(emptyHtml).toContain("Utility / Mobility");
-    expect(emptyHtml).toContain("Spirit / Buffs");
+    expect(emptyHtmlDe).toContain("Makro-Board");
+    expect(emptyHtmlDe).toContain("+ Skill hinzufügen");
+    expect(emptyHtmlDe).toContain("+ Spirit-Skill");
+    expect(emptyHtmlDe).toContain("Aktive Skills");
+    expect(emptyHtmlDe).toContain("Spirit &amp; Dauerhafte Buffs");
+    expect(emptyHtmlDe).toContain("0 Spirit reserviert");
+    expect(emptyHtmlDe).toContain('data-testid="macro-section-active"');
+    expect(emptyHtmlDe).toContain('data-testid="macro-section-spirit"');
+    expect(emptyHtmlDe).not.toContain("Standard-5-Rollen anlegen");
+    expect(emptyHtmlDe).not.toContain("+ Leerer Slot");
 
-    const populatedBuild = createEmptyBuildPlan({
-      id: "b-pop",
+    // 2) Populated 8-skill Werewolf build: 6 Active + 2 Spirit (30 + 30 = 60 Spirit)
+    let wolfBuild = createEmptyBuildPlan({
+      id: "b-wolf-8",
       name: "Frost Wolf",
       className: "Druid",
-      focusTags: ["Shapeshift", "Wolf", "Cold"],
-      skillSlots: [
-        {
-          id: "slot-clear-1",
-          role: "clear",
-          skillId: sampleSkill.id,
-          activeVariantId: "var-1",
-          variants: [
-            {
-              id: "var-1",
-              name: "Mapping",
-              supportIds: [sampleSupport.id],
-            },
-          ],
-        },
-      ],
+      ascendancyName: "Shaman",
+      focusTags: ["Shapeshift", "Wolf", "Cold", "Freeze"],
     });
 
-    const populatedHtml = renderToStaticMarkup(
+    const referenceSkills = [
+      shred,
+      lunarAssault,
+      crossSlash,
+      arcticHowl,
+      pounce,
+      frostBomb,
+      heraldOfIce,
+      overwhelmingPresence,
+    ];
+    for (const [index, skill] of referenceSkills.entries()) {
+      wolfBuild = addSkillSlot(wolfBuild, {
+        id: `slot-${index + 1}`,
+        skillId: skill.id,
+        skill,
+      });
+    }
+    // Add a support variant on Lunar Assault to verify Active Supports & variant badge
+    wolfBuild = {
+      ...wolfBuild,
+      skillSlots: wolfBuild.skillSlots.map((slot) =>
+        slot.skillId === lunarAssault.id
+          ? {
+              ...slot,
+              activeVariantId: "var-1",
+              variants: [
+                {
+                  id: "var-1",
+                  name: "Mapping",
+                  supportIds: [sampleSupport.id],
+                },
+              ],
+            }
+          : slot,
+      ),
+    };
+
+    const populatedHtmlDe = renderToStaticMarkup(
       <MacroBoard
-        build={populatedBuild}
+        build={wolfBuild}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
         locale="de"
@@ -208,10 +247,149 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    expect(populatedHtml).toContain(sampleSkill.name);
-    expect(populatedHtml).toContain("Supports optimieren");
-    expect(populatedHtml).toContain("Mapping");
-    expect(populatedHtml).toContain(sampleSupport.name);
+    // Split into Active and Spirit sections in HTML to assert exact placement
+    const spiritSectionStart = populatedHtmlDe.indexOf(
+      'data-testid="macro-section-spirit"',
+    );
+    expect(spiritSectionStart).toBeGreaterThan(0);
+    const activeSectionHtml = populatedHtmlDe.slice(0, spiritSectionStart);
+    const spiritSectionHtml = populatedHtmlDe.slice(spiritSectionStart);
+
+    for (const activeSkill of [
+      shred,
+      lunarAssault,
+      crossSlash,
+      arcticHowl,
+      pounce,
+      frostBomb,
+    ]) {
+      expect(activeSectionHtml).toContain(`data-skill-id="${activeSkill.id}"`);
+      expect(spiritSectionHtml).not.toContain(
+        `data-skill-id="${activeSkill.id}"`,
+      );
+    }
+
+    for (const spiritSkill of [heraldOfIce, overwhelmingPresence]) {
+      expect(spiritSectionHtml).toContain(`data-skill-id="${spiritSkill.id}"`);
+      expect(activeSectionHtml).not.toContain(
+        `data-skill-id="${spiritSkill.id}"`,
+      );
+    }
+
+    // Spirit budget summary as flat StatusBadge + individual 30 Spirit badges
+    expect(spiritSectionHtml).toContain(
+      'data-variant="spirit" data-testid="macro-spirit-budget-badge"',
+    );
+    expect(spiritSectionHtml).toContain("60 Spirit reserviert");
+    expect(spiritSectionHtml.match(/30 Spirit/g)).toHaveLength(2);
+
+    // Compact 2-3 column responsive grid (no forced md:col-span-2)
+    expect(populatedHtmlDe).toContain("md:grid-cols-2 xl:grid-cols-3");
+    expect(populatedHtmlDe).not.toContain("md:col-span-2");
+
+    // 4-option Focus selector only (no "spirit" focus option anywhere in any <select>)
+    expect(populatedHtmlDe).toContain('<option value="clear"');
+    expect(populatedHtmlDe).toContain('<option value="setup"');
+    expect(populatedHtmlDe).toContain('<option value="payoff"');
+    expect(populatedHtmlDe).toContain('<option value="utility"');
+    expect(populatedHtmlDe).not.toContain('<option value="spirit"');
+
+    // Active Supports summary still renders cleanly
+    expect(populatedHtmlDe).toContain("Supports optimieren");
+    expect(populatedHtmlDe).toContain("Mapping");
+    expect(populatedHtmlDe).toContain(sampleSupport.name);
+
+    // English copy check
+    const populatedHtmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={wolfBuild}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(populatedHtmlEn).toContain("Active Skills");
+    expect(populatedHtmlEn).toContain("Spirit &amp; Persistent Buffs");
+    expect(populatedHtmlEn).toContain("60 Spirit reserved");
+    expect(populatedHtmlEn).toContain("+ Add Skill");
+    expect(populatedHtmlEn).toContain("+ Spirit Skill");
+  });
+
+  it("loads legacy builds with role='spirit' and empty placeholder slots without data loss, and updates category & focus on skill replacement (#60)", () => {
+    const heraldOfIce = POE2_SKILLS.find((s) => s.name === "Herald of Ice")!;
+    const lunarAssault = POE2_SKILLS.find((s) => s.name === "Lunar Assault")!;
+    const skillsById = new Map(POE2_SKILLS.map((s) => [s.id, s]));
+
+    const legacyBuild = createEmptyBuildPlan({
+      id: "b-legacy-v1",
+      name: "Legacy v1 Build",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "legacy-empty-active",
+          role: "clear",
+          variants: [],
+        },
+        {
+          id: "legacy-empty-spirit",
+          role: "spirit",
+          variants: [],
+        },
+        {
+          id: "legacy-spirit-filled",
+          role: "spirit",
+          skillId: heraldOfIce.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const htmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={legacyBuild}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+
+    expect(htmlEn).toContain('data-testid="skill-slot-empty-legacy-empty-active"');
+    expect(htmlEn).toContain('data-testid="skill-slot-empty-legacy-empty-spirit"');
+    expect(htmlEn).toContain("Herald of Ice");
+    expect(htmlEn).toContain("30 Spirit reserved");
+    // Legacy role="spirit" slot resolves to inferred focus and never renders a "spirit" option
+    expect(htmlEn).toContain(
+      `data-skill-focus="${inferDefaultSkillFocus(heraldOfIce)}"`,
+    );
+    expect(htmlEn).not.toContain('<option value="spirit"');
+
+    // Replacing an active skill with a spirit skill updates both category and auto-inferred focus
+    const replaced = assignSkillToSlot(
+      createEmptyBuildPlan({
+        id: "b-replace",
+        name: "Replace Test",
+        className: "Druid",
+        skillSlots: [
+          {
+            id: "slot-1",
+            role: "clear",
+            skillId: lunarAssault.id,
+            variants: [],
+          },
+        ],
+      }),
+      "slot-1",
+      heraldOfIce.id,
+      { skill: heraldOfIce },
+    );
+
+    const updatedSlot = replaced.skillSlots[0]!;
+    expect(getBuildSlotBoardCategory(updatedSlot, skillsById)).toBe("spirit");
+    expect(updatedSlot.role).toBe(inferDefaultSkillFocus(heraldOfIce));
   });
 
   it("renders open setup gaps with profile skill & compatible support suggestions, then live-updates to active Producer -> Consumer links", () => {
@@ -446,10 +624,9 @@ describe("web UI render smoke checks", () => {
     expect(duplicate).toBe(added);
   });
 
-  it("renders TopDownSkillPickerModal with highlighted profile archetypes and Shapeshift subforms", () => {
+  it("renders role-free TopDownSkillPickerModal with highlighted profile archetypes, Shapeshift subforms, and direct Spirit quick-entry (#60)", () => {
     const html = renderToStaticMarkup(
       <TopDownSkillPickerModal
-        role="clear"
         focusTags={["Shapeshift", "Wolf", "Cold"]}
         skills={POE2_SKILLS}
         locale="en"
@@ -459,8 +636,8 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    expect(html).toContain("Choose Skill");
-    expect(html).toContain("Clear / Allrounder");
+    expect(html).toContain("Add Skill");
+    expect(html).not.toContain("Clear / Allrounder");
     expect(html).toContain("Shapeshift");
     expect(html).toContain("Matches Profile");
     expect(html).toContain("Bear (");
@@ -469,6 +646,30 @@ describe("web UI render smoke checks", () => {
     expect(html).toContain("Elemental Spells");
     expect(html).toContain("Melee");
     expect(html).toContain("All Skills");
+
+    // Spirit quick-entry opens directly in the Spirit & Persistent Buffs archetype
+    const spiritPickerHtml = renderToStaticMarkup(
+      <TopDownSkillPickerModal
+        initialArchetypeId="spiritBuffs"
+        focusTags={["Shapeshift", "Wolf", "Cold"]}
+        skills={POE2_SKILLS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onSelectSkill={() => {}}
+        onClose={() => {}}
+      />,
+    );
+
+    const heraldOfIce = POE2_SKILLS.find((s) => s.name === "Herald of Ice")!;
+    const heraldDeName =
+      resolveLocalizedText(heraldOfIce.localizedName, "de") ?? heraldOfIce.name;
+
+    expect(spiritPickerHtml).toContain("Spirit-Skill hinzufügen");
+    expect(spiritPickerHtml).toContain(heraldDeName);
+    expect(spiritPickerHtml).toContain("Overwhelming Presence");
+    expect(spiritPickerHtml).toContain("30 Spirit");
+    expect(spiritPickerHtml).toContain('data-variant="spirit"');
+    expect(spiritPickerHtml).toContain("← Alle Archetypen");
   });
 
   it("renders SupportExplorerWorkbench in German with role context, socket limit 2-5, beginner Lineage/Untiered hints, categories, family stages, and cross-slot notice", () => {
@@ -942,7 +1143,7 @@ describe("web UI render smoke checks", () => {
     expect(workbenchHtmlDe).toContain("Support entfernen Rapid Attacks I");
   });
 
-  it("renders the 5-axis SVG VariantRadarChart in MacroBoard (active variant only, full-width card) and Micro Workbench (1–3 variants overlaid) in EN & DE", () => {
+  it("renders the 5-axis SVG VariantRadarChart in compact SkillSlotCard (collapsible toggle + expanded active variant only) and Micro Workbench (1–3 variants overlaid) in EN & DE", () => {
     const lunarAssault = POE2_SKILLS.find((s) => s.name === "Lunar Assault");
     const rapidAttacks = POE2_SUPPORTS.find((s) => s.name === "Rapid Attacks I");
     const iceBite = POE2_SUPPORTS.find((s) => s.name === "Ice Bite I");
@@ -1000,7 +1201,7 @@ describe("web UI render smoke checks", () => {
       ],
     });
 
-    // 1) MacroBoard: full-width assigned skill card with active variant ONLY on the radar
+    // 1) MacroBoard renders compact card with Support Profile toggle collapsed by default
     const macroHtmlEn = renderToStaticMarkup(
       <MacroBoard
         build={build}
@@ -1011,17 +1212,38 @@ describe("web UI render smoke checks", () => {
         {...NOOP_MACRO_HANDLERS}
       />,
     );
-    expect(macroHtmlEn).toContain('data-testid="macro-skill-radar"');
-    expect(macroHtmlEn).toContain("md:col-span-2");
-    expect(macroHtmlEn).toContain('data-radar-ring="neutral"');
-    expect(macroHtmlEn).toContain('data-radar-variant="var-active"');
-    expect(macroHtmlEn).not.toContain('data-radar-variant="var-boss"');
-    expect(macroHtmlEn).not.toContain('data-radar-variant="var-control"');
-    expect(macroHtmlEn).toContain("Active Support Profile");
-    expect(macroHtmlEn).toContain("+38%");
-    expect(macroHtmlEn).toContain("+15%");
-    expect(macroHtmlEn).toContain("+20% Mana");
-    expect(macroHtmlEn).toContain('role="img"');
+    expect(macroHtmlEn).toContain('data-testid="skill-radar-toggle-slot-lunar"');
+    expect(macroHtmlEn).toContain('aria-expanded="false"');
+    expect(macroHtmlEn).toContain("Support Profile");
+
+    // 2) Expanded SkillSlotCard renders active variant ONLY on the 5-axis radar
+    const expandedCardHtmlEn = renderToStaticMarkup(
+      <SkillSlotCard
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skillsById={new Map(POE2_SKILLS.map((s) => [s.id, s]))}
+        supportsById={new Map(POE2_SUPPORTS.map((s) => [s.id, s]))}
+        locale="en"
+        messages={getUiMessages("en")}
+        defaultRadarExpanded
+        onPickSkill={() => {}}
+        onChangeFocus={() => {}}
+        onRemoveSlot={() => {}}
+        onOptimizeSupports={() => {}}
+      />,
+    );
+    expect(expandedCardHtmlEn).toContain('data-testid="macro-skill-radar"');
+    expect(expandedCardHtmlEn).toContain('data-radar-ring="neutral"');
+    expect(expandedCardHtmlEn).toContain('data-radar-variant="var-active"');
+    expect(expandedCardHtmlEn).not.toContain('data-radar-variant="var-boss"');
+    expect(expandedCardHtmlEn).not.toContain(
+      'data-radar-variant="var-control"',
+    );
+    expect(expandedCardHtmlEn).toContain("Active Support Profile");
+    expect(expandedCardHtmlEn).toContain("+38%");
+    expect(expandedCardHtmlEn).toContain("+15%");
+    expect(expandedCardHtmlEn).toContain("+20% Mana");
+    expect(expandedCardHtmlEn).toContain('role="img"');
 
     // 2) Micro Workbench: comparison radar overlays all 3 variants in German with legend & real values
     const workbenchHtmlDe = renderToStaticMarkup(
@@ -1967,7 +2189,6 @@ describe("web UI render smoke checks", () => {
 
     const pickerHtml = renderToStaticMarkup(
       <TopDownSkillPickerModal
-        role="clear"
         focusTags={build.focusTags}
         skills={POE2_SKILLS}
         locale="en"

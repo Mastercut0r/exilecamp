@@ -18,13 +18,10 @@ import { SupportExplorerWorkbench } from "./SupportExplorerWorkbench";
 const SUPPORTS_BY_ID = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
 
 const NOOP_MACRO_HANDLERS = {
-  onCreateDefaultSlots: () => {},
-  onAddEmptySlot: () => {},
-  onAddSlotWithSkill: () => {},
+  onAddSkill: () => {},
   onQuickAddSetupSkill: () => {},
   onAssignSkill: () => {},
-  onChangeSlotRole: () => {},
-  onClearSkillSlot: () => {},
+  onChangeSlotFocus: () => {},
   onRemoveSlot: () => {},
   onOptimizeSupports: () => {},
 } as const;

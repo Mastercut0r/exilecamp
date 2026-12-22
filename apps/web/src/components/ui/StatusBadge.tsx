@@ -5,7 +5,8 @@ export type StatusBadgeVariant =
   | "saved"
   | "meta"
   | "highlight"
-  | "lineage";
+  | "lineage"
+  | "spirit";
 
 export interface StatusBadgeProps {
   readonly variant: StatusBadgeVariant;
@@ -76,6 +77,24 @@ export function StatusBadge({
         <span
           aria-hidden="true"
           className="h-1.5 w-1.5 shrink-0 rotate-45 bg-accent-lineage"
+        />
+        <span>{children}</span>
+      </span>
+    );
+  }
+
+  if (variant === "spirit") {
+    return (
+      <span
+        title={title}
+        data-ui="status-badge"
+        data-variant={variant}
+        data-testid={dataTestId}
+        className={`inline-flex items-center gap-1.5 font-mono text-xs font-medium text-[#9bd0f0] ${className}`.trim()}
+      >
+        <span
+          aria-hidden="true"
+          className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-frost shadow-[0_0_6px_rgba(114,180,222,0.85)]"
         />
         <span>{children}</span>
       </span>

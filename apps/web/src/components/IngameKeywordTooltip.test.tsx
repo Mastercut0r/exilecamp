@@ -169,8 +169,7 @@ describe("IngameKeywordTooltip & app view integration", () => {
         locale="de"
         messages={getUiMessages("de")}
         onPickSkill={() => {}}
-        onChangeRole={() => {}}
-        onClearSkill={() => {}}
+        onChangeFocus={() => {}}
         onRemoveSlot={() => {}}
         onOptimizeSupports={() => {}}
       />,
@@ -215,10 +214,9 @@ describe("IngameKeywordTooltip & app view integration", () => {
       'data-testid="ingame-keyword-trigger-Shapeshift"',
     );
 
-    // 4. TopDownSkillPickerModal: skill tags have keyword tooltips without nested <button>
+    // 4. TopDownSkillPickerModal: works role-free with focus tags and no nested <button>
     const pickerHtml = renderToStaticMarkup(
       <TopDownSkillPickerModal
-        role="clear"
         focusTags={["cold", "shapeshift"]}
         skills={POE2_SKILLS}
         locale="en"
@@ -227,6 +225,6 @@ describe("IngameKeywordTooltip & app view integration", () => {
         onClose={() => {}}
       />,
     );
-    expect(pickerHtml).toContain("Choose Skill");
+    expect(pickerHtml).toContain("Add Skill");
   });
 });

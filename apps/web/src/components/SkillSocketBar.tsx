@@ -294,28 +294,28 @@ export function SkillSocketBar({
       ? "h-9 w-9 sm:h-11 sm:w-11 text-xs"
       : density === "workbench"
         ? "h-10 w-10 sm:h-[54px] sm:w-[54px] text-sm"
-        : "h-10 w-10 sm:h-12 sm:w-12 text-xs";
+        : "h-9 w-9 sm:h-10 sm:w-10 text-xs";
 
   const supportSizeClass =
     density === "comparison"
       ? "h-8 w-8 sm:h-[40px] sm:w-[40px] text-xs"
       : density === "workbench"
         ? "h-8 w-8 sm:h-12 sm:w-12 text-xs"
-        : "h-8 w-8 sm:h-[44px] sm:w-[44px] text-xs";
+        : "h-7 w-7 sm:h-9 sm:w-9 text-xs";
 
   const railPaddingClass =
     density === "comparison"
       ? "gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-1.5"
       : density === "workbench"
         ? "gap-2 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
-        : "gap-1.5 px-2 py-1.5 sm:gap-2.5 sm:px-2.5 sm:py-2";
+        : "gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2 sm:py-1.5";
 
   const troughPaddingClass =
     density === "comparison"
       ? "gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1"
       : density === "workbench"
         ? "gap-1.5 px-2 py-1 sm:gap-3 sm:px-3.5 sm:py-1.5"
-        : "gap-1.5 px-2 py-1 sm:gap-2 sm:px-2.5 sm:py-1.5";
+        : "gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1";
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {

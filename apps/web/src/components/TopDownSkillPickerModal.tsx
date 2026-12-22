@@ -27,8 +27,15 @@ import {
 } from "./ui";
 
 interface TopDownSkillPickerModalProps {
-  readonly role: SkillRole;
+  /** Optional role hint (omitted in the free Macro Board picker). */
+  readonly role?: SkillRole;
+  /** Optional archetype to open directly (e.g. `"spiritBuffs"` from the Spirit section CTA). */
+  readonly initialArchetypeId?: SkillArchetypeId | null;
+  /** Whether the modal is adding a new skill or replacing a slot's current skill. */
+  readonly mode?: "add" | "replace";
   readonly currentSkillId?: string;
+  /** Optional set of skill IDs already present in the build for subtle status display. */
+  readonly existingSkillIds?: ReadonlySet<string>;
   readonly focusTags: readonly string[];
   readonly skills: readonly SkillDefinition[];
   readonly locale: SupportedLocale;
@@ -41,7 +48,10 @@ const ALL_SUBFORMS_VALUE = "__all__";
 
 export function TopDownSkillPickerModal({
   role,
+  initialArchetypeId = null,
+  mode = "add",
   currentSkillId,
+  existingSkillIds,
   focusTags,
   skills,
   locale,
@@ -50,7 +60,7 @@ export function TopDownSkillPickerModal({
   onClose,
 }: TopDownSkillPickerModalProps) {
   const [selectedArchetypeId, setSelectedArchetypeId] =
-    useState<SkillArchetypeId | null>(null);
+    useState<SkillArchetypeId | null>(initialArchetypeId);
   const [selectedSubformId, setSelectedSubformId] = useState<string | null>(
     null,
   );
@@ -77,7 +87,7 @@ export function TopDownSkillPickerModal({
     () =>
       getSkillArchetypeOptions(skills, {
         focusTags,
-        role,
+        ...(role ? { role } : {}),
       }),
     [skills, focusTags, role],
   );
@@ -103,7 +113,7 @@ export function TopDownSkillPickerModal({
       damageType: selectedDamageType,
       searchQuery,
       focusTags,
-      role,
+      ...(role ? { role } : {}),
       locale,
     });
   }, [
@@ -118,7 +128,14 @@ export function TopDownSkillPickerModal({
     locale,
   ]);
 
-  const roleLabel = getSkillRoleLabel(role, locale);
+  const roleLabel = role ? getSkillRoleLabel(role, locale) : null;
+  const modalTitleText = roleLabel
+    ? null
+    : mode === "replace"
+      ? messages.skillPicker.modalTitleReplace
+      : initialArchetypeId === "spiritBuffs"
+        ? messages.skillPicker.modalTitleAddSpirit
+        : messages.skillPicker.modalTitleAdd;
   const activeArchetypeDef = selectedArchetypeId
     ? getSkillArchetypeById(selectedArchetypeId)
     : undefined;
@@ -161,8 +178,14 @@ export function TopDownSkillPickerModal({
             id="skill-picker-modal-title"
             className="font-display text-sm font-semibold tracking-[0.08em] text-accent-brass-bright uppercase"
           >
-            {messages.skillPicker.modalTitlePrefix}{" "}
-            <span className="text-ink-primary">{roleLabel}</span>
+            {roleLabel ? (
+              <>
+                {messages.skillPicker.modalTitlePrefix}{" "}
+                <span className="text-ink-primary">{roleLabel}</span>
+              </>
+            ) : (
+              modalTitleText
+            )}
           </h2>
           <Button
             variant="ghost"
@@ -474,6 +497,8 @@ export function TopDownSkillPickerModal({
                       resolveLocalizedText(skill.localizedName, locale) ??
                       skill.name;
                     const isCurrent = currentSkillId === skill.id;
+                    const isAlreadyInBuild =
+                      !isCurrent && Boolean(existingSkillIds?.has(skill.id));
                     const displayTags = getKeySkillTags(skill, 5);
 
                     return (
@@ -507,10 +532,10 @@ export function TopDownSkillPickerModal({
                               />
                               {skill.spiritReservation !== undefined &&
                                 skill.spiritReservation > 0 && (
-                                  <span className="rounded-[var(--radius-chip)] bg-accent-frost/[0.13] px-1.5 py-0.5 font-mono text-xs font-medium text-[#9bd0f0]">
+                                  <StatusBadge variant="spirit">
                                     {skill.spiritReservation}{" "}
                                     {messages.macroBoard.spiritUnit}
-                                  </span>
+                                  </StatusBadge>
                                 )}
                               {entry.isProfileMatch && (
                                 <StatusBadge variant="highlight">
@@ -521,6 +546,14 @@ export function TopDownSkillPickerModal({
                                 <StatusBadge variant="socketed">
                                   {messages.skillPicker.currentSkillBadge}
                                 </StatusBadge>
+                              )}
+                              {isAlreadyInBuild && (
+                                <StatusBadge
+                                  variant="meta"
+                                  items={[
+                                    messages.skillPicker.alreadyInBuildBadge,
+                                  ]}
+                                />
                               )}
                             </div>
 

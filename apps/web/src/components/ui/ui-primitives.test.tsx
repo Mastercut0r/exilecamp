@@ -196,7 +196,7 @@ describe("UI Primitives — Wraeclast Brass & Smoked Umber", () => {
   });
 
   describe("StatusBadge", () => {
-    it("renders flat non-clickable spans for socketed, saved, meta, highlight, and lineage", () => {
+    it("renders flat non-clickable spans for socketed, saved, meta, highlight, lineage, and spirit", () => {
       const html = renderToStaticMarkup(
         <div>
           <StatusBadge variant="socketed">Socketed</StatusBadge>
@@ -204,6 +204,7 @@ describe("UI Primitives — Wraeclast Brass & Smoked Umber", () => {
           <StatusBadge variant="meta" items={["Tier 1", "Schema v1"]} />
           <StatusBadge variant="highlight">Matches Profile</StatusBadge>
           <StatusBadge variant="lineage">Lineage</StatusBadge>
+          <StatusBadge variant="spirit">60 Spirit reserved</StatusBadge>
         </div>,
       );
 
@@ -211,7 +212,10 @@ describe("UI Primitives — Wraeclast Brass & Smoked Umber", () => {
       expect(html).not.toContain("ui-btn");
       expect(html).toContain('data-variant="socketed"');
       expect(html).toContain('data-variant="saved"');
+      expect(html).toContain('data-variant="spirit"');
       expect(html).toContain("bg-accent-jade");
+      expect(html).toContain("bg-accent-frost");
+      expect(html).toContain("60 Spirit reserved");
       expect(html).toContain("Tier 1");
       expect(html).toContain("·");
       expect(html).toContain("Schema v1");
