@@ -179,7 +179,7 @@ export function GemIconOrb({
         !iconUrl || hasError ? "fallback" : isLoaded ? "loaded" : "loading"
       }
       style={getOrbStyle(theme.orbBackground)}
-      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full border border-black/50 font-bold tracking-tight text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3)] ${className}`}
+      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full font-bold tracking-tight text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.28)] ${className}`}
     >
       <span
         data-testid="gem-icon-monogram"
@@ -244,7 +244,7 @@ export function GemIconBadge({
   const theme = GEM_COLOR_THEMES[profile.color];
 
   const sizeClass =
-    size === "md" ? "h-9 w-9 text-[11px]" : "h-7 w-7 text-[10px]";
+    size === "md" ? "h-11 w-11 text-xs" : "h-10 w-10 text-xs";
 
   const ringClass =
     kind === "skill"
@@ -258,7 +258,7 @@ export function GemIconBadge({
       aria-hidden="true"
       data-testid="gem-icon-badge"
       data-socket-color={profile.color}
-      className={`relative inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-slate-950 p-[1.5px] ${sizeClass} ${ringClass}`}
+      className={`relative inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-slate-950 ${sizeClass} ${ringClass}`}
     >
       <GemIconOrb iconPath={gem?.iconPath} name={name} color={profile.color} />
     </span>

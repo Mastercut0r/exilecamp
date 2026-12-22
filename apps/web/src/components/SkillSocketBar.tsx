@@ -72,31 +72,31 @@ export function SkillSocketBar({
 
   const skillSizeClass =
     density === "comparison"
-      ? "h-10 w-10 text-xs"
+      ? "h-11 w-11 text-xs"
       : density === "workbench"
-        ? "h-12 w-12 text-sm"
-        : "h-11 w-11 text-xs";
+        ? "h-[54px] w-[54px] text-sm"
+        : "h-12 w-12 text-xs";
 
   const supportSizeClass =
     density === "comparison"
-      ? "h-8 w-8 text-[10px]"
+      ? "h-[38px] w-[38px] text-[11px]"
       : density === "workbench"
-        ? "h-10 w-10 text-xs"
-        : "h-9 w-9 text-[11px]";
+        ? "h-12 w-12 text-xs"
+        : "h-[42px] w-[42px] text-xs";
 
   const railPaddingClass =
     density === "comparison"
-      ? "gap-2 px-2 py-1.5"
+      ? "gap-1.5 px-2 py-1.5"
       : density === "workbench"
         ? "gap-3 px-3 py-2"
         : "gap-2.5 px-2.5 py-2";
 
   const troughPaddingClass =
     density === "comparison"
-      ? "gap-1.5 px-2 py-1"
+      ? "gap-1 px-1.5 py-1"
       : density === "workbench"
-        ? "gap-2.5 px-3.5 py-1.5"
-        : "gap-2 px-2.5 py-1";
+        ? "gap-2.5 px-3 py-1.5"
+        : "gap-1.5 px-2 py-1";
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
@@ -161,7 +161,7 @@ export function SkillSocketBar({
             onBlur={() =>
               setActiveTooltip((prev) => (prev === "skill" ? null : prev))
             }
-            className={`group relative flex items-center justify-center rounded-full border-2 border-amber-300/85 bg-slate-950 p-[2px] shadow-[0_0_14px_rgba(245,158,11,0.32),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${skillSizeClass}`}
+            className={`group relative flex items-center justify-center rounded-full border-2 border-amber-300/85 bg-slate-950 shadow-[0_0_14px_rgba(245,158,11,0.32),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${skillSizeClass}`}
           >
             {/* Subtle 4-point ornate gold collar pips like PoE 2 active skill socket */}
             <svg
@@ -365,7 +365,7 @@ export function SkillSocketBar({
                       prev === index ? null : prev,
                     );
                   }}
-                  className={`relative flex items-center justify-center rounded-full border-2 bg-slate-950 p-[2px] transition focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass} ${
+                  className={`relative flex items-center justify-center rounded-full border-2 bg-slate-950 transition focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass} ${
                     exceedsLimit
                       ? "border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)]"
                       : profile.isLineage
