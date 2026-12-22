@@ -416,4 +416,240 @@ describe("support-explorer domain engine (S4.1)", () => {
       "breaksSocketedSupport",
     );
   });
+
+  it("ranks Cold, Freeze and universal Elemental supports at the top for Lunar Assault with matching focusTags (#38)", () => {
+    const lunarAssault = requireSkill((skill) => skill.id === "LunarAssault");
+    const wolfFocusTags = ["Shapeshift", "Wolf", "Physical", "Cold", "Freeze"];
+
+    const clearResult = exploreCompatibleSupports(
+      lunarAssault,
+      "clear",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: wolfFocusTags,
+      },
+    );
+
+    const findGroup = (
+      groups: readonly (typeof clearResult.groups)[number][],
+      name: string,
+    ) =>
+      groups.find(
+        (group) =>
+          group.gemFamily.toLowerCase() === name.toLowerCase() ||
+          group.variants.some(
+            (variant) =>
+              variant.support.name.toLowerCase() === name.toLowerCase(),
+          ),
+      );
+
+    const recommended = clearResult.groupsByCategory.recommended;
+    const iceBite = findGroup(recommended, "Ice Bite");
+    const freezeSupport = findGroup(recommended, "Freeze");
+    const deepFreeze = findGroup(recommended, "Deep Freeze");
+    const frostNexus = findGroup(recommended, "Frost Nexus");
+    const coldExposure = findGroup(recommended, "Cold Exposure");
+    const elementalArmament = findGroup(recommended, "Elemental Armament");
+    const elementalPenetration = findGroup(recommended, "Elemental Penetration");
+
+    expect(iceBite).toBeDefined();
+    expect(freezeSupport).toBeDefined();
+    expect(deepFreeze).toBeDefined();
+    expect(frostNexus).toBeDefined();
+    expect(coldExposure).toBeDefined();
+    expect(elementalArmament).toBeDefined();
+    expect(elementalPenetration).toBeDefined();
+
+    // Transparent matchedFocusTags for UI badges
+    expect(iceBite!.matchedFocusTags).toEqual(["Cold", "Freeze"]);
+    expect(freezeSupport!.matchedFocusTags).toEqual(["Cold", "Freeze"]);
+    expect(elementalArmament!.matchedFocusTags).toEqual(["Cold"]);
+    expect(elementalPenetration!.matchedFocusTags).toEqual(["Cold"]);
+
+    // Freeze & Elemental supports should appear prominently in Recommended (top 15)
+    expect(recommended.indexOf(iceBite!)).toBeLessThan(10);
+    expect(recommended.indexOf(freezeSupport!)).toBeLessThan(10);
+    expect(recommended.indexOf(deepFreeze!)).toBeLessThan(10);
+    expect(recommended.indexOf(elementalArmament!)).toBeLessThan(15);
+    expect(recommended.indexOf(elementalPenetration!)).toBeLessThan(15);
+
+    // Unmet foreign payoffs & conflicting supports remain compatible/discoverable
+    // but are heavily demoted out of Recommended
+    const armourExplosion = findGroup(clearResult.groups, "Armour Explosion");
+    const brutality = findGroup(clearResult.groups, "Brutality");
+    const impactShockwave = findGroup(clearResult.groups, "Impact Shockwave");
+    expect(armourExplosion).toBeDefined();
+    expect(brutality).toBeDefined();
+    expect(impactShockwave).toBeDefined();
+    expect(armourExplosion!.categories).not.toContain("recommended");
+    expect(brutality!.categories).not.toContain("recommended");
+    expect(impactShockwave!.categories).not.toContain("recommended");
+    expect(elementalArmament!.recommendationScore).toBeGreaterThan(
+      armourExplosion!.recommendationScore + 25,
+    );
+    expect(elementalArmament!.recommendationScore).toBeGreaterThan(
+      brutality!.recommendationScore + 25,
+    );
+
+    // Role sensitivity for Biting Frost (never_freeze + consumes Freeze):
+    // top pick on Payoff, but ranked behind Freeze builders on Clear and Setup.
+    const payoffResult = exploreCompatibleSupports(
+      lunarAssault,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: wolfFocusTags,
+      },
+    );
+    const setupResult = exploreCompatibleSupports(
+      lunarAssault,
+      "setup",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: wolfFocusTags,
+      },
+    );
+
+    const payoffBitingFrost = findGroup(
+      payoffResult.groupsByCategory.recommended,
+      "Biting Frost",
+    );
+    const clearBitingFrost = findGroup(clearResult.groups, "Biting Frost");
+    const setupBitingFrost = findGroup(setupResult.groups, "Biting Frost");
+    const setupFrostNexus = findGroup(
+      setupResult.groupsByCategory.recommended,
+      "Frost Nexus",
+    );
+
+    expect(payoffBitingFrost).toBeDefined();
+    expect(
+      payoffResult.groupsByCategory.recommended.indexOf(payoffBitingFrost!),
+    ).toBeLessThan(5);
+    expect(freezeSupport!.recommendationScore).toBeGreaterThan(
+      clearBitingFrost!.recommendationScore,
+    );
+    expect(setupFrostNexus!.recommendationScore).toBeGreaterThan(
+      setupBitingFrost!.recommendationScore,
+    );
+  });
+
+  it("rewards Armour Explosion when ArmourBreak is an active build focus or produced mechanic (#38)", () => {
+    const bearSlam = requireSkill(
+      (skill) => skill.tags.includes("bear") && skill.tags.includes("slam"),
+    );
+
+    const withArmourBreak = exploreCompatibleSupports(
+      bearSlam,
+      "clear",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: ["Shapeshift", "Bear", "Physical", "ArmourBreak"],
+      },
+    );
+    const withoutArmourBreak = exploreCompatibleSupports(
+      bearSlam,
+      "clear",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: ["Shapeshift", "Bear", "Physical"],
+      },
+    );
+
+    const aeActive = withArmourBreak.groups.find(
+      (group) => group.gemFamily === "Armour Explosion",
+    );
+    const aeInactive = withoutArmourBreak.groups.find(
+      (group) => group.gemFamily === "Armour Explosion",
+    );
+
+    expect(aeActive).toBeDefined();
+    expect(aeInactive).toBeDefined();
+    expect(aeActive!.categories).toContain("recommended");
+    expect(aeActive!.matchedFocusTags).toContain("ArmourBreak");
+    expect(aeActive!.recommendationScore).toBeGreaterThan(
+      aeInactive!.recommendationScore + 30,
+    );
+  });
+
+  it("treats isCurated only as a gentle tie-breaker and does not force curated supports ahead in category tabs (#38)", () => {
+    const syntheticSkill: SkillDefinition = {
+      ...meleeAttackSkill,
+      tags: ["attack", "melee", "cold"],
+      skillTypes: ["Attack", "Melee"],
+      produces: ["Freeze"],
+      consumes: [],
+    };
+
+    const baseSupport: SupportDefinition = {
+      ...SUPPORTS_DATA.supports[0]!,
+      tier: 1,
+      isLineage: false,
+      requireSkillTypes: ["Attack"],
+      excludeSkillTypes: [],
+      addSkillTypes: [],
+      manaMultiplier: 20,
+      intents: ["damage"],
+      effects: [{ kind: "moreDamage", value: 25, label: "+25% more Damage" }],
+      drawbacks: [],
+      addsProduces: [],
+      addsConsumes: [],
+      stats: [],
+      constantStats: [],
+      description: "Supports Attacks that Hit.",
+    };
+
+    const uncuratedColdMatch: SupportDefinition = {
+      ...baseSupport,
+      id: "UncuratedCold",
+      name: "Uncurated Cold",
+      localizedName: { en: "Uncurated Cold" },
+      gemFamily: "Zeta Cold",
+      tags: ["cold"],
+      isCurated: false,
+    };
+
+    const curatedGeneric: SupportDefinition = {
+      ...baseSupport,
+      id: "CuratedGeneric",
+      name: "Curated Generic",
+      localizedName: { en: "Curated Generic" },
+      gemFamily: "Alpha Generic",
+      tags: ["attack"],
+      isCurated: true,
+    };
+
+    const uncuratedGenericTie: SupportDefinition = {
+      ...baseSupport,
+      id: "UncuratedGenericTie",
+      name: "Uncurated Generic Tie",
+      localizedName: { en: "Uncurated Generic Tie" },
+      gemFamily: "AAAA Generic Tie",
+      tags: ["attack"],
+      isCurated: false,
+    };
+
+    const result = exploreCompatibleSupports(
+      syntheticSkill,
+      "payoff",
+      [curatedGeneric, uncuratedColdMatch, uncuratedGenericTie],
+      {
+        focusTags: ["Cold"],
+      },
+    );
+
+    // Higher-scoring uncurated Cold match beats lower-scoring curated generic in BOTH Recommended and Damage tabs
+    expect(result.groupsByCategory.recommended[0]?.gemFamily).toBe("Zeta Cold");
+    expect(result.groupsByCategory.damage[0]?.gemFamily).toBe("Zeta Cold");
+
+    // On identical scores & matchedFocusTags, isCurated breaks the tie gently before alphabetical order
+    expect(result.groupsByCategory.damage[1]?.gemFamily).toBe("Alpha Generic");
+    expect(result.groupsByCategory.damage[2]?.gemFamily).toBe(
+      "AAAA Generic Tie",
+    );
+  });
 });

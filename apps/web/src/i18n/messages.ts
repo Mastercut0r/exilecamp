@@ -227,6 +227,8 @@ export interface UiMessages {
     readonly tierUntieredBadge: string;
     readonly lineageBadge: string;
     readonly curatedBadge: string;
+    readonly curatedBadgeTitle: string;
+    readonly matchesProfileBadgePrefix: string;
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
     readonly coreEffectsHeading: string;
@@ -600,7 +602,9 @@ const EN_MESSAGES: UiMessages = {
     manaNoPenalty: "100% Mana (No penalty)",
     tierUntieredBadge: "No Tier",
     lineageBadge: "Lineage",
-    curatedBadge: "Curated Feel",
+    curatedBadge: "Feel Note",
+    curatedBadgeTitle: "Contains a hand-written playstyle & feel note",
+    matchesProfileBadgePrefix: "Matches Profile:",
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
     coreEffectsHeading: "Core Effects",
@@ -982,7 +986,9 @@ const DE_MESSAGES: UiMessages = {
     manaNoPenalty: "100 % Mana (kein Aufschlag)",
     tierUntieredBadge: "Ohne Tier",
     lineageBadge: "Lineage",
-    curatedBadge: "Spielgefühl",
+    curatedBadge: "Spielgefühl-Notiz",
+    curatedBadgeTitle: "Enthält eine manuell gepflegte Spielgefühl-Notiz",
+    matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
     coreEffectsHeading: "Kernwirkung",
