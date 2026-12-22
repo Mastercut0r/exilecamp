@@ -128,6 +128,7 @@ export interface UiMessages {
     readonly baselineBadge: string;
     readonly setAsBaselineButton: string;
     readonly editVariantButton: string;
+    readonly selectVariantToEditAriaPrefix: string;
     readonly adoptAsActiveButton: string;
     readonly activeAlreadyButton: string;
     readonly emptyVariantsHint: string;
@@ -139,6 +140,10 @@ export interface UiMessages {
     readonly dimDamageConditionalHint: string;
     readonly dimDamageWhyToggleOpen: string;
     readonly dimDamageWhyToggleClose: string;
+    readonly detailsToggleOpen: string;
+    readonly detailsToggleClose: string;
+    readonly detailsFeelNotesHeading: string;
+    readonly detailsTradeoffsHeading: string;
     readonly dimDamageHitLabel: string;
     readonly dimDamageSpeedLabel: string;
     readonly dimDamageBreakdownEmpty: string;
@@ -181,6 +186,9 @@ export interface UiMessages {
     readonly roleLabelPrefix: string;
     readonly switchSlotLabel: string;
     readonly defaultVariantName: string;
+    readonly editingVariantContextLabel: string;
+    readonly editingVariantQuickSwitchAria: string;
+    readonly editingVariantEmptyHint: string;
     readonly openGapsBannerPrefix: string;
     readonly openGapsBannerSuffix: string;
     readonly socketBarHeading: string;
@@ -485,6 +493,7 @@ const EN_MESSAGES: UiMessages = {
     baselineBadge: "Baseline",
     setAsBaselineButton: "Set as Baseline",
     editVariantButton: "Edit Supports",
+    selectVariantToEditAriaPrefix: "Edit supports for variant",
     adoptAsActiveButton: "Set as Active",
     activeAlreadyButton: "✓ Active on Macro Board",
     emptyVariantsHint:
@@ -498,6 +507,10 @@ const EN_MESSAGES: UiMessages = {
     dimDamageConditionalHint: "Includes conditional modifiers",
     dimDamageWhyToggleOpen: "Why this factor?",
     dimDamageWhyToggleClose: "Hide breakdown",
+    detailsToggleOpen: "Details & breakdown",
+    detailsToggleClose: "Hide details",
+    detailsFeelNotesHeading: "Playstyle & feel notes",
+    detailsTradeoffsHeading: "Trade-offs & restrictions",
     dimDamageHitLabel: "Hit Damage",
     dimDamageSpeedLabel: "Speed",
     dimDamageBreakdownEmpty:
@@ -541,6 +554,10 @@ const EN_MESSAGES: UiMessages = {
     roleLabelPrefix: "Role:",
     switchSlotLabel: "Skill Slot",
     defaultVariantName: "Default",
+    editingVariantContextLabel: "Socketing into",
+    editingVariantQuickSwitchAria: "Quick-switch variant being edited",
+    editingVariantEmptyHint:
+      "Socketing your first support automatically creates the Default variant.",
     openGapsBannerPrefix: "Open build combo gaps:",
     openGapsBannerSuffix:
       "— compatible supports that cover these mechanics are highlighted at the top of Recommended.",
@@ -857,6 +874,7 @@ const DE_MESSAGES: UiMessages = {
     baselineBadge: "Basis",
     setAsBaselineButton: "Als Basis",
     editVariantButton: "Supports bearbeiten",
+    selectVariantToEditAriaPrefix: "Supports bearbeiten für Variante",
     adoptAsActiveButton: "Als aktiv übernehmen",
     activeAlreadyButton: "✓ Aktiv im Makro-Board",
     emptyVariantsHint:
@@ -871,6 +889,10 @@ const DE_MESSAGES: UiMessages = {
     dimDamageConditionalHint: "Enthält bedingte Boni",
     dimDamageWhyToggleOpen: "Warum dieser Faktor?",
     dimDamageWhyToggleClose: "Erklärung ausblenden",
+    detailsToggleOpen: "Details & Aufschlüsselung",
+    detailsToggleClose: "Details ausblenden",
+    detailsFeelNotesHeading: "Spielgefühl & Hinweise",
+    detailsTradeoffsHeading: "Trade-offs & Einschränkungen",
     dimDamageHitLabel: "Treffer-Schaden",
     dimDamageSpeedLabel: "Tempo",
     dimDamageBreakdownEmpty:
@@ -914,6 +936,10 @@ const DE_MESSAGES: UiMessages = {
     roleLabelPrefix: "Rolle:",
     switchSlotLabel: "Skill-Slot",
     defaultVariantName: "Standard",
+    editingVariantContextLabel: "Bestücke Variante",
+    editingVariantQuickSwitchAria: "Schnellwechsel der bearbeiteten Variante",
+    editingVariantEmptyHint:
+      "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
     openGapsBannerPrefix: "Offene Kombo-Lücken im Build:",
     openGapsBannerSuffix:
       "– kompatible Supports, die diese Mechaniken liefern, stehen oben unter Empfohlen.",

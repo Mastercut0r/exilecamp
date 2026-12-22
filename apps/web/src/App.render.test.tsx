@@ -727,15 +727,23 @@ describe("web UI render smoke checks", () => {
     expect(workbenchDe).toContain("Smooth Clear");
     expect(workbenchDe).toContain("Boss Burst");
     expect(workbenchDe).toContain("Hybrid Utility");
-    expect(workbenchDe).toContain("Relativer Schadens-Faktor");
-    expect(workbenchDe).toContain("Warum dieser Faktor?");
-    expect(workbenchDe).toContain("Speed &amp; Spielgefühl");
+    // 5-axis comparison lives in the Radar Chart (not duplicated as 5 bar blocks per card)
+    expect(workbenchDe).toContain('data-testid="comparison-radar-panel"');
+    expect(workbenchDe).toContain("Schaden");
+    expect(workbenchDe).toContain("Speed &amp; Gefühl");
     expect(workbenchDe).toContain("AoE &amp; Clear");
     expect(workbenchDe).toContain("Kontrolle &amp; Synergie");
-    expect(workbenchDe).toContain("Mana-Kosten &amp; Trade-offs");
+    expect(workbenchDe).toContain("Mana &amp; Komfort");
+    expect(workbenchDe).not.toContain("Relativer Schadens-Faktor");
+    expect(workbenchDe).not.toContain("Mana-Kosten &amp; Trade-offs");
+    expect(workbenchDe).not.toContain("Keine weiteren Trade-offs außer Mana-Kosten");
+    // Streamlined cards keep essential signals + collapsible details drawer
+    expect(workbenchDe).toContain("Details &amp; Aufschlüsselung");
+    expect(workbenchDe).toContain(
+      'data-testid="variant-details-toggle-var-clear"',
+    );
     expect(workbenchDe).toContain("✓ Aktiv im Makro-Board");
     expect(workbenchDe).toContain("Als aktiv übernehmen");
-    expect(workbenchDe).toContain("vs. Basis");
     expect(workbenchDe).toContain("Rüstungsbruch");
     expect(workbenchDe).toContain("Schließt Lücke");
     // Rapid Attacks is also active in payoff slot -> build conflict notice
@@ -1040,5 +1048,277 @@ describe("web UI render smoke checks", () => {
     expect(highlightedBarHtml).toContain('data-radar-highlighted="true"');
     expect(highlightedBarHtml).toContain('data-radar-highlighted="false"');
     expect(highlightedBarHtml).toContain("opacity-35");
+  });
+
+  it("visually connects the edited variant card to the Support Explorer across columns 1-3, separates Editing from Macro-Active status, and renders the Explorer context bar & quick switcher in EN/DE", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.name === "Lunar Assault");
+    const rapidAttacks = POE2_SUPPORTS.find((s) => s.name === "Rapid Attacks I");
+    const iceBite = POE2_SUPPORTS.find((s) => s.name === "Ice Bite I");
+    const elementalArmament = POE2_SUPPORTS.find(
+      (s) => s.name === "Elemental Armament I",
+    );
+    expect(lunarAssault).toBeDefined();
+    expect(rapidAttacks).toBeDefined();
+    expect(iceBite).toBeDefined();
+    expect(elementalArmament).toBeDefined();
+    if (!lunarAssault || !rapidAttacks || !iceBite || !elementalArmament) {
+      return;
+    }
+
+    const buildThreeVariants = createEmptyBuildPlan({
+      id: "b-ux-bridge-3",
+      name: "Frost Wolf Bridge",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-clear",
+          variants: [
+            {
+              id: "var-clear",
+              name: "Smooth Clear",
+              supportIds: [rapidAttacks.id, iceBite.id],
+            },
+            {
+              id: "var-boss",
+              name: "Boss Burst",
+              supportIds: [elementalArmament.id],
+            },
+            {
+              id: "var-control",
+              name: "Control Setup",
+              supportIds: [],
+            },
+          ],
+        },
+      ],
+    });
+
+    // 1) Column 1 edited AND active on Macro Board (German): both states clearly separated
+    const col1HtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildThreeVariants}
+        slot={buildThreeVariants.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        initialEditingVariantId="var-clear"
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(col1HtmlDe).toContain('data-testid="variant-card-var-clear"');
+    expect(col1HtmlDe).toContain(
+      'data-testid="variant-card-var-clear" data-editing="true" data-active-macro="true" aria-current="true"',
+    );
+    expect(col1HtmlDe).toContain(
+      'data-testid="variant-macro-active-strip-var-clear"',
+    );
+    expect(col1HtmlDe).toContain("border-amber-400/85");
+    expect(col1HtmlDe).toContain("xl:rounded-b-none xl:border-b-0");
+    expect(col1HtmlDe).toContain('data-testid="variant-explorer-bridge"');
+    expect(col1HtmlDe).toContain(
+      'data-bridge-column="1" data-bridge-variant="var-clear"',
+    );
+    expect(col1HtmlDe).toContain('data-testid="variant-explorer-mobile-bridge"');
+    expect(col1HtmlDe).toContain(
+      'data-testid="connected-support-explorer" data-connected-variant="var-clear" data-connected-column="1"',
+    );
+    expect(col1HtmlDe).toContain("xl:rounded-tl-none");
+    expect(col1HtmlDe).toContain('data-testid="explorer-editing-context-bar"');
+    expect(col1HtmlDe).toContain("Bestücke Variante:");
+    expect(col1HtmlDe).toContain(
+      'data-testid="explorer-editing-variant-name"',
+    );
+    expect(col1HtmlDe).toContain('data-testid="explorer-variant-quick-switcher"');
+    expect(col1HtmlDe).toContain(
+      'aria-label="Schnellwechsel der bearbeiteten Variante"',
+    );
+
+    // 2) Column 2 edited (middle column, NOT active on Macro Board, English)
+    const col2HtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildThreeVariants}
+        slot={buildThreeVariants.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        initialEditingVariantId="var-boss"
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-card-var-clear" data-editing="false" data-active-macro="true"',
+    );
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-card-var-boss" data-editing="true" data-active-macro="false" aria-current="true"',
+    );
+    expect(col2HtmlEn).toContain(
+      'data-bridge-column="2" data-bridge-variant="var-boss"',
+    );
+    expect(col2HtmlEn).toContain(
+      'data-testid="connected-support-explorer" data-connected-variant="var-boss" data-connected-column="2"',
+    );
+    expect(col2HtmlEn).not.toContain("xl:rounded-tl-none");
+    expect(col2HtmlEn).not.toContain("xl:rounded-tr-none");
+    expect(col2HtmlEn).toContain("Socketing into:");
+    expect(col2HtmlEn).toContain(
+      'aria-label="Quick-switch variant being edited"',
+    );
+    // Streamlined cards: variant with supports has collapsible Details toggle; empty variant omits it
+    expect(col2HtmlEn).toContain("Details &amp; breakdown");
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-details-toggle-var-clear"',
+    );
+    expect(col2HtmlEn).not.toContain(
+      'data-testid="variant-details-toggle-var-control"',
+    );
+
+    // 3) Column 3 edited (rightmost column): top-right corner merges cleanly
+    const col3HtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildThreeVariants}
+        slot={buildThreeVariants.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        initialEditingVariantId="var-control"
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(col3HtmlEn).toContain(
+      'data-bridge-column="3" data-bridge-variant="var-control"',
+    );
+    expect(col3HtmlEn).toContain(
+      'data-testid="connected-support-explorer" data-connected-variant="var-control" data-connected-column="3"',
+    );
+    expect(col3HtmlEn).toContain("xl:rounded-tr-none");
+
+    // 4) 2-variant layout uses lg breakpoints and merges column 2 right corner
+    const buildTwoVariants = createEmptyBuildPlan({
+      id: "b-ux-bridge-2",
+      name: "Two Variants",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-a",
+          variants: [
+            { id: "var-a", name: "Clear", supportIds: [rapidAttacks.id] },
+            { id: "var-b", name: "Burst", supportIds: [elementalArmament.id] },
+          ],
+        },
+      ],
+    });
+    const twoColHtml = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildTwoVariants}
+        slot={buildTwoVariants.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        initialEditingVariantId="var-b"
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(twoColHtml).toContain("lg:rounded-b-none lg:border-b-0");
+    expect(twoColHtml).toContain("lg:rounded-tr-none");
+    expect(twoColHtml).toContain('data-bridge-column="2"');
+
+    // 5) 1-variant layout merges full width without quick switcher
+    const buildOneVariant = createEmptyBuildPlan({
+      id: "b-ux-bridge-1",
+      name: "One Variant",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-only",
+          variants: [
+            { id: "var-only", name: "Default", supportIds: [rapidAttacks.id] },
+          ],
+        },
+      ],
+    });
+    const oneColHtml = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildOneVariant}
+        slot={buildOneVariant.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(oneColHtml).toContain(
+      "rounded-t-xl rounded-b-none border-x-2 border-t-2 border-b-0",
+    );
+    expect(oneColHtml).toContain("rounded-b-2xl rounded-t-none");
+    expect(oneColHtml).not.toContain(
+      'data-testid="explorer-variant-quick-switcher"',
+    );
+
+    // 6) 0-variant layout shows neutral explorer frame + localized empty hint
+    const buildZeroVariants = createEmptyBuildPlan({
+      id: "b-ux-bridge-0",
+      name: "Empty Slot",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          variants: [],
+        },
+      ],
+    });
+    const zeroHtmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildZeroVariants}
+        slot={buildZeroVariants.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(zeroHtmlDe).toContain(
+      'data-testid="connected-support-explorer" data-connected-variant="none" data-connected-column="0"',
+    );
+    expect(zeroHtmlDe).not.toContain('data-testid="variant-explorer-bridge"');
+    expect(zeroHtmlDe).toContain(
+      "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
+    );
   });
 });
