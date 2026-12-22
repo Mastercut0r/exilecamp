@@ -162,8 +162,9 @@ export function WorkspaceNavBar({
   const [tooltipPosition, setTooltipPosition] =
     useState<ComputedTooltipPosition | null>(null);
 
-  // Keep focus in sync with activeTab if focus was already inside the tablist
-  // (e.g. when navigating via 1-4 shortcuts or browser Back/Forward).
+  // Clear stale focus from a previously clicked tab when activeTab changes via
+  // global 1-4 shortcuts or history navigation so no lingering focus ring stays
+  // on the old tab and the active tab matches mouse-navigation styling.
   useEffect(() => {
     if (typeof document === "undefined") return;
     const activeElement = document.activeElement;
@@ -172,7 +173,7 @@ export function WorkspaceNavBar({
       (tabId) => tabRefs.current[tabId] === activeElement,
     );
     if (focusedTab !== undefined && focusedTab !== activeTab) {
-      tabRefs.current[activeTab]?.focus({ preventScroll: true });
+      tabRefs.current[focusedTab]?.blur();
     }
   }, [activeTab]);
 
