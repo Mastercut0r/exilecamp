@@ -129,7 +129,6 @@ export interface UiMessages {
     readonly setAsBaselineButton: string;
     readonly editVariantButton: string;
     readonly selectVariantToEditAriaPrefix: string;
-    readonly editingCardTargetHint: string;
     readonly adoptAsActiveButton: string;
     readonly activeAlreadyButton: string;
     readonly emptyVariantsHint: string;
@@ -495,7 +494,6 @@ const EN_MESSAGES: UiMessages = {
     setAsBaselineButton: "Set as Baseline",
     editVariantButton: "Edit Supports",
     selectVariantToEditAriaPrefix: "Edit supports for variant",
-    editingCardTargetHint: "Connected to Support Explorer below",
     adoptAsActiveButton: "Set as Active",
     activeAlreadyButton: "✓ Active on Macro Board",
     emptyVariantsHint:
@@ -877,7 +875,6 @@ const DE_MESSAGES: UiMessages = {
     setAsBaselineButton: "Als Basis",
     editVariantButton: "Supports bearbeiten",
     selectVariantToEditAriaPrefix: "Supports bearbeiten für Variante",
-    editingCardTargetHint: "Mit dem Support-Explorer darunter verbunden",
     adoptAsActiveButton: "Als aktiv übernehmen",
     activeAlreadyButton: "✓ Aktiv im Makro-Board",
     emptyVariantsHint:

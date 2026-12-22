@@ -1006,46 +1006,35 @@ function VariantComparisonCard({
       </div>
 
       {/* Footer Actions: Edit & "Als aktiv übernehmen" */}
-      <div className="space-y-2 border-t border-slate-800/80 pt-3">
-        {isEditing && hasConnectedExplorer && (
-          <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-300/95">
-            <span
-              aria-hidden="true"
-              className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-400"
-            />
-            <span>{copy.editingCardTargetHint}</span>
-          </p>
-        )}
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
+        <button
+          type="button"
+          onClick={onSelectEditing}
+          aria-pressed={isEditing}
+          aria-label={`${copy.selectVariantToEditAriaPrefix} ${evaluation.variantName}`}
+          disabled={isEditing}
+          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
+            isEditing
+              ? "cursor-default border-amber-400/55 bg-amber-500/15 font-semibold text-amber-100"
+              : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
+          }`}
+        >
+          {isEditing ? copy.editingBadge : copy.editVariantButton}
+        </button>
+
+        {isActiveMacro ? (
+          <span className="inline-flex items-center rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
+            {copy.activeAlreadyButton}
+          </span>
+        ) : (
           <button
             type="button"
-            onClick={onSelectEditing}
-            aria-pressed={isEditing}
-            aria-label={`${copy.selectVariantToEditAriaPrefix} ${evaluation.variantName}`}
-            disabled={isEditing}
-            className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-              isEditing
-                ? "cursor-default border-amber-400/55 bg-amber-500/15 font-semibold text-amber-100"
-                : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
-            }`}
+            onClick={onActivate}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
           >
-            {isEditing ? copy.editingBadge : copy.editVariantButton}
+            {copy.adoptAsActiveButton}
           </button>
-
-          {isActiveMacro ? (
-            <span className="inline-flex items-center rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
-              {copy.activeAlreadyButton}
-            </span>
-          ) : (
-            <button
-              type="button"
-              onClick={onActivate}
-              className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
-            >
-              {copy.adoptAsActiveButton}
-            </button>
-          )}
-        </div>
+        )}
       </div>
     </article>
   );

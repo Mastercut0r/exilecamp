@@ -1131,7 +1131,6 @@ describe("web UI render smoke checks", () => {
       'data-testid="connected-support-explorer" data-connected-variant="var-clear" data-connected-column="1"',
     );
     expect(col1HtmlDe).toContain("xl:rounded-tl-none");
-    expect(col1HtmlDe).toContain("Mit dem Support-Explorer darunter verbunden");
     expect(col1HtmlDe).toContain('data-testid="explorer-editing-context-bar"');
     expect(col1HtmlDe).toContain("Bestücke Variante:");
     expect(col1HtmlDe).toContain(
@@ -1174,7 +1173,6 @@ describe("web UI render smoke checks", () => {
     expect(col2HtmlEn).not.toContain("xl:rounded-tl-none");
     expect(col2HtmlEn).not.toContain("xl:rounded-tr-none");
     expect(col2HtmlEn).toContain("Socketing into:");
-    expect(col2HtmlEn).toContain("Connected to Support Explorer below");
     expect(col2HtmlEn).toContain(
       'aria-label="Quick-switch variant being edited"',
     );
