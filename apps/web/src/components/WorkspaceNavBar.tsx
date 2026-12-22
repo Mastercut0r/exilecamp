@@ -79,6 +79,26 @@ function MacroBoardIcon() {
   );
 }
 
+function ComboLoopIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="h-3.5 w-3.5 shrink-0"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12.5 5.75A5 5 0 0 0 3.9 4.5" />
+      <path d="M12.75 3.25V5.75H10.25" />
+      <path d="M3.5 10.25A5 5 0 0 0 12.1 11.5" />
+      <path d="M3.25 12.75V10.25H5.75" />
+    </svg>
+  );
+}
+
 function SupportLabIcon() {
   return (
     <svg
@@ -240,35 +260,40 @@ export function WorkspaceNavBar({
         }`
       : `${classSummary} · ${copy.tooltipProfileNoTags}`;
 
-  const macroDetailParts: string[] = [];
-  if (assignedSkillsCount > 0) {
-    macroDetailParts.push(
-      `${assignedSkillsCount} ${
-        assignedSkillsCount === 1
-          ? copy.tooltipMacroSkillsSingular
-          : copy.tooltipMacroSkillsPlural
-      }`,
-    );
+  const macroDetail =
+    assignedSkillsCount > 0
+      ? `${assignedSkillsCount} ${
+          assignedSkillsCount === 1
+            ? copy.tooltipMacroSkillsSingular
+            : copy.tooltipMacroSkillsPlural
+        }`
+      : copy.tooltipMacroNoSkills;
+
+  const comboDetailParts: string[] = [];
+  if (assignedSkillsCount === 0) {
+    comboDetailParts.push(copy.tooltipCombosEmpty);
   } else {
-    macroDetailParts.push(copy.tooltipMacroNoSkills);
-  }
-  if (activeCombosCount > 0) {
-    macroDetailParts.push(
-      `${activeCombosCount} ${
-        activeCombosCount === 1
-          ? copy.pulseCombosSingular
-          : copy.pulseCombosPlural
-      }`,
-    );
-  }
-  if (missingCombosCount > 0) {
-    macroDetailParts.push(
-      `${missingCombosCount} ${
-        missingCombosCount === 1
-          ? copy.pulseGapsSingular
-          : copy.pulseGapsPlural
-      }`,
-    );
+    if (activeCombosCount > 0) {
+      comboDetailParts.push(
+        `${activeCombosCount} ${
+          activeCombosCount === 1
+            ? copy.pulseCombosSingular
+            : copy.pulseCombosPlural
+        }`,
+      );
+    }
+    if (missingCombosCount > 0) {
+      comboDetailParts.push(
+        `${missingCombosCount} ${
+          missingCombosCount === 1
+            ? copy.pulseGapsSingular
+            : copy.pulseGapsPlural
+        }`,
+      );
+    }
+    if (comboDetailParts.length === 0) {
+      comboDetailParts.push(copy.tooltipCombosNoneDetected);
+    }
   }
 
   const supportDetail =
@@ -295,11 +320,19 @@ export function WorkspaceNavBar({
       label: copy.tabMacro,
       icon: <MacroBoardIcon />,
       tooltipDescription: copy.tooltipMacroDesc,
-      tooltipDetail: macroDetailParts.join(" · "),
+      tooltipDetail: macroDetail,
+    },
+    {
+      id: "combos",
+      shortcut: "3",
+      label: copy.tabCombos,
+      icon: <ComboLoopIcon />,
+      tooltipDescription: copy.tooltipCombosDesc,
+      tooltipDetail: comboDetailParts.join(" · "),
     },
     {
       id: "supports",
-      shortcut: "3",
+      shortcut: "4",
       label: copy.tabSupports,
       icon: <SupportLabIcon />,
       subtitle:
@@ -313,7 +346,7 @@ export function WorkspaceNavBar({
     },
     {
       id: "tree",
-      shortcut: "4",
+      shortcut: "5",
       label: copy.tabTree,
       icon: <PassiveTreeIcon />,
       subtitle:

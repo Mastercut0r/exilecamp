@@ -23,6 +23,7 @@ import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { BuildProfileCard } from "./components/BuildProfileCard";
+import { ComboLoopView } from "./components/ComboLoopView";
 import {
   CreateBuildForm,
   type CreateBuildPayload,
@@ -111,6 +112,11 @@ function PlannerApp() {
     [],
   );
 
+  const supportsById = useMemo(
+    () => new Map(POE2_SUPPORTS.map((support) => [support.id, support])),
+    [],
+  );
+
   const validSkillIds = useMemo(
     () => new Set(POE2_SKILLS.map((skill) => skill.id)),
     [],
@@ -163,13 +169,20 @@ function PlannerApp() {
     ).length;
   }, [activeBuild, skillsById]);
 
-  const navComboAnalysis = useMemo(
+  const comboAnalysis = useMemo(
     () =>
       activeBuild
-        ? analyzeMacroCombos(activeBuild, {
-            skills: POE2_SKILLS,
-            supports: POE2_SUPPORTS,
-          })
+        ? analyzeMacroCombos(
+            activeBuild,
+            {
+              skills: POE2_SKILLS,
+              supports: POE2_SUPPORTS,
+            },
+            {
+              maxSkillSuggestions: 6,
+              maxSupportSuggestions: 5,
+            },
+          )
         : null,
     [activeBuild],
   );
@@ -338,13 +351,21 @@ function PlannerApp() {
   }
 
   function handleJumpToComboGaps() {
-    selectWorkspaceTab("macro");
-    if (typeof window !== "undefined") {
-      window.requestAnimationFrame(() => {
-        const element = document.getElementById("macro-combo-overview");
-        element?.scrollIntoView({ behavior: "smooth", block: "start" });
-      });
-    }
+    selectWorkspaceTab("combos");
+  }
+
+  function handleOpenSupportLabForSlot(slotId: string) {
+    setRememberedSupportSlotId(slotId);
+    selectWorkspaceTab("supports");
+  }
+
+  function handleQuickAddSetupSkill(skillId: string, skillName: string) {
+    updateActiveBuild((current) =>
+      quickAddSetupSkill(current, skillId, generateSlotId),
+    );
+    showToast(
+      `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
+    );
   }
 
   return (
@@ -366,10 +387,8 @@ function PlannerApp() {
               assignedSkillsCount={assignedSkillsCount}
               activeSupportLabSkillName={activeSupportLabSkillName}
               activeSupportLabSocketCount={activeSupportLabSocketCount}
-              activeCombosCount={navComboAnalysis?.links.length ?? 0}
-              missingCombosCount={
-                navComboAnalysis?.missingMechanics.length ?? 0
-              }
+              activeCombosCount={comboAnalysis?.links.length ?? 0}
+              missingCombosCount={comboAnalysis?.missingMechanics.length ?? 0}
               messages={messages}
               onSelectTab={selectWorkspaceTab}
               onJumpToComboGaps={handleJumpToComboGaps}
@@ -474,6 +493,7 @@ function PlannerApp() {
                 build={activeBuild}
                 skills={POE2_SKILLS}
                 supports={POE2_SUPPORTS}
+                comboAnalysis={comboAnalysis ?? undefined}
                 locale={locale}
                 messages={messages}
                 onAddSkill={(skillId) => {
@@ -487,14 +507,6 @@ function PlannerApp() {
                       skillId,
                       ...(skill ? { skill } : {}),
                     }),
-                  );
-                }}
-                onQuickAddSetupSkill={(skillId, skillName) => {
-                  updateActiveBuild((current) =>
-                    quickAddSetupSkill(current, skillId, generateSlotId),
-                  );
-                  showToast(
-                    `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
                   );
                 }}
                 onAssignSkill={(slotId, skillId) => {
@@ -520,10 +532,22 @@ function PlannerApp() {
                 }
                 onOptimizeSupports={(slot) => {
                   if (slot.skillId && skillsById.has(slot.skillId)) {
-                    setRememberedSupportSlotId(slot.id);
-                    selectWorkspaceTab("supports");
+                    handleOpenSupportLabForSlot(slot.id);
                   }
                 }}
+              />
+            )}
+
+            {activeTab === "combos" && comboAnalysis !== null && (
+              <ComboLoopView
+                analysis={comboAnalysis}
+                skillsById={skillsById}
+                supportsById={supportsById}
+                locale={locale}
+                messages={messages}
+                onQuickAddSetupSkill={handleQuickAddSetupSkill}
+                onOpenSupportLabForSlot={handleOpenSupportLabForSlot}
+                onGoToMacroBoard={() => selectWorkspaceTab("macro")}
               />
             )}
 

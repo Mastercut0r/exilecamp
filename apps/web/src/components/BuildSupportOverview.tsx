@@ -157,9 +157,8 @@ export function BuildSupportOverview({
 
   return (
     <SectionPanel
-      as="div"
+      as="section"
       data-testid="build-support-overview"
-      className="mt-5"
       padding="sm"
       title={copy.sectionTitle}
       headerMeta={

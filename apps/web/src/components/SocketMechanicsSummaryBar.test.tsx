@@ -19,7 +19,6 @@ const SUPPORTS_BY_ID = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
 
 const NOOP_MACRO_HANDLERS = {
   onAddSkill: () => {},
-  onQuickAddSetupSkill: () => {},
   onAssignSkill: () => {},
   onChangeSlotFocus: () => {},
   onRemoveSlot: () => {},

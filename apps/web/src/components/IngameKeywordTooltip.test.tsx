@@ -16,7 +16,7 @@ import {
   IngameKeywordBadge,
   IngameKeywordTooltipCard,
 } from "./IngameKeywordTooltip";
-import { MacroComboOverview } from "./MacroComboOverview";
+import { ComboLoopView } from "./ComboLoopView";
 import { SkillSlotCard } from "./SkillSlotCard";
 import { SupportExplorerWorkbench } from "./SupportExplorerWorkbench";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
@@ -181,15 +181,17 @@ describe("IngameKeywordTooltip & app view integration", () => {
     expect(slotCardHtml).toContain('data-testid="ingame-keyword-trigger-Freeze"');
     expect(slotCardHtml).toContain('data-testid="ingame-keyword-trigger-Chill"');
 
-    // 2. MacroComboOverview: missing Rage mechanic tooltip
+    // 2. ComboLoopView: missing Rage mechanic tooltip
     const overviewHtml = renderToStaticMarkup(
-      <MacroComboOverview
+      <ComboLoopView
         analysis={analysis}
         skillsById={skillsById}
         supportsById={supportsById}
         locale="en"
         messages={getUiMessages("en")}
         onQuickAddSetupSkill={() => {}}
+        onOpenSupportLabForSlot={() => {}}
+        onGoToMacroBoard={() => {}}
       />,
     );
     expect(overviewHtml).toContain('data-testid="ingame-keyword-trigger-Rage"');
