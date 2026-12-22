@@ -10,6 +10,14 @@ import {
 } from "@poe2-planner/domain";
 import { useEffect, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import {
+  Button,
+  SectionPanel,
+  Select,
+  StatusBadge,
+  TextInput,
+  ToggleChip,
+} from "./ui";
 
 interface BuildProfileCardProps {
   readonly build: BuildPlan;
@@ -78,88 +86,70 @@ export function BuildProfileCard({
   }
 
   return (
-    <section
+    <SectionPanel
       aria-labelledby="build-profile-heading"
-      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6"
-    >
-      {/* Top header + actions */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1
-              id="build-profile-heading"
-              className="text-lg font-semibold tracking-tight text-slate-100 sm:text-xl"
-            >
-              {messages.profile.sectionTitle}
-            </h1>
-            <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-300">
-              {messages.profile.savedLocallyBadge}
-            </span>
-            <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-mono text-slate-400">
-              {messages.profile.schemaLabel} v{build.schemaVersion}
-            </span>
-          </div>
+      title={
+        <span id="build-profile-heading">{messages.profile.sectionTitle}</span>
+      }
+      headerMeta={
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <StatusBadge variant="saved">
+            {messages.profile.savedLocallyBadge}
+          </StatusBadge>
+          <StatusBadge
+            variant="meta"
+            items={[`${messages.profile.schemaLabel} v${build.schemaVersion}`]}
+          />
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={onDuplicateBuild}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
-          >
+      }
+      headerAction={
+        <>
+          <Button variant="secondary" size="sm" onClick={onDuplicateBuild}>
             {messages.profile.duplicateBuild}
-          </button>
-          <button
-            type="button"
-            onClick={onExportBuild}
-            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
-          >
+          </Button>
+          <Button variant="secondary" size="sm" onClick={onExportBuild}>
             {messages.profile.exportJson}
-          </button>
+          </Button>
           {!confirmingDelete ? (
-            <button
-              type="button"
+            <Button
+              variant="danger"
+              size="sm"
               onClick={() => setConfirmingDelete(true)}
-              className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:border-rose-500/60 hover:bg-rose-500/20"
             >
               {messages.profile.deleteBuild}
-            </button>
+            </Button>
           ) : (
-            <div className="flex items-center gap-2 rounded-lg border border-rose-500/40 bg-rose-950/60 px-3 py-1">
-              <span className="text-xs text-rose-200">
+            <div className="flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-accent-crimson-rim/65 bg-[#2e0f0f]/80 px-2.5 py-1">
+              <span className="text-xs font-medium text-[#f8d8d4]">
                 {messages.profile.deleteConfirmPrompt}
               </span>
-              <button
-                type="button"
-                onClick={onDeleteBuild}
-                className="rounded bg-rose-600 px-2 py-0.5 text-xs font-semibold text-white transition hover:bg-rose-500"
-              >
+              <Button variant="danger" size="sm" onClick={onDeleteBuild}>
                 {messages.profile.deleteConfirmAction}
-              </button>
-              <button
-                type="button"
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() => setConfirmingDelete(false)}
-                className="rounded px-2 py-0.5 text-xs text-slate-300 transition hover:bg-slate-800"
               >
                 {messages.profile.cancel}
-              </button>
+              </Button>
             </div>
           )}
-        </div>
-      </div>
-
+        </>
+      }
+      padding="md"
+    >
       {/* Build metadata controls */}
-      <div className="mt-5 grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label
             htmlFor="profile-build-name"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+            className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
           >
             {messages.profile.buildNameLabel}
           </label>
-          <input
+          <TextInput
             id="profile-build-name"
-            type="text"
             value={nameDraft}
             onChange={(event) => setNameDraft(event.target.value)}
             onBlur={commitNameDraft}
@@ -171,22 +161,22 @@ export function BuildProfileCard({
                 event.currentTarget.blur();
               }
             }}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm font-medium text-slate-100 transition focus:border-amber-400 focus:outline-none"
+            className="font-medium"
           />
         </div>
 
         <div>
           <label
             htmlFor="profile-build-class"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+            className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
           >
             {messages.profile.classLabel}
           </label>
-          <select
+          <Select
             id="profile-build-class"
+            fullWidth
             value={build.meta.className}
             onChange={(event) => handleClassChange(event.target.value)}
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 transition focus:border-amber-400 focus:outline-none"
           >
             {!selectedClass && (
               <option value={build.meta.className}>
@@ -198,18 +188,19 @@ export function BuildProfileCard({
                 {item.name}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
 
         <div>
           <label
             htmlFor="profile-build-ascendancy"
-            className="mb-1.5 block text-xs font-medium uppercase tracking-wider text-slate-400"
+            className="mb-1.5 block text-xs font-medium tracking-wider text-ink-muted uppercase"
           >
             {messages.profile.ascendancyLabel}
           </label>
-          <select
+          <Select
             id="profile-build-ascendancy"
+            fullWidth
             value={build.meta.ascendancyName ?? ""}
             onChange={(event) =>
               onUpdateMeta({
@@ -217,7 +208,6 @@ export function BuildProfileCard({
                   event.target.value.length > 0 ? event.target.value : null,
               })
             }
-            className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 transition focus:border-amber-400 focus:outline-none"
           >
             <option value="">{messages.profile.ascendancyNone}</option>
             {build.meta.ascendancyName &&
@@ -231,29 +221,25 @@ export function BuildProfileCard({
                 {asc}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
 
       {/* Active focus tags */}
-      <div className="mt-6 rounded-xl border border-slate-800 bg-slate-950/70 p-4">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+      <div className="mt-5 rounded-[var(--radius-card)] border border-border-hairline bg-surface-inset/75 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="font-display text-xs font-semibold tracking-[0.06em] text-accent-brass-bright uppercase">
             {messages.profile.activeTagsHeading} ({build.focusTags.length})
-          </h2>
+          </h3>
           {build.focusTags.length > 0 && (
-            <button
-              type="button"
-              onClick={onClearAllFocusTags}
-              className="text-xs text-slate-400 transition hover:text-slate-200"
-            >
+            <Button variant="ghost" size="sm" onClick={onClearAllFocusTags}>
               {messages.profile.clearAllTags}
-            </button>
+            </Button>
           )}
         </div>
 
         {build.focusTags.length === 0 ? (
-          <p className="mt-2.5 text-sm leading-relaxed text-slate-400">
+          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
             {messages.profile.activeTagsEmpty}
           </p>
         ) : (
@@ -262,26 +248,20 @@ export function BuildProfileCard({
               const isCurated = getFocusTagDefinition(tagId) !== undefined;
               const label = getFocusTagLabel(tagId, locale);
               return (
-                <button
+                <ToggleChip
                   key={tagId}
-                  type="button"
-                  onClick={() => onToggleFocusTag(tagId)}
-                  aria-label={`${messages.profile.removeTagAriaPrefix} ${label}`}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-amber-400/50 bg-amber-500/15 px-3 py-1 text-sm font-medium text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25"
+                  size="sm"
+                  selected
+                  onToggle={() => onToggleFocusTag(tagId)}
+                  ariaLabel={`${messages.profile.removeTagAriaPrefix} ${label}`}
                 >
                   <span>{label}</span>
                   {!isCurated && (
-                    <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-200">
+                    <span className="ml-1.5 rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.08] px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-ink-secondary uppercase">
                       {messages.profile.customTagBadge}
                     </span>
                   )}
-                  <span
-                    aria-hidden="true"
-                    className="text-amber-300/70 transition group-hover:text-amber-100"
-                  >
-                    ×
-                  </span>
-                </button>
+                </ToggleChip>
               );
             })}
           </div>
@@ -289,17 +269,17 @@ export function BuildProfileCard({
       </div>
 
       {/* Categorized clickable focus tag picker */}
-      <div className="mt-6">
+      <div className="mt-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-200">
+          <h3 className="text-sm font-semibold text-ink-primary">
             {messages.profile.pickerHeading}
-          </h2>
-          <p className="text-xs text-slate-400">
+          </h3>
+          <p className="text-xs text-ink-muted">
             {messages.profile.pickerHint}
           </p>
         </div>
 
-        <div className="mt-4 space-y-4">
+        <div className="mt-3.5 space-y-3.5">
           {FOCUS_TAG_CATEGORY_META.map((categoryMeta) => {
             const tags = getFocusTagsByCategory(categoryMeta.id);
             const categoryTitle =
@@ -311,7 +291,7 @@ export function BuildProfileCard({
                 key={categoryMeta.id}
                 className="grid gap-2 sm:grid-cols-[11rem_1fr] sm:items-start"
               >
-                <div className="pt-1 text-xs font-medium uppercase tracking-wider text-slate-400">
+                <div className="pt-1.5 text-xs font-medium tracking-wider text-ink-muted uppercase">
                   {categoryTitle}
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -319,20 +299,14 @@ export function BuildProfileCard({
                     const isActive = activeTagSet.has(tag.id);
                     const label = getFocusTagLabel(tag.id, locale);
                     return (
-                      <button
+                      <ToggleChip
                         key={tag.id}
-                        type="button"
-                        aria-pressed={isActive}
-                        onClick={() => onToggleFocusTag(tag.id)}
-                        className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition focus:outline-none focus:ring-2 focus:ring-amber-400/50 ${
-                          isActive
-                            ? "border-amber-400/70 bg-amber-500/20 text-amber-200 shadow-sm shadow-amber-500/10"
-                            : "border-slate-700/90 bg-slate-900 text-slate-300 hover:border-slate-500 hover:bg-slate-800 hover:text-slate-100"
-                        }`}
+                        size="sm"
+                        selected={isActive}
+                        onToggle={() => onToggleFocusTag(tag.id)}
                       >
-                        {isActive ? "✓ " : "+ "}
                         {label}
-                      </button>
+                      </ToggleChip>
                     );
                   })}
                 </div>
@@ -341,6 +315,6 @@ export function BuildProfileCard({
           })}
         </div>
       </div>
-    </section>
+    </SectionPanel>
   );
 }

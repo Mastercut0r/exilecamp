@@ -1908,4 +1908,79 @@ describe("web UI render smoke checks", () => {
       overLimitHtml.match(/data-socket-state="locked"/g),
     ).toHaveLength(2);
   });
+
+  it("renders App shell, BuildProfileCard, MacroBoard, and modals with Wraeclast design-system primitives and zero legacy slate surfaces (#53)", () => {
+    const startHtml = renderToStaticMarkup(<App />);
+    expect(startHtml).toContain("bg-surface-canvas");
+    expect(startHtml).toContain('data-ui="segmented-control"');
+    expect(startHtml).toContain('data-ui="section-panel"');
+    expect(startHtml).not.toContain("bg-slate-");
+    expect(startHtml).not.toContain("border-slate-");
+
+    const build = createEmptyBuildPlan({
+      id: "b-ds-53",
+      name: "Frost Wolf",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      focusTags: ["Shapeshift", "Cold", "Freeze"],
+    });
+
+    const profileHtml = renderToStaticMarkup(
+      <BuildProfileCard
+        build={build}
+        classes={POE2_CLASSES}
+        locale="en"
+        messages={getUiMessages("en")}
+        onUpdateMeta={() => {}}
+        onToggleFocusTag={() => {}}
+        onClearAllFocusTags={() => {}}
+        onDuplicateBuild={() => {}}
+        onExportBuild={() => {}}
+        onDeleteBuild={() => {}}
+      />,
+    );
+    expect(profileHtml).toContain('data-ui="section-panel"');
+    expect(profileHtml).toContain('data-ui="status-badge" data-variant="saved"');
+    expect(profileHtml).toContain('data-ui="status-badge" data-variant="meta"');
+    expect(profileHtml).toContain('data-ui="toggle-chip" data-selected="true"');
+    expect(profileHtml).toContain('data-ui="text-input"');
+    expect(profileHtml).toContain('data-ui="select"');
+    expect(profileHtml).not.toContain("bg-slate-");
+    // Only rounded-full allowed in BuildProfileCard is the 6px jade dot inside StatusBadge
+    expect(
+      profileHtml.match(/rounded-full/g),
+    ).toHaveLength(1);
+
+    const importExportHtml = renderToStaticMarkup(
+      <ImportExportModal
+        activeBuild={build}
+        initialTab="export"
+        locale="en"
+        messages={getUiMessages("en")}
+        onImportSuccess={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(importExportHtml).toContain('data-ui="segmented-control"');
+    expect(importExportHtml).toContain('data-ui="button" data-variant="primary"');
+    expect(importExportHtml).not.toContain("bg-slate-");
+
+    const pickerHtml = renderToStaticMarkup(
+      <TopDownSkillPickerModal
+        role="clear"
+        focusTags={build.focusTags}
+        skills={POE2_SKILLS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onSelectSkill={() => {}}
+        onClose={() => {}}
+      />,
+    );
+    expect(pickerHtml).toContain('data-ui="surface-card"');
+    expect(pickerHtml).toContain(
+      'data-ui="status-badge" data-variant="highlight"',
+    );
+    expect(pickerHtml).not.toContain("bg-slate-");
+    expect(pickerHtml).not.toContain("rounded-full");
+  });
 });

@@ -18,6 +18,7 @@ import { BuildSupportOverview } from "./BuildSupportOverview";
 import { MacroComboOverview } from "./MacroComboOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
+import { Button, Callout, SectionPanel, StatusBadge } from "./ui";
 
 interface MacroBoardProps {
   readonly build: BuildPlan;
@@ -46,11 +47,11 @@ type PickerTarget =
   | { readonly mode: "newSlot"; readonly role: SkillRole };
 
 const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
-  clear: "bg-amber-400",
-  setup: "bg-sky-400",
-  payoff: "bg-rose-400",
-  utility: "bg-emerald-400",
-  spirit: "bg-cyan-400",
+  clear: "bg-accent-brass-bright",
+  setup: "bg-accent-frost",
+  payoff: "bg-accent-crimson",
+  utility: "bg-accent-jade",
+  spirit: "bg-accent-lineage",
 };
 
 const MAX_SKILL_SUGGESTIONS = 6;
@@ -175,62 +176,52 @@ export function MacroBoard({
   }
 
   return (
-    <section
+    <SectionPanel
       aria-labelledby="macro-board-heading"
-      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6"
-    >
-      {/* Header bar */}
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-5">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h2
-              id="macro-board-heading"
-              className="text-xl font-semibold tracking-tight text-slate-100 sm:text-2xl"
-            >
-              {messages.macroBoard.sectionTitle}
-            </h2>
-            <span className="rounded-full border border-slate-700 bg-slate-800/80 px-2.5 py-0.5 text-xs font-mono text-slate-200">
-              {assignedCount} / {totalSlots}{" "}
-              {messages.macroBoard.skillsAssignedLabel}
-            </span>
-          </div>
-          <p className="text-sm text-slate-300">
-            {messages.macroBoard.sectionSubtitle}
-          </p>
-        </div>
-
-        {hasMissingStandardRoles && (
-          <button
-            type="button"
-            onClick={onCreateDefaultSlots}
-            className="rounded-lg border border-amber-500/50 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/25"
-          >
+      title={
+        <span id="macro-board-heading">{messages.macroBoard.sectionTitle}</span>
+      }
+      subtitle={messages.macroBoard.sectionSubtitle}
+      headerMeta={
+        <StatusBadge
+          variant="meta"
+          items={[
+            `${assignedCount} / ${totalSlots} ${messages.macroBoard.skillsAssignedLabel}`,
+          ]}
+        />
+      }
+      headerAction={
+        hasMissingStandardRoles ? (
+          <Button variant="secondary" size="sm" onClick={onCreateDefaultSlots}>
             {totalSlots === 0
               ? messages.macroBoard.createDefaultSlotsButton
               : messages.macroBoard.fillMissingRolesButton}
-          </button>
-        )}
-      </div>
-
+          </Button>
+        ) : undefined
+      }
+      padding="md"
+    >
       {/* Helpful 1-click onboarding callout when the board has 0 slots */}
       {totalSlots === 0 && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-xl border border-amber-500/30 bg-amber-500/[0.06] px-4 py-3.5">
-          <div>
-            <p className="text-sm font-semibold text-amber-200">
-              {messages.macroBoard.emptyBoardHeading}
-            </p>
-            <p className="mt-0.5 text-xs text-slate-300">
+        <Callout
+          tone="brass"
+          title={messages.macroBoard.emptyBoardHeading}
+          className="mb-5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs text-ink-secondary">
               {messages.macroBoard.emptyBoardDescription}
             </p>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={onCreateDefaultSlots}
+              className="shrink-0"
+            >
+              {messages.macroBoard.createDefaultSlotsButton}
+            </Button>
           </div>
-          <button
-            type="button"
-            onClick={onCreateDefaultSlots}
-            className="shrink-0 rounded-lg bg-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400"
-          >
-            {messages.macroBoard.createDefaultSlotsButton}
-          </button>
-        </div>
+        </Callout>
       )}
 
       {/* Live Producer -> Consumer Combo Overview & Gap Hints */}
@@ -254,7 +245,7 @@ export function MacroBoard({
       />
 
       {/* Role sections */}
-      <div className="mt-6 space-y-5">
+      <div className="mt-5 space-y-4">
         {SKILL_ROLES.map((role) => {
           const roleMeta = getSkillRoleMeta(role);
           const roleLabel =
@@ -268,47 +259,48 @@ export function MacroBoard({
           return (
             <div
               key={role}
-              className="rounded-xl border border-slate-800/90 bg-slate-950/45 p-4"
+              className="rounded-[var(--radius-card)] border border-border-hairline bg-surface-inset/55 p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
                     <span
                       aria-hidden="true"
-                      className={`h-2.5 w-2.5 rounded-full ${ROLE_ACCENT_DOT[role]}`}
+                      className={`h-2 w-2 shrink-0 rounded-full ${ROLE_ACCENT_DOT[role]}`}
                     />
-                    <h3 className="text-base font-semibold text-slate-100">
+                    <h3 className="text-sm font-semibold text-ink-primary sm:text-base">
                       {roleLabel}
                     </h3>
-                    <span className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-300">
-                      {roleSlots.length}
-                    </span>
+                    <StatusBadge
+                      variant="meta"
+                      items={[String(roleSlots.length)]}
+                    />
                   </div>
-                  <p className="mt-0.5 text-sm text-slate-300">
+                  <p className="mt-0.5 text-xs text-ink-muted sm:text-sm">
                     {roleDescription}
                   </p>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
+                  <Button
+                    variant="secondary"
+                    size="sm"
                     onClick={() => setPickerTarget({ mode: "newSlot", role })}
-                    className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20"
                   >
                     {messages.macroBoard.addAndPickSkill}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => onAddEmptySlot(role)}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:text-slate-100"
                   >
                     {messages.macroBoard.addEmptySlot}
-                  </button>
+                  </Button>
                 </div>
               </div>
 
               {roleSlots.length === 0 ? (
-                <p className="mt-3 text-sm italic text-slate-400">
+                <p className="mt-3 text-sm italic text-ink-muted">
                   {messages.macroBoard.emptyRoleHint}
                 </p>
               ) : (
@@ -356,6 +348,6 @@ export function MacroBoard({
           onClose={() => setPickerTarget(null)}
         />
       )}
-    </section>
+    </SectionPanel>
   );
 }

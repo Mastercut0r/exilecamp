@@ -12,6 +12,7 @@ import {
 import { useId, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { StatusBadge } from "./ui";
 
 export interface RadarVariantSeries {
   readonly profile: VariantRadarProfile;
@@ -33,27 +34,27 @@ interface SeriesPalette {
   readonly stroke: string;
   readonly fill: string;
   readonly dotClass: string;
-  readonly badgeClass: string;
+  readonly legendClass: string;
 }
 
 const SERIES_PALETTES: readonly SeriesPalette[] = [
   {
-    stroke: "#f59e0b", // amber-500
-    fill: "#f59e0b",
-    dotClass: "bg-amber-400",
-    badgeClass: "border-amber-500/40 bg-amber-500/12 text-amber-200",
+    stroke: "#c5a664", // accent-brass
+    fill: "#c5a664",
+    dotClass: "bg-accent-brass-bright",
+    legendClass: "bg-accent-brass/[0.12] text-accent-brass-bright",
   },
   {
-    stroke: "#38bdf8", // sky-400
-    fill: "#38bdf8",
-    dotClass: "bg-sky-400",
-    badgeClass: "border-sky-500/40 bg-sky-500/12 text-sky-200",
+    stroke: "#72b4de", // accent-frost
+    fill: "#72b4de",
+    dotClass: "bg-accent-frost",
+    legendClass: "bg-accent-frost/[0.12] text-[#9bd0f0]",
   },
   {
-    stroke: "#e879f9", // fuchsia-400
-    fill: "#e879f9",
-    dotClass: "bg-fuchsia-400",
-    badgeClass: "border-fuchsia-500/40 bg-fuchsia-500/12 text-fuchsia-200",
+    stroke: "#c084d4", // accent-lineage
+    fill: "#c084d4",
+    dotClass: "bg-accent-lineage",
+    legendClass: "bg-accent-lineage/[0.12] text-[#d9a8eb]",
   },
 ] as const;
 
@@ -308,15 +309,15 @@ function formatAxisDetailValue(
 }
 
 function getPolarityTextClass(axis: VariantRadarAxisScore): string {
-  if (axis.polarity === "positive") return "text-emerald-300";
-  if (axis.polarity === "negative") return "text-rose-300";
-  return "text-slate-400";
+  if (axis.polarity === "positive") return "text-accent-jade";
+  if (axis.polarity === "negative") return "text-accent-crimson";
+  return "text-ink-muted";
 }
 
 function getPolaritySvgFill(axis: VariantRadarAxisScore): string {
-  if (axis.polarity === "positive") return "#6ee7b7"; // emerald-300
-  if (axis.polarity === "negative") return "#fda4af"; // rose-300
-  return "#94a3b8"; // slate-400
+  if (axis.polarity === "positive") return "#5ec285"; // accent-jade
+  if (axis.polarity === "negative") return "#d96b64"; // accent-crimson
+  return "#847966"; // ink-muted
 }
 
 export function VariantRadarChart({
@@ -394,11 +395,11 @@ export function VariantRadarChart({
           <polygon
             key={level}
             points={buildRingPoints(level)}
-            fill={isNeutral ? "rgba(15, 23, 42, 0.35)" : "none"}
+            fill={isNeutral ? "rgba(11, 9, 7, 0.48)" : "none"}
             stroke={
               isNeutral
-                ? "rgba(203, 213, 225, 0.85)"
-                : "rgba(100, 116, 139, 0.5)"
+                ? "rgba(197, 166, 100, 0.72)"
+                : "rgba(92, 76, 49, 0.52)"
             }
             strokeWidth={isNeutral ? 1.6 : 1.1}
             strokeDasharray={isNeutral ? "5 3.5" : undefined}
@@ -420,8 +421,8 @@ export function VariantRadarChart({
             y2={tip.y}
             stroke={
               isHighlighted
-                ? "rgba(251, 191, 36, 0.85)"
-                : "rgba(100, 116, 139, 0.5)"
+                ? "rgba(227, 200, 136, 0.92)"
+                : "rgba(92, 76, 49, 0.52)"
             }
             strokeWidth={isHighlighted ? 1.9 : 1.1}
           />
@@ -433,7 +434,7 @@ export function VariantRadarChart({
         cx={CENTER_X}
         cy={CENTER_Y}
         r={2.5}
-        fill="rgba(148, 163, 184, 0.55)"
+        fill="rgba(132, 121, 102, 0.65)"
       />
 
       {/* Neutral baseline tick marker ("0%") near top of the 50% ring */}
@@ -442,7 +443,7 @@ export function VariantRadarChart({
         y={CENTER_Y - RADIUS * 0.5 + 4}
         fontSize={12}
         fontWeight={600}
-        fill="rgba(226, 232, 240, 0.92)"
+        fill="rgba(236, 228, 212, 0.88)"
         fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
       >
         0%
@@ -451,9 +452,14 @@ export function VariantRadarChart({
       {/* Variant polygons (inactive first so active draws cleanly on top) */}
       {[...visibleSeries]
         .map((entry, originalIndex) => ({ entry, originalIndex }))
-        .sort((a, b) => Number(Boolean(a.entry.isActive)) - Number(Boolean(b.entry.isActive)))
+        .sort(
+          (a, b) =>
+            Number(Boolean(a.entry.isActive)) -
+            Number(Boolean(b.entry.isActive)),
+        )
         .map(({ entry, originalIndex }) => {
-          const palette = SERIES_PALETTES[originalIndex % SERIES_PALETTES.length]!;
+          const palette =
+            SERIES_PALETTES[originalIndex % SERIES_PALETTES.length]!;
           const points = buildPolygonPoints(
             entry.profile.axes.map((axis) => axis.score),
           );
@@ -472,7 +478,7 @@ export function VariantRadarChart({
                   entry.profile.supportCount === 0
                     ? 0.08
                     : isHighlightedVariant
-                      ? 0.28
+                      ? 0.26
                       : 0.14
                 }
                 stroke={palette.stroke}
@@ -495,10 +501,10 @@ export function VariantRadarChart({
                     r={isAxisFocused ? 6 : isHighlightedVariant ? 4.4 : 3.4}
                     fill={
                       axis.polarity === "negative" && visibleSeries.length === 1
-                        ? "#fb7185"
+                        ? "#d96b64"
                         : palette.stroke
                     }
-                    stroke="#020617"
+                    stroke="#090807"
                     strokeWidth={1.5}
                     onMouseEnter={() => updateFocusedAxis(axis.key)}
                     onMouseLeave={() => updateFocusedAxis(null)}
@@ -554,7 +560,7 @@ export function VariantRadarChart({
               textAnchor={placement.textAnchor}
               fontSize={14.5}
               fontWeight={isFocused ? 700 : 600}
-              fill={isFocused ? "#fde68a" : "#f8fafc"}
+              fill={isFocused ? "#e3c888" : "#ece4d4"}
             >
               {label}
             </text>
@@ -585,16 +591,16 @@ export function VariantRadarChart({
     return (
       <div
         data-testid="macro-skill-radar"
-        className="flex h-full flex-col justify-between gap-2.5 rounded-xl border border-slate-800/90 bg-slate-900/55 p-4"
+        className="flex h-full flex-col justify-between gap-2.5 rounded-[var(--radius-card)] border border-border-hairline bg-surface-panel/85 p-4"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-xs font-semibold uppercase tracking-wider text-slate-200">
+          <span className="font-display text-xs font-semibold tracking-[0.06em] text-accent-brass-bright uppercase">
             {copy.macroHeading}
           </span>
-          <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+          <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
             <span
               aria-hidden="true"
-              className="inline-block w-4 border-t border-dashed border-slate-300"
+              className="inline-block w-4 border-t border-dashed border-accent-brass/75"
             />
             <span>{copy.neutralShort} (0%)</span>
           </span>
@@ -604,11 +610,11 @@ export function VariantRadarChart({
           {radarSvg}
         </div>
 
-        <div className="min-h-[34px] rounded-lg border border-slate-800/80 bg-slate-950/75 px-3 py-2 text-xs">
+        <div className="min-h-[34px] rounded-[var(--radius-control)] border border-border-hairline bg-surface-inset/85 px-3 py-2 text-xs">
           {inspectedAxis ? (
             <div className="space-y-1">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="font-semibold text-amber-200">
+                <span className="font-semibold text-accent-brass-bright">
                   {getAxisLabel(inspectedAxis.key, copy)}
                 </span>
                 <span
@@ -617,29 +623,29 @@ export function VariantRadarChart({
                   {formatAxisDetailValue(inspectedAxis, locale, copy)}
                 </span>
               </div>
-              <div className="text-xs text-slate-300">
+              <div className="text-xs text-ink-secondary">
                 {inspectedAxis.contributorSupportIds.length > 0 ? (
                   <>
-                    <span className="font-medium text-slate-200">
+                    <span className="font-medium text-ink-primary">
                       {copy.contributorsPrefix}
                     </span>{" "}
-                    <span className="text-amber-100">
+                    <span className="text-accent-brass-bright">
                       {resolveSupportNames(
                         inspectedAxis.contributorSupportIds,
                       ).join(", ")}
                     </span>
                   </>
                 ) : (
-                  <span className="italic text-slate-400">
+                  <span className="italic text-ink-muted">
                     {copy.noContributorsForAxis}
                   </span>
                 )}
               </div>
             </div>
           ) : isAllEmpty ? (
-            <p className="text-slate-300">{copy.emptyBaselineHint}</p>
+            <p className="text-ink-muted">{copy.emptyBaselineHint}</p>
           ) : (
-            <p className="text-slate-300">{copy.hoverAxisHint}</p>
+            <p className="text-ink-muted">{copy.hoverAxisHint}</p>
           )}
         </div>
       </div>
@@ -650,16 +656,16 @@ export function VariantRadarChart({
   return (
     <div
       data-testid="comparison-radar-panel"
-      className="mt-4 rounded-xl border border-slate-800/90 bg-slate-950/70 p-5"
+      className="mt-4 rounded-[var(--radius-card)] border border-border-card bg-surface-panel/90 p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
-        <h3 className="text-sm font-semibold uppercase tracking-wider text-slate-100">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border-hairline pb-3">
+        <h3 className="font-display text-xs font-semibold tracking-[0.08em] text-accent-brass-bright uppercase sm:text-[13px]">
           {copy.comparisonHeading}
         </h3>
-        <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+        <span className="inline-flex items-center gap-1.5 text-xs text-ink-muted">
           <span
             aria-hidden="true"
-            className="inline-block w-4 border-t border-dashed border-slate-300"
+            className="inline-block w-4 border-t border-dashed border-accent-brass/75"
           />
           <span>{copy.neutralReferenceLabel}</span>
         </span>
@@ -671,31 +677,29 @@ export function VariantRadarChart({
 
         {/* Right: Legend & Interactive Axis Orientation Values */}
         <div className="space-y-3.5">
-          {/* Variant Legend */}
+          {/* Variant Legend (flat, borderless) */}
           <div className="flex flex-wrap gap-2">
             {visibleSeries.map((entry, index) => {
               const palette = SERIES_PALETTES[index % SERIES_PALETTES.length]!;
               return (
                 <div
                   key={entry.profile.variantId}
-                  className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${palette.badgeClass}`}
+                  className={`inline-flex flex-wrap items-center gap-2 rounded-[var(--radius-chip)] px-2.5 py-1 text-xs ${palette.legendClass}`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`h-2.5 w-2.5 rounded-full ${palette.dotClass}`}
+                    className={`h-2 w-2 rounded-full ${palette.dotClass}`}
                   />
                   <span className="font-semibold">
                     {entry.profile.variantName}
                   </span>
                   {entry.isActive && (
-                    <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 text-xs font-semibold text-emerald-200">
+                    <StatusBadge variant="socketed">
                       {copy.activeBadge}
-                    </span>
+                    </StatusBadge>
                   )}
                   {entry.isEditing && !entry.isActive && (
-                    <span className="rounded bg-slate-950/70 px-1.5 py-0.5 text-xs text-slate-200">
-                      {copy.editingBadge}
-                    </span>
+                    <StatusBadge variant="meta" items={[copy.editingBadge]} />
                   )}
                 </div>
               );
@@ -707,9 +711,11 @@ export function VariantRadarChart({
             {RADAR_AXIS_KEYS.map((key) => {
               const isSelected = focusedAxis === key;
               return (
-                <button
+                <div
                   key={key}
-                  type="button"
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   onMouseEnter={() => updateFocusedAxis(key)}
                   onMouseLeave={() => updateFocusedAxis(null)}
                   onFocus={() => updateFocusedAxis(key)}
@@ -717,15 +723,23 @@ export function VariantRadarChart({
                   onClick={() =>
                     updateFocusedAxis(focusedAxis === key ? null : key)
                   }
-                  className={`flex w-full flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2.5 text-left text-sm transition ${
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      updateFocusedAxis(focusedAxis === key ? null : key);
+                    }
+                  }}
+                  className={`flex w-full cursor-pointer flex-wrap items-center justify-between gap-2 rounded-[var(--radius-control)] border px-3.5 py-2.5 text-left text-sm transition-colors ${
                     isSelected
-                      ? "border-amber-400/50 bg-amber-500/10"
-                      : "border-slate-800/80 bg-slate-900/55 hover:border-slate-700"
+                      ? "border-border-brass bg-accent-brass/[0.11]"
+                      : "border-border-hairline bg-surface-card hover:border-border-brass-dim"
                   }`}
                 >
                   <span
                     className={`font-semibold ${
-                      isSelected ? "text-amber-200" : "text-slate-100"
+                      isSelected
+                        ? "text-accent-brass-bright"
+                        : "text-ink-primary"
                     }`}
                   >
                     {getAxisLabel(key, copy)}
@@ -749,7 +763,7 @@ export function VariantRadarChart({
                           {visibleSeries.length > 1 && (
                             <span
                               aria-hidden="true"
-                              className={`h-2.5 w-2.5 rounded-full ${palette.dotClass}`}
+                              className={`h-2 w-2 rounded-full ${palette.dotClass}`}
                             />
                           )}
                           <span className={getPolarityTextClass(axis)}>
@@ -759,15 +773,13 @@ export function VariantRadarChart({
                       );
                     })}
                   </div>
-                </button>
+                </div>
               );
             })}
           </div>
 
           {isAllEmpty && (
-            <p className="text-xs text-slate-300">
-              {copy.emptyBaselineHint}
-            </p>
+            <p className="text-xs text-ink-muted">{copy.emptyBaselineHint}</p>
           )}
         </div>
       </div>

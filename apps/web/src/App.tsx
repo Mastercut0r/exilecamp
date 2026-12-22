@@ -30,6 +30,7 @@ import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
+import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
@@ -226,7 +227,7 @@ function PlannerApp() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div className="min-h-screen bg-surface-canvas text-ink-primary">
       <HeaderBar
         builds={store.builds}
         activeBuildId={activeBuild?.id ?? null}
@@ -241,7 +242,7 @@ function PlannerApp() {
       {storageSaveError && (
         <div
           role="alert"
-          className="border-b border-amber-500/30 bg-amber-950/60 px-4 py-2 text-center text-xs text-amber-200"
+          className="border-b border-accent-crimson-rim/60 bg-[#2e0f0f]/85 px-4 py-2 text-center text-xs font-medium text-[#f8d8d4]"
         >
           {messages.storage.saveErrorBanner}
         </div>
@@ -251,51 +252,48 @@ function PlannerApp() {
         {activeBuild === null ? (
           <div className="mx-auto max-w-5xl space-y-8 py-4 sm:py-8">
             <div className="space-y-3">
-              <div className="inline-flex w-fit items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+              <StatusBadge variant="highlight">
                 {messages.startscreen.badge}
-              </div>
-              <h1 className="text-3xl font-semibold tracking-tight text-slate-50 sm:text-4xl">
+              </StatusBadge>
+              <h1 className="text-3xl font-semibold tracking-tight text-ink-primary sm:text-4xl">
                 {messages.startscreen.heading}
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-slate-300">
+              <p className="max-w-2xl text-base leading-relaxed text-ink-secondary">
                 {messages.startscreen.description}
               </p>
             </div>
 
             <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
-              <section className="rounded-2xl border border-slate-800 bg-slate-900/75 p-6 shadow-xl shadow-black/20">
-                <h2 className="text-lg font-semibold text-slate-100">
-                  {messages.startscreen.createCardTitle}
-                </h2>
-                <p className="mt-1 text-sm text-slate-400">
-                  {messages.startscreen.createCardSubtitle}
-                </p>
-                <div className="mt-5">
-                  <CreateBuildForm
-                    classes={POE2_CLASSES}
-                    messages={messages}
-                    onSubmit={handleCreateBuild}
-                  />
-                </div>
-              </section>
+              <SectionPanel
+                title={messages.startscreen.createCardTitle}
+                subtitle={messages.startscreen.createCardSubtitle}
+                padding="md"
+              >
+                <CreateBuildForm
+                  classes={POE2_CLASSES}
+                  messages={messages}
+                  onSubmit={handleCreateBuild}
+                />
+              </SectionPanel>
 
-              <aside className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/45 p-6">
-                <div>
-                  <h2 className="text-base font-semibold text-slate-100">
-                    {messages.startscreen.orImportTitle}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    {messages.startscreen.orImportDescription}
-                  </p>
-                </div>
-                <button
-                  type="button"
+              <SectionPanel
+                as="aside"
+                title={messages.startscreen.orImportTitle}
+                padding="md"
+                className="flex flex-col"
+                bodyClassName="flex flex-1 flex-col justify-between gap-6"
+              >
+                <p className="text-sm leading-relaxed text-ink-secondary">
+                  {messages.startscreen.orImportDescription}
+                </p>
+                <Button
+                  variant="secondary"
+                  fullWidth
                   onClick={() => setImportExportTab("import")}
-                  className="mt-6 w-full rounded-lg border border-slate-700 bg-slate-900 px-4 py-2.5 text-sm font-medium text-slate-100 transition hover:border-amber-400/60 hover:bg-slate-800"
                 >
                   {messages.startscreen.openImportButton}
-                </button>
-              </aside>
+                </Button>
+              </SectionPanel>
             </div>
           </div>
         ) : activeWorkbenchSlot !== null && activeWorkbenchSkill !== null ? (
@@ -466,9 +464,13 @@ function PlannerApp() {
         <div
           role="status"
           aria-live="polite"
-          className="fixed right-4 bottom-4 z-50 rounded-xl border border-amber-500/40 bg-slate-900 px-4 py-2.5 text-sm font-medium text-amber-200 shadow-lg shadow-black/50"
+          className="ui-popover-frame fixed right-4 bottom-4 z-50 flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-accent-brass-bright"
         >
-          {toastMessage}
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-brass-bright shadow-[0_0_6px_rgba(227,200,136,0.75)]"
+          />
+          <span>{toastMessage}</span>
         </div>
       )}
     </div>
