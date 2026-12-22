@@ -2,8 +2,10 @@ import {
   analyzeMacroCombos,
   BUILD_PLAN_SCHEMA_VERSION,
   createEmptyBuildPlan,
+  GEM_ICON_BASE_URL,
   isSupportCompatible,
   MECHANIC_TAGS,
+  resolveGemIconUrl,
   setSlotActiveVariant,
 } from "@poe2-planner/domain";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -13,6 +15,7 @@ import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
+import { GemIconOrb } from "./components/GemIconOrb";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { SkillSocketBar } from "./components/SkillSocketBar";
@@ -1320,5 +1323,87 @@ describe("web UI render smoke checks", () => {
     expect(zeroHtmlDe).toContain(
       "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
     );
+  });
+
+  it("renders official PoE 2 WebP gem icons with lazy loading and clean monogram fallback (#31)", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+
+    expect(lunarAssault.iconPath).toBe(
+      "Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp",
+    );
+    expect(rapidAttacks.iconPath).toMatch(/\.webp$/);
+
+    // 1) SkillSocketBar embeds lazy WebP <img> tags inside attribute rings alongside monogram base layer
+    const barHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id]}
+        supportsById={supportsById}
+        locale="en"
+        messages={getUiMessages("en")}
+      />,
+    );
+
+    const expectedSkillUrl = resolveGemIconUrl(lunarAssault.iconPath)!;
+    const expectedSupportUrl = resolveGemIconUrl(rapidAttacks.iconPath)!;
+    expect(expectedSkillUrl.startsWith(GEM_ICON_BASE_URL)).toBe(true);
+    expect(barHtml).toContain(`src="${expectedSkillUrl}"`);
+    expect(barHtml).toContain(`src="${expectedSupportUrl}"`);
+    expect(barHtml).toContain('loading="lazy"');
+    expect(barHtml).toContain('data-testid="gem-icon-monogram"');
+    expect(barHtml).toContain("LA");
+    expect(barHtml).toContain("RA");
+
+    // 2) Fallback when iconPath is missing or invalid: renders monogram orb only (no broken <img>)
+    const fallbackHtml = renderToStaticMarkup(
+      <GemIconOrb iconPath={undefined} name="Lunar Assault" color="strInt" />,
+    );
+    expect(fallbackHtml).toContain('data-icon-state="fallback"');
+    expect(fallbackHtml).toContain("LA");
+    expect(fallbackHtml).not.toContain("<img");
+
+    const invalidPathHtml = renderToStaticMarkup(
+      <GemIconOrb iconPath="4k/" name="Arbiter's Reach" color="neutral" />,
+    );
+    expect(invalidPathHtml).toContain('data-icon-state="fallback"');
+    expect(invalidPathHtml).toContain("AR");
+    expect(invalidPathHtml).not.toContain("<img");
+
+    // 3) SupportFamilyCard in SupportExplorerWorkbench renders compact GemIconBadge with WebP icons
+    const build = createEmptyBuildPlan({
+      id: "b-icons-1",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-1",
+          variants: [{ id: "var-1", name: "Default", supportIds: [rapidAttacks.id] }],
+        },
+      ],
+    });
+    const workbenchHtml = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(workbenchHtml).toContain('data-testid="gem-icon-badge"');
+    expect(workbenchHtml).toContain(`src="${expectedSupportUrl}"`);
   });
 });

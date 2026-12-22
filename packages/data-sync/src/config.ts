@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 export interface SyncConfig {
   readonly sourceRepo: string;
   readonly sourceRef: string;
+  readonly repoeRepo: string;
+  readonly repoeRef: string;
   readonly treeVersion: string;
   readonly cacheDir: string;
   readonly curatedDir: string;
@@ -32,6 +34,12 @@ export function resolveSyncConfig(argv: readonly string[]): SyncConfig {
       process.env["POB2_REPO"] ??
       "PathOfBuildingCommunity/PathOfBuilding-PoE2",
     sourceRef: getArg("--ref") ?? process.env["POB2_REF"] ?? "dev",
+    repoeRepo:
+      getArg("--repoe-repo") ??
+      process.env["REPOE_POE2_REPO"] ??
+      "repoe-fork/poe2",
+    repoeRef:
+      getArg("--repoe-ref") ?? process.env["REPOE_POE2_REF"] ?? "master",
     treeVersion:
       getArg("--tree-version") ?? process.env["POB2_TREE_VERSION"] ?? "1_0",
     cacheDir: path.resolve(
@@ -63,4 +71,8 @@ export function getPob2SourceFiles(treeVersion: string): readonly string[] {
     "src/Data/Skills/other.lua",
     `src/TreeData/${treeVersion}/tree.json`,
   ] as const;
+}
+
+export function getRepoeSourceFiles(): readonly string[] {
+  return ["data/skill_gems.json", "data/base_items.json"] as const;
 }

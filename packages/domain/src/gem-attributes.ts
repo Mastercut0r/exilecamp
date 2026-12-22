@@ -43,7 +43,73 @@ const GEM_SOCKET_COLOR_LABELS: Readonly<Record<GemSocketColor, LocalizedText>> =
     neutral: { en: "Neutral", de: "Neutral" },
   };
 
+export const GEM_ICON_BASE_URL = "https://repoe-fork.github.io/poe2/" as const;
+
 const ROMAN_STAGE_SUFFIX = /\s+(?:I|II|III|IV|V)$/i;
+const PROTOCOL_PREFIX = /^[a-zA-Z][a-zA-Z0-9+.-]*:/;
+const DDS_EXTENSION = /\.dds$/i;
+const WEBP_EXTENSION = /\.webp$/i;
+
+/**
+ * Normalizes a raw RePoE icon path (`.dds` or `.webp`) into a clean relative
+ * `.webp` path (e.g. `"Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp"`).
+ * Rejects placeholder directories (such as `"4k/"`), absolute URLs, and path traversal.
+ */
+export function normalizeGemIconPath(
+  rawPath: string | undefined | null,
+): string | undefined {
+  if (!rawPath) return undefined;
+
+  const trimmed = rawPath.trim().replace(/\\/g, "/").replace(/^\/+/, "");
+  if (trimmed.length === 0 || PROTOCOL_PREFIX.test(trimmed)) {
+    return undefined;
+  }
+
+  const segments = trimmed.split("/");
+  if (
+    segments.some(
+      (segment) => segment.length === 0 || segment === "." || segment === "..",
+    )
+  ) {
+    return undefined;
+  }
+
+  const webpPath = DDS_EXTENSION.test(trimmed)
+    ? trimmed.replace(DDS_EXTENSION, ".webp")
+    : WEBP_EXTENSION.test(trimmed)
+      ? trimmed.replace(WEBP_EXTENSION, ".webp")
+      : undefined;
+
+  if (!webpPath) {
+    return undefined;
+  }
+
+  const fileName = webpPath.slice(webpPath.lastIndexOf("/") + 1);
+  if (fileName.length <= ".webp".length) {
+    return undefined;
+  }
+
+  return webpPath;
+}
+
+/**
+ * Resolves a relative gem `iconPath` (or `.dds` path) into a full CDN URL.
+ * Defaults to the MIT-licensed `repoe-fork/poe2` GitHub Pages asset host.
+ */
+export function resolveGemIconUrl(
+  iconPath: string | undefined | null,
+  baseUrl: string = GEM_ICON_BASE_URL,
+): string | undefined {
+  const normalized = normalizeGemIconPath(iconPath);
+  if (!normalized) return undefined;
+
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  const encodedPath = normalized
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/");
+  return `${normalizedBase}${encodedPath}`;
+}
 
 function hasPositiveRequirement(value: number): boolean {
   return Number.isFinite(value) && value > 0;

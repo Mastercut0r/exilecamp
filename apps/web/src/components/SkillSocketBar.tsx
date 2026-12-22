@@ -4,13 +4,13 @@ import {
   getGemSocketVisualProfile,
   MAX_SUPPORT_SOCKETS,
   resolveLocalizedText,
-  type GemSocketColor,
   type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useId, useState, type CSSProperties } from "react";
+import { useId, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
 
 export type SkillSocketBarDensity = "macro" | "comparison" | "workbench";
 
@@ -35,114 +35,10 @@ export interface SkillSocketBarProps {
   readonly highlightedSupportIds?: ReadonlySet<string>;
 }
 
-interface GemColorTheme {
-  readonly orbBackground: string;
-  readonly bezelRingClass: string;
-  readonly dotClass: string;
-  readonly chipClass: string;
-  readonly chipActiveClass: string;
-  readonly badgeClass: string;
-}
-
-const GEM_COLOR_THEMES: Readonly<Record<GemSocketColor, GemColorTheme>> = {
-  str: {
-    orbBackground:
-      "radial-gradient(circle at 32% 28%, #fda4af 0%, #ef4444 34%, #991b1b 74%, #450a0a 100%)",
-    bezelRingClass:
-      "border-rose-400/85 shadow-[0_0_12px_rgba(244,63,94,0.45),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-rose-500 shadow-[0_0_6px_rgba(244,63,94,0.75)]",
-    chipClass:
-      "border-rose-500/35 bg-rose-950/35 text-rose-100 hover:border-rose-400/70 hover:bg-rose-950/60",
-    chipActiveClass: "border-rose-400 bg-rose-950/75 text-white",
-    badgeClass: "border-rose-500/40 bg-rose-500/15 text-rose-200",
-  },
-  dex: {
-    orbBackground:
-      "radial-gradient(circle at 32% 28%, #a7f3d0 0%, #10b981 36%, #047857 74%, #022c22 100%)",
-    bezelRingClass:
-      "border-emerald-400/85 shadow-[0_0_12px_rgba(16,185,129,0.45),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.75)]",
-    chipClass:
-      "border-emerald-500/35 bg-emerald-950/35 text-emerald-100 hover:border-emerald-400/70 hover:bg-emerald-950/60",
-    chipActiveClass: "border-emerald-400 bg-emerald-950/75 text-white",
-    badgeClass: "border-emerald-500/40 bg-emerald-500/15 text-emerald-200",
-  },
-  int: {
-    orbBackground:
-      "radial-gradient(circle at 32% 28%, #bae6fd 0%, #38bdf8 34%, #1d4ed8 74%, #172554 100%)",
-    bezelRingClass:
-      "border-sky-400/85 shadow-[0_0_12px_rgba(56,189,248,0.48),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-sky-400 shadow-[0_0_6px_rgba(56,189,248,0.8)]",
-    chipClass:
-      "border-sky-500/35 bg-sky-950/40 text-sky-100 hover:border-sky-400/70 hover:bg-sky-950/65",
-    chipActiveClass: "border-sky-400 bg-sky-950/80 text-white",
-    badgeClass: "border-sky-500/40 bg-sky-500/15 text-sky-200",
-  },
-  strDex: {
-    orbBackground:
-      "linear-gradient(135deg, #f87171 0%, #b91c1c 46%, #047857 54%, #34d399 100%)",
-    bezelRingClass:
-      "border-amber-300/80 shadow-[0_0_12px_rgba(251,191,36,0.35),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-gradient-to-br from-rose-500 to-emerald-400",
-    chipClass:
-      "border-amber-500/35 bg-slate-900/80 text-slate-100 hover:border-amber-400/70",
-    chipActiveClass: "border-amber-400 bg-slate-900 text-white",
-    badgeClass: "border-amber-500/40 bg-amber-500/15 text-amber-200",
-  },
-  strInt: {
-    orbBackground:
-      "linear-gradient(135deg, #f87171 0%, #b91c1c 46%, #1d4ed8 54%, #38bdf8 100%)",
-    bezelRingClass:
-      "border-fuchsia-300/75 shadow-[0_0_12px_rgba(192,132,252,0.38),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-gradient-to-br from-rose-500 to-sky-400",
-    chipClass:
-      "border-fuchsia-400/35 bg-slate-900/80 text-slate-100 hover:border-fuchsia-300/70",
-    chipActiveClass: "border-fuchsia-300 bg-slate-900 text-white",
-    badgeClass: "border-fuchsia-400/40 bg-fuchsia-500/15 text-fuchsia-200",
-  },
-  dexInt: {
-    orbBackground:
-      "linear-gradient(135deg, #34d399 0%, #047857 46%, #1d4ed8 54%, #38bdf8 100%)",
-    bezelRingClass:
-      "border-cyan-300/80 shadow-[0_0_12px_rgba(34,211,238,0.4),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-gradient-to-br from-emerald-400 to-sky-400",
-    chipClass:
-      "border-cyan-400/35 bg-slate-900/80 text-slate-100 hover:border-cyan-300/70",
-    chipActiveClass: "border-cyan-300 bg-slate-900 text-white",
-    badgeClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-200",
-  },
-  tri: {
-    orbBackground:
-      "conic-gradient(from 210deg, #ef4444 0deg 120deg, #10b981 120deg 240deg, #38bdf8 240deg 360deg)",
-    bezelRingClass:
-      "border-amber-300/85 shadow-[0_0_12px_rgba(251,191,36,0.42),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-amber-300",
-    chipClass:
-      "border-amber-400/35 bg-slate-900/80 text-slate-100 hover:border-amber-300/70",
-    chipActiveClass: "border-amber-300 bg-slate-900 text-white",
-    badgeClass: "border-amber-400/40 bg-amber-500/15 text-amber-200",
-  },
-  neutral: {
-    orbBackground:
-      "radial-gradient(circle at 32% 28%, #e2e8f0 0%, #94a3b8 38%, #475569 76%, #0f172a 100%)",
-    bezelRingClass:
-      "border-slate-300/75 shadow-[0_0_10px_rgba(148,163,184,0.35),inset_0_1px_2px_rgba(255,255,255,0.35)]",
-    dotClass: "bg-slate-300",
-    chipClass:
-      "border-slate-500/45 bg-slate-900/80 text-slate-100 hover:border-slate-400",
-    chipActiveClass: "border-slate-300 bg-slate-800 text-white",
-    badgeClass: "border-slate-500/40 bg-slate-500/15 text-slate-200",
-  },
-};
-
 function getTooltipAlignmentClass(index: number, total: number): string {
   if (index <= 0) return "left-0";
   if (index >= total - 1) return "right-0";
   return "left-1/2 -translate-x-1/2";
-}
-
-function getOrbStyle(background: string): CSSProperties {
-  return { background };
 }
 
 export function SkillSocketBar({
@@ -176,31 +72,31 @@ export function SkillSocketBar({
 
   const skillSizeClass =
     density === "comparison"
-      ? "h-10 w-10 text-xs"
+      ? "h-11 w-11 text-xs"
       : density === "workbench"
-        ? "h-12 w-12 text-sm"
-        : "h-11 w-11 text-xs";
+        ? "h-[54px] w-[54px] text-sm"
+        : "h-12 w-12 text-xs";
 
   const supportSizeClass =
     density === "comparison"
-      ? "h-8 w-8 text-[10px]"
+      ? "h-[38px] w-[38px] text-[11px]"
       : density === "workbench"
-        ? "h-10 w-10 text-xs"
-        : "h-9 w-9 text-[11px]";
+        ? "h-12 w-12 text-xs"
+        : "h-[42px] w-[42px] text-xs";
 
   const railPaddingClass =
     density === "comparison"
-      ? "gap-2 px-2 py-1.5"
+      ? "gap-1.5 px-2 py-1.5"
       : density === "workbench"
         ? "gap-3 px-3 py-2"
         : "gap-2.5 px-2.5 py-2";
 
   const troughPaddingClass =
     density === "comparison"
-      ? "gap-1.5 px-2 py-1"
+      ? "gap-1 px-1.5 py-1"
       : density === "workbench"
-        ? "gap-2.5 px-3.5 py-1.5"
-        : "gap-2 px-2.5 py-1";
+        ? "gap-2.5 px-3 py-1.5"
+        : "gap-1.5 px-2 py-1";
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
@@ -265,7 +161,7 @@ export function SkillSocketBar({
             onBlur={() =>
               setActiveTooltip((prev) => (prev === "skill" ? null : prev))
             }
-            className={`group relative flex items-center justify-center rounded-full border-2 border-amber-300/85 bg-slate-950 p-[2px] shadow-[0_0_14px_rgba(245,158,11,0.32),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${skillSizeClass}`}
+            className={`group relative flex items-center justify-center rounded-full border-2 border-amber-300/85 bg-slate-950 shadow-[0_0_14px_rgba(245,158,11,0.32),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${skillSizeClass}`}
           >
             {/* Subtle 4-point ornate gold collar pips like PoE 2 active skill socket */}
             <svg
@@ -279,14 +175,12 @@ export function SkillSocketBar({
               <polygon points="48,24 44,21 41,24 44,27" fill="#fbbf24" opacity="0.9" />
             </svg>
 
-            <span
-              style={getOrbStyle(skillTheme.orbBackground)}
-              className="relative flex h-full w-full items-center justify-center rounded-full border border-black/50 font-bold tracking-tight text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.3)]"
-            >
-              <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                {skillMonogram}
-              </span>
-            </span>
+            <GemIconOrb
+              iconPath={skill?.iconPath}
+              name={skillDisplayName}
+              color={skillProfile.color}
+              monogram={skillMonogram}
+            />
           </button>
 
           {activeTooltip === "skill" && (
@@ -471,7 +365,7 @@ export function SkillSocketBar({
                       prev === index ? null : prev,
                     );
                   }}
-                  className={`relative flex items-center justify-center rounded-full border-2 bg-slate-950 p-[2px] transition focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass} ${
+                  className={`relative flex items-center justify-center rounded-full border-2 bg-slate-950 transition focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass} ${
                     exceedsLimit
                       ? "border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)]"
                       : profile.isLineage
@@ -485,14 +379,12 @@ export function SkillSocketBar({
                         : "hover:scale-105"
                   } ${isExternallyDimmed ? "opacity-35" : "opacity-100"}`}
                 >
-                  <span
-                    style={getOrbStyle(theme.orbBackground)}
-                    className="relative flex h-full w-full items-center justify-center rounded-full border border-black/45 font-bold tracking-tight text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.32)]"
-                  >
-                    <span className="drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-                      {monogram}
-                    </span>
-                  </span>
+                  <GemIconOrb
+                    iconPath={support?.iconPath}
+                    name={supportName}
+                    color={profile.color}
+                    monogram={monogram}
+                  />
 
                   {profile.isLineage && (
                     <span

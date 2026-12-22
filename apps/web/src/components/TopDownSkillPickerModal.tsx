@@ -15,6 +15,7 @@ import {
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { GemIconBadge } from "./GemIconOrb";
 
 interface TopDownSkillPickerModalProps {
   readonly role: SkillRole;
@@ -469,7 +470,7 @@ export function TopDownSkillPickerModal({
                         <button
                           type="button"
                           onClick={() => onSelectSkill(skill.id)}
-                          className={`flex w-full items-start justify-between gap-4 rounded-xl border p-3.5 text-left transition ${
+                          className={`flex w-full items-start justify-between gap-3.5 rounded-xl border p-3.5 text-left transition ${
                             isCurrent
                               ? "border-amber-400 bg-amber-500/15"
                               : entry.isProfileMatch
@@ -477,6 +478,12 @@ export function TopDownSkillPickerModal({
                                 : "border-slate-800 bg-slate-950/65 hover:border-slate-600 hover:bg-slate-900"
                           }`}
                         >
+                          <GemIconBadge
+                            gem={skill}
+                            name={skillName}
+                            size="md"
+                            kind="skill"
+                          />
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <div className="flex flex-wrap items-center gap-2">
                               <span className="text-sm font-semibold text-slate-100">
