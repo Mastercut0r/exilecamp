@@ -7,9 +7,11 @@ import {
   MECHANIC_TAGS,
   resolveGemIconUrl,
   setSlotActiveVariant,
+  setSlotVariantSupports,
 } from "@poe2-planner/domain";
+import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -18,8 +20,15 @@ import { BuildProfileCard } from "./components/BuildProfileCard";
 import { GemIconOrb } from "./components/GemIconOrb";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
-import { SkillSocketBar } from "./components/SkillSocketBar";
-import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
+import {
+  FilledSupportSocket,
+  SkillSocketBar,
+} from "./components/SkillSocketBar";
+import {
+  removeSupportFromSlotVariant,
+  SupportExplorerWorkbench,
+} from "./components/SupportExplorerWorkbench";
+import { SupportVariantComparisonPanel } from "./components/SupportVariantComparisonPanel";
 import { TopDownSkillPickerModal } from "./components/TopDownSkillPickerModal";
 import { getMechanicLabel } from "./i18n/mechanics";
 import { getUiMessages } from "./i18n/messages";
@@ -1467,5 +1476,289 @@ describe("web UI render smoke checks", () => {
     expect(htmlDe).toContain("Kälte · Einfrieren");
     expect(htmlDe).toContain("Spielgefühl-Notiz");
     expect(htmlDe).not.toContain("★ Spielgefühl");
+  });
+
+  it("supports 1-click gem removal on SkillSocketBar icons & VariantComparisonCards while keeping MacroBoard read-only (#40)", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const iceBite = POE2_SUPPORTS.find((s) => s.id === "IceBiteSupport")!;
+    const elementalArmament = POE2_SUPPORTS.find(
+      (s) => s.id === "ElementalArmamentSupport",
+    )!;
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+
+    // 1) Removable SkillSocketBar renders clickable gem-icon with hover/focus X-overlay and no duplicate corner button
+    const removableBarHtmlEn = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id, iceBite.id]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="workbench"
+        locale="en"
+        messages={getUiMessages("en")}
+        onRemoveSupport={() => {}}
+      />,
+    );
+
+    expect(removableBarHtmlEn).toContain('data-socket-removable="true"');
+    expect(removableBarHtmlEn).toContain(
+      'data-testid="support-socket-remove-overlay"',
+    );
+    expect(removableBarHtmlEn).toContain(
+      'aria-label="Remove support Rapid Attacks I (Dexterity)"',
+    );
+    expect(removableBarHtmlEn).toContain("group-hover:opacity-100");
+    expect(removableBarHtmlEn).toContain("group-focus-visible:opacity-100");
+    // Exactly 2 filled socket icons + 2 remove overlays (no separate corner buttons)
+    expect(
+      removableBarHtmlEn.match(/data-testid="support-socket-filled"/g),
+    ).toHaveLength(2);
+    expect(
+      removableBarHtmlEn.match(/data-testid="support-socket-remove-overlay"/g),
+    ).toHaveLength(2);
+    expect(removableBarHtmlEn).not.toContain("-right-1.5 -top-1.5");
+
+    // 2) Direct click & bilingual tooltip hint verification on FilledSupportSocket
+    const onRemove = vi.fn();
+    const onDeactivateTooltip = vi.fn();
+    const stopPropagation = vi.fn();
+    const removableSocketTree = FilledSupportSocket({
+      supportId: rapidAttacks.id,
+      support: rapidAttacks,
+      tooltipId: "tip-0",
+      alignmentClass: "left-0",
+      supportSizeClass: "h-12 w-12",
+      exceedsLimit: false,
+      isTooltipOpen: true,
+      isHighlighted: true,
+      hasExternalHighlight: false,
+      isExternallyHighlighted: false,
+      isExternallyDimmed: false,
+      locale: "en",
+      copy: getUiMessages("en").socketBar,
+      onActivateTooltip: () => {},
+      onDeactivateTooltip,
+      onRemoveSupport: onRemove,
+    });
+
+    expect(isValidElement(removableSocketTree)).toBe(true);
+    const socketChildren = (
+      removableSocketTree as ReactElement<{ children: ReactElement[] }>
+    ).props.children;
+    const socketButton = socketChildren[0] as ReactElement<{
+      onClick?: (event: { stopPropagation: () => void }) => void;
+    }>;
+    expect(typeof socketButton.props.onClick).toBe("function");
+    socketButton.props.onClick?.({ stopPropagation });
+    expect(stopPropagation).toHaveBeenCalledTimes(1);
+    expect(onDeactivateTooltip).toHaveBeenCalledTimes(1);
+    expect(onRemove).toHaveBeenCalledWith(rapidAttacks.id);
+
+    const removableTooltipEn = renderToStaticMarkup(
+      <FilledSupportSocket
+        supportId={rapidAttacks.id}
+        support={rapidAttacks}
+        tooltipId="tip-en"
+        alignmentClass="left-0"
+        supportSizeClass="h-12 w-12"
+        exceedsLimit={false}
+        isTooltipOpen={true}
+        isHighlighted={true}
+        hasExternalHighlight={false}
+        isExternallyHighlighted={false}
+        isExternallyDimmed={false}
+        locale="en"
+        copy={getUiMessages("en").socketBar}
+        onActivateTooltip={() => {}}
+        onDeactivateTooltip={() => {}}
+        onRemoveSupport={() => {}}
+      />,
+    );
+    expect(removableTooltipEn).toContain(
+      'data-testid="support-socket-remove-hint"',
+    );
+    expect(removableTooltipEn).toContain("Click to remove");
+
+    const removableTooltipDe = renderToStaticMarkup(
+      <FilledSupportSocket
+        supportId={rapidAttacks.id}
+        support={rapidAttacks}
+        tooltipId="tip-de"
+        alignmentClass="left-0"
+        supportSizeClass="h-12 w-12"
+        exceedsLimit={false}
+        isTooltipOpen={true}
+        isHighlighted={true}
+        hasExternalHighlight={false}
+        isExternallyHighlighted={false}
+        isExternallyDimmed={false}
+        locale="de"
+        copy={getUiMessages("de").socketBar}
+        onActivateTooltip={() => {}}
+        onDeactivateTooltip={() => {}}
+        onRemoveSupport={() => {}}
+      />,
+    );
+    expect(removableTooltipDe).toContain(
+      'data-testid="support-socket-remove-hint"',
+    );
+    expect(removableTooltipDe).toContain("Klicken zum Entfernen");
+
+    // Read-only FilledSupportSocket has no onClick handler, no overlay, and no remove tooltip hint
+    const readOnlySocketTree = FilledSupportSocket({
+      supportId: rapidAttacks.id,
+      support: rapidAttacks,
+      tooltipId: "tip-ro",
+      alignmentClass: "left-0",
+      supportSizeClass: "h-12 w-12",
+      exceedsLimit: false,
+      isTooltipOpen: true,
+      isHighlighted: false,
+      hasExternalHighlight: false,
+      isExternallyHighlighted: false,
+      isExternallyDimmed: false,
+      locale: "en",
+      copy: getUiMessages("en").socketBar,
+      onActivateTooltip: () => {},
+      onDeactivateTooltip: () => {},
+    });
+    const readOnlyButton = (
+      readOnlySocketTree as ReactElement<{ children: ReactElement[] }>
+    ).props.children[0] as ReactElement<{ onClick?: unknown }>;
+    expect(readOnlyButton.props.onClick).toBeUndefined();
+
+    const readOnlyTooltipHtml = renderToStaticMarkup(readOnlySocketTree);
+    expect(readOnlyTooltipHtml).toContain('data-socket-removable="false"');
+    expect(readOnlyTooltipHtml).not.toContain(
+      'data-testid="support-socket-remove-overlay"',
+    );
+    expect(readOnlyTooltipHtml).not.toContain(
+      'data-testid="support-socket-remove-hint"',
+    );
+    expect(readOnlyTooltipHtml).not.toContain("Click to remove");
+
+    // 3) VariantComparisonCard in SupportExplorerWorkbench renders removable sockets for all variants
+    const build = createEmptyBuildPlan({
+      id: "b-remove-variants",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-clear",
+          variants: [
+            {
+              id: "var-clear",
+              name: "Clear",
+              supportIds: [rapidAttacks.id, iceBite.id],
+            },
+            {
+              id: "var-boss",
+              name: "Boss",
+              supportIds: [elementalArmament.id, rapidAttacks.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const comparisonHtmlDe = renderToStaticMarkup(
+      <SupportVariantComparisonPanel
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        supports={POE2_SUPPORTS}
+        skillsById={new Map(POE2_SKILLS.map((s) => [s.id, s]))}
+        supportsById={supportsById}
+        editingVariantId="var-clear"
+        missingMechanics={[]}
+        locale="de"
+        messages={getUiMessages("de")}
+        onSelectEditingVariant={() => {}}
+        onCreateVariant={() => {}}
+        onDuplicateVariant={() => {}}
+        onRenameVariant={() => {}}
+        onDeleteVariant={() => {}}
+        onActivateVariant={() => {}}
+        onRemoveSupportFromVariant={() => {}}
+      />,
+    );
+
+    // 2 supports in var-clear + 2 supports in var-boss = 4 removable sockets across both cards
+    expect(
+      comparisonHtmlDe.match(/data-socket-removable="true"/g),
+    ).toHaveLength(4);
+    expect(
+      comparisonHtmlDe.match(/data-testid="support-socket-remove-overlay"/g),
+    ).toHaveLength(4);
+    expect(comparisonHtmlDe).toContain("Support entfernen Elemental Armament I");
+
+    const workbenchHtmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    // 2 in top workbench bar + 2 in var-clear card + 2 in var-boss card = 6 removable icons
+    expect(workbenchHtmlEn.match(/data-socket-removable="true"/g)).toHaveLength(
+      6,
+    );
+
+    // 4) Removing a support from a specific non-active variant only modifies that variant
+    const slot = build.skillSlots[0]!;
+    const nextBossSupports = removeSupportFromSlotVariant(
+      slot,
+      "var-boss",
+      elementalArmament.id,
+    );
+    expect(nextBossSupports).toEqual([rapidAttacks.id]);
+
+    const updatedBuild = setSlotVariantSupports(
+      build,
+      slot.id,
+      "var-boss",
+      nextBossSupports!,
+    );
+    const updatedSlot = updatedBuild.skillSlots[0]!;
+    expect(updatedSlot.activeVariantId).toBe("var-clear");
+    expect(
+      updatedSlot.variants.find((v) => v.id === "var-clear")?.supportIds,
+    ).toEqual([rapidAttacks.id, iceBite.id]);
+    expect(
+      updatedSlot.variants.find((v) => v.id === "var-boss")?.supportIds,
+    ).toEqual([rapidAttacks.id]);
+
+    // 5) MacroBoard / SkillSlotCard stays strictly read-only
+    const macroHtmlEn = renderToStaticMarkup(
+      <MacroBoard
+        build={build}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroHtmlEn).toContain('data-density="macro"');
+    expect(macroHtmlEn).toContain('data-socket-removable="false"');
+    expect(macroHtmlEn).not.toContain('data-socket-removable="true"');
+    expect(macroHtmlEn).not.toContain(
+      'data-testid="support-socket-remove-overlay"',
+    );
+    expect(macroHtmlEn).not.toContain("Remove support");
   });
 });

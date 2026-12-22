@@ -95,6 +95,24 @@ function getCategoryLabel(
   }
 }
 
+export function removeSupportFromSlotVariant(
+  slot: BuildSkillSlot,
+  variantId: string,
+  supportId: string,
+): readonly string[] | undefined {
+  const targetVariant = slot.variants.find(
+    (variant) => variant.id === variantId,
+  );
+  if (!targetVariant) return undefined;
+  const nextSupportIds = targetVariant.supportIds.filter(
+    (id) => id !== supportId,
+  );
+  if (nextSupportIds.length === targetVariant.supportIds.length) {
+    return undefined;
+  }
+  return nextSupportIds;
+}
+
 export function SupportExplorerWorkbench({
   build,
   slot,
@@ -294,6 +312,19 @@ export function SupportExplorerWorkbench({
       editingVariant?.id,
       socketedSupportIds.filter((id) => id !== supportId),
     );
+  }
+
+  function handleUnsocketSupportFromVariant(
+    variantId: string,
+    supportId: string,
+  ) {
+    const nextSupportIds = removeSupportFromSlotVariant(
+      slot,
+      variantId,
+      supportId,
+    );
+    if (!nextSupportIds) return;
+    onUpdateSlotSupports(slot.id, variantId, nextSupportIds);
   }
 
   function handleCreateVariant(name: string) {
@@ -935,6 +966,7 @@ export function SupportExplorerWorkbench({
         onRenameVariant={handleRenameVariant}
         onDeleteVariant={handleDeleteVariant}
         onActivateVariant={handleActivateVariant}
+        onRemoveSupportFromVariant={handleUnsocketSupportFromVariant}
         connectedExplorer={explorerContent}
       />
     </div>

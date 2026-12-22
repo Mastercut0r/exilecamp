@@ -41,6 +41,209 @@ function getTooltipAlignmentClass(index: number, total: number): string {
   return "left-1/2 -translate-x-1/2";
 }
 
+export interface FilledSupportSocketProps {
+  readonly supportId: string;
+  readonly support: SupportDefinition | undefined;
+  readonly tooltipId: string;
+  readonly alignmentClass: string;
+  readonly supportSizeClass: string;
+  readonly exceedsLimit: boolean;
+  readonly isTooltipOpen: boolean;
+  readonly isHighlighted: boolean;
+  readonly hasExternalHighlight: boolean;
+  readonly isExternallyHighlighted: boolean;
+  readonly isExternallyDimmed: boolean;
+  readonly locale: SupportedLocale;
+  readonly copy: UiMessages["socketBar"];
+  readonly onActivateTooltip: () => void;
+  readonly onDeactivateTooltip: () => void;
+  readonly onRemoveSupport?: (supportId: string) => void;
+}
+
+export function FilledSupportSocket({
+  supportId,
+  support,
+  tooltipId,
+  alignmentClass,
+  supportSizeClass,
+  exceedsLimit,
+  isTooltipOpen,
+  isHighlighted,
+  hasExternalHighlight,
+  isExternallyHighlighted,
+  isExternallyDimmed,
+  locale,
+  copy,
+  onActivateTooltip,
+  onDeactivateTooltip,
+  onRemoveSupport,
+}: FilledSupportSocketProps) {
+  const supportName = support
+    ? (resolveLocalizedText(support.localizedName, locale) ?? support.name)
+    : supportId;
+  const profile = getGemSocketVisualProfile(support);
+  const theme = GEM_COLOR_THEMES[profile.color];
+  const monogram = getGemSocketMonogram(supportName);
+  const colorLabel = getGemSocketColorLabel(profile.color, locale);
+  const manaPercent = support ? 100 + support.manaMultiplier : 100;
+  const isRemovable = Boolean(onRemoveSupport);
+  const feelSummary = support?.feelSummary
+    ? resolveLocalizedText(support.feelSummary, locale)
+    : undefined;
+
+  return (
+    <div
+      className="relative flex shrink-0 items-center justify-center"
+      onMouseEnter={onActivateTooltip}
+      onMouseLeave={onDeactivateTooltip}
+    >
+      <button
+        type="button"
+        data-testid="support-socket-filled"
+        data-socket-state="filled"
+        data-socket-removable={isRemovable ? "true" : "false"}
+        data-socket-color={profile.color}
+        data-socket-lineage={profile.isLineage ? "true" : "false"}
+        data-radar-highlighted={
+          hasExternalHighlight
+            ? isExternallyHighlighted
+              ? "true"
+              : "false"
+            : undefined
+        }
+        aria-label={
+          isRemovable
+            ? `${copy.removeSupportAriaPrefix} ${supportName} (${colorLabel})`
+            : `${supportName} (${colorLabel})`
+        }
+        aria-describedby={isTooltipOpen ? tooltipId : undefined}
+        onClick={
+          onRemoveSupport
+            ? (event) => {
+                event.stopPropagation();
+                onDeactivateTooltip();
+                onRemoveSupport(supportId);
+              }
+            : undefined
+        }
+        onFocus={onActivateTooltip}
+        onBlur={onDeactivateTooltip}
+        className={`group relative flex items-center justify-center rounded-full border-2 bg-slate-950 transition focus:outline-none focus:ring-2 ${
+          isRemovable
+            ? "cursor-pointer hover:border-rose-400/90 focus:ring-rose-300"
+            : "focus:ring-amber-300"
+        } ${supportSizeClass} ${
+          exceedsLimit
+            ? "border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)]"
+            : profile.isLineage
+              ? "border-fuchsia-300 ring-1 ring-amber-300/70 shadow-[0_0_12px_rgba(217,70,239,0.5)]"
+              : theme.bezelRingClass
+        } ${
+          isExternallyHighlighted
+            ? "scale-110 ring-2 ring-amber-300/90 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
+            : isHighlighted
+              ? "scale-110"
+              : "hover:scale-105"
+        } ${isExternallyDimmed ? "opacity-35" : "opacity-100"}`}
+      >
+        <GemIconOrb
+          iconPath={support?.iconPath}
+          name={supportName}
+          color={profile.color}
+          monogram={monogram}
+        />
+
+        {isRemovable && (
+          <span
+            aria-hidden="true"
+            data-testid="support-socket-remove-overlay"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-rose-950/75 text-sm font-bold text-rose-100 opacity-0 ring-1 ring-inset ring-rose-400/75 backdrop-blur-[1px] transition-opacity group-hover:opacity-100 group-focus:opacity-100 group-focus-visible:opacity-100"
+          >
+            ✕
+          </span>
+        )}
+
+        {profile.isLineage && (
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-300 bg-fuchsia-950 text-[8px] text-amber-200 shadow"
+          >
+            ✦
+          </span>
+        )}
+      </button>
+
+      {isTooltipOpen && (
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className={`pointer-events-none absolute bottom-full z-40 mb-2.5 w-64 rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${alignmentClass}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="text-xs font-semibold text-slate-50">
+              {supportName}
+            </span>
+            <span
+              className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${theme.badgeClass}`}
+            >
+              {colorLabel}
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+            {support && support.tier > 0 && (
+              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-slate-300">
+                {copy.tierPrefix} {support.tier}
+              </span>
+            )}
+            {profile.isLineage && (
+              <span className="rounded border border-fuchsia-400/45 bg-fuchsia-500/15 px-1.5 py-0.5 font-medium text-fuchsia-200">
+                ✦ {copy.lineageBadge}
+              </span>
+            )}
+            {support && (
+              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-amber-200">
+                {manaPercent}% {copy.manaCostSuffix}
+              </span>
+            )}
+            {exceedsLimit && (
+              <span className="rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-200">
+                {copy.overLimitBadge}
+              </span>
+            )}
+          </div>
+
+          {support?.description ? (
+            <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+              {support.description}
+            </p>
+          ) : (
+            <p className="mt-1.5 text-[11px] italic text-slate-400">
+              {copy.unknownSupportLabel}
+            </p>
+          )}
+
+          {feelSummary && (
+            <p className="mt-1.5 border-t border-slate-800 pt-1.5 text-[11px] text-emerald-200/90">
+              {feelSummary}
+            </p>
+          )}
+
+          {isRemovable && (
+            <div
+              data-testid="support-socket-remove-hint"
+              className="mt-2 flex items-center gap-1.5 border-t border-rose-500/25 pt-1.5 text-[10px] font-medium text-rose-300"
+            >
+              <span aria-hidden="true">✕</span>
+              <span>{copy.removeSupportClickHint}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SkillSocketBar({
   skill,
   skillDisplayName,
@@ -301,15 +504,6 @@ export function SkillSocketBar({
             }
 
             const support = supportsById.get(supportId);
-            const supportName = support
-              ? (resolveLocalizedText(support.localizedName, locale) ??
-                support.name)
-              : supportId;
-            const profile = getGemSocketVisualProfile(support);
-            const theme = GEM_COLOR_THEMES[profile.color];
-            const monogram = getGemSocketMonogram(supportName);
-            const colorLabel = getGemSocketColorLabel(profile.color, locale);
-            const manaPercent = support ? 100 + support.manaMultiplier : 100;
             const exceedsLimit = index >= normalizedSocketCount;
             const isExternallyHighlighted =
               hasExternalHighlight && highlightedSupportIds.has(supportId);
@@ -317,155 +511,35 @@ export function SkillSocketBar({
               hasExternalHighlight && !isExternallyHighlighted;
             const isHighlighted =
               highlightedIndex === index || isExternallyHighlighted;
-            const feelSummary = support?.feelSummary
-              ? resolveLocalizedText(support.feelSummary, locale)
-              : undefined;
 
             return (
-              <div
+              <FilledSupportSocket
                 key={`filled-socket-${supportId}-${index}`}
-                className="relative flex shrink-0 items-center justify-center"
-                onMouseEnter={() => {
+                supportId={supportId}
+                support={support}
+                tooltipId={`${patternId}-tip-${index}`}
+                alignmentClass={alignmentClass}
+                supportSizeClass={supportSizeClass}
+                exceedsLimit={exceedsLimit}
+                isTooltipOpen={isTooltipOpen}
+                isHighlighted={isHighlighted}
+                hasExternalHighlight={hasExternalHighlight}
+                isExternallyHighlighted={isExternallyHighlighted}
+                isExternallyDimmed={isExternallyDimmed}
+                locale={locale}
+                copy={copy}
+                onActivateTooltip={() => {
                   setActiveTooltip(tooltipKey);
                   setHighlightedIndex(index);
                 }}
-                onMouseLeave={() => {
+                onDeactivateTooltip={() => {
                   setActiveTooltip((prev) =>
                     prev === tooltipKey ? null : prev,
                   );
                   setHighlightedIndex((prev) => (prev === index ? null : prev));
                 }}
-              >
-                <button
-                  type="button"
-                  data-testid="support-socket-filled"
-                  data-socket-state="filled"
-                  data-socket-color={profile.color}
-                  data-socket-lineage={profile.isLineage ? "true" : "false"}
-                  data-radar-highlighted={
-                    hasExternalHighlight
-                      ? isExternallyHighlighted
-                        ? "true"
-                        : "false"
-                      : undefined
-                  }
-                  aria-label={`${supportName} (${colorLabel})`}
-                  aria-describedby={
-                    isTooltipOpen ? `${patternId}-tip-${index}` : undefined
-                  }
-                  onFocus={() => {
-                    setActiveTooltip(tooltipKey);
-                    setHighlightedIndex(index);
-                  }}
-                  onBlur={() => {
-                    setActiveTooltip((prev) =>
-                      prev === tooltipKey ? null : prev,
-                    );
-                    setHighlightedIndex((prev) =>
-                      prev === index ? null : prev,
-                    );
-                  }}
-                  className={`relative flex items-center justify-center rounded-full border-2 bg-slate-950 transition focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass} ${
-                    exceedsLimit
-                      ? "border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)]"
-                      : profile.isLineage
-                        ? "border-fuchsia-300 ring-1 ring-amber-300/70 shadow-[0_0_12px_rgba(217,70,239,0.5)]"
-                        : theme.bezelRingClass
-                  } ${
-                    isExternallyHighlighted
-                      ? "scale-110 ring-2 ring-amber-300/90 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
-                      : isHighlighted
-                        ? "scale-110"
-                        : "hover:scale-105"
-                  } ${isExternallyDimmed ? "opacity-35" : "opacity-100"}`}
-                >
-                  <GemIconOrb
-                    iconPath={support?.iconPath}
-                    name={supportName}
-                    color={profile.color}
-                    monogram={monogram}
-                  />
-
-                  {profile.isLineage && (
-                    <span
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-300 bg-fuchsia-950 text-[8px] text-amber-200 shadow"
-                    >
-                      ✦
-                    </span>
-                  )}
-                </button>
-
-                {onRemoveSupport && (
-                  <button
-                    type="button"
-                    onClick={() => onRemoveSupport(supportId)}
-                    aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                    title={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                    className="absolute -right-1.5 -top-1.5 z-20 flex h-4 w-4 items-center justify-center rounded-full border border-slate-600 bg-slate-950 text-[9px] font-bold text-slate-300 shadow transition hover:border-rose-400 hover:bg-rose-950 hover:text-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300"
-                  >
-                    ✕
-                  </button>
-                )}
-
-                {isTooltipOpen && (
-                  <div
-                    id={`${patternId}-tip-${index}`}
-                    role="tooltip"
-                    className={`pointer-events-none absolute bottom-full z-40 mb-2.5 w-64 rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${alignmentClass}`}
-                  >
-                    <div className="flex flex-wrap items-center justify-between gap-1.5">
-                      <span className="text-xs font-semibold text-slate-50">
-                        {supportName}
-                      </span>
-                      <span
-                        className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${theme.badgeClass}`}
-                      >
-                        {colorLabel}
-                      </span>
-                    </div>
-
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
-                      {support && support.tier > 0 && (
-                        <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-slate-300">
-                          {copy.tierPrefix} {support.tier}
-                        </span>
-                      )}
-                      {profile.isLineage && (
-                        <span className="rounded border border-fuchsia-400/45 bg-fuchsia-500/15 px-1.5 py-0.5 font-medium text-fuchsia-200">
-                          ✦ {copy.lineageBadge}
-                        </span>
-                      )}
-                      {support && (
-                        <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-amber-200">
-                          {manaPercent}% {copy.manaCostSuffix}
-                        </span>
-                      )}
-                      {exceedsLimit && (
-                        <span className="rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-200">
-                          {copy.overLimitBadge}
-                        </span>
-                      )}
-                    </div>
-
-                    {support?.description ? (
-                      <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
-                        {support.description}
-                      </p>
-                    ) : (
-                      <p className="mt-1.5 text-[11px] italic text-slate-400">
-                        {copy.unknownSupportLabel}
-                      </p>
-                    )}
-
-                    {feelSummary && (
-                      <p className="mt-1.5 border-t border-slate-800 pt-1.5 text-[11px] text-emerald-200/90">
-                        {feelSummary}
-                      </p>
-                    )}
-                  </div>
-                )}
-              </div>
+                onRemoveSupport={onRemoveSupport}
+              />
             );
           })}
         </div>
@@ -545,7 +619,10 @@ export function SkillSocketBar({
                   {onRemoveSupport && (
                     <button
                       type="button"
-                      onClick={() => onRemoveSupport(supportId)}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onRemoveSupport(supportId);
+                      }}
                       aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
                       title={`${copy.removeSupportAriaPrefix} ${supportName}`}
                       className="ml-0.5 rounded px-0.5 text-[10px] opacity-70 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"

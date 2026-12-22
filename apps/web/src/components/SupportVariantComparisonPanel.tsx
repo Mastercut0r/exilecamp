@@ -39,6 +39,10 @@ interface SupportVariantComparisonPanelProps {
   readonly onRenameVariant: (variantId: string, nextName: string) => void;
   readonly onDeleteVariant: (variantId: string) => void;
   readonly onActivateVariant: (variantId: string) => void;
+  readonly onRemoveSupportFromVariant?: (
+    variantId: string,
+    supportId: string,
+  ) => void;
   readonly connectedExplorer?: ReactNode;
 }
 
@@ -126,6 +130,7 @@ export function SupportVariantComparisonPanel({
   onRenameVariant,
   onDeleteVariant,
   onActivateVariant,
+  onRemoveSupportFromVariant,
   connectedExplorer,
 }: SupportVariantComparisonPanelProps) {
   const copy = messages.variantComparison;
@@ -447,6 +452,15 @@ export function SupportVariantComparisonPanel({
                       onActivate={() =>
                         onActivateVariant(item.evaluation.variantId)
                       }
+                      onRemoveSupport={
+                        onRemoveSupportFromVariant
+                          ? (supportId) =>
+                              onRemoveSupportFromVariant(
+                                item.evaluation.variantId,
+                                supportId,
+                              )
+                          : undefined
+                      }
                       onToggleDetails={() =>
                         toggleVariantDetails(item.evaluation.variantId)
                       }
@@ -546,6 +560,7 @@ interface VariantComparisonCardProps {
   readonly onCancelRename: () => void;
   readonly onDelete: () => void;
   readonly onActivate: () => void;
+  readonly onRemoveSupport?: (supportId: string) => void;
   readonly onToggleDetails: () => void;
 }
 
@@ -576,6 +591,7 @@ function VariantComparisonCard({
   onCancelRename,
   onDelete,
   onActivate,
+  onRemoveSupport,
   onToggleDetails,
 }: VariantComparisonCardProps) {
   const copy = messages.variantComparison;
@@ -756,6 +772,7 @@ function VariantComparisonCard({
             density="comparison"
             locale={locale}
             messages={messages}
+            onRemoveSupport={onRemoveSupport}
             highlightedSupportIds={highlightedSupportIds}
             emptyHint={copy.noSupportsInVariant}
           />

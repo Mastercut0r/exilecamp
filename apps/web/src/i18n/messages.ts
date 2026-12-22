@@ -343,6 +343,7 @@ export interface UiMessages {
     readonly tierPrefix: string;
     readonly manaCostSuffix: string;
     readonly removeSupportAriaPrefix: string;
+    readonly removeSupportClickHint: string;
   };
   readonly storage: {
     readonly saveErrorBanner: string;
@@ -725,6 +726,7 @@ const EN_MESSAGES: UiMessages = {
     tierPrefix: "Tier",
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Remove support",
+    removeSupportClickHint: "Click to remove",
   },
   storage: {
     saveErrorBanner:
@@ -1110,6 +1112,7 @@ const DE_MESSAGES: UiMessages = {
     tierPrefix: "Tier",
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Support entfernen",
+    removeSupportClickHint: "Klicken zum Entfernen",
   },
   storage: {
     saveErrorBanner:
