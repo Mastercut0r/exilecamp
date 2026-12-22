@@ -4,10 +4,16 @@ import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import {
   MECHANIC_TAGS,
+  SCALING_GLOSSARY_CATEGORIES,
+  SCALING_GLOSSARY_KEYS,
   SUPPORT_DRAWBACK_KINDS,
   SUPPORT_INTENTS,
+  type GeneratedDatasetMeta,
+  type GeneratedScalingGlossaryDataset,
   type LocalizedText,
   type MechanicTag,
+  type ScalingGlossaryEntry,
+  type ScalingGlossaryKey,
   type SkillDefinition,
   type SupportDefinition,
   type SupportDrawback,
@@ -24,6 +30,8 @@ const LocalizedTextSchema = z
 const SupportIntentSchema = z.enum(SUPPORT_INTENTS);
 const MechanicTagSchema = z.enum(MECHANIC_TAGS);
 const DrawbackKindSchema = z.enum(SUPPORT_DRAWBACK_KINDS);
+const ScalingGlossaryCategorySchema = z.enum(SCALING_GLOSSARY_CATEGORIES);
+const ScalingGlossaryKeySchema = z.enum(SCALING_GLOSSARY_KEYS);
 
 const CuratedDrawbackSchema = z
   .object({
@@ -78,6 +86,25 @@ export const CuratedTranslationsFileSchema = z
   })
   .strict();
 
+const CuratedScalingGlossaryEntrySchema = z
+  .object({
+    category: ScalingGlossaryCategorySchema,
+    title: LocalizedTextSchema,
+    summary: LocalizedTextSchema,
+    ruleOfThumb: LocalizedTextSchema.optional(),
+  })
+  .strict();
+
+export const CuratedScalingGlossaryFileSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    entries: z.partialRecord(
+      ScalingGlossaryKeySchema,
+      CuratedScalingGlossaryEntrySchema,
+    ),
+  })
+  .strict();
+
 export type CuratedSupportOverride = z.infer<typeof CuratedSupportOverrideSchema>;
 export type CuratedSupportsFile = z.infer<typeof CuratedSupportsFileSchema>;
 export type CuratedSkillComboOverride = z.infer<
@@ -85,11 +112,18 @@ export type CuratedSkillComboOverride = z.infer<
 >;
 export type CuratedCombosFile = z.infer<typeof CuratedCombosFileSchema>;
 export type CuratedTranslationsFile = z.infer<typeof CuratedTranslationsFileSchema>;
+export type CuratedScalingGlossaryEntry = z.infer<
+  typeof CuratedScalingGlossaryEntrySchema
+>;
+export type CuratedScalingGlossaryFile = z.infer<
+  typeof CuratedScalingGlossaryFileSchema
+>;
 
 export interface LoadedCuratedData {
   readonly supports: CuratedSupportsFile;
   readonly combos: CuratedCombosFile;
   readonly translationsDe: CuratedTranslationsFile;
+  readonly scalingGlossary: CuratedScalingGlossaryFile;
 }
 
 export function parseCuratedSupportsYaml(yamlText: string): CuratedSupportsFile {
@@ -107,21 +141,68 @@ export function parseCuratedTranslationsYaml(yamlText: string): CuratedTranslati
   return CuratedTranslationsFileSchema.parse(raw);
 }
 
+export function parseCuratedScalingGlossaryYaml(
+  yamlText: string,
+): CuratedScalingGlossaryFile {
+  const raw: unknown = parseYaml(yamlText);
+  return CuratedScalingGlossaryFileSchema.parse(raw);
+}
+
+export function buildScalingGlossaryDataset(
+  meta: GeneratedDatasetMeta,
+  glossaryFile: CuratedScalingGlossaryFile,
+): GeneratedScalingGlossaryDataset {
+  const entries: ScalingGlossaryEntry[] = (
+    Object.entries(glossaryFile.entries) as [
+      ScalingGlossaryKey,
+      CuratedScalingGlossaryEntry | undefined,
+    ][]
+  )
+    .filter(
+      (
+        pair,
+      ): pair is [ScalingGlossaryKey, CuratedScalingGlossaryEntry] =>
+        pair[1] !== undefined,
+    )
+    .sort(([a], [b]) => a.localeCompare(b, "en"))
+    .map(([key, entry]) => {
+      const title = toLocalizedText(entry.title)!;
+      const summary = toLocalizedText(entry.summary)!;
+      const ruleOfThumb = toLocalizedText(entry.ruleOfThumb);
+      return {
+        key,
+        category: entry.category,
+        title,
+        summary,
+        ...(ruleOfThumb ? { ruleOfThumb } : {}),
+      };
+    });
+
+  return {
+    meta,
+    entries,
+  };
+}
+
 export async function loadCuratedData(curatedDir: string): Promise<LoadedCuratedData> {
   const supportsPath = path.join(curatedDir, "supports.yaml");
   const combosPath = path.join(curatedDir, "combos.yaml");
   const translationsDePath = path.join(curatedDir, "translations.de.yaml");
+  const scalingGlossaryPath = path.join(curatedDir, "scaling-glossary.yaml");
 
-  const [supportsRaw, combosRaw, translationsDeRaw] = await Promise.all([
-    readFile(supportsPath, "utf8"),
-    readFile(combosPath, "utf8"),
-    readFile(translationsDePath, "utf8"),
-  ]);
+  const [supportsRaw, combosRaw, translationsDeRaw, scalingGlossaryRaw] =
+    await Promise.all([
+      readFile(supportsPath, "utf8"),
+      readFile(combosPath, "utf8"),
+      readFile(translationsDePath, "utf8"),
+      readFile(scalingGlossaryPath, "utf8"),
+    ]);
 
   return {
     supports: parseCuratedSupportsYaml(supportsRaw),
     combos: parseCuratedCombosYaml(combosRaw),
     translationsDe: parseCuratedTranslationsYaml(translationsDeRaw),
+    scalingGlossary: parseCuratedScalingGlossaryYaml(scalingGlossaryRaw),
   };
 }
 

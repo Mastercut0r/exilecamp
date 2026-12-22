@@ -6771,8 +6771,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_chaos_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -7893,8 +7893,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_cold_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -11919,8 +11919,8 @@
           "label": "-10% Mana Cost"
         },
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_active_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -14118,8 +14118,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_lightning_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -15799,8 +15799,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_fire_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -22415,8 +22415,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_lightning_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -24102,8 +24102,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_minion_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -26371,8 +26371,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 10,
+          "kind": "gemLevel",
+          "value": 1,
           "statId": "supported_physical_skill_gem_level_+",
           "label": "+1 to Skill Gem Level"
         }
@@ -36087,8 +36087,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 20,
+          "kind": "gemLevel",
+          "value": 2,
           "statId": "supported_active_skill_gem_level_+_if_two_other_supports",
           "label": "+2 to Skill Gem Level"
         }
@@ -36137,8 +36137,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 30,
+          "kind": "gemLevel",
+          "value": 3,
           "statId": "supported_active_skill_gem_level_+_if_no_other_supports",
           "label": "+3 to Skill Gem Level"
         }
@@ -36187,8 +36187,8 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 20,
+          "kind": "gemLevel",
+          "value": 2,
           "statId": "supported_active_skill_gem_level_+_if_one_other_support",
           "label": "+2 to Skill Gem Level"
         }

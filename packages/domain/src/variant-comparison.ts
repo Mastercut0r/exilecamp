@@ -6,6 +6,7 @@ import {
 } from "./build-plan.js";
 import type {
   MechanicTag,
+  ScalingGlossaryKey,
   SupportDefinition,
   SupportDrawback,
   SupportDrawbackKind,
@@ -45,6 +46,7 @@ export interface FactorContribution {
   readonly multiplier?: number;
   readonly label: string;
   readonly statId?: string;
+  readonly glossaryKey?: ScalingGlossaryKey;
   readonly isConditional?: boolean;
 }
 
@@ -690,6 +692,8 @@ export function evaluateSupportVariant(
           support.manaMultiplier > 0
             ? `+${support.manaMultiplier}% Mana Cost`
             : `${support.manaMultiplier}% Mana Cost`,
+        glossaryKey:
+          support.manaMultiplier < 0 ? "manaEfficiency" : "manaMultiplier",
       });
     }
 
@@ -749,6 +753,32 @@ export function evaluateSupportVariant(
             percentDelta: effect.value,
             multiplier: roundTo(factor, 4),
             label: effect.label,
+            glossaryKey: "moreDamage",
+            ...(effect.statId ? { statId: effect.statId } : {}),
+            ...(conditional ? { isConditional: true } : {}),
+          });
+        } else {
+          qualitativeDamageNotes.push(makeEffectRef(support, effect));
+        }
+        continue;
+      }
+
+      if (effect.kind === "gemLevel") {
+        if (effect.value !== undefined && effect.value > 0) {
+          // Transparent orientation heuristic: +1 Skill Gem Level ≈ +10% base hit scaling
+          const estimatedPercent = effect.value * 10;
+          const factor = Math.max(0, 1 + estimatedPercent / 100);
+          hitMultiplierRaw *= factor;
+          const conditional = isConditionalContribution(support, effect.statId);
+          hitBreakdown.push({
+            supportId: support.id,
+            supportName: support.name,
+            category: "hitDamage",
+            mode: "multiplicative",
+            percentDelta: estimatedPercent,
+            multiplier: roundTo(factor, 4),
+            label: effect.label,
+            glossaryKey: "gemLevel",
             ...(effect.statId ? { statId: effect.statId } : {}),
             ...(conditional ? { isConditional: true } : {}),
           });
@@ -775,6 +805,7 @@ export function evaluateSupportVariant(
           percentDelta: effect.value,
           multiplier: roundTo(factor, 4),
           label: effect.label,
+          glossaryKey: "moreSpeed",
           ...(effect.statId ? { statId: effect.statId } : {}),
           ...(conditional ? { isConditional: true } : {}),
         });
@@ -792,6 +823,7 @@ export function evaluateSupportVariant(
           percentDelta: effect.value,
           multiplier: roundTo(1 + effect.value / 100, 4),
           label: effect.label,
+          glossaryKey: "increasedSpeed",
           ...(effect.statId ? { statId: effect.statId } : {}),
           ...(conditional ? { isConditional: true } : {}),
         });
@@ -939,14 +971,16 @@ export function evaluateSupportVariant(
         const factor = Math.max(0, 1 + drawback.value / 100);
         hitMultiplierRaw *= factor;
         const conditional = isConditionalContribution(support, drawback.statId);
+        const reduced = isReducedRatherThanLess(drawback);
         hitBreakdown.push({
           supportId: support.id,
           supportName: support.name,
           category: "hitDamage",
-          mode: "multiplicative",
+          mode: reduced ? "additive" : "multiplicative",
           percentDelta: drawback.value,
           multiplier: roundTo(factor, 4),
           label: drawback.label,
+          glossaryKey: reduced ? "reducedDamage" : "lessDamage",
           ...(drawback.statId ? { statId: drawback.statId } : {}),
           ...(conditional ? { isConditional: true } : {}),
         });
@@ -964,6 +998,7 @@ export function evaluateSupportVariant(
             percentDelta: drawback.value,
             multiplier: roundTo(Math.max(0, 1 + drawback.value / 100), 4),
             label: drawback.label,
+            glossaryKey: "reducedSpeed",
             ...(drawback.statId ? { statId: drawback.statId } : {}),
             ...(conditional ? { isConditional: true } : {}),
           });
@@ -978,6 +1013,7 @@ export function evaluateSupportVariant(
             percentDelta: drawback.value,
             multiplier: roundTo(factor, 4),
             label: drawback.label,
+            glossaryKey: "lessSpeed",
             ...(drawback.statId ? { statId: drawback.statId } : {}),
             ...(conditional ? { isConditional: true } : {}),
           });

@@ -149,4 +149,26 @@ describe("classifySupport", () => {
       false,
     );
   });
+
+  it("classifies +X to Skill Gem Level as distinct gemLevel effect instead of moreDamage", () => {
+    const mastery = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["fire"],
+      description: "+1 to Level of Supported Fire Skills.",
+      constantStats: [{ id: "supported_fire_skill_gem_level_+", value: 1 }],
+      stats: [],
+    });
+
+    expect(mastery.intents).toContain("damage");
+    expect(mastery.effects).toEqual([
+      {
+        kind: "gemLevel",
+        value: 1,
+        statId: "supported_fire_skill_gem_level_+",
+        label: "+1 to Skill Gem Level",
+      },
+    ]);
+    expect(mastery.effects.some((e) => e.kind === "moreDamage")).toBe(false);
+  });
 });

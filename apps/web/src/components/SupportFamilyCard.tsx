@@ -1,7 +1,10 @@
 import {
   getFocusTagLabel,
   getSkillRoleLabel,
+  resolveDrawbackGlossaryKey,
+  resolveEffectGlossaryKey,
   resolveLocalizedText,
+  resolveManaMultiplierGlossaryKey,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
   type SkillDefinition,
@@ -12,6 +15,7 @@ import { useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
+import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
@@ -182,11 +186,16 @@ export function SupportFamilyCard({
             </div>
           </div>
 
-          <span
+          <ScalingGlossaryBadge
+            glossaryKey={resolveManaMultiplierGlossaryKey(
+              support.manaMultiplier,
+            )}
+            locale={locale}
+            messages={messages}
             className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium ${manaBadge.toneClass}`}
           >
             {manaBadge.label}
-          </span>
+          </ScalingGlossaryBadge>
         </div>
 
         {/* gemFamily stage switcher (I / II / III) */}
@@ -271,12 +280,15 @@ export function SupportFamilyCard({
               </div>
               <div className="mt-1 flex flex-wrap gap-1.5">
                 {support.effects.map((effect, index) => (
-                  <span
+                  <ScalingGlossaryBadge
                     key={`${effect.kind}-${effect.statId ?? index}`}
+                    glossaryKey={resolveEffectGlossaryKey(effect)}
+                    locale={locale}
+                    messages={messages}
                     className="rounded-md border border-slate-700/90 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-100"
                   >
                     {effect.label}
-                  </span>
+                  </ScalingGlossaryBadge>
                 ))}
               </div>
             </div>
@@ -297,12 +309,15 @@ export function SupportFamilyCard({
             </div>
             <div className="mt-1 flex flex-wrap gap-1.5">
               {nonManaDrawbacks.map((drawback, index) => (
-                <span
+                <ScalingGlossaryBadge
                   key={`${drawback.kind}-${drawback.statId ?? index}`}
+                  glossaryKey={resolveDrawbackGlossaryKey(drawback)}
+                  locale={locale}
+                  messages={messages}
                   className="rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[11px] text-rose-200"
                 >
                   {drawback.label}
-                </span>
+                </ScalingGlossaryBadge>
               ))}
             </div>
           </div>

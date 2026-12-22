@@ -1,9 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { SkillDefinition, SupportDefinition } from "@poe2-planner/domain";
+import {
+  GENERATED_DATA_SCHEMA_VERSION,
+  type SkillDefinition,
+  type SupportDefinition,
+} from "@poe2-planner/domain";
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
+  buildScalingGlossaryDataset,
   parseCuratedCombosYaml,
+  parseCuratedScalingGlossaryYaml,
   parseCuratedSupportsYaml,
   parseCuratedTranslationsYaml,
   validateCuratedReferences,
@@ -99,9 +105,22 @@ nodes:
   "9999999": "Falscher Knoten"
 `);
 
+    const scalingGlossary = parseCuratedScalingGlossaryYaml(`
+schemaVersion: 1
+entries:
+  moreDamage:
+    category: multiplicative
+    title:
+      en: "More Damage"
+      de: "Mehr Schaden"
+    summary:
+      en: "Multiplies damage."
+      de: "Multipliziert Schaden."
+`);
+
     expect(() =>
       validateCuratedReferences({
-        curated: { supports, combos, translationsDe },
+        curated: { supports, combos, translationsDe, scalingGlossary },
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),
         validNodeIds: new Set([61525]),
@@ -109,6 +128,71 @@ nodes:
     ).toThrow(
       /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999/,
     );
+  });
+
+  it("validates scaling-glossary.yaml strictly and builds deterministically sorted dataset", () => {
+    const parsed = parseCuratedScalingGlossaryYaml(`
+schemaVersion: 1
+entries:
+  moreDamage:
+    category: multiplicative
+    title:
+      en: "More Damage"
+      de: "Mehr Schaden"
+    summary:
+      en: "Multiplies final damage."
+      de: "Multipliziert den Endschaden."
+    ruleOfThumb:
+      en: "Stacks multiplicatively."
+  addedDamage:
+    category: baseScaling
+    title:
+      en: "Added / Extra Damage"
+    summary:
+      en: "Adds extra damage."
+`);
+
+    const dataset = buildScalingGlossaryDataset(
+      {
+        schemaVersion: GENERATED_DATA_SCHEMA_VERSION,
+        sourceRepo: "test",
+        sourceRef: "dev",
+        treeVersion: "1_0",
+      },
+      parsed,
+    );
+
+    expect(dataset.entries.map((e) => e.key)).toEqual([
+      "addedDamage",
+      "moreDamage",
+    ]);
+    expect(dataset.entries[1]?.title.de).toBe("Mehr Schaden");
+
+    expect(() =>
+      parseCuratedScalingGlossaryYaml(`
+schemaVersion: 1
+entries:
+  notAValidGlossaryKey:
+    category: multiplicative
+    title:
+      en: "Invalid"
+    summary:
+      en: "Invalid"
+`),
+    ).toThrow();
+
+    expect(() =>
+      parseCuratedScalingGlossaryYaml(`
+schemaVersion: 1
+entries:
+  moreDamage:
+    category: invalidCategory
+    title:
+      en: "Invalid"
+    summary:
+      en: "Invalid"
+`),
+    ).toThrow();
   });
 });
 

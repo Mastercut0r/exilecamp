@@ -19,6 +19,7 @@ import {
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
+  buildScalingGlossaryDataset,
   loadCuratedData,
   validateCuratedReferences,
   type LoadedCuratedData,
@@ -45,6 +46,7 @@ export interface SyncSummary {
   readonly supportIconCount: number;
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
+  readonly scalingGlossaryCount: number;
   readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
   readonly unclassifiedSupportCount: number;
   readonly unresolvedGemEffects: readonly string[];
@@ -233,6 +235,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly germanNameCount: number;
+  readonly scalingGlossaryCount: number;
 }> {
   const curated = await loadCuratedData(config.curatedDir);
   const [skillsRaw, supportsRaw, treeRaw] = await Promise.all([
@@ -259,6 +262,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
       Object.keys(curated.translationsDe.skills).length +
       Object.keys(curated.translationsDe.supports).length +
       Object.keys(curated.translationsDe.nodes).length,
+    scalingGlossaryCount: Object.keys(curated.scalingGlossary.entries).length,
   };
 }
 
@@ -342,11 +346,20 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     }),
   };
 
+  const scalingGlossaryDataset = buildScalingGlossaryDataset(
+    meta,
+    curated.scalingGlossary,
+  );
+
   await mkdir(config.outputDir, { recursive: true });
 
   const skillsPath = path.join(config.outputDir, "skills.json");
   const supportsPath = path.join(config.outputDir, "supports.json");
   const treePath = path.join(config.outputDir, "tree.json");
+  const scalingGlossaryPath = path.join(
+    config.outputDir,
+    "scaling-glossary.json",
+  );
 
   await Promise.all([
     writeFile(skillsPath, `${JSON.stringify(skillsDataset, null, 2)}\n`, "utf8"),
@@ -357,6 +370,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     ),
     // Compact JSON for tree.json (5,443 nodes) to keep client bundle small
     writeFile(treePath, `${JSON.stringify(treeDataset)}\n`, "utf8"),
+    writeFile(
+      scalingGlossaryPath,
+      `${JSON.stringify(scalingGlossaryDataset, null, 2)}\n`,
+      "utf8",
+    ),
   ]);
 
   const supportIntentCounts: Record<SupportIntent, number> = {
@@ -395,6 +413,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curatedSkillCount: skillsDataset.skills.filter((s) => s.isCurated).length,
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,
+    scalingGlossaryCount: scalingGlossaryDataset.entries.length,
     supportIntentCounts,
     unclassifiedSupportCount,
     unresolvedGemEffects,
@@ -402,6 +421,6 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     connectedMainNotables,
     anointOnlyNotables,
     keystoneCount,
-    outputFiles: [skillsPath, supportsPath, treePath],
+    outputFiles: [skillsPath, supportsPath, treePath, scalingGlossaryPath],
   };
 }
