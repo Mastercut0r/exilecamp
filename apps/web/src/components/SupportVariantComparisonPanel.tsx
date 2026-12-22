@@ -283,16 +283,16 @@ export function SupportVariantComparisonPanel({
           <div className="flex flex-wrap items-center gap-2.5">
             <h2
               id="variant-comparison-heading"
-              className="text-base font-semibold tracking-tight text-slate-100 sm:text-lg"
+              className="text-lg font-semibold tracking-tight text-slate-100 sm:text-xl"
             >
               {copy.sectionTitle}
             </h2>
-            <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-mono text-slate-300">
+            <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-mono text-slate-200">
               {visibleVariants.length} / {MAX_SUPPORT_VARIANTS}{" "}
               {copy.maxVariantsBadgeSuffix}
             </span>
           </div>
-          <p className="text-xs leading-relaxed text-slate-400">
+          <p className="text-sm leading-relaxed text-slate-300">
             {copy.sectionSubtitle}
           </p>
         </div>
@@ -305,12 +305,12 @@ export function SupportVariantComparisonPanel({
                 setCreatingNew((prev) => !prev);
                 setNewVariantName(suggestNextPresetName());
               }}
-              className="rounded-lg border border-amber-500/45 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/25"
+              className="rounded-lg border border-amber-500/45 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/25"
             >
               {copy.newVariantButton}
             </button>
           ) : (
-            <span className="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px] text-slate-400">
+            <span className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs text-slate-300">
               {copy.limitReachedHint}
             </span>
           )}
@@ -337,7 +337,7 @@ export function SupportVariantComparisonPanel({
                 key={preset}
                 type="button"
                 onClick={() => setNewVariantName(preset)}
-                className="rounded-md border border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
               >
                 {preset}
               </button>
@@ -397,9 +397,9 @@ export function SupportVariantComparisonPanel({
             onFocusedAxisChange={setFocusedRadarAxis}
           />
 
-          <div className="mt-4">
+          <div className="mt-5">
             <div
-              className={`grid items-stretch gap-x-4 gap-y-4 ${bridgeLayout.gridCols}`}
+              className={`grid items-stretch gap-x-5 gap-y-5 ${bridgeLayout.gridCols}`}
             >
               {comparison.variants.map((item, index) => {
                 const isEditingCard =
@@ -481,7 +481,7 @@ export function SupportVariantComparisonPanel({
                         data-bridge-variant={item.evaluation.variantId}
                         className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[27px] items-center justify-center border-x-2 border-amber-400/85 bg-slate-950`}
                       >
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold text-amber-200">
+                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
                           <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                           <span>▾</span>
                         </span>
@@ -508,7 +508,7 @@ export function SupportVariantComparisonPanel({
                 className={`${bridgeLayout.mobileBridgeVisible} mt-3 flex-col items-center`}
               >
                 <div className="h-2.5 w-0.5 bg-amber-400/75" />
-                <div className="relative z-10 -mb-[2px] inline-flex items-center gap-1.5 rounded-t-lg border-x-2 border-t-2 border-amber-400/85 bg-slate-950 px-3 py-0.5 text-[10px] font-semibold text-amber-300">
+                <div className="relative z-10 -mb-[2px] inline-flex items-center gap-1.5 rounded-t-lg border-x-2 border-t-2 border-amber-400/85 bg-slate-950 px-3 py-0.5 text-xs font-semibold text-amber-300">
                   <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
                   <span>▾</span>
                 </div>
@@ -666,7 +666,7 @@ function VariantComparisonCard({
         {isActiveMacro && (
           <div
             data-testid={`variant-macro-active-strip-${evaluation.variantId}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-200"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-200"
           >
             <span className="inline-flex items-center gap-1.5">
               <span
@@ -676,7 +676,7 @@ function VariantComparisonCard({
               <span>{copy.activeInMacroBadge}</span>
             </span>
             {isEditing && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
                 <span
                   aria-hidden="true"
                   className="h-1.5 w-1.5 rounded-full bg-amber-400"
@@ -688,7 +688,7 @@ function VariantComparisonCard({
         )}
 
         {/* Card Header: Name, Editing Badge, Inline Rename, Actions & PoE-2 Socket Bar */}
-        <div className="space-y-2.5">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0 flex-1">
               {isRenaming ? (
@@ -701,29 +701,29 @@ function VariantComparisonCard({
                     value={renameDraft}
                     onChange={(event) => onChangeRenameDraft(event.target.value)}
                     aria-label={copy.renameVariantButton}
-                    className="min-w-[120px] flex-1 rounded border border-amber-400 bg-slate-900 px-2 py-1 text-xs font-semibold text-slate-100 focus:outline-none"
+                    className="min-w-[120px] flex-1 rounded border border-amber-400 bg-slate-900 px-2.5 py-1 text-sm font-semibold text-slate-100 focus:outline-none"
                   />
                   <button
                     type="submit"
-                    className="rounded bg-amber-500 px-2 py-1 text-[11px] font-semibold text-slate-950 hover:bg-amber-400"
+                    className="rounded bg-amber-500 px-2.5 py-1 text-xs font-semibold text-slate-950 hover:bg-amber-400"
                   >
                     {copy.renameSaveButton}
                   </button>
                   <button
                     type="button"
                     onClick={onCancelRename}
-                    className="rounded border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:border-slate-500"
+                    className="rounded border border-slate-700 px-2.5 py-1 text-xs text-slate-200 hover:border-slate-500"
                   >
                     ✕
                   </button>
                 </form>
               ) : (
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="truncate text-sm font-semibold text-slate-50">
+                  <h3 className="truncate text-base font-semibold text-slate-50">
                     {evaluation.variantName}
                   </h3>
                   {isEditing && !isActiveMacro && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
                       <span
                         aria-hidden="true"
                         className="h-1.5 w-1.5 rounded-full bg-amber-400"
@@ -736,13 +736,13 @@ function VariantComparisonCard({
             </div>
 
             {!isRenaming && (
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1.5">
                 <button
                   type="button"
                   onClick={onStartRename}
                   title={copy.renameVariantButton}
                   aria-label={`${copy.renameVariantButton} ${evaluation.variantName}`}
-                  className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-400 transition hover:border-slate-600 hover:text-slate-100"
+                  className="rounded border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-slate-100"
                 >
                   ✎
                 </button>
@@ -751,7 +751,7 @@ function VariantComparisonCard({
                     type="button"
                     onClick={onDuplicate}
                     title={copy.duplicateVariantButton}
-                    className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
+                    className="rounded border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
                   >
                     {copy.duplicateVariantButton}
                   </button>
@@ -762,7 +762,7 @@ function VariantComparisonCard({
                     onClick={onDelete}
                     title={copy.deleteVariantButton}
                     aria-label={`${copy.deleteVariantButton} ${evaluation.variantName}`}
-                    className="rounded border border-rose-500/25 bg-rose-500/5 px-1.5 py-0.5 text-[10px] text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
+                    className="rounded border border-rose-500/25 bg-rose-500/5 px-2 py-1 text-xs text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
                   >
                     ✕
                   </button>
@@ -805,7 +805,7 @@ function VariantComparisonCard({
               return (
                 <span
                   key={mechanic}
-                  className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
                     closesGap
                       ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
                       : "border-violet-500/40 bg-violet-500/15 text-violet-200"
@@ -813,7 +813,7 @@ function VariantComparisonCard({
                 >
                   <span>+{getMechanicLabel(mechanic, locale)}</span>
                   {closesGap && (
-                    <span className="rounded bg-emerald-950/80 px-1 text-[9px] text-emerald-300">
+                    <span className="rounded bg-emerald-950/80 px-1.5 text-xs text-emerald-300">
                       {copy.dimControlClosesGapBadge}
                     </span>
                   )}
@@ -823,7 +823,7 @@ function VariantComparisonCard({
             {evaluation.costsAndTradeoffs.addedCooldowns.map((cd, idx) => (
               <span
                 key={`${cd.supportId}-${idx}`}
-                className="rounded border border-amber-500/40 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200"
+                className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200"
               >
                 {copy.dimCostsCooldownPrefix} {cd.label}
               </span>
@@ -833,7 +833,7 @@ function VariantComparisonCard({
 
         {/* Build-Wide Duplicate / Family Conflict Notice (only if active in another slot) */}
         {evaluation.buildConflicts.length > 0 && (
-          <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-2.5 py-2 text-[11px] text-amber-100">
+          <div className="rounded-lg border border-amber-500/40 bg-amber-950/35 px-3 py-2 text-xs text-amber-100">
             <div className="font-semibold text-amber-200">
               {copy.dimCostsBuildConflictHeading}
             </div>
@@ -856,7 +856,7 @@ function VariantComparisonCard({
                 return (
                   <li key={conflict.supportId}>
                     • <strong>{conflict.supportName}</strong> → {targets}{" "}
-                    <span className="text-amber-300/80">
+                    <span className="text-amber-300/85">
                       (
                       {conflict.kind === "exactDuplicate"
                         ? copy.dimCostsBuildConflictExact
@@ -878,12 +878,12 @@ function VariantComparisonCard({
               onClick={onToggleDetails}
               aria-expanded={isDetailsExpanded}
               data-testid={`variant-details-toggle-${evaluation.variantId}`}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-300 transition hover:text-amber-200"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-200 transition hover:text-amber-200"
             >
-              <span aria-hidden="true" className="text-[10px] text-amber-300">
+              <span aria-hidden="true" className="text-xs text-amber-300">
                 {isDetailsExpanded ? "▾" : "▸"}
               </span>
-              <span className="underline decoration-slate-600 underline-offset-2 hover:decoration-amber-400/60">
+              <span className="underline decoration-slate-500 underline-offset-2 hover:decoration-amber-400/60">
                 {isDetailsExpanded
                   ? copy.detailsToggleClose
                   : copy.detailsToggleOpen}
@@ -893,13 +893,13 @@ function VariantComparisonCard({
             {isDetailsExpanded && (
               <div
                 data-testid={`variant-details-panel-${evaluation.variantId}`}
-                className="mt-2 space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 text-[11px]"
+                className="mt-2 space-y-2.5 rounded-lg border border-slate-800 bg-slate-900/60 p-3 text-xs"
               >
                 {hasDamageDetails && (
                   <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold uppercase tracking-wider text-slate-300">
                       <span>{copy.dimDamageWhyToggleOpen}</span>
-                      <span className="font-mono font-normal normal-case text-slate-300">
+                      <span className="font-mono font-normal normal-case text-slate-200">
                         {copy.dimDamageHitLabel}{" "}
                         <strong className="text-slate-100">
                           ×{evaluation.damage.hitMultiplier.toFixed(2)}
@@ -916,7 +916,7 @@ function VariantComparisonCard({
                         {evaluation.damage.breakdown.map((entry, idx) => (
                           <li
                             key={`${entry.supportId}-${entry.label}-${idx}`}
-                            className="flex items-start justify-between gap-2 text-slate-300"
+                            className="flex items-start justify-between gap-2 text-slate-200"
                           >
                             <span className="min-w-0">
                               <strong className="text-slate-100">
@@ -933,7 +933,7 @@ function VariantComparisonCard({
                                 {entry.label}
                               </ScalingGlossaryBadge>
                               {entry.isConditional && (
-                                <span className="ml-1 rounded bg-amber-500/15 px-1 text-[10px] text-amber-200">
+                                <span className="ml-1 rounded bg-amber-500/15 px-1.5 text-xs text-amber-200">
                                   cond.
                                 </span>
                               )}
@@ -956,14 +956,14 @@ function VariantComparisonCard({
 
                     {evaluation.damage.qualitativeNotes.length > 0 && (
                       <div className="border-t border-slate-800/80 pt-1.5">
-                        <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                        <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                           {copy.dimDamageQualitativeHeading}
                         </div>
-                        <ul className="mt-1 space-y-0.5 text-slate-300">
+                        <ul className="mt-1 space-y-0.5 text-slate-200">
                           {evaluation.damage.qualitativeNotes.map((note, idx) => (
                             <li key={`${note.supportId}-${idx}`}>
                               •{" "}
-                              <strong className="text-slate-200">
+                              <strong className="text-slate-100">
                                 {note.supportName}:
                               </strong>{" "}
                               <ScalingGlossaryBadge
@@ -981,7 +981,7 @@ function VariantComparisonCard({
                     )}
 
                     {evaluation.damage.hasConditionalModifiers && (
-                      <p className="text-[10px] text-amber-300/80">
+                      <p className="text-xs text-amber-300/90">
                         * {copy.dimDamageConditionalHint}
                       </p>
                     )}
@@ -994,11 +994,11 @@ function VariantComparisonCard({
                       hasDamageDetails ? "border-t border-slate-800/80 pt-2" : ""
                     }`}
                   >
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                       {copy.detailsFeelNotesHeading}
                     </div>
                     {resolvedFeelNotes.length > 0 && (
-                      <ul className="space-y-1 text-slate-300">
+                      <ul className="space-y-1 text-slate-200">
                         {resolvedFeelNotes.map((note) => (
                           <li key={note.supportId} className="leading-snug">
                             <span className="font-semibold text-sky-200">
@@ -1017,7 +1017,7 @@ function VariantComparisonCard({
                             glossaryKey={resolveEffectGlossaryKey(effect)}
                             locale={locale}
                             messages={messages}
-                            className="rounded border border-slate-700/80 bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-300"
+                            className="rounded border border-slate-700/80 bg-slate-950/80 px-2 py-0.5 text-xs text-slate-200"
                           >
                             {effect.label}
                           </ScalingGlossaryBadge>
@@ -1035,15 +1035,15 @@ function VariantComparisonCard({
                         : ""
                     }`}
                   >
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                       {copy.detailsTradeoffsHeading}
                     </div>
-                    <ul className="space-y-0.5 text-rose-200/90">
+                    <ul className="space-y-0.5 text-rose-200/95">
                       {evaluation.costsAndTradeoffs.drawbacks.map(
                         (drawback, idx) => (
                           <li key={`${drawback.supportId}-${idx}`}>
                             •{" "}
-                            <span className="text-slate-300">
+                            <span className="text-slate-200">
                               {drawback.supportName}:
                             </span>{" "}
                             <ScalingGlossaryBadge

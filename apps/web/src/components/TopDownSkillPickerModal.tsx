@@ -144,7 +144,7 @@ export function TopDownSkillPickerModal({
         }
       }}
     >
-      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60">
+      <div className="flex max-h-[88vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-slate-800 bg-slate-900 shadow-2xl shadow-black/60">
         {/* Modal Header */}
         <div className="border-b border-slate-800 px-5 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-4">
@@ -166,7 +166,7 @@ export function TopDownSkillPickerModal({
                   focusTags.map((tagId) => (
                     <span
                       key={tagId}
-                      className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-200"
+                      className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200"
                     >
                       {getFocusTagLabel(tagId, locale)}
                     </span>
@@ -254,16 +254,16 @@ export function TopDownSkillPickerModal({
                           <span className="text-sm font-semibold text-slate-100">
                             {title}
                           </span>
-                          <span className="shrink-0 rounded-md border border-slate-700/80 bg-slate-900 px-1.5 py-0.5 text-[11px] font-mono text-slate-400">
+                          <span className="shrink-0 rounded-md border border-slate-700/80 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-300">
                             {option.skillCount}
                           </span>
                         </div>
                         {option.isHighlighted && (
-                          <span className="mt-1.5 inline-flex rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-200">
+                          <span className="mt-1.5 inline-flex rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-amber-200">
                             {messages.skillPicker.matchesProfileBadge}
                           </span>
                         )}
-                        <p className="mt-1.5 text-xs leading-relaxed text-slate-400">
+                        <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
                           {desc}
                         </p>
                       </button>
@@ -287,10 +287,10 @@ export function TopDownSkillPickerModal({
                                     sub.definition.id,
                                   )
                                 }
-                                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                                className={`rounded-md border px-2 py-0.5 text-xs font-medium transition ${
                                   sub.isHighlighted
                                     ? "border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30"
-                                    : "border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500 hover:text-slate-100"
+                                    : "border-slate-700 bg-slate-900 text-slate-200 hover:border-slate-500 hover:text-slate-100"
                                 }`}
                               >
                                 {subLabel} ({sub.skillCount})
@@ -376,7 +376,7 @@ export function TopDownSkillPickerModal({
 
               {/* Optional Damage Type Filter Row */}
               <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950/60 p-2.5">
-                <span className="mr-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-slate-300">
                   {messages.skillPicker.damageTypeLabel}:
                 </span>
                 <button
@@ -494,25 +494,25 @@ export function TopDownSkillPickerModal({
                               </span>
                               {skill.spiritReservation !== undefined &&
                                 skill.spiritReservation > 0 && (
-                                  <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.2 text-[10px] font-medium text-cyan-200">
+                                  <span className="rounded border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-200">
                                     {skill.spiritReservation}{" "}
                                     {messages.macroBoard.spiritUnit}
                                   </span>
                                 )}
                               {entry.isProfileMatch && (
-                                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2 py-0.2 text-[10px] font-semibold text-amber-200">
+                                <span className="rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
                                   {messages.skillPicker.matchesProfileBadge}
                                 </span>
                               )}
                               {isCurrent && (
-                                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2 py-0.2 text-[10px] font-semibold text-emerald-200">
+                                <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
                                   {messages.skillPicker.currentSkillBadge}
                                 </span>
                               )}
                             </div>
 
                             {skill.description && (
-                              <p className="line-clamp-2 text-xs leading-relaxed text-slate-400">
+                              <p className="line-clamp-2 text-xs leading-relaxed text-slate-300">
                                 {skill.description}
                               </p>
                             )}
@@ -521,13 +521,13 @@ export function TopDownSkillPickerModal({
                               {displayTags.map((tag) => (
                                 <span
                                   key={tag}
-                                  className="rounded border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[10px] font-medium text-slate-300"
+                                  className="rounded border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs font-medium text-slate-200"
                                 >
                                   {tag.charAt(0).toUpperCase() + tag.slice(1)}
                                 </span>
                               ))}
                               {skill.weaponRequirements.length > 0 && (
-                                <span className="text-[11px] text-slate-500">
+                                <span className="text-xs text-slate-400">
                                   · {skill.weaponRequirements.join(", ")}
                                 </span>
                               )}

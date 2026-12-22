@@ -99,13 +99,13 @@ export function MacroComboOverview({
         <div className="flex flex-wrap items-center gap-2">
           <h3
             id="macro-combo-overview-heading"
-            className="text-sm font-semibold tracking-tight text-slate-100"
+            className="text-base font-semibold tracking-tight text-slate-100"
           >
             {copy.sectionTitle}
           </h3>
 
           {linkCount > 0 && (
-            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
               {linkCount}{" "}
               {linkCount === 1
                 ? copy.activeCombosBadgeSingular
@@ -114,7 +114,7 @@ export function MacroComboOverview({
           )}
 
           {missingCount > 0 && (
-            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
               {missingCount}{" "}
               {missingCount === 1
                 ? copy.missingSetupsBadgeSingular
@@ -123,7 +123,7 @@ export function MacroComboOverview({
           )}
 
           {linkCount > 0 && missingCount === 0 && (
-            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-0.5 text-[11px] text-emerald-300/90">
+            <span className="rounded-full border border-emerald-500/25 bg-emerald-500/5 px-2.5 py-0.5 text-xs text-emerald-300/95">
               {copy.allSetupsCoveredBadge}
             </span>
           )}
@@ -131,7 +131,7 @@ export function MacroComboOverview({
       </div>
 
       {!hasSignals && (
-        <p className="mt-2 text-xs leading-relaxed text-slate-400">
+        <p className="mt-2 text-sm leading-relaxed text-slate-300">
           {copy.quietStateHint}
         </p>
       )}
@@ -139,7 +139,7 @@ export function MacroComboOverview({
       {/* Open Setup Gaps (prominent actionable alerts) */}
       {missingCount > 0 && (
         <div className="mt-3.5 space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300/90">
+          <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">
             {copy.missingSetupsHeading}
           </p>
 
@@ -184,7 +184,7 @@ export function MacroComboOverview({
                         return (
                           <span
                             key={`${gap.mechanic}-${consumer.slotId}`}
-                            className="rounded border border-slate-700/90 bg-slate-900/90 px-2 py-0.5 text-[11px] font-medium text-slate-200"
+                            className="rounded border border-slate-700/90 bg-slate-900/90 px-2 py-0.5 text-xs font-medium text-slate-200"
                           >
                             {slotLabel}
                             {supportNames.length > 0 && (
@@ -202,13 +202,13 @@ export function MacroComboOverview({
                   {/* Suggestions grid: Setup Skills (1-click) + Compatible Supports (info) */}
                   <div className="mt-3 grid gap-3 lg:grid-cols-2">
                     {/* Setup skills */}
-                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-2.5">
-                      <p className="text-[11px] font-medium text-slate-300">
+                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-3">
+                      <p className="text-xs font-medium text-slate-200">
                         {copy.suggestedSkillsHeading}
                       </p>
 
                       {gap.suggestions.skills.length === 0 ? (
-                        <p className="mt-1.5 text-xs italic text-slate-500">
+                        <p className="mt-1.5 text-xs italic text-slate-400">
                           {copy.noSkillSuggestions}
                         </p>
                       ) : (
@@ -248,7 +248,7 @@ export function MacroComboOverview({
                                 </span>
                                 <span>{skillName}</span>
                                 {suggestion.matchesProfile && (
-                                  <span className="rounded bg-amber-500/20 px-1 py-0.2 text-[10px] font-medium text-amber-200">
+                                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-medium text-amber-200">
                                     {matchedLabels.length > 0
                                       ? matchedLabels.join(" · ")
                                       : copy.matchesProfileShort}
@@ -262,13 +262,13 @@ export function MacroComboOverview({
                     </div>
 
                     {/* Compatible supports (info + target slots) */}
-                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-2.5">
-                      <p className="text-[11px] font-medium text-slate-300">
+                    <div className="rounded-lg border border-slate-800/90 bg-slate-950/75 p-3">
+                      <p className="text-xs font-medium text-slate-200">
                         {copy.suggestedSupportsHeading}
                       </p>
 
                       {gap.suggestions.supports.length === 0 ? (
-                        <p className="mt-1.5 text-xs italic text-slate-500">
+                        <p className="mt-1.5 text-xs italic text-slate-400">
                           {copy.noSupportSuggestions}
                         </p>
                       ) : (
@@ -299,26 +299,26 @@ export function MacroComboOverview({
                                     {supportName}
                                   </span>
                                   {suggestion.support.tier > 0 && (
-                                    <span className="rounded border border-slate-700 bg-slate-950 px-1 text-[10px] font-mono text-slate-400">
+                                    <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 text-xs font-mono text-slate-300">
                                       {copy.tierPrefix}
                                       {suggestion.support.tier}
                                     </span>
                                   )}
                                   {suggestion.support.isLineage && (
-                                    <span className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-1 text-[10px] text-fuchsia-200">
+                                    <span className="rounded border border-fuchsia-500/35 bg-fuchsia-500/10 px-1.5 py-0.5 text-xs text-fuchsia-200">
                                       {copy.lineageBadge}
                                     </span>
                                   )}
                                   {suggestion.alreadyUsedInBuild && (
-                                    <span className="rounded border border-slate-700 bg-slate-800 px-1 text-[10px] text-slate-300">
+                                    <span className="rounded border border-slate-700 bg-slate-800 px-1.5 py-0.5 text-xs text-slate-200">
                                       {copy.alreadyUsedBadge}
                                     </span>
                                   )}
                                 </div>
 
-                                <span className="text-[11px] text-slate-400">
+                                <span className="text-xs text-slate-300">
                                   {copy.fitsSlotsPrefix}{" "}
-                                  <span className="text-slate-300">
+                                  <span className="text-slate-200">
                                     {slotLabels.join(", ")}
                                   </span>
                                 </span>
@@ -339,7 +339,7 @@ export function MacroComboOverview({
       {/* Active Producer -> Consumer Links */}
       {linkCount > 0 && (
         <div className="mt-3.5 space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300/90">
+          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
             {copy.activeLinksHeading}
           </p>
 
@@ -378,7 +378,7 @@ export function MacroComboOverview({
                     {producerLabel}
                   </span>
                   {producerSupports.length > 0 && (
-                    <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.2 text-[10px] text-emerald-200">
+                    <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
                       + {producerSupports.join(", ")}
                     </span>
                   )}
@@ -391,20 +391,20 @@ export function MacroComboOverview({
                       >
                         ↻
                       </span>
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-200">
+                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200">
                         {mechanicLabel}
                       </span>
                       {consumerSupports.filter(
                         (name) => !producerSupports.includes(name),
                       ).length > 0 && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.2 text-[10px] text-emerald-200">
+                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
                           +{" "}
                           {consumerSupports
                             .filter((name) => !producerSupports.includes(name))
                             .join(", ")}
                         </span>
                       )}
-                      <span className="text-[11px] text-emerald-300/85">
+                      <span className="text-xs text-emerald-300/90">
                         ({copy.selfComboBadge})
                       </span>
                     </>
@@ -416,7 +416,7 @@ export function MacroComboOverview({
                       >
                         →
                       </span>
-                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] font-medium text-emerald-200">
+                      <span className="rounded border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-medium text-emerald-200">
                         {mechanicLabel}
                       </span>
                       <span
@@ -429,7 +429,7 @@ export function MacroComboOverview({
                         {consumerLabel}
                       </span>
                       {consumerSupports.length > 0 && (
-                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.2 text-[10px] text-emerald-200">
+                        <span className="rounded border border-emerald-500/30 bg-emerald-950/70 px-1.5 py-0.5 text-xs text-emerald-200">
                           + {consumerSupports.join(", ")}
                         </span>
                       )}

@@ -33,7 +33,7 @@ export function HeaderBar({
 
   return (
     <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6 lg:px-8 xl:px-10">
         <div className="flex items-center gap-3">
           <div
             aria-hidden="true"
@@ -45,7 +45,7 @@ export function HeaderBar({
             <div className="text-sm font-semibold tracking-tight text-slate-100 sm:text-base">
               {messages.appTitle}
             </div>
-            <div className="hidden text-xs text-slate-400 sm:block">
+            <div className="hidden text-xs text-slate-300 sm:block">
               {messages.appSubtitle}
             </div>
           </div>
@@ -64,7 +64,7 @@ export function HeaderBar({
                 id="active-build-select"
                 value={activeBuildId ?? ""}
                 onChange={(event) => onSelectBuild(event.target.value)}
-                className="max-w-56 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 transition hover:border-slate-600 focus:border-amber-400 focus:outline-none sm:max-w-72"
+                className="max-w-56 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm text-slate-100 transition hover:border-slate-600 focus:border-amber-400 focus:outline-none sm:max-w-80 lg:max-w-96"
               >
                 {builds.map((build) => (
                   <option key={build.id} value={build.id}>

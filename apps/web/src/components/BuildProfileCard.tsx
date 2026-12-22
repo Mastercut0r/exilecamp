@@ -271,7 +271,7 @@ export function BuildProfileCard({
                 >
                   <span>{label}</span>
                   {!isCurated && (
-                    <span className="rounded bg-slate-800/80 px-1.5 py-0.2 text-[10px] uppercase tracking-wide text-slate-300">
+                    <span className="rounded bg-slate-800/80 px-1.5 py-0.5 text-xs uppercase tracking-wide text-slate-200">
                       {messages.profile.customTagBadge}
                     </span>
                   )}
