@@ -17,3 +17,9 @@ declare module "virtual:poe2-supports" {
 
   export const POE2_SUPPORTS: readonly SupportDefinition[];
 }
+
+declare module "virtual:poe2-scaling-glossary" {
+  import type { ScalingGlossaryEntry } from "@poe2-planner/domain";
+
+  export const POE2_SCALING_GLOSSARY: readonly ScalingGlossaryEntry[];
+}

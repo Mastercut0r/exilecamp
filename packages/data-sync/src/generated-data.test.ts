@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   GEM_ICON_BASE_URL,
   resolveGemIconUrl,
+  SCALING_GLOSSARY_KEYS,
+  type GeneratedScalingGlossaryDataset,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
   type GeneratedTreeDataset,
@@ -151,6 +153,22 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(heavySwing?.effects.some((e) => e.kind === "moreDamage")).toBe(true);
     expect(heavySwing?.drawbacks.some((d) => d.kind === "lessSpeed")).toBe(true);
 
+    // +X to Skill Gem Level supports must be classified cleanly as `gemLevel`, not `moreDamage`
+    const gemLevelSupports = dataset.supports.filter((s) =>
+      s.effects.some((e) => e.kind === "gemLevel"),
+    );
+    expect(gemLevelSupports.length).toBeGreaterThanOrEqual(5);
+    for (const support of gemLevelSupports) {
+      const gemLevelEffects = support.effects.filter(
+        (e) => e.kind === "gemLevel",
+      );
+      for (const effect of gemLevelEffects) {
+        expect(effect.value).toBeGreaterThanOrEqual(1);
+        expect(effect.value).toBeLessThanOrEqual(5);
+        expect(effect.label).toMatch(/^\+\d+ to Skill Gem Level$/);
+      }
+    }
+
     // Icon coverage gate: >= 99% of supports (including Lineage supports) must have a valid .webp iconPath
     const supportsWithIcons = dataset.supports.filter((s) =>
       Boolean(s.iconPath),
@@ -172,6 +190,28 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(result.curatedSupportCount).toBeGreaterThanOrEqual(15);
     expect(result.curatedSkillCount).toBeGreaterThanOrEqual(15);
     expect(result.germanNameCount).toBeGreaterThanOrEqual(8);
+    expect(result.scalingGlossaryCount).toBe(SCALING_GLOSSARY_KEYS.length);
+  });
+
+  it("generates a complete, deterministically sorted bilingual scaling-glossary.json", async () => {
+    const glossary = await readGeneratedJson<GeneratedScalingGlossaryDataset>(
+      "scaling-glossary.json",
+    );
+    expect(glossary.meta.schemaVersion).toBe(1);
+    expect(glossary.entries).toHaveLength(SCALING_GLOSSARY_KEYS.length);
+
+    const keys = glossary.entries.map((entry) => entry.key);
+    expect(keys).toEqual([...keys].sort((a, b) => a.localeCompare(b, "en")));
+    expect(new Set(keys)).toEqual(new Set(SCALING_GLOSSARY_KEYS));
+
+    for (const entry of glossary.entries) {
+      expect(entry.title.en.trim().length).toBeGreaterThan(0);
+      expect(entry.title.de?.trim().length).toBeGreaterThan(0);
+      expect(entry.summary.en.trim().length).toBeGreaterThan(0);
+      expect(entry.summary.de?.trim().length).toBeGreaterThan(0);
+      expect(entry.ruleOfThumb?.en.trim().length).toBeGreaterThan(0);
+      expect(entry.ruleOfThumb?.de?.trim().length).toBeGreaterThan(0);
+    }
   });
 
   it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {

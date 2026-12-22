@@ -256,6 +256,7 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
     "moreSpeed",
     "increasedSpeed",
     "moreDamage",
+    "gemLevel",
     "penetration",
   ]),
   setup: new Set<SupportEffectKind>([
@@ -269,6 +270,7 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
   ]),
   payoff: new Set<SupportEffectKind>([
     "moreDamage",
+    "gemLevel",
     "comboPayoff",
     "penetration",
     "crit",
@@ -766,6 +768,7 @@ function isPureForeignAilmentSupportForDamageType(
   const hasDamageScaling = support.effects.some(
     (effect) =>
       effect.kind === "moreDamage" ||
+      effect.kind === "gemLevel" ||
       effect.kind === "increasedDamage" ||
       effect.kind === "addedDamage" ||
       effect.kind === "penetration" ||

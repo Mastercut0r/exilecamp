@@ -44,6 +44,7 @@ export const SUPPORT_EFFECT_KINDS = [
   "moreDamage",
   "increasedDamage",
   "addedDamage",
+  "gemLevel",
   "penetration",
   "crit",
   "moreSpeed",
@@ -95,6 +96,33 @@ export interface SupportDrawback {
   readonly value?: number;
   readonly statId?: string;
   readonly label: string;
+}
+
+export const SCALING_GLOSSARY_CATEGORIES = [
+  "multiplicative",
+  "additive",
+  "baseScaling",
+  "mechanic",
+  "tradeoff",
+] as const;
+export type ScalingGlossaryCategory =
+  (typeof SCALING_GLOSSARY_CATEGORIES)[number];
+
+export const SCALING_GLOSSARY_KEYS = [
+  ...SUPPORT_EFFECT_KINDS,
+  ...SUPPORT_DRAWBACK_KINDS,
+  "reducedDamage",
+  "reducedSpeed",
+  "accuracy",
+] as const;
+export type ScalingGlossaryKey = (typeof SCALING_GLOSSARY_KEYS)[number];
+
+export interface ScalingGlossaryEntry {
+  readonly key: ScalingGlossaryKey;
+  readonly category: ScalingGlossaryCategory;
+  readonly title: LocalizedText;
+  readonly summary: LocalizedText;
+  readonly ruleOfThumb?: LocalizedText;
 }
 
 export interface GeneratedDatasetMeta {
@@ -235,4 +263,9 @@ export interface GeneratedTreeDataset {
   readonly classes: readonly PassiveClassDefinition[];
   readonly bounds: PassiveTreeBounds;
   readonly nodes: readonly PassiveNode[];
+}
+
+export interface GeneratedScalingGlossaryDataset {
+  readonly meta: GeneratedDatasetMeta;
+  readonly entries: readonly ScalingGlossaryEntry[];
 }

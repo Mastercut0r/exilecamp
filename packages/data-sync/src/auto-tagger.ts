@@ -439,12 +439,12 @@ export function classifySupport(input: {
       });
     }
 
-    // Gem level (+1/+2 skill level = significant damage & scaling boost)
+    // Gem level (+1/+2 skill level = base scaling boost, separated cleanly from moreDamage)
     if (/gem_level_\+/.test(lower) && value > 0) {
       intents.add("damage");
       addEffectIfNew(effects, {
-        kind: "moreDamage",
-        value: value * 10,
+        kind: "gemLevel",
+        value,
         statId: id,
         label: `+${value} to Skill Gem Level`,
       });

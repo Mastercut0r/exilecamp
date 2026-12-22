@@ -1,0 +1,634 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "sourceRepo": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+    "sourceRef": "dev",
+    "treeVersion": "1_0"
+  },
+  "entries": [
+    {
+      "key": "accuracy",
+      "category": "additive",
+      "title": {
+        "en": "Accuracy Rating",
+        "de": "Treffsicherheit (Accuracy)"
+      },
+      "summary": {
+        "en": "Improves your chance to hit enemies with Attacks (Spells always hit and ignore Accuracy).",
+        "de": "Erhöht deine Trefferchance bei Angriffen (Zauber treffen immer und benötigen keine Treffsicherheit)."
+      },
+      "ruleOfThumb": {
+        "en": "Essential for Attack builds if you miss frequently, especially against agile or distant enemies.",
+        "de": "Wichtig für Angriffs-Builds, wenn Schläge spürbar verfehlen – besonders gegen agile oder entfernte Gegner."
+      }
+    },
+    {
+      "key": "addedCooldown",
+      "category": "tradeoff",
+      "title": {
+        "en": "Added Cooldown / Interval",
+        "de": "Zusätzliche Abklingzeit / Intervall"
+      },
+      "summary": {
+        "en": "Adds a cooldown or periodic trigger interval so the skill or bonus cannot be spammed continuously.",
+        "de": "Fügt eine Abklingzeit oder ein festes Intervall hinzu, sodass der Skill oder Bonus nicht beliebig oft ausgelöst werden kann."
+      },
+      "ruleOfThumb": {
+        "en": "Avoid on spammed main Clear skills unless the bonus only procs periodically without blocking normal attacks.",
+        "de": "Auf dauerhaft gespammten Clear-Skills mit Bedacht nutzen – prüfe, ob der Skill selbst gesperrt wird oder nur der Bonus-Proc."
+      }
+    },
+    {
+      "key": "addedDamage",
+      "category": "baseScaling",
+      "title": {
+        "en": "Extra / Added Damage",
+        "de": "Zusätzlicher / Extra-Schaden"
+      },
+      "summary": {
+        "en": "Adds flat damage or gains a percentage of your skill's damage as an extra damage type, which then scales with your multipliers.",
+        "de": "Fügt Basisschaden hinzu oder gewährt einen Prozentsatz deines Schadens als Extra-Schadenstyp, der danach weiter mit deinen Multiplikatoren skaliert."
+      },
+      "ruleOfThumb": {
+        "en": "Great for boosting base damage or enabling new elemental ailments — multiple 'Gain as Extra' sources add together.",
+        "de": "Stark für mehr Basisschaden oder neue Elementar-Ailments – mehrere „Extra-Schaden“-Quellen werden miteinander addiert."
+      }
+    },
+    {
+      "key": "additionalProjectiles",
+      "category": "mechanic",
+      "title": {
+        "en": "Additional Projectiles",
+        "de": "Zusätzliche Projektile"
+      },
+      "summary": {
+        "en": "Fires extra projectiles per use, spreading coverage across wide monster packs.",
+        "de": "Feuert pro Einsatz zusätzliche Projektile ab und deckt damit breite Gegnergruppen ab."
+      },
+      "ruleOfThumb": {
+        "en": "Huge clear upgrade; note that single-target damage only rises if multiple projectiles can overlap or shotgun.",
+        "de": "Starkes Clear-Upgrade; Single-Target-Schaden steigt nur, wenn mehrere Projektile denselben Gegner treffen können."
+      }
+    },
+    {
+      "key": "aftershock",
+      "category": "mechanic",
+      "title": {
+        "en": "Aftershock / Secondary AoE Proc",
+        "de": "Nachbeben / Zusatz-AoE-Auslösung"
+      },
+      "summary": {
+        "en": "Grants a chance or trigger for a delayed follow-up slam, shockwave, or explosion.",
+        "de": "Gewährt eine Chance oder Auslösung für einen verzögerten Folge-Slam, eine Schockwelle oder Explosion."
+      },
+      "ruleOfThumb": {
+        "en": "Boosts both pack clearing and boss burst, especially on heavy Slam skills.",
+        "de": "Stärkt sowohl Pack-Clear als auch Boss-Burst – besonders lohnend auf wuchtigen Slam-Skills."
+      }
+    },
+    {
+      "key": "ailmentBuildup",
+      "category": "mechanic",
+      "title": {
+        "en": "Ailment & Control Buildup",
+        "de": "Ailment- & Kontroll-Aufbau"
+      },
+      "summary": {
+        "en": "Increases how fast or reliably the skill inflicts status ailments like Freeze, Shock, Ignite, Bleed, or Poison.",
+        "de": "Erhöht, wie schnell oder zuverlässig der Skill Status-Effekte wie Freeze, Shock, Ignite, Bleed oder Poison aufbaut."
+      },
+      "ruleOfThumb": {
+        "en": "Ideal for Setup skills that feed a Payoff combo or add safety through Chill/Freeze/Pin.",
+        "de": "Ideal auf Setup-Skills, die eine Payoff-Kombo füttern oder über Chill/Freeze/Pin Sicherheit bringen."
+      }
+    },
+    {
+      "key": "areaOfEffect",
+      "category": "additive",
+      "title": {
+        "en": "Area of Effect (AoE)",
+        "de": "Wirkungsbereich (AoE)"
+      },
+      "summary": {
+        "en": "Expands the area covered by slams, blasts, and ground effects (area scales with radius squared).",
+        "de": "Vergrößert die getroffene Fläche von Slams, Explosionen und Bodeneffekten (Fläche wächst quadratisch zum Radius)."
+      },
+      "ruleOfThumb": {
+        "en": "Doesn't raise single-target DPS numbers, but dramatically improves pack clear speed and comfort.",
+        "de": "Erhöht keine Single-Target-DPS-Zahl, verbessert aber Pack-Clear und Spielkomfort enorm."
+      }
+    },
+    {
+      "key": "armourBreak",
+      "category": "mechanic",
+      "title": {
+        "en": "Armour Break",
+        "de": "Rüstungsbruch (Armour Break)"
+      },
+      "summary": {
+        "en": "Strips enemy Armour so subsequent physical hits deal more damage and enables 'Fully Broken Armour' payoffs.",
+        "de": "Baut gegnerische Rüstung ab, sodass physische Treffer mehr Schaden machen und „Fully Broken Armour“-Payoffs ausgelöst werden."
+      },
+      "ruleOfThumb": {
+        "en": "Very strong on fast opener/setup hits in physical builds or builds with Armour-Break payoffs.",
+        "de": "Sehr stark auf schnellen Setup-Skills in physischen Builds oder Builds mit Rüstungsbruch-Payoffs."
+      }
+    },
+    {
+      "key": "cannotDealDamageType",
+      "category": "tradeoff",
+      "title": {
+        "en": "Cannot Deal Damage Type",
+        "de": "Kein Schaden eines bestimmten Typs"
+      },
+      "summary": {
+        "en": "Completely zeros out one or more damage types (e.g. Elemental or Chaos) on the supported skill.",
+        "de": "Setzt einen oder mehrere Schadenstypen (z. B. Elementar- oder Chaosschaden) für diesen Skill komplett auf Null."
+      },
+      "ruleOfThumb": {
+        "en": "Great if your skill is 100% the remaining type (like Pure Physical), but destroys mixed-damage or 'Gain as Extra' setups.",
+        "de": "Stark bei reinem Ein-Typ-Schaden (z. B. rein Physisch), zerstört aber gemischte oder „Extra-Elementarschaden“-Setups."
+      }
+    },
+    {
+      "key": "cannotInflictAilment",
+      "category": "tradeoff",
+      "title": {
+        "en": "Cannot Inflict Ailment",
+        "de": "Kann Ailment nicht auslösen"
+      },
+      "summary": {
+        "en": "Prevents the supported skill from applying a specific status effect (such as Freeze, Shock, Ignite, or Bleed).",
+        "de": "Verhindert, dass der unterstützte Skill einen bestimmten Status-Effekt (z. B. Freeze, Shock, Ignite oder Bleed) auslöst."
+      },
+      "ruleOfThumb": {
+        "en": "Watch out for broken combos: don't disable Freeze on the only skill meant to set up Freeze for your build.",
+        "de": "Aufpassen bei Kombos: Deaktiviere z. B. kein Freeze auf dem einzigen Skill, der Freeze für deinen Build aufbauen soll."
+      }
+    },
+    {
+      "key": "chain",
+      "category": "mechanic",
+      "title": {
+        "en": "Chain",
+        "de": "Verketten (Chain)"
+      },
+      "summary": {
+        "en": "Causes projectiles or hits to bounce from one struck enemy to nearby targets automatically.",
+        "de": "Lässt Projektile oder Treffer nach einem Gegner automatisch auf nahe Ziele weiterspringen."
+      },
+      "ruleOfThumb": {
+        "en": "Top-tier pack clearing and auto-targeting in dense groups, but offers no bonus against an isolated boss.",
+        "de": "Erstklassig für dichte Gruppen und Auto-Targeting, bringt gegen einen einzelnen Boss aber keinen Bonus."
+      }
+    },
+    {
+      "key": "chargeGeneration",
+      "category": "mechanic",
+      "title": {
+        "en": "Charge / Rage Generation",
+        "de": "Ladungs- / Rage-Erzeugung"
+      },
+      "summary": {
+        "en": "Builds Power, Frenzy, Endurance Charges, or Rage during combat to fuel buffs and payoff skills.",
+        "de": "Erzeugt Power-, Frenzy-, Endurance-Ladungen oder Rage im Kampf für Buffs und Payoff-Skills."
+      },
+      "ruleOfThumb": {
+        "en": "Socket on your frequent Clear or Setup skill so your heavy Payoff skill always has fuel ready.",
+        "de": "Am besten im häufig genutzten Clear- oder Setup-Skill sockeln, damit dein Payoff immer genug Ressourcen hat."
+      }
+    },
+    {
+      "key": "comboPayoff",
+      "category": "mechanic",
+      "title": {
+        "en": "Combo Payoff / Empower",
+        "de": "Kombo-Payoff / Verstärkung"
+      },
+      "summary": {
+        "en": "Unlocks a powerful burst effect, Ancestral Boost, or payoff bonus when a setup condition is met.",
+        "de": "Löst einen starken Burst-Effekt, Ancestral Boost oder Payoff-Bonus aus, sobald eine Setup-Bedingung erfüllt ist."
+      },
+      "ruleOfThumb": {
+        "en": "Huge burst payoff on boss skills — make sure another skill in your build reliably sets up the condition.",
+        "de": "Enormer Burst für Boss-Skills – achte darauf, dass ein anderer Skill die Bedingung zuverlässig vorbereitet."
+      }
+    },
+    {
+      "key": "consumesResource",
+      "category": "tradeoff",
+      "title": {
+        "en": "Consumes Resource / Status",
+        "de": "Verbraucht Ressource / Status"
+      },
+      "summary": {
+        "en": "Spends Charges, Rage, or removes an active enemy ailment (like Freeze) in exchange for a stronger payoff.",
+        "de": "Verbraucht Ladungen, Rage oder entfernt ein aktives Ailment (z. B. Freeze) für einen stärkeren Payoff-Effekt."
+      },
+      "ruleOfThumb": {
+        "en": "Ensure your build reliably regenerates the resource — consuming Freeze early can also end your safety window.",
+        "de": "Stelle sicher, dass dein Build die Ressource stetig nachliefert – verbrauchtes Freeze beendet z. B. auch die Betäubung."
+      }
+    },
+    {
+      "key": "cooldownRecovery",
+      "category": "additive",
+      "title": {
+        "en": "Cooldown Recovery Rate",
+        "de": "Abklingzeit-Erholung (Cooldown Recovery)"
+      },
+      "summary": {
+        "en": "Makes skills with a cooldown become ready again faster.",
+        "de": "Lässt Skills mit Abklingzeit schneller wieder einsatzbereit werden."
+      },
+      "ruleOfThumb": {
+        "en": "Directly raises uptime and DPS on cooldown-gated Payoff, Movement, or Utility skills.",
+        "de": "Steigert direkt Verfügbarkeit und DPS bei Cooldown-begrenzten Payoff-, Bewegungs- oder Utility-Skills."
+      }
+    },
+    {
+      "key": "crit",
+      "category": "multiplicative",
+      "title": {
+        "en": "Critical Strike Scaling",
+        "de": "Kritische-Treffer-Skalierung"
+      },
+      "summary": {
+        "en": "Improves how often your hits critically strike or how much extra damage critical hits deal.",
+        "de": "Erhöht, wie oft Treffer kritisch sind oder wie viel Bonusschaden kritische Treffer verursachen."
+      },
+      "ruleOfThumb": {
+        "en": "Scales best once your skill already has solid base Crit Chance — weak if your build doesn't invest into Crit.",
+        "de": "Lohnt sich vor allem bei guter Basis-Crit-Chance – ohne weiteres Crit-Investment oft schwächer als konstante Multiplikatoren."
+      }
+    },
+    {
+      "key": "defense",
+      "category": "mechanic",
+      "title": {
+        "en": "Defensive / Mobility Bonus",
+        "de": "Defensiv- / Mobilitäts-Bonus"
+      },
+      "summary": {
+        "en": "Grants protective stats, mitigation, guard, or movement speed while using the skill.",
+        "de": "Gewährt Schutzwerte, Schadensminderung, Guard oder Bewegungstempo beim Einsatz des Skills."
+      },
+      "ruleOfThumb": {
+        "en": "Best on utility skills or channeling/melee attacks where staying alive matters more than one extra damage link.",
+        "de": "Ideal auf Utility-Skills oder Nahkampf-/Kanalisier-Skills, wo Überleben wichtiger ist als ein weiterer Schadens-Link."
+      }
+    },
+    {
+      "key": "duration",
+      "category": "additive",
+      "title": {
+        "en": "Skill Effect Duration",
+        "de": "Wirkungsdauer (Duration)"
+      },
+      "summary": {
+        "en": "Extends how long buffs, debuffs, ground effects, or damage-over-time effects remain active.",
+        "de": "Verlängert, wie lange Buffs, Debuffs, Bodeneffekte oder Schaden-über-Zeit aktiv bleiben."
+      },
+      "ruleOfThumb": {
+        "en": "Saves casts on utility/setup skills and extends damage windows on DoT or ground-effect builds.",
+        "de": "Spart erneutes Wirken bei Utility-/Setup-Skills und verlängert Schadensfenster bei DoTs oder Bodeneffekten."
+      }
+    },
+    {
+      "key": "fork",
+      "category": "mechanic",
+      "title": {
+        "en": "Fork",
+        "de": "Aufspalten (Fork)"
+      },
+      "summary": {
+        "en": "Splits a projectile into two angled projectiles upon hitting an enemy.",
+        "de": "Teilt ein Projektil beim ersten Treffer in zwei abgewinkelte Projektile auf."
+      },
+      "ruleOfThumb": {
+        "en": "Multiplies pack coverage behind the first target; best paired with clearing skills.",
+        "de": "Vervielfacht die Abdeckung hinter dem ersten Ziel – ideal für reine Clear-Skills."
+      }
+    },
+    {
+      "key": "gemLevel",
+      "category": "baseScaling",
+      "title": {
+        "en": "+Skill Gem Level",
+        "de": "+Skill-Gem-Stufe"
+      },
+      "summary": {
+        "en": "Raises the skill's effective gem level, directly scaling its base damage, ailment values, or utility scaling.",
+        "de": "Erhöht die effektive Stufe des Skills und steigert damit direkt Grundschaden, Ailment-Werte oder Basis-Skalierung."
+      },
+      "ruleOfThumb": {
+        "en": "Typically feels like ~10% more damage per level (especially huge for Spells), though it can also raise base mana cost.",
+        "de": "Wirkt grob wie ~10 % mehr Schaden pro Stufe (besonders stark bei Zaubern), erhöht aber oft auch die Basis-Manakosten."
+      }
+    },
+    {
+      "key": "increasedDamage",
+      "category": "additive",
+      "title": {
+        "en": "Increased Damage (Additive)",
+        "de": "Erhöhter Schaden / Increased Damage (Additiv)"
+      },
+      "summary": {
+        "en": "Adds together with all other 'increased' damage bonuses from your passive tree, gear, and skills into one shared pool.",
+        "de": "Wird mit allen anderen „erhöhter Schaden“-Boni aus Skillbaum, Ausrüstung und Skills in einem gemeinsamen Topf addiert."
+      },
+      "ruleOfThumb": {
+        "en": "Strong early on, but gives smaller relative gains later once you already have +200% or more Increased.",
+        "de": "Früh im Spiel stark, wirkt später aber relativ schwächer, sobald du schon +200 % oder mehr Increased hast."
+      }
+    },
+    {
+      "key": "increasedSpeed",
+      "category": "additive",
+      "title": {
+        "en": "Increased Attack / Cast Speed (Additive)",
+        "de": "Erhöhtes Angriffs-/Zaubertempo (Additiv)"
+      },
+      "summary": {
+        "en": "Adds together with all other 'increased' attack or cast speed bonuses from your tree and gear.",
+        "de": "Wird mit allen anderen „erhöhtes Tempo“-Boni aus Skillbaum und Ausrüstung zusammengerechnet."
+      },
+      "ruleOfThumb": {
+        "en": "Great for smoothing out slow skills, though slightly less potent per percent than a 'More Speed' multiplier.",
+        "de": "Super, um langsame Skills flüssiger zu machen, pro Prozentpunkt aber etwas schwächer als „More Speed“."
+      }
+    },
+    {
+      "key": "leechRecovery",
+      "category": "mechanic",
+      "title": {
+        "en": "Recovery & Leech",
+        "de": "Regeneration & Leech"
+      },
+      "summary": {
+        "en": "Restores Life, Mana, or Energy Shield from hits or kills made with the supported skill.",
+        "de": "Stellt Leben, Mana oder Energieschild durch Treffer oder Kills des unterstützten Skills wieder her."
+      },
+      "ruleOfThumb": {
+        "en": "Smooths sustain in mapping and boss fights without sacrificing a full passive cluster.",
+        "de": "Stabilisiert Sustain beim Mapping und gegen Bosse, ohne dafür viele Skillpunkte investieren zu müssen."
+      }
+    },
+    {
+      "key": "lessArea",
+      "category": "tradeoff",
+      "title": {
+        "en": "Reduced / Less Area of Effect",
+        "de": "Kleinerer Wirkungsbereich (AoE-Malus)"
+      },
+      "summary": {
+        "en": "Shrinks the skill's blast or slam coverage, hitting fewer enemies per cast.",
+        "de": "Verkleinert die Trefferfläche des Skills, sodass pro Einsatz weniger Gegner getroffen werden."
+      },
+      "ruleOfThumb": {
+        "en": "Classic bossing trade-off: great on single-target Payoff skills, feels cramped on primary pack-clearing skills.",
+        "de": "Klassischer Boss-Kompromiss: stark auf Single-Target-Payoffs, auf reinen Clear-Skills oft zu eng."
+      }
+    },
+    {
+      "key": "lessDamage",
+      "category": "tradeoff",
+      "title": {
+        "en": "Less Damage (Multiplicative Penalty)",
+        "de": "Weniger Schaden / Less Damage (Multiplikativer Malus)"
+      },
+      "summary": {
+        "en": "Multiplies your final damage downward as its own factor — you cannot cancel it out with 'increased' damage.",
+        "de": "Multipliziert deinen Endschaden als eigener Faktor nach unten – lässt sich nicht einfach durch „increased“-Schaden ausgleichen."
+      },
+      "ruleOfThumb": {
+        "en": "Often worth it on Setup/Utility skills or when paired with extra hits/projectiles that compensate overall.",
+        "de": "Oft okay auf Setup-/Utility-Skills oder wenn zusätzliche Treffer/Projektile den Malus insgesamt ausgleichen."
+      }
+    },
+    {
+      "key": "lessSpeed",
+      "category": "tradeoff",
+      "title": {
+        "en": "Less Speed (Multiplicative Penalty)",
+        "de": "Weniger Tempo / Less Speed (Multiplikativer Malus)"
+      },
+      "summary": {
+        "en": "Multiplies your final attack or cast speed downward, making each swing or cast noticeably slower.",
+        "de": "Multipliziert dein finales Angriffs- oder Zaubertempo nach unten und macht jeden Einsatz spürbar langsamer."
+      },
+      "ruleOfThumb": {
+        "en": "Directly lowers DPS and makes animations feel heavier — check if the damage gain is worth the slower feel.",
+        "de": "Senkt direkt die DPS und macht Animationen träger – prüfe, ob der Schadensgewinn das langsamere Spielgefühl wert ist."
+      }
+    },
+    {
+      "key": "limitRestriction",
+      "category": "tradeoff",
+      "title": {
+        "en": "Active Limit / Restriction",
+        "de": "Limitierung / Einschränkung"
+      },
+      "summary": {
+        "en": "Caps how many instances can be active at once or restricts how the supported skill may be used.",
+        "de": "Begrenzt, wie viele Instanzen gleichzeitig aktiv sein dürfen, oder schränkt die Nutzung des Skills ein."
+      },
+      "ruleOfThumb": {
+        "en": "Important for minions, totems, hazards, or persistent ground effects — check whether it clashes with your playstyle.",
+        "de": "Wichtig bei Minions, Totems, Hazards oder Bodeneffekten – prüfe, ob das Limit zu deinem Spielstil passt."
+      }
+    },
+    {
+      "key": "manaEfficiency",
+      "category": "additive",
+      "title": {
+        "en": "Mana / Cost Reduction",
+        "de": "Mana- / Kostenreduktion"
+      },
+      "summary": {
+        "en": "Lowers the skill's mana or resource consumption, making sustained casting or attacking much easier.",
+        "de": "Senkt den Mana- oder Ressourcenverbrauch des Skills und macht dauerhaftes Angreifen oder Zaubern entspannter."
+      },
+      "ruleOfThumb": {
+        "en": "A lifesaver on fast-hitting skills or high-level gems whose mana costs outpace your recovery.",
+        "de": "Goldwert bei schnellen Skills oder hochstufigen Gems, deren Manakosten deine Regeneration übersteigen."
+      }
+    },
+    {
+      "key": "manaMultiplier",
+      "category": "tradeoff",
+      "title": {
+        "en": "Mana Cost Multiplier",
+        "de": "Manakosten-Multiplikator"
+      },
+      "summary": {
+        "en": "Multiplies the supported skill's base mana cost; multiple support multipliers compound multiplicatively.",
+        "de": "Multipliziert die Basis-Manakosten des Skills; mehrere Support-Multiplikatoren multiplizieren sich miteinander."
+      },
+      "ruleOfThumb": {
+        "en": "100% means no penalty; stacking several +30% supports quickly doubles mana cost (1.3³ ≈ 220%).",
+        "de": "100 % bedeutet keinen Aufschlag; mehrere +30-%-Supports verdoppeln die Manakosten schnell (1,3³ ≈ 220 %)."
+      }
+    },
+    {
+      "key": "moreDamage",
+      "category": "multiplicative",
+      "title": {
+        "en": "More Damage (Multiplicative)",
+        "de": "Mehr Schaden / More Damage (Multiplikativ)"
+      },
+      "summary": {
+        "en": "Multiplies your final damage as its own separate factor instead of adding to passive-tree bonuses.",
+        "de": "Multipliziert deinen Endschaden als eigener Faktor, statt sich nur mit Boni aus dem Skillbaum zu addieren."
+      },
+      "ruleOfThumb": {
+        "en": "Usually the strongest pure DPS scaling — two +30% More supports equal 1.3 × 1.3 = +69% damage.",
+        "de": "Meist die stärkste reine DPS-Skalierung – zwei +30 % More-Supports ergeben 1,3 × 1,3 = +69 % Schaden."
+      }
+    },
+    {
+      "key": "moreSpeed",
+      "category": "multiplicative",
+      "title": {
+        "en": "More Attack / Cast Speed (Multiplicative)",
+        "de": "Mehr Angriffs-/Zaubertempo (Multiplikativ)"
+      },
+      "summary": {
+        "en": "Multiplies your final action cadence as its own factor, boosting both DPS and animation responsiveness.",
+        "de": "Multipliziert dein finales Angriffs- bzw. Zaubertempo als eigenen Faktor – steigert sowohl DPS als auch das Spielgefühl."
+      },
+      "ruleOfThumb": {
+        "en": "Feels noticeably snappier and also speeds up ailment buildup, Rage generation, and combo setups.",
+        "de": "Fühlt sich sofort flüssiger an und beschleunigt nebenbei Ailment-Aufbau, Rage-Aufbau und Kombo-Setups."
+      }
+    },
+    {
+      "key": "other",
+      "category": "tradeoff",
+      "title": {
+        "en": "Special Trade-off",
+        "de": "Besonderer Kompromiss"
+      },
+      "summary": {
+        "en": "Adds a unique behavioral drawback or restriction specific to this support gem.",
+        "de": "Bringt eine besondere spielmechanische Einschränkung mit, die spezifisch für diesen Support-Gem gilt."
+      },
+      "ruleOfThumb": {
+        "en": "Check the support description so the drawback doesn't surprise you mid-combat.",
+        "de": "Kurz die Support-Beschreibung lesen, damit dich die Einschränkung im Kampf nicht überrascht."
+      }
+    },
+    {
+      "key": "penetration",
+      "category": "multiplicative",
+      "title": {
+        "en": "Resistance Penetration / Reduction",
+        "de": "Resistenz-Durchdringung / -Reduktion"
+      },
+      "summary": {
+        "en": "Ignores or lowers enemy elemental/damage resistances so a larger share of every hit gets through.",
+        "de": "Ignoriert oder senkt gegnerische Resistenzen, sodass ein größerer Anteil jedes Treffers ankommt."
+      },
+      "ruleOfThumb": {
+        "en": "Shines most against resistant rares and bosses; in PoE 2, Penetration lowers resistance down to 0% (Exposure/Curses can go lower).",
+        "de": "Besonders stark gegen resistente Rares und Bosse; Durchdringung senkt Resistenzen in PoE 2 bis 0 % (Exposure/Flüche gehen tiefer)."
+      }
+    },
+    {
+      "key": "pierce",
+      "category": "mechanic",
+      "title": {
+        "en": "Pierce",
+        "de": "Durchbohren (Pierce)"
+      },
+      "summary": {
+        "en": "Allows projectiles to pass straight through enemies and hit additional targets behind them.",
+        "de": "Lässt Projektile durch Gegner hindurchfliegen und dahinterstehende Ziele ebenfalls treffen."
+      },
+      "ruleOfThumb": {
+        "en": "Reliable linear clear upgrade, especially in corridors and packs lined up in front of you.",
+        "de": "Zuverlässiges Clear-Upgrade in Linien und engen Gängen; verhindert, dass Front-Gegner deine Schüsse abblocken."
+      }
+    },
+    {
+      "key": "reducedDamage",
+      "category": "tradeoff",
+      "title": {
+        "en": "Reduced Damage (Additive Penalty)",
+        "de": "Verringerter Schaden / Reduced Damage (Additiver Malus)"
+      },
+      "summary": {
+        "en": "Subtracts additively from your shared 'increased damage' pool rather than multiplying final damage down.",
+        "de": "Wird additiv von deinem gemeinsamen „increased“-Schadenstopf abgezogen, statt den Endschaden direkt zu multiplizieren."
+      },
+      "ruleOfThumb": {
+        "en": "Much milder than 'Less Damage' once your passive tree already provides plenty of Increased Damage.",
+        "de": "Deutlich harmloser als „Less Damage“, sobald dein Skillbaum bereits viel erhöhten Schaden liefert."
+      }
+    },
+    {
+      "key": "reducedSpeed",
+      "category": "tradeoff",
+      "title": {
+        "en": "Reduced Speed (Additive Penalty)",
+        "de": "Verringertes Tempo / Reduced Speed (Additiver Malus)"
+      },
+      "summary": {
+        "en": "Subtracts additively from your 'increased attack/cast speed' pool.",
+        "de": "Wird additiv von deinem gemeinsamen „erhöhtes Tempo“-Topf abgezogen."
+      },
+      "ruleOfThumb": {
+        "en": "Easier to offset with attack/cast speed from gear or passive nodes than a multiplicative 'Less Speed' penalty.",
+        "de": "Leichter über Tempo auf Ausrüstung oder im Skillbaum auszugleichen als ein multiplikativer „Less Speed“-Malus."
+      }
+    },
+    {
+      "key": "stunBuildup",
+      "category": "mechanic",
+      "title": {
+        "en": "Stun Buildup",
+        "de": "Betäubungs-Aufbau (Stun)"
+      },
+      "summary": {
+        "en": "Fills the enemy's stun bar faster, triggering Heavy Stuns and Primed-for-Stun windows.",
+        "de": "Füllt die Betäubungsleiste von Gegnern schneller und erzeugt Heavy Stuns sowie „Primed for Stun“-Fenster."
+      },
+      "ruleOfThumb": {
+        "en": "Adds huge defensive control against bosses and unlocks stun-consuming payoff skills.",
+        "de": "Sorgt für starke Kontrolle gegen Bosse und schaltet Betäubungs-Payoffs frei."
+      }
+    },
+    {
+      "key": "trigger",
+      "category": "mechanic",
+      "title": {
+        "en": "Trigger / Special Synergy",
+        "de": "Auslöser / Spezial-Synergie"
+      },
+      "summary": {
+        "en": "Automates follow-up effects, spreads debuffs, or converts resources into triggered actions.",
+        "de": "Automatisiert Folge-Effekte, verteilt Debuffs weiter oder wandelt Ressourcen in ausgelöste Aktionen um."
+      },
+      "ruleOfThumb": {
+        "en": "Can reshape how a skill plays — always read the exact trigger condition in the description.",
+        "de": "Kann das Spielgefühl stark verändern – prüfe in der Beschreibung genau, was den Effekt auslöst."
+      }
+    },
+    {
+      "key": "usageCondition",
+      "category": "tradeoff",
+      "title": {
+        "en": "Usage Condition",
+        "de": "Nutzungsbedingung"
+      },
+      "summary": {
+        "en": "Requires a specific combat state, timing, or combo step before the skill or bonus activates.",
+        "de": "Erfordert einen bestimmten Kampfzustand, ein Timing oder einen Kombo-Schritt, bevor Skill oder Bonus greifen."
+      },
+      "ruleOfThumb": {
+        "en": "Conditional bonuses look huge on paper, so double-check how often you can keep the condition active in real fights.",
+        "de": "Bedingte Boni wirken auf dem Papier stark – prüfe, wie zuverlässig du die Bedingung im echten Kampf halten kannst."
+      }
+    }
+  ]
+}

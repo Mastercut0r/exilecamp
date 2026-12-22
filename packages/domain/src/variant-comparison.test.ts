@@ -196,6 +196,7 @@ describe("evaluateSupportVariant (synthetic unit tests)", () => {
         percentDelta: 35,
         multiplier: 1.35,
         label: "+35% more Damage",
+        glossaryKey: "moreDamage",
         statId: "support_heavy_damage_+%_final",
       },
       {
@@ -206,6 +207,7 @@ describe("evaluateSupportVariant (synthetic unit tests)", () => {
         percentDelta: -10,
         multiplier: 0.9,
         label: "-10% less Speed",
+        glossaryKey: "lessSpeed",
         statId: "support_heavy_attack_speed_+%_final",
       },
       {
@@ -216,6 +218,7 @@ describe("evaluateSupportVariant (synthetic unit tests)", () => {
         percentDelta: 20,
         multiplier: 1.2,
         label: "+20% increased Speed",
+        glossaryKey: "increasedSpeed",
         statId: "attack_speed_+%",
       },
     ]);

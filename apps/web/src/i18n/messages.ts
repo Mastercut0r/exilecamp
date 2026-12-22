@@ -345,6 +345,10 @@ export interface UiMessages {
     readonly removeSupportAriaPrefix: string;
     readonly removeSupportClickHint: string;
   };
+  readonly scalingTooltip: {
+    readonly ruleOfThumbLabel: string;
+    readonly explainAriaPrefix: string;
+  };
   readonly storage: {
     readonly saveErrorBanner: string;
     readonly buildCreatedToast: string;
@@ -727,6 +731,10 @@ const EN_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Remove support",
     removeSupportClickHint: "Click to remove",
+  },
+  scalingTooltip: {
+    ruleOfThumbLabel: "Rule of thumb",
+    explainAriaPrefix: "Explain",
   },
   storage: {
     saveErrorBanner:
@@ -1113,6 +1121,10 @@ const DE_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Support entfernen",
     removeSupportClickHint: "Klicken zum Entfernen",
+  },
+  scalingTooltip: {
+    ruleOfThumbLabel: "Faustregel",
+    explainAriaPrefix: "Erklärung zu",
   },
   storage: {
     saveErrorBanner:

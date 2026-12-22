@@ -5,6 +5,9 @@ import {
   getSkillRoleLabel,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  resolveDrawbackGlossaryKey,
+  resolveEffectGlossaryKey,
+  resolveFactorContributionGlossaryKey,
   resolveLocalizedText,
   type BuildPlan,
   type BuildSkillSlot,
@@ -18,6 +21,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { VariantRadarChart } from "./VariantRadarChart";
 
@@ -904,7 +908,16 @@ function VariantComparisonCard({
                               <strong className="text-slate-100">
                                 {entry.supportName}:
                               </strong>{" "}
-                              {entry.label}
+                              <ScalingGlossaryBadge
+                                glossaryKey={resolveFactorContributionGlossaryKey(
+                                  entry,
+                                )}
+                                locale={locale}
+                                messages={messages}
+                                className="text-slate-200"
+                              >
+                                {entry.label}
+                              </ScalingGlossaryBadge>
                               {entry.isConditional && (
                                 <span className="ml-1 rounded bg-amber-500/15 px-1 text-[10px] text-amber-200">
                                   cond.
@@ -939,7 +952,14 @@ function VariantComparisonCard({
                               <strong className="text-slate-200">
                                 {note.supportName}:
                               </strong>{" "}
-                              {note.label}
+                              <ScalingGlossaryBadge
+                                glossaryKey={resolveEffectGlossaryKey(note)}
+                                locale={locale}
+                                messages={messages}
+                                className="text-slate-200"
+                              >
+                                {note.label}
+                              </ScalingGlossaryBadge>
                             </li>
                           ))}
                         </ul>
@@ -978,12 +998,15 @@ function VariantComparisonCard({
                     {evaluation.speedFeel.comfortEffects.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
                         {evaluation.speedFeel.comfortEffects.map((effect, idx) => (
-                          <span
+                          <ScalingGlossaryBadge
                             key={`${effect.supportId}-${idx}`}
+                            glossaryKey={resolveEffectGlossaryKey(effect)}
+                            locale={locale}
+                            messages={messages}
                             className="rounded border border-slate-700/80 bg-slate-950/80 px-1.5 py-0.5 text-[10px] text-slate-300"
                           >
                             {effect.label}
-                          </span>
+                          </ScalingGlossaryBadge>
                         ))}
                       </div>
                     )}
@@ -1009,7 +1032,14 @@ function VariantComparisonCard({
                             <span className="text-slate-300">
                               {drawback.supportName}:
                             </span>{" "}
-                            {drawback.label}
+                            <ScalingGlossaryBadge
+                              glossaryKey={resolveDrawbackGlossaryKey(drawback)}
+                              locale={locale}
+                              messages={messages}
+                              className="text-rose-200"
+                            >
+                              {drawback.label}
+                            </ScalingGlossaryBadge>
                           </li>
                         ),
                       )}
