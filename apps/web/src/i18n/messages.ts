@@ -11,6 +11,47 @@ export interface UiMessages {
     readonly languageLabel: string;
     readonly noBuildsYet: string;
   };
+  readonly navigation: {
+    readonly ariaLabel: string;
+    readonly tabProfile: string;
+    readonly tabMacro: string;
+    readonly tabSupports: string;
+    readonly tabTree: string;
+    readonly profileTagsSingular: string;
+    readonly profileTagsPlural: string;
+    readonly treeSoonMeta: string;
+    readonly treeNodesSuffix: string;
+    readonly pulseGapsSingular: string;
+    readonly pulseGapsPlural: string;
+    readonly pulseGapsTitle: string;
+    readonly pulseCombosSingular: string;
+    readonly pulseCombosPlural: string;
+    readonly quickProfileTitle: string;
+    readonly shortcutHintPrefix: string;
+    readonly supportLabEmptyTitle: string;
+    readonly supportLabEmptyDescription: string;
+    readonly supportLabEmptyCta: string;
+  };
+  readonly passiveTreePreview: {
+    readonly sectionTitle: string;
+    readonly comingSoonBadge: string;
+    readonly heading: string;
+    readonly description: string;
+    readonly buildContextHeading: string;
+    readonly classSummaryLabel: string;
+    readonly focusTagsLabel: string;
+    readonly focusTagsEmpty: string;
+    readonly importedNodesLabel: string;
+    readonly importedNodesEmpty: string;
+    readonly featureBfsTitle: string;
+    readonly featureBfsDescription: string;
+    readonly featurePathTitle: string;
+    readonly featurePathDescription: string;
+    readonly featureSyncTitle: string;
+    readonly featureSyncDescription: string;
+    readonly editProfileButton: string;
+    readonly backToMacroButton: string;
+  };
   readonly startscreen: {
     readonly badge: string;
     readonly heading: string;
@@ -394,6 +435,52 @@ const EN_MESSAGES: UiMessages = {
     importOnly: "Import JSON",
     languageLabel: "Language",
     noBuildsYet: "No builds yet",
+  },
+  navigation: {
+    ariaLabel: "Build workspace navigation",
+    tabProfile: "Build Profile",
+    tabMacro: "Macro Board",
+    tabSupports: "Support Lab",
+    tabTree: "Passive Tree",
+    profileTagsSingular: "Tag",
+    profileTagsPlural: "Tags",
+    treeSoonMeta: "Soon",
+    treeNodesSuffix: "Nodes",
+    pulseGapsSingular: "Combo Gap",
+    pulseGapsPlural: "Combo Gaps",
+    pulseGapsTitle: "Jump to open setup & combo gaps on the Macro Board",
+    pulseCombosSingular: "Combo active",
+    pulseCombosPlural: "Combos active",
+    quickProfileTitle: "Open Build Profile & Focus Tags",
+    shortcutHintPrefix: "Key",
+    supportLabEmptyTitle: "No active skill selected yet",
+    supportLabEmptyDescription:
+      "Assign at least one active skill on the Macro Board to explore compatible support gems, configure 2–5 sockets, and compare variants.",
+    supportLabEmptyCta: "Go to Macro Board",
+  },
+  passiveTreePreview: {
+    sectionTitle: "Passive Tree · Notable-Advisor",
+    comingSoonBadge: "Milestone 2 · Coming Soon",
+    heading: "Passive Tree pathing & Notable-Advisor",
+    description:
+      "The Passive Tree workspace will recommend high-value Notables & Keystones based on your build's focus tags and active skills — including minimal travel-point cost and interactive planning.",
+    buildContextHeading: "Active Build Context Ready for Tree Analysis",
+    classSummaryLabel: "Class & Ascendancy",
+    focusTagsLabel: "Focus Tags",
+    focusTagsEmpty: "None selected yet — add tags in Build Profile",
+    importedNodesLabel: "Imported Passive Nodes",
+    importedNodesEmpty: "0 (PoB2 import coming in Milestone 2)",
+    featureBfsTitle: "Multi-Source BFS Pathing",
+    featureBfsDescription:
+      "Calculates exact point costs and efficiency per point from your class start or imported PoB2 tree.",
+    featurePathTitle: "SVG Path Preview & Pinning",
+    featurePathDescription:
+      "Inspect shortest travel routes directly in-browser and pin target Notables with live distance recalculation.",
+    featureSyncTitle: "Synced with Your Build",
+    featureSyncDescription:
+      "Automatically reads your Focus Tags and Macro Board skills so recommendations match your real combo loop.",
+    editProfileButton: "Edit Build Profile",
+    backToMacroButton: "Back to Macro Board",
   },
   startscreen: {
     badge: "100% Client-Side · No Account Required",
@@ -804,6 +891,52 @@ const DE_MESSAGES: UiMessages = {
     importOnly: "JSON importieren",
     languageLabel: "Sprache",
     noBuildsYet: "Noch keine Builds",
+  },
+  navigation: {
+    ariaLabel: "Build-Workspace-Navigation",
+    tabProfile: "Build-Profil",
+    tabMacro: "Makro-Board",
+    tabSupports: "Support-Labor",
+    tabTree: "Passiver Baum",
+    profileTagsSingular: "Tag",
+    profileTagsPlural: "Tags",
+    treeSoonMeta: "Bald",
+    treeNodesSuffix: "Nodes",
+    pulseGapsSingular: "Kombo-Lücke",
+    pulseGapsPlural: "Kombo-Lücken",
+    pulseGapsTitle: "Zu offenen Setup- & Kombo-Lücken im Makro-Board springen",
+    pulseCombosSingular: "Kombo aktiv",
+    pulseCombosPlural: "Kombos aktiv",
+    quickProfileTitle: "Build-Profil & Fokus-Tags öffnen",
+    shortcutHintPrefix: "Taste",
+    supportLabEmptyTitle: "Noch kein aktiver Skill ausgewählt",
+    supportLabEmptyDescription:
+      "Weise im Makro-Board mindestens einen aktiven Skill zu, um kompatible Support-Gems zu entdecken, 2–5 Sockets zu bestücken und Varianten zu vergleichen.",
+    supportLabEmptyCta: "Zum Makro-Board",
+  },
+  passiveTreePreview: {
+    sectionTitle: "Passiver Baum · Notable-Advisor",
+    comingSoonBadge: "Meilenstein 2 · In Planung",
+    heading: "Passiver Skillbaum & Notable-Advisor",
+    description:
+      "Dieser Bereich empfiehlt passende Notables & Keystones auf Basis deiner Fokus-Tags und aktiven Skills – inklusive minimaler Punktkosten inkl. Travel-Nodes und interaktivem Einplanen.",
+    buildContextHeading: "Aktiver Build-Kontext für die Baum-Analyse",
+    classSummaryLabel: "Klasse & Ascendancy",
+    focusTagsLabel: "Fokus-Tags",
+    focusTagsEmpty: "Noch keine gewählt – im Build-Profil ergänzen",
+    importedNodesLabel: "Importierte Baum-Nodes",
+    importedNodesEmpty: "0 (PoB2-Import folgt in Meilenstein 2)",
+    featureBfsTitle: "Multi-Source-BFS-Pfadsuche",
+    featureBfsDescription:
+      "Berechnet exakte Punktkosten und Effizienz pro Punkt ab Klassen-Startknoten oder importiertem PoB2-Baum.",
+    featurePathTitle: "SVG-Pfad-Vorschau & Einplanen",
+    featurePathDescription:
+      "Zeigt kürzeste Wege kompakt im Browser und aktualisiert Distanzen beim Vormerken von Notables live.",
+    featureSyncTitle: "Direkt mit dem Build verknüpft",
+    featureSyncDescription:
+      "Nutzt deine Fokus-Tags und Makro-Board-Skills automatisch, damit Vorschläge exakt zu deinem Kombo-Loop passen.",
+    editProfileButton: "Build-Profil bearbeiten",
+    backToMacroButton: "Zurück zum Makro-Board",
   },
   startscreen: {
     badge: "100 % Clientseitig · Kein Account nötig",

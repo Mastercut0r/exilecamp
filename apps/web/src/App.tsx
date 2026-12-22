@@ -1,5 +1,6 @@
 import {
   addSkillSlot,
+  analyzeMacroCombos,
   assignSkillToSlot,
   clearSkillSlot,
   createEmptyBuildPlan,
@@ -7,8 +8,10 @@ import {
   deleteSlotVariant,
   duplicateSlotVariant,
   ensureDefaultRoleSlots,
+  getActiveSupportVariant,
   removeSkillSlot,
   renameSlotVariant,
+  resolveLocalizedText,
   setSlotActiveVariant,
   setSlotVariantSupports,
   toggleFocusTag,
@@ -16,7 +19,7 @@ import {
   updateSkillSlotRole,
   type BuildPlan,
 } from "@poe2-planner/domain";
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -29,11 +32,22 @@ import { CreateBuildModal } from "./components/CreateBuildModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
+import { PassiveTreePreview } from "./components/PassiveTreePreview";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
+import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
+import {
+  formatWorkspaceTabHash,
+  isShortcutTargetEditable,
+  mapNumberKeyToWorkspaceTab,
+  parseWorkspaceTabFromHash,
+  resolveInitialWorkspaceTab,
+  resolveSupportLabSlotId,
+  type WorkspaceTab,
+} from "./state/workspace-navigation";
 import {
   appendImportedBuild,
   generateBuildId,
@@ -82,13 +96,24 @@ function PlannerApp() {
   const [importExportTab, setImportExportTab] = useState<
     "import" | "export" | null
   >(null);
-  const [activeWorkbenchSlotId, setActiveWorkbenchSlotId] = useState<
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
+    resolveInitialWorkspaceTab(
+      typeof window !== "undefined" ? window.location.hash : "",
+      store.builds.length > 0,
+    ),
+  );
+  const [rememberedSupportSlotId, setRememberedSupportSlotId] = useState<
     string | null
   >(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const skillsById = useMemo(
     () => new Map(POE2_SKILLS.map((skill) => [skill.id, skill])),
+    [],
+  );
+
+  const validSkillIds = useMemo(
+    () => new Set(POE2_SKILLS.map((skill) => skill.id)),
     [],
   );
 
@@ -108,10 +133,22 @@ function PlannerApp() {
     store.builds[0] ??
     null;
 
+  const resolvedSupportSlotId = useMemo(
+    () =>
+      activeBuild
+        ? resolveSupportLabSlotId(
+            activeBuild,
+            rememberedSupportSlotId,
+            validSkillIds,
+          )
+        : null,
+    [activeBuild, rememberedSupportSlotId, validSkillIds],
+  );
+
   const activeWorkbenchSlot =
-    activeBuild && activeWorkbenchSlotId
+    activeBuild && resolvedSupportSlotId
       ? activeBuild.skillSlots.find(
-          (slot) => slot.id === activeWorkbenchSlotId,
+          (slot) => slot.id === resolvedSupportSlotId,
         ) ?? null
       : null;
 
@@ -120,18 +157,87 @@ function PlannerApp() {
       ? skillsById.get(activeWorkbenchSlot.skillId) ?? null
       : null;
 
+  const assignedSkillsCount = useMemo(() => {
+    if (!activeBuild) return 0;
+    return activeBuild.skillSlots.filter(
+      (slot) => slot.skillId !== undefined && skillsById.has(slot.skillId),
+    ).length;
+  }, [activeBuild, skillsById]);
+
+  const navComboAnalysis = useMemo(
+    () =>
+      activeBuild
+        ? analyzeMacroCombos(activeBuild, {
+            skills: POE2_SKILLS,
+            supports: POE2_SUPPORTS,
+          })
+        : null,
+    [activeBuild],
+  );
+
+  const activeSupportLabSkillName = activeWorkbenchSkill
+    ? (resolveLocalizedText(activeWorkbenchSkill.localizedName, locale) ??
+      activeWorkbenchSkill.name)
+    : null;
+
+  const activeSupportLabSocketCount = activeWorkbenchSlot
+    ? (getActiveSupportVariant(activeWorkbenchSlot)?.supportIds.length ?? 0)
+    : null;
+
+  const selectWorkspaceTab = useCallback((nextTab: WorkspaceTab) => {
+    setActiveTab(nextTab);
+    if (typeof window !== "undefined") {
+      const targetHash = formatWorkspaceTabHash(nextTab);
+      if (window.location.hash !== targetHash) {
+        window.history.pushState(null, "", targetHash);
+      }
+    }
+  }, []);
+
   useEffect(() => {
-    setActiveWorkbenchSlotId(null);
-  }, [activeBuild?.id]);
+    if (typeof window === "undefined") return;
+
+    function handleHashChange() {
+      const parsed = parseWorkspaceTabFromHash(window.location.hash);
+      if (parsed !== null) {
+        setActiveTab(parsed);
+      }
+    }
+
+    window.addEventListener("hashchange", handleHashChange);
+    window.addEventListener("popstate", handleHashChange);
+    return () => {
+      window.removeEventListener("hashchange", handleHashChange);
+      window.removeEventListener("popstate", handleHashChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (
-      activeWorkbenchSlotId !== null &&
-      (!activeWorkbenchSlot || !activeWorkbenchSkill)
+      typeof window === "undefined" ||
+      activeBuild === null ||
+      createModalOpen ||
+      importExportTab !== null
     ) {
-      setActiveWorkbenchSlotId(null);
+      return;
     }
-  }, [activeWorkbenchSlotId, activeWorkbenchSlot, activeWorkbenchSkill]);
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (isShortcutTargetEditable(event.target)) return;
+      const mappedTab = mapNumberKeyToWorkspaceTab(event.key);
+      if (mappedTab === null) return;
+      event.preventDefault();
+      selectWorkspaceTab(mappedTab);
+    }
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeBuild, createModalOpen, importExportTab, selectWorkspaceTab]);
+
+  useEffect(() => {
+    setRememberedSupportSlotId(null);
+  }, [activeBuild?.id]);
 
   function showToast(text: string) {
     setToastMessage(text);
@@ -160,6 +266,8 @@ function PlannerApp() {
       activeBuildId: created.id,
     }));
     setCreateModalOpen(false);
+    setRememberedSupportSlotId(null);
+    selectWorkspaceTab("profile");
     showToast(messages.storage.buildCreatedToast);
   }
 
@@ -168,6 +276,8 @@ function PlannerApp() {
       ...prev,
       activeBuildId: buildId,
     }));
+    setRememberedSupportSlotId(null);
+    selectWorkspaceTab("macro");
   }
 
   function handleDuplicateActiveBuild() {
@@ -223,7 +333,19 @@ function PlannerApp() {
       };
     });
     setImportExportTab(null);
+    setRememberedSupportSlotId(null);
+    selectWorkspaceTab("macro");
     showToast(messages.importExport.importSuccessToast);
+  }
+
+  function handleJumpToComboGaps() {
+    selectWorkspaceTab("macro");
+    if (typeof window !== "undefined") {
+      window.requestAnimationFrame(() => {
+        const element = document.getElementById("macro-combo-overview");
+        element?.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   }
 
   return (
@@ -237,6 +359,24 @@ function PlannerApp() {
         onOpenCreateModal={() => setCreateModalOpen(true)}
         onOpenImportExport={(tab) => setImportExportTab(tab)}
         onChangeLocale={setLocale}
+        workspaceNav={
+          activeBuild !== null ? (
+            <WorkspaceNavBar
+              build={activeBuild}
+              activeTab={activeTab}
+              assignedSkillsCount={assignedSkillsCount}
+              activeSupportLabSkillName={activeSupportLabSkillName}
+              activeSupportLabSocketCount={activeSupportLabSocketCount}
+              activeCombosCount={navComboAnalysis?.links.length ?? 0}
+              missingCombosCount={
+                navComboAnalysis?.missingMechanics.length ?? 0
+              }
+              messages={messages}
+              onSelectTab={selectWorkspaceTab}
+              onJumpToComboGaps={handleJumpToComboGaps}
+            />
+          ) : undefined
+        }
       />
 
       {storageSaveError && (
@@ -248,7 +388,7 @@ function PlannerApp() {
         </div>
       )}
 
-      <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
+      <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8 xl:px-10">
         {activeBuild === null ? (
           <div className="mx-auto max-w-5xl space-y-8 py-4 sm:py-8">
             <div className="space-y-3">
@@ -296,146 +436,212 @@ function PlannerApp() {
               </SectionPanel>
             </div>
           </div>
-        ) : activeWorkbenchSlot !== null && activeWorkbenchSkill !== null ? (
-          <SupportExplorerWorkbench
-            build={activeBuild}
-            slot={activeWorkbenchSlot}
-            skill={activeWorkbenchSkill}
-            skills={POE2_SKILLS}
-            supports={POE2_SUPPORTS}
-            locale={locale}
-            messages={messages}
-            onBackToMacroBoard={() => setActiveWorkbenchSlotId(null)}
-            onSelectSlot={(slotId) => setActiveWorkbenchSlotId(slotId)}
-            onUpdateSlotSupports={(slotId, variantId, supportIds) =>
-              updateActiveBuild((current) =>
-                setSlotVariantSupports(current, slotId, variantId, supportIds, {
-                  defaultVariantName:
-                    messages.supportExplorer.defaultVariantName,
-                }),
-              )
-            }
-            onCreateVariant={(slotId, variantId, name) =>
-              updateActiveBuild((current) =>
-                createSlotVariant(current, slotId, {
-                  id: variantId,
-                  name,
-                }),
-              )
-            }
-            onDuplicateVariant={(slotId, sourceVariantId, newVariantId) =>
-              updateActiveBuild((current) =>
-                duplicateSlotVariant(current, slotId, sourceVariantId, {
-                  id: newVariantId,
-                }),
-              )
-            }
-            onRenameVariant={(slotId, variantId, nextName) =>
-              updateActiveBuild((current) =>
-                renameSlotVariant(current, slotId, variantId, nextName),
-              )
-            }
-            onDeleteVariant={(slotId, variantId) =>
-              updateActiveBuild((current) =>
-                deleteSlotVariant(current, slotId, variantId),
-              )
-            }
-            onActivateVariant={(slotId, variantId, variantName) => {
-              updateActiveBuild((current) =>
-                setSlotActiveVariant(current, slotId, variantId),
-              );
-              showToast(
-                `${messages.storage.variantActivatedToastPrefix} "${variantName}" ${messages.storage.variantActivatedToastSuffix}`,
-              );
-            }}
-          />
         ) : (
-          <div className="space-y-6">
-            <BuildProfileCard
-              build={activeBuild}
-              classes={POE2_CLASSES}
-              locale={locale}
-              messages={messages}
-              onUpdateMeta={(patch) =>
-                updateActiveBuild((current) =>
-                  updateBuildPlanMeta(current, patch),
-                )
-              }
-              onToggleFocusTag={(tagId) =>
-                updateActiveBuild((current) => toggleFocusTag(current, tagId))
-              }
-              onClearAllFocusTags={() =>
-                updateActiveBuild((current) => ({
-                  ...current,
-                  focusTags: [],
-                }))
-              }
-              onDuplicateBuild={handleDuplicateActiveBuild}
-              onExportBuild={() => setImportExportTab("export")}
-              onDeleteBuild={handleDeleteActiveBuild}
-            />
-
-            <MacroBoard
-              build={activeBuild}
-              skills={POE2_SKILLS}
-              supports={POE2_SUPPORTS}
-              locale={locale}
-              messages={messages}
-              onCreateDefaultSlots={() => {
-                updateActiveBuild((current) =>
-                  ensureDefaultRoleSlots(current, (role) =>
-                    generateSlotId(role),
-                  ),
-                );
-                showToast(messages.storage.defaultSlotsCreatedToast);
-              }}
-              onAddEmptySlot={(role) =>
-                updateActiveBuild((current) =>
-                  addSkillSlot(current, {
-                    id: generateSlotId(role),
-                    role,
-                  }),
-                )
-              }
-              onAddSlotWithSkill={(role, skillId) =>
-                updateActiveBuild((current) =>
-                  addSkillSlot(current, {
-                    id: generateSlotId(role),
-                    role,
-                    skillId,
-                  }),
-                )
-              }
-              onQuickAddSetupSkill={(skillId, skillName) => {
-                updateActiveBuild((current) =>
-                  quickAddSetupSkill(current, skillId, generateSlotId),
-                );
-                showToast(
-                  `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
-                );
-              }}
-              onAssignSkill={(slotId, skillId) =>
-                updateActiveBuild((current) =>
-                  assignSkillToSlot(current, slotId, skillId),
-                )
-              }
-              onChangeSlotRole={(slotId, role) =>
-                updateActiveBuild((current) =>
-                  updateSkillSlotRole(current, slotId, role),
-                )
-              }
-              onClearSkillSlot={(slotId) =>
-                updateActiveBuild((current) => clearSkillSlot(current, slotId))
-              }
-              onRemoveSlot={(slotId) =>
-                updateActiveBuild((current) => removeSkillSlot(current, slotId))
-              }
-              onOptimizeSupports={(slot) => {
-                if (slot.skillId && skillsById.has(slot.skillId)) {
-                  setActiveWorkbenchSlotId(slot.id);
+          <div
+            role="tabpanel"
+            id={`workspace-tabpanel-${activeTab}`}
+            aria-labelledby={`workspace-tab-${activeTab}`}
+          >
+            {activeTab === "profile" && (
+              <BuildProfileCard
+                build={activeBuild}
+                classes={POE2_CLASSES}
+                locale={locale}
+                messages={messages}
+                onUpdateMeta={(patch) =>
+                  updateActiveBuild((current) =>
+                    updateBuildPlanMeta(current, patch),
+                  )
                 }
-              }}
-            />
+                onToggleFocusTag={(tagId) =>
+                  updateActiveBuild((current) =>
+                    toggleFocusTag(current, tagId),
+                  )
+                }
+                onClearAllFocusTags={() =>
+                  updateActiveBuild((current) => ({
+                    ...current,
+                    focusTags: [],
+                  }))
+                }
+                onDuplicateBuild={handleDuplicateActiveBuild}
+                onExportBuild={() => setImportExportTab("export")}
+                onDeleteBuild={handleDeleteActiveBuild}
+              />
+            )}
+
+            {activeTab === "macro" && (
+              <MacroBoard
+                build={activeBuild}
+                skills={POE2_SKILLS}
+                supports={POE2_SUPPORTS}
+                locale={locale}
+                messages={messages}
+                onCreateDefaultSlots={() => {
+                  updateActiveBuild((current) =>
+                    ensureDefaultRoleSlots(current, (role) =>
+                      generateSlotId(role),
+                    ),
+                  );
+                  showToast(messages.storage.defaultSlotsCreatedToast);
+                }}
+                onAddEmptySlot={(role) =>
+                  updateActiveBuild((current) =>
+                    addSkillSlot(current, {
+                      id: generateSlotId(role),
+                      role,
+                    }),
+                  )
+                }
+                onAddSlotWithSkill={(role, skillId) =>
+                  updateActiveBuild((current) =>
+                    addSkillSlot(current, {
+                      id: generateSlotId(role),
+                      role,
+                      skillId,
+                    }),
+                  )
+                }
+                onQuickAddSetupSkill={(skillId, skillName) => {
+                  updateActiveBuild((current) =>
+                    quickAddSetupSkill(current, skillId, generateSlotId),
+                  );
+                  showToast(
+                    `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
+                  );
+                }}
+                onAssignSkill={(slotId, skillId) =>
+                  updateActiveBuild((current) =>
+                    assignSkillToSlot(current, slotId, skillId),
+                  )
+                }
+                onChangeSlotRole={(slotId, role) =>
+                  updateActiveBuild((current) =>
+                    updateSkillSlotRole(current, slotId, role),
+                  )
+                }
+                onClearSkillSlot={(slotId) =>
+                  updateActiveBuild((current) =>
+                    clearSkillSlot(current, slotId),
+                  )
+                }
+                onRemoveSlot={(slotId) =>
+                  updateActiveBuild((current) =>
+                    removeSkillSlot(current, slotId),
+                  )
+                }
+                onOptimizeSupports={(slot) => {
+                  if (slot.skillId && skillsById.has(slot.skillId)) {
+                    setRememberedSupportSlotId(slot.id);
+                    selectWorkspaceTab("supports");
+                  }
+                }}
+              />
+            )}
+
+            {activeTab === "supports" &&
+              (activeWorkbenchSlot !== null && activeWorkbenchSkill !== null ? (
+                <SupportExplorerWorkbench
+                  build={activeBuild}
+                  slot={activeWorkbenchSlot}
+                  skill={activeWorkbenchSkill}
+                  skills={POE2_SKILLS}
+                  supports={POE2_SUPPORTS}
+                  locale={locale}
+                  messages={messages}
+                  onBackToMacroBoard={() => selectWorkspaceTab("macro")}
+                  onSelectSlot={(slotId) => setRememberedSupportSlotId(slotId)}
+                  onUpdateSlotSupports={(slotId, variantId, supportIds) =>
+                    updateActiveBuild((current) =>
+                      setSlotVariantSupports(
+                        current,
+                        slotId,
+                        variantId,
+                        supportIds,
+                        {
+                          defaultVariantName:
+                            messages.supportExplorer.defaultVariantName,
+                        },
+                      ),
+                    )
+                  }
+                  onCreateVariant={(slotId, variantId, name) =>
+                    updateActiveBuild((current) =>
+                      createSlotVariant(current, slotId, {
+                        id: variantId,
+                        name,
+                      }),
+                    )
+                  }
+                  onDuplicateVariant={(slotId, sourceVariantId, newVariantId) =>
+                    updateActiveBuild((current) =>
+                      duplicateSlotVariant(
+                        current,
+                        slotId,
+                        sourceVariantId,
+                        {
+                          id: newVariantId,
+                        },
+                      ),
+                    )
+                  }
+                  onRenameVariant={(slotId, variantId, nextName) =>
+                    updateActiveBuild((current) =>
+                      renameSlotVariant(current, slotId, variantId, nextName),
+                    )
+                  }
+                  onDeleteVariant={(slotId, variantId) =>
+                    updateActiveBuild((current) =>
+                      deleteSlotVariant(current, slotId, variantId),
+                    )
+                  }
+                  onActivateVariant={(slotId, variantId, variantName) => {
+                    updateActiveBuild((current) =>
+                      setSlotActiveVariant(current, slotId, variantId),
+                    );
+                    showToast(
+                      `${messages.storage.variantActivatedToastPrefix} "${variantName}" ${messages.storage.variantActivatedToastSuffix}`,
+                    );
+                  }}
+                />
+              ) : (
+                <SectionPanel
+                  aria-labelledby="support-lab-empty-heading"
+                  title={
+                    <span id="support-lab-empty-heading">
+                      {messages.navigation.tabSupports}
+                    </span>
+                  }
+                  padding="md"
+                >
+                  <div className="max-w-xl space-y-4">
+                    <h3 className="text-lg font-semibold text-ink-primary">
+                      {messages.navigation.supportLabEmptyTitle}
+                    </h3>
+                    <p className="text-sm leading-relaxed text-ink-secondary">
+                      {messages.navigation.supportLabEmptyDescription}
+                    </p>
+                    <div>
+                      <Button
+                        variant="primary"
+                        onClick={() => selectWorkspaceTab("macro")}
+                      >
+                        {messages.navigation.supportLabEmptyCta}
+                      </Button>
+                    </div>
+                  </div>
+                </SectionPanel>
+              ))}
+
+            {activeTab === "tree" && (
+              <PassiveTreePreview
+                build={activeBuild}
+                locale={locale}
+                messages={messages}
+                onGoToProfile={() => selectWorkspaceTab("profile")}
+                onGoToMacroBoard={() => selectWorkspaceTab("macro")}
+              />
+            )}
           </div>
         )}
       </main>

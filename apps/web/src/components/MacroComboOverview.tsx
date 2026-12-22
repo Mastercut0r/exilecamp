@@ -93,9 +93,11 @@ export function MacroComboOverview({
 
   return (
     <SectionPanel
+      id="macro-combo-overview"
       as="div"
       aria-labelledby="macro-combo-overview-heading"
       padding="sm"
+      className="scroll-mt-32"
       title={
         <span id="macro-combo-overview-heading">{copy.sectionTitle}</span>
       }
