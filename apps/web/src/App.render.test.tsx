@@ -1770,4 +1770,106 @@ describe("web UI render smoke checks", () => {
     );
     expect(macroHtmlEn).not.toContain("Remove support");
   });
+
+  it("keeps all 5 support sockets in fixed positions without stretching regardless of socketCount", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const iceBite = POE2_SUPPORTS.find((s) => s.id === "IceBiteSupport")!;
+    const elementalArmament = POE2_SUPPORTS.find(
+      (s) => s.id === "ElementalArmamentSupport",
+    )!;
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+
+    // 1) Socket Limit 2 with 2 supports socketed: 2 filled (0,1) + 3 locked (2,3,4), compact fixed 5-column grid
+    const limit2FullHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id, iceBite.id]}
+        supportsById={supportsById}
+        socketCount={2}
+        density="workbench"
+        locale="en"
+        messages={getUiMessages("en")}
+        onRemoveSupport={() => {}}
+      />,
+    );
+
+    expect(limit2FullHtml).toContain("w-fit");
+    expect(limit2FullHtml).not.toContain("justify-around");
+    expect(limit2FullHtml).toContain(
+      "grid-template-columns:repeat(5, minmax(0, 1fr))",
+    );
+    expect(
+      limit2FullHtml.match(/data-socket-state="filled"/g),
+    ).toHaveLength(2);
+    expect(
+      limit2FullHtml.match(/data-socket-state="empty"/g),
+    ).toBeNull();
+    expect(
+      limit2FullHtml.match(/data-socket-state="locked"/g),
+    ).toHaveLength(3);
+    expect(limit2FullHtml).toContain('data-socket-index="0"');
+    expect(limit2FullHtml).toContain('data-socket-index="1"');
+    expect(limit2FullHtml).toContain('data-socket-index="2"');
+    expect(limit2FullHtml).toContain('data-socket-index="3"');
+    expect(limit2FullHtml).toContain('data-socket-index="4"');
+    expect(limit2FullHtml).toContain('aria-label="Locked Support Socket"');
+
+    // 2) Socket Limit 3 with 1 support socketed (DE): 1 filled + 2 empty + 2 locked
+    const limit3PartialDe = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id]}
+        supportsById={supportsById}
+        socketCount={3}
+        density="comparison"
+        locale="de"
+        messages={getUiMessages("de")}
+      />,
+    );
+
+    expect(
+      limit3PartialDe.match(/data-socket-state="filled"/g),
+    ).toHaveLength(1);
+    expect(
+      limit3PartialDe.match(/data-socket-state="empty"/g),
+    ).toHaveLength(2);
+    expect(
+      limit3PartialDe.match(/data-socket-state="locked"/g),
+    ).toHaveLength(2);
+    expect(limit3PartialDe).toContain('aria-label="Gesperrter Support-Socket"');
+
+    // 3) Socket Limit 2 with 3 supports socketed (over-limit): 3 filled + 2 locked
+    const overLimitHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id, iceBite.id, elementalArmament.id]}
+        supportsById={supportsById}
+        socketCount={2}
+        density="workbench"
+        layout="inline"
+        locale="de"
+        messages={getUiMessages("de")}
+        secondaryContent={<div data-testid="inline-effects-slot">Effekte</div>}
+      />,
+    );
+
+    expect(overLimitHtml).toContain('data-layout="inline"');
+    expect(overLimitHtml).toContain('data-testid="skill-socket-meta-panel"');
+    expect(overLimitHtml).toContain("lg:flex-row");
+    expect(overLimitHtml).toContain("Supports");
+    expect(overLimitHtml).toContain('data-testid="inline-effects-slot"');
+    expect(
+      overLimitHtml.match(/data-socket-state="filled"/g),
+    ).toHaveLength(3);
+    expect(overLimitHtml.match(/data-socket-state="empty"/g)).toBeNull();
+    expect(
+      overLimitHtml.match(/data-socket-state="locked"/g),
+    ).toHaveLength(2);
+  });
 });
