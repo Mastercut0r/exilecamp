@@ -14,9 +14,11 @@ describe("workspace-navigation helpers", () => {
   it("parses valid URL hashes case-insensitively and ignores unknown values", () => {
     expect(parseWorkspaceTabFromHash("#profile")).toBe("profile");
     expect(parseWorkspaceTabFromHash("#macro")).toBe("macro");
+    expect(parseWorkspaceTabFromHash("#combos")).toBe("combos");
     expect(parseWorkspaceTabFromHash("#supports")).toBe("supports");
     expect(parseWorkspaceTabFromHash("#tree")).toBe("tree");
     expect(parseWorkspaceTabFromHash("#/TREE")).toBe("tree");
+    expect(parseWorkspaceTabFromHash("#/COMBOS")).toBe("combos");
     expect(parseWorkspaceTabFromHash("")).toBeNull();
     expect(parseWorkspaceTabFromHash("#")).toBeNull();
     expect(parseWorkspaceTabFromHash("#unknown-tab")).toBeNull();
@@ -25,6 +27,7 @@ describe("workspace-navigation helpers", () => {
   it("formats workspace tab hashes consistently", () => {
     expect(formatWorkspaceTabHash("profile")).toBe("#profile");
     expect(formatWorkspaceTabHash("macro")).toBe("#macro");
+    expect(formatWorkspaceTabHash("combos")).toBe("#combos");
     expect(formatWorkspaceTabHash("supports")).toBe("#supports");
     expect(formatWorkspaceTabHash("tree")).toBe("#tree");
   });
@@ -33,17 +36,19 @@ describe("workspace-navigation helpers", () => {
     expect(resolveInitialWorkspaceTab("", true)).toBe(DEFAULT_WORKSPACE_TAB);
     expect(resolveInitialWorkspaceTab("#invalid", true)).toBe("macro");
     expect(resolveInitialWorkspaceTab("#profile", true)).toBe("profile");
+    expect(resolveInitialWorkspaceTab("#combos", true)).toBe("combos");
     expect(resolveInitialWorkspaceTab("#supports", true)).toBe("supports");
     expect(resolveInitialWorkspaceTab("#tree", true)).toBe("tree");
     expect(resolveInitialWorkspaceTab("#tree", false)).toBe("macro");
   });
 
-  it("maps number keys 1-4 to workspace tabs", () => {
+  it("maps number keys 1-5 to workspace tabs", () => {
     expect(mapNumberKeyToWorkspaceTab("1")).toBe("profile");
     expect(mapNumberKeyToWorkspaceTab("2")).toBe("macro");
-    expect(mapNumberKeyToWorkspaceTab("3")).toBe("supports");
-    expect(mapNumberKeyToWorkspaceTab("4")).toBe("tree");
-    expect(mapNumberKeyToWorkspaceTab("5")).toBeNull();
+    expect(mapNumberKeyToWorkspaceTab("3")).toBe("combos");
+    expect(mapNumberKeyToWorkspaceTab("4")).toBe("supports");
+    expect(mapNumberKeyToWorkspaceTab("5")).toBe("tree");
+    expect(mapNumberKeyToWorkspaceTab("6")).toBeNull();
     expect(mapNumberKeyToWorkspaceTab("a")).toBeNull();
   });
 

@@ -12,7 +12,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).not.toContain('data-testid="workspace-nav-bar"');
   });
 
-  it("renders all 4 WAI-ARIA workspace tabs with live telemetry and combo-gap pulse alert", () => {
+  it("renders all 5 WAI-ARIA workspace tabs with live telemetry and combo-gap pulse alert", () => {
     const build = createEmptyBuildPlan({
       id: "build-nav-en",
       name: "Shred Shaman",
@@ -39,12 +39,14 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).toContain('role="tablist"');
     expect(html).toContain('data-testid="workspace-tab-profile"');
     expect(html).toContain('data-testid="workspace-tab-macro"');
+    expect(html).toContain('data-testid="workspace-tab-combos"');
     expect(html).toContain('data-testid="workspace-tab-supports"');
     expect(html).toContain('data-testid="workspace-tab-tree"');
     expect(html).toContain('id="workspace-tab-macro"');
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain("Build Profile");
     expect(html).toContain("Macro Board");
+    expect(html).toContain("Combo Loop");
     expect(html).toContain("Support Lab");
     expect(html).toContain("· Maul");
     expect(html).toContain("Passive Tree");
@@ -90,6 +92,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
 
     expect(html).toContain("Build-Profil");
     expect(html).toContain("Makro-Board");
+    expect(html).toContain("Kombo-Loop");
     expect(html).toContain("Support-Labor");
     expect(html).toContain("Passiver Baum");
     expect(html).not.toContain('data-testid="workspace-quick-profile-context"');

@@ -8,6 +8,7 @@ import {
   type BuildPlan,
   type BuildSkillSlot,
   type ComboLink,
+  type MacroComboAnalysis,
   type MechanicTag,
   type SkillArchetypeId,
   type SkillBoardCategory,
@@ -19,7 +20,6 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { BuildSupportOverview } from "./BuildSupportOverview";
-import { MacroComboOverview } from "./MacroComboOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
 import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
@@ -28,10 +28,10 @@ interface MacroBoardProps {
   readonly build: BuildPlan;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
+  readonly comboAnalysis?: MacroComboAnalysis;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onAddSkill: (skillId: string) => void;
-  readonly onQuickAddSetupSkill: (skillId: string, skillName: string) => void;
   readonly onAssignSkill: (slotId: string, skillId: string) => void;
   readonly onChangeSlotFocus: (slotId: string, focus: SkillFocus) => void;
   readonly onRemoveSlot: (slotId: string) => void;
@@ -55,17 +55,14 @@ const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
   spirit: "bg-accent-frost",
 };
 
-const MAX_SKILL_SUGGESTIONS = 6;
-const MAX_SUPPORT_SUGGESTIONS = 5;
-
 export function MacroBoard({
   build,
   skills,
   supports,
+  comboAnalysis: externalComboAnalysis,
   locale,
   messages,
   onAddSkill,
-  onQuickAddSetupSkill,
   onAssignSkill,
   onChangeSlotFocus,
   onRemoveSlot,
@@ -86,18 +83,20 @@ export function MacroBoard({
     [supports],
   );
 
-  const comboAnalysis = useMemo(
+  const fallbackComboAnalysis = useMemo(
     () =>
+      externalComboAnalysis ??
       analyzeMacroCombos(
         build,
         { skills, supports },
         {
-          maxSkillSuggestions: MAX_SKILL_SUGGESTIONS,
-          maxSupportSuggestions: MAX_SUPPORT_SUGGESTIONS,
+          maxSkillSuggestions: 0,
+          maxSupportSuggestions: 0,
         },
       ),
-    [build, skills, supports],
+    [externalComboAnalysis, build, skills, supports],
   );
+  const comboAnalysis = externalComboAnalysis ?? fallbackComboAnalysis;
 
   const spiritSummary = useMemo(
     () => calculateBuildSpiritSummary(build, skillsById),
@@ -209,62 +208,43 @@ export function MacroBoard({
   const copy = messages.macroBoard;
 
   return (
-    <SectionPanel
-      aria-labelledby="macro-board-heading"
-      title={<span id="macro-board-heading">{copy.sectionTitle}</span>}
-      subtitle={copy.sectionSubtitle}
-      headerMeta={
-        <StatusBadge
-          variant="meta"
-          items={[
-            `${assignedCount} ${
-              assignedCount === 1
-                ? copy.skillsCountSingular
-                : copy.skillsCountPlural
-            }`,
-            assignedActiveCount > 0
-              ? `${assignedActiveCount} ${copy.activeCountSuffix}`
-              : null,
-            assignedSpiritCount > 0
-              ? `${assignedSpiritCount} ${copy.spiritCountSuffix}`
-              : null,
-          ]}
-        />
-      }
-      headerAction={
-        <Button
-          variant="primary"
-          size="sm"
-          data-testid="macro-add-skill-button"
-          onClick={() => setPickerTarget({ mode: "newSkill" })}
-        >
-          {copy.addSkillButton}
-        </Button>
-      }
-      padding="md"
-    >
-      {/* Live Producer -> Consumer Combo Overview & Gap Hints */}
-      <MacroComboOverview
-        analysis={comboAnalysis}
-        skillsById={skillsById}
-        supportsById={supportsById}
-        locale={locale}
-        messages={messages}
-        onQuickAddSetupSkill={onQuickAddSetupSkill}
-      />
-
-      {/* Build-Wide Active Supports Overview */}
-      <BuildSupportOverview
-        build={build}
-        skillsById={skillsById}
-        supports={supports}
-        supportsById={supportsById}
-        locale={locale}
-        messages={messages}
-      />
-
-      {/* Two Automatic PoE 2 Board Sections: Active Skills & Spirit / Persistent Buffs */}
-      <div className="mt-5 space-y-5">
+    <div className="space-y-5">
+      <SectionPanel
+        aria-labelledby="macro-board-heading"
+        title={<span id="macro-board-heading">{copy.sectionTitle}</span>}
+        subtitle={copy.sectionSubtitle}
+        headerMeta={
+          <StatusBadge
+            variant="meta"
+            items={[
+              `${assignedCount} ${
+                assignedCount === 1
+                  ? copy.skillsCountSingular
+                  : copy.skillsCountPlural
+              }`,
+              assignedActiveCount > 0
+                ? `${assignedActiveCount} ${copy.activeCountSuffix}`
+                : null,
+              assignedSpiritCount > 0
+                ? `${assignedSpiritCount} ${copy.spiritCountSuffix}`
+                : null,
+            ]}
+          />
+        }
+        headerAction={
+          <Button
+            variant="primary"
+            size="sm"
+            data-testid="macro-add-skill-button"
+            onClick={() => setPickerTarget({ mode: "newSkill" })}
+          >
+            {copy.addSkillButton}
+          </Button>
+        }
+        padding="md"
+      >
+        {/* Two Automatic PoE 2 Board Sections: Active Skills & Spirit / Persistent Buffs */}
+        <div className="space-y-5">
         {SKILL_BOARD_CATEGORIES.map((category) => {
           const categoryMeta = getSkillBoardCategoryMeta(category);
           const categoryLabel =
@@ -408,7 +388,18 @@ export function MacroBoard({
             </section>
           );
         })}
-      </div>
+        </div>
+      </SectionPanel>
+
+      {/* Build-Wide Active Supports Overview (sibling panel on canvas — no nested SectionPanel) */}
+      <BuildSupportOverview
+        build={build}
+        skillsById={skillsById}
+        supports={supports}
+        supportsById={supportsById}
+        locale={locale}
+        messages={messages}
+      />
 
       {/* Direct, Role-Free Top-Down Skill Picker Modal */}
       {pickerTarget !== null && (
@@ -429,6 +420,6 @@ export function MacroBoard({
           onClose={() => setPickerTarget(null)}
         />
       )}
-    </SectionPanel>
+    </div>
   );
 }

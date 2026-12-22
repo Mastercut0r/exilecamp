@@ -15,6 +15,7 @@ export interface UiMessages {
     readonly ariaLabel: string;
     readonly tabProfile: string;
     readonly tabMacro: string;
+    readonly tabCombos: string;
     readonly tabSupports: string;
     readonly tabTree: string;
     readonly profileTagsSingular: string;
@@ -35,6 +36,9 @@ export interface UiMessages {
     readonly tooltipMacroSkillsSingular: string;
     readonly tooltipMacroSkillsPlural: string;
     readonly tooltipMacroNoSkills: string;
+    readonly tooltipCombosDesc: string;
+    readonly tooltipCombosEmpty: string;
+    readonly tooltipCombosNoneDetected: string;
     readonly tooltipSupportsDesc: string;
     readonly tooltipSupportsActivePrefix: string;
     readonly tooltipSupportsSocketsSuffix: string;
@@ -316,13 +320,21 @@ export interface UiMessages {
   };
   readonly comboOverview: {
     readonly sectionTitle: string;
+    readonly sectionSubtitle: string;
+    readonly emptyTitle: string;
+    readonly emptyDescription: string;
     readonly activeCombosBadgeSingular: string;
     readonly activeCombosBadgePlural: string;
     readonly missingSetupsBadgeSingular: string;
     readonly missingSetupsBadgePlural: string;
+    readonly unconsumedBadgeSingular: string;
+    readonly unconsumedBadgePlural: string;
     readonly allSetupsCoveredBadge: string;
     readonly quietStateHint: string;
     readonly activeLinksHeading: string;
+    readonly flowProducerColumn: string;
+    readonly flowMechanicColumn: string;
+    readonly flowConsumerColumn: string;
     readonly selfComboBadge: string;
     readonly viaSupportPrefix: string;
     readonly missingSetupsHeading: string;
@@ -334,10 +346,15 @@ export interface UiMessages {
     readonly noSkillSuggestions: string;
     readonly suggestedSupportsHeading: string;
     readonly fitsSlotsPrefix: string;
+    readonly openSupportLabShort: string;
+    readonly openSupportLabAction: string;
     readonly alreadyUsedBadge: string;
     readonly lineageBadge: string;
     readonly tierPrefix: string;
     readonly noSupportSuggestions: string;
+    readonly unconsumedHeading: string;
+    readonly unconsumedSubtitle: string;
+    readonly producedByLabel: string;
     readonly slotMechanicsHeading: string;
     readonly slotProducesPrefix: string;
     readonly slotConsumesPrefix: string;
@@ -468,6 +485,7 @@ const EN_MESSAGES: UiMessages = {
     ariaLabel: "Build workspace navigation",
     tabProfile: "Build Profile",
     tabMacro: "Macro Board",
+    tabCombos: "Combo Loop",
     tabSupports: "Support Lab",
     tabTree: "Passive Tree",
     profileTagsSingular: "Tag",
@@ -477,11 +495,11 @@ const EN_MESSAGES: UiMessages = {
     pulseGapsSingular: "Combo Gap",
     pulseGapsPlural: "Combo Gaps",
     pulseGapsTitle:
-      "At least one skill consumes a mechanic (e.g. Freeze or Armour Break) that nothing in your build produces yet. Click to jump to Open Setup Gaps.",
+      "At least one skill consumes a mechanic (e.g. Freeze or Armour Break) that nothing in your build produces yet. Click to open Combo Loop.",
     pulseCombosSingular: "Combo active",
     pulseCombosPlural: "Combos active",
     pulseHealthyTooltip:
-      "All Producer → Consumer combo conditions on your Macro Board are currently covered with 0 open gaps.",
+      "All Producer → Consumer combo conditions in your build are currently covered with 0 open gaps.",
     quickProfileTitle:
       "Current class and active Focus Tags. Click to edit your Build Profile.",
     shortcutHintPrefix: "Key",
@@ -489,10 +507,14 @@ const EN_MESSAGES: UiMessages = {
       "Configure build name, class, ascendancy, and Focus Tags that prioritize suggestions.",
     tooltipProfileNoTags: "No Focus Tags selected yet",
     tooltipMacroDesc:
-      "Organize active skills & spirit buffs, set support focuses, and inspect Producer → Consumer combo loops.",
+      "Organize active skills & spirit buffs, set support focuses, and review active supports across your build.",
     tooltipMacroSkillsSingular: "skill assigned",
     tooltipMacroSkillsPlural: "skills assigned",
     tooltipMacroNoSkills: "No skills assigned yet",
+    tooltipCombosDesc:
+      "Inspect Producer → Consumer mechanic flows, close open setup gaps, and spot unused synergy outputs.",
+    tooltipCombosEmpty: "Assign skills on the Macro Board first",
+    tooltipCombosNoneDetected: "No combo links or setup gaps detected yet",
     tooltipSupportsDesc:
       "Explore compatible support gems, configure 2–5 sockets, and compare up to 3 variants.",
     tooltipSupportsActivePrefix: "Selected skill:",
@@ -802,30 +824,46 @@ const EN_MESSAGES: UiMessages = {
   },
   comboOverview: {
     sectionTitle: "Combo Loop & Synergies",
+    sectionSubtitle:
+      "See how your active skills and supports generate and consume mechanics — and close open setup gaps in one click.",
+    emptyTitle: "No skills to analyze yet",
+    emptyDescription:
+      "Add active skills or Spirit buffs on the Macro Board first to inspect Producer → Consumer flows, open setup gaps, and unused synergy potential.",
     activeCombosBadgeSingular: "active combo",
     activeCombosBadgePlural: "active combos",
     missingSetupsBadgeSingular: "missing setup",
     missingSetupsBadgePlural: "missing setups",
+    unconsumedBadgeSingular: "unused output",
+    unconsumedBadgePlural: "unused outputs",
     allSetupsCoveredBadge: "All setups covered",
     quietStateHint:
-      "No Producer → Consumer combo links or open setup requirements detected yet. Add payoff/setup skills or mechanic-adding supports to see live synergies.",
+      "No Producer → Consumer combo links, open setup gaps, or unused mechanics detected yet. Add payoff/setup skills or mechanic-adding supports to see live synergies.",
     activeLinksHeading: "Active Producer → Consumer Links",
+    flowProducerColumn: "Producer",
+    flowMechanicColumn: "Mechanic",
+    flowConsumerColumn: "Consumer",
     selfComboBadge: "Self-Combo",
     viaSupportPrefix: "via",
     missingSetupsHeading: "Open Setup Gaps",
     missingSetupPrefix: "Missing Setup:",
     neededByLabel: "Needed by:",
-    suggestedSkillsHeading: "Suggested Setup Skills (1-click add to Setup)",
+    suggestedSkillsHeading: "Add Setup Skill (1-click)",
     addSetupSkillTitlePrefix: "Add to Setup / Generator:",
     matchesProfileShort: "Profile",
     noSkillSuggestions: "No additional setup skills available for this mechanic.",
-    suggestedSupportsHeading: "Compatible Producer Supports",
+    suggestedSupportsHeading: "Or solve via Compatible Support",
     fitsSlotsPrefix: "Fits:",
+    openSupportLabShort: "Support Lab",
+    openSupportLabAction: "Open in Support Lab",
     alreadyUsedBadge: "In Build",
     lineageBadge: "Lineage",
     tierPrefix: "T",
     noSupportSuggestions:
       "No RPN-compatible support adds this mechanic to your current skills.",
+    unconsumedHeading: "Unused Synergy Potential",
+    unconsumedSubtitle:
+      "Your build already produces these mechanics, but no skill consumes them yet.",
+    producedByLabel: "Produced by:",
     slotMechanicsHeading: "Combo Mechanics",
     slotProducesPrefix: "Produces",
     slotConsumesPrefix: "Consumes",
@@ -960,6 +998,7 @@ const DE_MESSAGES: UiMessages = {
     ariaLabel: "Build-Workspace-Navigation",
     tabProfile: "Build-Profil",
     tabMacro: "Makro-Board",
+    tabCombos: "Kombo-Loop",
     tabSupports: "Support-Labor",
     tabTree: "Passiver Baum",
     profileTagsSingular: "Tag",
@@ -969,11 +1008,11 @@ const DE_MESSAGES: UiMessages = {
     pulseGapsSingular: "Kombo-Lücke",
     pulseGapsPlural: "Kombo-Lücken",
     pulseGapsTitle:
-      "Mindestens ein Skill verbraucht eine Mechanik (z. B. Einfrieren oder Rüstungsbruch), die dein Build noch nicht erzeugt. Klick springt zu den offenen Setup-Lücken.",
+      "Mindestens ein Skill verbraucht eine Mechanik (z. B. Einfrieren oder Rüstungsbruch), die dein Build noch nicht erzeugt. Klick öffnet den Kombo-Loop.",
     pulseCombosSingular: "Kombo aktiv",
     pulseCombosPlural: "Kombos aktiv",
     pulseHealthyTooltip:
-      "Alle Producer → Consumer Kombo-Bedingungen im Makro-Board sind abgedeckt (0 offene Lücken).",
+      "Alle Producer → Consumer Kombo-Bedingungen in deinem Build sind abgedeckt (0 offene Lücken).",
     quickProfileTitle:
       "Aktuelle Klasse und aktive Fokus-Tags. Klick öffnet das Build-Profil.",
     shortcutHintPrefix: "Taste",
@@ -981,10 +1020,14 @@ const DE_MESSAGES: UiMessages = {
       "Build-Name, Klasse, Ascendancy und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
     tooltipProfileNoTags: "Noch keine Fokus-Tags gewählt",
     tooltipMacroDesc:
-      "Aktive Skills & Spirit-Buffs frei zusammenstellen, Support-Fokus wählen und Producer → Consumer Kombos prüfen.",
+      "Aktive Skills & Spirit-Buffs frei zusammenstellen, Support-Fokus wählen und aktive Supports überblicken.",
     tooltipMacroSkillsSingular: "Skill zugewiesen",
     tooltipMacroSkillsPlural: "Skills zugewiesen",
     tooltipMacroNoSkills: "Noch keine Skills zugewiesen",
+    tooltipCombosDesc:
+      "Producer → Consumer-Mechaniken prüfen, offene Setup-Lücken schließen und ungenutztes Synergie-Potenzial entdecken.",
+    tooltipCombosEmpty: "Weise zuerst im Makro-Board Skills zu",
+    tooltipCombosNoneDetected: "Noch keine Kombos oder Setup-Lücken erkannt",
     tooltipSupportsDesc:
       "Kompatible Support-Gems entdecken, 2–5 Sockets bestücken und bis zu 3 Varianten vergleichen.",
     tooltipSupportsActivePrefix: "Gewählter Skill:",
@@ -1295,30 +1338,46 @@ const DE_MESSAGES: UiMessages = {
   },
   comboOverview: {
     sectionTitle: "Kombo-Loop & Synergien",
+    sectionSubtitle:
+      "Sieh auf einen Blick, wie deine Skills und Supports Mechaniken erzeugen und verbrauchen – und schließe offene Setup-Lücken direkt.",
+    emptyTitle: "Noch keine Skills für die Kombo-Analyse",
+    emptyDescription:
+      "Füge zuerst aktive Skills oder Spirit-Buffs auf dem Makro-Board hinzu, um Producer → Consumer-Flüsse, offene Setup-Lücken und ungenutztes Synergie-Potenzial zu sehen.",
     activeCombosBadgeSingular: "aktive Kombo",
     activeCombosBadgePlural: "aktive Kombos",
     missingSetupsBadgeSingular: "fehlendes Setup",
     missingSetupsBadgePlural: "fehlende Setups",
+    unconsumedBadgeSingular: "ungenutzte Mechanik",
+    unconsumedBadgePlural: "ungenutzte Mechaniken",
     allSetupsCoveredBadge: "Alle Setups abgedeckt",
     quietStateHint:
-      "Noch keine Producer → Consumer-Verbindungen oder offenen Setup-Lücken erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
+      "Noch keine Producer → Consumer-Verbindungen, offenen Setup-Lücken oder ungenutzten Mechaniken erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
     activeLinksHeading: "Aktive Producer → Consumer-Verbindungen",
+    flowProducerColumn: "Erzeuger",
+    flowMechanicColumn: "Mechanik",
+    flowConsumerColumn: "Abnehmer",
     selfComboBadge: "Eigen-Kombo",
     viaSupportPrefix: "über",
     missingSetupsHeading: "Offene Setup-Lücken",
     missingSetupPrefix: "Fehlendes Setup:",
     neededByLabel: "Benötigt von:",
-    suggestedSkillsHeading: "Passende Setup-Skills (1-Klick in Setup übernehmen)",
+    suggestedSkillsHeading: "Setup-Skill hinzufügen (1-Klick)",
     addSetupSkillTitlePrefix: "Zu Setup / Generator hinzufügen:",
     matchesProfileShort: "Profil",
     noSkillSuggestions: "Keine weiteren Setup-Skills für diese Mechanik verfügbar.",
-    suggestedSupportsHeading: "Kompatible Supports (Info & Ziel-Slots)",
+    suggestedSupportsHeading: "Oder per kompatiblem Support lösen",
     fitsSlotsPrefix: "Passt in:",
+    openSupportLabShort: "Support-Labor",
+    openSupportLabAction: "Im Support-Labor öffnen",
     alreadyUsedBadge: "Im Build",
     lineageBadge: "Lineage",
     tierPrefix: "T",
     noSupportSuggestions:
       "Kein RPN-kompatibler Support fügt diese Mechanik deinen aktuellen Skills hinzu.",
+    unconsumedHeading: "Ungenutztes Synergie-Potenzial",
+    unconsumedSubtitle:
+      "Dein Build erzeugt diese Mechaniken bereits, aber noch kein Skill nutzt sie als Payoff.",
+    producedByLabel: "Erzeugt von:",
     slotMechanicsHeading: "Kombo-Mechaniken",
     slotProducesPrefix: "Erzeugt",
     slotConsumesPrefix: "Nutzt",

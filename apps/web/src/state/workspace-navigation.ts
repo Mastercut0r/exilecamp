@@ -1,6 +1,12 @@
 import type { BuildPlan } from "@poe2-planner/domain";
 
-export const WORKSPACE_TABS = ["profile", "macro", "supports", "tree"] as const;
+export const WORKSPACE_TABS = [
+  "profile",
+  "macro",
+  "combos",
+  "supports",
+  "tree",
+] as const;
 
 export type WorkspaceTab = (typeof WORKSPACE_TABS)[number];
 
@@ -9,6 +15,7 @@ export const DEFAULT_WORKSPACE_TAB: WorkspaceTab = "macro";
 const HASH_TO_TAB: Readonly<Record<string, WorkspaceTab>> = {
   profile: "profile",
   macro: "macro",
+  combos: "combos",
   supports: "supports",
   tree: "tree",
 };
@@ -16,8 +23,9 @@ const HASH_TO_TAB: Readonly<Record<string, WorkspaceTab>> = {
 const NUMBER_KEY_TO_TAB: Readonly<Record<string, WorkspaceTab>> = {
   "1": "profile",
   "2": "macro",
-  "3": "supports",
-  "4": "tree",
+  "3": "combos",
+  "4": "supports",
+  "5": "tree",
 };
 
 export function parseWorkspaceTabFromHash(hash: string): WorkspaceTab | null {

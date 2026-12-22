@@ -25,6 +25,7 @@ import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { App } from "./App";
 import { BuildProfileCard } from "./components/BuildProfileCard";
+import { ComboLoopView } from "./components/ComboLoopView";
 import { GemIconOrb } from "./components/GemIconOrb";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
@@ -45,12 +46,22 @@ import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
 
 const NOOP_MACRO_HANDLERS = {
   onAddSkill: () => {},
-  onQuickAddSetupSkill: () => {},
   onAssignSkill: () => {},
   onChangeSlotFocus: () => {},
   onRemoveSlot: () => {},
   onOptimizeSupports: () => {},
 } as const;
+
+const NOOP_COMBO_HANDLERS = {
+  onQuickAddSetupSkill: () => {},
+  onOpenSupportLabForSlot: () => {},
+  onGoToMacroBoard: () => {},
+} as const;
+
+const TEST_SKILLS_BY_ID = new Map(POE2_SKILLS.map((skill) => [skill.id, skill]));
+const TEST_SUPPORTS_BY_ID = new Map(
+  POE2_SUPPORTS.map((support) => [support.id, support]),
+);
 
 describe("web UI render smoke checks", () => {
   it("loads all 10 PoE 2 classes from data/generated/tree.json via virtual module", () => {
@@ -439,36 +450,56 @@ describe("web UI render smoke checks", () => {
     expect(firstSuggestedSkill).toBeDefined();
     if (!firstSuggestedSkill) return;
 
-    // 1) Render with open Freeze gap (EN + DE)
-    const gapHtmlEn = renderToStaticMarkup(
+    // 1) Render ComboLoopView with open Freeze gap (EN + DE) and verify MacroBoard no longer embeds ComboLoopView
+    const macroGapHtmlEn = renderToStaticMarkup(
       <MacroBoard
         build={buildWithGap}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
+        comboAnalysis={gapAnalysis}
         locale="en"
         messages={getUiMessages("en")}
         {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroGapHtmlEn).not.toContain("Combo Loop &amp; Synergies");
+    expect(macroGapHtmlEn).not.toContain("Missing Setup:");
+    expect(macroGapHtmlEn).toContain("Missing:");
+    // BuildSupportOverview remains in MacroBoard as a sibling SectionPanel (not nested)
+    const macroSectionCloseIdx = macroGapHtmlEn.indexOf("</section>");
+    const supportOverviewIdx = macroGapHtmlEn.indexOf(
+      'data-testid="build-support-overview"',
+    );
+    expect(macroSectionCloseIdx).toBeGreaterThan(0);
+    expect(supportOverviewIdx).toBeGreaterThan(macroSectionCloseIdx);
+
+    const gapHtmlEn = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={gapAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_COMBO_HANDLERS}
       />,
     );
     expect(gapHtmlEn).toContain("Combo Loop &amp; Synergies");
     expect(gapHtmlEn).toContain("Missing Setup:");
     expect(gapHtmlEn).toContain("Freeze");
     expect(gapHtmlEn).toContain(firstSuggestedSkill.skill.name);
-    expect(gapHtmlEn).toContain("Missing:");
 
     const gapHtmlDe = renderToStaticMarkup(
-      <MacroBoard
-        build={buildWithGap}
-        skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
+      <ComboLoopView
+        analysis={gapAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
         locale="de"
         messages={getUiMessages("de")}
-        {...NOOP_MACRO_HANDLERS}
+        {...NOOP_COMBO_HANDLERS}
       />,
     );
     expect(gapHtmlDe).toContain("Fehlendes Setup:");
     expect(gapHtmlDe).toContain("Einfrieren");
-    expect(gapHtmlDe).toContain("Fehlt:");
 
     // 2) 1-click quick-add fills the existing empty setup slot and closes the gap live
     const updatedBuild = quickAddSetupSkill(
@@ -481,25 +512,67 @@ describe("web UI render smoke checks", () => {
       firstSuggestedSkill.skill.id,
     );
 
-    const linkedHtmlEn = renderToStaticMarkup(
+    const linkedAnalysis = analyzeMacroCombos(
+      updatedBuild,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+
+    const linkedComboHtmlEn = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={linkedAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(linkedComboHtmlEn).toContain("Active Producer → Consumer Links");
+    expect(linkedComboHtmlEn).toContain('data-testid="combo-flow-group-Freeze"');
+    expect(linkedComboHtmlEn).toContain(firstSuggestedSkill.skill.name);
+    expect(linkedComboHtmlEn).toContain(freezePayoffSkill.name);
+    expect(linkedComboHtmlEn).not.toContain("Missing Setup:");
+
+    const linkedMacroHtmlEn = renderToStaticMarkup(
       <MacroBoard
         build={updatedBuild}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
+        comboAnalysis={linkedAnalysis}
         locale="en"
         messages={getUiMessages("en")}
         {...NOOP_MACRO_HANDLERS}
       />,
     );
-    expect(linkedHtmlEn).toContain("Active Producer → Consumer Links");
-    expect(linkedHtmlEn).toContain(firstSuggestedSkill.skill.name);
-    expect(linkedHtmlEn).toContain(freezePayoffSkill.name);
-    expect(linkedHtmlEn).toContain("Produces:");
-    expect(linkedHtmlEn).toContain("Consumes:");
-    expect(linkedHtmlEn).not.toContain("Missing Setup:");
+    expect(linkedMacroHtmlEn).toContain("Produces:");
+    expect(linkedMacroHtmlEn).toContain("Consumes:");
   });
 
-  it("shows RPN-compatible support suggestions with target slots and updates links live when a mechanic-adding support is active", () => {
+  it("shows RPN-compatible support suggestions with direct Support Lab jump buttons, unused synergy outputs, empty state, and live self-combo updates (#65)", () => {
+    // 0) Empty state when build has 0 skills
+    const emptyAnalysis = analyzeMacroCombos(
+      createEmptyBuildPlan({
+        id: "b-combo-empty",
+        name: "Empty",
+        className: "Druid",
+      }),
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+    );
+    const emptyComboHtml = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={emptyAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(emptyComboHtml).toContain('data-testid="combo-loop-empty"');
+    expect(emptyComboHtml).toContain("No skills to analyze yet");
+    expect(emptyComboHtml).toContain("Go to Macro Board");
+
     // Find a real (payoffSkill, fillerSupport, mechanic) triplet from generated data
     // where the payoff skill consumes `mechanic` (without producing it) and a compatible
     // support adds `mechanic` to `addsProduces`.
@@ -530,6 +603,18 @@ describe("web UI render smoke checks", () => {
     expect(matchedTrip).toBeDefined();
     if (!matchedTrip) return;
 
+    const unconsumedProducerSkill = POE2_SKILLS.find(
+      (skill) =>
+        skill.id !== matchedTrip.skill.id &&
+        skill.produces.some(
+          (m) =>
+            m !== matchedTrip.mechanic &&
+            !matchedTrip.skill.consumes.includes(m),
+        ),
+    );
+    expect(unconsumedProducerSkill).toBeDefined();
+    if (!unconsumedProducerSkill) return;
+
     const buildBeforeSupport = createEmptyBuildPlan({
       id: "b-sup-before",
       name: "Support Synergy Test",
@@ -541,23 +626,41 @@ describe("web UI render smoke checks", () => {
           skillId: matchedTrip.skill.id,
           variants: [],
         },
+        {
+          id: "slot-extra-producer",
+          role: "clear",
+          skillId: unconsumedProducerSkill.id,
+          variants: [],
+        },
       ],
     });
 
+    const beforeAnalysis = analyzeMacroCombos(
+      buildBeforeSupport,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+
     const beforeHtml = renderToStaticMarkup(
-      <MacroBoard
-        build={buildBeforeSupport}
-        skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
+      <ComboLoopView
+        analysis={beforeAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
         locale="en"
         messages={getUiMessages("en")}
-        {...NOOP_MACRO_HANDLERS}
+        {...NOOP_COMBO_HANDLERS}
       />,
     );
     expect(beforeHtml).toContain("Missing Setup:");
-    expect(beforeHtml).toContain("Compatible Producer Supports");
+    expect(beforeHtml).toContain("Or solve via Compatible Support");
     expect(beforeHtml).toContain("Fits:");
     expect(beforeHtml).toContain(matchedTrip.skill.name);
+    // Direct Support Lab jump button on compatible support suggestions
+    expect(beforeHtml).toContain("combo-gap-open-support-lab-");
+    // Unused Synergy Potential section renders unconsumed mechanics
+    expect(beforeHtml).toContain('data-testid="combo-unconsumed-section"');
+    expect(beforeHtml).toContain("Unused Synergy Potential");
+    expect(beforeHtml).toContain("Produced by:");
 
     const buildWithSupport = createEmptyBuildPlan({
       id: "b-sup-after",
@@ -580,20 +683,38 @@ describe("web UI render smoke checks", () => {
       ],
     });
 
-    const afterHtml = renderToStaticMarkup(
+    const afterAnalysis = analyzeMacroCombos(
+      buildWithSupport,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+
+    const afterComboHtml = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={afterAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="en"
+        messages={getUiMessages("en")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(afterComboHtml).toContain("Active Producer → Consumer Links");
+    expect(afterComboHtml).toContain("Self-Combo");
+    expect(afterComboHtml).toContain(matchedTrip.support.name);
+
+    const afterMacroHtml = renderToStaticMarkup(
       <MacroBoard
         build={buildWithSupport}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
+        comboAnalysis={afterAnalysis}
         locale="en"
         messages={getUiMessages("en")}
         {...NOOP_MACRO_HANDLERS}
       />,
     );
-    expect(afterHtml).toContain("Active Producer → Consumer Links");
-    expect(afterHtml).toContain("Self-Combo");
-    expect(afterHtml).toContain(matchedTrip.support.name);
-    expect(afterHtml).toContain("+Support");
+    expect(afterMacroHtml).toContain("+Support");
   });
 
   it("quickAddSetupSkill creates a new setup slot when none is empty and avoids duplicates", () => {
@@ -976,21 +1097,38 @@ describe("web UI render smoke checks", () => {
     // Rapid Attacks is also active in payoff slot -> build conflict notice
     expect(workbenchDe).toContain("Bereits in anderem Slot aktiv:");
 
-    // 2) MacroBoard before activating Boss Burst: ArmourBreak gap is open, Rapid Attacks duplicated
+    // 2) MacroBoard & ComboLoopView before activating Boss Burst: ArmourBreak gap is open, Rapid Attacks duplicated
+    const beforeVariantAnalysis = analyzeMacroCombos(
+      buildWithVariants,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
     const macroBeforeDe = renderToStaticMarkup(
       <MacroBoard
         build={buildWithVariants}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
+        comboAnalysis={beforeVariantAnalysis}
         locale="de"
         messages={getUiMessages("de")}
         {...NOOP_MACRO_HANDLERS}
       />,
     );
     expect(macroBeforeDe).toContain("Build-weite Support-Übersicht");
-    expect(macroBeforeDe).toContain("Fehlendes Setup:");
     expect(macroBeforeDe).toContain("Mehrfachbelegung erkannt");
     expect(macroBeforeDe).toContain("3 Varianten");
+
+    const comboBeforeDe = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={beforeVariantAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(comboBeforeDe).toContain("Fehlendes Setup:");
 
     // 3) Activate "Boss Burst" (which adds ArmourBreak and drops duplicate Rapid Attacks)
     const buildAfterActivate = setSlotActiveVariant(
@@ -998,12 +1136,18 @@ describe("web UI render smoke checks", () => {
       "slot-setup",
       "var-boss",
     );
+    const afterVariantAnalysis = analyzeMacroCombos(
+      buildAfterActivate,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
 
     const macroAfterDe = renderToStaticMarkup(
       <MacroBoard
         build={buildAfterActivate}
         skills={POE2_SKILLS}
         supports={POE2_SUPPORTS}
+        comboAnalysis={afterVariantAnalysis}
         locale="de"
         messages={getUiMessages("de")}
         {...NOOP_MACRO_HANDLERS}
@@ -1011,10 +1155,22 @@ describe("web UI render smoke checks", () => {
     );
     expect(macroAfterDe).toContain("Aktiv:");
     expect(macroAfterDe).toContain("Boss Burst");
-    expect(macroAfterDe).toContain("Aktive Producer → Consumer-Verbindungen");
-    expect(macroAfterDe).not.toContain("Fehlendes Setup:");
     expect(macroAfterDe).toContain("Keine doppelten Supports");
     expect(macroAfterDe).toContain(armourBreakSupport.name);
+
+    const comboAfterDe = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={afterVariantAnalysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(comboAfterDe).toContain("Aktive Producer → Consumer-Verbindungen");
+    expect(comboAfterDe).not.toContain("Fehlendes Setup:");
+    expect(comboAfterDe).toContain(armourBreakSupport.name);
   });
 
   it("renders PoE-2 SkillSocketBar with Str/Dex/Int/Hybrid color coding, empty sockets, lineage markers, and both Macro + Comparison views", () => {
