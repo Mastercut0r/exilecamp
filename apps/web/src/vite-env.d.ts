@@ -23,3 +23,9 @@ declare module "virtual:poe2-scaling-glossary" {
 
   export const POE2_SCALING_GLOSSARY: readonly ScalingGlossaryEntry[];
 }
+
+declare module "virtual:poe2-keywords" {
+  import type { IngameKeywordEntry } from "@poe2-planner/domain";
+
+  export const POE2_KEYWORDS: readonly IngameKeywordEntry[];
+}

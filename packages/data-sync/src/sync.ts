@@ -3,6 +3,7 @@ import path from "node:path";
 import {
   GENERATED_DATA_SCHEMA_VERSION,
   type GeneratedDatasetMeta,
+  type GeneratedKeywordsDataset,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
   type GeneratedTreeDataset,
@@ -37,6 +38,7 @@ import {
   resolveGemIconPath,
   type GemIconLookup,
 } from "./parse-repoe-icons.js";
+import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
 
 export interface SyncSummary {
@@ -47,6 +49,7 @@ export interface SyncSummary {
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly scalingGlossaryCount: number;
+  readonly keywordCount: number;
   readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
   readonly unclassifiedSupportCount: number;
   readonly unresolvedGemEffects: readonly string[];
@@ -351,6 +354,15 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curated.scalingGlossary,
   );
 
+  const keywordsDataset: GeneratedKeywordsDataset = parseRepoeKeywords(
+    loadedRepoe.get("data/keywords.json")!,
+    {
+      meta,
+      sourceRepo: config.repoeRepo,
+      sourceRef: config.repoeRef,
+    },
+  );
+
   await mkdir(config.outputDir, { recursive: true });
 
   const skillsPath = path.join(config.outputDir, "skills.json");
@@ -360,6 +372,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     config.outputDir,
     "scaling-glossary.json",
   );
+  const keywordsPath = path.join(config.outputDir, "keywords.json");
 
   await Promise.all([
     writeFile(skillsPath, `${JSON.stringify(skillsDataset, null, 2)}\n`, "utf8"),
@@ -373,6 +386,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     writeFile(
       scalingGlossaryPath,
       `${JSON.stringify(scalingGlossaryDataset, null, 2)}\n`,
+      "utf8",
+    ),
+    writeFile(
+      keywordsPath,
+      `${JSON.stringify(keywordsDataset, null, 2)}\n`,
       "utf8",
     ),
   ]);
@@ -414,6 +432,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,
     scalingGlossaryCount: scalingGlossaryDataset.entries.length,
+    keywordCount: keywordsDataset.entries.length,
     supportIntentCounts,
     unclassifiedSupportCount,
     unresolvedGemEffects,
@@ -421,6 +440,12 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     connectedMainNotables,
     anointOnlyNotables,
     keystoneCount,
-    outputFiles: [skillsPath, supportsPath, treePath, scalingGlossaryPath],
+    outputFiles: [
+      skillsPath,
+      supportsPath,
+      treePath,
+      scalingGlossaryPath,
+      keywordsPath,
+    ],
   };
 }

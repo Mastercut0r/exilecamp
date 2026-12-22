@@ -1,0 +1,1569 @@
+{
+  "meta": {
+    "schemaVersion": 1,
+    "sourceRepo": "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+    "sourceRef": "dev",
+    "treeVersion": "1_0"
+  },
+  "sourceRepo": "repoe-fork/poe2",
+  "sourceRef": "master",
+  "entries": [
+    {
+      "id": "Accuracy",
+      "term": {
+        "en": "Accuracy"
+      },
+      "description": {
+        "en": "Accuracy is used to hit a target with an [Attack|Attack], and is checked against the target's [Evasion] to determine that chance.\n\nPlayer [Attack|Attacks] incur an Accuracy penalty based on distance from the origin of the damage to the target, with no penalty for targets within 2 metres and up to 90% less Accuracy for targets further than 9 metres away."
+      }
+    },
+    {
+      "id": "ActiveBlocking",
+      "term": {
+        "en": "Blocking"
+      },
+      "description": {
+        "en": "Blocking Skills, allow you raise a [Shield] or Weapon to enter a guarding state where you will [Block] incoming [Hits] regardless of your regular  [ChanceToBlock|Chance to Block].\n\nSome Blocking Skills are restricted to only [Block] [Hit|Hits] from certain directions or within a certain range. Your regular [ChanceToBlock|Chance to Block] can still apply to other [Hit|Hits] while Blocking with a Skill."
+      }
+    },
+    {
+      "id": "Aggravate",
+      "term": {
+        "en": "Aggravated Bleeding"
+      },
+      "description": {
+        "en": "[Bleeding] that has been Aggravated always treats the target as moving, which causes it to deal 100% extra damage.\n\nOnce a [Bleeding] [Debuff] has been Aggravated, it will remain Aggravated until its duration expires.\n\nEach [Bleeding] [Debuff] can be Aggravated, or not, independently — one [Bleeding] [Debuff] being Aggravated does not mean other [Bleeding] [Debuff|Debuffs] on the target are also Aggravated, and Aggravating some or all of them will have no effect on new [Bleeding] [Debuff|Debuffs] applied afterwards. However, effects which Aggravate [Bleeding] on a target do so to all [Bleeding] [Debuff|Debuffs] currently on that target unless otherwise specified."
+      }
+    },
+    {
+      "id": "Ailments",
+      "term": {
+        "en": "Ailments"
+      },
+      "description": {
+        "en": "Ailments are a family of common [Debuff|Debuffs] associated with specific damage types. The list of Ailments is: [Bleeding], [Ignite], [Chill], [Freeze], [Shock], [Electrocute], and [Poison]."
+      }
+    },
+    {
+      "id": "AilmentThreshold",
+      "term": {
+        "en": "Elemental Ailment Threshold"
+      },
+      "description": {
+        "en": "A higher Elemental Ailment Threshold makes it less likely that being [Hit] by [ElementalDamage|Elemental Damage] will apply the relevant [ElementalAilments|Ailment], as well as lowering the percentage of [Freeze] and [Electrocute] buildup received. A lower Elemental Ailment Threshold makes it more likely, and increases buildup of [Freeze] and [Electrocute] received. By default a player's Ailment Threshold is equal to half their Life."
+      }
+    },
+    {
+      "id": "Allies",
+      "term": {
+        "en": "Allies"
+      },
+      "description": {
+        "en": "Your allies include other players, [Minion|Minions], and any other entity that fights alongside you and has its own stats.\n\nYou do not count as your own Ally."
+      }
+    },
+    {
+      "id": "Ambushing",
+      "term": {
+        "en": "Ambushing"
+      },
+      "description": {
+        "en": "An [Attack] is Ambushing if it is used while you are in [Stealth] and causes you to break [Stealth].\n\nAny [Hit] from an Ambushing [Attack] is an Ambushing [Hit]. If you deal an Ambushing [Hit] to a target, you have Ambushed that target."
+      }
+    },
+    {
+      "id": "Ammunition",
+      "term": {
+        "en": "Crossbow Ammunition Skills"
+      },
+      "description": {
+        "en": "Using a [Crossbow] Ammunition Skill replaces your [Crossbow|Crossbow's] basic [Attack] with the skill indicated. The Ammunition Skill itself does not fire the Ammunition, only load it into your [Crossbow]. Most [Crossbow] Ammunition Skills that directly [Hit] enemies have [Knockback].\n\nAmmunition requires periodic [Reload|Reloading] in order to keep firing."
+      }
+    },
+    {
+      "id": "AoESkill",
+      "term": {
+        "en": "Area of Effect Skills"
+      },
+      "description": {
+        "en": "This Skill has an effect that applies to every target in its area, rather than picking specific targets.\n\nAreas of Effect that originate from a target hit by a Skill will add that target's size to their radius."
+      }
+    },
+    {
+      "id": "Armour",
+      "term": {
+        "en": "Armour"
+      },
+      "description": {
+        "en": "Armour reduces [Hit|Damage taken from Hits]. By default, Armour only applies to [Physical] [Hit|Damage].\n\nDamage reduction from Armour is proportional to the amount of [Hit|Damage], and is more effective at reducing smaller hits."
+      }
+    },
+    {
+      "id": "ArmourBreak",
+      "term": {
+        "en": "Armour Break"
+      },
+      "description": {
+        "en": "Some Skills, Items, Support Gems and other effects can Break [Armour|Armour], which lowers a target's [Armour|Armour] by a specified amount. If this brings the target's [Armour|Armour] value to 0, their [Armour|Armour] is Fully Broken for 15 seconds, or 4 seconds for players. On top of not benefitting from [Armour], non-player targets with Fully Broken [Armour] take 25% increased [Physical] damage from [Hit|Hits].\n\nPlayers Break 3 times Armour against Normal Monsters and 2 times Armour against Magic Monsters."
+      }
+    },
+    {
+      "id": "Attack",
+      "term": {
+        "en": "Attacks"
+      },
+      "description": {
+        "en": "Attacks are skills that directly damage enemies, usually using your equipped [MartialWeapon|Martial Weapon]. [Spell|Spells] are not Attacks.\n\nThe base damage, attack speed and [Critical|Critical Hit] chance of an attack are determined using your [MartialWeapon|Martial Weapon]'s stats unless the skill says otherwise.\n\nAttacks do not necessarily deal [Physical] damage — they can deal any damage type."
+      }
+    },
+    {
+      "id": "Attributes",
+      "term": {
+        "en": "Attributes"
+      },
+      "description": {
+        "en": "[Strength], [Dexterity], and [Intelligence] are the 3 primary attributes. The most important use of Attributes is to meet requirements to use Equipment and Gems.\n\nEach Attribute provides a different inherent bonus."
+      }
+    },
+    {
+      "id": "Aura",
+      "term": {
+        "en": "Auras"
+      },
+      "description": {
+        "en": "Auras apply [Buff|Buffs] to [Allies|Allies] within a radius, or [Debuff|Debuffs] to enemies within a radius of the source of the Aura."
+      }
+    },
+    {
+      "id": "Axe",
+      "term": {
+        "en": "Axes"
+      },
+      "description": {
+        "en": "Axes are [Melee] weapons that can be [One-Handed] or [Two-Handed]. Axes require [Strength] and [Dexterity] to equip.\n\nAxe [Attack|Attacks] commonly involve throwing your axe and/or inflicting [Bleeding]."
+      }
+    },
+    {
+      "id": "Banner",
+      "term": {
+        "en": "Banner Skills"
+      },
+      "description": {
+        "en": "Banner Skills generate [Glory] when you attack a Monster while it is activated. [Glory] generated corresponds to the [Power] of the Monster hit. Once at full [Glory], the Banner can be placed to create powerful [Buff|Buffing] Areas.\nNormally you have a limit of a single Banner placed at one time."
+      }
+    },
+    {
+      "id": "Bear",
+      "term": {
+        "en": "Bear Form"
+      },
+      "description": {
+        "en": "[Shapeshift|Shapeshifting] into a Bear grants access to devastating [Slam|Slams] and [Fire] [Attack|Attacks] fuelled by smouldering [Rage].\n\nWhile in Bear form, you gain:\n• +10 to [Armour] per level\n• 30% of [Armour] also applies to [ElementalDamage|Elemental Damage]\n• an [Charges|Endurance Charge] for every 15 [Rage] you spend"
+      }
+    },
+    {
+      "id": "Bleeding",
+      "term": {
+        "en": "Bleeding"
+      },
+      "description": {
+        "en": "Bleeding is an [Ailments|Ailment] that deals [Physical|Physical] damage over time based on the [Physical] damage dealt by the inflicting [Hit]. By default, Bleeding lasts 5 seconds on players and 8 seconds on non-players. Damage from Bleeding bypasses [EnergyShield|Energy Shield].\n\nPhysical damage does not inherently inflict Bleeding — inflicting it requires a source of Bleeding chance.\n\nThe base [BuffMagnitude|Magnitude] of Bleeding is [Physical] damage per second equal to 30% of the [Premitigation|Pre-mitigation] [Physical] damage of the [Hit] that inflicted it. This magnitude is not further affected by any modifiers to the damage you deal. Bleeding deals an extra 100% damage while the target is moving, or if the Bleeding is [Aggravate|Aggravated].\n\nModifiers and [Debuff|Debuffs] that affect the enemy's ability to mitigate damage (such as [Shock]) can affect the damage the enemy takes from Bleeding, but any such modifiers that specifically apply to [Hit] damage (such as [ArmourBreak|Armour Break]) do not affect Bleeding damage."
+      }
+    },
+    {
+      "id": "Blind",
+      "term": {
+        "en": "Blind"
+      },
+      "description": {
+        "en": "Being Blinded causes 20% less [Accuracy|Accuracy] Rating and [Evasion|Evasion] Rating, and lasts for 4 seconds unless otherwise specified."
+      }
+    },
+    {
+      "id": "Block",
+      "term": {
+        "en": "Block"
+      },
+      "description": {
+        "en": "Blocking completely prevents the damage of an incoming [Hit].\n\nYou will still take any [Stun] from the Blocked hit. You can't Block while [Stun|Stunned] or [Freeze|Frozen].\nSome Skills used by Bosses cannot be blocked. These are indicated by a red glow and audio cue during the windup of the Skill."
+      }
+    },
+    {
+      "id": "BoneSkill",
+      "term": {
+        "en": "Bone Skills"
+      },
+      "description": {
+        "en": "Bone Skills make use of Osteomancy to deal [Physical] Damage with bones.\n\nSpells using bone magic can be buffed with [Defiler]."
+      }
+    },
+    {
+      "id": "Bow",
+      "term": {
+        "en": "Bows"
+      },
+      "description": {
+        "en": "Bows are [Two-Handed] ranged weapons that require [Dexterity] to equip. Equipping a Bow allows you to also equip a [Quiver] in the off hand slot.\n\nBows can [Attack] from long range and with high mobility using a variety of skills, but generally deal less damage than other two-handed weapon types."
+      }
+    },
+    {
+      "id": "Buckler",
+      "term": {
+        "en": "Bucklers"
+      },
+      "description": {
+        "en": "Bucklers are a type of [Shield] that only grant [Evasion|Evasion Rating], and can [Parry] enemy Skills."
+      }
+    },
+    {
+      "id": "Buff",
+      "term": {
+        "en": "Buffs"
+      },
+      "description": {
+        "en": "Buffs are effects that boost a player or monster's stats for a duration or while a condition is met.\n\nUnless otherwise stated, Buffs of the same type do not stack — only the copy with the strongest effect applies."
+      }
+    },
+    {
+      "id": "BuffEffect",
+      "term": {
+        "en": "Buff/Debuff Effect"
+      },
+      "description": {
+        "en": "Modifiers to the Effect of [Buff|Buffs] or [Debuff|Debuffs] usually come from the target it affects and are multiplicative with modifiers to the [BuffMagnitude|Magnitudes] of the [Buff] or [Debuff], which come from its creator."
+      }
+    },
+    {
+      "id": "BuffMagnitude",
+      "term": {
+        "en": "Buff/Debuff Magnitude"
+      },
+      "description": {
+        "en": "The Magnitudes of a [Buff] or [Debuff] are the values of the stats it applies to the target. A [Buff] or [Debuff] with higher magnitudes is more powerful.\n\nModifiers to the Magnitude of [Buff|Buffs] or [Debuff|Debuffs] come from whoever applies it and are multiplicative with modifiers to the [BuffEffect|Effect] the [Buff] or [Debuff] has on the target."
+      }
+    },
+    {
+      "id": "Chain",
+      "term": {
+        "en": "Chain"
+      },
+      "description": {
+        "en": "Effects that Chain are redirected to another target after colliding with an enemy.\n[Projectile|Projectiles] [Split|Splitting], [Pierce|Piercing] or [Fork|Forking] take priority over Chaining.\nProjectiles have a base chaining distance of 6 metres whereas other effects have a chaining distance of 4 metres. Enemies cannot be targeted more than once in the same Chain."
+      }
+    },
+    {
+      "id": "ChanceToBlock",
+      "term": {
+        "en": "Chance to Block"
+      },
+      "description": {
+        "en": "Chance to [Block] only includes modifiers that are explicitly chance-based. Guaranteed [Block] (such as raising your [Shield]) does not affect your Chance to [Block]."
+      }
+    },
+    {
+      "id": "Channelling",
+      "term": {
+        "en": "Channelling"
+      },
+      "description": {
+        "en": "Channelling Skills can be held down to gain power or continue using the Skill for a longer period of time."
+      }
+    },
+    {
+      "id": "Chaos",
+      "term": {
+        "en": "Chaos Damage"
+      },
+      "description": {
+        "en": "Chaos damage is one of the five [DamageTypes|Damage Types]. It is reduced by [Resistances|Chaos Resistance].\nChaos damage is the least common damage type, and removes twice as much [EnergyShield|Energy Shield] as the damage value when taken."
+      }
+    },
+    {
+      "id": "Charges",
+      "term": {
+        "en": "Charges"
+      },
+      "description": {
+        "en": "Charges can be gained from a number of Skills, passives, and other effects. They do not grant any inherent benefits, but can be consumed to fuel many skills and other effects. Charges last for 15 seconds by default, refreshing whenever you gain another charge of the same type.\n\nThere are three types of Charges — Endurance, Frenzy and Power. By default players can have up to 3 of each type of Charge at once."
+      }
+    },
+    {
+      "id": "Chill",
+      "term": {
+        "en": "Chill"
+      },
+      "description": {
+        "en": "Chill is an [Ailments|Ailment] that [Slow|Slows] the afflicted target, and lasts 2 seconds on players or 8 seconds on non-players by default. Chill [BuffMagnitude|Magnitude] depends on the Chilling damage dealt relative to the target's [AilmentThreshold|Elemental Ailment Threshold], with a minimum of 30% and a default maximum of 50%.\n\n[Cold] damage from [Hit|Hits] can Chill by default, and does not require a chance to inflict Chill. However, Chills smaller than 30% will be ignored, so small [Hit|Hits] can fail to Chill."
+      }
+    },
+    {
+      "id": "Claw",
+      "term": {
+        "en": "Claws"
+      },
+      "description": {
+        "en": "Claws are [One-Handed] [Melee] weapons that require [Dexterity] to equip. Claws can be [DualWield|Dual Wielded] with another Claw, but cannot be combined with other equipped items in the off hand.\n\nClaw [Attack|Attacks] are commonly fast and cause [Bleeding]."
+      }
+    },
+    {
+      "id": "Cold",
+      "term": {
+        "en": "Cold Damage"
+      },
+      "description": {
+        "en": "Cold damage is one of the five [DamageTypes|Damage Types]. It is reduced by [Resistances|Cold Resistance]. Cold hits apply [Chill] and build up [Freeze], but cannot build up [HeavyStun|Heavy Stun]."
+      }
+    },
+    {
+      "id": "Combo",
+      "term": {
+        "en": "Combo"
+      },
+      "description": {
+        "en": "Combo is a counter on some Skills that can be required to use the Skill or grant extra effects. Skills gain Combo when you [Strike] Enemies, and lose all Combo if they do not gain any Combo for 6 seconds.\n\nCombo can only be built while using the same weapon as the Combo Skill is bound to, and will be lost if you [WeaponSets|Swap Weapons]."
+      }
+    },
+    {
+      "id": "Command",
+      "term": {
+        "en": "Minion Commands"
+      },
+      "description": {
+        "en": "Some [Minion|Minions] can be Commanded to perform certain actions. This requires you to use the corresponding Command skill, which will cause one of your [Minion|Minions] to carry out the Command."
+      }
+    },
+    {
+      "id": "Companion",
+      "term": {
+        "en": "Companions"
+      },
+      "description": {
+        "en": "Companions are a type of [Reviving] [Minion] that are more complex and powerful than typical [Minion|Minions]. By default you can only have one Companion of any type summoned at a time."
+      }
+    },
+    {
+      "id": "Conditional",
+      "term": {
+        "en": "Conditional Usage"
+      },
+      "description": {
+        "en": "Conditional Skills cannot be used at any time, and instead can only be used when their usage condition is met. Examples of common usage conditions include a [Glory] or [Combo] requirement."
+      }
+    },
+    {
+      "id": "Consume",
+      "term": {
+        "en": "Effect Consumption"
+      },
+      "description": {
+        "en": "Multiple effects on enemies can be Consumed. Only one Consumption benefit can occur at once, and Consumption effects from Skills will take priority over those from other sources.\n\nConsuming a [Debuff] on an enemy causes the enemy to be immune to that [Debuff] for 1 second.\n\nSome effects allow [Debuff|Debuffs] you inflict to be Consumed multiple times before actually being removed. In these cases, the enemy does not become immune until the [Debuff] has been Consumed enough times to fully remove it."
+      }
+    },
+    {
+      "id": "Contributes",
+      "term": {
+        "en": "Damage Contributing to Ailments"
+      },
+      "description": {
+        "en": "By default, specific [Ailments] are calculated based on only specific [DamageTypes|damage types], such as only the [Fire] damage of a [Hit] mattering when inflicting [Ignite].\n\nAllowing another damage type to contribute to an [Ailments|Ailment] means that all damage of the relevant types is summed when performing calculations for that [Ailments|Ailment].\n\nFor [Ailments] that use [Hit] damage to determine [Ailments|Ailment] chance or buildup, this means that the damage type becomes capable of inflicting that [Ailments|Ailment]. For [Ailments] that only use [Hit] damage to determine [Ailments|Ailment] [BuffMagnitude|Magnitude] (i.e. [Bleeding] and [Poison]), you still need a way to apply those [Ailments] (e.g. a source of [Bleeding] or [Poison] chance)."
+      }
+    },
+    {
+      "id": "Corpse",
+      "term": {
+        "en": "Corpses"
+      },
+      "description": {
+        "en": "Corpses are left behind by slain Enemies and can be used or consumed by a number of different Skills or effects, though Corpses of [Rarity|Unique] monsters cannot be destroyed or consumed. Generally, slain [Allies|Allies] do not leave usable Corpses."
+      }
+    },
+    {
+      "id": "CrestShield",
+      "term": {
+        "en": "Crest Shield"
+      },
+      "description": {
+        "en": "Crest Shields are a type of [Shield] that grant [EnergyShield|Energy Shield] as well as [Armour], and can be [ActiveBlocking|Raised] to [Block] enemy [Hit|Hits]."
+      }
+    },
+    {
+      "id": "Critical",
+      "term": {
+        "en": "Critical Hits"
+      },
+      "description": {
+        "en": "Critical Hits deal +100% extra damage (i.e. twice as much damage) by default. [CriticalDamageBonus|Critical Damage Bonuses] can further modify this value.\n\n[Attack|Attacks] usually use your weapon's base Critical Hit Chance, while [Spell|Spells] and some other skills have their base Critical Hit Chance listed on the skill.\n\nMost modifiers to Critical Hit Chance are percentage based. For example, gaining 100% increased Critical Hit Chance on a base Critical Hit Chance of 7% would result in a final Critical Hit Chance of 14%."
+      }
+    },
+    {
+      "id": "CriticalDamageBonus",
+      "term": {
+        "en": "Critical Damage Bonus"
+      },
+      "description": {
+        "en": "Multiplies the damage dealt by [Critical|Critical Hits]. Default value is +100% (i.e. twice as much damage)."
+      }
+    },
+    {
+      "id": "Crossbow",
+      "term": {
+        "en": "Crossbows"
+      },
+      "description": {
+        "en": "Crossbows are [Two-Handed] ranged weapons that require [Strength] and [Dexterity] to equip. Crossbow basic [Attack|Attacks] can be modified with [Ammunition|Ammunition Skills].\n\nMultiple [Projectile|Projectiles] fired from a single Crossbow skill can all hit the same target, and single-[Projectile] skills fire additional [Projectile|Projectiles] in sequence rather than in a spread."
+      }
+    },
+    {
+      "id": "Curse",
+      "term": {
+        "en": "Curses"
+      },
+      "description": {
+        "en": "Curses significantly [Debuff] affected targets. By default a target can have one Curse on them at a time.\n\nHigher [Rarity] enemies are less affected by Curses:\n\n15% less Curse effect on Magic monsters\n30% less Curse effect on Rare monsters\n50% less Curse effect on Unique monsters"
+      }
+    },
+    {
+      "id": "Dagger",
+      "term": {
+        "en": "Daggers"
+      },
+      "description": {
+        "en": "Daggers are [One-Handed] [Melee] weapons that require [Dexterity] and [Intelligence] to equip.\n\nDagger [Attack|Attacks] often take advantage of unaware or incapacitated enemies, and some inflict [Poison]."
+      }
+    },
+    {
+      "id": "DamageTypes",
+      "term": {
+        "en": "Damage Types"
+      },
+      "description": {
+        "en": "The damage types are [Physical], [Fire], [Cold], [Lightning] and [Chaos]."
+      }
+    },
+    {
+      "id": "DamagingAilments",
+      "term": {
+        "en": "Damaging Ailments"
+      },
+      "description": {
+        "en": "[Ailments] that deal damage are [Bleeding], [Ignite], and [Poison]."
+      }
+    },
+    {
+      "id": "Darkness",
+      "term": {
+        "en": "Darkness"
+      },
+      "description": {
+        "en": "[Ambushing] [Attack|Attacks] expend all of your Darkness to deal 2% more damage per Darkness expended. By default you have 30 maximum Darkness, and Darkness only decays if you do not gain any for 30 seconds.\n\nDarkness and [Rage] fight for control of your emotions. Gaining Darkness while you have [Rage] will cause you to lose [Rage] if there isn't space for both, and vice versa."
+      }
+    },
+    {
+      "id": "Daze",
+      "term": {
+        "en": "Daze"
+      },
+      "description": {
+        "en": "Some skills and effects have a chance to apply Daze to enemies on [Hit].\n\nDaze lasts for 8 seconds, and a Dazed enemy will take 50% more [Stun|Stun Buildup]. There are also a number of Skills, Effects, and other mechanics which interact with Daze for various benefits."
+      }
+    },
+    {
+      "id": "Debuff",
+      "term": {
+        "en": "Debuffs"
+      },
+      "description": {
+        "en": "Debuffs are negative effects that deal damage or penalise an entity's stats, either for a set duration or when a condition is met.\n\nUnless otherwise stated, Debuffs of the same type do not stack — only the copy with the strongest effect applies."
+      }
+    },
+    {
+      "id": "Defiler",
+      "term": {
+        "en": "Defiler"
+      },
+      "description": {
+        "en": "Defiler is a [Buff] that causes the bones of corpses to orbit you. Having any amount of Defiler grants 10% more [Physical] [Spell] damage.\n\nYou can accumulate a maximum of 10 Defiler, but gaining more does not affect the [BuffMagnitude|Magnitude], it just allows effects which expend the buff to do so more times."
+      }
+    },
+    {
+      "id": "DetonationTime",
+      "term": {
+        "en": "Detonation Time"
+      },
+      "description": {
+        "en": "Skills with a Detonation Time detonate once this time has elapsed. This time is not affected by duration modifiers."
+      }
+    },
+    {
+      "id": "Detonator",
+      "term": {
+        "en": "Detonator Skills"
+      },
+      "description": {
+        "en": "Detonator Skills can cause flammable gas, [Oil], explosives, and similar effects to explode on contact."
+      }
+    },
+    {
+      "id": "Dexterity",
+      "term": {
+        "en": "Dexterity"
+      },
+      "description": {
+        "en": "Dexterity is an [Attributes|Attribute] required to use most equipment that grants [Evasion|Evasion Rating], as well as various ranged-aligned Weapons and Skills.\n\nDexterity provides an inherent bonus of +6 to [Accuracy|Accuracy Rating] per 1 Dexterity.\n\nDexterity does not grant damage to Skills or any other benefits except where specifically stated."
+      }
+    },
+    {
+      "id": "DualWield",
+      "term": {
+        "en": "Dual Wielding"
+      },
+      "description": {
+        "en": "Dual Wielding refers to using two [MartialWeapon|Martial Weapons], one in each hand.\n\nDual Wielding does not confer any passive benefits, but many [Attack|Attacks] change their behaviour while Dual Wielding. [Attack|Attacks] that do not specify their Dual Wielding behaviour will alternate which weapon is used each time you [Attack]."
+      }
+    },
+    {
+      "id": "DurationSkill",
+      "term": {
+        "en": "Duration Skills"
+      },
+      "description": {
+        "en": "Duration Skills have a Duration that can be modified."
+      }
+    },
+    {
+      "id": "Electrocute",
+      "term": {
+        "en": "Electrocution"
+      },
+      "description": {
+        "en": "Electrocution is an [Ailments|Ailment] that interrupts the target's actions and prevents them performing any action, and lasts 5 seconds by default.\n\nOnly [Lightning] damage from [Hit|Hits] with specific skills or effects [Contributes] to Electrocution Buildup on enemies until they become [Electrocute|Electrocuted]. Other sources of [Lightning] damage will not build up towards Electrocution.\n\nBy default, Electrocution can be [Consume|Consumed] 1 additional time from [Rarity|Rare] enemies before being removed, or 2 additional times from [Rarity|Unique] enemies."
+      }
+    },
+    {
+      "id": "ElementalAilments",
+      "term": {
+        "en": "Elemental Ailments"
+      },
+      "description": {
+        "en": "Elemental [Ailments] are [Ignite], [Chill], [Freeze], [Shock], and [Electrocute|Electrocute]."
+      }
+    },
+    {
+      "id": "ElementalDamage",
+      "term": {
+        "en": "Elemental Damage Types"
+      },
+      "description": {
+        "en": "The three Elemental damage types are [Fire|Fire], [Cold|Cold], and [Lightning|Lightning]."
+      }
+    },
+    {
+      "id": "ElementalInfusion",
+      "term": {
+        "en": "Elemental Infusions"
+      },
+      "description": {
+        "en": "Some Skills create Elemental Infusion [Remnant|Remnants] when specific conditions are met. Picking up the [Remnant] grants you the Infusion for 20 seconds or until it is Consumed by another Skill. You can have up to 3 of each Infusion by default.\n\nSkills that can Consume Infusions specifically mention the type(s) of Infusion they can Consume and the benefits for doing so. If a Skill repeats or reoccurs, each of them must Consume an Infusion separately to gain the effect."
+      }
+    },
+    {
+      "id": "Empowered",
+      "term": {
+        "en": "Empowered Skills"
+      },
+      "description": {
+        "en": "Empowered Skills do not have any inherent bonuses, but a number of stats and modifiers specifically apply to Empowered Skills."
+      }
+    },
+    {
+      "id": "Energy",
+      "term": {
+        "en": "Energy"
+      },
+      "description": {
+        "en": "Several [Meta] Skills generate and use Energy. Each Skill which generates Energy has its own Energy count particular to that Skill. Most effects which use Energy do so to [Trigger] other effects or Skills, based on the use time of the triggered Skill. When calculating Energy gain or consumption from the use time of a Skill, modifiers to [Total] use time are treated as though they were double the value.\n\nEnergy cannot be gained from direct effects of [Trigger|Triggered] Skills."
+      }
+    },
+    {
+      "id": "EnergyShield",
+      "term": {
+        "en": "Energy Shield"
+      },
+      "description": {
+        "en": "Energy Shield protects your Life by taking damage instead. Rapidly [ESRecharge|Recharges] if you don't lose Energy Shield for a short time.\n[Chaos] damage removes twice as much Energy Shield.\nDamage from [Bleeding] and [Poison] bypasses Energy Shield to remove Life directly."
+      }
+    },
+    {
+      "id": "ESRecharge",
+      "term": {
+        "en": "Energy Shield Recharge"
+      },
+      "description": {
+        "en": "Lost [EnergyShield|Energy Shield] will start Recharging at a rate of 12.5% per second after a base delay of 4 seconds. Further loss of [EnergyShield|Energy Shield] resets this delay, interrupting Recharge."
+      }
+    },
+    {
+      "id": "Evasion",
+      "term": {
+        "en": "Evasion"
+      },
+      "description": {
+        "en": "Evasion Rating grants a chance to Evade enemy [Hit|Hits], preventing them from [Hit|Hitting] you at all. Exact chance to Evade also depends on the attacker's [Accuracy]."
+      }
+    },
+    {
+      "id": "Exposure",
+      "term": {
+        "en": "Exposure"
+      },
+      "description": {
+        "en": "Exposure is a type of [Debuff] that lowers the affected enemy's [Total] [Resistances|Elemental Resistances]. By default it lowers [Resistances] by -30% and lasts for 4 seconds, though some sources of exposure can override these values. Like most sources of lowering [Resistances], this can cause the enemy's [Resistances|Resistance] to become negative.\n\nHigher [Rarity] enemies are less affected by Exposure:\n\n15% less Exposure effect on Magic monsters\n30% less Exposure effect on Rare monsters\n50% less Exposure effect on Unique monsters"
+      }
+    },
+    {
+      "id": "FasterESRechargeStart",
+      "term": {
+        "en": "Faster Start of Energy Shield Recharge"
+      },
+      "description": {
+        "en": "Affects the delay before your [EnergyShield|Energy Shield] starts [ESRecharge|Recharging] after losing Energy Shield."
+      }
+    },
+    {
+      "id": "Fire",
+      "term": {
+        "en": "Fire Damage"
+      },
+      "description": {
+        "en": "Fire damage is one of the five [DamageTypes|Damage Types]. It is reduced by [Resistances|Fire Resistance]. Fire [Hit|Hits] inflict [Flammability] based on how much Fire damage is dealt, which provides a chance to [Ignite]."
+      }
+    },
+    {
+      "id": "Flail",
+      "term": {
+        "en": "Flails"
+      },
+      "description": {
+        "en": "Flails are [One-Handed] [Melee] weapons that require [Strength] and [Intelligence] to equip. Flails cannot be [DualWield|Dual Wielded].\n\nFlail [Attack|Attacks] tend to reward careful placement and long wind-up times with devastating effects."
+      }
+    },
+    {
+      "id": "Flammability",
+      "term": {
+        "en": "Flammability"
+      },
+      "description": {
+        "en": "Flammability is a [Debuff] that provides the chance for [Hit|Hits] to [Ignite] the target. It is not itself an [Ailments|Ailment], but is closely associated with [Ignite], which is.\n\n[Fire] damage from [Hit|Hits] [Contributes] to the [BuffMagnitude|Magnitude] of Flammability, so [Hit|Hits] that deal more [Fire] damage will [Ignite] more often.\n\nThe base [BuffMagnitude|Magnitude] of Flammability is 1% chance to Ignite the target for every 5% of the target's [AilmentThreshold|Ailment Threshold] dealt as [Fire] damage. Flammability from a [Hit] is applied before that hit checks whether it should [Ignite] the target, and so will affect that chance for that [Hit] to [Ignite].\n\nSince chance for [Hit|Hits] to [Ignite] comes from Flammability on the target, modifiers which increase the chance to inflict [Ailments] will increase the [BuffMagnitude|Magnitude] of Flammability inflicted.\n\nEffects which do not [Hit] targets, but [Ignite] as if they had, such as [IgnitedGround|Ignited Ground], also inflict Flammability, but do not roll a random chance to [Ignite]. Such effects will only [Ignite] once the total Flammability on the target reaches 50%.\n\nMultiple instances of Flammability stack, raising the chance for [Hit|Hits] to [Ignite] the target up to 100%. Each instance of Flammability has its own independent duration, lasting 8 seconds by default."
+      }
+    },
+    {
+      "id": "Fork",
+      "term": {
+        "en": "Fork"
+      },
+      "description": {
+        "en": "[Projectile|Projectiles] that Fork split into two the first time they collide with an enemy and do not [Split] from it or [Pierce] it."
+      }
+    },
+    {
+      "id": "Fragment",
+      "term": {
+        "en": "Fragment"
+      },
+      "description": {
+        "en": "Fragments are the [Projectile|Projectiles] from Fragment skills. They fly a short distance when fired, and [DetonationTime|Detonate] to deal damage in an area. If multiple Fragments are fired at the same time, only one of them can damage a single enemy.\n\nFragment skills are [Trigger|Triggered] skills which are [Trigger|Triggered] by a variety of other Skills. Each Fragment skill fires Fragments as [Projectile|Projectiles], but the kind of damage they deal will vary depending on the specific skill.\n\nSome skills can interact with Fragments. Unless otherwise specified, each Fragment can only interact with a single Skill use during its lifetime."
+      }
+    },
+    {
+      "id": "Freeze",
+      "term": {
+        "en": "Freeze"
+      },
+      "description": {
+        "en": "Freeze is an [Ailments|Ailment] that causes targets to be unable to move or act. By default, Freeze lasts 4 seconds on non-players and 2 seconds on players.\n\n[Cold] damage from [Hit|Hits] [Contributes] to Freeze Buildup on enemies until they become [Frozen].\n\nBy default, Freeze can be [Consume|Consumed] 1 additional time from [Rarity|Rare] enemies before being removed, or 2 additional times from [Rarity|Unique] enemies."
+      }
+    },
+    {
+      "id": "Frozen",
+      "term": {
+        "en": "Frozen"
+      },
+      "description": {
+        "en": "A Frozen target cannot move or act. Targets become Frozen when they reach 100% [Freeze] buildup."
+      }
+    },
+    {
+      "id": "GainsStages",
+      "term": {
+        "en": "Stage-Gaining Skills"
+      },
+      "description": {
+        "en": "Skills can gain Stages passively or while attacking/casting them, depending on the Skill in question.\n\nStages gained for a given Skill apply to that instance of the Skill and will not carry over from one area to another."
+      }
+    },
+    {
+      "id": "Glory",
+      "term": {
+        "en": "Glory"
+      },
+      "description": {
+        "en": "Glory is a resource that must be spent to use certain powerful Skills. These Skills each have a method of generating Glory, and actions taken against enemies will generate Glory equal to the monster's [Power]. Different Skills gain and lose their own Glory separately, and each Skill can only generate Glory once every 0.5 seconds per monster.\n\nDifferent Skills have different Glory requirements. Skills lose 2 Glory per second if they haven't gained Glory in the past 15 seconds. You cannot gain Glory for a Skill while any instance of that Skill is active unless that Skill is a [Banner], but different Skills can generate Glory from the same Glorious action."
+      }
+    },
+    {
+      "id": "Grenade",
+      "term": {
+        "en": "Grenade Skills"
+      },
+      "description": {
+        "en": "Grenade Skills are only usable when wielding a [Crossbow]. They have cooldowns, but generally deliver high damage or powerful utility.\n\nGrenade Skills have a fuse duration and will generally not explode until the fuse has expired, so they are strongest when you aim carefully and predict enemy movements.\n\nGrenades cannot [Fork] or [Chain]."
+      }
+    },
+    {
+      "id": "Hazard",
+      "term": {
+        "en": "Hazards"
+      },
+      "description": {
+        "en": "Hazards are objects created in the world (usually by player Skills) which damage or otherwise hinder enemies that get too close, destroying the Hazard in the process."
+      }
+    },
+    {
+      "id": "HeavyStun",
+      "term": {
+        "en": "Heavy Stun"
+      },
+      "description": {
+        "en": "[HeavyStun|Heavy Stuns] occur when a target's [Stun] bar is filled, interrupts the target's current action and prevent them from taking actions for a few seconds. [Hit|Hits] cause Heavy Stun buildup based on the damage dealt. Players and their [Minion|Minions] usually cannot be [HeavyStun|Heavily Stunned], but players can receive [HeavyStun|Heavy Stun] buildup where specifically mentioned while taking specific actions (such as raising their [Shield], Parrying with a [Buckler], or riding a mount).\n\nWhile an enemy is Heavy Stunned, they cannot act. It will also be harder to Heavy Stun them again for a short time afterwards.\n\n[Physical] damage, and player (but not monster) [Melee] Damage, each cause 50% more [HeavyStun|Heavy Stun] buildup. For players, these bonuses are multiplicative with each other."
+      }
+    },
+    {
+      "id": "HeavyStunPlayer",
+      "term": {
+        "en": "Player Heavy Stun"
+      },
+      "description": {
+        "en": "Players and their [Minion|Minions] usually cannot be [HeavyStun|Heavily Stunned], but players can receive [HeavyStun|Heavy Stun] buildup where specifically mentioned while taking specific actions (such as raising their [Shield], Parrying with a [Buckler], or riding a mount). A player's stun bar only empties when they are not taking these actions or [HeavyStun|Heavily Stunned]. While [HeavyStun|Heavily Stunned] players cannot [Block], [Deflect] or [Evasion|Evade]."
+      }
+    },
+    {
+      "id": "Herald",
+      "term": {
+        "en": "Herald Skills"
+      },
+      "description": {
+        "en": "Herald Skills are a type of [Persistent] [Buff] that grant powerful effects on killing enemies."
+      }
+    },
+    {
+      "id": "HighAlert",
+      "term": {
+        "en": "High Alert"
+      },
+      "description": {
+        "en": "Enemies on High Alert have 30% increased [Stealth|Detection Range], and move around much more than usual if they cannot find you.\n\n[Rarity|Unique] monsters cannot be [Blind|Blinded] while on High Alert."
+      }
+    },
+    {
+      "id": "Hinder",
+      "term": {
+        "en": "Hinder"
+      },
+      "description": {
+        "en": "Hinder is a [Debuff] that [Slow|Slows] movement speed by 30% unless otherwise specified. Hinder lasts for 4 seconds by default."
+      }
+    },
+    {
+      "id": "Hit",
+      "term": {
+        "en": "Hit Damage"
+      },
+      "description": {
+        "en": "Any damage that isn't damage over time is Hit damage.\n\n[DamagingAilments|Damaging Ailments] which result from a Hit will calculate their damage from that Hit, and will not subsequently have Damage modifiers applied directly to them. As a result of this, raising Hit Damage will result in more powerful Damaging Ailments innately."
+      }
+    },
+    {
+      "id": "Ignite",
+      "term": {
+        "en": "Ignite"
+      },
+      "description": {
+        "en": "Ignite is an [Ailments|Ailment] that deals [Fire] damage over time, and lasts for 5 seconds by default.\n\nThe chance for a [Hit] to Ignite a target is determined by the total [BuffMagnitude|Magnitude] of [Flammability] on the target, including the amount added by that [Hit].\n\n[Fire] damage from [Hit|Hits] [Contributes] to the [BuffMagnitude|Magnitude] of Ignite, so [Hit|Hits] dealing more [Fire] damage inflict stronger Ignites.\nThe base [BuffMagnitude|Magnitude] of Ignite is [Fire] damage per second equal to 20% of the [Fire] damage dealt by the [Hit] that inflicted it. This is calculated using the final damage dealt by the [Hit], but not any modifiers on the target that affect how much damage they will take from the [Hit]. This [BuffMagnitude|Magnitude] is not further affected by any modifiers to the damage you deal.\n\nModifiers and [Debuff|Debuffs] that affect the enemy's ability to mitigate damage (such as [Shock]) can affect the damage the enemy takes from Ignite, but any such modifiers that specifically apply to [Hit] damage (such as [Penetration]) do not affect Ignite damage."
+      }
+    },
+    {
+      "id": "IgnitedGround",
+      "term": {
+        "en": "Ignited Ground"
+      },
+      "description": {
+        "en": "Ignited Ground repeatedly inflicts [Flammability] on enemies as long as they are standing on it, [Ignite|Igniting] them when it reaches 50%. By default, Ignited Ground lasts for 4 seconds and has a radius of 2 metres unless otherwise specified."
+      }
+    },
+    {
+      "id": "Intelligence",
+      "term": {
+        "en": "Intelligence"
+      },
+      "description": {
+        "en": "Intelligence is an [Attributes|Attribute] required to use most equipment that grants [EnergyShield|Energy Shield], as well as various spell-aligned Weapons and Skills.\n\nIntelligence provides an inherent bonus of +2 to maximum Mana per 1 Intelligence\n\nIntelligence does not grant damage to Skills or any other benefits except where specifically stated."
+      }
+    },
+    {
+      "id": "Invocation",
+      "term": {
+        "en": "Invocation"
+      },
+      "description": {
+        "en": "Invocation Skills are [Persistent] Skills that gain [Energy] through some condition and can be used once sufficient [Energy] has been gathered to [Invoke] socketed Skills, expending the [Energy] to [Trigger] them. Invocations can [Trigger] socketed Skills multiple times if enough [Energy] is expended, unless otherwise specified."
+      }
+    },
+    {
+      "id": "Invoke",
+      "term": {
+        "en": "Invoke"
+      },
+      "description": {
+        "en": "Invoked Skills are those [Trigger|Triggered] by Invocation Skills."
+      }
+    },
+    {
+      "id": "ItemRarity",
+      "term": {
+        "en": "Item Rarity"
+      },
+      "description": {
+        "en": "Items can be Normal (grey), Magic (blue), Rare (yellow) or Unique (brown). Item Classes which do not have these rarities, such as Currency, have individual rarity for each item.\nMagic items can have up to 2 Modifiers — 1 Prefix and 1 Suffix.\nRare items can have up to 6 Modifiers — 3 Prefixes and 3 Suffixes.\nMore powerful and dangerous enemies are more likely to drop rarer Items."
+      }
+    },
+    {
+      "id": "Knockback",
+      "term": {
+        "en": "Knockback"
+      },
+      "description": {
+        "en": "Knockback pushes Enemies away when [Hit]."
+      }
+    },
+    {
+      "id": "Lightning",
+      "term": {
+        "en": "Lightning Damage"
+      },
+      "description": {
+        "en": "Lightning damage is one of the five [DamageTypes|Damage Types]. It is reduced by [Resistances|Lightning Resistance]. Lightning hits have a chance to [Shock] based on how much Lightning damage is dealt."
+      }
+    },
+    {
+      "id": "LightStun",
+      "term": {
+        "en": "Light Stun"
+      },
+      "description": {
+        "en": "Any [Hit] has a chance to [LightStun|Light Stun] the target, interrupting their current action and preventing them from taking actions for a fraction of a second. The chance is based on the damage dealt, up to 100% base chance for [Hit|Hits] that deal 100% of the target's maximum Life. Chances lower than 15% are treated as 0%.\n\n[Physical] damage, and player (but not monster) [Melee] Damage, each have 50% more [LightStun|Light Stun] chance. For players, these bonuses are multiplicative with each other."
+      }
+    },
+    {
+      "id": "Limit",
+      "term": {
+        "en": "Limit"
+      },
+      "description": {
+        "en": "Some Skills can only have a limited number of effects active at once. If a new effect is created while at or above the Limit, the oldest effect will disappear.\n\nWhen multiple Skills share the same type of Limit, the value of the Skill you're using applies. For example, if you already have 5 active [Trap|Traps] from a Skill with a [Trap] Limit of 5, throwing another [Trap] using a Skill with a [Trap] Limit of 7 will not remove any active [Trap|Traps], but using a Skill with a [Trap] Limit of 3 will remove your oldest [Trap]."
+      }
+    },
+    {
+      "id": "LineageSupports",
+      "term": {
+        "en": "Lineage Supports"
+      },
+      "description": {
+        "en": "Lineage Supports are powerful and transformative [SupportGem|Support Gems] which can drop in maps, or come from specific sources like a particular Boss.\n\nYou may only Socket one copy of any given Lineage Support across all of your Skills at once."
+      }
+    },
+    {
+      "id": "Link",
+      "term": {
+        "en": "Link Skills"
+      },
+      "description": {
+        "en": "Link Skills are Skills that allow you to link to your [Allies] to provide them with [Buff|Buffs] while you are within a certain distance of them."
+      }
+    },
+    {
+      "id": "Mace",
+      "term": {
+        "en": "Maces"
+      },
+      "description": {
+        "en": "Maces are [Melee] weapons that can be [One-Handed] or [Two-Handed]. Maces require [Strength] to equip.\n\nMace [Attack|Attacks] are often [Slam|Slams] or slow [Strike|Strikes] that deal [Physical] or [Fire] damage."
+      }
+    },
+    {
+      "id": "Maim",
+      "term": {
+        "en": "Maim"
+      },
+      "description": {
+        "en": "Maimed enemies suffer from 30% [Slow|Slower] Movement Speed and 15% reduced [Evasion|Evasion Rating]. Maim lasts for 4 seconds unless otherwise specified."
+      }
+    },
+    {
+      "id": "Mark",
+      "term": {
+        "en": "Mark"
+      },
+      "description": {
+        "en": "Marks are a family of [Debuff|Debuffs] that apply powerful effects to a single enemy, usually for a limited duration. You can have multiple Marked enemies at once, but each individual enemy can only have a single Mark applied to them at once.\n\nMarks can be [MarkActivate|Activated] when specific conditions occur, which will cause some extra effect and then [Consume] the Mark."
+      }
+    },
+    {
+      "id": "MarkActivate",
+      "term": {
+        "en": "Activating Marks"
+      },
+      "description": {
+        "en": "[Mark|Marks] all have a condition that makes them Activate.\nWhen a [Mark] Activates, it will cause an extra effect and then be [Consume|Consumed]."
+      }
+    },
+    {
+      "id": "MartialWeapon",
+      "term": {
+        "en": "Martial Weapons"
+      },
+      "description": {
+        "en": "Martial Weapons can be used to [Attack]. [Axe|Axes], [Bow|Bows], [Claw|Claws], [Crossbow|Crossbows], [Dagger|Daggers], [Flail|Flails], [Mace|Maces], [Quarterstaff|Quarterstaves], [Spear|Spears], [Sword|Swords], [Talisman|Talismans] and [Trap|Traps] are Martial Weapons."
+      }
+    },
+    {
+      "id": "MaximumResistances",
+      "term": {
+        "en": "Maximum Resistances"
+      },
+      "description": {
+        "en": "The default maximum for [ElementalDamage|Elemental] or [Chaos|Chaos] resistances is 75%. Maximum resistances cannot be raised above 90%."
+      }
+    },
+    {
+      "id": "Melee",
+      "term": {
+        "en": "Melee"
+      },
+      "description": {
+        "en": "Melee [Attack|Attacks] are those that directly hit with a melee [Strike] or a [Slam], dealing Melee damage. Melee attacks usually scale from Weapon or Unarmed damage.\n\nAny [Projectile|Projectiles] these attacks create do not count as Melee damage."
+      }
+    },
+    {
+      "id": "Merging",
+      "term": {
+        "en": "Merging"
+      },
+      "description": {
+        "en": "Merging [Crossbow] bolts have fragments that can hit the same target at the same time to combine their damage into a single [Hit]."
+      }
+    },
+    {
+      "id": "Meta",
+      "term": {
+        "en": "Meta Gems"
+      },
+      "description": {
+        "en": "Meta Gems are Skill Gems that other Skill Gems can be socketed into. They can use, [Trigger], or otherwise apply the effects of those other Skill Gems. Skill Gems and [SupportGem|Support Gems] can be socketed into Meta Gems interchangeably, though most Meta Gems require at least one Skill Gem to be socketed to function.\n\nMeta Gems can never be socketed into other Meta Gems."
+      }
+    },
+    {
+      "id": "Minion",
+      "term": {
+        "en": "Minions"
+      },
+      "description": {
+        "en": "Minions are summoned [Allies] which will accompany and fight alongside you. [Persistent] Minions will reserve a portion of [Spirit] while active."
+      }
+    },
+    {
+      "id": "MonsterCategory",
+      "term": {
+        "en": "Monster Category"
+      },
+      "description": {
+        "en": "Every Monster has exactly one Monster Category. These are Humanoid, Beast, [Undead], Construct, Demon, and Eldritch.\n\nCertain Skills interact with specific Monster Categories."
+      }
+    },
+    {
+      "id": "MonsterRarity",
+      "term": {
+        "en": "Monster Rarity"
+      },
+      "description": {
+        "en": "Monster Rarity increases the chance for monsters to be [Rarity|Rare and Magic].\n\nMonster Rarity also increases [MonsterModifiers|Monster Modifier] Chance for Rare Monsters."
+      }
+    },
+    {
+      "id": "Nova",
+      "term": {
+        "en": "Nova Skills"
+      },
+      "description": {
+        "en": "Nova Skills take effect in a circular area around their user."
+      }
+    },
+    {
+      "id": "Oil",
+      "term": {
+        "en": "Covered in Oil"
+      },
+      "description": {
+        "en": "Enemies covered in Oil have their movement speed [Slow|Slowed], are inflicted with [Exposure] and have 200% more [BuffMagnitude|Magnitude] of [Flammability] inflicted on them.\n\n[IgnitedGround|Ignited Ground] or [Detonator] Skills will [Ignite] Oil-covered enemies. This removes the Oil, but the [Exposure] will remain for the duration of that [Ignite]."
+      }
+    },
+    {
+      "id": "One-Handed",
+      "term": {
+        "en": "One-Handed"
+      },
+      "description": {
+        "en": "One-handed weapons can be placed in the main weapon slot. Some one-handed weapon types can be [DualWield|Dual Wielded] in both main and off hand weapon slots."
+      }
+    },
+    {
+      "id": "Orb",
+      "term": {
+        "en": "Orb Skills"
+      },
+      "description": {
+        "en": "Orb Skills create lasting effects at a location which damage enemies in an area around them."
+      }
+    },
+    {
+      "id": "ParriedDebuff",
+      "term": {
+        "en": "Parried"
+      },
+      "description": {
+        "en": "Parried is a [Debuff] which makes targets take 50% more [Attack] Damage and cannot [Evasion|Evade] [Attack|Attacks]. Parried lasts 2 seconds by default."
+      }
+    },
+    {
+      "id": "Parry",
+      "term": {
+        "en": "Parry"
+      },
+      "description": {
+        "en": "Parry is a Skill granted by [Buckler|Bucklers], [Targe|Targes] and dual wielded [Sword|Swords] that allows you to [Block] and retaliate against an enemy [Hit], leaving them off balance and inflicting the [ParriedDebuff|Parried Debuff]."
+      }
+    },
+    {
+      "id": "Payoff",
+      "term": {
+        "en": "Payoff Skills"
+      },
+      "description": {
+        "en": "Payoff Skills have powerful extra affects when [Hit|Hitting] enemies inflicted with specific [Debuff|Debuffs], often [Consume|Consuming] the [Debuff] in the process. Payoff Skills cannot inflict the [Debuff] they interact with."
+      }
+    },
+    {
+      "id": "Penetration",
+      "term": {
+        "en": "Resistance Penetration"
+      },
+      "description": {
+        "en": "Penetration causes the target's corresponding [Resistances|Resistance] to be treated as lower than its actual value by the specified amount when of calculating Damage taken from your [Hit|Hits]. [Resistances] can only be Penetrated down to a minimum of 0% by default.\n\nSince Penetration only affects [Hit|Hits] and applies to the target's defensive stats rather than your own offensive stats, it does not affect damage with [DamagingAilments|Ailments]."
+      }
+    },
+    {
+      "id": "Persistent",
+      "term": {
+        "en": "Persistent Skills"
+      },
+      "description": {
+        "en": "Persistent Skills are toggled in the Skills Panel instead of being used normally and often need to [Reservation|Reserve] [Spirit] in order to be activated."
+      }
+    },
+    {
+      "id": "Physical",
+      "term": {
+        "en": "Physical Damage"
+      },
+      "description": {
+        "en": "Physical damage is one of the five [DamageTypes|Damage Types]. It is the most common and the only one reduced by [Armour], rather than by a [Resistances|Resistance].\n\nMost physical damage comes from [MartialWeapon|Weapon] [Attack|Attacks], but some [Spell|Spells] and other skills deal physical damage as well. Physical damage over time can be inflicted with [Bleeding]."
+      }
+    },
+    {
+      "id": "Pierce",
+      "term": {
+        "en": "Pierce"
+      },
+      "description": {
+        "en": "[Projectile|Projectiles] that Pierce can pass through a target while still damaging them."
+      }
+    },
+    {
+      "id": "Pinned",
+      "term": {
+        "en": "Pinned"
+      },
+      "description": {
+        "en": "Certain skills and effects allow damage to build up Pinned. Once this build up passes the enemy's Pinned Threshold, they are Pinned, preventing them moving, being moved or [Evasion|Evading]. They are also [LightStun|Light Stunned] when they become Pinned.\n\nPinned lasts for 3 seconds by default, or 2 seconds on players.\n\nBy default, Pin can be [Consume|Consumed] 1 additional time from [Rarity|Rare] enemies before being removed, or 2 additional times from [Rarity|Unique] enemies."
+      }
+    },
+    {
+      "id": "Plant",
+      "term": {
+        "en": "Plant Skills and Overgrowth"
+      },
+      "description": {
+        "en": "Plants created by Plant Skills can be Overgrown to gain power in ways detailed on the Plant Skill. This generally cannot be caused by the Skill that creates the Plants, and requires a different Skill or effect that specifically causes them to Overgrow."
+      }
+    },
+    {
+      "id": "Poison",
+      "term": {
+        "en": "Poison"
+      },
+      "description": {
+        "en": "Poison is an [Ailments|Ailment] that deals [Chaos] damage over time, and lasts 4 seconds by default. Damage from Poison bypasses [EnergyShield|Energy Shield].\n\n[Physical] and [Chaos] damage from [Hit|Hits] [Contributes|Contribute] to Poison [BuffMagnitude|Magnitude].\n\nDamage does not [Contributes|Contribute] to Poison chance, so it cannot be inflicted without an explicit source of Poison chance.\n\nThe base [BuffMagnitude|Magnitude] of Poison is [Chaos] damage per second equal to 20% of the [Premitigation|Pre-mitigation] [Physical] and [Chaos] damage of the [Hit] that inflicted it. This magnitude is not further affected by any modifiers to the damage you deal.\n\nModifiers and [Debuff|Debuffs] that affect the enemy's ability to mitigate damage (such as [Shock]) can affect the damage the enemy takes from Poison, but any such modifiers that specifically apply to [Hit] damage (such as [Penetration]) do not affect Poison damage."
+      }
+    },
+    {
+      "id": "Power",
+      "term": {
+        "en": "Monster Power"
+      },
+      "description": {
+        "en": "Monster Power is a number that approximately reflects how strong and dangerous a monster is. An average monster has a Power of 1, strong monsters can have Power of 2 to 3, and weak monsters might have as little as 0.5, or very occasionally less. This value is then multiplied according to the monster's [Rarity]:\n\nNormal: 1\nMagic: 2\nRare: 5\n\nUnique monsters always have 20 Power.\n\nIn the extremely unusual case of a player character's Power being relevant, they have 1 Power."
+      }
+    },
+    {
+      "id": "Premitigation",
+      "term": {
+        "en": "Pre-mitigation Damage"
+      },
+      "description": {
+        "en": "Your Pre-mitigation Damage is the damage of your hits after all your modifiers to damage have been applied, but before the target's mitigation, such as [Armour], [Resistances] or [Block|Blocking], prevents any of that damage.\n\nThe target's modifiers to Damage taken apply after their mitigation, so Pre-mitigation Damage also does not include the effects of those modifiers. However, modifiers that cause the target to take damage as a different [DamageTypes|Type] occur before mitigating the damage, so are included in Pre-mitigation Damage."
+      }
+    },
+    {
+      "id": "Presence",
+      "term": {
+        "en": "Presence"
+      },
+      "description": {
+        "en": "Your Presence is an area around your character within which certain effects (such as many [Aura|Auras]) are applied. By default this has a 4 metre radius. The size of this area can be modified by Presence Area modifiers, but not by Skill Area modifiers."
+      }
+    },
+    {
+      "id": "Projectile",
+      "term": {
+        "en": "Projectile"
+      },
+      "description": {
+        "en": "A Projectile is a moving [Attack] or [Spell] that usually impacts with targets when it hits them.\n\nWhen a group of multiple Projectiles is fired from the same source at the same time, only one Projectile in the group can hit each target unless otherwise specified."
+      }
+    },
+    {
+      "id": "Quarterstaff",
+      "term": {
+        "en": "Quarterstaves"
+      },
+      "description": {
+        "en": "Quarterstaves are [Two-Handed] [Melee] weapons that require [Dexterity] and [Intelligence] to equip.\n\nQuarterstaff [Attack|Attacks] often focus on high mobility in combat."
+      }
+    },
+    {
+      "id": "Rage",
+      "term": {
+        "en": "Rage"
+      },
+      "description": {
+        "en": "Rage grants 1% more [Attack|Attack] damage per 1 Rage. By default, you have 30 maximum Rage and lose 1 Rage every 0.2 seconds. Rage loss is paused for 4 seconds upon gaining Rage, or after taking damage.\n\nOnly one [Hit] every 0.5 seconds can cause you to gain Rage.\n\nRage and [Darkness] fight for control of your emotions. Gaining Rage while you have [Darkness] will cause you to lose [Darkness] if there isn't space for both, and vice versa."
+      }
+    },
+    {
+      "id": "Rarity",
+      "term": {
+        "en": "Rarity"
+      },
+      "description": {
+        "en": "[ItemRarity|Item] or [MonsterRarity|Monster] rarity can be Normal (grey), Magic (blue), Rare (yellow) or Unique (brown). As a general rule, monsters increase in difficulty depending on their Rarity."
+      }
+    },
+    {
+      "id": "Reload",
+      "term": {
+        "en": "Crossbow Reloading"
+      },
+      "description": {
+        "en": "[Ammunition|Crossbow Ammunition] needs to be reloaded once you have run out of bolts to fire. This occurs automatically if you run out of bolts, or can be performed manually be reusing the currently active [Ammunition] Skill. Once an [Ammunition] Skill has been deactivated for a duration equal to its Reload time, it passively Reloads.\n\nBase Reload time is determined by your equipped [Crossbow]. Final Reload time is affected by modifiers to [Attack] speed, as well as modifiers to Reload speed."
+      }
+    },
+    {
+      "id": "Remnant",
+      "term": {
+        "en": "Remnants"
+      },
+      "description": {
+        "en": "Remnants are lingering objects in the world which are generally created by player Skills. Walking over a Remnant collects it to grant a bonus based on the type of Remnant. Remnants will generally disappear if not collected for some time."
+      }
+    },
+    {
+      "id": "Reservation",
+      "term": {
+        "en": "Reservation"
+      },
+      "description": {
+        "en": "Reservation effects prevent a portion of a given resource — usually [Spirit], though it can also be Life or Mana — from being used for other purposes while active. Reserving a resource does not change the maximum value of that resource."
+      }
+    },
+    {
+      "id": "Resistances",
+      "term": {
+        "en": "Resistances"
+      },
+      "description": {
+        "en": "Resistances reduce damage taken of the corresponding damage type — [Fire], [Cold], [Lightning] or [Chaos] — up to a [MaximumResistances|Maximum]. [Fire], [Cold] and [Lightning] Resistances are Elemental Resistances. Resistances can be improved with Equipment, Passives & Quest items.\n\nYour Elemental Resistances are lowered as you progress through the game. Elemental Resistances are a vital defensive tool, and should be one of the first things to check if you're having difficulty surviving."
+      }
+    },
+    {
+      "id": "Reviving",
+      "term": {
+        "en": "Reviving Minions"
+      },
+      "description": {
+        "en": "Reviving [Minion|Minions] automatically revive when killed, after a short delay.\n\nEach [Minion] that dies adds up to 8 seconds to the Reviving [Minion] timer, proportionately scaled based on how many minions have died since the timer started.\n\nFor example, the 1st [Minion] death starts the timer at 8 seconds, the 2nd [Minion] death adds 4 seconds (8/2), the 3rd [Minion] death adds 2.67 seconds (8/3), and so on, with each addition to the timer capped at the maximum 8 seconds.\n\nReviving [Minion|Minions] will rapidly heal if they have not taken damage for 8 seconds."
+      }
+    },
+    {
+      "id": "Sceptre",
+      "term": {
+        "en": "Sceptres"
+      },
+      "description": {
+        "en": "Sceptres are [One-Handed] weapons that require [Strength] and [Intelligence] to equip. Sceptres can be equipped in your main hand or off hand, but you cannot [DualWield|Dual Wield] two Sceptres.\n\nSceptres cannot be used to [Attack] and do not grant bonuses to [Spell|Spellcasting]. Instead, they grant additional [Spirit] and can provide bonuses to your [Allies]."
+      }
+    },
+    {
+      "id": "Shapeshift",
+      "term": {
+        "en": "Shapeshifting"
+      },
+      "description": {
+        "en": "Shapeshifting changes you into a non-human form. Shapeshifting skills still use your character's stats as normal unless otherwise specified.\n\nUsing a skill that is not compatible with your Shapeshifted form will automatically Shapeshift you back to human form."
+      }
+    },
+    {
+      "id": "Shield",
+      "term": {
+        "en": "Shields"
+      },
+      "description": {
+        "en": "Shields are defensive items that are equipped in your off hand, usually granting [Armour]. While holding a Shield you have a chance to passively [Block]. Shields also grant a [ActiveBlocking|Blocking] Skill that lets you [Block] incoming [Hit|Hits] more actively, either raising your Shield to absorb the [Hit] or [Parry|Parrying] the [Hit] depending on the type of Shield.\n\nThere are multiple types of Shields — [TowerShield|Tower Shields], [CrestShield|Crest Shields], [Targe|Targes] and [Buckler|Bucklers]."
+      }
+    },
+    {
+      "id": "Shock",
+      "term": {
+        "en": "Shock"
+      },
+      "description": {
+        "en": "Shock is an [Ailments|Ailment] that causes targets to take 20% increased damage, and lasts 4 seconds on players or 8 seconds on non-players by default.\n\n[Lightning] damage from [Hit|Hits] [Contributes] to chance to Shock enemies. The higher the [Lightning] damage dealt, the higher the chance. By default a [Hit] has 1% chance to Shock for every 4% of the target's [AilmentThreshold|Ailment Threshold] dealt."
+      }
+    },
+    {
+      "id": "Slam",
+      "term": {
+        "en": "Slams"
+      },
+      "description": {
+        "en": "Slams are [Melee] [Attack|Attacks] that cause damaging areas of effect, rather than [Strike|Striking] enemies with your weapon directly. Damage from Slams is still [Melee] damage."
+      }
+    },
+    {
+      "id": "Slow",
+      "term": {
+        "en": "Slow"
+      },
+      "description": {
+        "en": "Slows are modifiers from [Debuff|Debuffs] that cause actions to take longer. Slows can apply to a specific stat (such as attack speed or movement speed) — if a specific type of slow is not specified, it applies to everything the affected entity does. Slows are always multiplicative with each other.\n\nHigher [Rarity] enemies are less affected by Slows:\n\n15% less Slow effect on Magic monsters\n30% less Slow effect on Rare monsters\n50% less Slow effect on Unique monsters\n\nAdditionally, Slows have 10% less effect on all monsters for each player in the area beyond the first and monsters cannot be slowed below 25% of their base speed."
+      }
+    },
+    {
+      "id": "Spear",
+      "term": {
+        "en": "Spears"
+      },
+      "description": {
+        "en": "Spears are [One-Handed] [Melee] weapons that require [Strength] and [Dexterity] to equip. Spears cannot be [DualWield|Dual Wielded].\n\nSpear combat is often a mix of both ranged and [Melee], as many spear skills enable you to throw your spear."
+      }
+    },
+    {
+      "id": "Spell",
+      "term": {
+        "en": "Spells"
+      },
+      "description": {
+        "en": "Spells are skills that use raw magic to destroy your enemies. [Attack|Attacks] are not Spells.\n\nSpells have their own base damage, cast speed and [Critical|Critical Hit] chance determined by the skill. They do not benefit from a weapon's inherent damage, attack speed or [Critical|Critical Hit] chance."
+      }
+    },
+    {
+      "id": "Spirit",
+      "term": {
+        "en": "Spirit"
+      },
+      "description": {
+        "en": "Spirit is a reserve of power used to activate and maintain skills with permanent effects. Spirit-powered skills are managed within the Skills Panel.\n\n[WeaponSets|Weapon Sets] can have differing amounts of available Spirit, due to weapons with Spirit (such as [Sceptre|Sceptres]), [WeaponSetPassiveSkillPoints|Weapon Set Passive Skills], or [Persistent] Skills that are active in specific [WeaponSets|Weapon Sets]."
+      }
+    },
+    {
+      "id": "Split",
+      "term": {
+        "en": "Split"
+      },
+      "description": {
+        "en": "The first time a [Projectile] or beam that can Split collides with a target, it splits into a multiple which will all aim at different targets within 6 metres if able. If there aren't enough targets, the rest will be aimed in random directions."
+      }
+    },
+    {
+      "id": "Sprint",
+      "term": {
+        "en": "Sprint"
+      },
+      "description": {
+        "en": "Sprinting grants 50% increased Movement Speed by default.\n\nIf you are [Hit] while Sprinting you will be [HeavyStunPlayer|Heavily Stunned], causing you to fall over."
+      }
+    },
+    {
+      "id": "Stealth",
+      "term": {
+        "en": "Stealth"
+      },
+      "description": {
+        "en": "Stealth calls upon the power of the underworld to shroud your movements. While you are in Stealth, enemies will not be aware of you. Enemies that are currently fighting you will immediately lose track of you, though most [Rarity|Unique] Monsters will lash out wildly in an attempt to find you.\n\nWhile you are in Stealth, enemy Detection Ranges will be visible. When you enter an enemy's Detection Range, a cone extends from the enemy towards you. If it touches you before you leave their Detection Range, the enemy will detect you and break your Stealth. If you are [Sprint|Sprinting], the enemy will detect you immediately. Larger enemies have larger Detection Ranges and [Rarity|Unique] Monsters have extremely large Detection Ranges. [Blind|Blinding] an enemy dramatically reduces its Detection Range.\n\nDealing or taking [Hit] damage or using a Skill also breaks Stealth, including if your [Minion|Minions] or [Totem|Totems] [Hit] an enemy. [Trap|Traps] and [Mark|Marks] are exceptions which do not break Stealth, and [Trap|Traps] will not be [Trigger|Triggered] by enemies while you are in Stealth.\n\nWhenever you enter Stealth, all enemies in the vicinity gain [HighAlert|High Alert] for 8 seconds.\n\nSkill Cooldowns do not recover while in Stealth, though [Trap|Traps] regain one cooldown use upon entering Stealth. You have no [Presence] while in Stealth."
+      }
+    },
+    {
+      "id": "Storm",
+      "term": {
+        "en": "Storm Skills"
+      },
+      "description": {
+        "en": "Storm Skills are long-duration weather-based Skills that have special interactions with other effects."
+      }
+    },
+    {
+      "id": "Strength",
+      "term": {
+        "en": "Strength"
+      },
+      "description": {
+        "en": "Strength is an [Attributes|Attribute] required to equip most equipment that grants [Armour], as well as various melee-aligned Weapons and Skills.\n\nStrength provides an inherent bonus of +2 to maximum Life per 1 Strength.\n\nStrength does not grant damage to Skills or any other benefits except where specifically stated."
+      }
+    },
+    {
+      "id": "Strike",
+      "term": {
+        "en": "Strike"
+      },
+      "description": {
+        "en": "A Strike is a [Melee] attack that directly hits with weapons or body parts. [Slam] attacks do not count as Strikes."
+      }
+    },
+    {
+      "id": "Stun",
+      "term": {
+        "en": "Stun"
+      },
+      "description": {
+        "en": "[Hit|Hits] against any target can potentially cause a Stun on that target, depending on the damage dealt. Stunning a target interrupts their current action and prevents them from taking actions for a short time. There are two types of Stun:\n\n[LightStun|Light Stuns] last a fraction of a second but can be inflicted frequently. Any [Hit] has a chance to cause a [LightStun|Light Stun]. The chance is based on the damage dealt, up to 100% base chance for [Hit|Hits] that deal 100% of the target's maximum Life. Chances lower than 15% are treated as 0%.\n\n[HeavyStun|Heavy Stuns] occur when a target's Stun bar is filled and last multiple seconds. [Hit|Hits] cause Heavy Stun buildup based on the damage dealt. Players and their [Minion|Minions] usually cannot be [HeavyStun|Heavily Stunned], but players can receive [HeavyStun|Heavy Stun] buildup where specifically mentioned while taking specific actions (such as raising their [Shield], Parrying with a [Buckler], or riding a mount).\n\nPlayer [Physical] damage and [Melee] Damage each have 50% more [LightStun|Light Stun] chance and [HeavyStun|Heavy Stun] buildup. These bonuses are multiplicative with each other.\nMonster [Physical] damage and [Melee] Damage have 100% more and 33% more [LightStun|Light Stun] chance and [HeavyStun|Heavy Stun] buildup respectively. These bonuses are multiplicative with each other."
+      }
+    },
+    {
+      "id": "StunThreshold",
+      "term": {
+        "en": "Player Stun Threshold"
+      },
+      "description": {
+        "en": "Your base Stun Threshold is equal to your maximum Life. A [Hit] that deals damage equal to or greater than your Stun Threshold is guaranteed to [Stun] you, and the chance scales down linearly for lower damage [Hit|Hits]. A [Stun] chance of less than 10% is treated as 0%."
+      }
+    },
+    {
+      "id": "SupportGem",
+      "term": {
+        "en": "Support Gems"
+      },
+      "description": {
+        "en": "Support Gems can be inserted into sockets on a Skill Gem in order to modify the effects of that Skill. They only apply to the Skill Gem they are socketed into.\n\nYou cannot use multiple copies of the exact same [LineageSupports|Lineage Support] across multiple Skills, or for Supports that grant global benefits to persistent reservation Skills while active.\nCannot use multiple Support Gems of the same [SupportGemCategory|Category] in one Skill."
+      }
+    },
+    {
+      "id": "SupportGemCategory",
+      "term": {
+        "en": "Support Gem Categories"
+      },
+      "description": {
+        "en": "Every [SupportGem|Support Gem] falls into one or more Categories. [SupportGem|Support Gems] from the same Category cannot be socketed into the same skill simultaneously, but can be used across multiple skills."
+      }
+    },
+    {
+      "id": "Sustained",
+      "term": {
+        "en": "Sustained Skills"
+      },
+      "description": {
+        "en": "Sustained skills cause a large number of [Hit|Hits] over a period of time. They roll for [Critical|Critical Hits] independently each time they damage enemies, rather than rolling once for the entire skill as other skills do."
+      }
+    },
+    {
+      "id": "Sword",
+      "term": {
+        "en": "Swords"
+      },
+      "description": {
+        "en": "Swords are [Melee] weapons that can be [One-Handed] or [Two-Handed]. Swords require [Strength] and [Dexterity] to equip. Wielding a [One-Handed] Sword in your Off Hand grants [SwordParry|Parry].\n\nMany Sword [Attack|Attacks] can be strung together into flowing combos."
+      }
+    },
+    {
+      "id": "Talisman",
+      "term": {
+        "en": "Talismans"
+      },
+      "description": {
+        "en": "Talismans are [Two-Handed] [Melee] weapons that require [Strength] and [Intelligence] to equip.\n\nTalismans allow you to use [Shapeshift|Shapeshifting] Skills associated with the Talisman's current form, and grants a basic Attack for that form. You can change the Talisman's form at any time.\n\nWhile you have a Talisman in your active weapon set you will [Shapeshift] into its associated form. As a result, Skills that cannot be used in a [Shapeshift] form cannot be used with Talismans. [Trigger|Triggered] Skills and [Persistent] Skills will continue to function."
+      }
+    },
+    {
+      "id": "Targe",
+      "term": {
+        "en": "Targes"
+      },
+      "description": {
+        "en": "Targes are a type of [Shield] that grant [Evasion|Evasion Rating] as well as [Armour], and can [Parry] enemy Skills."
+      }
+    },
+    {
+      "id": "Total",
+      "term": {
+        "en": "Stat Totals"
+      },
+      "description": {
+        "en": "The Total value of a stat is the value after all calculations have been performed. Modifiers to the Total value apply after all other modifiers."
+      }
+    },
+    {
+      "id": "Totem",
+      "term": {
+        "en": "Totems"
+      },
+      "description": {
+        "en": "Totems are [Allies|allied] constructs which use skills for you. Totems are not [Minion|Minions] and their skills benefit from your stats, though they have their own defensive stats and can be damaged or killed.\n\nTotem Limit is shared between different types of Totem by default."
+      }
+    },
+    {
+      "id": "TowerShield",
+      "term": {
+        "en": "Tower Shields"
+      },
+      "description": {
+        "en": "Tower Shields are a type of [Shield] that grant [Armour] and can be [ActiveBlocking|Raised] to [Block] enemy [Hit|Hits]."
+      }
+    },
+    {
+      "id": "Trap",
+      "term": {
+        "en": "Traps"
+      },
+      "description": {
+        "en": "Traps are [Two-Handed] ranged weapons that require [Dexterity] and [Intelligence] to equip.\n\nTraps cannot be used to [Attack] directly. Instead, they can be thrown to a target location, where they will arm after a short delay. Once it is armed, nearby enemies will [Trigger] the Trap. Trap Skills tend to be area of effect explosions, and have cooldowns that can store multiple uses.\n\nBy default:\n• Traps arm 0.4 seconds after landing, affected by modifiers to [DetonationTime|Detonation Time]\n• Armed Traps [Trigger] if there is an enemy within 1.6 metres of them\n• Your Trap [Limit] is 5\n\nTraps will not [Trigger] while you are in [Stealth], but throwing a Trap does not break [Stealth]. Entering [Stealth] causes Traps to regain a cooldown use.\n\nIf multiple Traps would [Trigger] at the same time (such as when you break [Stealth]), they [Trigger] in the order in which they were placed with a short delay between each."
+      }
+    },
+    {
+      "id": "Travel",
+      "term": {
+        "en": "Travel Skills"
+      },
+      "description": {
+        "en": "Travel Skills cover a large amount of distance without needing to target an enemy. If you have multiple Travel Skills with cooldowns, their cooldowns are shared."
+      }
+    },
+    {
+      "id": "Trigger",
+      "term": {
+        "en": "Triggered Skills"
+      },
+      "description": {
+        "en": "Many effects can cause a Skill to Trigger. A Triggered Skill occurs immediately, without an attack or cast time, and usually targets the cause of the trigger. Triggering a Skill does not count as using it.\n\nIf multiple methods of Triggering a Skill attempt to apply to the same skill, that skill will be disabled. [Channelling|Channelled] Skills cannot be Triggered."
+      }
+    },
+    {
+      "id": "Two-Handed",
+      "term": {
+        "en": "Two-Handed"
+      },
+      "description": {
+        "en": "Two-handed weapons take up both weapon slots when equipped."
+      }
+    },
+    {
+      "id": "Undead",
+      "term": {
+        "en": "Undead"
+      },
+      "description": {
+        "en": "Undead are one of the [MonsterCategory|Monster Categories].\n\nUndead minions are a subcategory of occult [Minion|Minions] with the undead [MonsterCategory|Monster Category]."
+      }
+    },
+    {
+      "id": "Warcry",
+      "term": {
+        "en": "Warcries"
+      },
+      "description": {
+        "en": "Warcries are skills which count enemy [Power] within their area and [Empowered|Empower] your subsequent Melee [Attack|Attacks], sometimes depending on the total [Power] of enemies counted."
+      }
+    },
+    {
+      "id": "WeaponSetPassiveSkillPoints",
+      "term": {
+        "en": "Weapon Set Passive Skill Points"
+      },
+      "description": {
+        "en": "Weapon Set Passive Skill Points can be allocated differently in each of your Weapon Set Passive Trees, including your default Passive Tree."
+      }
+    },
+    {
+      "id": "WeaponSets",
+      "term": {
+        "en": "Weapon Sets"
+      },
+      "description": {
+        "en": "Your character has two Weapon Sets that can be used independently by equipping items into both sets.\n\nBy default your Skills will use the currently active Weapon Set if possible, or automatically swap to your other Weapon Set if required to use the Skill. You can also specify the Weapon Set you want to automatically swap to for each Skill in that Skill's information panel.\n\nIn addition to changing your active items, Weapon Sets also have [WeaponSetPassiveSkillPoints|dedicated Passive Skill Points] that can be allocated differently in each Weapon Set.\n\nWeapon Sets can have differing amounts of available [Spirit], due to weapons with Spirit (such as [Sceptre|Sceptres]), [WeaponSetPassiveSkillPoints|Weapon Set Passive Skills], or [Persistent] Skills that are active in specific Weapon Sets."
+      }
+    },
+    {
+      "id": "Werewolf",
+      "term": {
+        "en": "Werewolf Form"
+      },
+      "description": {
+        "en": "[Shapeshift] into a Werewolf to draw power from the [Cold] light of the moon, leading your pack with rabid [Attack|Attacks].\n\nWhile in Werewolf form, you drop to all fours after moving for a short time, gaining 30% increased movement speed when not [Sprint|Sprinting]."
+      }
+    },
+    {
+      "id": "Wind",
+      "term": {
+        "en": "Wind Skills"
+      },
+      "description": {
+        "en": "Wind Skills are any Skills that create powerful gusts of air."
+      }
+    },
+    {
+      "id": "Wyvern",
+      "term": {
+        "en": "Wyvern Form"
+      },
+      "description": {
+        "en": "[Shapeshift] into a Wyvern to bombard your enemies with [Fire] and [Lightning], then close in for the kill.\n\nWhile in Wyvern form, you gain:\n• 50% increased [StunThreshold|Stun Threshold]\n• 50% increased [AilmentThreshold|Elemental Ailment Threshold]\n• 50% [FasterESRechargeStart|faster start of Energy Shield Recharge]"
+      }
+    }
+  ]
+}

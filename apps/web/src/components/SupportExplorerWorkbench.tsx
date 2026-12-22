@@ -25,6 +25,7 @@ import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { generateVariantId } from "../storage/build-storage";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
@@ -776,12 +777,15 @@ export function SupportExplorerWorkbench({
             {keyTags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {keyTags.map((tag) => (
-                  <span
+                  <IngameKeywordBadge
                     key={tag}
+                    tag={tag}
+                    locale={locale}
+                    messages={messages}
                     className="rounded-md border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 text-xs font-medium text-slate-200"
                   >
                     {tag.charAt(0).toUpperCase() + tag.slice(1)}
-                  </span>
+                  </IngameKeywordBadge>
                 ))}
               </div>
             )}
@@ -803,11 +807,19 @@ export function SupportExplorerWorkbench({
 
         {/* Open build combo gap callout if compatible supports can cover them */}
         {openGapsCoveredByCompatible.length > 0 && (
-          <div className="mt-4 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 text-xs text-emerald-100">
-            <span className="font-semibold">{copy.openGapsBannerPrefix} </span>
-            {openGapsCoveredByCompatible
-              .map((mechanic) => getMechanicLabel(mechanic, locale))
-              .join(", ")}{" "}
+          <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 text-xs text-emerald-100">
+            <span className="font-semibold">{copy.openGapsBannerPrefix}</span>
+            {openGapsCoveredByCompatible.map((mechanic) => (
+              <IngameKeywordBadge
+                key={mechanic}
+                mechanic={mechanic}
+                locale={locale}
+                messages={messages}
+                className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-100"
+              >
+                {getMechanicLabel(mechanic, locale)}
+              </IngameKeywordBadge>
+            ))}
             <span className="text-emerald-200/85">
               {copy.openGapsBannerSuffix}
             </span>

@@ -13,6 +13,8 @@ const VIRTUAL_SUPPORTS_ID = "virtual:poe2-supports";
 const RESOLVED_VIRTUAL_SUPPORTS_ID = `\0${VIRTUAL_SUPPORTS_ID}`;
 const VIRTUAL_SCALING_GLOSSARY_ID = "virtual:poe2-scaling-glossary";
 const RESOLVED_VIRTUAL_SCALING_GLOSSARY_ID = `\0${VIRTUAL_SCALING_GLOSSARY_ID}`;
+const VIRTUAL_KEYWORDS_ID = "virtual:poe2-keywords";
+const RESOLVED_VIRTUAL_KEYWORDS_ID = `\0${VIRTUAL_KEYWORDS_ID}`;
 
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
 const TREE_JSON_PATH = resolve(CURRENT_DIR, "../../data/generated/tree.json");
@@ -27,6 +29,10 @@ const SUPPORTS_JSON_PATH = resolve(
 const SCALING_GLOSSARY_JSON_PATH = resolve(
   CURRENT_DIR,
   "../../data/generated/scaling-glossary.json",
+);
+const KEYWORDS_JSON_PATH = resolve(
+  CURRENT_DIR,
+  "../../data/generated/keywords.json",
 );
 
 function poe2DataVirtualModulesPlugin(): Plugin {
@@ -44,6 +50,9 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       }
       if (id === VIRTUAL_SCALING_GLOSSARY_ID) {
         return RESOLVED_VIRTUAL_SCALING_GLOSSARY_ID;
+      }
+      if (id === VIRTUAL_KEYWORDS_ID) {
+        return RESOLVED_VIRTUAL_KEYWORDS_ID;
       }
       return undefined;
     },
@@ -67,6 +76,11 @@ function poe2DataVirtualModulesPlugin(): Plugin {
         const raw = readFileSync(SCALING_GLOSSARY_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as { entries: unknown };
         return `export const POE2_SCALING_GLOSSARY = ${JSON.stringify(parsed.entries)};\n`;
+      }
+      if (id === RESOLVED_VIRTUAL_KEYWORDS_ID) {
+        const raw = readFileSync(KEYWORDS_JSON_PATH, "utf8");
+        const parsed = JSON.parse(raw) as { entries: unknown };
+        return `export const POE2_KEYWORDS = ${JSON.stringify(parsed.entries)};\n`;
       }
       return undefined;
     },

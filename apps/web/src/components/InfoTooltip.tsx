@@ -102,6 +102,11 @@ export interface InfoTooltipProps {
   readonly ariaLabel?: string;
   readonly dataTestId?: string;
   readonly tooltipTestId?: string;
+  /**
+   * Allows pointer interaction & focus inside the tooltip popover (e.g. for
+   * lightweight click drill-down on cross-referenced ingame keywords).
+   */
+  readonly interactive?: boolean;
   /** Optional initial open state (primarily useful for deterministic SSR/test checks). */
   readonly defaultOpen?: boolean;
 }
@@ -122,11 +127,13 @@ export function InfoTooltip({
   ariaLabel,
   dataTestId,
   tooltipTestId,
+  interactive = false,
   defaultOpen = false,
 }: InfoTooltipProps) {
   const tooltipId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
 
   const [hovered, setHovered] = useState(defaultOpen);
   const [focused, setFocused] = useState(false);
@@ -137,11 +144,38 @@ export function InfoTooltip({
 
   const isOpen = hovered || focused || pinned;
 
+  const clearHoverCloseTimer = useCallback(() => {
+    if (hoverCloseTimerRef.current !== null && typeof window !== "undefined") {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  }, []);
+
+  const openHover = useCallback(() => {
+    clearHoverCloseTimer();
+    setHovered(true);
+  }, [clearHoverCloseTimer]);
+
+  const scheduleCloseHover = useCallback(() => {
+    clearHoverCloseTimer();
+    if (!interactive || typeof window === "undefined") {
+      setHovered(false);
+      return;
+    }
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      setHovered(false);
+    }, 120);
+  }, [clearHoverCloseTimer, interactive]);
+
   const closeAll = useCallback(() => {
+    clearHoverCloseTimer();
     setHovered(false);
     setFocused(false);
     setPinned(false);
-  }, []);
+  }, [clearHoverCloseTimer]);
+
+  useEffect(() => clearHoverCloseTimer, [clearHoverCloseTimer]);
 
   const updatePosition = useCallback(() => {
     if (
@@ -170,6 +204,17 @@ export function InfoTooltip({
     }
     updatePosition();
   }, [isOpen, updatePosition, content]);
+
+  useEffect(() => {
+    if (!isOpen || !interactive || typeof ResizeObserver === "undefined" || !tooltipRef.current) {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      updatePosition();
+    });
+    observer.observe(tooltipRef.current);
+    return () => observer.disconnect();
+  }, [isOpen, interactive, updatePosition]);
 
   useEffect(() => {
     if (!isOpen || typeof window === "undefined") {
@@ -220,6 +265,41 @@ export function InfoTooltip({
       role="tooltip"
       data-testid={tooltipTestId ?? "info-tooltip-popover"}
       data-placement={position?.placement ?? preferredPlacement}
+      onMouseEnter={interactive ? openHover : undefined}
+      onMouseLeave={interactive ? scheduleCloseHover : undefined}
+      onClick={
+        interactive
+          ? (event) => {
+              event.stopPropagation();
+            }
+          : undefined
+      }
+      onBlur={
+        interactive
+          ? (event) => {
+              const nextTarget = event.relatedTarget;
+              if (
+                nextTarget instanceof Node &&
+                (tooltipRef.current?.contains(nextTarget) ||
+                  triggerRef.current?.contains(nextTarget))
+              ) {
+                return;
+              }
+              setFocused(false);
+            }
+          : undefined
+      }
+      onKeyDown={
+        interactive
+          ? (event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                closeAll();
+                triggerRef.current?.focus();
+              }
+            }
+          : undefined
+      }
       style={
         position
           ? {
@@ -234,7 +314,9 @@ export function InfoTooltip({
               visibility: "hidden",
             }
       }
-      className={`pointer-events-none z-50 w-72 max-w-[calc(100vw-24px)] rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${tooltipClassName}`}
+      className={`${
+        interactive ? "pointer-events-auto" : "pointer-events-none"
+      } z-[60] w-72 max-w-[calc(100vw-24px)] rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${tooltipClassName}`}
     >
       {content}
     </div>
@@ -251,12 +333,22 @@ export function InfoTooltip({
         aria-label={ariaLabel}
         aria-describedby={isOpen ? tooltipId : undefined}
         aria-expanded={isOpen}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
+        onMouseEnter={openHover}
+        onMouseLeave={scheduleCloseHover}
         onFocus={() => setFocused(true)}
-        onBlur={() => {
+        onBlur={(event) => {
+          const nextTarget = event.relatedTarget;
+          if (
+            interactive &&
+            nextTarget instanceof Node &&
+            tooltipRef.current?.contains(nextTarget)
+          ) {
+            return;
+          }
           setFocused(false);
-          setPinned(false);
+          if (!interactive) {
+            setPinned(false);
+          }
         }}
         onClick={(event) => {
           event.stopPropagation();

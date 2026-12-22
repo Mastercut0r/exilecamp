@@ -22,6 +22,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
@@ -803,9 +804,12 @@ function VariantComparisonCard({
             {evaluation.controlSynergy.addedProduces.map((mechanic) => {
               const closesGap = missingMechanicSet.has(mechanic);
               return (
-                <span
+                <IngameKeywordBadge
                   key={mechanic}
-                  className={`inline-flex items-center gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
+                  mechanic={mechanic}
+                  locale={locale}
+                  messages={messages}
+                  className={`gap-1 rounded border px-2 py-0.5 text-xs font-semibold ${
                     closesGap
                       ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
                       : "border-violet-500/40 bg-violet-500/15 text-violet-200"
@@ -817,7 +821,7 @@ function VariantComparisonCard({
                       {copy.dimControlClosesGapBadge}
                     </span>
                   )}
-                </span>
+                </IngameKeywordBadge>
               );
             })}
             {evaluation.costsAndTradeoffs.addedCooldowns.map((cd, idx) => (
