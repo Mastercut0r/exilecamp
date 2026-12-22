@@ -177,22 +177,22 @@ export function FilledSupportSocket({
         <div
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute bottom-full z-40 mb-2.5 w-64 rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${alignmentClass}`}
+          className={`pointer-events-none absolute bottom-full z-40 mb-2.5 w-72 rounded-xl border border-amber-400/40 bg-slate-950/95 p-3.5 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${alignmentClass}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-xs font-semibold text-slate-50">
+            <span className="text-sm font-semibold text-slate-50">
               {supportName}
             </span>
             <span
-              className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${theme.badgeClass}`}
+              className={`rounded border px-1.5 py-0.5 text-xs font-medium ${theme.badgeClass}`}
             >
               {colorLabel}
             </span>
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
             {support && support.tier > 0 && (
-              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-slate-300">
+              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-slate-200">
                 {copy.tierPrefix} {support.tier}
               </span>
             )}
@@ -214,17 +214,17 @@ export function FilledSupportSocket({
           </div>
 
           {support?.description ? (
-            <p className="mt-2 text-[11px] leading-relaxed text-slate-300">
+            <p className="mt-2 text-xs leading-relaxed text-slate-200">
               {support.description}
             </p>
           ) : (
-            <p className="mt-1.5 text-[11px] italic text-slate-400">
+            <p className="mt-1.5 text-xs italic text-slate-300">
               {copy.unknownSupportLabel}
             </p>
           )}
 
           {feelSummary && (
-            <p className="mt-1.5 border-t border-slate-800 pt-1.5 text-[11px] text-emerald-200/90">
+            <p className="mt-1.5 border-t border-slate-800 pt-1.5 text-xs text-emerald-200">
               {feelSummary}
             </p>
           )}
@@ -232,7 +232,7 @@ export function FilledSupportSocket({
           {isRemovable && (
             <div
               data-testid="support-socket-remove-hint"
-              className="mt-2 flex items-center gap-1.5 border-t border-rose-500/25 pt-1.5 text-[10px] font-medium text-rose-300"
+              className="mt-2 flex items-center gap-1.5 border-t border-rose-500/25 pt-1.5 text-xs font-medium text-rose-300"
             >
               <span aria-hidden="true">✕</span>
               <span>{copy.removeSupportClickHint}</span>
@@ -275,31 +275,31 @@ export function SkillSocketBar({
 
   const skillSizeClass =
     density === "comparison"
-      ? "h-11 w-11 text-xs"
+      ? "h-9 w-9 sm:h-11 sm:w-11 text-xs"
       : density === "workbench"
-        ? "h-[54px] w-[54px] text-sm"
-        : "h-12 w-12 text-xs";
+        ? "h-10 w-10 sm:h-[54px] sm:w-[54px] text-sm"
+        : "h-10 w-10 sm:h-12 sm:w-12 text-xs";
 
   const supportSizeClass =
     density === "comparison"
-      ? "h-[38px] w-[38px] text-[11px]"
+      ? "h-8 w-8 sm:h-[40px] sm:w-[40px] text-xs"
       : density === "workbench"
-        ? "h-12 w-12 text-xs"
-        : "h-[42px] w-[42px] text-xs";
+        ? "h-8 w-8 sm:h-12 sm:w-12 text-xs"
+        : "h-8 w-8 sm:h-[44px] sm:w-[44px] text-xs";
 
   const railPaddingClass =
     density === "comparison"
       ? "gap-1.5 px-2 py-1.5"
       : density === "workbench"
-        ? "gap-3 px-3 py-2"
-        : "gap-2.5 px-2.5 py-2";
+        ? "gap-1.5 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
+        : "gap-1.5 px-2 py-1.5 sm:gap-2.5 sm:px-2.5 sm:py-2";
 
   const troughPaddingClass =
     density === "comparison"
       ? "gap-1 px-1.5 py-1"
       : density === "workbench"
-        ? "gap-2.5 px-3 py-1.5"
-        : "gap-1.5 px-2 py-1";
+        ? "gap-1 px-1.5 py-1 sm:gap-2.5 sm:px-3 sm:py-1.5"
+        : "gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1";
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
@@ -390,25 +390,25 @@ export function SkillSocketBar({
             <div
               id={`${patternId}-tip-skill`}
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-0 z-40 mb-2.5 w-64 rounded-xl border border-amber-400/45 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/80 backdrop-blur-sm"
+              className="pointer-events-none absolute bottom-full left-0 z-40 mb-2.5 w-72 rounded-xl border border-amber-400/45 bg-slate-950/95 p-3.5 text-left shadow-2xl shadow-black/80 backdrop-blur-sm"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-amber-100">
+                <span className="text-sm font-semibold text-amber-100">
                   {skillDisplayName}
                 </span>
                 <span
-                  className={`rounded border px-1.5 py-0.5 text-[10px] font-medium ${skillTheme.badgeClass}`}
+                  className={`rounded border px-1.5 py-0.5 text-xs font-medium ${skillTheme.badgeClass}`}
                 >
                   {skillColorLabel}
                 </span>
               </div>
               {skill && (
                 <>
-                  <div className="mt-1 text-[10px] uppercase tracking-wider text-slate-400">
+                  <div className="mt-1 text-xs uppercase tracking-wider text-slate-300">
                     {copy.activeSkillBadge} · {skill.gemType}
                   </div>
                   {skill.description.length > 0 && (
-                    <p className="mt-1.5 text-[11px] leading-relaxed text-slate-300">
+                    <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
                       {skill.description}
                     </p>
                   )}
@@ -472,12 +472,12 @@ export function SkillSocketBar({
                     {isEmptyTooltipOpen && (
                       <div
                         role="tooltip"
-                        className={`pointer-events-none absolute bottom-full z-40 mb-2 w-48 rounded-lg border border-slate-700 bg-slate-950/95 px-2.5 py-1.5 text-left shadow-xl shadow-black/75 ${alignmentClass}`}
+                        className={`pointer-events-none absolute bottom-full z-40 mb-2 w-52 rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-left shadow-xl shadow-black/75 ${alignmentClass}`}
                       >
-                        <div className="text-[11px] font-medium text-slate-200">
+                        <div className="text-xs font-medium text-slate-100">
                           {copy.emptySocketLabel}
                         </div>
-                        <div className="mt-0.5 text-[10px] text-amber-300/90">
+                        <div className="mt-0.5 text-xs text-amber-300">
                           {copy.emptySocketClickHint}
                         </div>
                       </div>
@@ -549,7 +549,7 @@ export function SkillSocketBar({
       {showSupportLabels &&
         (supportIds.length === 0 ? (
           emptyHint ? (
-            <p className="px-1 text-[11px] italic text-slate-400">
+            <p className="px-1 text-xs italic text-slate-300">
               {emptyHint}
             </p>
           ) : null
@@ -594,7 +594,7 @@ export function SkillSocketBar({
                       prev === `support-${index}` ? null : prev,
                     );
                   }}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px] font-medium transition ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium transition ${
                     exceedsLimit
                       ? "border-amber-500/60 bg-amber-950/35 text-amber-100"
                       : isHighlighted
@@ -612,7 +612,7 @@ export function SkillSocketBar({
                   />
                   <span className="truncate">{supportName}</span>
                   {density === "workbench" && support && (
-                    <span className="font-mono text-[10px] opacity-75">
+                    <span className="font-mono text-xs opacity-80">
                       {manaPercent}%
                     </span>
                   )}
@@ -625,7 +625,7 @@ export function SkillSocketBar({
                       }}
                       aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
                       title={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                      className="ml-0.5 rounded px-0.5 text-[10px] opacity-70 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"
+                      className="ml-0.5 rounded px-0.5 text-xs opacity-75 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"
                     >
                       ✕
                     </button>

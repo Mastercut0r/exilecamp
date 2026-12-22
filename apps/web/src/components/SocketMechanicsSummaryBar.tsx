@@ -103,14 +103,14 @@ function BucketContributorsBreakdown({
       className="space-y-1.5"
       data-testid={`socket-summary-breakdown-${bucket.id}`}
     >
-      <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+      <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
         {copy.contributorsHeading}
       </div>
 
       {showMultiplicativeFormula && (
         <div
           data-testid={`socket-summary-formula-${bucket.id}`}
-          className="rounded-md border border-slate-800 bg-slate-900/85 px-2 py-1 font-mono text-[10px] leading-snug text-amber-200"
+          className="rounded-md border border-slate-800 bg-slate-900/85 px-2.5 py-1.5 font-mono text-xs leading-snug text-amber-200"
         >
           {bucket.contributors
             .map(
@@ -138,7 +138,7 @@ function BucketContributorsBreakdown({
           return (
             <li
               key={`${contributor.supportId}-${contributor.statId ?? contributor.label}-${index}`}
-              className="flex items-start justify-between gap-2 text-[11px] leading-snug text-slate-200"
+              className="flex items-start justify-between gap-2 text-xs leading-snug text-slate-200"
             >
               <span className="min-w-0">
                 <strong className="font-semibold text-slate-100">
@@ -148,7 +148,7 @@ function BucketContributorsBreakdown({
                   <span className="text-slate-300">: {contributor.label}</span>
                 )}
                 {contributor.isConditional && (
-                  <span className="ml-1 rounded bg-amber-500/15 px-1 text-[9px] font-medium text-amber-200">
+                  <span className="ml-1 rounded bg-amber-500/15 px-1.5 text-xs font-medium text-amber-200">
                     {copy.conditionalBadge}
                   </span>
                 )}
@@ -156,7 +156,7 @@ function BucketContributorsBreakdown({
 
               {hasSeparateNumericBadge && (
                 <span
-                  className={`shrink-0 font-mono text-[10px] font-semibold ${
+                  className={`shrink-0 font-mono text-xs font-semibold ${
                     (contributor.percentDelta ?? contributor.numericValue ?? 0) >=
                     0
                       ? "text-emerald-300"
@@ -172,7 +172,7 @@ function BucketContributorsBreakdown({
       </ul>
 
       {bucket.hasConditional && (
-        <p className="text-[10px] text-amber-300/85">
+        <p className="text-xs text-amber-300/90">
           * {copy.conditionalHint}
         </p>
       )}
@@ -214,8 +214,8 @@ export function SocketMechanicsSummaryBar({
 
   const pillSizeClass =
     density === "comparison"
-      ? "rounded border px-1.5 py-0.5 text-[10px] font-medium"
-      : "rounded-md border px-2 py-0.5 text-[11px] font-medium";
+      ? "rounded-md border px-2 py-0.5 text-xs font-medium"
+      : "rounded-md border px-2.5 py-0.5 text-xs font-medium";
 
   const overflowLabel =
     density === "comparison"
@@ -266,7 +266,7 @@ export function SocketMechanicsSummaryBar({
               {bucket.hasConditional && (
                 <span
                   aria-hidden="true"
-                  className="text-[9px] font-semibold opacity-75"
+                  className="text-xs font-semibold opacity-80"
                 >
                   *
                 </span>
@@ -288,7 +288,7 @@ export function SocketMechanicsSummaryBar({
               className="space-y-2"
               data-testid={`socket-summary-overflow-content-${density}`}
             >
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
                 {copy.overflowTooltipHeading}
               </div>
               <ul className="space-y-1.5">
@@ -310,13 +310,13 @@ export function SocketMechanicsSummaryBar({
                       key={bucket.id}
                       className="flex flex-col gap-0.5 border-b border-slate-800/70 pb-1.5 last:border-b-0 last:pb-0"
                     >
-                      <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <div className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-semibold text-slate-100">
                           {formatted.pillText}
                           {bucket.hasConditional ? " *" : ""}
                         </span>
                       </div>
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-xs text-slate-300">
                         {supportNames}
                       </span>
                     </li>

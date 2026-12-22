@@ -164,10 +164,10 @@ export function SkillSlotCard({
       <article className="flex flex-col justify-between gap-4 rounded-xl border border-dashed border-slate-700/90 bg-slate-950/55 p-4 transition hover:border-amber-500/45">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-300">
+            <span className="inline-flex items-center rounded-md border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-slate-200">
               {roleLabel}
             </span>
-            <p className="mt-2 text-sm font-medium text-slate-400">
+            <p className="mt-2 text-sm font-medium text-slate-300">
               {messages.macroBoard.emptySlotLabel}
             </p>
           </div>
@@ -227,29 +227,29 @@ export function SkillSlotCard({
   const comboCopy = messages.comboOverview;
 
   return (
-    <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-4 shadow-md shadow-black/25 transition hover:border-slate-700 md:col-span-2">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(340px,1fr)] lg:items-stretch">
-        <div className="space-y-3">
+    <article className="flex flex-col justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/85 p-5 shadow-md shadow-black/25 transition hover:border-slate-700 md:col-span-2">
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(380px,480px)] xl:grid-cols-[minmax(0,1.1fr)_minmax(480px,600px)] lg:items-stretch">
+        <div className="space-y-3.5">
           {/* Card top row: Skill name + Role switcher */}
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
-              <h4 className="truncate text-base font-semibold text-slate-50">
+              <h4 className="truncate text-lg font-semibold text-slate-50">
                 {resolvedSkillName}
               </h4>
               {skill?.spiritReservation !== undefined &&
                 skill.spiritReservation > 0 && (
-                  <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-1.5 py-0.5 text-[11px] font-medium text-cyan-200">
+                  <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-200">
                     {skill.spiritReservation} {messages.macroBoard.spiritUnit}
                   </span>
                 )}
             </div>
-            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-400">
-              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-200">
+            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+              <span className="rounded border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-xs font-medium text-amber-200">
                 {roleLabel}
               </span>
               {skill && (
-                <span className="text-slate-500">· {skill.gemType}</span>
+                <span className="text-slate-400">· {skill.gemType}</span>
               )}
             </div>
           </div>
@@ -283,13 +283,13 @@ export function SkillSlotCard({
             {keyTags.map((tag) => (
               <span
                 key={tag}
-                className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${getTagToneClass(tag)}`}
+                className={`rounded-md border px-2 py-0.5 text-xs font-medium ${getTagToneClass(tag)}`}
               >
                 {formatTagLabel(tag)}
               </span>
             ))}
             {remainingTagCount > 0 && (
-              <span className="rounded-md border border-slate-800 bg-slate-900 px-1.5 py-0.5 text-[11px] text-slate-500">
+              <span className="rounded-md border border-slate-800 bg-slate-900 px-2 py-0.5 text-xs text-slate-400">
                 +{remainingTagCount}
               </span>
             )}
@@ -298,11 +298,11 @@ export function SkillSlotCard({
 
         {/* Combo mechanics & link badges */}
         {hasComboMechanics && (
-          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-3 py-2">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">
+          <div className="rounded-lg border border-slate-800/80 bg-slate-900/50 px-3.5 py-2.5">
+            <div className="text-xs font-semibold uppercase tracking-wider text-slate-300">
               {comboCopy.slotMechanicsHeading}
             </div>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-1.5">
               {producesEntries.map((entry) => {
                 const mechanicLabel = getMechanicLabel(entry.mechanic, locale);
                 const matchingLinks = (comboSummary?.outgoingLinks ?? []).filter(
@@ -334,23 +334,23 @@ export function SkillSlotCard({
                         ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
                         : undefined
                     }
-                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
                       isLinked
                         ? "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
-                        : "border-slate-700/90 bg-slate-900/90 text-slate-300"
+                        : "border-slate-700/90 bg-slate-900/90 text-slate-200"
                     }`}
                   >
-                    <span className="text-[10px] opacity-80">
+                    <span className="text-xs opacity-80">
                       {comboCopy.slotProducesPrefix}:
                     </span>
                     <span>{mechanicLabel}</span>
                     {isLinked && (
-                      <span className="text-emerald-300/90">
+                      <span className="text-emerald-300/95">
                         → {targets.join(", ")}
                       </span>
                     )}
                     {supportSources.length > 0 && (
-                      <span className="rounded bg-slate-950/70 px-1 text-[10px] text-sky-300">
+                      <span className="rounded bg-slate-950/70 px-1.5 text-xs text-sky-300">
                         +{comboCopy.slotViaSupportSuffix}
                       </span>
                     )}
@@ -390,25 +390,25 @@ export function SkillSlotCard({
                         ? `${comboCopy.viaSupportPrefix} ${supportSources.join(", ")}`
                         : undefined
                     }
-                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
+                    className={`inline-flex flex-wrap items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-medium ${
                       isMissing
                         ? "border-amber-500/50 bg-amber-500/15 text-amber-200"
                         : "border-emerald-500/40 bg-emerald-500/12 text-emerald-200"
                     }`}
                   >
-                    <span className="text-[10px] opacity-85">
+                    <span className="text-xs opacity-85">
                       {isMissing
                         ? `${comboCopy.slotMissingPrefix}:`
                         : `${comboCopy.slotConsumesPrefix}:`}
                     </span>
                     <span>{mechanicLabel}</span>
                     {!isMissing && producers.length > 0 && (
-                      <span className="text-emerald-300/90">
+                      <span className="text-emerald-300/95">
                         ← {producers.join(", ")}
                       </span>
                     )}
                     {supportSources.length > 0 && (
-                      <span className="rounded bg-slate-950/70 px-1 text-[10px] text-amber-200">
+                      <span className="rounded bg-slate-950/70 px-1.5 text-xs text-amber-200">
                         +{comboCopy.slotViaSupportSuffix}
                       </span>
                     )}
@@ -420,14 +420,14 @@ export function SkillSlotCard({
         )}
 
         {/* Active support socket bar (PoE-2 capsule container) */}
-        <div className="rounded-xl border border-amber-500/25 bg-gradient-to-b from-slate-900/90 to-slate-950/95 p-3 shadow-inner shadow-black/40">
-          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] uppercase tracking-wider">
+        <div className="rounded-xl border border-amber-500/25 bg-gradient-to-b from-slate-900/90 to-slate-950/95 p-3.5 shadow-inner shadow-black/40">
+          <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs uppercase tracking-wider">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="font-semibold text-amber-200/90">
+              <span className="font-semibold text-amber-200">
                 {messages.macroBoard.supportsSummaryHeading}
               </span>
               {activeVariant && activeVariant.name.trim().length > 0 && (
-                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-medium normal-case tracking-normal text-emerald-200">
+                <span className="inline-flex items-center gap-1 rounded border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 text-xs font-medium normal-case tracking-normal text-emerald-200">
                   <span>{messages.macroBoard.activeVariantPrefix}</span>
                   <span>{activeVariant.name}</span>
                 </span>
@@ -435,14 +435,14 @@ export function SkillSlotCard({
             </div>
             <div className="flex items-center gap-1.5">
               {slot.variants.length > 1 && (
-                <span className="rounded border border-slate-700 bg-slate-950 px-1.5 py-0.5 font-mono text-[10px] normal-case tracking-normal text-amber-200">
+                <span className="rounded border border-slate-700 bg-slate-950 px-2 py-0.5 font-mono text-xs normal-case tracking-normal text-amber-200">
                   {slot.variants.length}{" "}
                   {slot.variants.length === 1
                     ? messages.macroBoard.variantsCountSingular
                     : messages.macroBoard.variantsCountPlural}
                 </span>
               )}
-              <span className="rounded border border-amber-500/25 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-100">
+              <span className="rounded border border-amber-500/25 bg-amber-500/10 px-2 py-0.5 font-mono text-xs text-amber-100">
                 {activeSupportIds.length} / {MAX_SUPPORT_SOCKETS}{" "}
                 {messages.macroBoard.supportsCountSuffix}
               </span>

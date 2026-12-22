@@ -58,22 +58,22 @@ export function ScalingGlossaryTooltipCard({
       data-glossary-category={entry.category}
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="text-xs font-semibold leading-snug text-slate-50">
+        <span className="text-sm font-semibold leading-snug text-slate-50">
           {entry.title}
         </span>
         <span
-          className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-semibold ${CATEGORY_BADGE_CLASS[entry.category]}`}
+          className={`shrink-0 rounded border px-2 py-0.5 text-xs font-semibold ${CATEGORY_BADGE_CLASS[entry.category]}`}
         >
           {entry.categoryLabel}
         </span>
       </div>
 
-      <p className="text-[11px] leading-relaxed text-slate-200">
+      <p className="text-xs leading-relaxed text-slate-200">
         {entry.summary}
       </p>
 
       {entry.ruleOfThumb && (
-        <p className="border-t border-slate-800 pt-1.5 text-[11px] leading-snug text-amber-200/90">
+        <p className="border-t border-slate-800 pt-1.5 text-xs leading-snug text-amber-200">
           <span className="font-semibold text-amber-300">
             ✦ {ruleOfThumbLabel}:{" "}
           </span>

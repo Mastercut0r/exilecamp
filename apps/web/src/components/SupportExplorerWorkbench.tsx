@@ -416,12 +416,12 @@ export function SupportExplorerWorkbench({
               >
                 {editingVariant.name}
               </strong>
-              <span className="rounded-full border border-amber-400/35 bg-slate-950/80 px-2 py-0.5 font-mono text-[11px] text-amber-200">
+              <span className="rounded-full border border-amber-400/35 bg-slate-950/80 px-2.5 py-0.5 font-mono text-xs text-amber-200">
                 {resolvedSocketedSupports.length} / {socketLimit}{" "}
                 {copy.socketsUsedSuffix}
               </span>
               {activeMacroVariant?.id === editingVariant.id && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
                   <span
                     aria-hidden="true"
                     className="h-1.5 w-1.5 rounded-full bg-emerald-400"
@@ -469,8 +469,8 @@ export function SupportExplorerWorkbench({
                   )}
                   <span>{variant.name}</span>
                   <span
-                    className={`font-mono text-[10px] ${
-                      isSelected ? "text-slate-900/80" : "text-slate-400"
+                    className={`font-mono text-xs ${
+                      isSelected ? "text-slate-900/80" : "text-slate-300"
                     }`}
                   >
                     ({variant.supportIds.length})
@@ -526,7 +526,7 @@ export function SupportExplorerWorkbench({
             </span>
             {lineageMode === "exclude" &&
               explorerResult.compatibleLineageCount > 0 && (
-                <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] font-medium text-fuchsia-200">
+                <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2.5 py-0.5 text-xs font-medium text-fuchsia-200">
                   {explorerResult.compatibleLineageCount}{" "}
                   {copy.lineageHiddenCountSuffix}
                 </span>
@@ -564,8 +564,8 @@ export function SupportExplorerWorkbench({
             })}
           </div>
 
-          <p className="text-[11px] leading-relaxed text-slate-400">
-            <strong className="text-slate-300">
+          <p className="text-xs leading-relaxed text-slate-300">
+            <strong className="text-slate-200">
               {copy.lineageBeginnerHintTitle}
             </strong>{" "}
             {copy.lineageBeginnerHint}
@@ -579,7 +579,7 @@ export function SupportExplorerWorkbench({
               {copy.tierFilterLabel}
             </span>
             {explorerResult.compatibleUntieredCount > 0 && (
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-mono text-slate-200">
                 {explorerResult.compatibleUntieredCount}{" "}
                 {copy.tierUntieredBadge}
               </span>
@@ -636,8 +636,8 @@ export function SupportExplorerWorkbench({
             <span>{copy.includeUntieredLabel}</span>
           </label>
 
-          <p className="text-[11px] leading-relaxed text-slate-400">
-            <strong className="text-slate-300">
+          <p className="text-xs leading-relaxed text-slate-300">
+            <strong className="text-slate-200">
               {copy.untieredBeginnerHintTitle}
             </strong>{" "}
             {copy.untieredBeginnerHint}
@@ -661,18 +661,18 @@ export function SupportExplorerWorkbench({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveCategory(category)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition ${
                 isActive
                   ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                  : "border-slate-800 bg-slate-900/70 text-slate-300 hover:border-slate-600 hover:text-slate-100"
+                  : "border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600 hover:text-slate-100"
               }`}
             >
               <span>{getCategoryLabel(category, copy)}</span>
               <span
-                className={`rounded-full px-1.5 py-0.5 text-[11px] font-mono ${
+                className={`rounded-full px-2 py-0.5 text-xs font-mono ${
                   isActive
                     ? "bg-amber-500/30 text-amber-100"
-                    : "bg-slate-800 text-slate-400"
+                    : "bg-slate-800 text-slate-300"
                 }`}
               >
                 {count}
@@ -718,7 +718,7 @@ export function SupportExplorerWorkbench({
           </button>
         </div>
       ) : (
-        <div className="grid gap-4 pt-1 md:grid-cols-2">
+        <div className="grid gap-4 pt-1 md:grid-cols-2 2xl:grid-cols-3">
           {visibleGroups.map((group) => (
             <SupportFamilyCard
               key={group.gemFamily}
@@ -792,7 +792,7 @@ export function SupportExplorerWorkbench({
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs font-medium text-amber-200">
               {copy.workbenchBadge}
             </div>
 
@@ -832,7 +832,7 @@ export function SupportExplorerWorkbench({
                 {keyTags.map((tag) => (
                   <span
                     key={tag}
-                    className="rounded-md border border-slate-700 bg-slate-950/80 px-2 py-0.5 text-[11px] font-medium text-slate-300"
+                    className="rounded-md border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 text-xs font-medium text-slate-200"
                   >
                     {tag.charAt(0).toUpperCase() + tag.slice(1)}
                   </span>
@@ -842,13 +842,13 @@ export function SupportExplorerWorkbench({
           </div>
 
           <div className="rounded-xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-right">
-            <div className="text-[11px] uppercase tracking-wider text-slate-400">
+            <div className="text-xs uppercase tracking-wider text-slate-300">
               {copy.combinedManaLabel}
             </div>
-            <div className="mt-1 text-xl font-semibold font-mono text-amber-200">
+            <div className="mt-1 text-2xl font-semibold font-mono text-amber-200">
               {combinedManaPercent}%
             </div>
-            <div className="mt-0.5 text-[11px] text-slate-400">
+            <div className="mt-0.5 text-xs text-slate-300">
               {resolvedSocketedSupports.length} / {socketLimit}{" "}
               {copy.socketsUsedSuffix}
             </div>
@@ -876,14 +876,14 @@ export function SupportExplorerWorkbench({
                 {copy.socketBarHeading}
               </h2>
               {editingVariant && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-200">
                   <span>{editingVariant.name}</span>
                   {activeMacroVariant?.id === editingVariant.id ? (
-                    <span className="rounded bg-emerald-500/20 px-1.5 text-[10px] text-emerald-200">
+                    <span className="rounded bg-emerald-500/20 px-1.5 text-xs text-emerald-200">
                       {variantCopy.activeInMacroBadge}
                     </span>
                   ) : (
-                    <span className="rounded bg-slate-900/75 px-1.5 text-[10px] text-amber-300">
+                    <span className="rounded bg-slate-900/75 px-1.5 text-xs text-amber-300">
                       {variantCopy.editingBadge}
                     </span>
                   )}

@@ -220,9 +220,9 @@ export function App() {
         </div>
       )}
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main className="mx-auto max-w-[1600px] px-4 py-8 sm:px-6 lg:px-8 xl:px-10">
         {activeBuild === null ? (
-          <div className="mx-auto max-w-4xl space-y-8 py-4 sm:py-8">
+          <div className="mx-auto max-w-5xl space-y-8 py-4 sm:py-8">
             <div className="space-y-3">
               <div className="inline-flex w-fit items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
                 {messages.startscreen.badge}

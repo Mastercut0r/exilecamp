@@ -154,14 +154,14 @@ export function BuildSupportOverview({
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-100">
+          <h3 className="text-base font-semibold text-slate-100">
             {copy.sectionTitle}
           </h3>
-          <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-mono text-slate-300">
+          <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-xs font-mono text-slate-200">
             {totalUsages} {copy.activeSupportsCountSuffix}
           </span>
           {configuredSkillsCount > 0 && (
-            <span className="rounded-full border border-slate-800 bg-slate-900/70 px-2 py-0.5 text-[11px] font-mono text-slate-400">
+            <span className="rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-0.5 text-xs font-mono text-slate-300">
               {configuredSkillsCount} {copy.skillsWithSupportsSuffix}
             </span>
           )}
@@ -169,11 +169,11 @@ export function BuildSupportOverview({
 
         {totalUsages > 0 &&
           (conflictCount === 0 ? (
-            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-200">
+            <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-medium text-emerald-200">
               {copy.noConflictsBadge}
             </span>
           ) : (
-            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200">
+            <span className="rounded-full border border-amber-500/45 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
               {conflictCount}{" "}
               {conflictCount === 1
                 ? copy.duplicateNoticeSingular
@@ -183,7 +183,7 @@ export function BuildSupportOverview({
       </div>
 
       {groupedUsages.length === 0 ? (
-        <p className="mt-2 text-xs text-slate-400">{copy.emptyHint}</p>
+        <p className="mt-2 text-sm text-slate-300">{copy.emptyHint}</p>
       ) : (
         <div className="mt-3 flex flex-wrap gap-2">
           {groupedUsages.map((usage) => {
@@ -192,15 +192,15 @@ export function BuildSupportOverview({
             return (
               <div
                 key={usage.supportId}
-                className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs ${
+                className={`inline-flex flex-wrap items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs ${
                   hasConflict
                     ? "border-amber-500/45 bg-amber-950/30 text-amber-100"
                     : "border-slate-800 bg-slate-900/80 text-slate-200"
                 }`}
               >
                 <span className="font-semibold">{usage.supportName}</span>
-                <span className="text-slate-500">·</span>
-                <span className="text-[11px] text-slate-300">
+                <span className="text-slate-400">·</span>
+                <span className="text-xs text-slate-300">
                   {usage.slots
                     .map((slot) =>
                       slot.variantName
@@ -210,12 +210,12 @@ export function BuildSupportOverview({
                     .join(", ")}
                 </span>
                 {usage.hasExactDuplicate && (
-                  <span className="rounded bg-amber-500/20 px-1.5 py-0.2 text-[10px] font-semibold text-amber-200">
+                  <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-xs font-semibold text-amber-200">
                     {copy.exactDuplicateTag}
                   </span>
                 )}
                 {usage.hasSameFamilyConflict && (
-                  <span className="rounded bg-amber-500/15 px-1.5 py-0.2 text-[10px] font-medium text-amber-200">
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-xs font-medium text-amber-200">
                     {copy.sameFamilyTag}
                   </span>
                 )}

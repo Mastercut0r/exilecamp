@@ -149,31 +149,31 @@ export function SupportFamilyCard({
             />
             <div className="min-w-0 flex-1 space-y-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <h4 className="text-sm font-semibold text-slate-50">
+                <h4 className="text-base font-semibold text-slate-50">
                   {displayName}
                 </h4>
                 {isSelectedVariantSocketed && (
-                  <span className="rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                  <span className="rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2 py-0.5 text-xs font-semibold text-emerald-200">
                     ✓ {copy.socketedBadge}
                   </span>
                 )}
                 {support.isLineage ? (
-                  <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                  <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-2 py-0.5 text-xs font-semibold text-fuchsia-200">
                     {copy.lineageBadge}
                   </span>
                 ) : support.tier > 0 ? (
-                  <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+                  <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs font-mono text-slate-200">
                     {copy.tierPrefix} {support.tier}
                   </span>
                 ) : (
-                  <span className="rounded border border-slate-700/80 bg-slate-900/70 px-1.5 py-0.5 text-[10px] text-slate-400">
+                  <span className="rounded border border-slate-700/80 bg-slate-900/70 px-2 py-0.5 text-xs text-slate-300">
                     {copy.tierUntieredBadge}
                   </span>
                 )}
                 {support.isCurated && (
                   <span
                     title={copy.curatedBadgeTitle}
-                    className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-300"
+                    className="rounded border border-slate-700/80 bg-slate-900/90 px-2 py-0.5 text-xs font-medium text-slate-200"
                   >
                     ✎ {copy.curatedBadge}
                   </span>
@@ -181,7 +181,7 @@ export function SupportFamilyCard({
               </div>
 
               {support.tagString && (
-                <p className="text-[11px] text-slate-400">{support.tagString}</p>
+                <p className="text-xs text-slate-300">{support.tagString}</p>
               )}
             </div>
           </div>
@@ -192,7 +192,7 @@ export function SupportFamilyCard({
             )}
             locale={locale}
             messages={messages}
-            className={`shrink-0 rounded-md border px-2 py-0.5 text-[11px] font-medium ${manaBadge.toneClass}`}
+            className={`shrink-0 rounded-md border px-2.5 py-0.5 text-xs font-medium ${manaBadge.toneClass}`}
           >
             {manaBadge.label}
           </ScalingGlossaryBadge>
@@ -201,7 +201,7 @@ export function SupportFamilyCard({
         {/* gemFamily stage switcher (I / II / III) */}
         {group.variants.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-slate-800/90 bg-slate-900/60 px-2.5 py-1.5">
-            <span className="text-[11px] font-medium text-slate-400">
+            <span className="text-xs font-medium text-slate-300">
               {copy.stageSelectorLabel}:
             </span>
             <div
@@ -217,10 +217,10 @@ export function SupportFamilyCard({
                     type="button"
                     onClick={() => setSelectedSupportId(variant.support.id)}
                     aria-pressed={isSelected}
-                    className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-semibold transition ${
+                    className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-xs font-semibold transition ${
                       isSelected
                         ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                        : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500 hover:text-slate-100"
+                        : "border-slate-700 bg-slate-950 text-slate-200 hover:border-slate-500 hover:text-slate-100"
                     }`}
                   >
                     {variant.isSocketed && (
@@ -245,7 +245,7 @@ export function SupportFamilyCard({
             {matchedFocusLabels.length > 0 && (
               <span
                 data-testid="support-profile-match-badge"
-                className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
+                className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200"
               >
                 ✦ {copy.matchesProfileBadgePrefix} {matchedFocusLabels.join(" · ")}
               </span>
@@ -253,7 +253,7 @@ export function SupportFamilyCard({
             {variantMissingMechanics.map((mechanic) => (
               <span
                 key={`gap-${mechanic}`}
-                className="rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200"
+                className="rounded-md border border-emerald-500/45 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-semibold text-emerald-200"
               >
                 ✦ {copy.fillsGapBadgePrefix} {getMechanicLabel(mechanic, locale)}
               </span>
@@ -263,7 +263,7 @@ export function SupportFamilyCard({
               .map((mechanic) => (
                 <span
                   key={`prod-${mechanic}`}
-                  className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-0.5 text-[11px] font-medium text-sky-200"
+                  className="rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-0.5 text-xs font-medium text-sky-200"
                 >
                   +{copy.addsProducesPrefix} {getMechanicLabel(mechanic, locale)}
                 </span>
@@ -275,17 +275,17 @@ export function SupportFamilyCard({
         <div className="space-y-2">
           {support.effects.length > 0 && (
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                 {copy.coreEffectsHeading}
               </div>
-              <div className="mt-1 flex flex-wrap gap-1.5">
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {support.effects.map((effect, index) => (
                   <ScalingGlossaryBadge
                     key={`${effect.kind}-${effect.statId ?? index}`}
                     glossaryKey={resolveEffectGlossaryKey(effect)}
                     locale={locale}
                     messages={messages}
-                    className="rounded-md border border-slate-700/90 bg-slate-900 px-2 py-0.5 text-[11px] font-medium text-slate-100"
+                    className="rounded-md border border-slate-700/90 bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-slate-100"
                   >
                     {effect.label}
                   </ScalingGlossaryBadge>
@@ -295,7 +295,7 @@ export function SupportFamilyCard({
           )}
 
           {support.description && (
-            <p className="text-xs leading-relaxed text-slate-300">
+            <p className="text-[13px] leading-relaxed text-slate-200">
               {support.description}
             </p>
           )}
@@ -303,18 +303,18 @@ export function SupportFamilyCard({
 
         {/* Trade-offs & restrictions */}
         {nonManaDrawbacks.length > 0 && (
-          <div className="rounded-lg border border-rose-500/25 bg-rose-950/20 px-2.5 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-rose-300/90">
+          <div className="rounded-lg border border-rose-500/25 bg-rose-950/20 px-3 py-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-rose-300">
               {copy.tradeoffsHeading}
             </div>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+            <div className="mt-1.5 flex flex-wrap gap-1.5">
               {nonManaDrawbacks.map((drawback, index) => (
                 <ScalingGlossaryBadge
                   key={`${drawback.kind}-${drawback.statId ?? index}`}
                   glossaryKey={resolveDrawbackGlossaryKey(drawback)}
                   locale={locale}
                   messages={messages}
-                  className="rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[11px] text-rose-200"
+                  className="rounded border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-xs text-rose-200"
                 >
                   {drawback.label}
                 </ScalingGlossaryBadge>
@@ -325,17 +325,17 @@ export function SupportFamilyCard({
 
         {/* Curated feel & notes */}
         {(feelSummary || curatedNotes) && (
-          <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-2.5 py-2">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-amber-300/90">
+          <div className="rounded-lg border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-amber-300">
               {copy.curatedNoteHeading}
             </div>
             {feelSummary && (
-              <p className="mt-1 text-xs font-medium text-amber-100">
+              <p className="mt-1 text-[13px] font-medium text-amber-100">
                 {feelSummary}
               </p>
             )}
             {curatedNotes && (
-              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+              <p className="mt-1 text-xs leading-relaxed text-slate-200">
                 {curatedNotes}
               </p>
             )}
@@ -379,7 +379,7 @@ export function SupportFamilyCard({
               : conflictResult.reasons.join(", ")}
           </p>
         ) : (
-          <span className="text-[11px] text-slate-500">
+          <span className="text-xs text-slate-400">
             {group.gemFamily}
           </span>
         )}
