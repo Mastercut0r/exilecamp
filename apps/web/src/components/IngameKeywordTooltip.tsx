@@ -12,7 +12,8 @@ import {
 import { useState, type ReactNode } from "react";
 import { POE2_KEYWORDS } from "virtual:poe2-keywords";
 import type { UiMessages } from "../i18n/messages";
-import { InfoTooltip, type TooltipPlacement } from "./InfoTooltip";
+import type { TooltipPlacement } from "./InfoTooltip";
+import { Button, InfoTrigger, type InfoTriggerTone } from "./ui";
 
 const INGAME_KEYWORD_INDEX: ReadonlyMap<string, IngameKeywordEntry> =
   buildIngameKeywordIndex(POE2_KEYWORDS);
@@ -36,7 +37,7 @@ export interface IngameKeywordTooltipCardProps {
 /**
  * Renders an official PoE 2 ingame keyword explanation with clean cross-reference
  * styling and lightweight click drill-down navigation (`← Back`) into referenced
- * keywords.
+ * keywords using the Wraeclast Brass & Smoked Umber popover theme.
  */
 export function IngameKeywordTooltipCard({
   rootKeyword,
@@ -101,20 +102,21 @@ export function IngameKeywordTooltipCard({
       data-keyword-depth={historyStack.length}
     >
       {isDrilledDown && (
-        <div className="flex items-center justify-between gap-2 border-b border-slate-800 pb-1.5">
-          <button
-            type="button"
+        <div className="flex items-center justify-between gap-2 border-b border-border-hairline pb-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
             data-testid="ingame-keyword-back-button"
             onClick={(event) => {
               event.stopPropagation();
               handleBack();
             }}
-            className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-amber-200 transition hover:bg-slate-800 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80"
+            className="!h-6 !px-1.5 text-xs text-accent-brass-bright"
           >
             <span aria-hidden="true">←</span>
             <span>{previousKeyword?.term ?? copy.backButtonLabel}</span>
-          </button>
-          <span className="truncate font-mono text-[11px] text-slate-400">
+          </Button>
+          <span className="truncate font-mono text-[11px] text-ink-muted">
             {rootKeyword.term}
             {historyStack.length > 2 ? " › …" : ""} › {currentKeyword.term}
           </span>
@@ -122,15 +124,15 @@ export function IngameKeywordTooltipCard({
       )}
 
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <span className="text-sm font-semibold leading-snug text-slate-50">
+        <span className="font-display text-sm font-semibold leading-snug tracking-[0.02em] text-accent-brass-bright">
           {currentKeyword.term}
         </span>
-        <span className="shrink-0 rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 text-[11px] font-semibold tracking-wide text-cyan-200">
+        <span className="shrink-0 rounded-[var(--radius-chip)] bg-accent-frost/[0.13] px-1.5 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-[#9bd0f0] uppercase">
           {copy.badgeLabel}
         </span>
       </div>
 
-      <div className="space-y-1.5 text-xs leading-relaxed text-slate-200">
+      <div className="space-y-1.5 text-xs leading-relaxed text-ink-secondary">
         {paragraphs.map((paragraph, pIndex) => (
           <p key={pIndex}>
             {paragraph.segments.map((segment, sIndex) => {
@@ -151,7 +153,7 @@ export function IngameKeywordTooltipCard({
                       event.stopPropagation();
                       handleDrillInto(segment.keywordId);
                     }}
-                    className="inline cursor-pointer rounded-sm font-medium text-amber-200 underline decoration-dotted decoration-amber-300/75 underline-offset-2 transition hover:bg-amber-500/15 hover:text-amber-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80"
+                    className="inline cursor-pointer rounded-[var(--radius-chip)] border-b border-dotted border-accent-brass/75 font-medium text-accent-brass-bright transition-colors hover:bg-accent-brass/[0.15] hover:text-ink-primary"
                   >
                     {segment.label}
                   </button>
@@ -159,7 +161,7 @@ export function IngameKeywordTooltipCard({
               }
 
               return (
-                <span key={sIndex} className="font-medium text-amber-200/90">
+                <span key={sIndex} className="font-medium text-ink-primary">
                   {segment.label}
                 </span>
               );
@@ -169,13 +171,13 @@ export function IngameKeywordTooltipCard({
       </div>
 
       {hasDrillableReference && !isDrilledDown && (
-        <p className="border-t border-slate-800/80 pt-1.5 text-[11px] text-slate-400">
+        <p className="border-t border-border-hairline pt-1.5 text-[11px] text-ink-muted">
           {copy.drillDownHint}
         </p>
       )}
 
       {!isDrilledDown && extraContent && (
-        <div className="border-t border-slate-800 pt-1.5 text-xs text-slate-300">
+        <div className="border-t border-border-hairline pt-1.5 text-xs text-ink-secondary">
           {extraContent}
         </div>
       )}
@@ -193,6 +195,7 @@ export interface IngameKeywordBadgeProps {
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly children: ReactNode;
+  readonly tone?: InfoTriggerTone;
   readonly className?: string;
   readonly preferredPlacement?: TooltipPlacement;
   readonly extraContent?: ReactNode;
@@ -202,8 +205,9 @@ export interface IngameKeywordBadgeProps {
 
 /**
  * Wraps a mechanic badge or skill tag in an accessible PoE 2 ingame keyword
- * tooltip with a subtle dotted underline cue and click drill-down into
- * referenced terms. Falls back cleanly to a plain `<span>` if no keyword exists.
+ * tooltip using the Class 4 flat, borderless `InfoTrigger` signature with click
+ * drill-down into referenced terms. Falls back cleanly to a plain `<span>` if
+ * no keyword exists.
  */
 export function IngameKeywordBadge({
   mechanic,
@@ -212,6 +216,7 @@ export function IngameKeywordBadge({
   locale,
   messages,
   children,
+  tone = "neutral",
   className = "",
   preferredPlacement = "top",
   extraContent,
@@ -222,30 +227,36 @@ export function IngameKeywordBadge({
     (mechanic
       ? lookupMechanicKeyword(mechanic, INGAME_KEYWORD_INDEX, locale)
       : undefined) ??
-    (tag ? lookupSkillTagKeyword(tag, INGAME_KEYWORD_INDEX, locale) : undefined) ??
+    (tag
+      ? lookupSkillTagKeyword(tag, INGAME_KEYWORD_INDEX, locale)
+      : undefined) ??
     (keywordId
       ? lookupIngameKeywordById(keywordId, INGAME_KEYWORD_INDEX, locale)
       : undefined);
 
   if (!entry) {
     return (
-      <span className={className} data-testid={dataTestId}>
+      <span
+        className={`inline-flex items-center rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.05] px-1.5 py-0.5 text-xs font-medium text-ink-secondary ${className}`.trim()}
+        data-testid={dataTestId}
+      >
         {children}
       </span>
     );
   }
 
   return (
-    <InfoTooltip
-      interactive
+    <InfoTrigger
+      tone={tone}
+      tooltipInteractive
       dataTestId={dataTestId ?? `ingame-keyword-trigger-${entry.id}`}
       tooltipTestId={`ingame-keyword-tooltip-${entry.id}`}
       tooltipClassName="w-80"
-      preferredPlacement={preferredPlacement}
+      tooltipPlacement={preferredPlacement}
       defaultOpen={defaultOpen}
-      ariaLabel={`${messages.keywordTooltip.explainAriaPrefix}: ${entry.term}`}
-      className={`inline-flex items-center underline decoration-dotted decoration-current/55 underline-offset-2 transition hover:brightness-110 ${className}`}
-      content={
+      aria-label={`${messages.keywordTooltip.explainAriaPrefix}: ${entry.term}`}
+      className={className}
+      tooltipContent={
         <IngameKeywordTooltipCard
           rootKeyword={entry}
           locale={locale}
@@ -255,6 +266,6 @@ export function IngameKeywordBadge({
       }
     >
       {children}
-    </InfoTooltip>
+    </InfoTrigger>
   );
 }

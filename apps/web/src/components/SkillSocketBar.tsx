@@ -11,6 +11,7 @@ import {
 import { useId, useState, type ReactNode } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
+import { StatusBadge } from "./ui";
 
 export type SkillSocketBarDensity = "macro" | "comparison" | "workbench";
 export type SkillSocketBarLayout = "stacked" | "inline";
@@ -140,19 +141,19 @@ export function FilledSupportSocket({
         }
         onFocus={onActivateTooltip}
         onBlur={onDeactivateTooltip}
-        className={`group relative flex items-center justify-center rounded-full border-2 bg-slate-950 transition focus:outline-none focus:ring-2 ${
+        className={`group relative flex items-center justify-center rounded-full border-2 bg-surface-inset transition ${
           isRemovable
-            ? "cursor-pointer hover:border-rose-400/90 focus:ring-rose-300"
-            : "focus:ring-amber-300"
+            ? "cursor-pointer hover:border-accent-crimson/90"
+            : ""
         } ${supportSizeClass} ${
           exceedsLimit
-            ? "border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)]"
+            ? "border-accent-brass-bright shadow-[0_0_12px_rgba(227,200,136,0.55)]"
             : profile.isLineage
-              ? "border-fuchsia-300 ring-1 ring-amber-300/70 shadow-[0_0_12px_rgba(217,70,239,0.5)]"
+              ? "border-accent-lineage ring-1 ring-accent-brass/70 shadow-[0_0_12px_rgba(192,132,212,0.45)]"
               : theme.bezelRingClass
         } ${
           isExternallyHighlighted
-            ? "scale-110 ring-2 ring-amber-300/90 shadow-[0_0_16px_rgba(251,191,36,0.55)]"
+            ? "scale-110 ring-2 ring-accent-brass-bright/90 shadow-[0_0_16px_rgba(227,200,136,0.5)]"
             : isHighlighted
               ? "scale-110"
               : "hover:scale-105"
@@ -169,7 +170,7 @@ export function FilledSupportSocket({
           <span
             aria-hidden="true"
             data-testid="support-socket-remove-overlay"
-            className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-rose-950/75 text-sm font-bold text-rose-100 opacity-0 ring-1 ring-inset ring-rose-400/75 backdrop-blur-[1px] transition-opacity group-hover:opacity-100 group-focus:opacity-100 group-focus-visible:opacity-100"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-[#2e0f0f]/80 text-sm font-bold text-[#ffe8e5] opacity-0 ring-1 ring-inset ring-accent-crimson/80 backdrop-blur-[1px] transition-opacity group-hover:opacity-100 group-focus:opacity-100 group-focus-visible:opacity-100"
           >
             ✕
           </span>
@@ -178,7 +179,7 @@ export function FilledSupportSocket({
         {profile.isLineage && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-amber-300 bg-fuchsia-950 text-[8px] text-amber-200 shadow"
+            className="pointer-events-none absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-accent-brass-bright bg-[#2b1433] text-[8px] text-accent-brass-bright shadow"
           >
             ✦
           </span>
@@ -189,54 +190,51 @@ export function FilledSupportSocket({
         <div
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute bottom-full z-40 mb-2.5 w-72 rounded-xl border border-amber-400/40 bg-slate-950/95 p-3.5 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${alignmentClass}`}
+          className={`ui-popover-frame pointer-events-none absolute bottom-full z-40 mb-2.5 w-72 p-3.5 text-left ${alignmentClass}`}
         >
           <div className="flex flex-wrap items-center justify-between gap-1.5">
-            <span className="text-sm font-semibold text-slate-50">
+            <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
               {supportName}
             </span>
             <span
-              className={`rounded border px-1.5 py-0.5 text-xs font-medium ${theme.badgeClass}`}
+              className={`rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-medium ${theme.badgeClass}`}
             >
               {colorLabel}
             </span>
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
-            {support && support.tier > 0 && (
-              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-slate-200">
-                {copy.tierPrefix} {support.tier}
-              </span>
-            )}
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <StatusBadge
+              variant="meta"
+              items={[
+                support && support.tier > 0
+                  ? `${copy.tierPrefix} ${support.tier}`
+                  : null,
+                support ? `${manaPercent}% ${copy.manaCostSuffix}` : null,
+              ]}
+            />
             {profile.isLineage && (
-              <span className="rounded border border-fuchsia-400/45 bg-fuchsia-500/15 px-1.5 py-0.5 font-medium text-fuchsia-200">
-                ✦ {copy.lineageBadge}
-              </span>
-            )}
-            {support && (
-              <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-amber-200">
-                {manaPercent}% {copy.manaCostSuffix}
-              </span>
+              <StatusBadge variant="lineage">{copy.lineageBadge}</StatusBadge>
             )}
             {exceedsLimit && (
-              <span className="rounded border border-amber-500/50 bg-amber-500/15 px-1.5 py-0.5 font-medium text-amber-200">
+              <span className="font-medium text-accent-brass-bright">
                 {copy.overLimitBadge}
               </span>
             )}
           </div>
 
           {support?.description ? (
-            <p className="mt-2 text-xs leading-relaxed text-slate-200">
+            <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
               {support.description}
             </p>
           ) : (
-            <p className="mt-1.5 text-xs italic text-slate-300">
+            <p className="mt-1.5 text-xs italic text-ink-muted">
               {copy.unknownSupportLabel}
             </p>
           )}
 
           {feelSummary && (
-            <p className="mt-1.5 border-t border-slate-800 pt-1.5 text-xs text-emerald-200">
+            <p className="mt-1.5 border-t border-border-hairline pt-1.5 text-xs text-accent-jade">
               {feelSummary}
             </p>
           )}
@@ -244,7 +242,7 @@ export function FilledSupportSocket({
           {isRemovable && (
             <div
               data-testid="support-socket-remove-hint"
-              className="mt-2 flex items-center gap-1.5 border-t border-rose-500/25 pt-1.5 text-xs font-medium text-rose-300"
+              className="mt-2 flex items-center gap-1.5 border-t border-accent-crimson/30 pt-1.5 text-xs font-medium text-accent-crimson"
             >
               <span aria-hidden="true">✕</span>
               <span>{copy.removeSupportClickHint}</span>
@@ -347,7 +345,7 @@ export function SkillSocketBar({
       <div
         role="group"
         aria-label={`${copy.regionAriaPrefix} ${skillDisplayName}`}
-        className={`relative inline-flex w-fit max-w-full shrink-0 items-center rounded-full border border-amber-500/35 bg-gradient-to-b from-[#171411] via-[#0d0e13] to-[#08090d] shadow-[inset_0_3px_12px_rgba(0,0,0,0.92),0_1px_0_rgba(245,158,11,0.14)] ${railPaddingClass}`}
+        className={`relative inline-flex w-fit max-w-full shrink-0 items-center rounded-full border border-border-brass/45 bg-gradient-to-b from-[#1a1610] via-[#110e0a] to-[#0a0806] shadow-[inset_0_3px_12px_rgba(0,0,0,0.92),0_1px_0_rgba(197,166,100,0.16)] ${railPaddingClass}`}
       >
         {/* Subtle carved PoE-2 diamond lattice filigree backdrop */}
         <svg
@@ -364,7 +362,7 @@ export function SkillSocketBar({
               <path
                 d="M 10 0 L 20 10 L 10 20 L 0 10 Z"
                 fill="none"
-                stroke="rgba(217, 174, 102, 0.14)"
+                stroke="rgba(197, 166, 100, 0.14)"
                 strokeWidth="1"
               />
             </pattern>
@@ -372,7 +370,7 @@ export function SkillSocketBar({
           <rect width="100%" height="100%" fill={`url(#${patternId})`} />
         </svg>
 
-        {/* Left: Active Skill Socket with ornate golden collar */}
+        {/* Left: Active Skill Socket with ornate antique-brass collar */}
         <div
           className="relative z-10 shrink-0"
           onMouseEnter={() => setActiveTooltip("skill")}
@@ -392,18 +390,18 @@ export function SkillSocketBar({
             onBlur={() =>
               setActiveTooltip((prev) => (prev === "skill" ? null : prev))
             }
-            className={`group relative flex items-center justify-center rounded-full border-2 border-amber-300/85 bg-slate-950 shadow-[0_0_14px_rgba(245,158,11,0.32),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${skillSizeClass}`}
+            className={`group relative flex items-center justify-center rounded-full border-2 border-accent-brass-bright/85 bg-surface-inset shadow-[0_0_14px_rgba(197,166,100,0.3),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-border-brass-bright ${skillSizeClass}`}
           >
-            {/* Subtle 4-point ornate gold collar pips like PoE 2 active skill socket */}
+            {/* Subtle 4-point ornate brass collar pips like PoE 2 active skill socket */}
             <svg
               aria-hidden="true"
               viewBox="0 0 48 48"
               className="pointer-events-none absolute -inset-[3px] h-[calc(100%+6px)] w-[calc(100%+6px)]"
             >
-              <polygon points="24,0 27,4 24,7 21,4" fill="#fbbf24" opacity="0.9" />
-              <polygon points="24,48 27,44 24,41 21,44" fill="#fbbf24" opacity="0.9" />
-              <polygon points="0,24 4,21 7,24 4,27" fill="#fbbf24" opacity="0.9" />
-              <polygon points="48,24 44,21 41,24 44,27" fill="#fbbf24" opacity="0.9" />
+              <polygon points="24,0 27,4 24,7 21,4" fill="#e3c888" opacity="0.9" />
+              <polygon points="24,48 27,44 24,41 21,44" fill="#e3c888" opacity="0.9" />
+              <polygon points="0,24 4,21 7,24 4,27" fill="#e3c888" opacity="0.9" />
+              <polygon points="48,24 44,21 41,24 44,27" fill="#e3c888" opacity="0.9" />
             </svg>
 
             <GemIconOrb
@@ -418,25 +416,28 @@ export function SkillSocketBar({
             <div
               id={`${patternId}-tip-skill`}
               role="tooltip"
-              className="pointer-events-none absolute bottom-full left-0 z-40 mb-2.5 w-72 rounded-xl border border-amber-400/45 bg-slate-950/95 p-3.5 text-left shadow-2xl shadow-black/80 backdrop-blur-sm"
+              className="ui-popover-frame pointer-events-none absolute bottom-full left-0 z-40 mb-2.5 w-72 p-3.5 text-left"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="text-sm font-semibold text-amber-100">
+                <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
                   {skillDisplayName}
                 </span>
                 <span
-                  className={`rounded border px-1.5 py-0.5 text-xs font-medium ${skillTheme.badgeClass}`}
+                  className={`rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-medium ${skillTheme.badgeClass}`}
                 >
                   {skillColorLabel}
                 </span>
               </div>
               {skill && (
                 <>
-                  <div className="mt-1 text-xs uppercase tracking-wider text-slate-300">
-                    {copy.activeSkillBadge} · {skill.gemType}
+                  <div className="mt-1">
+                    <StatusBadge
+                      variant="meta"
+                      items={[copy.activeSkillBadge, skill.gemType]}
+                    />
                   </div>
                   {skill.description.length > 0 && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-slate-200">
+                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
                       {skill.description}
                     </p>
                   )}
@@ -452,7 +453,7 @@ export function SkillSocketBar({
           style={{
             gridTemplateColumns: `repeat(${totalSlotCount}, minmax(0, 1fr))`,
           }}
-          className={`relative z-10 grid items-center justify-items-center rounded-full border border-amber-600/20 bg-black/45 shadow-[inset_0_3px_10px_rgba(0,0,0,0.9)] ${troughPaddingClass}`}
+          className={`relative z-10 grid items-center justify-items-center rounded-full border border-border-brass-dim/40 bg-black/45 shadow-[inset_0_3px_10px_rgba(0,0,0,0.9)] ${troughPaddingClass}`}
         >
           {Array.from({ length: totalSlotCount }, (_, index) => {
             const supportId = supportIds[index];
@@ -485,7 +486,7 @@ export function SkillSocketBar({
                       data-socket-index={index}
                       aria-label={copy.lockedSocketLabel}
                       aria-disabled="true"
-                      className={`flex shrink-0 items-center justify-center rounded-full border border-dashed border-slate-800/75 bg-[#05060a]/65 text-slate-700 shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)] ${supportSizeClass}`}
+                      className={`flex shrink-0 items-center justify-center rounded-full border border-dashed border-border-hairline bg-surface-canvas/75 text-ink-muted/45 shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)] ${supportSizeClass}`}
                     >
                       <svg
                         aria-hidden="true"
@@ -514,12 +515,12 @@ export function SkillSocketBar({
                     {isLockedTooltipOpen && (
                       <div
                         role="tooltip"
-                        className={`pointer-events-none absolute bottom-full z-40 mb-2 w-52 rounded-lg border border-slate-800 bg-slate-950/95 px-3 py-2 text-left shadow-xl shadow-black/75 ${alignmentClass}`}
+                        className={`ui-popover-frame pointer-events-none absolute bottom-full z-40 mb-2 w-52 px-3 py-2 text-left ${alignmentClass}`}
                       >
-                        <div className="text-xs font-medium text-slate-300">
+                        <div className="font-display text-xs font-semibold text-ink-primary">
                           {copy.lockedSocketLabel}
                         </div>
-                        <div className="mt-0.5 text-xs text-slate-400">
+                        <div className="mt-0.5 text-xs text-ink-muted">
                           {copy.lockedSocketHint}
                         </div>
                       </div>
@@ -556,11 +557,11 @@ export function SkillSocketBar({
                           prev === emptyTooltipKey ? null : prev,
                         )
                       }
-                      className={`group flex items-center justify-center rounded-full border border-amber-700/55 bg-[#07090f] text-slate-500 shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] transition hover:scale-105 hover:border-amber-400/75 hover:bg-amber-950/35 hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass}`}
+                      className={`group flex items-center justify-center rounded-full border border-border-brass-dim/75 bg-surface-inset text-ink-muted shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] transition hover:scale-105 hover:border-border-brass-bright hover:bg-surface-card-header hover:text-accent-brass-bright ${supportSizeClass}`}
                     >
                       <span
                         aria-hidden="true"
-                        className="flex h-[74%] w-[74%] items-center justify-center rounded-full border border-dashed border-slate-700/70 text-xs font-light transition group-hover:border-amber-400/60"
+                        className="flex h-[74%] w-[74%] items-center justify-center rounded-full border border-dashed border-border-card text-xs font-light transition group-hover:border-border-brass"
                       >
                         +
                       </span>
@@ -569,12 +570,12 @@ export function SkillSocketBar({
                     {isEmptyTooltipOpen && (
                       <div
                         role="tooltip"
-                        className={`pointer-events-none absolute bottom-full z-40 mb-2 w-52 rounded-lg border border-slate-700 bg-slate-950/95 px-3 py-2 text-left shadow-xl shadow-black/75 ${alignmentClass}`}
+                        className={`ui-popover-frame pointer-events-none absolute bottom-full z-40 mb-2 w-52 px-3 py-2 text-left ${alignmentClass}`}
                       >
-                        <div className="text-xs font-medium text-slate-100">
+                        <div className="font-display text-xs font-semibold text-ink-primary">
                           {copy.emptySocketLabel}
                         </div>
-                        <div className="mt-0.5 text-xs text-amber-300">
+                        <div className="mt-0.5 text-xs text-accent-brass-bright">
                           {copy.emptySocketClickHint}
                         </div>
                       </div>
@@ -591,11 +592,11 @@ export function SkillSocketBar({
                   data-socket-index={index}
                   aria-label={copy.emptySocketLabel}
                   title={copy.emptySocketLabel}
-                  className={`flex shrink-0 items-center justify-center rounded-full border border-amber-700/55 bg-[#07090f] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] ${supportSizeClass}`}
+                  className={`flex shrink-0 items-center justify-center rounded-full border border-border-brass-dim/75 bg-surface-inset shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] ${supportSizeClass}`}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-[68%] w-[68%] rounded-full border border-amber-500/25 bg-black/55"
+                    className="h-[68%] w-[68%] rounded-full border border-border-brass/30 bg-black/55"
                   />
                 </div>
               );
@@ -650,14 +651,14 @@ export function SkillSocketBar({
           data-testid="skill-socket-meta-panel"
           className={
             isInlineLayout
-              ? "min-w-0 flex-1 space-y-2 lg:border-l lg:border-slate-800/80 lg:pl-5"
+              ? "min-w-0 flex-1 space-y-2 lg:border-l lg:border-border-hairline lg:pl-5"
               : "space-y-2"
           }
         >
           {showSupportLabels &&
             (supportIds.length === 0 ? (
               emptyHint ? (
-                <p className="px-1 text-xs italic text-slate-300">
+                <p className="px-1 text-xs italic text-ink-muted">
                   {emptyHint}
                 </p>
               ) : null
@@ -670,7 +671,7 @@ export function SkillSocketBar({
                 }
               >
                 {isInlineLayout && (
-                  <span className="w-16 shrink-0 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  <span className="w-16 shrink-0 pt-1 text-[10px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                     {copy.supportsRowLabel}
                   </span>
                 )}
@@ -717,25 +718,25 @@ export function SkillSocketBar({
                             prev === `support-${index}` ? null : prev,
                           );
                         }}
-                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium transition ${
+                        className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-xs font-medium transition-colors ${
                           exceedsLimit
-                            ? "border-amber-500/60 bg-amber-950/35 text-amber-100"
+                            ? "border-accent-brass/65 bg-accent-brass/[0.14] text-accent-brass-bright"
                             : isHighlighted
                               ? theme.chipActiveClass
                               : theme.chipClass
                         } ${
                           isExternallyHighlighted
-                            ? "ring-1 ring-amber-300/80 shadow-[0_0_10px_rgba(251,191,36,0.28)]"
+                            ? "ring-1 ring-accent-brass-bright/80 shadow-[0_0_10px_rgba(227,200,136,0.28)]"
                             : ""
                         } ${isExternallyDimmed ? "opacity-40" : "opacity-100"}`}
                       >
                         <span
                           aria-hidden="true"
-                          className={`h-2 w-2 shrink-0 rounded-full ${theme.dotClass}`}
+                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${theme.dotClass}`}
                         />
                         <span className="truncate">{supportName}</span>
                         {density === "workbench" && support && (
-                          <span className="font-mono text-xs opacity-80">
+                          <span className="font-mono text-[11px] opacity-80">
                             {manaPercent}%
                           </span>
                         )}
@@ -748,7 +749,7 @@ export function SkillSocketBar({
                             }}
                             aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
                             title={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                            className="ml-0.5 rounded px-0.5 text-xs opacity-75 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"
+                            className="ml-0.5 rounded-[var(--radius-chip)] px-1 text-xs opacity-75 transition-colors hover:bg-accent-crimson/25 hover:text-[#ffe8e5] hover:opacity-100"
                           >
                             ✕
                           </button>

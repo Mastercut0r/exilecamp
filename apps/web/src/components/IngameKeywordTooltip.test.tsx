@@ -49,7 +49,9 @@ describe("IngameKeywordTooltip & app view integration", () => {
 
     expect(enHtml).toContain('role="tooltip"');
     expect(enHtml).toContain("aria-describedby=");
-    expect(enHtml).toContain("decoration-dotted");
+    expect(enHtml).toContain("border-dotted");
+    expect(enHtml).toContain("ui-popover-frame");
+    expect(enHtml).toContain("font-display");
     expect(enHtml).toContain('data-testid="ingame-keyword-card-Freeze"');
     expect(enHtml).toContain('data-testid="ingame-keyword-ref-Ailments"');
     expect(enHtml).toContain("Click highlighted terms for details");
@@ -108,7 +110,7 @@ describe("IngameKeywordTooltip & app view integration", () => {
 
     expect(html).toContain("<span");
     expect(html).not.toContain("<button");
-    expect(html).not.toContain("decoration-dotted");
+    expect(html).not.toContain("border-dotted");
   });
 
   it("wires ingame keyword tooltips into SkillSlotCard, MacroComboOverview, TopDownSkillPickerModal, and SupportExplorerWorkbench", () => {

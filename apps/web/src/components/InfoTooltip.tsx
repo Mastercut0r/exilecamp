@@ -316,7 +316,7 @@ export function InfoTooltip({
       }
       className={`${
         interactive ? "pointer-events-auto" : "pointer-events-none"
-      } z-[60] w-72 max-w-[calc(100vw-24px)] rounded-xl border border-amber-400/40 bg-slate-950/95 p-3 text-left shadow-2xl shadow-black/85 backdrop-blur-sm ${tooltipClassName}`}
+      } ui-popover-frame z-[60] w-72 max-w-[calc(100vw-24px)] p-3 text-left ${tooltipClassName}`}
     >
       {content}
     </div>
@@ -360,7 +360,7 @@ export function InfoTooltip({
             closeAll();
           }
         }}
-        className={`cursor-help text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300/80 ${className}`}
+        className={`cursor-help text-left ${className}`.trim()}
       >
         {children}
       </button>

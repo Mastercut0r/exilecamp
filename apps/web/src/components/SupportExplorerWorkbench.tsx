@@ -30,6 +30,17 @@ import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
 import { SupportVariantComparisonPanel } from "./SupportVariantComparisonPanel";
+import {
+  Button,
+  Callout,
+  SectionPanel,
+  SegmentedControl,
+  Select,
+  StatusBadge,
+  SurfaceCard,
+  TextInput,
+  ToggleChip,
+} from "./ui";
 
 interface SupportExplorerWorkbenchProps {
   readonly build: BuildPlan;
@@ -71,14 +82,29 @@ interface SupportExplorerWorkbenchProps {
 }
 
 const ROLE_ACCENT_DOT: Record<SkillRole, string> = {
-  clear: "bg-amber-400",
-  setup: "bg-sky-400",
-  payoff: "bg-rose-400",
-  utility: "bg-emerald-400",
-  spirit: "bg-cyan-400",
+  clear: "bg-accent-brass-bright",
+  setup: "bg-accent-frost",
+  payoff: "bg-accent-crimson",
+  utility: "bg-accent-jade",
+  spirit: "bg-accent-lineage",
 };
 
 const SOCKET_LIMIT_OPTIONS = [2, 3, 4, 5] as const;
+
+function SearchIcon() {
+  return (
+    <svg
+      viewBox="0 0 16 16"
+      className="h-3.5 w-3.5"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+    >
+      <circle cx="7" cy="7" r="4.5" />
+      <path d="M10.5 10.5L14 14" strokeLinecap="square" />
+    </svg>
+  );
+}
 
 function getCategoryLabel(
   category: SupportExplorerCategory,
@@ -389,130 +415,111 @@ export function SupportExplorerWorkbench({
 
   const explorerContent = (
     <div className="space-y-4">
-      {/* Context Header Bar: Shows active editing target */}
-      <div
-        data-testid="explorer-editing-context-bar"
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-3.5 py-2.5 ${
-          editingVariant
-            ? "border-amber-400/35 bg-amber-500/10"
-            : "border-slate-800 bg-slate-900/75"
-        }`}
+      {/* Context Header Bar: Shows active editing target (flat left-accented Callout) */}
+      <Callout
+        tone={editingVariant ? "brass" : "frost"}
+        dataTestId="explorer-editing-context-bar"
       >
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span
-            aria-hidden="true"
-            className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-              editingVariant ? "bg-amber-400" : "bg-slate-500"
-            }`}
-          />
-          {editingVariant ? (
-            <>
-              <span className="font-medium text-amber-200/90">
-                {copy.editingVariantContextLabel}:
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${
+                editingVariant ? "bg-accent-brass-bright" : "bg-ink-muted"
+              }`}
+            />
+            {editingVariant ? (
+              <>
+                <span className="font-medium text-accent-brass-bright">
+                  {copy.editingVariantContextLabel}:
+                </span>
+                <strong
+                  data-testid="explorer-editing-variant-name"
+                  className="text-sm font-semibold text-ink-primary"
+                >
+                  {editingVariant.name}
+                </strong>
+                <StatusBadge
+                  variant="meta"
+                  items={[
+                    `${resolvedSocketedSupports.length} / ${socketLimit} ${copy.socketsUsedSuffix}`,
+                  ]}
+                />
+              </>
+            ) : (
+              <span className="text-ink-secondary">
+                {copy.editingVariantEmptyHint}
               </span>
-              <strong
-                data-testid="explorer-editing-variant-name"
-                className="text-sm font-semibold text-slate-50"
-              >
-                {editingVariant.name}
-              </strong>
-              <span className="rounded-full border border-amber-400/35 bg-slate-950/80 px-2.5 py-0.5 font-mono text-xs text-amber-200">
-                {resolvedSocketedSupports.length} / {socketLimit}{" "}
-                {copy.socketsUsedSuffix}
-              </span>
-            </>
-          ) : (
-            <span className="text-slate-300">
-              {copy.editingVariantEmptyHint}
-            </span>
-          )}
+            )}
+          </div>
         </div>
-      </div>
+      </Callout>
 
       {/* Search + Compatible Count Summary */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative min-w-[260px] flex-1">
-          <input
-            type="search"
-            value={searchQuery}
-            onChange={(event) => setSearchQuery(event.target.value)}
-            placeholder={copy.searchPlaceholder}
-            aria-label={copy.searchPlaceholder}
-            className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 pr-20 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400 focus:outline-none"
-          />
-          {searchQuery.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setSearchQuery("")}
-              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-xs text-slate-300 hover:border-slate-500 hover:text-slate-100"
-            >
-              {copy.clearSearch}
-            </button>
-          )}
-        </div>
+        <TextInput
+          type="search"
+          size="md"
+          value={searchQuery}
+          onChange={(event) => setSearchQuery(event.target.value)}
+          placeholder={copy.searchPlaceholder}
+          aria-label={copy.searchPlaceholder}
+          leadingIcon={<SearchIcon />}
+          wrapperClassName="min-w-[260px] flex-1"
+          trailingElement={
+            searchQuery.length > 0 ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setSearchQuery("")}
+                className="!h-6 !px-1.5 text-[11px]"
+              >
+                {copy.clearSearch}
+              </Button>
+            ) : undefined
+          }
+        />
 
-        <div className="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-300">
-          <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1">
-            {explorerResult.totalCompatibleFamilies}{" "}
-            {copy.compatibleSummaryFamilies}
-          </span>
-          <span className="rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1 text-slate-400">
-            {explorerResult.totalCompatibleSupports}{" "}
-            {copy.compatibleSummarySupports}
-          </span>
-        </div>
+        <StatusBadge
+          variant="meta"
+          items={[
+            `${explorerResult.totalCompatibleFamilies} ${copy.compatibleSummaryFamilies}`,
+            `${explorerResult.totalCompatibleSupports} ${copy.compatibleSummarySupports}`,
+          ]}
+        />
       </div>
 
       {/* Lineage & Tier / Untiered Filter Panel with Beginner Explanations */}
-      <div className="grid gap-4 rounded-xl border border-slate-800 bg-slate-900/60 p-4 lg:grid-cols-2">
+      <SurfaceCard padding="md" className="grid gap-4 lg:grid-cols-2">
         {/* Lineage Filter */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-200">
+            <span className="text-xs font-semibold text-ink-primary">
               {copy.lineageFilterLabel}
             </span>
             {lineageMode === "exclude" &&
               explorerResult.compatibleLineageCount > 0 && (
-                <span className="rounded-full border border-fuchsia-500/30 bg-fuchsia-500/10 px-2.5 py-0.5 text-xs font-medium text-fuchsia-200">
+                <StatusBadge variant="lineage">
                   {explorerResult.compatibleLineageCount}{" "}
                   {copy.lineageHiddenCountSuffix}
-                </span>
+                </StatusBadge>
               )}
           </div>
 
-          <div
-            role="group"
-            aria-label={copy.lineageFilterLabel}
-            className="inline-flex flex-wrap gap-1 rounded-lg border border-slate-800 bg-slate-950 p-1"
-          >
-            {(
-              [
-                { mode: "exclude", label: copy.lineageExclude },
-                { mode: "include", label: copy.lineageInclude },
-                { mode: "only", label: copy.lineageOnly },
-              ] as const
-            ).map((option) => {
-              const active = lineageMode === option.mode;
-              return (
-                <button
-                  key={option.mode}
-                  type="button"
-                  onClick={() => setLineageMode(option.mode)}
-                  aria-pressed={active}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
-                    active
-                      ? "bg-amber-500 text-slate-950 font-semibold"
-                      : "text-slate-300 hover:bg-slate-800 hover:text-slate-100"
-                  }`}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
+          <SegmentedControl<LineageFilterMode>
+            ariaLabel={copy.lineageFilterLabel}
+            size="sm"
+            value={lineageMode}
+            onChange={setLineageMode}
+            options={[
+              { value: "exclude", label: copy.lineageExclude },
+              { value: "include", label: copy.lineageInclude },
+              { value: "only", label: copy.lineageOnly },
+            ]}
+          />
 
-          <p className="text-xs leading-relaxed text-slate-300">
-            <strong className="text-slate-200">
+          <p className="text-xs leading-relaxed text-ink-muted">
+            <strong className="text-ink-secondary">
               {copy.lineageBeginnerHintTitle}
             </strong>{" "}
             {copy.lineageBeginnerHint}
@@ -522,148 +529,116 @@ export function SupportExplorerWorkbench({
         {/* Tier & Untiered Filter */}
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-200">
+            <span className="text-xs font-semibold text-ink-primary">
               {copy.tierFilterLabel}
             </span>
             {explorerResult.compatibleUntieredCount > 0 && (
-              <span className="rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-mono text-slate-200">
-                {explorerResult.compatibleUntieredCount}{" "}
-                {copy.tierUntieredBadge}
-              </span>
+              <StatusBadge
+                variant="meta"
+                items={[
+                  `${explorerResult.compatibleUntieredCount} ${copy.tierUntieredBadge}`,
+                ]}
+              />
             )}
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setSelectedTiers([])}
-              aria-pressed={selectedTiers.length === 0}
-              className={`rounded-md border px-2.5 py-1 text-xs font-medium transition ${
-                selectedTiers.length === 0
-                  ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
-                  : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
-              }`}
+            <ToggleChip
+              size="sm"
+              selected={selectedTiers.length === 0}
+              onToggle={() => setSelectedTiers([])}
             >
               {copy.allTiersLabel}
-            </button>
-            {explorerResult.availableTiers.map((tier) => {
-              const active = selectedTiers.includes(tier);
-              return (
-                <button
-                  key={tier}
-                  type="button"
-                  onClick={() => handleToggleTier(tier)}
-                  aria-pressed={active}
-                  className={`rounded-md border px-2.5 py-1 text-xs font-mono font-medium transition ${
-                    active
-                      ? "border-amber-400 bg-amber-500/20 text-amber-100 font-semibold"
-                      : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
-                  }`}
-                >
-                  {copy.tierPrefix} {tier}
-                </button>
-              );
-            })}
+            </ToggleChip>
+            {explorerResult.availableTiers.map((tier) => (
+              <ToggleChip
+                key={tier}
+                size="sm"
+                selected={selectedTiers.includes(tier)}
+                onToggle={() => handleToggleTier(tier)}
+                className="font-mono"
+              >
+                {copy.tierPrefix} {tier}
+              </ToggleChip>
+            ))}
           </div>
 
-          <label
-            className={`flex items-center gap-2 pt-0.5 text-xs ${
-              selectedTiers.length === 0
-                ? "text-slate-500"
-                : "cursor-pointer text-slate-200"
-            }`}
-          >
-            <input
-              type="checkbox"
-              checked={includeUntiered}
+          <div className="pt-0.5">
+            <ToggleChip
+              size="sm"
+              selected={includeUntiered}
               disabled={selectedTiers.length === 0}
-              onChange={(event) => setIncludeUntiered(event.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 accent-amber-500 disabled:opacity-45"
-            />
-            <span>{copy.includeUntieredLabel}</span>
-          </label>
+              onToggle={() => setIncludeUntiered((prev) => !prev)}
+            >
+              {copy.includeUntieredLabel}
+            </ToggleChip>
+          </div>
 
-          <p className="text-xs leading-relaxed text-slate-300">
-            <strong className="text-slate-200">
+          <p className="text-xs leading-relaxed text-ink-muted">
+            <strong className="text-ink-secondary">
               {copy.untieredBeginnerHintTitle}
             </strong>{" "}
             {copy.untieredBeginnerHint}
           </p>
         </div>
-      </div>
+      </SurfaceCard>
 
-      {/* 5 Category Tabs */}
-      <div
-        role="tablist"
-        aria-label="Support Categories"
-        className="flex flex-wrap gap-2 border-b border-slate-800 pb-4 pt-1"
-      >
-        {SUPPORT_EXPLORER_CATEGORIES.map((category) => {
-          const isActive = activeCategory === category;
-          const count = explorerResult.categoryCounts[category];
-          return (
-            <button
-              key={category}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => setActiveCategory(category)}
-              className={`inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-semibold transition ${
-                isActive
-                  ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                  : "border-slate-800 bg-slate-900/70 text-slate-200 hover:border-slate-600 hover:text-slate-100"
-              }`}
-            >
-              <span>{getCategoryLabel(category, copy)}</span>
-              <span
-                className={`rounded-full px-2 py-0.5 text-xs font-mono ${
-                  isActive
-                    ? "bg-amber-500/30 text-amber-100"
-                    : "bg-slate-800 text-slate-300"
-                }`}
-              >
-                {count}
+      {/* 5 Category Segmented Switch */}
+      <div className="border-b border-border-hairline pb-4 pt-1">
+        <SegmentedControl<SupportExplorerCategory>
+          ariaLabel="Support Categories"
+          value={activeCategory}
+          onChange={setActiveCategory}
+          options={SUPPORT_EXPLORER_CATEGORIES.map((category) => ({
+            value: category,
+            label: (
+              <span className="inline-flex items-center gap-1.5">
+                <span>{getCategoryLabel(category, copy)}</span>
+                <span className="font-mono text-[11px] opacity-75">
+                  {explorerResult.categoryCounts[category]}
+                </span>
               </span>
-            </button>
-          );
-        })}
+            ),
+          }))}
+        />
       </div>
 
       {/* Support Family Cards Grid */}
       {visibleGroups.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-700 bg-slate-900/50 p-8 text-center">
-          <p className="text-sm font-semibold text-slate-200">
+        <SurfaceCard variant="empty" padding="md" className="py-8 text-center">
+          <p className="text-sm font-semibold text-ink-primary">
             {copy.noResultsTitle}
           </p>
-          <p className="mt-1 text-xs text-slate-400">{copy.noResultsHint}</p>
+          <p className="mt-1 text-xs text-ink-muted">{copy.noResultsHint}</p>
 
           {otherCategoriesWithMatches.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-xs text-slate-400">
+              <span className="text-xs text-ink-muted">
                 {copy.matchesInOtherCategoriesPrefix}
               </span>
               {otherCategoriesWithMatches.map((category) => (
-                <button
+                <Button
                   key={category}
-                  type="button"
+                  variant="secondary"
+                  size="sm"
                   onClick={() => setActiveCategory(category)}
-                  className="rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/20"
                 >
                   {getCategoryLabel(category, copy)} (
                   {explorerResult.categoryCounts[category]})
-                </button>
+                </Button>
               ))}
             </div>
           )}
 
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={handleResetFilters}
-            className="mt-4 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-1.5 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800"
+            className="mt-4"
           >
             {copy.resetFiltersButton}
-          </button>
-        </div>
+          </Button>
+        </SurfaceCard>
       ) : (
         <div className="grid gap-4 pt-1 md:grid-cols-2 2xl:grid-cols-3">
           {visibleGroups.map((group) => (
@@ -689,27 +664,23 @@ export function SupportExplorerWorkbench({
     <div className="space-y-6">
       {/* Top Navigation & Skill Switcher Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBackToMacroBoard}
-          className="inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-100 transition hover:border-amber-400/60 hover:bg-slate-800"
-        >
+        <Button variant="secondary" size="sm" onClick={onBackToMacroBoard}>
           {copy.backToMacroBoard}
-        </button>
+        </Button>
 
         {otherAssignedSlots.length > 1 && (
           <div className="flex flex-wrap items-center gap-2">
             <label
               htmlFor="workbench-slot-switcher"
-              className="text-xs text-slate-400"
+              className="text-xs text-ink-muted"
             >
               {copy.switchSlotLabel}:
             </label>
-            <select
+            <Select
               id="workbench-slot-switcher"
+              size="sm"
               value={slot.id}
               onChange={(event) => onSelectSlot(event.target.value)}
-              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-100 focus:border-amber-400 focus:outline-none"
             >
               {otherAssignedSlots.map((candidate) => {
                 const candidateSkill = candidate.skillId
@@ -727,62 +698,63 @@ export function SupportExplorerWorkbench({
                   </option>
                 );
               })}
-            </select>
+            </Select>
           </div>
         )}
       </div>
 
       {/* Skill & Macro-Role Context Header */}
-      <section
+      <SectionPanel
         aria-labelledby="support-explorer-heading"
-        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-5 shadow-xl shadow-black/20 sm:p-6"
+        title={copy.workbenchBadge}
+        headerMeta={
+          <StatusBadge
+            variant="meta"
+            items={[
+              skill.gemType,
+              skill.spiritReservation !== undefined &&
+              skill.spiritReservation > 0
+                ? `${skill.spiritReservation} ${messages.macroBoard.spiritUnit}`
+                : null,
+            ]}
+          />
+        }
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-0.5 text-xs font-medium text-amber-200">
-              {copy.workbenchBadge}
-            </div>
+          <div className="min-w-0 flex-1 space-y-2.5">
+            <h1
+              id="support-explorer-heading"
+              className="text-2xl font-semibold tracking-tight text-ink-primary"
+            >
+              {resolvedSkillName}
+            </h1>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <h1
-                id="support-explorer-heading"
-                className="text-2xl font-semibold tracking-tight text-slate-50"
-              >
-                {resolvedSkillName}
-              </h1>
-              <span className="rounded-md border border-slate-700 bg-slate-800/80 px-2 py-0.5 text-xs text-slate-300">
-                {skill.gemType}
-              </span>
-              {skill.spiritReservation !== undefined &&
-                skill.spiritReservation > 0 && (
-                  <span className="rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-0.5 text-xs font-medium text-cyan-200">
-                    {skill.spiritReservation} {messages.macroBoard.spiritUnit}
-                  </span>
-                )}
-            </div>
-
-            {/* Role context callout (AC #1) */}
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-lg border border-slate-700/90 bg-slate-950/75 px-3 py-1.5 text-sm">
-              <span
-                aria-hidden="true"
-                className={`h-2.5 w-2.5 rounded-full ${ROLE_ACCENT_DOT[slot.role]}`}
-              />
-              <span className="font-semibold text-amber-200">
-                {copy.roleLabelPrefix} {roleLabel}
-              </span>
-              <span className="text-slate-500">–</span>
-              <span className="text-slate-200">{roleFocusText}</span>
-            </div>
+            {/* Role context callout (flat left-accented Callout) */}
+            <Callout tone="brass">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <span
+                  aria-hidden="true"
+                  className={`h-2 w-2 shrink-0 rounded-full ${ROLE_ACCENT_DOT[slot.role]}`}
+                />
+                <span className="font-semibold text-accent-brass-bright">
+                  {copy.roleLabelPrefix} {roleLabel}
+                </span>
+                <span aria-hidden="true" className="text-ink-muted">
+                  –
+                </span>
+                <span className="text-ink-secondary">{roleFocusText}</span>
+              </div>
+            </Callout>
 
             {keyTags.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
+              <div className="flex flex-wrap gap-1.5 pt-0.5">
                 {keyTags.map((tag) => (
                   <IngameKeywordBadge
                     key={tag}
                     tag={tag}
+                    tone="neutral"
                     locale={locale}
                     messages={messages}
-                    className="rounded-md border border-slate-700 bg-slate-950/80 px-2.5 py-0.5 text-xs font-medium text-slate-200"
                   >
                     {tag.charAt(0).toUpperCase() + tag.slice(1)}
                   </IngameKeywordBadge>
@@ -791,111 +763,107 @@ export function SupportExplorerWorkbench({
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-slate-950/75 px-4 py-3 text-right">
-            <div className="text-xs uppercase tracking-wider text-slate-300">
+          <SurfaceCard padding="sm" className="min-w-[168px] text-right">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
               {copy.combinedManaLabel}
             </div>
-            <div className="mt-1 text-2xl font-semibold font-mono text-amber-200">
+            <div className="mt-1 font-mono text-2xl font-semibold text-accent-brass-bright">
               {combinedManaPercent}%
             </div>
-            <div className="mt-0.5 text-xs text-slate-300">
-              {resolvedSocketedSupports.length} / {socketLimit}{" "}
-              {copy.socketsUsedSuffix}
-            </div>
-          </div>
+            <StatusBadge
+              variant="meta"
+              className="mt-0.5 justify-end"
+              items={[
+                `${resolvedSocketedSupports.length} / ${socketLimit} ${copy.socketsUsedSuffix}`,
+              ]}
+            />
+          </SurfaceCard>
         </div>
 
         {/* Open build combo gap callout if compatible supports can cover them */}
         {openGapsCoveredByCompatible.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-500/35 bg-emerald-950/25 px-3.5 py-2.5 text-xs text-emerald-100">
-            <span className="font-semibold">{copy.openGapsBannerPrefix}</span>
-            {openGapsCoveredByCompatible.map((mechanic) => (
-              <IngameKeywordBadge
-                key={mechanic}
-                mechanic={mechanic}
-                locale={locale}
-                messages={messages}
-                className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-xs font-semibold text-emerald-100"
-              >
-                {getMechanicLabel(mechanic, locale)}
-              </IngameKeywordBadge>
-            ))}
-            <span className="text-emerald-200/85">
-              {copy.openGapsBannerSuffix}
-            </span>
-          </div>
+          <Callout tone="jade" className="mt-4">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="font-semibold text-[#8be0ac]">
+                {copy.openGapsBannerPrefix}
+              </span>
+              {openGapsCoveredByCompatible.map((mechanic) => (
+                <IngameKeywordBadge
+                  key={mechanic}
+                  mechanic={mechanic}
+                  tone="jade"
+                  locale={locale}
+                  messages={messages}
+                >
+                  {getMechanicLabel(mechanic, locale)}
+                </IngameKeywordBadge>
+              ))}
+              <span className="text-ink-secondary">
+                {copy.openGapsBannerSuffix}
+              </span>
+            </div>
+          </Callout>
         )}
 
         {/* Socket Bar & Socket-Limit Selector (2-5) */}
-        <div className="mt-5 rounded-xl border border-slate-800 bg-slate-950/65 p-4">
+        <SurfaceCard padding="md" className="mt-5 bg-surface-inset/50">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h2 className="font-display text-xs font-semibold uppercase tracking-[0.07em] text-accent-brass-bright">
                 {copy.socketBarHeading}
               </h2>
               {editingVariant && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-500/15 px-3 py-0.5 text-xs font-semibold text-amber-200">
-                  <span>{editingVariant.name}</span>
+                <div className="flex flex-wrap items-center gap-2">
                   {slot.variants.length > 1 &&
-                    (activeMacroVariant?.id === editingVariant.id ? (
-                      <span className="rounded bg-emerald-500/20 px-1.5 text-xs text-emerald-200">
-                        {variantCopy.macroActiveShortBadge}
-                      </span>
-                    ) : (
-                      <span className="rounded bg-slate-900/75 px-1.5 text-xs text-amber-300">
-                        {variantCopy.editingBadge}
-                      </span>
-                    ))}
-                </span>
+                  activeMacroVariant?.id === editingVariant.id ? (
+                    <StatusBadge variant="socketed">
+                      {editingVariant.name} · {variantCopy.macroActiveShortBadge}
+                    </StatusBadge>
+                  ) : (
+                    <StatusBadge variant="highlight">
+                      {editingVariant.name}
+                      {slot.variants.length > 1
+                        ? ` · ${variantCopy.editingBadge}`
+                        : ""}
+                    </StatusBadge>
+                  )}
+                </div>
               )}
-              <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-400">
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-ink-muted">
                   {copy.socketLimitLabel}:
                 </span>
-                <div
-                  role="group"
-                  aria-label={copy.socketLimitLabel}
-                  className="inline-flex rounded-lg border border-slate-700 bg-slate-900 p-0.5"
-                >
-                  {SOCKET_LIMIT_OPTIONS.map((limit) => {
-                    const active = socketLimit === limit;
-                    return (
-                      <button
-                        key={limit}
-                        type="button"
-                        onClick={() => setSocketLimit(limit)}
-                        aria-pressed={active}
-                        className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
-                          active
-                            ? "bg-amber-500 text-slate-950"
-                            : "text-slate-300 hover:text-slate-100"
-                        }`}
-                      >
-                        {limit}
-                      </button>
-                    );
-                  })}
-                </div>
+                <SegmentedControl
+                  ariaLabel={copy.socketLimitLabel}
+                  size="sm"
+                  value={String(socketLimit)}
+                  onChange={(value) => setSocketLimit(Number(value))}
+                  options={SOCKET_LIMIT_OPTIONS.map((limit) => ({
+                    value: String(limit),
+                    label: String(limit),
+                  }))}
+                />
               </div>
             </div>
 
             {resolvedSocketedSupports.length > 0 && (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 onClick={() =>
                   onUpdateSlotSupports(slot.id, editingVariant?.id, [])
                 }
-                className="text-xs font-medium text-slate-400 transition hover:text-rose-300"
+                className="hover:!text-accent-crimson"
               >
                 {copy.clearAllSocketsButton}
-              </button>
+              </Button>
             )}
           </div>
 
           {isOverSocketLimit && (
-            <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
+            <Callout tone="crimson" role="alert" className="mt-3">
               {copy.overSocketLimitWarning}
-            </p>
+            </Callout>
           )}
 
           <div className="mt-3">
@@ -923,8 +891,8 @@ export function SupportExplorerWorkbench({
               }
             />
           </div>
-        </div>
-      </section>
+        </SurfaceCard>
+      </SectionPanel>
 
       {/* Side-by-Side Variant Comparison seamlessly connected to Support Explorer */}
       <SupportVariantComparisonPanel
