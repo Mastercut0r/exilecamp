@@ -4,6 +4,7 @@ import {
   parseGlobalSkillTypes,
   parseSkillsLua,
 } from "./lua-ast.js";
+import { parseRepoeGemIcons, resolveGemIconPath } from "./parse-repoe-icons.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
 import { buildSkillsAndSupportsDatasets } from "./sync.js";
 
@@ -260,5 +261,77 @@ describe("parsePob2TreeJson", () => {
     expect(anointOnly?.neighbors).toEqual([]);
     expect(anointOnly?.anointOnly).toBe(true);
     expect(anointOnly?.recipe).toEqual(["Paranoia", "Greed", "Isolation"]);
+  });
+});
+
+describe("parseRepoeGemIcons", () => {
+  it("normalizes .dds to .webp, falls back to base_items for placeholder '4k/', and prefers exact gemId / primary grants_skills", () => {
+    const skillGemsRaw = JSON.stringify({
+      "Metadata/Items/Gem/SkillGemWolfShred": {
+        base_item: {
+          id: "Metadata/Items/Gem/SkillGemWolfShred",
+          release_state: "released",
+        },
+        grants_skills: ["WolfShredPlayer", "IceFragmentsPlayer"],
+        icon_dds_file: "Art/2DArt/SkillIcons/4k/DruidFrozenClaws.dds",
+      },
+      "Metadata/Items/Gem/SkillGemIceFragments": {
+        base_item: {
+          id: "Metadata/Items/Gem/SkillGemIceFragments",
+          release_state: "released",
+        },
+        grants_skills: ["IceFragmentsPlayer"],
+        icon_dds_file: "Art/2DArt/SkillIcons/4k/IceFragmentsSkillIcon.dds",
+      },
+      "Metadata/Items/Gem/SupportGemArbitersReach": {
+        base_item: {
+          id: "Metadata/Items/Gem/SupportGemArbitersReach",
+          release_state: "released",
+        },
+        grants_skills: ["ArbitersReachWardPlayer"],
+        icon_dds_file: "4k/",
+      },
+    });
+
+    const baseItemsRaw = JSON.stringify({
+      "Metadata/Items/Gem/SupportGemArbitersReach": {
+        visual_identity: {
+          dds_file: "Art/2DItems/Gems/New/NewSupport/Lineage/MothersWard.dds",
+        },
+      },
+    });
+
+    const lookup = parseRepoeGemIcons(skillGemsRaw, baseItemsRaw);
+
+    // Exact gemId match for WolfShred
+    expect(
+      resolveGemIconPath(lookup, {
+        gemId: "Metadata/Items/Gem/SkillGemWolfShred",
+        grantedEffectId: "WolfShredPlayer",
+      }),
+    ).toBe("Art/2DArt/SkillIcons/4k/DruidFrozenClaws.webp");
+
+    // Primary grants_skills[0] match wins over secondary grants_skills[1] even when gemId differs
+    expect(
+      resolveGemIconPath(lookup, {
+        gemId: "Metadata/Items/Gems/OtherId",
+        grantedEffectId: "IceFragmentsPlayer",
+      }),
+    ).toBe("Art/2DArt/SkillIcons/4k/IceFragmentsSkillIcon.webp");
+
+    // Placeholder "4k/" falls back to base_items visual_identity.dds_file
+    expect(
+      resolveGemIconPath(lookup, {
+        gemId: "Metadata/Items/Gems/PoB2Id",
+        grantedEffectId: "ArbitersReachWardPlayer",
+      }),
+    ).toBe("Art/2DItems/Gems/New/NewSupport/Lineage/MothersWard.webp");
+
+    expect(
+      resolveGemIconPath(lookup, {
+        gemId: "Metadata/Items/Gems/Unknown",
+        grantedEffectId: "UnknownEffect",
+      }),
+    ).toBeUndefined();
   });
 });

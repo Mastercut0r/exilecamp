@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
+  GEM_ICON_BASE_URL,
   getGemSocketColorLabel,
   getGemSocketMonogram,
   getGemSocketVisualProfile,
+  normalizeGemIconPath,
+  resolveGemIconUrl,
 } from "./gem-attributes.js";
 
 describe("gem-attributes", () => {
@@ -131,6 +134,53 @@ describe("gem-attributes", () => {
       expect(getGemSocketMonogram("Fork")).toBe("FO");
       expect(getGemSocketMonogram("Öl-Schlag")).toBe("ÖS");
       expect(getGemSocketMonogram("   ")).toBe("?");
+    });
+  });
+
+  describe("normalizeGemIconPath & resolveGemIconUrl", () => {
+    it("rewrites .dds paths to normalized relative .webp paths", () => {
+      expect(
+        normalizeGemIconPath("Art/2DArt/SkillIcons/4k/DruidLunarAssault.dds"),
+      ).toBe("Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp");
+
+      expect(
+        normalizeGemIconPath("/Art\\2DArt\\SkillIcons\\4k\\FasterAttack.DDS"),
+      ).toBe("Art/2DArt/SkillIcons/4k/FasterAttack.webp");
+
+      expect(
+        normalizeGemIconPath("Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp"),
+      ).toBe("Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp");
+    });
+
+    it("rejects placeholder directories, traversal, protocols, and non-icon files", () => {
+      expect(normalizeGemIconPath(undefined)).toBeUndefined();
+      expect(normalizeGemIconPath("")).toBeUndefined();
+      expect(normalizeGemIconPath("4k/")).toBeUndefined();
+      expect(normalizeGemIconPath(".webp")).toBeUndefined();
+      expect(normalizeGemIconPath("Art/../Secret.dds")).toBeUndefined();
+      expect(
+        normalizeGemIconPath("https://example.com/icon.webp"),
+      ).toBeUndefined();
+      expect(normalizeGemIconPath("Art/2DArt/icon.png")).toBeUndefined();
+    });
+
+    it("resolves normalized iconPath values against the RePoE PoE 2 base URL", () => {
+      expect(
+        resolveGemIconUrl("Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp"),
+      ).toBe(
+        `${GEM_ICON_BASE_URL}Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp`,
+      );
+
+      expect(
+        resolveGemIconUrl(
+          "Art/2DItems/Gems/New/NewSupport/Lineage/MothersWard.dds",
+          "https://cdn.example.test/poe2",
+        ),
+      ).toBe(
+        "https://cdn.example.test/poe2/Art/2DItems/Gems/New/NewSupport/Lineage/MothersWard.webp",
+      );
+
+      expect(resolveGemIconUrl("4k/")).toBeUndefined();
     });
   });
 });

@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     );
     const summary = await runDataSync(config);
     console.log(
-      `[data-sync] Done: ${summary.skillCount} skills (${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.curatedSupportCount} curated), ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
+      `[data-sync] Done: ${summary.skillCount} skills (${summary.skillIconCount} icons, ${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.supportIconCount} icons, ${summary.curatedSupportCount} curated), ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
     );
     console.log(
       `[data-sync] Support intents: damage=${summary.supportIntentCounts.damage}, clearAoe=${summary.supportIntentCounts.clearAoe}, controlSynergy=${summary.supportIntentCounts.controlSynergy}, utilityDefense=${summary.supportIntentCounts.utilityDefense}, unclassified=${summary.unclassifiedSupportCount}.`,

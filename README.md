@@ -35,4 +35,4 @@ pnpm dev
 
 ## Attribution
 
-Game data sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.
+Game data sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) and official gem icon metadata/WebP assets via [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.

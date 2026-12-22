@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { GemIconBadge } from "./GemIconOrb";
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
@@ -129,41 +130,49 @@ export function SupportFamilyCard({
       }`}
     >
       <div className="space-y-3">
-        {/* Card header: Support name, tier/lineage/curated badges, and Mana Multiplier */}
+        {/* Card header: Support icon, name, tier/lineage/curated badges, and Mana Multiplier */}
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="min-w-0 flex-1 space-y-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <h4 className="text-sm font-semibold text-slate-50">
-                {displayName}
-              </h4>
-              {isSelectedVariantSocketed && (
-                <span className="rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
-                  ✓ {copy.socketedBadge}
-                </span>
-              )}
-              {support.isLineage ? (
-                <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-200">
-                  {copy.lineageBadge}
-                </span>
-              ) : support.tier > 0 ? (
-                <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
-                  {copy.tierPrefix} {support.tier}
-                </span>
-              ) : (
-                <span className="rounded border border-slate-700/80 bg-slate-900/70 px-1.5 py-0.5 text-[10px] text-slate-400">
-                  {copy.tierUntieredBadge}
-                </span>
-              )}
-              {support.isCurated && (
-                <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                  ★ {copy.curatedBadge}
-                </span>
+          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+            <GemIconBadge
+              gem={support}
+              name={displayName}
+              size="sm"
+              kind="support"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h4 className="text-sm font-semibold text-slate-50">
+                  {displayName}
+                </h4>
+                {isSelectedVariantSocketed && (
+                  <span className="rounded-full border border-emerald-500/50 bg-emerald-500/20 px-2 py-0.5 text-[10px] font-semibold text-emerald-200">
+                    ✓ {copy.socketedBadge}
+                  </span>
+                )}
+                {support.isLineage ? (
+                  <span className="rounded border border-fuchsia-500/40 bg-fuchsia-500/15 px-1.5 py-0.5 text-[10px] font-semibold text-fuchsia-200">
+                    {copy.lineageBadge}
+                  </span>
+                ) : support.tier > 0 ? (
+                  <span className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-mono text-slate-300">
+                    {copy.tierPrefix} {support.tier}
+                  </span>
+                ) : (
+                  <span className="rounded border border-slate-700/80 bg-slate-900/70 px-1.5 py-0.5 text-[10px] text-slate-400">
+                    {copy.tierUntieredBadge}
+                  </span>
+                )}
+                {support.isCurated && (
+                  <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                    ★ {copy.curatedBadge}
+                  </span>
+                )}
+              </div>
+
+              {support.tagString && (
+                <p className="text-[11px] text-slate-400">{support.tagString}</p>
               )}
             </div>
-
-            {support.tagString && (
-              <p className="text-[11px] text-slate-400">{support.tagString}</p>
-            )}
           </div>
 
           <span

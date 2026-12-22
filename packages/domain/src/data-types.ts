@@ -115,6 +115,8 @@ export interface SkillDefinition {
   readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
+  /** Relative WebP icon path resolved via RePoE PoE 2 CDN (e.g. Art/2DArt/SkillIcons/4k/...webp). */
+  readonly iconPath?: string;
   readonly gemType: string;
   readonly tier: number;
   readonly reqStr: number;
@@ -144,6 +146,8 @@ export interface SupportDefinition {
   readonly localizedName: LocalizedText;
   readonly gemId: string;
   readonly grantedEffectId: string;
+  /** Relative WebP icon path resolved via RePoE PoE 2 CDN (e.g. Art/2DArt/SkillIcons/Support/4k/...webp). */
+  readonly iconPath?: string;
   readonly gemFamily: string;
   readonly tier: number;
   readonly isLineage: boolean;

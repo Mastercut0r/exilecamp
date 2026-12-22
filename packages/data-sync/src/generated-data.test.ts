@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import type {
-  GeneratedSkillsDataset,
-  GeneratedSupportsDataset,
-  GeneratedTreeDataset,
+import {
+  GEM_ICON_BASE_URL,
+  resolveGemIconUrl,
+  type GeneratedSkillsDataset,
+  type GeneratedSupportsDataset,
+  type GeneratedTreeDataset,
 } from "@poe2-planner/domain";
 import { REPO_ROOT, resolveSyncConfig } from "./config.js";
 import { runValidateCurated } from "./sync.js";
@@ -67,6 +69,24 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(lunarAssault?.produces).toEqual(
       expect.arrayContaining(["Chill", "Freeze"]),
     );
+    expect(lunarAssault?.iconPath).toBe(
+      "Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp",
+    );
+
+    // Icon coverage gate: >= 99% of active skills must have a valid normalized .webp iconPath
+    const skillsWithIcons = dataset.skills.filter((s) => Boolean(s.iconPath));
+    expect(skillsWithIcons.length / dataset.skills.length).toBeGreaterThanOrEqual(
+      0.99,
+    );
+    for (const skill of skillsWithIcons) {
+      expect(skill.iconPath).toMatch(/\.webp$/);
+      expect(resolveGemIconUrl(skill.iconPath)).toBe(
+        `${GEM_ICON_BASE_URL}${skill.iconPath!
+          .split("/")
+          .map((segment) => encodeURIComponent(segment))
+          .join("/")}`,
+      );
+    }
   });
 
   it("contains valid support gems with gemFamily, tier, isLineage, and RPN rules", async () => {
@@ -130,6 +150,20 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     );
     expect(heavySwing?.effects.some((e) => e.kind === "moreDamage")).toBe(true);
     expect(heavySwing?.drawbacks.some((d) => d.kind === "lessSpeed")).toBe(true);
+
+    // Icon coverage gate: >= 99% of supports (including Lineage supports) must have a valid .webp iconPath
+    const supportsWithIcons = dataset.supports.filter((s) =>
+      Boolean(s.iconPath),
+    );
+    expect(
+      supportsWithIcons.length / dataset.supports.length,
+    ).toBeGreaterThanOrEqual(0.99);
+    for (const support of supportsWithIcons) {
+      expect(support.iconPath).toMatch(/\.webp$/);
+      expect(resolveGemIconUrl(support.iconPath)).toBeDefined();
+    }
+    expect(rapid1?.iconPath).toMatch(/\.webp$/);
+    expect(lineageSupports.every((s) => Boolean(s.iconPath))).toBe(true);
   });
 
   it("passes curated YAML schema and referential integrity validation", async () => {

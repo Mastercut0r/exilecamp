@@ -11,7 +11,11 @@ import {
   type SupportIntent,
 } from "@poe2-planner/domain";
 import { classifySkillMechanics, classifySupport } from "./auto-tagger.js";
-import { getPob2SourceFiles, type SyncConfig } from "./config.js";
+import {
+  getPob2SourceFiles,
+  getRepoeSourceFiles,
+  type SyncConfig,
+} from "./config.js";
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
@@ -19,7 +23,7 @@ import {
   validateCuratedReferences,
   type LoadedCuratedData,
 } from "./curated.js";
-import { loadPob2File } from "./fetcher.js";
+import { loadPob2File, loadRepoeFile } from "./fetcher.js";
 import {
   parseGemsLua,
   parseGlobalSkillTypes,
@@ -27,11 +31,18 @@ import {
   type RawGemEntry,
   type RawSkillEffect,
 } from "./lua-ast.js";
+import {
+  parseRepoeGemIcons,
+  resolveGemIconPath,
+  type GemIconLookup,
+} from "./parse-repoe-icons.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
 
 export interface SyncSummary {
   readonly skillCount: number;
   readonly supportCount: number;
+  readonly skillIconCount: number;
+  readonly supportIconCount: number;
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
@@ -49,6 +60,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   skillTypes: readonly string[];
   gems: readonly RawGemEntry[];
   effectsById: ReadonlyMap<string, RawSkillEffect>;
+  gemIcons?: GemIconLookup;
   curated?: LoadedCuratedData;
 }): {
   skillsDataset: GeneratedSkillsDataset;
@@ -81,12 +93,15 @@ export function buildSkillsAndSupportsDatasets(params: {
         stats,
       });
 
+      const iconPath = resolveGemIconPath(params.gemIcons, gem);
+
       supports.push({
         id: gem.variantId,
         name: gem.name,
         localizedName: { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
+        ...(iconPath ? { iconPath } : {}),
         gemFamily: gem.gemFamily ?? effect?.gemFamily ?? gem.name,
         tier: gem.tier,
         isLineage: effect?.isLineage ?? false,
@@ -123,12 +138,15 @@ export function buildSkillsAndSupportsDatasets(params: {
         stats,
       });
 
+      const iconPath = resolveGemIconPath(params.gemIcons, gem);
+
       skills.push({
         id: gem.variantId,
         name: gem.name,
         localizedName: { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
+        ...(iconPath ? { iconPath } : {}),
         gemType: gem.gemType,
         tier: gem.tier,
         reqStr: gem.reqStr,
@@ -252,6 +270,18 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     loaded.set(file, await loadPob2File(config, file));
   }
 
+  const repoeFiles = getRepoeSourceFiles();
+  const loadedRepoe = new Map<string, string>();
+
+  for (const file of repoeFiles) {
+    loadedRepoe.set(file, await loadRepoeFile(config, file));
+  }
+
+  const gemIcons = parseRepoeGemIcons(
+    loadedRepoe.get("data/skill_gems.json")!,
+    loadedRepoe.get("data/base_items.json"),
+  );
+
   const meta: GeneratedDatasetMeta = {
     schemaVersion: GENERATED_DATA_SCHEMA_VERSION,
     sourceRepo: config.sourceRepo,
@@ -288,6 +318,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       skillTypes,
       gems,
       effectsById,
+      gemIcons,
       curated,
     });
 
@@ -357,6 +388,10 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   return {
     skillCount: skillsDataset.skills.length,
     supportCount: supportsDataset.supports.length,
+    skillIconCount: skillsDataset.skills.filter((s) => Boolean(s.iconPath))
+      .length,
+    supportIconCount: supportsDataset.supports.filter((s) => Boolean(s.iconPath))
+      .length,
     curatedSkillCount: skillsDataset.skills.filter((s) => s.isCurated).length,
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,
