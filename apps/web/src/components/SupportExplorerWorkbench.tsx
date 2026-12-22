@@ -199,6 +199,8 @@ export function SupportExplorerWorkbench({
         searchQuery,
         locale,
         missingMechanics,
+        focusTags: build.focusTags,
+        buildProducedMechanics: comboAnalysis.producedMechanics,
         buildContext: {
           plan: build,
           currentSlotId: slot.id,
@@ -216,6 +218,7 @@ export function SupportExplorerWorkbench({
       searchQuery,
       locale,
       missingMechanics,
+      comboAnalysis.producedMechanics,
       build,
     ],
   );

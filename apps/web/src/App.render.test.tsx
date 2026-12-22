@@ -1406,4 +1406,66 @@ describe("web UI render smoke checks", () => {
     expect(workbenchHtml).toContain('data-testid="gem-icon-badge"');
     expect(workbenchHtml).toContain(`src="${expectedSupportUrl}"`);
   });
+
+  it("renders profile-match badges, neutral curated feel-note badge, and prioritizes Cold/Freeze/Elemental supports for Lunar Assault (#38)", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const build = createEmptyBuildPlan({
+      id: "b-frost-wolf-ranking",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Wolf", "Physical", "Cold", "Freeze"],
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const htmlEn = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="en"
+        messages={getUiMessages("en")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(htmlEn).toContain('data-testid="support-profile-match-badge"');
+    expect(htmlEn).toContain("Matches Profile:");
+    expect(htmlEn).toContain("Cold · Freeze");
+    expect(htmlEn).toContain("Ice Bite I");
+    expect(htmlEn).toContain("Elemental Armament I");
+    expect(htmlEn).toContain("Feel Note");
+    expect(htmlEn).not.toContain("★ Curated Feel");
+    expect(htmlEn).not.toContain(">Armour Explosion<");
+
+    const htmlDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={build}
+        slot={build.skillSlots[0]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+
+    expect(htmlDe).toContain("Passt zum Profil:");
+    expect(htmlDe).toContain("Kälte · Einfrieren");
+    expect(htmlDe).toContain("Spielgefühl-Notiz");
+    expect(htmlDe).not.toContain("★ Spielgefühl");
+  });
 });

@@ -1,4 +1,5 @@
 import {
+  getFocusTagLabel,
   getSkillRoleLabel,
   resolveLocalizedText,
   type ExploredSupportGroup,
@@ -120,6 +121,9 @@ export function SupportFamilyCard({
   const variantMissingMechanics = support.addsProduces.filter((mechanic) =>
     group.fillsMissingMechanics.includes(mechanic),
   );
+  const matchedFocusLabels = activeVariant.matchedFocusTags.map((tagId) =>
+    getFocusTagLabel(tagId, locale),
+  );
 
   return (
     <article
@@ -163,8 +167,11 @@ export function SupportFamilyCard({
                   </span>
                 )}
                 {support.isCurated && (
-                  <span className="rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
-                    ★ {copy.curatedBadge}
+                  <span
+                    title={copy.curatedBadgeTitle}
+                    className="rounded border border-slate-700/80 bg-slate-900/90 px-1.5 py-0.5 text-[10px] font-medium text-slate-300"
+                  >
+                    ✎ {copy.curatedBadge}
                   </span>
                 )}
               </div>
@@ -221,10 +228,19 @@ export function SupportFamilyCard({
           </div>
         )}
 
-        {/* Open build combo gap badge & added mechanics */}
-        {(variantMissingMechanics.length > 0 ||
+        {/* Build profile match, open combo gap & added mechanics */}
+        {(matchedFocusLabels.length > 0 ||
+          variantMissingMechanics.length > 0 ||
           support.addsProduces.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
+            {matchedFocusLabels.length > 0 && (
+              <span
+                data-testid="support-profile-match-badge"
+                className="rounded-md border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[11px] font-semibold text-amber-200"
+              >
+                ✦ {copy.matchesProfileBadgePrefix} {matchedFocusLabels.join(" · ")}
+              </span>
+            )}
             {variantMissingMechanics.map((mechanic) => (
               <span
                 key={`gap-${mechanic}`}
