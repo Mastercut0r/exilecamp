@@ -10,6 +10,7 @@ import {
   MAX_SUPPORT_VARIANTS,
   MIN_SUPPORT_SOCKETS,
   resolveLocalizedText,
+  summarizeVariantMechanics,
   SUPPORT_EXPLORER_CATEGORIES,
   type BuildPlan,
   type BuildSkillSlot,
@@ -25,6 +26,7 @@ import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { generateVariantId } from "../storage/build-storage";
 import { SkillSocketBar } from "./SkillSocketBar";
+import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
 import { SupportVariantComparisonPanel } from "./SupportVariantComparisonPanel";
 
@@ -253,6 +255,13 @@ export function SupportExplorerWorkbench({
     id,
     support: supportsById.get(id),
   }));
+
+  const editingVariantMechanicsSummary = useMemo(() => {
+    if (!editingVariant || editingVariant.supportIds.length === 0) {
+      return undefined;
+    }
+    return summarizeVariantMechanics(editingVariant, supportsById, { skill });
+  }, [editingVariant, supportsById, skill]);
 
   const combinedManaMultiplier = resolvedSocketedSupports.reduce(
     (product, item) => {
@@ -942,6 +951,13 @@ export function SupportExplorerWorkbench({
               messages={messages}
               onRemoveSupport={handleUnsocketSupport}
               emptyHint={copy.emptySocketSlotLabel}
+            />
+            <SocketMechanicsSummaryBar
+              summary={editingVariantMechanicsSummary}
+              supportsById={supportsById}
+              density="workbench"
+              locale={locale}
+              messages={messages}
             />
           </div>
         </div>

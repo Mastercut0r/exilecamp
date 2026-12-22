@@ -9,6 +9,7 @@ import {
   resolveEffectGlossaryKey,
   resolveFactorContributionGlossaryKey,
   resolveLocalizedText,
+  summarizeVariantEvaluationMechanics,
   type BuildPlan,
   type BuildSkillSlot,
   type ComparedSupportVariant,
@@ -23,6 +24,7 @@ import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
+import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { VariantRadarChart } from "./VariantRadarChart";
 
 interface SupportVariantComparisonPanelProps {
@@ -601,6 +603,11 @@ function VariantComparisonCard({
   const copy = messages.variantComparison;
   const { evaluation } = item;
 
+  const mechanicsSummary = useMemo(
+    () => summarizeVariantEvaluationMechanics(evaluation),
+    [evaluation],
+  );
+
   const hasDamageDetails =
     evaluation.damage.breakdown.length > 0 ||
     evaluation.damage.qualitativeNotes.length > 0;
@@ -779,6 +786,13 @@ function VariantComparisonCard({
             onRemoveSupport={onRemoveSupport}
             highlightedSupportIds={highlightedSupportIds}
             emptyHint={copy.noSupportsInVariant}
+          />
+          <SocketMechanicsSummaryBar
+            summary={mechanicsSummary}
+            supportsById={supportsById}
+            density="comparison"
+            locale={locale}
+            messages={messages}
           />
         </div>
 

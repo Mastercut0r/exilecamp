@@ -349,6 +349,15 @@ export interface UiMessages {
     readonly ruleOfThumbLabel: string;
     readonly explainAriaPrefix: string;
   };
+  readonly socketSummary: {
+    readonly regionAriaLabel: string;
+    readonly moreSuffix: string;
+    readonly overflowAriaPrefix: string;
+    readonly overflowTooltipHeading: string;
+    readonly contributorsHeading: string;
+    readonly conditionalBadge: string;
+    readonly conditionalHint: string;
+  };
   readonly storage: {
     readonly saveErrorBanner: string;
     readonly buildCreatedToast: string;
@@ -735,6 +744,15 @@ const EN_MESSAGES: UiMessages = {
   scalingTooltip: {
     ruleOfThumbLabel: "Rule of thumb",
     explainAriaPrefix: "Explain",
+  },
+  socketSummary: {
+    regionAriaLabel: "Active scaling & mechanics summary",
+    moreSuffix: "more",
+    overflowAriaPrefix: "Show more active mechanics",
+    overflowTooltipHeading: "Additional active mechanics",
+    contributorsHeading: "Contributing Supports",
+    conditionalBadge: "cond.",
+    conditionalHint: "Includes conditional bonuses",
   },
   storage: {
     saveErrorBanner:
@@ -1125,6 +1143,15 @@ const DE_MESSAGES: UiMessages = {
   scalingTooltip: {
     ruleOfThumbLabel: "Faustregel",
     explainAriaPrefix: "Erklärung zu",
+  },
+  socketSummary: {
+    regionAriaLabel: "Zusammenfassung aktiver Skalierungs-Mechaniken",
+    moreSuffix: "weitere",
+    overflowAriaPrefix: "Weitere aktive Mechaniken anzeigen",
+    overflowTooltipHeading: "Weitere aktive Mechaniken",
+    contributorsHeading: "Beitragende Supports",
+    conditionalBadge: "bed.",
+    conditionalHint: "Enthält bedingte Boni",
   },
   storage: {
     saveErrorBanner:
