@@ -2,13 +2,14 @@ import {
   buildComparisonRadarProfiles,
   compareSupportVariants,
   getActiveSupportVariant,
-  getSkillRoleLabel,
+  getSkillFocusLabel,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
   resolveDrawbackGlossaryKey,
   resolveEffectGlossaryKey,
   resolveFactorContributionGlossaryKey,
   resolveLocalizedText,
+  resolveSkillFocus,
   summarizeVariantEvaluationMechanics,
   type BuildPlan,
   type BuildSkillSlot,
@@ -854,13 +855,17 @@ function VariantComparisonCard({
                     const targetSkill = target.skillId
                       ? skillsById.get(target.skillId)
                       : undefined;
+                    const focusLabel = getSkillFocusLabel(
+                      resolveSkillFocus(target.role, targetSkill),
+                      locale,
+                    );
                     const skillLabel = targetSkill
                       ? (resolveLocalizedText(
                           targetSkill.localizedName,
                           locale,
                         ) ?? targetSkill.name)
-                      : getSkillRoleLabel(target.role, locale);
-                    return `${skillLabel} (${getSkillRoleLabel(target.role, locale)})`;
+                      : focusLabel;
+                    return `${skillLabel} (${focusLabel})`;
                   })
                   .join(", ");
                 return (

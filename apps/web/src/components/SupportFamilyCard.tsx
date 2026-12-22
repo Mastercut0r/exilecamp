@@ -1,10 +1,11 @@
 import {
   getFocusTagLabel,
-  getSkillRoleLabel,
+  getSkillFocusLabel,
   resolveDrawbackGlossaryKey,
   resolveEffectGlossaryKey,
   resolveLocalizedText,
   resolveManaMultiplierGlossaryKey,
+  resolveSkillFocus,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
   type SkillDefinition,
@@ -358,10 +359,13 @@ export function SupportFamilyCard({
             </span>
             {usedInOtherSlots
               .map((usage) => {
-                const roleLabel = getSkillRoleLabel(usage.role, locale);
                 const otherSkill = usage.skillId
                   ? skillsById.get(usage.skillId)
                   : undefined;
+                const roleLabel = getSkillFocusLabel(
+                  resolveSkillFocus(usage.role, otherSkill),
+                  locale,
+                );
                 const skillLabel = otherSkill
                   ? (resolveLocalizedText(otherSkill.localizedName, locale) ??
                     otherSkill.name)

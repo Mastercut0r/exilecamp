@@ -244,6 +244,13 @@ export interface UiMessages {
     readonly backToMacroBoard: string;
     readonly workbenchBadge: string;
     readonly roleLabelPrefix: string;
+    readonly focusControlLabel: string;
+    readonly focusSwitcherAria: string;
+    readonly defaultFocusOptionSuffix: string;
+    readonly defaultFocusActiveHint: string;
+    readonly defaultFocusPrefix: string;
+    readonly resetFocusButton: string;
+    readonly spiritSkillBadge: string;
     readonly switchSlotLabel: string;
     readonly defaultVariantName: string;
     readonly editingVariantContextLabel: string;
@@ -715,7 +722,14 @@ const EN_MESSAGES: UiMessages = {
   supportExplorer: {
     backToMacroBoard: "← Back to Macro Board",
     workbenchBadge: "Micro Workbench · Support Explorer",
-    roleLabelPrefix: "Role:",
+    roleLabelPrefix: "Focus:",
+    focusControlLabel: "Support Focus",
+    focusSwitcherAria: "Switch support focus for this skill",
+    defaultFocusOptionSuffix: "Default suggestion",
+    defaultFocusActiveHint: "Default suggestion",
+    defaultFocusPrefix: "Default suggestion:",
+    resetFocusButton: "Reset",
+    spiritSkillBadge: "Spirit Skill",
     switchSlotLabel: "Skill Slot",
     defaultVariantName: "Default",
     editingVariantContextLabel: "Socketing into",
@@ -754,7 +768,7 @@ const EN_MESSAGES: UiMessages = {
     untieredBeginnerHintTitle: "Untiered Supports:",
     untieredBeginnerHint:
       "Some regular supports (e.g. Armour Break, Ruthless) have no explicit tier in PoB2 data. Use this switch to include or exclude them when filtering by tier.",
-    categoryRecommended: "Recommended for Role",
+    categoryRecommended: "Recommended for Focus",
     categoryDamage: "Damage",
     categoryClearAoe: "Clear / AoE",
     categoryControlSynergy: "Control & Synergy",
@@ -1201,7 +1215,14 @@ const DE_MESSAGES: UiMessages = {
   supportExplorer: {
     backToMacroBoard: "← Zurück zum Makro-Board",
     workbenchBadge: "Mikro-Workbench · Support-Explorer",
-    roleLabelPrefix: "Rolle:",
+    roleLabelPrefix: "Fokus:",
+    focusControlLabel: "Support-Fokus",
+    focusSwitcherAria: "Support-Fokus für diesen Skill umschalten",
+    defaultFocusOptionSuffix: "Standard-Vorschlag",
+    defaultFocusActiveHint: "Standard-Vorschlag",
+    defaultFocusPrefix: "Standard-Vorschlag:",
+    resetFocusButton: "Zurücksetzen",
+    spiritSkillBadge: "Spirit-Skill",
     switchSlotLabel: "Skill-Slot",
     defaultVariantName: "Standard",
     editingVariantContextLabel: "Bestücke Variante",
@@ -1240,7 +1261,7 @@ const DE_MESSAGES: UiMessages = {
     untieredBeginnerHintTitle: "Ohne Tier (Tier 0):",
     untieredBeginnerHint:
       "Einzelne reguläre Supports (z. B. Armour Break, Ruthless) besitzen in den PoB2-Daten kein explizites Tier und lassen sich bei aktivem Tier-Filter hier gezielt ein- oder ausschließen.",
-    categoryRecommended: "Empfohlen für Rolle",
+    categoryRecommended: "Empfohlen für Fokus",
     categoryDamage: "Schaden",
     categoryClearAoe: "Clear / AoE",
     categoryControlSynergy: "Kontrolle & Synergie",

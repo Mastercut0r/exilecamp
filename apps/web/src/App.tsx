@@ -539,6 +539,11 @@ function PlannerApp() {
                   messages={messages}
                   onBackToMacroBoard={() => selectWorkspaceTab("macro")}
                   onSelectSlot={(slotId) => setRememberedSupportSlotId(slotId)}
+                  onChangeSlotFocus={(slotId, focus) =>
+                    updateActiveBuild((current) =>
+                      updateSkillSlotRole(current, slotId, focus),
+                    )
+                  }
                   onUpdateSlotSupports={(slotId, variantId, supportIds) =>
                     updateActiveBuild((current) =>
                       setSlotVariantSupports(
