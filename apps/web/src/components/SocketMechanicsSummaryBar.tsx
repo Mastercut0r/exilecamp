@@ -22,6 +22,8 @@ export interface SocketMechanicsSummaryBarProps {
   readonly summary: VariantMechanicsSummary | undefined;
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
   readonly density?: SocketMechanicsSummaryDensity;
+  /** Optional inline row label (e.g. "Effects") shown on the left when paired inside the Workbench side panel. */
+  readonly rowLabel?: string;
   readonly maxVisiblePills?: number;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
@@ -192,6 +194,7 @@ export function SocketMechanicsSummaryBar({
   summary,
   supportsById,
   density = "workbench",
+  rowLabel,
   maxVisiblePills,
   locale,
   messages,
@@ -233,9 +236,23 @@ export function SocketMechanicsSummaryBar({
       className={
         density === "comparison"
           ? "flex flex-wrap items-center gap-1 pt-0.5"
-          : "mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-800/75 pt-2.5"
+          : rowLabel
+            ? "flex flex-col gap-1.5 border-t border-slate-800/75 pt-2 sm:flex-row sm:items-start sm:gap-3"
+            : "mt-2.5 flex flex-wrap items-center gap-1.5 border-t border-slate-800/75 pt-2.5"
       }
     >
+      {rowLabel && (
+        <span className="w-16 shrink-0 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          {rowLabel}
+        </span>
+      )}
+      <div
+        className={
+          rowLabel
+            ? "flex min-w-0 flex-1 flex-wrap items-center gap-1.5"
+            : "contents"
+        }
+      >
       {visibleBuckets.map((bucket) => {
         const formatted = formatMechanicSummaryBucket(bucket, locale);
         return (
@@ -329,6 +346,7 @@ export function SocketMechanicsSummaryBar({
           <span>{overflowLabel}</span>
         </InfoTooltip>
       )}
+      </div>
     </div>
   );
 }

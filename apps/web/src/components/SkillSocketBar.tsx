@@ -8,11 +8,12 @@ import {
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useId, useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
 
 export type SkillSocketBarDensity = "macro" | "comparison" | "workbench";
+export type SkillSocketBarLayout = "stacked" | "inline";
 
 export interface SkillSocketBarProps {
   readonly skill: SkillDefinition | undefined;
@@ -22,12 +23,20 @@ export interface SkillSocketBarProps {
   /** Number of available support sockets in the capsule (defaults to 5). */
   readonly socketCount?: number;
   readonly density?: SkillSocketBarDensity;
+  /**
+   * Controls where support labels and optional secondaryContent sit relative to the capsule.
+   * - "stacked": tags render below the capsule (default; ideal for narrow cards).
+   * - "inline": on lg+ screens, tags & secondaryContent sit cleanly to the right of the capsule.
+   */
+  readonly layout?: SkillSocketBarLayout;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onEmptySocketClick?: () => void;
   readonly onRemoveSupport?: (supportId: string) => void;
   readonly showSupportLabels?: boolean;
   readonly emptyHint?: string;
+  /** Optional secondary tag/summary strip rendered beneath the support labels in the same panel. */
+  readonly secondaryContent?: ReactNode;
   /**
    * Optional external highlight filter (e.g. when hovering an axis on the Radar Chart).
    * When provided, matching supports glow/lift like mouse-over and non-matching supports dim slightly.
@@ -42,6 +51,7 @@ function getTooltipAlignmentClass(index: number, total: number): string {
 }
 
 export interface FilledSupportSocketProps {
+  readonly socketIndex?: number;
   readonly supportId: string;
   readonly support: SupportDefinition | undefined;
   readonly tooltipId: string;
@@ -61,6 +71,7 @@ export interface FilledSupportSocketProps {
 }
 
 export function FilledSupportSocket({
+  socketIndex,
   supportId,
   support,
   tooltipId,
@@ -101,6 +112,7 @@ export function FilledSupportSocket({
         type="button"
         data-testid="support-socket-filled"
         data-socket-state="filled"
+        data-socket-index={socketIndex}
         data-socket-removable={isRemovable ? "true" : "false"}
         data-socket-color={profile.color}
         data-socket-lineage={profile.isLineage ? "true" : "false"}
@@ -251,12 +263,14 @@ export function SkillSocketBar({
   supportsById,
   socketCount = MAX_SUPPORT_SOCKETS,
   density = "macro",
+  layout = "stacked",
   locale,
   messages,
   onEmptySocketClick,
   onRemoveSupport,
   showSupportLabels = true,
   emptyHint,
+  secondaryContent,
   highlightedSupportIds,
 }: SkillSocketBarProps) {
   const patternId = useId();
@@ -266,7 +280,11 @@ export function SkillSocketBar({
 
   const copy = messages.socketBar;
   const normalizedSocketCount = Math.max(1, socketCount);
-  const visibleSocketCount = Math.max(normalizedSocketCount, supportIds.length);
+  const totalSlotCount = Math.max(
+    MAX_SUPPORT_SOCKETS,
+    normalizedSocketCount,
+    supportIds.length,
+  );
 
   const skillProfile = getGemSocketVisualProfile(skill);
   const skillTheme = GEM_COLOR_THEMES[skillProfile.color];
@@ -289,17 +307,17 @@ export function SkillSocketBar({
 
   const railPaddingClass =
     density === "comparison"
-      ? "gap-1.5 px-2 py-1.5"
+      ? "gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-2.5 sm:py-1.5"
       : density === "workbench"
-        ? "gap-1.5 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
+        ? "gap-2 px-2 py-1.5 sm:gap-3 sm:px-3 sm:py-2"
         : "gap-1.5 px-2 py-1.5 sm:gap-2.5 sm:px-2.5 sm:py-2";
 
   const troughPaddingClass =
     density === "comparison"
-      ? "gap-1 px-1.5 py-1"
+      ? "gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1"
       : density === "workbench"
-        ? "gap-1 px-1.5 py-1 sm:gap-2.5 sm:px-3 sm:py-1.5"
-        : "gap-1 px-1.5 py-1 sm:gap-1.5 sm:px-2 sm:py-1";
+        ? "gap-1.5 px-2 py-1 sm:gap-3 sm:px-3.5 sm:py-1.5"
+        : "gap-1.5 px-2 py-1 sm:gap-2 sm:px-2.5 sm:py-1.5";
 
   function handleKeyDown(event: React.KeyboardEvent) {
     if (event.key === "Escape") {
@@ -308,18 +326,28 @@ export function SkillSocketBar({
     }
   }
 
+  const isInlineLayout = layout === "inline";
+  const hasLabelsContent =
+    showSupportLabels && (supportIds.length > 0 || Boolean(emptyHint));
+  const hasSidePanelContent = hasLabelsContent || Boolean(secondaryContent);
+
   return (
     <div
-      className="space-y-2"
+      className={
+        isInlineLayout
+          ? "flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-5"
+          : "space-y-2"
+      }
       data-testid="skill-socket-bar"
       data-density={density}
+      data-layout={layout}
       onKeyDown={handleKeyDown}
     >
       {/* PoE-2-style recessed socket capsule container */}
       <div
         role="group"
         aria-label={`${copy.regionAriaPrefix} ${skillDisplayName}`}
-        className={`relative flex items-center rounded-full border border-amber-500/35 bg-gradient-to-b from-[#171411] via-[#0d0e13] to-[#08090d] shadow-[inset_0_3px_12px_rgba(0,0,0,0.92),0_1px_0_rgba(245,158,11,0.14)] ${railPaddingClass}`}
+        className={`relative inline-flex w-fit max-w-full shrink-0 items-center rounded-full border border-amber-500/35 bg-gradient-to-b from-[#171411] via-[#0d0e13] to-[#08090d] shadow-[inset_0_3px_12px_rgba(0,0,0,0.92),0_1px_0_rgba(245,158,11,0.14)] ${railPaddingClass}`}
       >
         {/* Subtle carved PoE-2 diamond lattice filigree backdrop */}
         <svg
@@ -418,20 +446,88 @@ export function SkillSocketBar({
           )}
         </div>
 
-        {/* Right: Sculpted inner trough holding circular support sockets */}
+        {/* Right: Sculpted inner trough holding fixed-position circular support sockets */}
         <div
-          className={`relative z-10 flex min-w-0 flex-1 items-center justify-around rounded-full border border-amber-600/20 bg-black/45 shadow-[inset_0_3px_10px_rgba(0,0,0,0.9)] ${troughPaddingClass}`}
+          data-testid="skill-socket-trough"
+          style={{
+            gridTemplateColumns: `repeat(${totalSlotCount}, minmax(0, 1fr))`,
+          }}
+          className={`relative z-10 grid items-center justify-items-center rounded-full border border-amber-600/20 bg-black/45 shadow-[inset_0_3px_10px_rgba(0,0,0,0.9)] ${troughPaddingClass}`}
         >
-          {Array.from({ length: visibleSocketCount }, (_, index) => {
+          {Array.from({ length: totalSlotCount }, (_, index) => {
             const supportId = supportIds[index];
             const tooltipKey = `support-${index}`;
             const isTooltipOpen = activeTooltip === tooltipKey;
             const alignmentClass = getTooltipAlignmentClass(
               index,
-              visibleSocketCount,
+              totalSlotCount,
             );
 
             if (!supportId) {
+              if (index >= normalizedSocketCount) {
+                const lockedTooltipKey = `locked-${index}`;
+                const isLockedTooltipOpen = activeTooltip === lockedTooltipKey;
+
+                return (
+                  <div
+                    key={`locked-socket-${index}`}
+                    className="relative flex shrink-0 items-center justify-center"
+                    onMouseEnter={() => setActiveTooltip(lockedTooltipKey)}
+                    onMouseLeave={() =>
+                      setActiveTooltip((prev) =>
+                        prev === lockedTooltipKey ? null : prev,
+                      )
+                    }
+                  >
+                    <div
+                      data-testid="support-socket-locked"
+                      data-socket-state="locked"
+                      data-socket-index={index}
+                      aria-label={copy.lockedSocketLabel}
+                      aria-disabled="true"
+                      className={`flex shrink-0 items-center justify-center rounded-full border border-dashed border-slate-800/75 bg-[#05060a]/65 text-slate-700 shadow-[inset_0_2px_6px_rgba(0,0,0,0.85)] ${supportSizeClass}`}
+                    >
+                      <svg
+                        aria-hidden="true"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        className="h-3.5 w-3.5 opacity-60"
+                      >
+                        <rect
+                          x="3.5"
+                          y="7.25"
+                          width="9"
+                          height="6.25"
+                          rx="1.5"
+                          stroke="currentColor"
+                          strokeWidth="1.25"
+                        />
+                        <path
+                          d="M5.5 7.25V5.5a2.5 2.5 0 0 1 5 0v1.75"
+                          stroke="currentColor"
+                          strokeWidth="1.25"
+                          strokeLinecap="round"
+                        />
+                      </svg>
+                    </div>
+
+                    {isLockedTooltipOpen && (
+                      <div
+                        role="tooltip"
+                        className={`pointer-events-none absolute bottom-full z-40 mb-2 w-52 rounded-lg border border-slate-800 bg-slate-950/95 px-3 py-2 text-left shadow-xl shadow-black/75 ${alignmentClass}`}
+                      >
+                        <div className="text-xs font-medium text-slate-300">
+                          {copy.lockedSocketLabel}
+                        </div>
+                        <div className="mt-0.5 text-xs text-slate-400">
+                          {copy.lockedSocketHint}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               const emptyTooltipKey = `empty-${index}`;
               const isEmptyTooltipOpen = activeTooltip === emptyTooltipKey;
 
@@ -451,6 +547,7 @@ export function SkillSocketBar({
                       type="button"
                       data-testid="support-socket-empty"
                       data-socket-state="empty"
+                      data-socket-index={index}
                       aria-label={copy.emptySocketAria}
                       onClick={onEmptySocketClick}
                       onFocus={() => setActiveTooltip(emptyTooltipKey)}
@@ -459,7 +556,7 @@ export function SkillSocketBar({
                           prev === emptyTooltipKey ? null : prev,
                         )
                       }
-                      className={`group flex items-center justify-center rounded-full border border-amber-800/45 bg-[#06070b] text-slate-600 shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] transition hover:scale-105 hover:border-amber-400/75 hover:bg-amber-950/35 hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass}`}
+                      className={`group flex items-center justify-center rounded-full border border-amber-700/55 bg-[#07090f] text-slate-500 shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] transition hover:scale-105 hover:border-amber-400/75 hover:bg-amber-950/35 hover:text-amber-200 focus:outline-none focus:ring-2 focus:ring-amber-300 ${supportSizeClass}`}
                     >
                       <span
                         aria-hidden="true"
@@ -491,13 +588,14 @@ export function SkillSocketBar({
                   key={`empty-socket-${index}`}
                   data-testid="support-socket-empty"
                   data-socket-state="empty"
+                  data-socket-index={index}
                   aria-label={copy.emptySocketLabel}
                   title={copy.emptySocketLabel}
-                  className={`flex shrink-0 items-center justify-center rounded-full border border-amber-900/35 bg-[#06070b] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] ${supportSizeClass}`}
+                  className={`flex shrink-0 items-center justify-center rounded-full border border-amber-700/55 bg-[#07090f] shadow-[inset_0_3px_8px_rgba(0,0,0,0.95)] ${supportSizeClass}`}
                 >
                   <span
                     aria-hidden="true"
-                    className="h-[68%] w-[68%] rounded-full border border-slate-800/80 bg-black/50"
+                    className="h-[68%] w-[68%] rounded-full border border-amber-500/25 bg-black/55"
                   />
                 </div>
               );
@@ -515,6 +613,7 @@ export function SkillSocketBar({
             return (
               <FilledSupportSocket
                 key={`filled-socket-${supportId}-${index}`}
+                socketIndex={index}
                 supportId={supportId}
                 support={support}
                 tooltipId={`${patternId}-tip-${index}`}
@@ -545,96 +644,125 @@ export function SkillSocketBar({
         </div>
       </div>
 
-      {/* Compact color-coded support label strip for instant readability */}
-      {showSupportLabels &&
-        (supportIds.length === 0 ? (
-          emptyHint ? (
-            <p className="px-1 text-xs italic text-slate-300">
-              {emptyHint}
-            </p>
-          ) : null
-        ) : (
-          <div className="flex flex-wrap gap-1.5">
-            {supportIds.map((supportId, index) => {
-              const support = supportsById.get(supportId);
-              const supportName = support
-                ? (resolveLocalizedText(support.localizedName, locale) ??
-                  support.name)
-                : supportId;
-              const profile = getGemSocketVisualProfile(support);
-              const theme = GEM_COLOR_THEMES[profile.color];
-              const manaPercent = support ? 100 + support.manaMultiplier : 100;
-              const exceedsLimit = index >= normalizedSocketCount;
-              const isExternallyHighlighted =
-                hasExternalHighlight && highlightedSupportIds.has(supportId);
-              const isExternallyDimmed =
-                hasExternalHighlight && !isExternallyHighlighted;
-              const isHighlighted =
-                highlightedIndex === index || isExternallyHighlighted;
+      {/* Compact color-coded support label strip (+ optional secondary summary panel) */}
+      {hasSidePanelContent && (
+        <div
+          data-testid="skill-socket-meta-panel"
+          className={
+            isInlineLayout
+              ? "min-w-0 flex-1 space-y-2 lg:border-l lg:border-slate-800/80 lg:pl-5"
+              : "space-y-2"
+          }
+        >
+          {showSupportLabels &&
+            (supportIds.length === 0 ? (
+              emptyHint ? (
+                <p className="px-1 text-xs italic text-slate-300">
+                  {emptyHint}
+                </p>
+              ) : null
+            ) : (
+              <div
+                className={
+                  isInlineLayout
+                    ? "flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3"
+                    : undefined
+                }
+              >
+                {isInlineLayout && (
+                  <span className="w-16 shrink-0 pt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                    {copy.supportsRowLabel}
+                  </span>
+                )}
+                <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+                  {supportIds.map((supportId, index) => {
+                    const support = supportsById.get(supportId);
+                    const supportName = support
+                      ? (resolveLocalizedText(support.localizedName, locale) ??
+                        support.name)
+                      : supportId;
+                    const profile = getGemSocketVisualProfile(support);
+                    const theme = GEM_COLOR_THEMES[profile.color];
+                    const manaPercent = support
+                      ? 100 + support.manaMultiplier
+                      : 100;
+                    const exceedsLimit = index >= normalizedSocketCount;
+                    const isExternallyHighlighted =
+                      hasExternalHighlight &&
+                      highlightedSupportIds.has(supportId);
+                    const isExternallyDimmed =
+                      hasExternalHighlight && !isExternallyHighlighted;
+                    const isHighlighted =
+                      highlightedIndex === index || isExternallyHighlighted;
 
-              return (
-                <span
-                  key={`socket-label-${supportId}-${index}`}
-                  data-radar-highlighted={
-                    hasExternalHighlight
-                      ? isExternallyHighlighted
-                        ? "true"
-                        : "false"
-                      : undefined
-                  }
-                  onMouseEnter={() => {
-                    setHighlightedIndex(index);
-                    setActiveTooltip(`support-${index}`);
-                  }}
-                  onMouseLeave={() => {
-                    setHighlightedIndex((prev) =>
-                      prev === index ? null : prev,
+                    return (
+                      <span
+                        key={`socket-label-${supportId}-${index}`}
+                        data-radar-highlighted={
+                          hasExternalHighlight
+                            ? isExternallyHighlighted
+                              ? "true"
+                              : "false"
+                            : undefined
+                        }
+                        onMouseEnter={() => {
+                          setHighlightedIndex(index);
+                          setActiveTooltip(`support-${index}`);
+                        }}
+                        onMouseLeave={() => {
+                          setHighlightedIndex((prev) =>
+                            prev === index ? null : prev,
+                          );
+                          setActiveTooltip((prev) =>
+                            prev === `support-${index}` ? null : prev,
+                          );
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium transition ${
+                          exceedsLimit
+                            ? "border-amber-500/60 bg-amber-950/35 text-amber-100"
+                            : isHighlighted
+                              ? theme.chipActiveClass
+                              : theme.chipClass
+                        } ${
+                          isExternallyHighlighted
+                            ? "ring-1 ring-amber-300/80 shadow-[0_0_10px_rgba(251,191,36,0.28)]"
+                            : ""
+                        } ${isExternallyDimmed ? "opacity-40" : "opacity-100"}`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`h-2 w-2 shrink-0 rounded-full ${theme.dotClass}`}
+                        />
+                        <span className="truncate">{supportName}</span>
+                        {density === "workbench" && support && (
+                          <span className="font-mono text-xs opacity-80">
+                            {manaPercent}%
+                          </span>
+                        )}
+                        {onRemoveSupport && (
+                          <button
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              onRemoveSupport(supportId);
+                            }}
+                            aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
+                            title={`${copy.removeSupportAriaPrefix} ${supportName}`}
+                            className="ml-0.5 rounded px-0.5 text-xs opacity-75 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </span>
                     );
-                    setActiveTooltip((prev) =>
-                      prev === `support-${index}` ? null : prev,
-                    );
-                  }}
-                  className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-xs font-medium transition ${
-                    exceedsLimit
-                      ? "border-amber-500/60 bg-amber-950/35 text-amber-100"
-                      : isHighlighted
-                        ? theme.chipActiveClass
-                        : theme.chipClass
-                  } ${
-                    isExternallyHighlighted
-                      ? "ring-1 ring-amber-300/80 shadow-[0_0_10px_rgba(251,191,36,0.28)]"
-                      : ""
-                  } ${isExternallyDimmed ? "opacity-40" : "opacity-100"}`}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 shrink-0 rounded-full ${theme.dotClass}`}
-                  />
-                  <span className="truncate">{supportName}</span>
-                  {density === "workbench" && support && (
-                    <span className="font-mono text-xs opacity-80">
-                      {manaPercent}%
-                    </span>
-                  )}
-                  {onRemoveSupport && (
-                    <button
-                      type="button"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        onRemoveSupport(supportId);
-                      }}
-                      aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                      title={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                      className="ml-0.5 rounded px-0.5 text-xs opacity-75 transition hover:bg-black/30 hover:text-rose-200 hover:opacity-100"
-                    >
-                      ✕
-                    </button>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-        ))}
+                  })}
+                </div>
+              </div>
+            ))}
+
+          {secondaryContent}
+        </div>
+      )}
     </div>
   );
 }

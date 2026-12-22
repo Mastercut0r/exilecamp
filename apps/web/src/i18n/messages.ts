@@ -337,6 +337,10 @@ export interface UiMessages {
     readonly emptySocketLabel: string;
     readonly emptySocketClickHint: string;
     readonly emptySocketAria: string;
+    readonly lockedSocketLabel: string;
+    readonly lockedSocketHint: string;
+    readonly supportsRowLabel: string;
+    readonly effectsRowLabel: string;
     readonly unknownSupportLabel: string;
     readonly overLimitBadge: string;
     readonly lineageBadge: string;
@@ -733,6 +737,10 @@ const EN_MESSAGES: UiMessages = {
     emptySocketLabel: "Empty Support Socket",
     emptySocketClickHint: "Click to configure supports",
     emptySocketAria: "Empty support socket — click to configure supports",
+    lockedSocketLabel: "Locked Support Socket",
+    lockedSocketHint: "Increase Socket Limit to unlock this slot",
+    supportsRowLabel: "Supports",
+    effectsRowLabel: "Effects",
     unknownSupportLabel: "Unknown support",
     overLimitBadge: "Over socket limit",
     lineageBadge: "Lineage",
@@ -1132,6 +1140,10 @@ const DE_MESSAGES: UiMessages = {
     emptySocketLabel: "Leerer Support-Socket",
     emptySocketClickHint: "Klicken, um Supports zu konfigurieren",
     emptySocketAria: "Leerer Support-Socket – klicken, um Supports zu konfigurieren",
+    lockedSocketLabel: "Gesperrter Support-Socket",
+    lockedSocketHint: "Socket-Limit erhöhen, um diesen Platz freizuschalten",
+    supportsRowLabel: "Supports",
+    effectsRowLabel: "Effekte",
     unknownSupportLabel: "Unbekannter Support",
     overLimitBadge: "Über Socket-Limit",
     lineageBadge: "Lineage",

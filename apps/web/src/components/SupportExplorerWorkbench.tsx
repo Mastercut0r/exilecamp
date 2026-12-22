@@ -947,17 +947,21 @@ export function SupportExplorerWorkbench({
               supportsById={supportsById}
               socketCount={socketLimit}
               density="workbench"
+              layout="inline"
               locale={locale}
               messages={messages}
               onRemoveSupport={handleUnsocketSupport}
               emptyHint={copy.emptySocketSlotLabel}
-            />
-            <SocketMechanicsSummaryBar
-              summary={editingVariantMechanicsSummary}
-              supportsById={supportsById}
-              density="workbench"
-              locale={locale}
-              messages={messages}
+              secondaryContent={
+                <SocketMechanicsSummaryBar
+                  summary={editingVariantMechanicsSummary}
+                  supportsById={supportsById}
+                  density="workbench"
+                  rowLabel={messages.socketBar.effectsRowLabel}
+                  locale={locale}
+                  messages={messages}
+                />
+              }
             />
           </div>
         </div>
