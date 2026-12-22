@@ -1,6 +1,6 @@
 # PoE 2 Hybrid Build & Support Planner – Konzept
 
-> **Status:** Konzept v0.1 (Pre-MVP)  
+> **Status:** Konzept v0.2 (MVP-Weiterentwicklung)  
 > **Zielgruppe:** Erst für den eigenen Einsatz beim ersten PoE-2-Durchlauf, architektonisch vorbereitet für Open Source.
 
 ---
@@ -45,23 +45,28 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
 - **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
 
 ### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
-Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen:
-- **Rollen-Slots (4–6 Karten):** z. B. `Clear / Allrounder`, `Setup / Generator`, `Boss / Payoff`, `Utility / Mobility`, `Spirit / Persistent Buffs`.
-- **Top-Down-Skill-Auswahl:** Geführter Trichter über Archetyp/Form (z. B. *Druid → Shapeshift → Bear / Wolf / Wyvern*), Schadenstyp und Rolle.
+Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orientiert an realen PoE-2-Builds (typischerweise **7–12 Skills**, z. B. Werwolf: *Shred*, *Lunar Assault*, *Cross Slash*, *Arctic Howl*, *Pounce*, *Frost Bomb*, *Herald of Ice*, *Overwhelming Presence*):
+- **Zwei natürliche PoE-2-Bereiche statt starrer Rollen-Schubladen:**
+  - **Aktive Skills (`active`):** Frei hinzufügbare Hotbar-Skills (Angriffe, Zauber, Kriegsschreie, Male, Flüche, Totems, Utility) ohne starre Obergrenze.
+  - **Spirit & Dauerhafte Buffs (`spirit`):** Automatisch aus den Spieldaten erkannt (`spiritReservation > 0`, `Persistent`, `Aura`, `Herald`, `Meta`), inkl. **Spirit-Budget-Summe** aller belegten Spirit-Skills im Build.
+- **Automatisch vorgeschlagener, frei änderbarer Support-Fokus pro Skill:**
+  - Jeder Skill (in **beiden** Bereichen) erhält beim Hinzufügen deterministisch genau **1 primären Support-Fokus** (`clear`, `setup`, `payoff`, `utility`), der das Support-Ranking steuert und jederzeit manuell geändert werden kann (z. B. *Herald of Ice* als Spirit-Skill mit Fokus `payoff` oder `clear`, *Overwhelming Presence* mit `utility`).
+  - Perspektivisch erweiterbar für spätere kombinierbare Multi-Fokus-Tags pro Skill.
+- **Top-Down-Skill-Auswahl:** Geführter Trichter über Archetyp/Form (z. B. *Druid → Shapeshift → Bear / Wolf / Wyvern*), Schadenstyp und optionalen Bereichs-Hinweis (`active` / `spirit`) – ohne Pflicht-Rolle.
 - **Producer → Consumer Kombo-Beziehungen:**
   - Jeder Skill trägt Mechanik-Schnittstellen (`Produces`, z. B. `Freeze`, `Armour Break`, `Rage`, `Charges` und `Consumes / ScalesWith`, z. B. `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `Payoff`).
   - Die App erkennt offene Bedingungen (*„Dein Payoff-Skill braucht `Freeze` – passende Setup-Skills oder Supports anzeigen“*).
 
 ### Phase 3: Mikro-Workbench (Skill & Support-Gem Labor)
 Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit dem Makro-Kontext**:
-- **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), optional später Filter nach `Tier` / `isLineage`.
+- **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), Filter nach `Tier` / `isLineage` sowie direkter Zugriff auf den **Support-Fokus** (`clear`, `setup`, `payoff`, `utility`) für aktive **und** Spirit-Skills.
 - **Kompatible Supports nach Absicht gruppiert:**
   - *Schaden / Skalierung* (More Damage, Speed, Crit, Penetration)
   - *Fläche & Clear* (AoE, Splash, Chain/Fork, Projektile)
   - *Kontrolle & Synergien* (Freeze/Stun/Shock-Buildup, Exposure, Armour Break)
   - *Komfort & Defensive* (Mana, Leech, schnellerer Wind-up, Movement)
   - Gruppierung nach `gemFamily` (z. B. *Rapid Attacks I / II* zusammengefasst, um Duplikat-Rauschen zu vermeiden).
-  - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren.
+  - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren – unabhängig davon, ob es ein aktiver Skill oder ein offensiver Spirit-Skill (z. B. *Herald of Ice*) ist.
 - **Side-by-Side Varianten-Vergleich (2–3 Varianten):**
   - Vergleich über mehrere Dimensionen: *relativer Schadens-Faktor (Orientierungswert)*, *Speed/Spielgefühl*, *AoE/Clear*, *Kontrolle/Synergie*, *Mana-Kosten & Trade-offs*.
 - **Rückkopplung ins Makro-Board:**
@@ -112,16 +117,24 @@ Layer 2 (kuratiert, PR-freundlich, per Zod-Schema validiert):
 
 ```ts
 // Statische Spieldaten (Domain-Sicht)
-SkillDefinition     // id, name, gemType, tier, weaponReqs[], tags[], skillTypes[], produces[], consumes[], description
+SkillDefinition     // id, name, gemType, tier, spiritReservation?, weaponReqs[], tags[], skillTypes[],
+                    // produces[], consumes[], description
 SupportDefinition   // id, name, gemFamily, tier, isLineage, requireExpr(RPN), excludeExpr(RPN), addSkillTypes[],
                     // manaMultiplier, intents[], effects[], drawbacks[], addsProduces[], curatedNotes?
 PassiveTreeGraph    // classes[], nodesById, adjacencyList (symmetrisch), notableIds[], keystoneIds[], anointOnlyIds[]
 
-// Nutzer-Zustand (clientseitig, JSON-serialisierbar)
+// Abgeleitete Skill-Klassifikation (deterministisch, rein aus Spieldaten)
+SkillBoardCategory  // "active" | "spirit" (via getSkillBoardCategory / isSpiritBoardSkill)
+SkillFocus          // "clear" | "setup" | "payoff" | "utility" (Vorschlag via inferDefaultSkillFocus)
+BuildSpiritSummary  // totalReservedSpirit, spiritSkillCount, reservingSkillCount, slots[]
+
+// Nutzer-Zustand (clientseitig, JSON-serialisierbar, Schema v1 abwärtskompatibel)
 BuildPlan           // Makro-Dokument
   ├── meta          // name, class, ascendancy, level?, importedNodeIds[]
   ├── focusTags     // aus Baum abgeleitet + manuell übersteuerbar
-  ├── skillSlots[]  // role, skillId, activeVariantId, variants: SupportVariant[1..3]
+  ├── skillSlots[]  // role (primärer SkillFocus; Legacy "spirit" kompatibel & normalisierbar;
+                    // erweiterbar für spätere Multi-Fokus-Tags), skillId, activeVariantId,
+                    // variants: SupportVariant[1..3]
   ├── comboLinks[]  // automatisch erkannte + manuell gepinnte Producer -> Consumer Links
   └── plannedNodes  // vorgemerkte Notables im Baum
 ```

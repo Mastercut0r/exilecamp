@@ -46,7 +46,14 @@ export interface SkillRoleSupportFocus {
   readonly secondaryIntents: readonly SupportIntent[];
 }
 
-const ROLE_SUPPORT_FOCUS: Readonly<Record<SkillRole, SkillRoleSupportFocus>> = {
+/**
+ * Support-ranking focus metadata for all 4 primary `SkillFocus` values
+ * (`clear`, `setup`, `payoff`, `utility`) across both active and spirit board
+ * sections, plus the legacy `"spirit"` fallback for older v1 plans.
+ */
+export const ROLE_SUPPORT_FOCUS: Readonly<
+  Record<SkillRole, SkillRoleSupportFocus>
+> = {
   clear: {
     role: "clear",
     summary: {
