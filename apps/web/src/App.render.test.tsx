@@ -757,8 +757,16 @@ describe("web UI render smoke checks", () => {
     expect(workbenchDe).toContain(
       'data-testid="variant-details-panel-var-clear"',
     );
-    expect(workbenchDe).toContain("✓ Aktiv im Makro-Board");
-    expect(workbenchDe).toContain("Als aktiv übernehmen");
+    expect(workbenchDe).toContain(
+      'data-testid="variant-macro-active-badge-var-clear"',
+    );
+    expect(workbenchDe).toContain("Makro aktiv");
+    expect(workbenchDe).toContain(
+      'data-testid="variant-macro-activate-var-boss"',
+    );
+    expect(workbenchDe).toContain("Für Makro");
+    expect(workbenchDe).not.toContain("✓ Aktiv im Makro-Board");
+    expect(workbenchDe).not.toContain("variant-macro-active-strip-");
     expect(workbenchDe).toContain("Rüstungsbruch");
     expect(workbenchDe).toContain("Schließt Lücke");
     // Rapid Attacks is also active in payoff slot -> build conflict notice
@@ -1133,7 +1141,13 @@ describe("web UI render smoke checks", () => {
       'data-testid="variant-card-var-clear" data-editing="true" data-active-macro="true" aria-current="true"',
     );
     expect(col1HtmlDe).toContain(
+      'data-testid="variant-macro-active-badge-var-clear"',
+    );
+    expect(col1HtmlDe).not.toContain(
       'data-testid="variant-macro-active-strip-var-clear"',
+    );
+    expect(col1HtmlDe).toContain(
+      'data-testid="variant-macro-activate-var-boss"',
     );
     expect(col1HtmlDe).toContain("border-amber-400/85");
     expect(col1HtmlDe).toContain("xl:rounded-b-none xl:border-b-0");
@@ -1141,6 +1155,7 @@ describe("web UI render smoke checks", () => {
     expect(col1HtmlDe).toContain(
       'data-bridge-column="1" data-bridge-variant="var-clear"',
     );
+    expect(col1HtmlDe).not.toContain("<span>▾</span>");
     expect(col1HtmlDe).toContain('data-testid="variant-explorer-mobile-bridge"');
     expect(col1HtmlDe).toContain(
       'data-testid="connected-support-explorer" data-connected-variant="var-clear" data-connected-column="1"',
@@ -1148,12 +1163,12 @@ describe("web UI render smoke checks", () => {
     expect(col1HtmlDe).toContain("xl:rounded-tl-none");
     expect(col1HtmlDe).toContain('data-testid="explorer-editing-context-bar"');
     expect(col1HtmlDe).toContain("Bestücke Variante:");
+    expect(col1HtmlDe).not.toContain("Aktiv im Makro-Board</span>");
     expect(col1HtmlDe).toContain(
       'data-testid="explorer-editing-variant-name"',
     );
-    expect(col1HtmlDe).toContain('data-testid="explorer-variant-quick-switcher"');
-    expect(col1HtmlDe).toContain(
-      'aria-label="Schnellwechsel der bearbeiteten Variante"',
+    expect(col1HtmlDe).not.toContain(
+      'data-testid="explorer-variant-quick-switcher"',
     );
 
     // 2) Column 2 edited (middle column, NOT active on Macro Board, English)
@@ -1187,9 +1202,17 @@ describe("web UI render smoke checks", () => {
     );
     expect(col2HtmlEn).not.toContain("xl:rounded-tl-none");
     expect(col2HtmlEn).not.toContain("xl:rounded-tr-none");
-    expect(col2HtmlEn).toContain("Socketing into:");
     expect(col2HtmlEn).toContain(
-      'aria-label="Quick-switch variant being edited"',
+      'data-testid="variant-macro-active-badge-var-clear"',
+    );
+    expect(col2HtmlEn).toContain("Macro Active");
+    expect(col2HtmlEn).toContain(
+      'data-testid="variant-macro-activate-var-boss"',
+    );
+    expect(col2HtmlEn).toContain("Use on Macro");
+    expect(col2HtmlEn).toContain("Socketing into:");
+    expect(col2HtmlEn).not.toContain(
+      'data-testid="explorer-variant-quick-switcher"',
     );
     // Streamlined cards: variant with supports has collapsible Details drawer expanded by default; empty variant omits it
     expect(col2HtmlEn).toContain("Hide details");
@@ -1266,6 +1289,9 @@ describe("web UI render smoke checks", () => {
     expect(twoColHtml).toContain("lg:rounded-b-none lg:border-b-0");
     expect(twoColHtml).toContain("lg:rounded-tr-none");
     expect(twoColHtml).toContain('data-bridge-column="2"');
+    expect(twoColHtml).toContain('aria-label="Duplicate Clear"');
+    expect(twoColHtml).toContain("⧉");
+    expect(twoColHtml).not.toContain(">Duplicate<");
 
     // 5) 1-variant layout merges full width without quick switcher
     const buildOneVariant = createEmptyBuildPlan({
@@ -1302,6 +1328,12 @@ describe("web UI render smoke checks", () => {
       "rounded-t-xl rounded-b-none border-x-2 border-t-2 border-b-0",
     );
     expect(oneColHtml).toContain("rounded-b-2xl rounded-t-none");
+    expect(oneColHtml).not.toContain(
+      'data-testid="variant-macro-active-badge-var-only"',
+    );
+    expect(oneColHtml).not.toContain(
+      'data-testid="variant-macro-activate-var-only"',
+    );
     expect(oneColHtml).not.toContain(
       'data-testid="explorer-variant-quick-switcher"',
     );

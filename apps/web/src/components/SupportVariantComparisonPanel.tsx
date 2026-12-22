@@ -87,7 +87,7 @@ function getBridgeLayoutClasses(
       gridCols: "grid-cols-1 lg:grid-cols-2",
       editedCardFrame: "rounded-xl border-2 lg:rounded-b-none lg:border-b-0",
       columnBridgeVisible: "hidden lg:flex",
-      nonEditedSpacerVisible: "hidden lg:block h-6",
+      nonEditedSpacerVisible: "hidden lg:block h-3.5",
       mobileBridgeVisible: "flex lg:hidden",
       explorerCornerClass,
     };
@@ -103,7 +103,7 @@ function getBridgeLayoutClasses(
     gridCols: "grid-cols-1 xl:grid-cols-3",
     editedCardFrame: "rounded-xl border-2 xl:rounded-b-none xl:border-b-0",
     columnBridgeVisible: "hidden xl:flex",
-    nonEditedSpacerVisible: "hidden xl:block h-6",
+    nonEditedSpacerVisible: "hidden xl:block h-3.5",
     mobileBridgeVisible: "flex xl:hidden",
     explorerCornerClass,
   };
@@ -420,6 +420,7 @@ export function SupportVariantComparisonPanel({
                       isActiveMacro={
                         activeMacroVariant?.id === item.evaluation.variantId
                       }
+                      showMacroToggle={visibleVariants.length > 1}
                       isEditing={isEditingCard}
                       hasConnectedExplorer={hasConnectedExplorer}
                       editedCardFrameClass={bridgeLayout.editedCardFrame}
@@ -472,23 +473,18 @@ export function SupportVariantComparisonPanel({
                       }
                     />
 
-                    {/* Seamless column-aligned bridge connecting edited card to Support Explorer */}
+                    {/* Seamless column-aligned tab bridge connecting edited card to Support Explorer */}
                     {hasConnectedExplorer && isEditingCard && (
                       <div
                         aria-hidden="true"
                         data-testid="variant-explorer-bridge"
                         data-bridge-column={index + 1}
                         data-bridge-variant={item.evaluation.variantId}
-                        className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[27px] items-center justify-center border-x-2 border-amber-400/85 bg-slate-950`}
-                      >
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
-                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                          <span>▾</span>
-                        </span>
-                      </div>
+                        className={`${bridgeLayout.columnBridgeVisible} relative z-10 -mt-px -mb-[2px] h-[17px] border-x-2 border-amber-400/85 bg-slate-950`}
+                      />
                     )}
 
-                    {/* Sibling spacer matches bridge net height (24px) so all cards align cleanly */}
+                    {/* Sibling spacer matches bridge net height (14px) so all cards align cleanly */}
                     {hasConnectedExplorer && !isEditingCard && (
                       <div
                         aria-hidden="true"
@@ -500,18 +496,14 @@ export function SupportVariantComparisonPanel({
               })}
             </div>
 
-            {/* Stacked/mobile connector tab when cards sit vertically above Explorer */}
+            {/* Stacked/mobile connector line when cards sit vertically above Explorer */}
             {hasConnectedExplorer && activeEditingIndex >= 0 && (
               <div
                 aria-hidden="true"
                 data-testid="variant-explorer-mobile-bridge"
-                className={`${bridgeLayout.mobileBridgeVisible} mt-3 flex-col items-center`}
+                className={`${bridgeLayout.mobileBridgeVisible} mt-2 flex-col items-center`}
               >
-                <div className="h-2.5 w-0.5 bg-amber-400/75" />
-                <div className="relative z-10 -mb-[2px] inline-flex items-center gap-1.5 rounded-t-lg border-x-2 border-t-2 border-amber-400/85 bg-slate-950 px-3 py-0.5 text-xs font-semibold text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                  <span>▾</span>
-                </div>
+                <div className="h-3 w-0.5 bg-amber-400/80" />
               </div>
             )}
 
@@ -545,6 +537,7 @@ interface VariantComparisonCardProps {
   readonly socketLimit: number;
   readonly highlightedSupportIds?: ReadonlySet<string>;
   readonly isActiveMacro: boolean;
+  readonly showMacroToggle: boolean;
   readonly isEditing: boolean;
   readonly hasConnectedExplorer: boolean;
   readonly editedCardFrameClass: string;
@@ -576,6 +569,7 @@ function VariantComparisonCard({
   socketLimit,
   highlightedSupportIds,
   isActiveMacro,
+  showMacroToggle,
   isEditing,
   hasConnectedExplorer,
   editedCardFrameClass,
@@ -630,15 +624,15 @@ function VariantComparisonCard({
     evaluation.supportIds.length > 0 &&
     (hasDamageDetails || hasFeelOrComfort || hasDrawbacks);
 
-  // Editing status ALWAYS owns the outer accent frame so it is never masked
-  // by the green Macro-Active status (which renders its own top status bar).
+  // Editing status ALWAYS owns the outer accent frame (browser-tab metaphor)
+  // while Macro-Active lives cleanly in the card header (hidden when only 1 variant exists).
   const cardBorderClass = isEditing
     ? `${
         hasConnectedExplorer ? editedCardFrameClass : "rounded-xl border-2"
       } border-amber-400/85 bg-slate-950 shadow-[0_0_24px_-8px_rgba(251,191,36,0.32)]`
-    : isActiveMacro
-      ? "cursor-pointer rounded-xl border border-emerald-500/55 bg-slate-950/85 shadow-lg shadow-emerald-950/20 hover:border-amber-400/55 hover:bg-slate-950/95"
-      : "cursor-pointer rounded-xl border border-slate-800 bg-slate-950/75 hover:border-amber-400/45 hover:bg-slate-950/90";
+    : isActiveMacro && showMacroToggle
+      ? "cursor-pointer rounded-xl border border-emerald-500/45 bg-slate-950/85 shadow-lg shadow-emerald-950/20 hover:border-amber-400/60 hover:bg-slate-950/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+      : "cursor-pointer rounded-xl border border-slate-800 bg-slate-950/75 hover:border-amber-400/55 hover:bg-slate-950/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70";
 
   function handleCardClick(event: React.MouseEvent<HTMLElement>) {
     if (isEditing || isRenaming) return;
@@ -652,44 +646,35 @@ function VariantComparisonCard({
     onSelectEditing();
   }
 
+  function handleCardKeyDown(event: React.KeyboardEvent<HTMLElement>) {
+    if (isEditing || isRenaming) return;
+    if (event.target !== event.currentTarget) return;
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      onSelectEditing();
+    }
+  }
+
   return (
     <article
       data-testid={`variant-card-${evaluation.variantId}`}
       data-editing={isEditing ? "true" : "false"}
       data-active-macro={isActiveMacro ? "true" : "false"}
       aria-current={isEditing ? "true" : undefined}
+      aria-label={
+        !isEditing
+          ? `${copy.selectVariantToEditAriaPrefix} ${evaluation.variantName}`
+          : undefined
+      }
+      tabIndex={!isEditing && !isRenaming ? 0 : undefined}
       onClick={handleCardClick}
-      className={`flex flex-1 flex-col justify-between gap-3.5 p-4 transition ${cardBorderClass}`}
+      onKeyDown={handleCardKeyDown}
+      className={`flex flex-1 flex-col gap-3 p-4 transition ${cardBorderClass}`}
     >
       <div className="space-y-3">
-        {/* Independent Macro-Active status banner so Editing (Amber) and Macro-Active (Emerald) never mask each other */}
-        {isActiveMacro && (
-          <div
-            data-testid={`variant-macro-active-strip-${evaluation.variantId}`}
-            className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/40 bg-emerald-500/12 px-3 py-1.5 text-xs font-semibold text-emerald-200"
-          >
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 rounded-full bg-emerald-400"
-              />
-              <span>{copy.activeInMacroBadge}</span>
-            </span>
-            {isEditing && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
-                <span
-                  aria-hidden="true"
-                  className="h-1.5 w-1.5 rounded-full bg-amber-400"
-                />
-                <span>{copy.editingBadge}</span>
-              </span>
-            )}
-          </div>
-        )}
-
-        {/* Card Header: Name, Editing Badge, Inline Rename, Actions & PoE-2 Socket Bar */}
+        {/* Card Header: Name, Inline Macro Toggle (when >= 2 variants), Uniform Icon Actions & PoE-2 Socket Bar */}
         <div className="space-y-3">
-          <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0 flex-1">
               {isRenaming ? (
                 <form
@@ -722,27 +707,41 @@ function VariantComparisonCard({
                   <h3 className="truncate text-base font-semibold text-slate-50">
                     {evaluation.variantName}
                   </h3>
-                  {isEditing && !isActiveMacro && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-semibold text-amber-200">
+                  {showMacroToggle &&
+                    (isActiveMacro ? (
                       <span
-                        aria-hidden="true"
-                        className="h-1.5 w-1.5 rounded-full bg-amber-400"
-                      />
-                      <span>{copy.editingBadge}</span>
-                    </span>
-                  )}
+                        data-testid={`variant-macro-active-badge-${evaluation.variantId}`}
+                        title={copy.activeInMacroBadge}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-500/45 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-200"
+                      >
+                        <span aria-hidden="true">★</span>
+                        <span>{copy.macroActiveShortBadge}</span>
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        data-testid={`variant-macro-activate-${evaluation.variantId}`}
+                        onClick={onActivate}
+                        title={copy.adoptAsActiveButton}
+                        aria-label={`${copy.adoptAsActiveButton}: ${evaluation.variantName}`}
+                        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-slate-700 bg-slate-900/90 px-2 py-0.5 text-[11px] font-medium text-slate-300 transition hover:border-emerald-400/70 hover:bg-emerald-500/15 hover:text-emerald-200 focus:outline-none focus:ring-2 focus:ring-emerald-400/60"
+                      >
+                        <span aria-hidden="true">☆</span>
+                        <span>{copy.macroUseShortButton}</span>
+                      </button>
+                    ))}
                 </div>
               )}
             </div>
 
             {!isRenaming && (
-              <div className="flex items-center gap-1.5">
+              <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={onStartRename}
                   title={copy.renameVariantButton}
                   aria-label={`${copy.renameVariantButton} ${evaluation.variantName}`}
-                  className="rounded border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-300 transition hover:border-slate-600 hover:text-slate-100"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-xs text-slate-300 transition hover:border-slate-600 hover:text-slate-100"
                 >
                   ✎
                 </button>
@@ -751,9 +750,10 @@ function VariantComparisonCard({
                     type="button"
                     onClick={onDuplicate}
                     title={copy.duplicateVariantButton}
-                    className="rounded border border-slate-800 bg-slate-900 px-2 py-1 text-xs text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200"
+                    aria-label={`${copy.duplicateVariantButton} ${evaluation.variantName}`}
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-slate-800 bg-slate-900 text-xs text-slate-300 transition hover:border-amber-400/50 hover:text-amber-200"
                   >
-                    {copy.duplicateVariantButton}
+                    ⧉
                   </button>
                 )}
                 {canDelete && (
@@ -762,7 +762,7 @@ function VariantComparisonCard({
                     onClick={onDelete}
                     title={copy.deleteVariantButton}
                     aria-label={`${copy.deleteVariantButton} ${evaluation.variantName}`}
-                    className="rounded border border-rose-500/25 bg-rose-500/5 px-2 py-1 text-xs text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-rose-500/25 bg-rose-500/5 text-xs text-rose-300 transition hover:border-rose-500/50 hover:bg-rose-500/15"
                   >
                     ✕
                   </button>
@@ -1063,38 +1063,6 @@ function VariantComparisonCard({
               </div>
             )}
           </div>
-        )}
-      </div>
-
-      {/* Footer Actions: Edit & "Als aktiv übernehmen" */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-3">
-        <button
-          type="button"
-          onClick={onSelectEditing}
-          aria-pressed={isEditing}
-          aria-label={`${copy.selectVariantToEditAriaPrefix} ${evaluation.variantName}`}
-          disabled={isEditing}
-          className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium transition ${
-            isEditing
-              ? "cursor-default border-amber-400/55 bg-amber-500/15 font-semibold text-amber-100"
-              : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/60 hover:bg-slate-800"
-          }`}
-        >
-          {isEditing ? copy.editingBadge : copy.editVariantButton}
-        </button>
-
-        {isActiveMacro ? (
-          <span className="inline-flex items-center rounded-lg border border-emerald-500/45 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200">
-            {copy.activeAlreadyButton}
-          </span>
-        ) : (
-          <button
-            type="button"
-            onClick={onActivate}
-            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400 focus:outline-none focus:ring-2 focus:ring-emerald-300"
-          >
-            {copy.adoptAsActiveButton}
-          </button>
         )}
       </div>
     </article>
