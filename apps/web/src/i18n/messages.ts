@@ -27,6 +27,8 @@ export interface UiMessages {
     readonly pulseGapsTitle: string;
     readonly pulseCombosSingular: string;
     readonly pulseCombosPlural: string;
+    readonly pulseOptionalSingular: string;
+    readonly pulseOptionalPlural: string;
     readonly pulseHealthyTooltip: string;
     readonly quickProfileTitle: string;
     readonly shortcutHintPrefix: string;
@@ -348,19 +350,33 @@ export interface UiMessages {
     readonly activeCombosBadgePlural: string;
     readonly missingSetupsBadgeSingular: string;
     readonly missingSetupsBadgePlural: string;
+    readonly optionalSynergiesBadgeSingular: string;
+    readonly optionalSynergiesBadgePlural: string;
+    readonly activeEffectsBadgeSingular: string;
+    readonly activeEffectsBadgePlural: string;
+    readonly unusedResourcesBadgeSingular: string;
+    readonly unusedResourcesBadgePlural: string;
     readonly unconsumedBadgeSingular: string;
     readonly unconsumedBadgePlural: string;
     readonly allSetupsCoveredBadge: string;
     readonly quietStateHint: string;
     readonly activeLinksHeading: string;
+    readonly activeLinksSubtitle: string;
     readonly flowProducerColumn: string;
     readonly flowMechanicColumn: string;
     readonly flowConsumerColumn: string;
     readonly selfComboBadge: string;
     readonly viaSupportPrefix: string;
     readonly missingSetupsHeading: string;
+    readonly missingSetupsSubtitle: string;
     readonly missingSetupPrefix: string;
     readonly neededByLabel: string;
+    readonly optionalSynergiesHeading: string;
+    readonly optionalSynergiesSubtitle: string;
+    readonly optionalBadge: string;
+    readonly optionalWorksWithoutHint: string;
+    readonly optionalExpandAction: string;
+    readonly optionalCollapseAction: string;
     readonly suggestedSkillsHeading: string;
     readonly addSetupSkillTitlePrefix: string;
     readonly matchesProfileShort: string;
@@ -382,6 +398,12 @@ export interface UiMessages {
     readonly lineageBadge: string;
     readonly tierPrefix: string;
     readonly noSupportSuggestions: string;
+    readonly activeEffectsHeading: string;
+    readonly activeEffectsSubtitle: string;
+    readonly hybridResourceNote: string;
+    readonly appliedByLabel: string;
+    readonly unusedResourcesHeading: string;
+    readonly unusedResourcesSubtitle: string;
     readonly unconsumedHeading: string;
     readonly unconsumedSubtitle: string;
     readonly producedByLabel: string;
@@ -525,14 +547,16 @@ const EN_MESSAGES: UiMessages = {
     profileTagsPlural: "Tags",
     treeSoonMeta: "Soon",
     treeNodesSuffix: "Nodes",
-    pulseGapsSingular: "Combo Gap",
-    pulseGapsPlural: "Combo Gaps",
+    pulseGapsSingular: "Setup Gap",
+    pulseGapsPlural: "Setup Gaps",
     pulseGapsTitle:
-      "At least one skill consumes a mechanic (e.g. Freeze or Armour Break) that nothing in your build produces yet. Click to open Combo Loop.",
-    pulseCombosSingular: "Combo active",
-    pulseCombosPlural: "Combos active",
+      "At least one skill relies on a mechanic (e.g. Freeze or Armour Break) that nothing in your build produces yet. Click to open Combo Loop.",
+    pulseCombosSingular: "active synergy",
+    pulseCombosPlural: "active synergies",
+    pulseOptionalSingular: "optional",
+    pulseOptionalPlural: "optional",
     pulseHealthyTooltip:
-      "All Producer → Consumer combo conditions in your build are currently covered with 0 open gaps.",
+      "All core Producer → Consumer combo setups in your build are covered with 0 open setup gaps.",
     quickProfileTitle:
       "Current class and active Focus Tags. Click to edit your Build Profile.",
     shortcutHintPrefix: "Key",
@@ -545,9 +569,9 @@ const EN_MESSAGES: UiMessages = {
     tooltipMacroSkillsPlural: "skills assigned",
     tooltipMacroNoSkills: "No skills assigned yet",
     tooltipCombosDesc:
-      "Inspect Producer → Consumer mechanic flows, close open setup gaps, and spot unused synergy outputs.",
+      "See your active combo loop, close core setup gaps, explore optional synergies, and inspect active effects.",
     tooltipCombosEmpty: "Assign skills on the Macro Board first",
-    tooltipCombosNoneDetected: "No combo links or setup gaps detected yet",
+    tooltipCombosNoneDetected: "No active synergies or setup gaps detected yet",
     tooltipSupportsDesc:
       "Explore compatible support gems, configure 2–5 sockets, and compare up to 3 variants.",
     tooltipSupportsActivePrefix: "Selected skill:",
@@ -881,28 +905,45 @@ const EN_MESSAGES: UiMessages = {
   comboOverview: {
     sectionTitle: "Combo Loop & Synergies",
     sectionSubtitle:
-      "See how your active skills and supports generate and consume mechanics — and close open setup gaps in one click.",
+      "See how your skills and supports interlock in combat, close true setup gaps, and review the buffs and debuffs your build applies automatically.",
     emptyTitle: "No skills to analyze yet",
     emptyDescription:
-      "Add active skills or Spirit buffs on the Macro Board first to inspect Producer → Consumer flows, open setup gaps, and unused synergy potential.",
-    activeCombosBadgeSingular: "active combo",
-    activeCombosBadgePlural: "active combos",
-    missingSetupsBadgeSingular: "missing setup",
-    missingSetupsBadgePlural: "missing setups",
+      "Add active skills or Spirit buffs on the Macro Board first to see your active combo loop, open setup gaps, optional synergies, and active effects.",
+    activeCombosBadgeSingular: "active synergy",
+    activeCombosBadgePlural: "active synergies",
+    missingSetupsBadgeSingular: "open setup gap",
+    missingSetupsBadgePlural: "open setup gaps",
+    optionalSynergiesBadgeSingular: "optional synergy",
+    optionalSynergiesBadgePlural: "optional synergies",
+    activeEffectsBadgeSingular: "active effect",
+    activeEffectsBadgePlural: "active effects",
+    unusedResourcesBadgeSingular: "unused combo resource",
+    unusedResourcesBadgePlural: "unused combo resources",
     unconsumedBadgeSingular: "unused output",
     unconsumedBadgePlural: "unused outputs",
-    allSetupsCoveredBadge: "All setups covered",
+    allSetupsCoveredBadge: "All core setups covered",
     quietStateHint:
-      "No Producer → Consumer combo links, open setup gaps, or unused mechanics detected yet. Add payoff/setup skills or mechanic-adding supports to see live synergies.",
-    activeLinksHeading: "Active Producer → Consumer Links",
-    flowProducerColumn: "Producer",
+      "No active combo synergies, open setup gaps, or automatic effects detected yet. Add setup/payoff skills or mechanic-adding supports to see live synergies.",
+    activeLinksHeading: "Your Active Combo Loop",
+    activeLinksSubtitle:
+      "Click any skill node to tune its supports directly in the Support Lab.",
+    flowProducerColumn: "Triggers & Setup",
     flowMechanicColumn: "Mechanic",
-    flowConsumerColumn: "Consumer",
+    flowConsumerColumn: "Payoffs & Effects",
     selfComboBadge: "Self-Combo",
     viaSupportPrefix: "via",
     missingSetupsHeading: "Open Setup Gaps",
+    missingSetupsSubtitle:
+      "These skills rely on a mechanic that nothing in your build currently produces.",
     missingSetupPrefix: "Missing Setup:",
     neededByLabel: "Needed by:",
+    optionalSynergiesHeading: "Optional Synergies & Optimizations",
+    optionalSynergiesSubtitle:
+      "Nice-to-have bonuses — these skills already work well without them.",
+    optionalBadge: "Optional",
+    optionalWorksWithoutHint: "Works fine without it",
+    optionalExpandAction: "Show options",
+    optionalCollapseAction: "Hide options",
     suggestedSkillsHeading: "Add Setup Skill (1-click)",
     addSetupSkillTitlePrefix: "Add to Setup / Generator:",
     matchesProfileShort: "Profile",
@@ -925,6 +966,14 @@ const EN_MESSAGES: UiMessages = {
     tierPrefix: "T",
     noSupportSuggestions:
       "No RPN-compatible support adds this mechanic to your current skills.",
+    activeEffectsHeading: "Active Buffs, Debuffs & Control",
+    activeEffectsSubtitle:
+      "Your build applies these effects automatically — no extra consumer needed.",
+    hybridResourceNote: "Active passively · optionally consumable",
+    appliedByLabel: "Applied by:",
+    unusedResourcesHeading: "Unused Combo Resources",
+    unusedResourcesSubtitle:
+      "Your build generates these combo resources, but no skill spends or triggers them yet.",
     unconsumedHeading: "Unused Synergy Potential",
     unconsumedSubtitle:
       "Your build already produces these mechanics, but no skill consumes them yet.",
@@ -1073,14 +1122,16 @@ const DE_MESSAGES: UiMessages = {
     profileTagsPlural: "Tags",
     treeSoonMeta: "Bald",
     treeNodesSuffix: "Nodes",
-    pulseGapsSingular: "Kombo-Lücke",
-    pulseGapsPlural: "Kombo-Lücken",
+    pulseGapsSingular: "Setup-Lücke",
+    pulseGapsPlural: "Setup-Lücken",
     pulseGapsTitle:
-      "Mindestens ein Skill verbraucht eine Mechanik (z. B. Einfrieren oder Rüstungsbruch), die dein Build noch nicht erzeugt. Klick öffnet den Kombo-Loop.",
-    pulseCombosSingular: "Kombo aktiv",
-    pulseCombosPlural: "Kombos aktiv",
+      "Mindestens ein Skill benötigt eine Mechanik (z. B. Einfrieren oder Rüstungsbruch), die dein Build noch nicht erzeugt. Klick öffnet den Kombo-Loop.",
+    pulseCombosSingular: "aktive Synergie",
+    pulseCombosPlural: "aktive Synergien",
+    pulseOptionalSingular: "optional",
+    pulseOptionalPlural: "optional",
     pulseHealthyTooltip:
-      "Alle Producer → Consumer Kombo-Bedingungen in deinem Build sind abgedeckt (0 offene Lücken).",
+      "Alle Kern-Setups in deinem Build sind abgedeckt (0 offene Setup-Lücken).",
     quickProfileTitle:
       "Aktuelle Klasse und aktive Fokus-Tags. Klick öffnet das Build-Profil.",
     shortcutHintPrefix: "Taste",
@@ -1093,9 +1144,9 @@ const DE_MESSAGES: UiMessages = {
     tooltipMacroSkillsPlural: "Skills zugewiesen",
     tooltipMacroNoSkills: "Noch keine Skills zugewiesen",
     tooltipCombosDesc:
-      "Producer → Consumer-Mechaniken prüfen, offene Setup-Lücken schließen und ungenutztes Synergie-Potenzial entdecken.",
+      "Aktiven Kombo-Loop sehen, offene Setup-Lücken schließen, optionale Synergien prüfen und aktive Effekte überblicken.",
     tooltipCombosEmpty: "Weise zuerst im Makro-Board Skills zu",
-    tooltipCombosNoneDetected: "Noch keine Kombos oder Setup-Lücken erkannt",
+    tooltipCombosNoneDetected: "Noch keine aktiven Synergien oder Setup-Lücken erkannt",
     tooltipSupportsDesc:
       "Kompatible Support-Gems entdecken, 2–5 Sockets bestücken und bis zu 3 Varianten vergleichen.",
     tooltipSupportsActivePrefix: "Gewählter Skill:",
@@ -1430,28 +1481,45 @@ const DE_MESSAGES: UiMessages = {
   comboOverview: {
     sectionTitle: "Kombo-Loop & Synergien",
     sectionSubtitle:
-      "Sieh auf einen Blick, wie deine Skills und Supports Mechaniken erzeugen und verbrauchen – und schließe offene Setup-Lücken direkt.",
+      "Sieh auf einen Blick, wie deine Skills und Supports im Kampf ineinandergreifen, schließe echte Setup-Lücken und überblicke deine automatisch aktiven Effekte.",
     emptyTitle: "Noch keine Skills für die Kombo-Analyse",
     emptyDescription:
-      "Füge zuerst aktive Skills oder Spirit-Buffs auf dem Makro-Board hinzu, um Producer → Consumer-Flüsse, offene Setup-Lücken und ungenutztes Synergie-Potenzial zu sehen.",
-    activeCombosBadgeSingular: "aktive Kombo",
-    activeCombosBadgePlural: "aktive Kombos",
-    missingSetupsBadgeSingular: "fehlendes Setup",
-    missingSetupsBadgePlural: "fehlende Setups",
+      "Füge zuerst aktive Skills oder Spirit-Buffs auf dem Makro-Board hinzu, um deinen aktiven Kombo-Loop, offene Setup-Lücken, optionale Synergien und aktive Effekte zu sehen.",
+    activeCombosBadgeSingular: "aktive Synergie",
+    activeCombosBadgePlural: "aktive Synergien",
+    missingSetupsBadgeSingular: "offene Setup-Lücke",
+    missingSetupsBadgePlural: "offene Setup-Lücken",
+    optionalSynergiesBadgeSingular: "optionale Synergie",
+    optionalSynergiesBadgePlural: "optionale Synergien",
+    activeEffectsBadgeSingular: "aktiver Effekt",
+    activeEffectsBadgePlural: "aktive Effekte",
+    unusedResourcesBadgeSingular: "ungenutzte Kombo-Ressource",
+    unusedResourcesBadgePlural: "ungenutzte Kombo-Ressourcen",
     unconsumedBadgeSingular: "ungenutzte Mechanik",
     unconsumedBadgePlural: "ungenutzte Mechaniken",
-    allSetupsCoveredBadge: "Alle Setups abgedeckt",
+    allSetupsCoveredBadge: "Alle Kern-Setups abgedeckt",
     quietStateHint:
-      "Noch keine Producer → Consumer-Verbindungen, offenen Setup-Lücken oder ungenutzten Mechaniken erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
-    activeLinksHeading: "Aktive Producer → Consumer-Verbindungen",
-    flowProducerColumn: "Erzeuger",
+      "Noch keine aktiven Synergien, offenen Setup-Lücken oder automatischen Effekte erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
+    activeLinksHeading: "Dein aktiver Kombo-Loop",
+    activeLinksSubtitle:
+      "Klicke auf einen Skill-Knoten, um seine Supports direkt im Support-Labor anzupassen.",
+    flowProducerColumn: "Auslöser & Setup",
     flowMechanicColumn: "Mechanik",
-    flowConsumerColumn: "Abnehmer",
+    flowConsumerColumn: "Payoffs & Effekte",
     selfComboBadge: "Eigen-Kombo",
     viaSupportPrefix: "über",
     missingSetupsHeading: "Offene Setup-Lücken",
+    missingSetupsSubtitle:
+      "Diese Skills benötigen eine Mechanik, die dein Build aktuell noch nicht erzeugt.",
     missingSetupPrefix: "Fehlendes Setup:",
     neededByLabel: "Benötigt von:",
+    optionalSynergiesHeading: "Optionale Synergien & Optimierungen",
+    optionalSynergiesSubtitle:
+      "Optionale Boni – diese Skills funktionieren auch ohne problemlos.",
+    optionalBadge: "Optional",
+    optionalWorksWithoutHint: "Funktioniert auch ohne",
+    optionalExpandAction: "Optionen anzeigen",
+    optionalCollapseAction: "Optionen ausblenden",
     suggestedSkillsHeading: "Setup-Skill hinzufügen (1-Klick)",
     addSetupSkillTitlePrefix: "Zu Setup / Generator hinzufügen:",
     matchesProfileShort: "Profil",
@@ -1474,6 +1542,14 @@ const DE_MESSAGES: UiMessages = {
     tierPrefix: "T",
     noSupportSuggestions:
       "Kein RPN-kompatibler Support fügt diese Mechanik deinen aktuellen Skills hinzu.",
+    activeEffectsHeading: "Aktive Buffs, Debuffs & Kontrolle",
+    activeEffectsSubtitle:
+      "Diese Effekte wendet dein Build bereits automatisch an – kein zusätzlicher Consumer nötig.",
+    hybridResourceNote: "Wirkt passiv · optional konsumierbar",
+    appliedByLabel: "Ausgelöst von:",
+    unusedResourcesHeading: "Ungenutzte Kombo-Ressourcen",
+    unusedResourcesSubtitle:
+      "Dein Build erzeugt diese Kombo-Ressourcen, aber noch kein Skill verbraucht oder löst sie aus.",
     unconsumedHeading: "Ungenutztes Synergie-Potenzial",
     unconsumedSubtitle:
       "Dein Build erzeugt diese Mechaniken bereits, aber noch kein Skill nutzt sie als Payoff.",

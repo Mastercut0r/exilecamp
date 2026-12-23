@@ -528,7 +528,7 @@ describe("web UI render smoke checks", () => {
         {...NOOP_COMBO_HANDLERS}
       />,
     );
-    expect(linkedComboHtmlEn).toContain("Active Producer → Consumer Links");
+    expect(linkedComboHtmlEn).toContain("Your Active Combo Loop");
     expect(linkedComboHtmlEn).toContain('data-testid="combo-flow-group-Freeze"');
     expect(linkedComboHtmlEn).toContain(firstSuggestedSkill.skill.name);
     expect(linkedComboHtmlEn).toContain(freezePayoffSkill.name);
@@ -648,19 +648,20 @@ describe("web UI render smoke checks", () => {
         supportsById={TEST_SUPPORTS_BY_ID}
         locale="en"
         messages={getUiMessages("en")}
+        initialExpandOptionalSynergies
         {...NOOP_COMBO_HANDLERS}
       />,
     );
-    expect(beforeHtml).toContain("Missing Setup:");
     expect(beforeHtml).toContain("Or solve via Compatible Support");
     expect(beforeHtml).toContain("Best fit:");
     expect(beforeHtml).toContain(matchedTrip.skill.name);
     // Direct Support Lab jump button on compatible support suggestions
     expect(beforeHtml).toContain("combo-gap-open-support-lab-");
-    // Unused Synergy Potential section renders unconsumed mechanics
-    expect(beforeHtml).toContain('data-testid="combo-unconsumed-section"');
-    expect(beforeHtml).toContain("Unused Synergy Potential");
-    expect(beforeHtml).toContain("Produced by:");
+    // Unconsumed outputs are positively framed as Active Effects or separated as Unused Combo Resources
+    const hasEffectsOrUnused =
+      beforeHtml.includes('data-testid="combo-effects-section"') ||
+      beforeHtml.includes('data-testid="combo-unused-resources-section"');
+    expect(hasEffectsOrUnused).toBe(true);
 
     const buildWithSupport = createEmptyBuildPlan({
       id: "b-sup-after",
@@ -699,7 +700,7 @@ describe("web UI render smoke checks", () => {
         {...NOOP_COMBO_HANDLERS}
       />,
     );
-    expect(afterComboHtml).toContain("Active Producer → Consumer Links");
+    expect(afterComboHtml).toContain("Your Active Combo Loop");
     expect(afterComboHtml).toContain("Self-Combo");
     expect(afterComboHtml).toContain(matchedTrip.support.name);
 
@@ -1168,7 +1169,7 @@ describe("web UI render smoke checks", () => {
         {...NOOP_COMBO_HANDLERS}
       />,
     );
-    expect(comboAfterDe).toContain("Aktive Producer → Consumer-Verbindungen");
+    expect(comboAfterDe).toContain("Dein aktiver Kombo-Loop");
     expect(comboAfterDe).not.toContain("Fehlendes Setup:");
     expect(comboAfterDe).toContain(armourBreakSupport.name);
   });
@@ -2795,7 +2796,7 @@ describe("web UI render smoke checks", () => {
       { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
     );
 
-    // 1) Default collapsed state in German
+    // 1) Optional synergy expanded state (weapon-swap & other-slots collapsed) in German
     const htmlDe = renderToStaticMarkup(
       <ComboLoopView
         analysis={analysis}
@@ -2803,17 +2804,22 @@ describe("web UI render smoke checks", () => {
         supportsById={TEST_SUPPORTS_BY_ID}
         locale="de"
         messages={getUiMessages("de")}
+        initialExpandOptionalSynergies
         {...NOOP_COMBO_HANDLERS}
       />,
     );
 
-    const gapCardStartDe = htmlDe.indexOf(
-      'data-testid="combo-gap-card-EnduranceCharge"',
-    );
     const flowSectionStartDe = htmlDe.indexOf('data-testid="combo-flow-section"');
-    expect(gapCardStartDe).toBeGreaterThan(0);
-    expect(flowSectionStartDe).toBeGreaterThan(gapCardStartDe);
-    const gapCardHtmlDe = htmlDe.slice(gapCardStartDe, flowSectionStartDe);
+    const optionalCardStartDe = htmlDe.indexOf(
+      'data-testid="combo-optional-card-EnduranceCharge"',
+    );
+    const effectsSectionStartDe = htmlDe.indexOf(
+      'data-testid="combo-effects-section"',
+    );
+    expect(flowSectionStartDe).toBeGreaterThan(0);
+    expect(optionalCardStartDe).toBeGreaterThan(flowSectionStartDe);
+    expect(effectsSectionStartDe).toBeGreaterThan(optionalCardStartDe);
+    const gapCardHtmlDe = htmlDe.slice(optionalCardStartDe, effectsSectionStartDe);
 
     // Weapon filter hides Mace/Shield skills by default and shows honest notice + ToggleChip
     expect(gapCardHtmlDe).toContain(
@@ -2867,6 +2873,7 @@ describe("web UI render smoke checks", () => {
         supportsById={TEST_SUPPORTS_BY_ID}
         locale="de"
         messages={getUiMessages("de")}
+        initialExpandOptionalSynergies
         initialShowWeaponSwap
         initialExpandOtherSlots
         {...NOOP_COMBO_HANDLERS}
@@ -2894,6 +2901,7 @@ describe("web UI render smoke checks", () => {
         supportsById={TEST_SUPPORTS_BY_ID}
         locale="en"
         messages={getUiMessages("en")}
+        initialExpandOptionalSynergies
         initialShowWeaponSwap
         initialExpandOtherSlots
         {...NOOP_COMBO_HANDLERS}
