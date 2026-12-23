@@ -4,6 +4,8 @@ import rawSupportsData from "../../../data/generated/supports.json";
 import { createEmptyBuildPlan, type BuildSkillSlot } from "./build-plan.js";
 import {
   analyzeMacroCombos,
+  describeSkillMechanicConsumption,
+  describeSupportMechanicConsumption,
   suggestComboFillers,
   suggestProducerSkillsForMechanic,
   type ComboCatalog,
@@ -106,8 +108,15 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     const result = analyzeMacroCombos(emptyPlan, { skills: [], supports: [] });
     expect(result.slots).toEqual([]);
     expect(result.links).toEqual([]);
+    expect(result.activeSynergies).toEqual([]);
+    expect(result.activeSynergyCount).toBe(0);
+    expect(result.activeLinkCount).toBe(0);
     expect(result.missingMechanics).toEqual([]);
+    expect(result.coreGaps).toEqual([]);
+    expect(result.optionalSynergies).toEqual([]);
     expect(result.unconsumedMechanics).toEqual([]);
+    expect(result.activeEffects).toEqual([]);
+    expect(result.unusedResources).toEqual([]);
     expect(result.producedMechanics).toEqual([]);
     expect(result.consumedMechanics).toEqual([]);
     expect(result.unresolvedSlotIds).toEqual(["slot-empty", "slot-unknown"]);
@@ -141,31 +150,40 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     });
 
     expect(result.missingMechanics).toEqual([]);
-    expect(result.links).toEqual([
-      {
-        mechanic: "Freeze",
-        producerSlotId: "slot-setup",
-        producerSkillId: "SetupStrike",
-        producerSources: [{ kind: "skill", skillId: "SetupStrike" }],
-        consumerSlotId: "slot-payoff",
-        consumerSkillId: "PayoffSlam",
-        consumerSources: [{ kind: "skill", skillId: "PayoffSlam" }],
-        isSelfLink: false,
-      },
-    ]);
-    expect(result.unconsumedMechanics).toEqual([
-      {
-        mechanic: "Chill",
-        producerSlotIds: ["slot-setup"],
-        producers: [
-          {
-            slotId: "slot-setup",
-            skillId: "SetupStrike",
-            sources: [{ kind: "skill", skillId: "SetupStrike" }],
-          },
-        ],
-      },
-    ]);
+    expect(result.coreGaps).toEqual([]);
+    expect(result.optionalSynergies).toEqual([]);
+    expect(result.activeSynergies).toEqual(["Freeze"]);
+    expect(result.activeSynergyCount).toBe(1);
+    expect(result.activeLinkCount).toBe(1);
+    expect(result.links).toHaveLength(1);
+    expect(result.links[0]).toMatchObject({
+      mechanic: "Freeze",
+      producerSlotId: "slot-setup",
+      producerSkillId: "SetupStrike",
+      producerSources: [{ kind: "skill", skillId: "SetupStrike" }],
+      consumerSlotId: "slot-payoff",
+      consumerSkillId: "PayoffSlam",
+      consumerSources: [{ kind: "skill", skillId: "PayoffSlam" }],
+      consumerSeverity: "core",
+      isSelfLink: false,
+    });
+    expect(result.links[0]?.consumerUsageSummary.en.length).toBeGreaterThan(0);
+    expect(result.links[0]?.consumerUsageSummary.de?.length).toBeGreaterThan(0);
+    expect(result.unconsumedMechanics).toHaveLength(1);
+    expect(result.unconsumedMechanics[0]).toMatchObject({
+      mechanic: "Chill",
+      role: "standaloneEffect",
+      producerSlotIds: ["slot-setup"],
+      producers: [
+        {
+          slotId: "slot-setup",
+          skillId: "SetupStrike",
+          sources: [{ kind: "skill", skillId: "SetupStrike" }],
+        },
+      ],
+    });
+    expect(result.activeEffects.map((e) => e.mechanic)).toEqual(["Chill"]);
+    expect(result.unusedResources).toEqual([]);
     expect(result.producedMechanics).toEqual(["Chill", "Freeze"]);
     expect(result.consumedMechanics).toEqual(["Freeze"]);
   });
@@ -244,13 +262,15 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     const freezeGap = plainAnalysis.missingMechanics.find(
       (m) => m.mechanic === "Freeze",
     );
-    expect(freezeGap?.consumers).toEqual([
-      {
-        slotId: "slot-2",
-        skillId: "ArmourShatter",
-        sources: [{ kind: "support", supportId: "ConsumeFreezeSup" }],
-      },
-    ]);
+    expect(freezeGap?.severity).toBe("core");
+    expect(freezeGap?.consumers).toHaveLength(1);
+    expect(freezeGap?.consumers[0]).toMatchObject({
+      slotId: "slot-2",
+      skillId: "ArmourShatter",
+      sources: [{ kind: "support", supportId: "ConsumeFreezeSup" }],
+      severity: "core",
+    });
+    expect(freezeGap?.consumers[0]?.usageSummary.en.length).toBeGreaterThan(0);
 
     // Switching activeVariantId to "v-break" closes ArmourBreak via support source.
     const switchedSlots = baseSlots.map((slot) =>
@@ -265,18 +285,18 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       }),
       catalog,
     );
-    expect(activeAnalysis.links).toEqual([
-      {
-        mechanic: "ArmourBreak",
-        producerSlotId: "slot-1",
-        producerSkillId: "BasicSlash",
-        producerSources: [{ kind: "support", supportId: "BreakArmourSup" }],
-        consumerSlotId: "slot-2",
-        consumerSkillId: "ArmourShatter",
-        consumerSources: [{ kind: "skill", skillId: "ArmourShatter" }],
-        isSelfLink: false,
-      },
-    ]);
+    expect(activeAnalysis.links).toHaveLength(1);
+    expect(activeAnalysis.links[0]).toMatchObject({
+      mechanic: "ArmourBreak",
+      producerSlotId: "slot-1",
+      producerSkillId: "BasicSlash",
+      producerSources: [{ kind: "support", supportId: "BreakArmourSup" }],
+      consumerSlotId: "slot-2",
+      consumerSkillId: "ArmourShatter",
+      consumerSources: [{ kind: "skill", skillId: "ArmourShatter" }],
+      consumerSeverity: "core",
+      isSelfLink: false,
+    });
     expect(activeAnalysis.missingMechanics.map((m) => m.mechanic)).toEqual([
       "Freeze",
     ]);
@@ -649,18 +669,23 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     const complete = analyzeMacroCombos(completeBearPlan, realCatalog);
     expect(complete.unresolvedSlotIds).toEqual([]);
     expect(complete.missingMechanics).toEqual([]);
-    expect(complete.links).toEqual([
-      {
-        mechanic: "Rage",
-        producerSlotId: "slot-gen",
-        producerSkillId: "BearMaul",
-        producerSources: [{ kind: "skill", skillId: "BearMaul" }],
-        consumerSlotId: "slot-payoff",
-        consumerSkillId: "MoltenCrash",
-        consumerSources: [{ kind: "skill", skillId: "MoltenCrash" }],
-        isSelfLink: false,
-      },
-    ]);
+    expect(complete.coreGaps).toEqual([]);
+    expect(complete.optionalSynergies).toEqual([]);
+    expect(complete.activeSynergies).toEqual(["Rage"]);
+    expect(complete.activeSynergyCount).toBe(1);
+    expect(complete.activeLinkCount).toBe(1);
+    expect(complete.links).toHaveLength(1);
+    expect(complete.links[0]).toMatchObject({
+      mechanic: "Rage",
+      producerSlotId: "slot-gen",
+      producerSkillId: "BearMaul",
+      producerSources: [{ kind: "skill", skillId: "BearMaul" }],
+      consumerSlotId: "slot-payoff",
+      consumerSkillId: "MoltenCrash",
+      consumerSources: [{ kind: "skill", skillId: "MoltenCrash" }],
+      consumerSeverity: "core",
+      isSelfLink: false,
+    });
 
     // Payoff-first build (1 slot only): MoltenCrash without a Rage generator
     const incompleteBearPlan = createEmptyBuildPlan({
@@ -732,18 +757,18 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     });
     const selfSupplied = analyzeMacroCombos(selfSuppliedPlan, realCatalog);
     expect(selfSupplied.missingMechanics).toEqual([]);
-    expect(selfSupplied.links).toEqual([
-      {
-        mechanic: "Rage",
-        producerSlotId: "slot-payoff",
-        producerSkillId: "MoltenCrash",
-        producerSources: [{ kind: "support", supportId: "RageSupport" }],
-        consumerSlotId: "slot-payoff",
-        consumerSkillId: "MoltenCrash",
-        consumerSources: [{ kind: "skill", skillId: "MoltenCrash" }],
-        isSelfLink: true,
-      },
-    ]);
+    expect(selfSupplied.links).toHaveLength(1);
+    expect(selfSupplied.links[0]).toMatchObject({
+      mechanic: "Rage",
+      producerSlotId: "slot-payoff",
+      producerSkillId: "MoltenCrash",
+      producerSources: [{ kind: "support", supportId: "RageSupport" }],
+      consumerSlotId: "slot-payoff",
+      consumerSkillId: "MoltenCrash",
+      consumerSources: [{ kind: "skill", skillId: "MoltenCrash" }],
+      consumerSeverity: "core",
+      isSelfLink: true,
+    });
   });
 
   it("handles Druid Wolf Cold/Freeze setup, Biting Frost support, and Herald of Ice", () => {
@@ -787,29 +812,35 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     const full = analyzeMacroCombos(fullWolfPlan, realCatalog);
     expect(full.missingMechanics).toEqual([]);
-    expect(full.links).toEqual([
-      {
-        mechanic: "Freeze",
-        producerSlotId: "slot-wolf",
-        producerSkillId: "LunarAssault",
-        producerSources: [{ kind: "skill", skillId: "LunarAssault" }],
-        consumerSlotId: "slot-herald",
-        consumerSkillId: "HeraldOfIce",
-        consumerSources: [{ kind: "skill", skillId: "HeraldOfIce" }],
-        isSelfLink: false,
-      },
-      {
-        mechanic: "Freeze",
-        producerSlotId: "slot-wolf",
-        producerSkillId: "LunarAssault",
-        producerSources: [{ kind: "skill", skillId: "LunarAssault" }],
-        consumerSlotId: "slot-wolf",
-        consumerSkillId: "LunarAssault",
-        consumerSources: [{ kind: "support", supportId: "BitingFrostSupport" }],
-        isSelfLink: true,
-      },
-    ]);
+    expect(full.activeSynergies).toEqual(["Freeze"]);
+    expect(full.activeSynergyCount).toBe(1);
+    expect(full.activeLinkCount).toBe(2);
+    expect(full.links).toHaveLength(2);
+    expect(full.links[0]).toMatchObject({
+      mechanic: "Freeze",
+      producerSlotId: "slot-wolf",
+      producerSkillId: "LunarAssault",
+      producerSources: [{ kind: "skill", skillId: "LunarAssault" }],
+      consumerSlotId: "slot-herald",
+      consumerSkillId: "HeraldOfIce",
+      consumerSources: [{ kind: "skill", skillId: "HeraldOfIce" }],
+      consumerSeverity: "core",
+      isSelfLink: false,
+    });
+    expect(full.links[1]).toMatchObject({
+      mechanic: "Freeze",
+      producerSlotId: "slot-wolf",
+      producerSkillId: "LunarAssault",
+      producerSources: [{ kind: "skill", skillId: "LunarAssault" }],
+      consumerSlotId: "slot-wolf",
+      consumerSkillId: "LunarAssault",
+      consumerSources: [{ kind: "support", supportId: "BitingFrostSupport" }],
+      consumerSeverity: "core",
+      isSelfLink: true,
+    });
     expect(full.unconsumedMechanics.map((u) => u.mechanic)).toEqual(["Chill"]);
+    expect(full.activeEffects.map((u) => u.mechanic)).toEqual(["Chill"]);
+    expect(full.unusedResources).toEqual([]);
   });
 
   it("handles Wyvern PowerCharge loop and Frost Bomb -> Ice Nova Infusion loop", () => {
@@ -824,7 +855,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       ],
     });
     const wyvern = analyzeMacroCombos(wyvernPlan, realCatalog);
-    expect(wyvern.links).toContainEqual({
+    expect(wyvern.links).toHaveLength(1);
+    expect(wyvern.links[0]).toMatchObject({
       mechanic: "PowerCharge",
       producerSlotId: "slot-devour",
       producerSkillId: "WyvernDevour",
@@ -832,10 +864,13 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       consumerSlotId: "slot-oil",
       consumerSkillId: "OilBarrage",
       consumerSources: [{ kind: "skill", skillId: "OilBarrage" }],
+      consumerSeverity: "optional",
       isSelfLink: false,
     });
     // WyvernDevour consumes Corpse, which is not yet produced by a skill in the build
     expect(wyvern.missingMechanics.map((m) => m.mechanic)).toEqual(["Corpse"]);
+    expect(wyvern.coreGaps.map((m) => m.mechanic)).toEqual(["Corpse"]);
+    expect(wyvern.optionalSynergies).toEqual([]);
 
     const coldSpellPlan = createEmptyBuildPlan({
       id: "cold-spell",
@@ -853,5 +888,397 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     expect(coldSpell.unconsumedMechanics.map((u) => u.mechanic)).toEqual([
       "Exposure",
     ]);
+    expect(coldSpell.activeEffects.map((u) => u.mechanic)).toEqual([
+      "Exposure",
+    ]);
+    expect(coldSpell.unusedResources).toEqual([]);
+  });
+
+  it("analyzes the PO Werwolf reference build cleanly (optional EnduranceCharge, active effects, 1 Freeze synergy)", () => {
+    const werwolfPlan = createEmptyBuildPlan({
+      id: "po-werwolf-ref",
+      name: "PO Werwolf Reference",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Cold", "Melee"],
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "utility",
+          skillId: "LunarAssault",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Default",
+              supportIds: ["LastingFrostSupport", "ColdExposureSupport"],
+            },
+          ],
+        },
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: "WolfArcticHowl",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["LastingFrostSupport"] },
+          ],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: "WolfShred",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["RageSupport"] },
+          ],
+        },
+        {
+          id: "slot-pounce",
+          role: "utility",
+          skillId: "WolfPounce",
+          variants: [],
+        },
+        {
+          id: "slot-herald",
+          role: "payoff",
+          skillId: "HeraldOfIce",
+          variants: [],
+        },
+        {
+          id: "slot-cross",
+          role: "payoff",
+          skillId: "WolfCrossSlash",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["BitingFrostSupport"] },
+          ],
+        },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(werwolfPlan, realCatalog);
+    expect(analysis.unresolvedSlotIds).toEqual([]);
+
+    // 1) Active synergy counting: 2 Freeze producers x 2 Freeze consumers = 4 links, 1 unique active synergy
+    expect(analysis.links).toHaveLength(4);
+    expect(analysis.activeLinkCount).toBe(4);
+    expect(analysis.activeSynergies).toEqual(["Freeze"]);
+    expect(analysis.activeSynergyCount).toBe(1);
+
+    // Consumer why-summaries on Freeze links
+    const heraldLink = analysis.links.find(
+      (link) => link.consumerSkillId === "HeraldOfIce",
+    );
+    expect(heraldLink?.consumerSeverity).toBe("core");
+    expect(heraldLink?.consumerUsageSummary.en).toMatch(/icy explosion/i);
+    expect(heraldLink?.consumerUsageSummary.de).toMatch(/Eis-Explosion/i);
+
+    const bitingFrostLink = analysis.links.find(
+      (link) => link.consumerSkillId === "WolfCrossSlash",
+    );
+    expect(bitingFrostLink?.consumerSeverity).toBe("core");
+    expect(bitingFrostLink?.consumerUsageSummary.en).toMatch(/\+40% more Damage/i);
+    expect(bitingFrostLink?.consumerUsageSummary.de).toMatch(/\+40 % More Damage/i);
+
+    // 2) Arctic Howl + EnduranceCharge is an optional synergy, NOT a core setup gap
+    expect(analysis.coreGaps).toEqual([]);
+    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+      "EnduranceCharge",
+    ]);
+    expect(analysis.missingMechanics.map((g) => g.mechanic)).toEqual([
+      "EnduranceCharge",
+    ]);
+
+    const enduranceOpt = analysis.optionalSynergies[0];
+    expect(enduranceOpt?.severity).toBe("optional");
+    expect(enduranceOpt?.role).toBe("comboPayoff");
+    expect(enduranceOpt?.consumers).toHaveLength(1);
+    expect(enduranceOpt?.consumers[0]?.skillId).toBe("WolfArcticHowl");
+    expect(enduranceOpt?.consumers[0]?.severity).toBe("optional");
+    expect(enduranceOpt?.consumers[0]?.usageSummary.en).toMatch(/bypass cooldown/i);
+    expect(enduranceOpt?.consumers[0]?.usageSummary.de).toMatch(
+      /Cooldown.*überspringen.*funktioniert aber auch ohne/i,
+    );
+
+    // 3) Chill, Empower, Exposure, Rage are active effects (never "unused combo resources")
+    expect(analysis.activeEffects.map((e) => e.mechanic)).toEqual([
+      "Chill",
+      "Empower",
+      "Exposure",
+      "Rage",
+    ]);
+    for (const effect of analysis.activeEffects) {
+      expect(effect.role === "standaloneEffect" || effect.role === "hybridResource").toBe(
+        true,
+      );
+      expect(effect.summary.en.length).toBeGreaterThan(10);
+      expect(effect.summary.de?.length ?? 0).toBeGreaterThan(10);
+    }
+
+    // Mark from Pounce is a comboPayoff resource (currently unconsumed before #71 adds WolfCrossSlash)
+    expect(analysis.unusedResources.map((r) => r.mechanic)).toEqual(["Mark"]);
+    expect(analysis.unusedResources[0]?.role).toBe("comboPayoff");
+  });
+
+  it("distinguishes optional Warcry EnduranceCharge cooldown bypasses from hard Totem charge requirements", () => {
+    const optionalEnduranceSkillIds = [
+      "WolfArcticHowl",
+      "FortifyingCry",
+      "InfernallCry",
+      "Intimidate",
+      "SeismicCry",
+      "AncestralCry",
+    ];
+    const coreEnduranceSkillIds = ["AncestralWarriorTotem", "MetaSpellTotem"];
+
+    const skillsById = new Map(realCatalog.skills.map((s) => [s.id, s]));
+
+    for (const skillId of optionalEnduranceSkillIds) {
+      const skill = skillsById.get(skillId);
+      expect(skill, `Missing skill ${skillId}`).toBeDefined();
+      const explanation = describeSkillMechanicConsumption(
+        skill!,
+        "EnduranceCharge",
+      );
+      expect(explanation.severity, skillId).toBe("optional");
+      expect(explanation.usageSummary.en).toMatch(/bypass cooldown/i);
+      expect(explanation.usageSummary.de).toMatch(/Cooldown/i);
+    }
+
+    for (const skillId of coreEnduranceSkillIds) {
+      const skill = skillsById.get(skillId);
+      expect(skill, `Missing skill ${skillId}`).toBeDefined();
+      const explanation = describeSkillMechanicConsumption(
+        skill!,
+        "EnduranceCharge",
+      );
+      expect(explanation.severity, skillId).toBe("core");
+      expect(explanation.usageSummary.en).toMatch(/Totem/i);
+      expect(explanation.usageSummary.de).toMatch(/Totem/i);
+    }
+
+    // Mixed build with both Arctic Howl (optional) and Ancestral Warrior Totem (core):
+    // overall EnduranceCharge gap escalates to core, while per-slot severities remain accurate.
+    const mixedPlan = createEmptyBuildPlan({
+      id: "mixed-endurance",
+      name: "Mixed Endurance",
+      className: "Warrior",
+      skillSlots: [
+        { id: "slot-howl", role: "setup", skillId: "WolfArcticHowl", variants: [] },
+        {
+          id: "slot-totem",
+          role: "payoff",
+          skillId: "AncestralWarriorTotem",
+          variants: [],
+        },
+      ],
+    });
+    const mixedAnalysis = analyzeMacroCombos(mixedPlan, realCatalog);
+    expect(mixedAnalysis.coreGaps.map((g) => g.mechanic)).toEqual([
+      "EnduranceCharge",
+    ]);
+    expect(mixedAnalysis.optionalSynergies).toEqual([]);
+
+    const gap = mixedAnalysis.coreGaps[0];
+    expect(gap?.severity).toBe("core");
+    const howlConsumer = gap?.consumers.find((c) => c.slotId === "slot-howl");
+    const totemConsumer = gap?.consumers.find((c) => c.slotId === "slot-totem");
+    expect(howlConsumer?.severity).toBe("optional");
+    expect(totemConsumer?.severity).toBe("core");
+  });
+
+  it("classifies 'if possible' Infusion / Rage / FrenzyCharge enhancers as optional synergies", () => {
+    const plan = createEmptyBuildPlan({
+      id: "optional-enhancers",
+      name: "Optional Enhancers",
+      className: "Sorceress",
+      skillSlots: [
+        { id: "slot-nova", role: "clear", skillId: "IceNova", variants: [] },
+        { id: "slot-slam", role: "clear", skillId: "FuriousSlam", variants: [] },
+        { id: "slot-spear", role: "clear", skillId: "LightningSpear", variants: [] },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(plan, realCatalog);
+    expect(analysis.coreGaps).toEqual([]);
+    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+      "FrenzyCharge",
+      "Infusion",
+      "Rage",
+    ]);
+    for (const opt of analysis.optionalSynergies) {
+      expect(opt.severity).toBe("optional");
+      expect(opt.consumers[0]?.usageSummary.en).toMatch(/optional|works without/i);
+      expect(opt.consumers[0]?.usageSummary.de).toMatch(/optional|ohne/i);
+    }
+
+    const rampage = realCatalog.skills.find((s) => s.id === "BearRampage");
+    expect(rampage).toBeDefined();
+    expect(describeSkillMechanicConsumption(rampage!, "Rage").severity).toBe(
+      "optional",
+    );
+  });
+
+  it("produces non-empty EN and DE explanations for every real consumer skill and support in PoB2 data", () => {
+    let checkedSkillPairs = 0;
+    for (const skill of realCatalog.skills) {
+      for (const mechanic of skill.consumes) {
+        const explanation = describeSkillMechanicConsumption(skill, mechanic);
+        expect(
+          explanation.severity === "core" || explanation.severity === "optional",
+        ).toBe(true);
+        expect(
+          explanation.usageSummary.en.trim().length,
+          `${skill.id}:${mechanic} EN`,
+        ).toBeGreaterThan(10);
+        expect(
+          explanation.usageSummary.de?.trim().length ?? 0,
+          `${skill.id}:${mechanic} DE`,
+        ).toBeGreaterThan(10);
+        checkedSkillPairs += 1;
+      }
+    }
+    expect(checkedSkillPairs).toBeGreaterThan(80);
+
+    let checkedSupportPairs = 0;
+    for (const support of realCatalog.supports) {
+      for (const mechanic of support.addsConsumes) {
+        const explanation = describeSupportMechanicConsumption(
+          support,
+          mechanic,
+        );
+        expect(explanation.severity).toBe("core");
+        expect(
+          explanation.usageSummary.en.trim().length,
+          `${support.id}:${mechanic} EN`,
+        ).toBeGreaterThan(10);
+        expect(
+          explanation.usageSummary.de?.trim().length ?? 0,
+          `${support.id}:${mechanic} DE`,
+        ).toBeGreaterThan(10);
+        checkedSupportPairs += 1;
+      }
+    }
+    expect(checkedSupportPairs).toBeGreaterThanOrEqual(10);
+  });
+
+  it("separates unconsumed comboPayoff resources from standalone/hybrid activeEffects", () => {
+    const skillA = makeSkill({
+      id: "MultiProducer",
+      produces: ["PowerCharge", "Infusion", "Rage", "Exposure", "Chill"],
+    });
+    const plan = createEmptyBuildPlan({
+      id: "unconsumed-split",
+      name: "Unconsumed Split",
+      className: "Sorceress",
+      skillSlots: [
+        { id: "slot-1", role: "setup", skillId: "MultiProducer", variants: [] },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(plan, { skills: [skillA], supports: [] });
+    expect(analysis.unconsumedMechanics.map((u) => u.mechanic)).toEqual([
+      "Chill",
+      "Exposure",
+      "Infusion",
+      "PowerCharge",
+      "Rage",
+    ]);
+    expect(analysis.activeEffects.map((e) => e.mechanic)).toEqual([
+      "Chill",
+      "Exposure",
+      "Rage",
+    ]);
+    expect(analysis.unusedResources.map((r) => r.mechanic)).toEqual([
+      "Infusion",
+      "PowerCharge",
+    ]);
+  });
+
+  it("resolves consumer severity & why-summaries for socketed meta skills and consumer supports", () => {
+    const metaSkill = makeSkill({
+      id: "CastOnMeta",
+      name: "Cast On Meta",
+    });
+    const optionalSocketed = makeSkill({
+      id: "SocketedIceNova",
+      name: "Socketed Ice Nova",
+      consumes: ["Infusion"],
+      description:
+        "Conjure a wave of ice. Consumes a Cold Infusion if possible to leave Chilled Ground.",
+    });
+    const plan = createEmptyBuildPlan({
+      id: "meta-socket-consumer",
+      name: "Meta Socket Consumer",
+      className: "Sorceress",
+      skillSlots: [
+        {
+          id: "slot-meta",
+          role: "utility",
+          skillId: "CastOnMeta",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Default",
+              supportIds: [],
+              socketedSkillIds: ["SocketedIceNova"],
+            },
+          ],
+        },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(plan, {
+      skills: [metaSkill, optionalSocketed],
+      supports: [],
+    });
+    expect(analysis.coreGaps).toEqual([]);
+    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+      "Infusion",
+    ]);
+    expect(analysis.optionalSynergies[0]?.consumers[0]).toMatchObject({
+      slotId: "slot-meta",
+      skillId: "CastOnMeta",
+      sources: [{ kind: "socketedSkill", skillId: "SocketedIceNova" }],
+      severity: "optional",
+    });
+    expect(
+      analysis.optionalSynergies[0]?.consumers[0]?.usageSummary.en,
+    ).toMatch(/Cold Infusion/i);
+    expect(
+      analysis.optionalSynergies[0]?.consumers[0]?.usageSummary.de,
+    ).toMatch(/Kälte-Infusion/i);
+
+    const supportsById = new Map(realCatalog.supports.map((s) => [s.id, s]));
+    const rageforged = supportsById.get("RageforgedSupport");
+    expect(rageforged).toBeDefined();
+    const rageforgedExp = describeSupportMechanicConsumption(
+      rageforged!,
+      "Rage",
+    );
+    expect(rageforgedExp.severity).toBe("core");
+    expect(rageforgedExp.usageSummary.en).toMatch(/10 Rage.*\+35% more Damage/i);
+    expect(rageforgedExp.usageSummary.de).toMatch(/10 Wut.*\+35 % More Damage/i);
+
+    const enragedWarcry = supportsById.get("EnragedWarcrySupport");
+    expect(enragedWarcry).toBeDefined();
+    const enragedWarcryExp = describeSupportMechanicConsumption(
+      enragedWarcry!,
+      "Rage",
+    );
+    expect(enragedWarcryExp.severity).toBe("core");
+    expect(enragedWarcryExp.usageSummary.en).toMatch(/20 Rage.*cooldown/i);
+    expect(enragedWarcryExp.usageSummary.de).toMatch(/20 Wut.*Cooldown/i);
+
+    const armourExplosion = supportsById.get("ArmourExplosionSupport");
+    expect(armourExplosion).toBeDefined();
+    const armourExplosionExp = describeSupportMechanicConsumption(
+      armourExplosion!,
+      "ArmourBreak",
+    );
+    expect(armourExplosionExp.severity).toBe("core");
+    expect(armourExplosionExp.usageSummary.en).toMatch(/explosion/i);
+    expect(armourExplosionExp.usageSummary.de).toMatch(/Explosion/i);
   });
 });
