@@ -224,6 +224,110 @@ function formatFlagLabel(statId: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+function capitalizeWord(word: string): string {
+  return word.length > 0 ? word[0]!.toUpperCase() + word.slice(1) : word;
+}
+
+function formatLessDamageLabel(
+  statId: string,
+  value: number,
+  modifier: "less" | "reduced",
+): string {
+  const lower = statId.toLowerCase();
+
+  // Off-type elemental / damage-type restrictions
+  if (/fire_and_lightning_damage/.test(lower)) {
+    return `${value}% ${modifier} Fire & Lightning Damage`;
+  }
+  if (/cold_and_lightning_damage/.test(lower)) {
+    return `${value}% ${modifier} Cold & Lightning Damage`;
+  }
+  if (/cold_and_fire_damage/.test(lower)) {
+    return `${value}% ${modifier} Cold & Fire Damage`;
+  }
+  if (/elemental_damage/.test(lower)) {
+    return `${value}% ${modifier} Elemental Damage`;
+  }
+
+  // Specific skill / delivery / conditional scopes
+  if (/non_command_skills/.test(lower)) {
+    return `${value}% ${modifier} Non-Command Minion Damage`;
+  }
+  if (/forked_projectile_damage/.test(lower)) {
+    return `${value}% ${modifier} Forked Projectile Damage`;
+  }
+  if (/if_pierced_enemy/.test(lower)) {
+    return `${value}% ${modifier} Projectile Damage after Piercing`;
+  }
+  if (/per_pierced_target/.test(lower)) {
+    return `${value}% ${modifier} Damage per Pierced Target`;
+  }
+  if (/after_chaining/.test(lower)) {
+    return `${value}% ${modifier} Hit Damage after Chaining`;
+  }
+  if (/repeat_use_damage/.test(lower)) {
+    return `${value}% ${modifier} Damage on Repeats`;
+  }
+  if (/with_non_spectral_projectiles/.test(lower)) {
+    return `${value}% ${modifier} Non-Spectral Projectile Damage`;
+  }
+  if (/with_spectral_projectiles/.test(lower)) {
+    return `${value}% ${modifier} Spectral Projectile Damage`;
+  }
+  if (/each_splinter/.test(lower)) {
+    return `${value}% ${modifier} Damage per Splinter`;
+  }
+  if (/in_weapon_set_one/.test(lower)) {
+    return `${value}% ${modifier} Damage in Weapon Set I`;
+  }
+  if (/vs_lower_percent_life_target/.test(lower)) {
+    return `${value}% ${modifier} Melee Damage vs. Lower-Life Targets`;
+  }
+  if (/aftershock_damage/.test(lower)) {
+    return `${value}% ${modifier} Aftershock Damage`;
+  }
+  if (/offering_casted_spell_damage/.test(lower)) {
+    return `${value}% ${modifier} Offering Spell Damage`;
+  }
+  if (/fractured_mimic_spell_damage/.test(lower)) {
+    return `${value}% ${modifier} Mimic Spell Damage`;
+  }
+  if (/projectile_damage/.test(lower)) {
+    return `${value}% ${modifier} Projectile Damage`;
+  }
+  if (/melee_damage/.test(lower)) {
+    return `${value}% ${modifier} Melee Damage`;
+  }
+  if (/minion_damage/.test(lower)) {
+    return `${value}% ${modifier} Minion Damage`;
+  }
+  if (/hit_damage/.test(lower)) {
+    return `${value}% ${modifier} Hit Damage`;
+  }
+
+  return `${value}% ${modifier} Damage`;
+}
+
+function formatAddedDamageLabel(statId: string, value: number): string {
+  const lower = statId.toLowerCase();
+
+  const gainMatch = lower.match(/gain_as_(cold|fire|lightning|chaos|physical)/);
+  if (gainMatch?.[1]) {
+    return `+${value}% Gain as ${capitalizeWord(gainMatch[1])} Damage`;
+  }
+
+  if (!/minimum_|maximum_/.test(lower)) {
+    const addedMatch = lower.match(
+      /added_(cold|fire|lightning|chaos|physical)_(?:attack_|spell_)?damage/,
+    );
+    if (addedMatch?.[1]) {
+      return `+${value}% added ${capitalizeWord(addedMatch[1])} Damage`;
+    }
+  }
+
+  return `+${value}% extra/added Damage`;
+}
+
 export function classifySupport(input: {
   readonly manaMultiplier: number;
   readonly addSkillTypes: readonly string[];
@@ -379,6 +483,63 @@ export function classifySupport(input: {
       continue;
     }
 
+    // Damage taken modifiers - check BEFORE generic damage regex so defensive
+    // reductions (e.g. Meat Shield "Minions take 35% less Damage") are not
+    // misclassified as lessDamage dealt.
+    if (/damage_taken_\+%/.test(lower)) {
+      const isFinal = /_final\b/.test(lower);
+      const mod = isFinal ? "less" : "reduced";
+      const incMod = isFinal ? "more" : "increased";
+      if (value < 0) {
+        intents.add("utilityDefense");
+        addEffectIfNew(effects, {
+          kind: "defense",
+          value: Math.abs(value),
+          statId: id,
+          label: /minion/.test(lower)
+            ? `Minions take ${Math.abs(value)}% ${mod} Damage`
+            : `${Math.abs(value)}% ${mod} Damage taken`,
+        });
+      } else if (value > 0) {
+        addDrawbackIfNew(drawbacks, {
+          kind: "other",
+          value,
+          statId: id,
+          label: /minion/.test(lower)
+            ? `Minions take +${value}% ${incMod} Damage`
+            : `+${value}% ${incMod} Damage taken`,
+        });
+      }
+      continue;
+    }
+
+    // Critical Strike Chance penalty - check BEFORE generic damage regex
+    // because some PoB2 stat IDs include the gem name "critical_damage"
+    // (e.g. "support_critical_damage_critical_strike_chance_+%_final").
+    if (/critical_strike_chance_\+%/.test(lower) && value < 0) {
+      const mod = /_final\b/.test(lower) ? "less" : "reduced";
+      addDrawbackIfNew(drawbacks, {
+        kind: "other",
+        value,
+        statId: id,
+        label: `${value}% ${mod} Critical Hit Chance`,
+      });
+      continue;
+    }
+
+    // Stun multiplier penalty - check BEFORE generic damage regex
+    // (e.g. "support_fury_hit_damage_stun_multiplier_+%_final").
+    if (/stun_multiplier_\+%/.test(lower) && value < 0) {
+      const mod = /_final\b/.test(lower) ? "less" : "reduced";
+      addDrawbackIfNew(drawbacks, {
+        kind: "other",
+        value,
+        statId: id,
+        label: `${value}% ${mod} Stun Buildup`,
+      });
+      continue;
+    }
+
     // More / Less Damage
     if (/damage.*_\+%_final/.test(lower) || /_damage_final/.test(lower)) {
       if (value > 0) {
@@ -394,7 +555,7 @@ export function classifySupport(input: {
           kind: "lessDamage",
           value,
           statId: id,
-          label: `${value}% less Damage`,
+          label: formatLessDamageLabel(id, value, "less"),
         });
       }
       continue;
@@ -415,7 +576,7 @@ export function classifySupport(input: {
           kind: "lessDamage",
           value,
           statId: id,
-          label: `${value}% reduced Damage`,
+          label: formatLessDamageLabel(id, value, "reduced"),
         });
       }
     } else if (/gain_as_|added_.*damage/.test(lower) && value > 0) {
@@ -424,7 +585,7 @@ export function classifySupport(input: {
         kind: "addedDamage",
         value,
         statId: id,
-        label: `+${value}% extra/added Damage`,
+        label: formatAddedDamageLabel(id, value),
       });
     }
 
