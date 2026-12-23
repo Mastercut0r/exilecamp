@@ -81,6 +81,24 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       "Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp",
     );
 
+    // Werewolf Freeze & Mark synergies + Warcry cooldown-bypass consistency (#71)
+    const wolfShred = dataset.skills.find((s) => s.id === "WolfShred");
+    expect(wolfShred?.consumes).toContain("Freeze");
+    expect(wolfShred?.produces).not.toContain("Freeze");
+    expect(wolfShred?.isCurated).toBe(true);
+    expect(wolfShred?.curatedNotes?.en).toBeTruthy();
+    expect(wolfShred?.curatedNotes?.de).toBeTruthy();
+
+    const wolfCrossSlash = dataset.skills.find((s) => s.id === "WolfCrossSlash");
+    expect(wolfCrossSlash?.consumes).toContain("Mark");
+    expect(wolfCrossSlash?.produces).not.toContain("Mark");
+    expect(wolfCrossSlash?.isCurated).toBe(true);
+    expect(wolfCrossSlash?.curatedNotes?.en).toBeTruthy();
+    expect(wolfCrossSlash?.curatedNotes?.de).toBeTruthy();
+
+    const ferociousRoar = dataset.skills.find((s) => s.id === "FerociousRoar");
+    expect(ferociousRoar?.consumes).toContain("EnduranceCharge");
+
     // Meta skills must expose deterministic PoB2 metaSocketRules for socketable active skills
     const metaSocketSkills = dataset.skills.filter((s) =>
       Boolean(s.metaSocketRules),
@@ -185,6 +203,57 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     );
     expect(heavySwing?.effects.some((e) => e.kind === "moreDamage")).toBe(true);
     expect(heavySwing?.drawbacks.some((d) => d.kind === "lessSpeed")).toBe(true);
+
+    // Auto-tagger trigger-condition & duration/scaling regression guards (#71)
+    const coldExposure = dataset.supports.find(
+      (s) => s.id === "ColdExposureSupport",
+    );
+    expect(coldExposure?.addsProduces).toEqual(["Exposure"]);
+    expect(coldExposure?.triggerMechanics).toEqual(["Freeze"]);
+
+    const enduringImpact1 = dataset.supports.find(
+      (s) => s.id === "HeavyStunEnduranceSupportOne",
+    );
+    const enduringImpact2 = dataset.supports.find(
+      (s) => s.id === "HeavyStunEnduranceSupportTwo",
+    );
+    expect(enduringImpact1?.addsProduces).toEqual(["EnduranceCharge"]);
+    expect(enduringImpact1?.triggerMechanics).toEqual(["Stun"]);
+    expect(enduringImpact2?.addsProduces).toEqual(["EnduranceCharge"]);
+    expect(enduringImpact2?.triggerMechanics).toEqual(["Stun"]);
+
+    const armourBreak0 = dataset.supports.find(
+      (s) => s.id === "ArmourBreakSupport",
+    );
+    const armourBreak2 = dataset.supports.find(
+      (s) => s.id === "ArmourBreakSupportTwo",
+    );
+    const armourBreak3 = dataset.supports.find(
+      (s) => s.id === "ArmourBreakSupportThree",
+    );
+    expect(armourBreak0?.addsProduces).toEqual(["EnduranceCharge"]);
+    expect(armourBreak0?.triggerMechanics).toEqual(["ArmourBreak"]);
+    expect(armourBreak2?.addsProduces).toEqual([
+      "ArmourBreak",
+      "EnduranceCharge",
+    ]);
+    expect(armourBreak2?.triggerMechanics).toEqual(["ArmourBreak"]);
+    expect(armourBreak3?.addsProduces).toEqual([
+      "ArmourBreak",
+      "EnduranceCharge",
+    ]);
+    expect(armourBreak3?.triggerMechanics).toEqual(["ArmourBreak"]);
+
+    const deepFreeze = dataset.supports.find(
+      (s) => s.id === "LastingFrostSupport",
+    );
+    expect(deepFreeze?.addsProduces).toEqual([]);
+
+    const enragedWarcry = dataset.supports.find(
+      (s) => s.id === "EnragedWarcrySupport",
+    );
+    expect(enragedWarcry?.addsProduces).toEqual([]);
+    expect(enragedWarcry?.addsConsumes).toEqual(["Rage"]);
 
     // +X to Skill Gem Level supports must be classified cleanly as `gemLevel`, not `moreDamage`
     const gemLevelSupports = dataset.supports.filter((s) =>

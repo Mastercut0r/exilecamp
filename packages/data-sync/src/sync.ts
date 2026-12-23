@@ -128,6 +128,9 @@ export function buildSkillsAndSupportsDatasets(params: {
         drawbacks: autoTagged.drawbacks,
         addsProduces: autoTagged.addsProduces,
         addsConsumes: autoTagged.addsConsumes,
+        ...(autoTagged.triggerMechanics.length > 0
+          ? { triggerMechanics: autoTagged.triggerMechanics }
+          : {}),
         isCurated: false,
       });
     } else if (gem.isActive) {

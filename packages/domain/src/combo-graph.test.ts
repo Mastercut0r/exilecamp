@@ -959,26 +959,67 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     const analysis = analyzeMacroCombos(werwolfPlan, realCatalog);
     expect(analysis.unresolvedSlotIds).toEqual([]);
 
-    // 1) Active synergy counting: 2 Freeze producers x 2 Freeze consumers = 4 links, 1 unique active synergy
-    expect(analysis.links).toHaveLength(4);
-    expect(analysis.activeLinkCount).toBe(4);
-    expect(analysis.activeSynergies).toEqual(["Freeze"]);
-    expect(analysis.activeSynergyCount).toBe(1);
+    // 1) Active synergy counting:
+    //    - Freeze: 2 producers (LunarAssault, WolfArcticHowl) x 3 consumers (WolfShred, HeraldOfIce, WolfCrossSlash[BitingFrost]) = 6 links
+    //    - Mark: 1 producer (WolfPounce) x 1 consumer (WolfCrossSlash) = 1 link
+    //    => 7 total links, 2 unique active synergies
+    expect(analysis.links).toHaveLength(7);
+    expect(analysis.activeLinkCount).toBe(7);
+    expect(analysis.activeSynergies).toEqual(["Freeze", "Mark"]);
+    expect(analysis.activeSynergyCount).toBe(2);
 
-    // Consumer why-summaries on Freeze links
+    // Deep Freeze & Cold Exposure must NOT be attributed as Freeze producers on Lunar Assault / Arctic Howl
+    const lunarSlot = analysis.slots.find((s) => s.slotId === "slot-lunar");
+    const lunarFreeze = lunarSlot?.produces.find((p) => p.mechanic === "Freeze");
+    expect(lunarFreeze?.sources).toEqual([
+      { kind: "skill", skillId: "LunarAssault" },
+    ]);
+    const lunarExposure = lunarSlot?.produces.find(
+      (p) => p.mechanic === "Exposure",
+    );
+    expect(lunarExposure?.sources).toEqual([
+      { kind: "support", supportId: "ColdExposureSupport" },
+    ]);
+
+    const howlSlot = analysis.slots.find((s) => s.slotId === "slot-howl");
+    const howlFreeze = howlSlot?.produces.find((p) => p.mechanic === "Freeze");
+    expect(howlFreeze?.sources).toEqual([
+      { kind: "skill", skillId: "WolfArcticHowl" },
+    ]);
+
+    // Consumer why-summaries on Freeze & Mark links
     const heraldLink = analysis.links.find(
-      (link) => link.consumerSkillId === "HeraldOfIce",
+      (link) =>
+        link.mechanic === "Freeze" && link.consumerSkillId === "HeraldOfIce",
     );
     expect(heraldLink?.consumerSeverity).toBe("core");
     expect(heraldLink?.consumerUsageSummary.en).toMatch(/icy explosion/i);
     expect(heraldLink?.consumerUsageSummary.de).toMatch(/Eis-Explosion/i);
 
+    const shredLink = analysis.links.find(
+      (link) =>
+        link.mechanic === "Freeze" && link.consumerSkillId === "WolfShred",
+    );
+    expect(shredLink?.consumerSeverity).toBe("core");
+    expect(shredLink?.consumerUsageSummary.en).toMatch(/Ice Fragments/i);
+    expect(shredLink?.consumerUsageSummary.de).toMatch(/Ice Fragments/i);
+
     const bitingFrostLink = analysis.links.find(
-      (link) => link.consumerSkillId === "WolfCrossSlash",
+      (link) =>
+        link.mechanic === "Freeze" && link.consumerSkillId === "WolfCrossSlash",
     );
     expect(bitingFrostLink?.consumerSeverity).toBe("core");
     expect(bitingFrostLink?.consumerUsageSummary.en).toMatch(/\+40% more Damage/i);
     expect(bitingFrostLink?.consumerUsageSummary.de).toMatch(/\+40 % More Damage/i);
+
+    const crossSlashMarkLink = analysis.links.find(
+      (link) =>
+        link.mechanic === "Mark" && link.consumerSkillId === "WolfCrossSlash",
+    );
+    expect(crossSlashMarkLink?.producerSkillId).toBe("WolfPounce");
+    expect(crossSlashMarkLink?.consumerSeverity).toBe("core");
+    expect(crossSlashMarkLink?.consumerUsageSummary.en).toMatch(/shockwave/i);
+    expect(crossSlashMarkLink?.consumerUsageSummary.de).toMatch(/Schockwelle/i);
 
     // 2) Arctic Howl + EnduranceCharge is an optional synergy, NOT a core setup gap
     expect(analysis.coreGaps).toEqual([]);
@@ -1015,9 +1056,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       expect(effect.summary.de?.length ?? 0).toBeGreaterThan(10);
     }
 
-    // Mark from Pounce is a comboPayoff resource (currently unconsumed before #71 adds WolfCrossSlash)
-    expect(analysis.unusedResources.map((r) => r.mechanic)).toEqual(["Mark"]);
-    expect(analysis.unusedResources[0]?.role).toBe("comboPayoff");
+    // Mark from Pounce is now consumed by Cross Slash -> zero unused comboPayoff resources
+    expect(analysis.unusedResources).toEqual([]);
   });
 
   it("distinguishes optional Warcry EnduranceCharge cooldown bypasses from hard Totem charge requirements", () => {

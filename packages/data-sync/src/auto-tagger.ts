@@ -17,6 +17,7 @@ export interface AutoTaggedSupport {
   readonly drawbacks: readonly SupportDrawback[];
   readonly addsProduces: readonly MechanicTag[];
   readonly addsConsumes: readonly MechanicTag[];
+  readonly triggerMechanics: readonly MechanicTag[];
 }
 
 const SKILL_TYPE_TO_CONSUMES: Readonly<Record<string, MechanicTag>> = {
@@ -100,14 +101,57 @@ export function classifySkillMechanics(input: {
   if (/\b(generat\w*|gain\w*|grant\w*)\s+[^.;]*\bendurance charge/i.test(desc)) {
     produces.add("EnduranceCharge");
   }
-  if (/\b(consum\w*|spend\w*)\s+[^.;]*\bpower charge/i.test(desc)) {
+  if (
+    /\b(consum\w*|spend\w*)\s+[^.;]*\bpower charge/i.test(desc) ||
+    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?power charge/i.test(desc)
+  ) {
     consumes.add("PowerCharge");
   }
-  if (/\b(consum\w*|spend\w*)\s+[^.;]*\bfrenzy charge/i.test(desc)) {
+  if (
+    /\b(consum\w*|spend\w*)\s+[^.;]*\bfrenzy charge/i.test(desc) ||
+    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?frenzy charge/i.test(desc)
+  ) {
     consumes.add("FrenzyCharge");
   }
-  if (/\b(consum\w*|spend\w*)\s+[^.;]*\bendurance charge/i.test(desc)) {
+  if (
+    /\b(consum\w*|spend\w*)\s+[^.;]*\bendurance charge/i.test(desc) ||
+    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?endurance charge/i.test(desc)
+  ) {
     consumes.add("EnduranceCharge");
+  }
+
+  // Non-Mark skills that explicitly activate or trigger off Marked enemies
+  // (e.g. Cross Slash: "Hitting a Marked enemy with both gouges will Activate the Mark",
+  //  Curtain Call: "Triggers when your Marks activate")
+  if (
+    !input.skillTypes.includes("Mark") &&
+    (/\b(?:hitting|attacking|striking)\s+(?:a\s+)?marked\s+(?:enemy|target)\b/i.test(
+      desc,
+    ) ||
+      /\bactivate(?:s|d)?\s+the\s+mark\b/i.test(desc) ||
+      /\bwhen\s+your\s+marks?\s+activate\b/i.test(desc) ||
+      /mark_activation/i.test(statIds))
+  ) {
+    consumes.add("Mark");
+  }
+
+  // Skills that directly react to or consume Freeze on Frozen enemies
+  // (e.g. Shred: "Attacking a Frozen enemy will Trigger Ice Fragments",
+  //  Fragmentation Rounds: "Bolts that hit a Frozen enemy Consume the Freeze",
+  //  Frost Darts: "Projectiles that Hit a Chilled or Frozen target create chunks of ice",
+  //  Concussive Trap: "Frozen targets Hit have their icy coating shattered")
+  if (
+    /\b(?:attacking|hitting|striking)\s+(?:a\s+|an\s+)?(?:chilled\s+or\s+)?frozen\s+(?:enemy|enemies|target|targets)\b/i.test(
+      desc,
+    ) ||
+    /\bhits?\s+(?:a|an)\s+(?:chilled\s+or\s+)?frozen\s+(?:enemy|enemies|target|targets)\b/i.test(
+      desc,
+    ) ||
+    /\bfrozen\s+(?:enemy|enemies|target|targets)\s+hit\b/i.test(desc) ||
+    /\bconsum\w*\s+(?:the\s+)?freeze\b/i.test(desc) ||
+    /_vs_frozen_enemies\b/i.test(statIds)
+  ) {
+    consumes.add("Freeze");
   }
 
   // Exposure / Armour Break / Stun / Ailments in description
@@ -133,7 +177,9 @@ export function classifySkillMechanics(input: {
   }
   if (
     /\b(freezes?|freezing|freeze buildup)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+freeze\b/i.test(desc)
+    !/\b(cannot|never|consum\w*)\s+(?:the\s+)?freeze\b/i.test(desc) &&
+    !/\bfreeze\s+is\s+consumed\b/i.test(desc) &&
+    !/\bnever_freeze(?:_or_chill)?\b/i.test(statIds)
   ) {
     produces.add("Freeze");
   }
@@ -328,6 +374,264 @@ function formatAddedDamageLabel(statId: string, value: number): string {
   return `+${value}% extra/added Damage`;
 }
 
+function extractTriggerMechanicsFromStatId(
+  statId: string,
+): MechanicTag[] {
+  const lower = statId.toLowerCase();
+  const triggers: MechanicTag[] = [];
+
+  if (
+    /_on_freez(?:e|ing)(?:_|$)|^freeze_applies_|_(?:against|vs)_frozen(?:_|$)|_from_frozen_enemy|_hitting_frozen_enemy/.test(
+      lower,
+    )
+  ) {
+    triggers.push("Freeze");
+  }
+  if (
+    /_on_ignite(?:_|$)|_when_you_ignite|_on_ignited_enemy|_vs_ignited(?:_|$)/.test(
+      lower,
+    )
+  ) {
+    triggers.push("Ignite");
+  }
+  if (
+    /_on_shock(?:_|$)|_on_shock_or_electrocute|_killing_shocked_enemies|_targets_shocked_by_this/.test(
+      lower,
+    )
+  ) {
+    triggers.push("Shock");
+  }
+  if (
+    /_on_heavy_stunn?(?:ing)?(?:_|$)|_on_stun(?:_|$)|_hitting_heavy_stunned/.test(
+      lower,
+    )
+  ) {
+    triggers.push("Stun");
+  }
+  if (
+    /_on_full_armour_break(?:_|$)|_on_fully_armour_breaking|_fully_armour_broken(?:_|$)/.test(
+      lower,
+    )
+  ) {
+    triggers.push("ArmourBreak");
+  }
+  if (
+    /_on_applying_bleed(?:_|$)|_bleeding_enem(?:y|ies)|_vs_bleeding(?:_|$)|_while_bleeding(?:_|$)/.test(
+      lower,
+    )
+  ) {
+    triggers.push("Bleed");
+  }
+  if (/_vs_poisoned(?:_|$)|_of_poison_damage_over_poison_duration/.test(lower)) {
+    triggers.push("Poison");
+  }
+  if (/_on_pin(?:_|$)|^pinned_enemies_/.test(lower)) {
+    triggers.push("Pin");
+  }
+  if (/_vs_blinded_enemies|_killing_a_blinded_enemy/.test(lower)) {
+    triggers.push("Blind");
+  }
+  if (/_when_applying_parry/.test(lower)) {
+    triggers.push("Parried");
+  }
+  if (/_on_mark_activate(?:_|$)|^marked_enemy_/.test(lower)) {
+    triggers.push("Mark");
+  }
+  if (/_on_power_charge_gain_/.test(lower)) {
+    triggers.push("PowerCharge");
+  }
+  if (/_on_frenzy_charge_gain_/.test(lower)) {
+    triggers.push("FrenzyCharge");
+  }
+  if (/_on_endurance_charge_gain_/.test(lower)) {
+    triggers.push("EnduranceCharge");
+  }
+
+  return triggers;
+}
+
+/**
+ * Strips conditional/trigger clauses and gem-name prefixes from a PoB2 stat ID
+ * so downstream production checks inspect only the stat's actual effect clause.
+ */
+function stripTriggerAndConditionalClauses(lower: string): string {
+  return lower
+    .replace(
+      /^(?:support_)?(?:stunforged|stronger_ignites|deadly_poison|deep_cuts|pinned|bursting_plague|demolisher|increased_armour_break|lasting_shock|scouring_flame|frostfire|stormfire|creeping_chill|shocking_leap|chilly_blades?|chilling_ice|freezefork|mixed_maladies|knights_legacy|steadfast|overextend|stunning_magic|bloodlust|unseen|conduction|ignition|hypothermia)_/,
+      "",
+    )
+    .replace(/^support_on_(?:power|frenzy|endurance)_charge_gain_/, "")
+    .replace(/^freeze_applies_/, "")
+    .replace(/^(?:pinned|marked)_enem(?:y|ies)_/, "")
+    .replace(/^crushed_target_/, "")
+    .replace(
+      /_on_(?:full_armour_break|fully_armour_breaking|heavy_stunn?(?:ing)?|stun(?:_|$)|freeze(?:_|$)|freezing(?:_|$)|ignite(?:_|$)|ignited_|shock(?:_|$)|shock_or_electrocute|applying_bleed|pin(?:_|$)|mark_activate|killing_a_blinded_enemy|hit_bleeding_enemy|melee_kill_bleeding_enemy|striking_(?:rare_|unique_)?anvil_enemy|critical_hit).*$/,
+      "",
+    )
+    .replace(/_(?:when|while|against|vs|if|instead_of)_.*$/, "")
+    .replace(/_killing_(?:shocked|bleeding|blinded|frozen|ignited)_.*$/, "")
+    .replace(/_for_%_of_poison_damage.*$/, "");
+}
+
+function isPureScalingOrDurationStat(effectClause: string): boolean {
+  return (
+    /_(?:duration|effect|amount|taken|threshold)_\+%/.test(effectClause) ||
+    /(?:chance_to_(?:ignite|shock|freeze|bleed|poison)|shock_chance|ignite_chance|freeze_chance)_\+%/.test(
+      effectClause,
+    ) ||
+    /faster_(?:poison|burn|bleed)|_proliferation_radius|_additional_poison_stacks|_store_%_poison_applied|_chance_to_shock_nearby_enemy|refresh_ignite_duration/.test(
+      effectClause,
+    )
+  );
+}
+
+function extractConsumedMechanicsFromStatId(statId: string): MechanicTag[] {
+  const lower = statId.toLowerCase();
+  if (/^(?:cannot|never)_consume/.test(lower)) {
+    return [];
+  }
+
+  const consumed: MechanicTag[] = [];
+  if (
+    /consume_(?:enemy_|all_)?freeze|consume_ignite_freeze_shock/.test(lower)
+  ) {
+    consumed.push("Freeze");
+  }
+  if (
+    /consume_(?:enemy_|all_)?ignite|consume_ignite_freeze_shock/.test(lower)
+  ) {
+    consumed.push("Ignite");
+  }
+  if (
+    /consume_(?:enemy_|all_)?shock|consume_ignite_freeze_shock/.test(lower)
+  ) {
+    consumed.push("Shock");
+  }
+  if (/consume_(?:enemy_)?(?:fully_broken_armour|armour_break)/.test(lower)) {
+    consumed.push("ArmourBreak");
+  }
+  if (/consume_maim/.test(lower)) {
+    consumed.push("Maim");
+  }
+  if (/consume_parry_debuff/.test(lower)) {
+    consumed.push("Parried");
+  }
+  if (/(?:spending|consumes?)_x_rage/.test(lower)) {
+    consumed.push("Rage");
+  }
+  if (/consume_(?:x_)?power_charges?/.test(lower)) {
+    consumed.push("PowerCharge");
+  }
+  if (/consume_(?:x_)?frenzy_charges?/.test(lower)) {
+    consumed.push("FrenzyCharge");
+  }
+  if (/consume_(?:x_)?endurance_charges?/.test(lower)) {
+    consumed.push("EnduranceCharge");
+  }
+
+  return consumed;
+}
+
+function extractProducedMechanicsFromStat(
+  effectClause: string,
+): MechanicTag[] {
+  if (isPureScalingOrDurationStat(effectClause)) {
+    return [];
+  }
+  if (/_self(?:_|$)/.test(effectClause)) {
+    return [];
+  }
+
+  const produced: MechanicTag[] = [];
+
+  // Armour Break production (e.g. "break_%_armour", "as_armour_break", "apply_x_armour_break", "armour_break_for_%_of_...")
+  if (
+    (/(?:^|_)armour_break(?:$|_)/.test(effectClause) &&
+      !/consume_/.test(effectClause)) ||
+    /break_(?:%|x)_armour/.test(effectClause)
+  ) {
+    produced.push("ArmourBreak");
+  }
+
+  // Exposure application (excludes "exposure_effect_+%")
+  if (/(?:apply|applies|inflict|all)_.*exposure/.test(effectClause)) {
+    produced.push("Exposure");
+  }
+
+  // Direct ailment / control infliction or ground creation
+  if (
+    /base_chance_to_inflict_bleeding_%|bleed(?:ing)?_on_hit_%/.test(
+      effectClause,
+    )
+  ) {
+    produced.push("Bleed");
+  }
+  if (
+    /base_chance_to_poison_on_hit_%|poison_on_hit_%/.test(effectClause)
+  ) {
+    produced.push("Poison");
+  }
+  if (/maim_on_hit_%|inflict_maim/.test(effectClause) && !/consume_maim/.test(effectClause)) {
+    produced.push("Maim");
+  }
+  if (/blind_on_hit|blind_aura|inflict_blind/.test(effectClause)) {
+    produced.push("Blind");
+  }
+  if (
+    /minions_ignite_for_|base_chance_to_ignite_%|always_ignite|inflict_ignite/.test(
+      effectClause,
+    )
+  ) {
+    produced.push("Ignite");
+  }
+  if (/create_chilled_ground|always_chill|chill_on_hit/.test(effectClause)) {
+    produced.push("Chill");
+  }
+  if (
+    /allow_enemies_to_be_frozen|always_freeze|base_chance_to_freeze_%|inflict_freeze/.test(
+      effectClause,
+    )
+  ) {
+    produced.push("Freeze");
+  }
+  if (
+    /create_shocked_ground|trigger_shocked_ground|always_shock|base_chance_to_shock_%|inflict_shock/.test(
+      effectClause,
+    )
+  ) {
+    produced.push("Shock");
+  }
+  if (/_can_pin(?:_|$)|buildup_pin_instead_of_stun/.test(effectClause)) {
+    produced.push("Pin");
+  }
+  if (/hinder_on_hit|inflict_hinder|applies_hinder/.test(effectClause)) {
+    produced.push("Hinder");
+  }
+  if (/inflict_daze|daze_on_hit|buildup_daze/.test(effectClause)) {
+    produced.push("Daze");
+  }
+
+  // Explicit Charge / Rage generation (never consumption like "consume_power_charge" or "spending_x_rage")
+  if (/(?:gain|grant)_(?:a_|x_)?power_charge/.test(effectClause)) {
+    produced.push("PowerCharge");
+  }
+  if (/(?:gain|grant)_(?:a_|x_)?frenzy_charge/.test(effectClause)) {
+    produced.push("FrenzyCharge");
+  }
+  if (/(?:gain|grant)_(?:a_|x_)?endurance_charge/.test(effectClause)) {
+    produced.push("EnduranceCharge");
+  }
+  if (
+    /(?:gain|grant)_(?:x%?_of_(?:maximum_|darkness_consumed_as_)?|x_)?rage|rage_on_(?:melee_)?hit/.test(
+      effectClause,
+    )
+  ) {
+    produced.push("Rage");
+  }
+
+  return produced;
+}
+
 export function classifySupport(input: {
   readonly manaMultiplier: number;
   readonly addSkillTypes: readonly string[];
@@ -341,6 +645,7 @@ export function classifySupport(input: {
   const drawbacks: SupportDrawback[] = [];
   const addsProduces = new Set<MechanicTag>();
   const addsConsumes = new Set<MechanicTag>();
+  const triggerMechanics = new Set<MechanicTag>();
 
   // 1. Mana multiplier
   if (input.manaMultiplier > 0) {
@@ -375,6 +680,12 @@ export function classifySupport(input: {
   // 3. Constant numeric stats
   for (const { id, value } of input.constantStats) {
     const lower = id.toLowerCase();
+    const effectClause = stripTriggerAndConditionalClauses(lower);
+
+    // Record structured trigger prerequisites from conditional stat clauses
+    for (const trigger of extractTriggerMechanicsFromStatId(lower)) {
+      triggerMechanics.add(trigger);
+    }
 
     // Cooldown time added
     if (/cooldown_time_ms|interval_duration|interval_ms/.test(lower) && value > 0) {
@@ -386,39 +697,97 @@ export function classifySupport(input: {
       });
     }
 
-    // Resource consumption
-    if (/consume_enemy_freeze/.test(lower)) {
-      addsConsumes.add("Freeze");
-      addDrawbackIfNew(drawbacks, {
-        kind: "consumesResource",
-        statId: id,
-        label: "Consumes Freeze on hit",
-      });
+    // Resource consumption (explicit consume/spend stats only)
+    for (const consumed of extractConsumedMechanicsFromStatId(lower)) {
+      addsConsumes.add(consumed);
+      if (consumed === "Freeze") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Freeze on hit",
+        });
+      } else if (consumed === "Ignite") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Ignite on hit",
+        });
+      } else if (consumed === "Shock") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Shock on hit",
+        });
+      } else if (consumed === "Rage") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          value,
+          statId: id,
+          label: `Spends ${value} Rage`,
+        });
+      } else if (consumed === "ArmourBreak") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Fully Broken Armour",
+        });
+      } else if (consumed === "PowerCharge") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          value,
+          statId: id,
+          label: "Consumes Power Charge",
+        });
+      } else if (consumed === "FrenzyCharge") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          value,
+          statId: id,
+          label: "Consumes Frenzy Charge",
+        });
+      } else if (consumed === "EnduranceCharge") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          value,
+          statId: id,
+          label: "Consumes Endurance Charge",
+        });
+      } else if (consumed === "Maim") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Maim on hit",
+        });
+      } else if (consumed === "Parried") {
+        addDrawbackIfNew(drawbacks, {
+          kind: "consumesResource",
+          statId: id,
+          label: "Consumes Parried on hit",
+        });
+      }
     }
-    if (/consume_enemy_ignite/.test(lower)) {
-      addsConsumes.add("Ignite");
-      addDrawbackIfNew(drawbacks, {
-        kind: "consumesResource",
-        statId: id,
-        label: "Consumes Ignite on hit",
-      });
-    }
-    if (/consume_enemy_shock/.test(lower)) {
-      addsConsumes.add("Shock");
-      addDrawbackIfNew(drawbacks, {
-        kind: "consumesResource",
-        statId: id,
-        label: "Consumes Shock on hit",
-      });
-    }
-    if (/spending_x_rage|consume.*rage/.test(lower)) {
-      addsConsumes.add("Rage");
-      addDrawbackIfNew(drawbacks, {
-        kind: "consumesResource",
+
+    // Defensive Stun / Ailment threshold (player defense, NOT enemy stun/ailment production)
+    if (/(stun|ailment)_threshold_\+%/.test(lower) && value > 0) {
+      intents.add("utilityDefense");
+      addEffectIfNew(effects, {
+        kind: "defense",
         value,
         statId: id,
-        label: `Spends ${value} Rage`,
+        label: formatFlagLabel(id),
       });
+      continue;
+    }
+
+    // Self-inflicted debuffs (drawback, NOT enemy ailment production)
+    if (/_self(?:_|$)/.test(lower) && /\bdaze\b/.test(lower)) {
+      addDrawbackIfNew(drawbacks, {
+        kind: "other",
+        value,
+        statId: id,
+        label: formatFlagLabel(id),
+      });
+      continue;
     }
 
     // Speed (Attack / Cast / Skill / Action) - check BEFORE generic damage regex
@@ -703,10 +1072,20 @@ export function classifySupport(input: {
       });
     }
 
-    // Armour Break / Stun / Ailments
-    if (/armour_break/.test(lower) && value > 0) {
+    // Armour Break / Stun / Ailments / Charges — evaluated ONLY against the effect clause
+    // (trigger conditions like "_on_freeze", "_on_heavy_stun", "_on_full_armour_break" are stripped)
+    const producedFromStat =
+      value > 0 ? extractProducedMechanicsFromStat(effectClause) : [];
+    for (const mechanic of producedFromStat) {
+      addsProduces.add(mechanic);
+    }
+
+    if (
+      (producedFromStat.includes("ArmourBreak") ||
+        /armour_break_(?:amount|taken)_\+%/.test(effectClause)) &&
+      value > 0
+    ) {
       intents.add("controlSynergy");
-      addsProduces.add("ArmourBreak");
       addEffectIfNew(effects, {
         kind: "armourBreak",
         value,
@@ -714,9 +1093,12 @@ export function classifySupport(input: {
         label: `+${value}% Armour Break`,
       });
     }
-    if (/stun/.test(lower) && value > 0) {
+    if (
+      /\bstun\b/.test(effectClause) &&
+      !/_threshold_/.test(effectClause) &&
+      value > 0
+    ) {
       intents.add("controlSynergy");
-      addsProduces.add("Stun");
       addEffectIfNew(effects, {
         kind: "stunBuildup",
         value,
@@ -724,30 +1106,33 @@ export function classifySupport(input: {
         label: `+${value}% Stun buildup`,
       });
     }
-    const tokens = new Set(lower.split(/[^a-z0-9]+/).filter(Boolean));
+    const effectTokens = new Set(
+      effectClause.split(/[^a-z0-9]+/).filter(Boolean),
+    );
     const hasAilmentToken =
-      tokens.has("freeze") ||
-      tokens.has("frozen") ||
-      tokens.has("chill") ||
-      tokens.has("chilling") ||
-      tokens.has("ignite") ||
-      tokens.has("ignites") ||
-      tokens.has("shock") ||
-      tokens.has("shocked") ||
-      tokens.has("bleed") ||
-      tokens.has("bleeding") ||
-      tokens.has("poison") ||
-      tokens.has("electrocute") ||
-      tokens.has("ailment") ||
-      tokens.has("ailments") ||
-      tokens.has("exposure") ||
-      tokens.has("blind") ||
-      tokens.has("maim") ||
-      tokens.has("pin") ||
-      tokens.has("pinning") ||
-      tokens.has("hinder") ||
-      tokens.has("daze") ||
-      tokens.has("dazed");
+      effectTokens.has("freeze") ||
+      effectTokens.has("frozen") ||
+      effectTokens.has("chill") ||
+      effectTokens.has("chilled") ||
+      effectTokens.has("chilling") ||
+      effectTokens.has("ignite") ||
+      effectTokens.has("ignites") ||
+      effectTokens.has("shock") ||
+      effectTokens.has("shocked") ||
+      effectTokens.has("bleed") ||
+      effectTokens.has("bleeding") ||
+      effectTokens.has("poison") ||
+      effectTokens.has("electrocute") ||
+      effectTokens.has("ailment") ||
+      effectTokens.has("ailments") ||
+      effectTokens.has("exposure") ||
+      effectTokens.has("blind") ||
+      effectTokens.has("maim") ||
+      effectTokens.has("pin") ||
+      effectTokens.has("pinning") ||
+      effectTokens.has("hinder") ||
+      effectTokens.has("daze") ||
+      effectTokens.has("dazed");
 
     if (hasAilmentToken && value > 0) {
       intents.add("controlSynergy");
@@ -757,22 +1142,16 @@ export function classifySupport(input: {
         statId: id,
         label: `+${value}% Ailment/Control effect`,
       });
-      if (tokens.has("freeze") || tokens.has("frozen")) addsProduces.add("Freeze");
-      if (tokens.has("chill") || tokens.has("chilling")) addsProduces.add("Chill");
-      if (tokens.has("ignite") || tokens.has("ignites")) addsProduces.add("Ignite");
-      if (tokens.has("shock") || tokens.has("shocked")) addsProduces.add("Shock");
-      if (tokens.has("bleed") || tokens.has("bleeding")) addsProduces.add("Bleed");
-      if (tokens.has("poison")) addsProduces.add("Poison");
-      if (tokens.has("exposure")) addsProduces.add("Exposure");
-      if (tokens.has("blind")) addsProduces.add("Blind");
-      if (tokens.has("maim")) addsProduces.add("Maim");
-      if (tokens.has("pin") || tokens.has("pinning")) addsProduces.add("Pin");
-      if (tokens.has("hinder")) addsProduces.add("Hinder");
-      if (tokens.has("daze") || tokens.has("dazed")) addsProduces.add("Daze");
     }
 
-    // Charges / Rage / Combo / Seals
-    if (/(power_charge|frenzy_charge|endurance_charge|gain.*rage)/.test(lower) && value > 0) {
+    // Charges / Rage generation (strictly gain/grant — never consume/spend/trigger-on-gain)
+    if (
+      (producedFromStat.includes("PowerCharge") ||
+        producedFromStat.includes("FrenzyCharge") ||
+        producedFromStat.includes("EnduranceCharge") ||
+        producedFromStat.includes("Rage")) &&
+      value > 0
+    ) {
       intents.add("controlSynergy");
       addEffectIfNew(effects, {
         kind: "chargeGeneration",
@@ -780,10 +1159,6 @@ export function classifySupport(input: {
         statId: id,
         label: "Generates Charges / Rage",
       });
-      if (/power_charge/.test(lower)) addsProduces.add("PowerCharge");
-      if (/frenzy_charge/.test(lower)) addsProduces.add("FrenzyCharge");
-      if (/endurance_charge/.test(lower)) addsProduces.add("EnduranceCharge");
-      if (/rage/.test(lower)) addsProduces.add("Rage");
     }
 
     // Energy / Knockback / Intimidate / Hex spread / Rare mod steal / Consecrated Ground
@@ -862,8 +1237,17 @@ export function classifySupport(input: {
   // 4. Boolean stat flags
   for (const statId of input.stats) {
     const lower = statId.toLowerCase();
+    const effectClause = stripTriggerAndConditionalClauses(lower);
 
-    if (/^(never_|cannot_(break_armour|cause_bleeding|poison|chill|freeze|ignite|shock|stun))/.test(lower)) {
+    for (const trigger of extractTriggerMechanicsFromStatId(lower)) {
+      triggerMechanics.add(trigger);
+    }
+
+    if (
+      /^(?:never_|cannot_(?:break_armour|cause_bleeding|cause_stun|poison|chill|freeze|ignite|shock|stun|inflict_)|active_skill_never_freeze_shock_ignite|base_cannot_apply_parried|skill_cannot_generate_)/.test(
+        lower,
+      )
+    ) {
       addDrawbackIfNew(drawbacks, {
         kind: "cannotInflictAilment",
         statId,
@@ -890,6 +1274,18 @@ export function classifySupport(input: {
       continue;
     }
 
+    const consumedFromFlag = extractConsumedMechanicsFromStatId(lower);
+    for (const consumed of consumedFromFlag) {
+      addsConsumes.add(consumed);
+      intents.add("controlSynergy");
+    }
+
+    const producedFromFlag = extractProducedMechanicsFromStat(effectClause);
+    for (const produced of producedFromFlag) {
+      addsProduces.add(produced);
+      intents.add("controlSynergy");
+    }
+
     if (/ignore_enemy_.*resistance/.test(lower)) {
       intents.add("damage");
       addEffectIfNew(effects, {
@@ -911,9 +1307,8 @@ export function classifySupport(input: {
         statId,
         label: formatFlagLabel(statId),
       });
-    } else if (/consume_enemy_freeze/.test(lower)) {
-      addsConsumes.add("Freeze");
-      intents.add("controlSynergy");
+    } else if (consumedFromFlag.length > 0 || producedFromFlag.length > 0) {
+      // Already classified above
     } else if (/curse|exposure|blind|maim|pin|hinder|bleed|ignite|freeze|chill|shock|poison|daze/.test(lower)) {
       intents.add("controlSynergy");
     } else if (/trigger|sealed|unleash/.test(lower)) {
@@ -926,8 +1321,36 @@ export function classifySupport(input: {
     }
   }
 
-  // 5. Description fallback so uniquely coded supports still get accurate intent classification
+  // 5. Description-based production fallback for supports where PoB2 omits the producer stat
+  // (e.g. Armour Break II/III explicitly state "causing those Hits to Break Armour",
+  //  while Tier-0 Armour Break / Break Endurance only triggers on Full Armour Break;
+  //  DazeSupport has zero stats in PoB2; Creeping Chill creates Chilled Ground via description)
   const desc = input.description;
+  const allStatsLower = [
+    ...input.constantStats.map((s) => s.id.toLowerCase()),
+    ...input.stats.map((s) => s.toLowerCase()),
+  ];
+  if (
+    /\bcausing\b[^.]*\bhits\s+to\s+break\s+armour\b/i.test(desc) &&
+    !allStatsLower.some((s) => /cannot_break_armour/.test(s))
+  ) {
+    addsProduces.add("ArmourBreak");
+    intents.add("controlSynergy");
+    addEffectIfNew(effects, {
+      kind: "armourBreak",
+      label: "Breaks Armour on Hit",
+    });
+  }
+  if (/\bcausing\s+them\s+to\s+build\s+up\s+daze\b/i.test(desc)) {
+    addsProduces.add("Daze");
+    intents.add("controlSynergy");
+  }
+  if (/\bto\s+create\s+chilled\s+ground\b/i.test(desc)) {
+    addsProduces.add("Chill");
+    intents.add("controlSynergy");
+  }
+
+  // 6. Description fallback so uniquely coded supports still get accurate intent classification
   if (intents.size === 0 || effects.length === 0) {
     if (/\b(more damage|increased damage|extra .* damage|damage gained|lucky|critical|penetrates?|ignores? .* resistance|ancestral boost|ancestrally boosted|additional level|culls?|execution|culling strike|impale|thorns|accuracy|attack damage|spell damage|elemental damage|chaos damage|physical damage)\b/i.test(desc)) {
       intents.add("damage");
@@ -944,13 +1367,16 @@ export function classifySupport(input: {
   }
 
   // Remove any contradiction where support explicitly disables an ailment it mentioned
-  if (input.stats.some((s) => /never_freeze|cannot_freeze/i.test(s))) {
+  if (input.stats.some((s) => /never_freeze|cannot_freeze|cannot_inflict_elemental_ailments/i.test(s))) {
     addsProduces.delete("Freeze");
   }
-  if (input.stats.some((s) => /never_ignite|cannot_ignite/i.test(s))) {
+  if (input.stats.some((s) => /never_chill|cannot_chill|cannot_inflict_elemental_ailments/i.test(s))) {
+    addsProduces.delete("Chill");
+  }
+  if (input.stats.some((s) => /never_ignite|cannot_ignite|cannot_inflict_elemental_ailments/i.test(s))) {
     addsProduces.delete("Ignite");
   }
-  if (input.stats.some((s) => /never_shock|cannot_shock/i.test(s))) {
+  if (input.stats.some((s) => /never_shock|cannot_shock|cannot_inflict_elemental_ailments/i.test(s))) {
     addsProduces.delete("Shock");
   }
   if (input.stats.some((s) => /cannot_break_armour/i.test(s))) {
@@ -959,6 +1385,23 @@ export function classifySupport(input: {
   if (input.stats.some((s) => /cannot_cause_bleeding/i.test(s))) {
     addsProduces.delete("Bleed");
   }
+  if (input.stats.some((s) => /cannot_inflict_maim/i.test(s))) {
+    addsProduces.delete("Maim");
+  }
+  if (input.stats.some((s) => /cannot_inflict_blind/i.test(s))) {
+    addsProduces.delete("Blind");
+  }
+  if (input.stats.some((s) => /cannot_poison/i.test(s))) {
+    addsProduces.delete("Poison");
+  }
+  if (input.stats.some((s) => /cannot_cause_stun|pin_instead_of_stun/i.test(s))) {
+    addsProduces.delete("Stun");
+  }
+
+  // Consumed mechanics belong exclusively in `addsConsumes`, not `triggerMechanics`
+  for (const consumed of addsConsumes) {
+    triggerMechanics.delete(consumed);
+  }
 
   return {
     intents: sortUnique(intents),
@@ -966,5 +1409,6 @@ export function classifySupport(input: {
     drawbacks,
     addsProduces: sortUnique(addsProduces),
     addsConsumes: sortUnique(addsConsumes),
+    triggerMechanics: sortUnique(triggerMechanics),
   };
 }

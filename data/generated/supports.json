@@ -54,16 +54,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 80,
-          "statId": "support_consume_power_charge_to_gain_curse_duration_+%_final",
-          "label": "Generates Charges / Rage"
-        },
         {
           "kind": "duration",
           "value": 80,
@@ -71,11 +64,18 @@
           "label": "+80% Duration"
         }
       ],
-      "drawbacks": [],
-      "addsProduces": [
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "value": 80,
+          "statId": "support_consume_power_charge_to_gain_curse_duration_+%_final",
+          "label": "Consumes Power Charge"
+        }
+      ],
+      "addsProduces": [],
+      "addsConsumes": [
         "PowerCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -629,11 +629,12 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed",
         "Poison"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -1593,9 +1594,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Shock"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -2119,22 +2118,14 @@
         }
       ],
       "stats": [],
-      "intents": [
-        "controlSynergy"
-      ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "gain_archon_elemental_when_you_ignite_enemy_chance_%",
-          "label": "+100% Ailment/Control effect"
-        }
-      ],
+      "intents": [],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Ignite"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -2284,12 +2275,6 @@
       ],
       "effects": [
         {
-          "kind": "armourBreak",
-          "value": 10,
-          "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
-          "label": "+10% Armour Break"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 10,
           "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
@@ -2298,10 +2283,12 @@
       ],
       "drawbacks": [],
       "addsProduces": [
-        "ArmourBreak",
         "EnduranceCharge"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -2345,16 +2332,14 @@
       ],
       "effects": [
         {
-          "kind": "armourBreak",
-          "value": 10,
-          "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
-          "label": "+10% Armour Break"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 10,
           "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
           "label": "Generates Charges / Rage"
+        },
+        {
+          "kind": "armourBreak",
+          "label": "Breaks Armour on Hit"
         }
       ],
       "drawbacks": [],
@@ -2363,6 +2348,9 @@
         "EnduranceCharge"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -2406,16 +2394,14 @@
       ],
       "effects": [
         {
-          "kind": "armourBreak",
-          "value": 10,
-          "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
-          "label": "+10% Armour Break"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 10,
           "statId": "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
           "label": "Generates Charges / Rage"
+        },
+        {
+          "kind": "armourBreak",
+          "label": "Breaks Armour on Hit"
         }
       ],
       "drawbacks": [],
@@ -2424,6 +2410,9 @@
         "EnduranceCharge"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -2470,9 +2459,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "ArmourBreak"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -2520,9 +2507,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "ArmourBreak"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -2637,15 +2622,10 @@
         "cannot_break_armour"
       ],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "trigger",
-          "statId": "consume_enemy_fully_broken_armour_to_trigger_armour_implosion",
-          "label": "Consume Enemy Fully Broken Armour To Trigger Armour Implosion"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -2654,7 +2634,9 @@
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -3057,6 +3039,9 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -3278,15 +3263,11 @@
         "consume_armour_break_to_trigger_battershout_explosion"
       ],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "damage",
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "trigger",
-          "statId": "consume_armour_break_to_trigger_battershout_explosion",
-          "label": "Consume Armour Break To Trigger Battershout Explosion"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -3300,7 +3281,9 @@
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -3503,14 +3486,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 15000,
-          "statId": "supported_skill_grants_shatter_fang_to_you_and_allies_in_presence_for_base_X_ms_on_freeze",
-          "label": "+15000% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -3518,10 +3494,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Freeze"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -4125,6 +4102,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -4272,7 +4252,6 @@
         "cannot_inflict_blind"
       ],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -4294,10 +4273,18 @@
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
+        },
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_inflict_blind",
+          "label": "Cannot Inflict Blind"
         }
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Blind"
+      ],
       "isCurated": false
     },
     {
@@ -4341,7 +4328,9 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [],
+      "addsProduces": [
+        "Blind"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -4395,9 +4384,7 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Blind"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -4455,6 +4442,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -4575,6 +4565,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -4720,12 +4713,6 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 6,
-          "statId": "gain_x_rage_on_hit_bleeding_enemy",
-          "label": "+6% Ailment/Control effect"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 6,
           "statId": "gain_x_rage_on_hit_bleeding_enemy",
@@ -4734,10 +4721,12 @@
       ],
       "drawbacks": [],
       "addsProduces": [
-        "Bleed",
         "Rage"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -5338,10 +5327,10 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
+          "kind": "armourBreak",
           "value": 50,
           "statId": "support_break_%_armour_on_freeze_or_electrocute",
-          "label": "+50% Ailment/Control effect"
+          "label": "+50% Armour Break"
         },
         {
           "kind": "defense",
@@ -5352,9 +5341,12 @@
       ],
       "drawbacks": [],
       "addsProduces": [
-        "Freeze"
+        "ArmourBreak"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -5400,8 +5392,13 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [],
+      "addsProduces": [
+        "ArmourBreak"
+      ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Pin"
+      ],
       "isCurated": false
     },
     {
@@ -5454,7 +5451,13 @@
           "label": "+30% more Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_cause_stun_but_allow_stun_buildup",
+          "label": "Cannot Cause Stun But Allow Stun Buildup"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -5509,7 +5512,13 @@
           "label": "+50% more Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_cause_stun_but_allow_stun_buildup",
+          "label": "Cannot Cause Stun But Allow Stun Buildup"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -5560,20 +5569,16 @@
           "value": 100,
           "statId": "freeze_applies_%_physical_damage_taken_as_armour_break",
           "label": "+100% Armour Break"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "freeze_applies_%_physical_damage_taken_as_armour_break",
-          "label": "+100% Ailment/Control effect"
         }
       ],
       "drawbacks": [],
       "addsProduces": [
-        "ArmourBreak",
-        "Freeze"
+        "ArmourBreak"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -6824,7 +6829,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Freeze"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -6868,8 +6875,13 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Shock"
+      ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Mark"
+      ],
       "isCurated": false
     },
     {
@@ -7260,12 +7272,6 @@
       "effects": [
         {
           "kind": "ailmentBuildup",
-          "value": 30,
-          "statId": "chilling_ice_freezing_area_base_radius",
-          "label": "+30% Ailment/Control effect"
-        },
-        {
-          "kind": "ailmentBuildup",
           "value": 8000,
           "statId": "chilling_ice_create_chilled_ground_on_freeze_base_duration_ms",
           "label": "+8000% Ailment/Control effect"
@@ -7279,10 +7285,12 @@
         }
       ],
       "addsProduces": [
-        "Chill",
-        "Freeze"
+        "Chill"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -7791,10 +7799,12 @@
         }
       ],
       "addsProduces": [
-        "Exposure",
-        "Freeze"
+        "Exposure"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -8560,9 +8570,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Bleed"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -8625,9 +8633,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Bleed"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -8681,6 +8687,9 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -9167,12 +9176,6 @@
           "value": 30,
           "statId": "armour_break_for_%_of_poison_damage_over_poison_duration",
           "label": "+30% Armour Break"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 30,
-          "statId": "armour_break_for_%_of_poison_damage_over_poison_duration",
-          "label": "+30% Ailment/Control effect"
         }
       ],
       "drawbacks": [
@@ -9183,10 +9186,12 @@
         }
       ],
       "addsProduces": [
-        "ArmourBreak",
-        "Poison"
+        "ArmourBreak"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Poison"
+      ],
       "isCurated": false
     },
     {
@@ -9643,26 +9648,21 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
+      "effects": [],
+      "drawbacks": [
         {
-          "kind": "ailmentBuildup",
+          "kind": "consumesResource",
           "value": 1,
           "statId": "support_creeping_chill_consume_X_power_charges_to_trigger_on_ice_crystals",
-          "label": "+1% Ailment/Control effect"
-        },
-        {
-          "kind": "chargeGeneration",
-          "value": 1,
-          "statId": "support_creeping_chill_consume_X_power_charges_to_trigger_on_ice_crystals",
-          "label": "Generates Charges / Rage"
+          "label": "Consumes Power Charge"
         }
       ],
-      "drawbacks": [],
       "addsProduces": [
-        "Chill",
+        "Chill"
+      ],
+      "addsConsumes": [
         "PowerCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -10577,7 +10577,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Daze"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -10623,19 +10625,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "support_%_chance_to_trigger_deadly_current_on_shock_or_electrocute",
-          "label": "+100% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Shock"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -10745,9 +10741,7 @@
           "label": "-10% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -10808,9 +10802,7 @@
           "label": "-40% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -10871,9 +10863,7 @@
           "label": "-20% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -10934,9 +10924,7 @@
           "label": "-25% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Poison"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -10997,9 +10985,7 @@
           "label": "-30% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Poison"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -11207,20 +11193,12 @@
           "kind": "manaMultiplier",
           "value": 10,
           "label": "+10% Mana Cost"
-        },
-        {
-          "kind": "consumesResource",
-          "value": 100,
-          "statId": "support_deaths_fury_gain_x%_of_darkness_consumed_as_rage",
-          "label": "Spends 100 Rage"
         }
       ],
       "addsProduces": [
         "Rage"
       ],
-      "addsConsumes": [
-        "Rage"
-      ],
+      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -11393,9 +11371,7 @@
           "label": "-25% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Bleed"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -11456,9 +11432,7 @@
           "label": "-30% less Hit Damage"
         }
       ],
-      "addsProduces": [
-        "Bleed"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -12989,6 +12963,11 @@
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
+        },
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_inflict_elemental_ailments",
+          "label": "Cannot Inflict Elemental Ailments"
         }
       ],
       "addsProduces": [],
@@ -13163,9 +13142,19 @@
         "controlSynergy"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "active_skill_never_freeze_shock_ignite",
+          "label": "Active Skill Never Freeze Shock Ignite"
+        }
+      ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "Freeze",
+        "Ignite",
+        "Shock"
+      ],
       "isCurated": false
     },
     {
@@ -13213,7 +13202,13 @@
           "label": "+25% more Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_inflict_elemental_ailments",
+          "label": "Cannot Inflict Elemental Ailments"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -13410,19 +13405,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 3,
-          "statId": "support_on_power_charge_gain_next_X_spells_trigger_charged_spark_on_use",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "PowerCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -13465,19 +13454,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 3,
-          "statId": "support_on_power_charge_gain_next_X_spells_trigger_charged_spark_on_use",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "PowerCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -13684,16 +13667,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 4,
-          "statId": "support_recover_%_maximum_energy_shield_killing_shocked_enemies",
-          "label": "+4% Ailment/Control effect"
-        },
         {
           "kind": "leechRecovery",
           "value": 4,
@@ -13714,10 +13690,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Shock"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -13757,16 +13734,10 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 20,
-          "statId": "warcry_bypass_cooldown_spending_X_rage_instead_of_endurance_charge",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "consumesResource",
@@ -13775,10 +13746,7 @@
           "label": "Spends 20 Rage"
         }
       ],
-      "addsProduces": [
-        "EnduranceCharge",
-        "Rage"
-      ],
+      "addsProduces": [],
       "addsConsumes": [
         "Rage"
       ],
@@ -13819,16 +13787,10 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 15,
-          "statId": "warcry_bypass_cooldown_spending_X_rage_instead_of_endurance_charge",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "consumesResource",
@@ -13837,10 +13799,7 @@
           "label": "Spends 15 Rage"
         }
       ],
-      "addsProduces": [
-        "EnduranceCharge",
-        "Rage"
-      ],
+      "addsProduces": [],
       "addsConsumes": [
         "Rage"
       ],
@@ -13941,7 +13900,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "ArmourBreak"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -13995,9 +13956,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Poison"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -14895,13 +14854,20 @@
           "label": "+20% Mana Cost"
         },
         {
+          "kind": "consumesResource",
+          "statId": "support_gem_consume_enemy_fully_broken_armour_to_gain_damage_+%_final",
+          "label": "Consumes Fully Broken Armour"
+        },
+        {
           "kind": "cannotInflictAilment",
           "statId": "cannot_break_armour",
           "label": "Cannot Break Armour"
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -15234,6 +15200,9 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -15283,6 +15252,9 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -15584,9 +15556,23 @@
           "label": "+40% more Speed"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "value": 40,
+          "statId": "skill_consume_frenzy_charge_to_gain_skill_speed_+%_final",
+          "label": "Consumes Frenzy Charge"
+        },
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "skill_cannot_generate_frenzy_charges",
+          "label": "Skill Cannot Generate Frenzy Charges"
+        }
+      ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "FrenzyCharge"
+      ],
       "isCurated": false
     },
     {
@@ -15641,6 +15627,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -15699,10 +15688,12 @@
         }
       ],
       "addsProduces": [
-        "Exposure",
-        "Ignite"
+        "Exposure"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -16343,13 +16334,20 @@
           "label": "+15% Mana Cost"
         },
         {
+          "kind": "consumesResource",
+          "statId": "pillar_of_flame_consume_ignite_to_create_X_pillars",
+          "label": "Consumes Ignite on hit"
+        },
+        {
           "kind": "cannotInflictAilment",
           "statId": "never_ignite",
           "label": "Never Ignite"
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -16852,12 +16850,6 @@
           "label": "Projectiles Fork"
         },
         {
-          "kind": "ailmentBuildup",
-          "value": 40,
-          "statId": "freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "+40% Ailment/Control effect"
-        },
-        {
           "kind": "addedDamage",
           "value": 60,
           "statId": "freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy",
@@ -16867,12 +16859,6 @@
           "kind": "fork",
           "statId": "freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy",
           "label": "Projectiles Fork"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 60,
-          "statId": "freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "+60% Ailment/Control effect"
         }
       ],
       "drawbacks": [
@@ -16884,6 +16870,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -17002,11 +16991,24 @@
           "label": "Generates Charges / Rage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "statId": "consume_parry_debuff_on_hit_to_gain_X_frenzy_charges",
+          "label": "Consumes Parried on hit"
+        },
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "base_cannot_apply_parried",
+          "label": "Cannot Apply Parried"
+        }
+      ],
       "addsProduces": [
         "FrenzyCharge"
       ],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "Parried"
+      ],
       "isCurated": false
     },
     {
@@ -17241,10 +17243,13 @@
           "label": "Never Freeze"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [
+        "Freeze"
+      ],
+      "triggerMechanics": [
         "Ignite"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -17743,12 +17748,6 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "support_%_chance_trigger_flesh_chunks_on_applying_bleed",
-          "label": "+100% Ailment/Control effect"
-        },
-        {
           "kind": "trigger",
           "value": 100,
           "statId": "support_%_chance_trigger_flesh_chunks_on_applying_bleed",
@@ -17756,10 +17755,11 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -18011,6 +18011,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -18355,12 +18358,6 @@
       ],
       "effects": [
         {
-          "kind": "stunBuildup",
-          "value": 10,
-          "statId": "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
-          "label": "+10% Stun buildup"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 10,
           "statId": "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
@@ -18369,10 +18366,12 @@
       ],
       "drawbacks": [],
       "addsProduces": [
-        "EnduranceCharge",
-        "Stun"
+        "EnduranceCharge"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -18414,12 +18413,6 @@
       ],
       "effects": [
         {
-          "kind": "stunBuildup",
-          "value": 15,
-          "statId": "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
-          "label": "+15% Stun buildup"
-        },
-        {
           "kind": "chargeGeneration",
           "value": 15,
           "statId": "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
@@ -18428,10 +18421,12 @@
       ],
       "drawbacks": [],
       "addsProduces": [
-        "EnduranceCharge",
-        "Stun"
+        "EnduranceCharge"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -19568,9 +19563,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -19633,9 +19626,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -19698,9 +19689,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -19760,9 +19749,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -19822,9 +19809,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -19884,9 +19869,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -20008,19 +19991,14 @@
           "value": 15,
           "statId": "support_impact_shockwave_base_non_slam_aftershock_on_heavy_stun_radius",
           "label": "15% Aftershock / AoE proc"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 15,
-          "statId": "support_impact_shockwave_base_non_slam_aftershock_on_heavy_stun_radius",
-          "label": "+15% Stun buildup"
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Stun"
       ],
-      "addsConsumes": [],
       "isCurated": true,
       "feelSummary": {
         "en": "Adds AoE splash whenever you Heavy Stun — great clear helper for single-target Strikes.",
@@ -20436,9 +20414,7 @@
           "label": "+15% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Bleed"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -21252,34 +21228,25 @@
       "stats": [
         "can_create_jagged_ground"
       ],
-      "intents": [
-        "controlSynergy"
-      ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 1,
-          "statId": "support_consume_X_endurance_charges_on_use",
-          "label": "Generates Charges / Rage"
-        },
-        {
-          "kind": "chargeGeneration",
-          "value": 1,
-          "statId": "support_create_jagged_ground_if_consumed_endurance_charge",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "intents": [],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
+        },
+        {
+          "kind": "consumesResource",
+          "value": 1,
+          "statId": "support_consume_X_endurance_charges_on_use",
+          "label": "Consumes Endurance Charge"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [
         "EnduranceCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -21893,9 +21860,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Freeze"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -22004,9 +21969,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Shock"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -22322,10 +22285,12 @@
         }
       ],
       "addsProduces": [
-        "Exposure",
-        "Shock"
+        "Exposure"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Shock"
+      ],
       "isCurated": false
     },
     {
@@ -22780,19 +22745,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 1,
-          "statId": "support_on_frenzy_charge_gain_next_X_attacks_trigger_empowered_moonbeam_on_use",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "FrenzyCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -23491,10 +23450,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "ArmourBreak"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Mark"
+      ],
       "isCurated": false
     },
     {
@@ -23550,10 +23510,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "ArmourBreak"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Mark"
+      ],
       "isCurated": false
     },
     {
@@ -25077,21 +25038,22 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "damage"
       ],
-      "effects": [
+      "effects": [],
+      "drawbacks": [
         {
-          "kind": "chargeGeneration",
+          "kind": "consumesResource",
           "value": 1,
           "statId": "spells_consume_x_endurance_charges_to_become_ancestrally_boosted",
-          "label": "Generates Charges / Rage"
+          "label": "Consumes Endurance Charge"
         }
       ],
-      "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [
         "EnduranceCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -25482,7 +25444,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Daze"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -25523,16 +25487,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "damage"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 15,
-          "statId": "support_physical_damage_taken_while_bleeding_+%",
-          "label": "+15% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -25540,10 +25497,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -25594,12 +25552,6 @@
         {
           "kind": "ailmentBuildup",
           "value": 15,
-          "statId": "support_physical_damage_taken_while_bleeding_+%",
-          "label": "+15% Ailment/Control effect"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 15,
           "statId": "base_bleed_duration_+%",
           "label": "+15% Ailment/Control effect"
         },
@@ -25617,10 +25569,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -25737,9 +25690,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Shock"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -25818,9 +25769,7 @@
           "label": "+15% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Daze"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -25992,8 +25941,13 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "ArmourBreak"
+      ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Parried"
+      ],
       "isCurated": false
     },
     {
@@ -26681,9 +26635,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Pin"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -26940,6 +26892,9 @@
         "Pin"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Pin"
+      ],
       "isCurated": false
     },
     {
@@ -27174,10 +27129,12 @@
         }
       ],
       "addsProduces": [
-        "Bleed",
         "Poison"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Bleed"
+      ],
       "isCurated": false
     },
     {
@@ -27287,9 +27244,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Exposure"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -27335,7 +27290,6 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -27344,19 +27298,14 @@
           "value": 15,
           "statId": "support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning",
           "label": "+15% more Damage"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 8000,
-          "statId": "support_stunning_magic_buff_duration_ms",
-          "label": "+8000% Stun buildup"
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Stun"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -27401,7 +27350,6 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -27410,19 +27358,14 @@
           "value": 40,
           "statId": "support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning",
           "label": "+40% more Damage"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 8000,
-          "statId": "support_stunning_magic_buff_duration_ms",
-          "label": "+8000% Stun buildup"
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Stun"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -28676,6 +28619,18 @@
       ],
       "effects": [
         {
+          "kind": "ailmentBuildup",
+          "value": 14,
+          "statId": "support_chilly_blades_chilled_ground_radius",
+          "label": "+14% Ailment/Control effect"
+        },
+        {
+          "kind": "ailmentBuildup",
+          "value": 6000,
+          "statId": "support_chilly_blades_chilled_ground_duration_ms",
+          "label": "+6000% Ailment/Control effect"
+        },
+        {
           "kind": "areaOfEffect",
           "value": 50,
           "statId": "support_chilly_blade_ground_effect_radius_+%_per_second",
@@ -28688,29 +28643,32 @@
           "label": "+200% Area of Effect"
         },
         {
-          "kind": "chargeGeneration",
+          "kind": "ailmentBuildup",
           "value": 1,
           "statId": "support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades",
-          "label": "Generates Charges / Rage"
+          "label": "+1% Ailment/Control effect"
         },
         {
           "kind": "addedDamage",
           "value": 20,
           "statId": "support_buried_blade_%_damage_to_gain_as_cold_when_consuming_frenzy_charges_for_chilled_ground",
           "label": "+20% Gain as Cold Damage"
-        },
-        {
-          "kind": "chargeGeneration",
-          "value": 20,
-          "statId": "support_buried_blade_%_damage_to_gain_as_cold_when_consuming_frenzy_charges_for_chilled_ground",
-          "label": "Generates Charges / Rage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "value": 1,
+          "statId": "support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades",
+          "label": "Consumes Frenzy Charge"
+        }
+      ],
       "addsProduces": [
+        "Chill"
+      ],
+      "addsConsumes": [
         "FrenzyCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -29126,9 +29084,18 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "chargeGeneration",
+          "value": 4,
+          "statId": "warcry_grant_X_rage_per_5_power",
+          "label": "Generates Charges / Rage"
+        }
+      ],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Rage"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -30204,7 +30171,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "ArmourBreak"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -30905,16 +30874,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "create_life_remnant_on_melee_kill_bleeding_enemy_%",
-          "label": "+100% Ailment/Control effect"
-        },
         {
           "kind": "leechRecovery",
           "value": 10,
@@ -30929,10 +30891,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -31095,15 +31058,11 @@
         "consume_armour_break_to_trigger_rune_forged_blades"
       ],
       "intents": [
-        "controlSynergy"
+        "clearAoe",
+        "controlSynergy",
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "trigger",
-          "statId": "consume_armour_break_to_trigger_rune_forged_blades",
-          "label": "Consume Armour Break To Trigger Rune Forged Blades"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -31112,7 +31071,9 @@
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "ArmourBreak"
+      ],
       "isCurated": false
     },
     {
@@ -31266,6 +31227,9 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -31320,11 +31284,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Bleed",
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Pin"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -31661,9 +31625,18 @@
         "controlSynergy"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_inflict_blind",
+          "label": "Cannot Inflict Blind"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Blind"
+      ],
       "isCurated": false
     },
     {
@@ -31770,9 +31743,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -32166,13 +32137,20 @@
       ],
       "drawbacks": [
         {
+          "kind": "consumesResource",
+          "statId": "consume_freeze_on_hit_to_inflict_corrupted_blood_%_damage_dealt",
+          "label": "Consumes Freeze on hit"
+        },
+        {
           "kind": "cannotInflictAilment",
           "statId": "never_freeze",
           "label": "Never Freeze"
         }
       ],
       "addsProduces": [],
-      "addsConsumes": [],
+      "addsConsumes": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -32216,14 +32194,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "chargeGeneration",
-          "value": 1,
-          "statId": "support_on_endurance_charge_gain_next_X_attacks_trigger_seviras_wrath_beam_on_use",
-          "label": "Generates Charges / Rage"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -32231,10 +32202,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "EnduranceCharge"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -32355,10 +32327,11 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Shock"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -32430,6 +32403,9 @@
         "Shock"
       ],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Shock"
+      ],
       "isCurated": false
     },
     {
@@ -32566,11 +32542,17 @@
           "label": "+3% Ailment/Control effect"
         }
       ],
-      "drawbacks": [],
-      "addsProduces": [
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "statId": "consume_shock_or_electrocute_of_X_enemies_to_trigger_shocking_rift",
+          "label": "Consumes Shock on hit"
+        }
+      ],
+      "addsProduces": [],
+      "addsConsumes": [
         "Shock"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -32625,9 +32607,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Shock"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -32786,6 +32766,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Pin"
+      ],
       "isCurated": false
     },
     {
@@ -33141,6 +33124,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -33927,14 +33913,14 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
       "effects": [
         {
-          "kind": "stunBuildup",
+          "kind": "defense",
           "value": 50,
           "statId": "support_steadfast_stun_threshold_+%_final_while_channelling",
-          "label": "+50% Stun buildup"
+          "label": "Steadfast Stun Threshold +% Final While Channelling"
         }
       ],
       "drawbacks": [
@@ -33944,9 +33930,7 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Stun"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -33993,20 +33977,20 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
+          "kind": "defense",
           "value": 100,
           "statId": "support_steadfast_ailment_threshold_+%_final_while_channelling",
-          "label": "+100% Ailment/Control effect"
+          "label": "Steadfast Ailment Threshold +% Final While Channelling"
         },
         {
-          "kind": "stunBuildup",
+          "kind": "defense",
           "value": 50,
           "statId": "support_steadfast_stun_threshold_+%_final_while_channelling",
-          "label": "+50% Stun buildup"
+          "label": "Steadfast Stun Threshold +% Final While Channelling"
         }
       ],
       "drawbacks": [
@@ -34016,9 +34000,7 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Stun"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -34281,11 +34263,11 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Ignite",
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Shock"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -34472,39 +34454,10 @@
         }
       ],
       "stats": [],
-      "intents": [
-        "controlSynergy"
-      ],
-      "effects": [
-        {
-          "kind": "stunBuildup",
-          "value": 1,
-          "statId": "support_stunforged_gain_X_forged_in_flame_on_striking_anvil_enemy",
-          "label": "+1% Stun buildup"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 2,
-          "statId": "support_stunforged_gain_X_forged_in_flame_on_striking_rare_anvil_enemy",
-          "label": "+2% Stun buildup"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 3,
-          "statId": "support_stunforged_gain_X_forged_in_flame_on_striking_unique_anvil_enemy",
-          "label": "+3% Stun buildup"
-        },
-        {
-          "kind": "stunBuildup",
-          "value": 500,
-          "statId": "support_stunforged_forged_in_flame_base_gain_cooldown_ms",
-          "label": "+500% Stun buildup"
-        }
-      ],
+      "intents": [],
+      "effects": [],
       "drawbacks": [],
-      "addsProduces": [
-        "Stun"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -34780,8 +34733,8 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "damage"
+        "damage",
+        "utilityDefense"
       ],
       "effects": [
         {
@@ -34791,16 +34744,14 @@
           "label": "+20% more Damage"
         },
         {
-          "kind": "stunBuildup",
+          "kind": "defense",
           "value": 25,
           "statId": "support_knights_legacy_heavy_stun_threshold_+%_final_while_performing_action",
-          "label": "+25% Stun buildup"
+          "label": "Knights Legacy Heavy Stun Threshold +% Final While Performing Action"
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Stun"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -34864,9 +34815,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Poison"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -35105,6 +35054,11 @@
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "ArmourBreak",
+        "Ignite",
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -35154,9 +35108,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Poison"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -35310,14 +35262,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 50,
-          "statId": "on_kill_effect_occur_twice_chance_%_vs_bleeding_enemies",
-          "label": "+50% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -35325,10 +35270,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Bleed"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -35815,9 +35761,7 @@
         }
       ],
       "drawbacks": [],
-      "addsProduces": [
-        "Shock"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -36400,6 +36344,12 @@
       ],
       "effects": [
         {
+          "kind": "armourBreak",
+          "value": 35,
+          "statId": "consume_maim_on_hit_to_break_%_armour",
+          "label": "+35% Armour Break"
+        },
+        {
           "kind": "ailmentBuildup",
           "value": 35,
           "statId": "consume_maim_on_hit_to_break_%_armour",
@@ -36412,11 +36362,24 @@
           "label": "Consume Maim On Hit To Break % Armour"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "consumesResource",
+          "statId": "consume_maim_on_hit_to_break_%_armour",
+          "label": "Consumes Maim on hit"
+        },
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_inflict_maim",
+          "label": "Cannot Inflict Maim"
+        }
+      ],
       "addsProduces": [
+        "ArmourBreak"
+      ],
+      "addsConsumes": [
         "Maim"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -37098,10 +37061,11 @@
           "label": "+5% increased Damage taken"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "ArmourBreak"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -37266,16 +37230,9 @@
         "gain_X_guard_on_heavy_stun"
       ],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "stunBuildup",
-          "value": 4000,
-          "statId": "guard_on_stun_guard_duration_ms",
-          "label": "+4000% Stun buildup"
-        },
         {
           "kind": "defense",
           "value": 4000,
@@ -37290,10 +37247,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Stun"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -37334,16 +37292,9 @@
         "gain_X_guard_on_heavy_stun"
       ],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "stunBuildup",
-          "value": 4000,
-          "statId": "guard_on_stun_guard_duration_ms",
-          "label": "+4000% Stun buildup"
-        },
         {
           "kind": "defense",
           "value": 4000,
@@ -37358,10 +37309,11 @@
           "label": "+10% Mana Cost"
         }
       ],
-      "addsProduces": [
+      "addsProduces": [],
+      "addsConsumes": [],
+      "triggerMechanics": [
         "Stun"
       ],
-      "addsConsumes": [],
       "isCurated": false
     },
     {
@@ -37878,6 +37830,9 @@
       ],
       "addsProduces": [],
       "addsConsumes": [],
+      "triggerMechanics": [
+        "Ignite"
+      ],
       "isCurated": false
     },
     {
@@ -38453,9 +38408,7 @@
           "label": "+20% Mana Cost"
         }
       ],
-      "addsProduces": [
-        "Ignite"
-      ],
+      "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
     },

@@ -71,6 +71,20 @@ skills:
       en: "Gap-closer and mark/trigger utility for fluid Werewolf pack-to-pack movement."
       de: "Gap-Closer und Mark-/Trigger-Utility für flüssiges Springen von Gruppe zu Gruppe als Werwolf."
 
+  WolfShred:
+    addConsumes:
+      - Freeze
+    curatedNotes:
+      en: "Fast Werewolf claw flurry — attacking Frozen enemies triggers Ice Fragments for extra Cold burst."
+      de: "Schnelle Werwolf-Klauenserie – Angriffe auf eingefrorene Gegner lösen Eissplitter (Ice Fragments) für zusätzlichen Kälte-Burst aus."
+
+  WolfCrossSlash:
+    addConsumes:
+      - Mark
+    curatedNotes:
+      en: "Backstep Werewolf payoff — hitting a Marked enemy with both claws activates the Mark for an extra shockwave and detonates pulled Ice Fragments."
+      de: "Rücksprung-Werwolf-Payoff – trifft ein markiertes Ziel mit beiden Klauen, aktiviert das Mal für eine zusätzliche Schockwelle und zündet herangezogene Eissplitter."
+
   # --- Druid: Wyvern (Power Charges & Detonator loop) ---
   WyvernDevour:
     addProduces:
