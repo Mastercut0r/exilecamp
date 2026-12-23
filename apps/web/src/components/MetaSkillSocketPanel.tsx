@@ -12,6 +12,7 @@ import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import {
   Button,
   Callout,
+  InfoTrigger,
   SectionPanel,
   StatusBadge,
   SurfaceCard,
@@ -178,9 +179,15 @@ export function MetaSkillSocketPanel({
               const { skill } = entry;
               const displayName =
                 resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
+              const curatedNote = resolveLocalizedText(
+                skill.curatedNotes,
+                locale,
+              );
               const matchedFocusLabels = entry.matchedFocusTags.map((tagId) =>
                 getFocusTagLabel(tagId, locale),
               );
+              const hasTooltipBody =
+                Boolean(skill.description) || Boolean(curatedNote);
 
               return (
                 <SurfaceCard
@@ -254,14 +261,56 @@ export function MetaSkillSocketPanel({
                       </div>
                     )}
 
-                    {skill.description && (
-                      <p className="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-                        {skill.description}
-                      </p>
-                    )}
                   </div>
 
-                  <div className="flex items-center justify-end border-t border-border-hairline pt-2">
+                  <div className="flex items-center justify-between gap-2 border-t border-border-hairline pt-2">
+                    {hasTooltipBody ? (
+                      <InfoTrigger
+                        tone="neutral"
+                        dataTestId={`meta-skill-desc-trigger-${skill.id}`}
+                        tooltipTestId={`meta-skill-desc-tooltip-${skill.id}`}
+                        aria-label={`${copy.metaSkillDescriptionAriaPrefix} ${displayName}`}
+                        tooltipClassName="w-80 max-w-[90vw]"
+                        tooltipContent={
+                          <div className="space-y-2 text-left">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
+                                {displayName}
+                              </span>
+                              <StatusBadge
+                                variant="meta"
+                                items={[
+                                  skill.gemType,
+                                  skill.tier > 0
+                                    ? `${copy.tierPrefix} ${skill.tier}`
+                                    : null,
+                                ]}
+                              />
+                            </div>
+                            {skill.tagString && (
+                              <div className="font-mono text-[11px] text-ink-muted">
+                                {skill.tagString}
+                              </div>
+                            )}
+                            {skill.description && (
+                              <p className="text-xs leading-relaxed text-ink-secondary">
+                                {skill.description}
+                              </p>
+                            )}
+                            {curatedNote && (
+                              <p className="border-t border-border-hairline pt-1.5 text-xs leading-relaxed text-accent-jade">
+                                {curatedNote}
+                              </p>
+                            )}
+                          </div>
+                        }
+                      >
+                        {copy.metaSkillDescriptionTrigger}
+                      </InfoTrigger>
+                    ) : (
+                      <span />
+                    )}
+
                     {entry.isSocketed ? (
                       <Button
                         variant="danger"

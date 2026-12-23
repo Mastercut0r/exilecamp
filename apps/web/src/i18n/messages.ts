@@ -328,6 +328,8 @@ export interface UiMessages {
     readonly metaEmptySearchHint: string;
     readonly metaShowAllButtonPrefix: string;
     readonly metaShowLessButton: string;
+    readonly metaSkillDescriptionTrigger: string;
+    readonly metaSkillDescriptionAriaPrefix: string;
     readonly targetFilterLabel: string;
     readonly targetFilterAll: string;
     readonly targetFilterMainPrefix: string;
@@ -856,6 +858,8 @@ const EN_MESSAGES: UiMessages = {
     metaEmptySearchHint: "No compatible active skills match your filter.",
     metaShowAllButtonPrefix: "Show all",
     metaShowLessButton: "Show fewer",
+    metaSkillDescriptionTrigger: "Description",
+    metaSkillDescriptionAriaPrefix: "Show full description for",
     targetFilterLabel: "Support applies to",
     targetFilterAll: "All",
     targetFilterMainPrefix: "Main:",
@@ -1394,6 +1398,8 @@ const DE_MESSAGES: UiMessages = {
     metaEmptySearchHint: "Keine kompatiblen aktiven Skills für diesen Filter.",
     metaShowAllButtonPrefix: "Alle anzeigen",
     metaShowLessButton: "Weniger anzeigen",
+    metaSkillDescriptionTrigger: "Beschreibung",
+    metaSkillDescriptionAriaPrefix: "Vollständige Beschreibung anzeigen für",
     targetFilterLabel: "Support wirkt auf",
     targetFilterAll: "Alle",
     targetFilterMainPrefix: "Haupt:",

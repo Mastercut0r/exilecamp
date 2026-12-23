@@ -2684,6 +2684,11 @@ describe("web UI render smoke checks", () => {
       "Überschreibt den eingebauten Standard-Effekt dieses Skills",
     );
     expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-card-FreezingMark"');
+    expect(pounceWorkbenchDe).toContain(
+      'data-testid="meta-skill-desc-trigger-FreezingMark"',
+    );
+    expect(pounceWorkbenchDe).toContain("Beschreibung");
+    expect(pounceWorkbenchDe).not.toContain("line-clamp-2");
     expect(pounceWorkbenchDe).toContain("Gesockelter Skill");
 
     // Socket bar renders Freezing Mark as a distinct active skill socket & chip (1 / 5 sockets)
