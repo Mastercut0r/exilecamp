@@ -171,4 +171,145 @@ describe("classifySupport", () => {
     ]);
     expect(mastery.effects.some((e) => e.kind === "moreDamage")).toBe(false);
   });
+
+  it("formats scope-aware labels for elemental Attunement and conditional lessDamage drawbacks", () => {
+    const coldAttunement = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["cold"],
+      description:
+        "Supports any Skill that Hits, causing it to Gain Cold damage but deal less Fire and Lightning damage.",
+      constantStats: [
+        { id: "non_skill_base_all_damage_%_to_gain_as_cold", value: 25 },
+        { id: "support_fire_and_lightning_damage_+%_final", value: -50 },
+      ],
+      stats: [],
+    });
+
+    expect(coldAttunement.effects).toEqual([
+      {
+        kind: "addedDamage",
+        value: 25,
+        statId: "non_skill_base_all_damage_%_to_gain_as_cold",
+        label: "+25% Gain as Cold Damage",
+      },
+    ]);
+    expect(coldAttunement.drawbacks).toEqual([
+      {
+        kind: "lessDamage",
+        value: -50,
+        statId: "support_fire_and_lightning_damage_+%_final",
+        label: "-50% less Fire & Lightning Damage",
+      },
+    ]);
+
+    const searingFlame = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["fire"],
+      description: "Stronger ignites, less hit damage.",
+      constantStats: [
+        { id: "support_stronger_ignites_hit_damage_+%_final", value: -20 },
+      ],
+      stats: [],
+    });
+    expect(searingFlame.drawbacks[0]?.label).toBe("-20% less Hit Damage");
+
+    const chain = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["chaining"],
+      description: "Chains, less hit damage after chaining.",
+      constantStats: [
+        { id: "support_chain_hit_damage_+%_final_after_chaining", value: -30 },
+      ],
+      stats: [],
+    });
+    expect(chain.drawbacks[0]?.label).toBe(
+      "-30% less Hit Damage after Chaining",
+    );
+  });
+
+  it("does not misclassify damage taken, crit chance, or stun multiplier penalties as lessDamage", () => {
+    const meatShield = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["minion"],
+      description: "Minions take less damage and deal less damage.",
+      constantStats: [
+        {
+          id: "support_minion_defensive_stance_minion_damage_taken_+%_final",
+          value: -35,
+        },
+        { id: "support_meat_shield_minion_damage_+%_final", value: -35 },
+      ],
+      stats: [],
+    });
+
+    expect(meatShield.intents).toContain("utilityDefense");
+    expect(meatShield.effects).toContainEqual({
+      kind: "defense",
+      value: 35,
+      statId: "support_minion_defensive_stance_minion_damage_taken_+%_final",
+      label: "Minions take 35% less Damage",
+    });
+    expect(meatShield.drawbacks).toEqual([
+      {
+        kind: "lessDamage",
+        value: -35,
+        statId: "support_meat_shield_minion_damage_+%_final",
+        label: "-35% less Minion Damage",
+      },
+    ]);
+
+    const supercritical = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["critical"],
+      description: "More crit damage bonus, less crit chance.",
+      constantStats: [
+        {
+          id: "support_critical_damage_critical_strike_chance_+%_final",
+          value: -20,
+        },
+      ],
+      stats: [],
+    });
+    expect(supercritical.drawbacks).toEqual([
+      {
+        kind: "other",
+        value: -20,
+        statId: "support_critical_damage_critical_strike_chance_+%_final",
+        label: "-20% less Critical Hit Chance",
+      },
+    ]);
+
+    const overpoweringFury = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: [],
+      description: "Added physical damage, less stun buildup.",
+      constantStats: [
+        { id: "support_fury_buff_grant_%_added_physical_damage", value: 25 },
+        { id: "support_fury_hit_damage_stun_multiplier_+%_final", value: -50 },
+      ],
+      stats: [],
+    });
+    expect(overpoweringFury.effects).toEqual([
+      {
+        kind: "addedDamage",
+        value: 25,
+        statId: "support_fury_buff_grant_%_added_physical_damage",
+        label: "+25% added Physical Damage",
+      },
+    ]);
+    expect(overpoweringFury.drawbacks).toEqual([
+      {
+        kind: "other",
+        value: -50,
+        statId: "support_fury_hit_damage_stun_multiplier_+%_final",
+        label: "-50% less Stun Buildup",
+      },
+    ]);
+  });
 });
