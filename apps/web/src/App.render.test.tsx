@@ -2618,4 +2618,110 @@ describe("web UI render smoke checks", () => {
     expect(presenceHtmlEn).toContain("Spirit Skill · 30 Spirit");
     expect(presenceHtmlEn).toContain('data-active-focus="utility"');
   });
+
+  it("renders MetaSkillSocketPanel, active skill socket in SkillSocketBar, and support target attribution when Freezing Mark is socketed in Pounce (#68)", () => {
+    const pounce = POE2_SKILLS.find((s) => s.id === "WolfPounce");
+    const freezingMark = POE2_SKILLS.find((s) => s.id === "FreezingMark");
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault");
+    expect(pounce).toBeDefined();
+    expect(freezingMark).toBeDefined();
+    expect(lunarAssault).toBeDefined();
+    if (!pounce || !freezingMark || !lunarAssault) return;
+
+    const buildWithPounce = createEmptyBuildPlan({
+      id: "b-meta-pounce-68",
+      name: "Frost Wolf Pounce",
+      className: "Druid",
+      focusTags: ["Cold", "Freeze", "Wolf"],
+      skillSlots: [
+        {
+          id: "slot-pounce",
+          role: "utility",
+          skillId: pounce.id,
+          activeVariantId: "var-pounce",
+          variants: [
+            {
+              id: "var-pounce",
+              name: "Freezing Mark Setup",
+              supportIds: [],
+              socketedSkillIds: [freezingMark.id],
+            },
+          ],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const pounceWorkbenchDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildWithPounce}
+        slot={buildWithPounce.skillSlots[0]!}
+        skill={pounce}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+        onUpdateSlotSocketedSkills={() => {}}
+      />,
+    );
+
+    // Meta Skill badge, active skill suggestion panel, and Freezing Mark card
+    expect(pounceWorkbenchDe).toContain('data-testid="workbench-meta-badge"');
+    expect(pounceWorkbenchDe).toContain("Meta-Skill");
+    expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-socket-panel"');
+    expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-card-FreezingMark"');
+    expect(pounceWorkbenchDe).toContain("Gesockelter Skill");
+
+    // Socket bar renders Freezing Mark as a distinct active skill socket & chip (1 / 5 sockets)
+    expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-socket-filled"');
+    expect(pounceWorkbenchDe).toContain('data-testid="socket-bar-skill-chip-FreezingMark"');
+    expect(pounceWorkbenchDe).toContain("1 / 5 Sockets belegt");
+
+    // Support target scope filter & attribution badges distinguish Pounce vs Freezing Mark vs all
+    expect(pounceWorkbenchDe).toContain('data-testid="support-target-filter-bar"');
+    expect(pounceWorkbenchDe).toContain('data-testid="support-target-scope-callout"');
+
+    // Macro Board also shows Freezing Mark inside Pounce's socket bar
+    const macroHtmlDe = renderToStaticMarkup(
+      <MacroBoard
+        build={buildWithPounce}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_MACRO_HANDLERS}
+      />,
+    );
+    expect(macroHtmlDe).toContain('data-testid="meta-skill-socket-filled"');
+    expect(macroHtmlDe).toContain('data-testid="socket-bar-skill-chip-FreezingMark"');
+    expect(macroHtmlDe).toContain("1 / 5 Supports");
+
+    // Non-Meta skill (Lunar Assault) must NOT render the MetaSkillSocketPanel or target filter bar
+    const lunarWorkbenchDe = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={buildWithPounce}
+        slot={buildWithPounce.skillSlots[1]!}
+        skill={lunarAssault}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+        onUpdateSlotSocketedSkills={() => {}}
+      />,
+    );
+    expect(lunarWorkbenchDe).not.toContain('data-testid="meta-skill-socket-panel"');
+    expect(lunarWorkbenchDe).not.toContain('data-testid="workbench-meta-badge"');
+    expect(lunarWorkbenchDe).not.toContain('data-testid="support-target-filter-bar"');
+  });
 });

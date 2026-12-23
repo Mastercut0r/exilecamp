@@ -22,6 +22,7 @@ export interface ComboCatalog {
 
 export type ComboMechanicSource =
   | { readonly kind: "skill"; readonly skillId: string }
+  | { readonly kind: "socketedSkill"; readonly skillId: string }
   | { readonly kind: "support"; readonly supportId: string };
 
 export interface SlotMechanicEntry {
@@ -37,6 +38,7 @@ export interface ResolvedBuildSlotMechanics {
   readonly skill: SkillDefinition;
   readonly activeVariantId?: string;
   readonly activeSupports: readonly SupportDefinition[];
+  readonly activeSocketedSkills: readonly SkillDefinition[];
   readonly produces: readonly SlotMechanicEntry[];
   readonly consumes: readonly SlotMechanicEntry[];
 }
@@ -279,6 +281,8 @@ export function resolveSlotMechanics(
   const activeVariant = getActiveSupportVariant(slot);
   const activeSupports: SupportDefinition[] = [];
   const seenSupportIds = new Set<string>();
+  const activeSocketedSkills: SkillDefinition[] = [];
+  const seenSocketedSkillIds = new Set<string>();
 
   if (activeVariant) {
     for (const supportId of activeVariant.supportIds) {
@@ -289,6 +293,20 @@ export function resolveSlotMechanics(
       const support = supportsById.get(supportId);
       if (support) {
         activeSupports.push(support);
+      }
+    }
+
+    for (const socketedSkillId of activeVariant.socketedSkillIds ?? []) {
+      if (
+        seenSocketedSkillIds.has(socketedSkillId) ||
+        socketedSkillId === skill.id
+      ) {
+        continue;
+      }
+      seenSocketedSkillIds.add(socketedSkillId);
+      const socketedSkill = skillsById.get(socketedSkillId);
+      if (socketedSkill) {
+        activeSocketedSkills.push(socketedSkill);
       }
     }
   }
@@ -302,6 +320,19 @@ export function resolveSlotMechanics(
   }
   for (const mechanic of skill.consumes) {
     addMechanicSource(consumesMap, mechanic, skillSource);
+  }
+
+  for (const socketedSkill of activeSocketedSkills) {
+    const socketedSource: ComboMechanicSource = {
+      kind: "socketedSkill",
+      skillId: socketedSkill.id,
+    };
+    for (const mechanic of socketedSkill.produces) {
+      addMechanicSource(producesMap, mechanic, socketedSource);
+    }
+    for (const mechanic of socketedSkill.consumes) {
+      addMechanicSource(consumesMap, mechanic, socketedSource);
+    }
   }
 
   for (const support of activeSupports) {
@@ -324,6 +355,7 @@ export function resolveSlotMechanics(
     skill,
     ...(activeVariant ? { activeVariantId: activeVariant.id } : {}),
     activeSupports,
+    activeSocketedSkills,
     produces: toSortedSlotMechanicEntries(producesMap),
     consumes: toSortedSlotMechanicEntries(consumesMap),
   };

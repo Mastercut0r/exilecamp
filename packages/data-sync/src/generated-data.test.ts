@@ -81,6 +81,33 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       "Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp",
     );
 
+    // Meta skills must expose deterministic PoB2 metaSocketRules for socketable active skills
+    const metaSocketSkills = dataset.skills.filter((s) =>
+      Boolean(s.metaSocketRules),
+    );
+    expect(metaSocketSkills.length).toBeGreaterThanOrEqual(30);
+
+    const pounce = dataset.skills.find((s) => s.id === "WolfPounce");
+    expect(pounce?.metaSocketRules).toEqual({
+      supportEffectId: "SupportWolfPouncePlayer",
+      requireSkillTypes: ["Mark", "Triggerable", "AND"],
+      excludeSkillTypes: ["InbuiltTrigger"],
+      addSkillTypes: [],
+    });
+
+    const blasphemy = dataset.skills.find((s) => s.id === "Blasphemy");
+    expect(blasphemy?.metaSocketRules?.requireSkillTypes).toEqual([
+      "AppliesCurse",
+    ]);
+    expect(blasphemy?.metaSocketRules?.addSkillTypes).toContain("Aura");
+
+    const handOfChayula = dataset.skills.find((s) => s.id === "HandOfChayula");
+    expect(handOfChayula?.metaSocketRules?.requireSkillTypes).toEqual([
+      "AppliesCurse",
+      "Mark",
+      "OR",
+    ]);
+
     // Icon coverage gate: >= 99% of active skills must have a valid normalized .webp iconPath
     const skillsWithIcons = dataset.skills.filter((s) => Boolean(s.iconPath));
     expect(skillsWithIcons.length / dataset.skills.length).toBeGreaterThanOrEqual(

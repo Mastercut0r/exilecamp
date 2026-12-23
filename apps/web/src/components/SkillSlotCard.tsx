@@ -3,6 +3,7 @@ import {
   getActiveSupportVariant,
   getKeySkillTags,
   getSkillFocusLabel,
+  getVariantSocketedSkillIds,
   MAX_SUPPORT_SOCKETS,
   normalizeVariantToRadarProfile,
   resolveLocalizedText,
@@ -99,17 +100,22 @@ function resolveSkillDisplayName(
 function resolveSupportSourceNames(
   sources: readonly ComboMechanicSource[],
   supportsById: ReadonlyMap<string, SupportDefinition>,
+  skillsById: ReadonlyMap<string, SkillDefinition>,
   locale: SupportedLocale,
 ): readonly string[] {
   const names: string[] = [];
   for (const source of sources) {
-    if (source.kind !== "support") continue;
-    const support = supportsById.get(source.supportId);
-    names.push(
-      support
-        ? (resolveLocalizedText(support.localizedName, locale) ?? support.name)
-        : source.supportId,
-    );
+    if (source.kind === "support") {
+      const support = supportsById.get(source.supportId);
+      names.push(
+        support
+          ? (resolveLocalizedText(support.localizedName, locale) ??
+              support.name)
+          : source.supportId,
+      );
+    } else if (source.kind === "socketedSkill") {
+      names.push(resolveSkillDisplayName(source.skillId, skillsById, locale));
+    }
   }
   return names;
 }
@@ -247,6 +253,9 @@ export function SkillSlotCard({
     : 0;
 
   const activeSupportIds = activeVariant?.supportIds ?? [];
+  const activeSocketedSkillIds = getVariantSocketedSkillIds(activeVariant);
+  const totalOccupiedSockets =
+    activeSupportIds.length + activeSocketedSkillIds.length;
   const hasActiveSupports = activeSupportIds.length > 0;
   const showRadarControl =
     activeRadarProfile !== null && (hasActiveSupports || defaultRadarExpanded);
@@ -374,6 +383,7 @@ export function SkillSlotCard({
                 const supportSources = resolveSupportSourceNames(
                   entry.sources,
                   supportsById,
+                  skillsById,
                   locale,
                 );
 
@@ -435,6 +445,7 @@ export function SkillSlotCard({
                 const supportSources = resolveSupportSourceNames(
                   entry.sources,
                   supportsById,
+                  skillsById,
                   locale,
                 );
 
@@ -505,7 +516,7 @@ export function SkillSlotCard({
                         : messages.macroBoard.variantsCountPlural
                     }`
                   : null,
-                `${activeSupportIds.length} / ${MAX_SUPPORT_SOCKETS} ${messages.macroBoard.supportsCountSuffix}`,
+                `${totalOccupiedSockets} / ${MAX_SUPPORT_SOCKETS} ${messages.macroBoard.supportsCountSuffix}`,
               ]}
             />
           </div>
@@ -515,6 +526,8 @@ export function SkillSlotCard({
             skillDisplayName={resolvedSkillName}
             supportIds={activeSupportIds}
             supportsById={supportsById}
+            socketedSkillIds={activeSocketedSkillIds}
+            skillsById={skillsById}
             socketCount={MAX_SUPPORT_SOCKETS}
             density="macro"
             locale={locale}

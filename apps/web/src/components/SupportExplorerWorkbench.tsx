@@ -1,12 +1,15 @@
 import {
   analyzeMacroCombos,
   DEFAULT_SUPPORT_SOCKETS,
+  exploreCompatibleMetaSocketSkills,
   exploreCompatibleSupports,
   getActiveSupportVariant,
   getKeySkillTags,
   getSkillFocusLabel,
   getSkillRoleSupportFocus,
+  getVariantSocketedSkillIds,
   inferDefaultSkillFocus,
+  isMetaSocketSkill,
   isSpiritBoardSkill,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
@@ -24,12 +27,14 @@ import {
   type SupportDefinition,
   type SupportedLocale,
   type SupportExplorerCategory,
+  type SupportExplorerTargetFilter,
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { generateVariantId } from "../storage/build-storage";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import { MetaSkillSocketPanel } from "./MetaSkillSocketPanel";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
@@ -62,6 +67,11 @@ interface SupportExplorerWorkbenchProps {
     slotId: string,
     variantId: string | undefined,
     supportIds: readonly string[],
+  ) => void;
+  readonly onUpdateSlotSocketedSkills?: (
+    slotId: string,
+    variantId: string | undefined,
+    socketedSkillIds: readonly string[],
   ) => void;
   readonly onCreateVariant?: (
     slotId: string,
@@ -159,6 +169,7 @@ export function SupportExplorerWorkbench({
   onSelectSlot,
   onChangeSlotFocus,
   onUpdateSlotSupports,
+  onUpdateSlotSocketedSkills,
   onCreateVariant,
   onDuplicateVariant,
   onRenameVariant,
@@ -187,19 +198,25 @@ export function SupportExplorerWorkbench({
     slot.variants[0];
 
   const socketedSupportIds = editingVariant?.supportIds ?? [];
+  const socketedSkillIds = getVariantSocketedSkillIds(editingVariant);
+  const totalOccupiedSockets =
+    socketedSupportIds.length + socketedSkillIds.length;
 
   const [socketLimit, setSocketLimit] = useState<number>(() =>
     Math.min(
       MAX_SUPPORT_SOCKETS,
       Math.max(
         MIN_SUPPORT_SOCKETS,
-        Math.max(DEFAULT_SUPPORT_SOCKETS, socketedSupportIds.length),
+        Math.max(DEFAULT_SUPPORT_SOCKETS, totalOccupiedSockets),
       ),
     ),
   );
   const [activeCategory, setActiveCategory] =
     useState<SupportExplorerCategory>("recommended");
   const [searchQuery, setSearchQuery] = useState("");
+  const [metaSearchQuery, setMetaSearchQuery] = useState("");
+  const [targetFilter, setTargetFilter] =
+    useState<SupportExplorerTargetFilter>("all");
   const [lineageMode, setLineageMode] = useState<LineageFilterMode>("exclude");
   const [selectedTiers, setSelectedTiers] = useState<readonly number[]>([]);
   const [includeUntiered, setIncludeUntiered] = useState(true);
@@ -208,8 +225,17 @@ export function SupportExplorerWorkbench({
   useEffect(() => {
     setActiveCategory("recommended");
     setSearchQuery("");
+    setMetaSearchQuery("");
+    setTargetFilter("all");
     setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
   }, [slot.id]);
+
+  // Reset targetFilter if all socketed active skills are removed
+  useEffect(() => {
+    if (socketedSkillIds.length === 0 && targetFilter !== "all") {
+      setTargetFilter("all");
+    }
+  }, [socketedSkillIds.length, targetFilter]);
 
   // Keep editingVariantId synchronized if variants are added/deleted
   useEffect(() => {
@@ -245,11 +271,55 @@ export function SupportExplorerWorkbench({
   const defaultFocus = useMemo(() => inferDefaultSkillFocus(skill), [skill]);
   const isUsingDefaultFocus = effectiveFocus === defaultFocus;
   const isSpiritSkill = useMemo(() => isSpiritBoardSkill(skill), [skill]);
+  const isMetaSkill = useMemo(() => isMetaSocketSkill(skill), [skill]);
+
+  const resolvedSocketedActiveSkills = useMemo(() => {
+    const resolved: SkillDefinition[] = [];
+    for (const id of socketedSkillIds) {
+      const candidate = skillsById.get(id);
+      if (candidate) {
+        resolved.push(candidate);
+      }
+    }
+    return resolved;
+  }, [socketedSkillIds, skillsById]);
+
+  const buildTopLevelSkillIds = useMemo(
+    () =>
+      build.skillSlots
+        .map((candidate) => candidate.skillId)
+        .filter((id): id is string => Boolean(id)),
+    [build.skillSlots],
+  );
+
+  const metaSkillExplorerResult = useMemo(
+    () =>
+      exploreCompatibleMetaSocketSkills(skill, skills, {
+        socketedSkillIds,
+        buildSkillIds: buildTopLevelSkillIds,
+        focusTags: build.focusTags,
+        missingMechanics,
+        searchQuery: metaSearchQuery,
+        locale,
+      }),
+    [
+      skill,
+      skills,
+      socketedSkillIds,
+      buildTopLevelSkillIds,
+      build.focusTags,
+      missingMechanics,
+      metaSearchQuery,
+      locale,
+    ],
+  );
 
   const explorerResult = useMemo(
     () =>
       exploreCompatibleSupports(skill, effectiveFocus, supports, {
         socketedSupportIds,
+        socketedActiveSkills: resolvedSocketedActiveSkills,
+        targetFilter,
         lineage: lineageMode,
         ...(selectedTiers.length > 0 ? { tiers: selectedTiers } : {}),
         includeUntiered,
@@ -269,6 +339,8 @@ export function SupportExplorerWorkbench({
       slot.id,
       supports,
       socketedSupportIds,
+      resolvedSocketedActiveSkills,
+      targetFilter,
       lineageMode,
       selectedTiers,
       includeUntiered,
@@ -346,7 +418,7 @@ export function SupportExplorerWorkbench({
 
     if (
       socketedSupportIds.includes(supportId) ||
-      socketedSupportIds.length >= socketLimit
+      totalOccupiedSockets >= socketLimit
     ) {
       return;
     }
@@ -363,6 +435,44 @@ export function SupportExplorerWorkbench({
       editingVariant?.id,
       socketedSupportIds.filter((id) => id !== supportId),
     );
+  }
+
+  function handleSocketActiveSkill(skillId: string) {
+    if (!onUpdateSlotSocketedSkills) return;
+    if (
+      socketedSkillIds.includes(skillId) ||
+      totalOccupiedSockets >= socketLimit
+    ) {
+      return;
+    }
+    onUpdateSlotSocketedSkills(slot.id, editingVariant?.id, [
+      ...socketedSkillIds,
+      skillId,
+    ]);
+  }
+
+  function handleUnsocketActiveSkill(skillId: string) {
+    if (!onUpdateSlotSocketedSkills) return;
+    onUpdateSlotSocketedSkills(
+      slot.id,
+      editingVariant?.id,
+      socketedSkillIds.filter((id) => id !== skillId),
+    );
+  }
+
+  function handleUnsocketActiveSkillFromVariant(
+    variantId: string,
+    skillId: string,
+  ) {
+    if (!onUpdateSlotSocketedSkills) return;
+    const targetVariant = slot.variants.find(
+      (variant) => variant.id === variantId,
+    );
+    if (!targetVariant) return;
+    const currentIds = getVariantSocketedSkillIds(targetVariant);
+    const nextIds = currentIds.filter((id) => id !== skillId);
+    if (nextIds.length === currentIds.length) return;
+    onUpdateSlotSocketedSkills(slot.id, variantId, nextIds);
   }
 
   function handleUnsocketSupportFromVariant(
@@ -420,13 +530,14 @@ export function SupportExplorerWorkbench({
 
   function handleResetFilters() {
     setSearchQuery("");
+    setTargetFilter("all");
     setLineageMode("exclude");
     setSelectedTiers([]);
     setIncludeUntiered(true);
     setActiveCategory("recommended");
   }
 
-  const isOverSocketLimit = resolvedSocketedSupports.length > socketLimit;
+  const isOverSocketLimit = totalOccupiedSockets > socketLimit;
 
   const explorerContent = (
     <div className="space-y-4">
@@ -457,7 +568,7 @@ export function SupportExplorerWorkbench({
                 <StatusBadge
                   variant="meta"
                   items={[
-                    `${resolvedSocketedSupports.length} / ${socketLimit} ${copy.socketsUsedSuffix}`,
+                    `${totalOccupiedSockets} / ${socketLimit} ${copy.socketsUsedSuffix}`,
                   ]}
                 />
               </>
@@ -469,6 +580,21 @@ export function SupportExplorerWorkbench({
           </div>
         </div>
       </Callout>
+
+      {/* Meta Skill: Socketable Active Skills (e.g. Freezing Mark in Pounce) */}
+      {isMetaSkill && onUpdateSlotSocketedSkills && (
+        <MetaSkillSocketPanel
+          explorerResult={metaSkillExplorerResult}
+          socketLimit={socketLimit}
+          totalSocketedCount={totalOccupiedSockets}
+          searchQuery={metaSearchQuery}
+          onSearchQueryChange={setMetaSearchQuery}
+          locale={locale}
+          messages={messages}
+          onSocketActiveSkill={handleSocketActiveSkill}
+          onUnsocketActiveSkill={handleUnsocketActiveSkill}
+        />
+      )}
 
       {/* Search + Compatible Count Summary */}
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -598,6 +724,68 @@ export function SupportExplorerWorkbench({
         </div>
       </SurfaceCard>
 
+      {/* Optional Target Scope Filter when Meta skill has socketed active skill(s) */}
+      {resolvedSocketedActiveSkills.length > 0 && (
+        <div
+          data-testid="support-target-filter-bar"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2"
+        >
+          <span className="text-xs font-semibold text-ink-primary">
+            {copy.targetFilterLabel}:
+          </span>
+          <SegmentedControl<SupportExplorerTargetFilter>
+            ariaLabel={copy.targetFilterLabel}
+            size="sm"
+            value={targetFilter}
+            onChange={setTargetFilter}
+            options={[
+              {
+                value: "all",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>{copy.targetFilterAll}</span>
+                    <span className="font-mono text-[11px] opacity-75">
+                      {explorerResult.targetCounts.all}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                value: "main",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>
+                      {copy.targetFilterMainPrefix} {resolvedSkillName}
+                    </span>
+                    <span className="font-mono text-[11px] opacity-75">
+                      {explorerResult.targetCounts.main}
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                value: "socketed",
+                label: (
+                  <span className="inline-flex items-center gap-1.5">
+                    <span>
+                      {resolvedSocketedActiveSkills.length === 1
+                        ? (resolveLocalizedText(
+                            resolvedSocketedActiveSkills[0]!.localizedName,
+                            locale,
+                          ) ?? resolvedSocketedActiveSkills[0]!.name)
+                        : copy.targetFilterSocketed}
+                    </span>
+                    <span className="font-mono text-[11px] opacity-75">
+                      {explorerResult.targetCounts.socketed}
+                    </span>
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </div>
+      )}
+
       {/* 5 Category Segmented Switch */}
       <div className="border-b border-border-hairline pb-4 pt-1">
         <SegmentedControl<SupportExplorerCategory>
@@ -660,8 +848,9 @@ export function SupportExplorerWorkbench({
             <SupportFamilyCard
               key={group.gemFamily}
               group={group}
+              mainSkillName={resolvedSkillName}
               socketLimit={socketLimit}
-              socketedCount={resolvedSocketedSupports.length}
+              socketedCount={totalOccupiedSockets}
               skillsById={skillsById}
               supportsById={supportsById}
               locale={locale}
@@ -743,6 +932,14 @@ export function SupportExplorerWorkbench({
                   dataTestId="workbench-spirit-badge"
                 >
                   {spiritBadgeLabel}
+                </StatusBadge>
+              )}
+              {isMetaSkill && (
+                <StatusBadge
+                  variant="highlight"
+                  dataTestId="workbench-meta-badge"
+                >
+                  {copy.metaSkillBadge}
                 </StatusBadge>
               )}
             </div>
@@ -879,7 +1076,7 @@ export function SupportExplorerWorkbench({
               variant="meta"
               className="mt-0.5 justify-end"
               items={[
-                `${resolvedSocketedSupports.length} / ${socketLimit} ${copy.socketsUsedSuffix}`,
+                `${totalOccupiedSockets} / ${socketLimit} ${copy.socketsUsedSuffix}`,
               ]}
             />
           </SurfaceCard>
@@ -951,13 +1148,18 @@ export function SupportExplorerWorkbench({
               </div>
             </div>
 
-            {resolvedSocketedSupports.length > 0 && (
+            {totalOccupiedSockets > 0 && (
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() =>
-                  onUpdateSlotSupports(slot.id, editingVariant?.id, [])
-                }
+                onClick={() => {
+                  onUpdateSlotSupports(slot.id, editingVariant?.id, []);
+                  onUpdateSlotSocketedSkills?.(
+                    slot.id,
+                    editingVariant?.id,
+                    [],
+                  );
+                }}
                 className="hover:!text-accent-crimson"
               >
                 {copy.clearAllSocketsButton}
@@ -977,12 +1179,19 @@ export function SupportExplorerWorkbench({
               skillDisplayName={resolvedSkillName}
               supportIds={socketedSupportIds}
               supportsById={supportsById}
+              socketedSkillIds={socketedSkillIds}
+              skillsById={skillsById}
               socketCount={socketLimit}
               density="workbench"
               layout="inline"
               locale={locale}
               messages={messages}
               onRemoveSupport={handleUnsocketSupport}
+              onRemoveSocketedSkill={
+                onUpdateSlotSocketedSkills
+                  ? handleUnsocketActiveSkill
+                  : undefined
+              }
               emptyHint={copy.emptySocketSlotLabel}
               secondaryContent={
                 <SocketMechanicsSummaryBar
@@ -1019,6 +1228,11 @@ export function SupportExplorerWorkbench({
         onDeleteVariant={handleDeleteVariant}
         onActivateVariant={handleActivateVariant}
         onRemoveSupportFromVariant={handleUnsocketSupportFromVariant}
+        onRemoveSocketedSkillFromVariant={
+          onUpdateSlotSocketedSkills
+            ? handleUnsocketActiveSkillFromVariant
+            : undefined
+        }
         connectedExplorer={explorerContent}
       />
     </div>

@@ -72,6 +72,11 @@ export interface SupportVariant {
   readonly id: string;
   readonly name: string;
   readonly supportIds: readonly string[];
+  /**
+   * Optional active skill IDs socketed into a Meta skill (e.g. Freezing Mark in Pounce).
+   * Shares the same 2–5 gem socket budget as `supportIds`. Omitted when empty for compact Schema v1 JSON.
+   */
+  readonly socketedSkillIds?: readonly string[];
 }
 
 export interface BuildSkillSlot {
@@ -202,6 +207,26 @@ export function getActiveSupportVariant(
     return slot.variants.find((variant) => variant.id === slot.activeVariantId);
   }
   return slot.variants[0];
+}
+
+/**
+ * Returns the active skill IDs socketed into a Meta skill variant (empty array when none).
+ */
+export function getVariantSocketedSkillIds(
+  variant: SupportVariant | undefined,
+): readonly string[] {
+  return variant?.socketedSkillIds ?? [];
+}
+
+/**
+ * Returns the total number of gem sockets occupied by a variant
+ * (regular supports + Meta-socketed active skills).
+ */
+export function getVariantTotalSocketCount(
+  variant: SupportVariant | undefined,
+): number {
+  if (!variant) return 0;
+  return variant.supportIds.length + (variant.socketedSkillIds?.length ?? 0);
 }
 
 export function createEmptyBuildPlan(params: {
@@ -574,6 +599,7 @@ export interface CreateSlotVariantParams {
   readonly id?: string;
   readonly name: string;
   readonly supportIds?: readonly string[];
+  readonly socketedSkillIds?: readonly string[];
   readonly activate?: boolean;
 }
 
@@ -626,6 +652,10 @@ export function createSlotVariant(
     if (slot.id !== slotId) return slot;
     if (slot.variants.length >= MAX_SUPPORT_VARIANTS) return slot;
 
+    const normalizedSocketedSkillIds = params.socketedSkillIds
+      ? normalizeSupportIds(params.socketedSkillIds)
+      : [];
+
     const createdVariant: SupportVariant = {
       id: createUniqueVariantId(
         slot.variants,
@@ -633,6 +663,9 @@ export function createSlotVariant(
       ),
       name: trimmedName,
       supportIds: params.supportIds ? normalizeSupportIds(params.supportIds) : [],
+      ...(normalizedSocketedSkillIds.length > 0
+        ? { socketedSkillIds: normalizedSocketedSkillIds }
+        : {}),
     };
 
     const existingActive = getActiveSupportVariant(slot);
@@ -684,6 +717,9 @@ export function duplicateSlotVariant(
       ),
       name: copyName,
       supportIds: [...source.supportIds],
+      ...(source.socketedSkillIds && source.socketedSkillIds.length > 0
+        ? { socketedSkillIds: [...source.socketedSkillIds] }
+        : {}),
     };
 
     const existingActive = getActiveSupportVariant(slot);
@@ -860,6 +896,103 @@ export function setSlotVariantSupports(
 }
 
 /**
+ * Updates the active skill IDs socketed inside a Meta skill variant without
+ * modifying its regular `supportIds` or changing which variant is active.
+ * If no matching variant exists yet and `socketedSkillIds` is non-empty,
+ * creates an initial default variant and marks it active.
+ */
+export function setSlotVariantSocketedSkills(
+  plan: BuildPlan,
+  slotId: string,
+  variantId: string | undefined,
+  socketedSkillIds: readonly string[],
+  options: SetSlotActiveSupportsOptions = {},
+): BuildPlan {
+  const normalizedIds = normalizeSupportIds(socketedSkillIds);
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId) return slot;
+
+    const targetVariant =
+      variantId !== undefined
+        ? slot.variants.find((variant) => variant.id === variantId)
+        : getActiveSupportVariant(slot);
+
+    if (targetVariant) {
+      const existingIds = targetVariant.socketedSkillIds ?? [];
+      const sameSocketedSkills =
+        existingIds.length === normalizedIds.length &&
+        existingIds.every((id, index) => id === normalizedIds[index]);
+      if (sameSocketedSkills) {
+        return slot;
+      }
+      changed = true;
+      return {
+        ...slot,
+        variants: slot.variants.map((variant) => {
+          if (variant.id !== targetVariant.id) return variant;
+          const nextVariant: SupportVariant = {
+            id: variant.id,
+            name: variant.name,
+            supportIds: variant.supportIds,
+            ...(normalizedIds.length > 0
+              ? { socketedSkillIds: normalizedIds }
+              : {}),
+          };
+          return nextVariant;
+        }),
+      };
+    }
+
+    if (normalizedIds.length === 0) {
+      return slot;
+    }
+
+    const baseVariantName = options.defaultVariantName?.trim() || "Default";
+    const createdVariant: SupportVariant = {
+      id: createUniqueVariantId(
+        slot.variants,
+        options.defaultVariantId ?? "variant-1",
+      ),
+      name: baseVariantName,
+      supportIds: [],
+      socketedSkillIds: normalizedIds,
+    };
+
+    const existingActive = getActiveSupportVariant(slot);
+    changed = true;
+    return {
+      ...slot,
+      activeVariantId: existingActive ? existingActive.id : createdVariant.id,
+      variants: [...slot.variants, createdVariant],
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Updates the active skill IDs socketed inside the active variant of a Meta skill slot.
+ */
+export function setSlotActiveSocketedSkills(
+  plan: BuildPlan,
+  slotId: string,
+  socketedSkillIds: readonly string[],
+  options: SetSlotActiveSupportsOptions = {},
+): BuildPlan {
+  const slot = plan.skillSlots.find((candidate) => candidate.id === slotId);
+  const activeVariant = slot ? getActiveSupportVariant(slot) : undefined;
+  return setSlotVariantSocketedSkills(
+    plan,
+    slotId,
+    activeVariant?.id,
+    socketedSkillIds,
+    options,
+  );
+}
+
+/**
  * Updates the support list of the active variant for a skill slot.
  * If the slot has no variants yet and `supportIds` is non-empty, creates an
  * initial default variant and marks it active.
@@ -997,12 +1130,19 @@ function validateSkillSlots(
       const rawVariant = rawSlot.variants[j];
       const variantPath = `${slotPath}.variants[${j}]`;
 
+      const rawSocketedSkillIds = rawVariant.socketedSkillIds;
+      const hasValidSocketedSkillIds =
+        rawSocketedSkillIds === undefined ||
+        (Array.isArray(rawSocketedSkillIds) &&
+          rawSocketedSkillIds.every((id) => isNonEmptyString(id)));
+
       if (
         !isPlainObject(rawVariant) ||
         !isNonEmptyString(rawVariant.id) ||
         typeof rawVariant.name !== "string" ||
         !Array.isArray(rawVariant.supportIds) ||
-        !rawVariant.supportIds.every((id) => isNonEmptyString(id))
+        !rawVariant.supportIds.every((id) => isNonEmptyString(id)) ||
+        !hasValidSocketedSkillIds
       ) {
         issues.push({
           code: "INVALID_SKILL_SLOTS",
@@ -1016,10 +1156,18 @@ function validateSkillSlots(
         continue;
       }
 
+      const normalizedSocketedSkillIds =
+        Array.isArray(rawSocketedSkillIds) && rawSocketedSkillIds.length > 0
+          ? normalizeSupportIds(rawSocketedSkillIds as string[])
+          : [];
+
       normalizedVariants.push({
         id: rawVariant.id.trim(),
         name: rawVariant.name.trim(),
         supportIds: rawVariant.supportIds.map((id) => (id as string).trim()),
+        ...(normalizedSocketedSkillIds.length > 0
+          ? { socketedSkillIds: normalizedSocketedSkillIds }
+          : {}),
       });
     }
 

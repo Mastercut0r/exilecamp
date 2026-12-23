@@ -7,11 +7,13 @@ import {
   deleteSlotVariant,
   duplicateSlotVariant,
   getActiveSupportVariant,
+  getVariantTotalSocketCount,
   inferDefaultSkillFocus,
   removeSkillSlot,
   renameSlotVariant,
   resolveLocalizedText,
   setSlotActiveVariant,
+  setSlotVariantSocketedSkills,
   setSlotVariantSupports,
   toggleFocusTag,
   updateBuildPlanMeta,
@@ -193,7 +195,7 @@ function PlannerApp() {
     : null;
 
   const activeSupportLabSocketCount = activeWorkbenchSlot
-    ? (getActiveSupportVariant(activeWorkbenchSlot)?.supportIds.length ?? 0)
+    ? getVariantTotalSocketCount(getActiveSupportVariant(activeWorkbenchSlot))
     : null;
 
   const selectWorkspaceTab = useCallback((nextTab: WorkspaceTab) => {
@@ -308,6 +310,9 @@ function PlannerApp() {
         variants: slot.variants.map((variant) => ({
           ...variant,
           supportIds: [...variant.supportIds],
+          ...(variant.socketedSkillIds && variant.socketedSkillIds.length > 0
+            ? { socketedSkillIds: [...variant.socketedSkillIds] }
+            : {}),
         })),
       })),
     };
@@ -575,6 +580,24 @@ function PlannerApp() {
                         slotId,
                         variantId,
                         supportIds,
+                        {
+                          defaultVariantName:
+                            messages.supportExplorer.defaultVariantName,
+                        },
+                      ),
+                    )
+                  }
+                  onUpdateSlotSocketedSkills={(
+                    slotId,
+                    variantId,
+                    socketedSkillIds,
+                  ) =>
+                    updateActiveBuild((current) =>
+                      setSlotVariantSocketedSkills(
+                        current,
+                        slotId,
+                        variantId,
+                        socketedSkillIds,
                         {
                           defaultVariantName:
                             messages.supportExplorer.defaultVariantName,

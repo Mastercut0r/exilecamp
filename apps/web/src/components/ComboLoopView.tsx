@@ -76,14 +76,19 @@ function resolveSupportName(
 function getSupportSourceNames(
   sources: readonly ComboMechanicSource[],
   supportsById: ReadonlyMap<string, SupportDefinition>,
+  skillsById: ReadonlyMap<string, SkillDefinition>,
   locale: SupportedLocale,
 ): readonly string[] {
   const seen = new Set<string>();
   const names: string[] = [];
   for (const source of sources) {
-    if (source.kind !== "support") continue;
-    const name = resolveSupportName(source.supportId, supportsById, locale);
-    if (seen.has(name)) continue;
+    let name: string | undefined;
+    if (source.kind === "support") {
+      name = resolveSupportName(source.supportId, supportsById, locale);
+    } else if (source.kind === "socketedSkill") {
+      name = resolveSkillName(source.skillId, skillsById, locale);
+    }
+    if (!name || seen.has(name)) continue;
     seen.add(name);
     names.push(name);
   }
@@ -167,6 +172,7 @@ function buildComboFlowGroups(
       for (const name of getSupportSourceNames(
         link.producerSources,
         supportsById,
+        skillsById,
         locale,
       )) {
         producerEntry.supportNames.add(name);
@@ -184,6 +190,7 @@ function buildComboFlowGroups(
       for (const name of getSupportSourceNames(
         link.consumerSources,
         supportsById,
+        skillsById,
         locale,
       )) {
         consumerEntry.supportNames.add(name);
@@ -458,6 +465,7 @@ export function ComboLoopView({
                         const supportNames = getSupportSourceNames(
                           consumer.sources,
                           supportsById,
+                          skillsById,
                           locale,
                         );
 
@@ -866,6 +874,7 @@ export function ComboLoopView({
                       const supportNames = getSupportSourceNames(
                         producer.sources,
                         supportsById,
+                        skillsById,
                         locale,
                       );
 
