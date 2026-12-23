@@ -476,6 +476,15 @@ export function describeSkillMechanicConsumption(
           },
         };
       }
+      if (/trigger ice fragments/i.test(desc)) {
+        return {
+          severity: "core",
+          usageSummary: {
+            en: "Triggers Ice Fragments when attacking Frozen enemies.",
+            de: "Löst beim Angreifen eingefrorener Gegner Eissplitter (Ice Fragments) aus.",
+          },
+        };
+      }
       if (/explod|explosion|blast/i.test(desc)) {
         return {
           severity: "core",
@@ -631,6 +640,15 @@ export function describeSkillMechanicConsumption(
         },
       };
     case "Mark":
+      if (/additional shockwave/i.test(desc)) {
+        return {
+          severity: "core",
+          usageSummary: {
+            en: "Activates Mark on double hit and triggers an additional shockwave.",
+            de: "Aktiviert Mal bei Doppeltreffer und löst eine zusätzliche Schockwelle aus.",
+          },
+        };
+      }
       return {
         severity: "core",
         usageSummary: {

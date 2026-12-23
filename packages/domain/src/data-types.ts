@@ -229,6 +229,12 @@ export interface SupportDefinition {
   readonly addsProduces: readonly MechanicTag[];
   /** Additional mechanics this support causes a skill to consume. */
   readonly addsConsumes: readonly MechanicTag[];
+  /**
+   * Optional mechanic prerequisites required to trigger this support's effect
+   * (e.g. `["Stun"]` for Enduring Impact's "on Heavy Stun", `["ArmourBreak"]`
+   * for Break Endurance's "on Full Armour Break", `["Freeze"]` for Cold Exposure).
+   */
+  readonly triggerMechanics?: readonly MechanicTag[];
   readonly feelSummary?: LocalizedText;
   readonly curatedNotes?: LocalizedText;
   readonly isCurated: boolean;

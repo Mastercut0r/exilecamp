@@ -728,7 +728,7 @@ describe("variant comparison with real PoE 2 generated dataset", () => {
       id: "armour-break-synergy",
       name: "Armour Break Setup",
       supportIds: [
-        "ArmourDemolisherSupport",
+        "ArmourBreakSupportTwo",
         "RapidAttacksSupport",
         "CloseCombatSupport",
       ],

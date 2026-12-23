@@ -9271,7 +9271,9 @@
         "Ignite",
         "Stun"
       ],
-      "consumes": [],
+      "consumes": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -10534,7 +10536,9 @@
       "produces": [
         "Blind"
       ],
-      "consumes": [],
+      "consumes": [
+        "Mark"
+      ],
       "isCurated": false
     },
     {
@@ -14838,7 +14842,9 @@
         "Empower",
         "Rage"
       ],
-      "consumes": [],
+      "consumes": [
+        "EnduranceCharge"
+      ],
       "metaSocketRules": {
         "supportEffectId": "SupportFerociousRoarPlayer",
         "requireSkillTypes": [
@@ -15940,10 +15946,10 @@
         "display_statset_hide_usage_stats",
         "can_be_used_instantly_in_any_set"
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Freeze"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -16617,6 +16623,7 @@
       ],
       "produces": [],
       "consumes": [
+        "Freeze",
         "Infusion"
       ],
       "isCurated": false
@@ -17875,9 +17882,7 @@
         "is_area_damage",
         "can_perform_skill_while_moving"
       ],
-      "produces": [
-        "Freeze"
-      ],
+      "produces": [],
       "consumes": [
         "Freeze"
       ],
@@ -20412,8 +20417,7 @@
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
       "produces": [
-        "Chill",
-        "Freeze"
+        "Chill"
       ],
       "consumes": [
         "Freeze"
@@ -31686,7 +31690,8 @@
         "Shock"
       ],
       "consumes": [
-        "ArmourBreak"
+        "ArmourBreak",
+        "Freeze"
       ],
       "isCurated": false
     },
@@ -33604,7 +33609,9 @@
         "display_statset_no_hit_damage"
       ],
       "produces": [],
-      "consumes": [],
+      "consumes": [
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -37437,9 +37444,7 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze"
       ],
-      "produces": [
-        "Freeze"
-      ],
+      "produces": [],
       "consumes": [
         "Freeze"
       ],
@@ -43529,8 +43534,14 @@
         "is_area_damage"
       ],
       "produces": [],
-      "consumes": [],
-      "isCurated": false
+      "consumes": [
+        "Mark"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Backstep Werewolf payoff — hitting a Marked enemy with both claws activates the Mark for an extra shockwave and detonates pulled Ice Fragments.",
+        "de": "Rücksprung-Werwolf-Payoff – trifft ein markiertes Ziel mit beiden Klauen, aktiviert das Mal für eine zusätzliche Schockwelle und zündet herangezogene Eissplitter."
+      }
     },
     {
       "id": "WolfLunarBlessing",
@@ -43829,8 +43840,14 @@
         "never_freeze"
       ],
       "produces": [],
-      "consumes": [],
-      "isCurated": false
+      "consumes": [
+        "Freeze"
+      ],
+      "isCurated": true,
+      "curatedNotes": {
+        "en": "Fast Werewolf claw flurry — attacking Frozen enemies triggers Ice Fragments for extra Cold burst.",
+        "de": "Schnelle Werwolf-Klauenserie – Angriffe auf eingefrorene Gegner lösen Eissplitter (Ice Fragments) für zusätzlichen Kälte-Burst aus."
+      }
     },
     {
       "id": "Worldcutter",

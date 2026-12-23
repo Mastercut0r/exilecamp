@@ -41,6 +41,62 @@ describe("classifySkillMechanics", () => {
     });
     expect(devour.produces).toContain("PowerCharge");
   });
+
+  it("extracts Mark activation, Frozen-enemy reactions, and Warcry cooldown-bypass Endurance Charge signals", () => {
+    const crossSlash = classifySkillMechanics({
+      skillTypes: ["Attack", "Hit", "Melee", "Shapeshift", "Wolf"],
+      description:
+        "Shapeshift into a Werewolf and leap backwards. Hitting a Marked enemy with both gouges will Activate the Mark and cause an additional shockwave.",
+      constantStats: [],
+      stats: ["is_area_damage"],
+    });
+    expect(crossSlash.consumes).toContain("Mark");
+    expect(crossSlash.produces).not.toContain("Mark");
+
+    // Actual Mark skills produce Mark and must NOT falsely consume Mark
+    const freezingMark = classifySkillMechanics({
+      skillTypes: ["Mark", "Cold", "Duration"],
+      description:
+        "Mark a target, making them more susceptible to being Frozen. When the Marked target is Frozen, the Mark Activates and Consumes the Mark.",
+      constantStats: [],
+      stats: [],
+    });
+    expect(freezingMark.produces).toContain("Mark");
+    expect(freezingMark.consumes).not.toContain("Mark");
+
+    const shred = classifySkillMechanics({
+      skillTypes: ["Attack", "Hit", "Melee", "Shapeshift", "Wolf"],
+      description:
+        "Shapeshift into a Werewolf and lash out with a flurry of claw swipes. Attacking a Frozen enemy will Trigger Ice Fragments.",
+      constantStats: [],
+      stats: [
+        "frozen_claws_hits_trigger_ballistic_ice_chunks_vs_frozen_enemies",
+        "never_freeze",
+      ],
+    });
+    expect(shred.consumes).toContain("Freeze");
+    expect(shred.produces).not.toContain("Freeze");
+
+    const ferociousRoar = classifySkillMechanics({
+      skillTypes: ["Area", "Bear", "Cooldown", "EmpowersOtherSkill", "Warcry"],
+      description:
+        "Shapeshift into a Bear and roar in defiance, immediately gaining Rage. This Skill's cooldown can be bypassed by expending an Endurance Charge.",
+      constantStats: [],
+      stats: [],
+    });
+    expect(ferociousRoar.consumes).toContain("EnduranceCharge");
+
+    // Must NOT false-positive when "expend" refers to a different resource before "grant ... Endurance Charge"
+    const magmaBarrier = classifySkillMechanics({
+      skillTypes: ["Buff"],
+      description:
+        "When fully imbued, your next Block will expend the lava to Trigger Magma Spray and grant you an Endurance Charge.",
+      constantStats: [],
+      stats: [],
+    });
+    expect(magmaBarrier.produces).toContain("EnduranceCharge");
+    expect(magmaBarrier.consumes).not.toContain("EnduranceCharge");
+  });
 });
 
 describe("classifySupport", () => {
@@ -311,5 +367,142 @@ describe("classifySupport", () => {
         label: "-50% less Stun Buildup",
       },
     ]);
+  });
+
+  it("does not misclassify trigger conditions or pure duration/scaling stats as addsProduces (#71)", () => {
+    const coldExposure = classifySupport({
+      manaMultiplier: 20,
+      addSkillTypes: [],
+      tags: ["cold", "duration"],
+      description:
+        "Supports any Skill that Hits, causing it to inflict Exposure when it inflicts Freeze.",
+      constantStats: [
+        { id: "support_apply_exposure_for_X_ms_on_freeze", value: 8000 },
+      ],
+      stats: [],
+    });
+    expect(coldExposure.addsProduces).toEqual(["Exposure"]);
+    expect(coldExposure.triggerMechanics).toEqual(["Freeze"]);
+
+    const enduringImpact = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: ["GeneratesCharges"],
+      tags: [],
+      description:
+        "Supports any Skill that Hits, giving it a chance to grant an Endurance Charge when causing a Heavy Stun.",
+      constantStats: [
+        {
+          id: "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
+          value: 10,
+        },
+      ],
+      stats: [],
+    });
+    expect(enduringImpact.addsProduces).toEqual(["EnduranceCharge"]);
+    expect(enduringImpact.triggerMechanics).toEqual(["Stun"]);
+    expect(enduringImpact.effects.some((e) => e.kind === "stunBuildup")).toBe(
+      false,
+    );
+
+    const armourBreakTier0 = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: ["GeneratesCharges"],
+      tags: ["physical"],
+      description:
+        "Supports Skills that Hit, causing the Skill to have a chance based on the target's Power to grant an Endurance Charge when Fully Breaking target Armour.",
+      constantStats: [
+        {
+          id: "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
+          value: 10,
+        },
+      ],
+      stats: [],
+    });
+    expect(armourBreakTier0.addsProduces).toEqual(["EnduranceCharge"]);
+    expect(armourBreakTier0.triggerMechanics).toEqual(["ArmourBreak"]);
+
+    const armourBreakTier2 = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: ["GeneratesCharges"],
+      tags: ["physical"],
+      description:
+        "Supports Skills that Hit, causing those Hits to Break Armour based on a portion of Physical damage dealt. On Fully Breaking Armour with Supported Skills, you have a chance to gain an Endurance Charge.",
+      constantStats: [
+        {
+          id: "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
+          value: 10,
+        },
+      ],
+      stats: [],
+    });
+    expect(armourBreakTier2.addsProduces).toEqual([
+      "ArmourBreak",
+      "EnduranceCharge",
+    ]);
+    expect(armourBreakTier2.triggerMechanics).toEqual(["ArmourBreak"]);
+
+    const deepFreeze = classifySupport({
+      manaMultiplier: 20,
+      addSkillTypes: [],
+      tags: ["cold"],
+      description:
+        "Supports any Skill that Hits, causing Freeze it inflicts to last longer.",
+      constantStats: [{ id: "freeze_duration_+%", value: 50 }],
+      stats: [],
+    });
+    expect(deepFreeze.addsProduces).toEqual([]);
+    expect(deepFreeze.intents).toEqual(["controlSynergy", "utilityDefense"]);
+
+    const abidingHex = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["curse"],
+      description:
+        "Supported Skills will consume a Power Charge on use, gaining significant Curse duration.",
+      constantStats: [
+        {
+          id: "support_consume_power_charge_to_gain_curse_duration_+%_final",
+          value: 80,
+        },
+      ],
+      stats: [],
+    });
+    expect(abidingHex.addsProduces).toEqual([]);
+    expect(abidingHex.addsConsumes).toEqual(["PowerCharge"]);
+
+    const enragedWarcry = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["warcry"],
+      description:
+        "Supports Warcries, causing them to spend Rage to bypass their Cooldown.",
+      constantStats: [
+        {
+          id: "warcry_bypass_cooldown_spending_X_rage_instead_of_endurance_charge",
+          value: 20,
+        },
+      ],
+      stats: [],
+    });
+    expect(enragedWarcry.addsProduces).toEqual([]);
+    expect(enragedWarcry.addsConsumes).toEqual(["Rage"]);
+
+    const steadfast = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: [],
+      description:
+        "Supports Channelling Skills, granting you higher Stun Threshold while Channelling.",
+      constantStats: [
+        {
+          id: "support_steadfast_stun_threshold_+%_final_while_channelling",
+          value: 50,
+        },
+      ],
+      stats: [],
+    });
+    expect(steadfast.addsProduces).toEqual([]);
+    expect(steadfast.intents).toEqual(["utilityDefense"]);
+    expect(steadfast.effects.some((e) => e.kind === "defense")).toBe(true);
   });
 });
