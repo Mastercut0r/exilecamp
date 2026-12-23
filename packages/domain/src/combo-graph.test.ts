@@ -6,8 +6,12 @@ import {
   analyzeMacroCombos,
   describeSkillMechanicConsumption,
   describeSupportMechanicConsumption,
+  describeSupportMechanicProduction,
+  formatWeaponRequirementSummary,
+  rankCompatibleSlotsForSupportFamily,
   suggestComboFillers,
   suggestProducerSkillsForMechanic,
+  suggestProducerSupportFamiliesForMechanic,
   type ComboCatalog,
 } from "./combo-graph.js";
 import type {
@@ -1320,5 +1324,411 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     expect(armourExplosionExp.severity).toBe("core");
     expect(armourExplosionExp.usageSummary.en).toMatch(/explosion/i);
     expect(armourExplosionExp.usageSummary.de).toMatch(/Explosion/i);
+  });
+
+  it("classifies weapon compatibility for setup skills on PO Werwolf build, Bow/Melee builds, and weaponless Spell builds (#72)", () => {
+    const werwolfPlan = createEmptyBuildPlan({
+      id: "po-werwolf-72",
+      name: "PO Werwolf #72",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Cold", "Melee"],
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "utility",
+          skillId: "LunarAssault",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Default",
+              supportIds: ["LastingFrostSupport", "ColdExposureSupport"],
+            },
+          ],
+        },
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: "WolfArcticHowl",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["LastingFrostSupport"] },
+          ],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: "WolfShred",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["RageSupport"] },
+          ],
+        },
+        { id: "slot-pounce", role: "utility", skillId: "WolfPounce", variants: [] },
+        { id: "slot-herald", role: "payoff", skillId: "HeraldOfIce", variants: [] },
+        {
+          id: "slot-cross",
+          role: "payoff",
+          skillId: "WolfCrossSlash",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["BitingFrostSupport"] },
+          ],
+        },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(werwolfPlan, realCatalog, {
+      maxSkillSuggestions: 6,
+      maxSupportSuggestions: 5,
+    });
+    const enduranceGap = analysis.optionalSynergies.find(
+      (gap) => gap.mechanic === "EnduranceCharge",
+    );
+    expect(enduranceGap).toBeDefined();
+
+    // 1) Weapon filter: Talisman build has 0 weapon-compatible EnduranceCharge skills,
+    //    while Boneshatter (Mace) and Magma Barrier (Shield) are classified as requiresWeaponSwap.
+    expect(enduranceGap?.suggestions.compatibleSkills).toEqual([]);
+    expect(
+      enduranceGap?.suggestions.weaponSwapSkills.map((s) => s.skill.id),
+    ).toEqual(["Boneshatter", "MagmaBarrier"]);
+
+    const boneshatter = enduranceGap?.suggestions.weaponSwapSkills.find(
+      (s) => s.skill.id === "Boneshatter",
+    );
+    expect(boneshatter?.requiresWeaponSwap).toBe(true);
+    expect(boneshatter?.weaponCompatibility).toBe("swap");
+    expect(boneshatter?.weaponLabel).toEqual({ en: "Mace", de: "Streitkolben" });
+
+    const magmaBarrier = enduranceGap?.suggestions.weaponSwapSkills.find(
+      (s) => s.skill.id === "MagmaBarrier",
+    );
+    expect(magmaBarrier?.requiresWeaponSwap).toBe(true);
+    expect(magmaBarrier?.weaponCompatibility).toBe("swap");
+    expect(magmaBarrier?.weaponLabel).toEqual({ en: "Shield", de: "Schild" });
+
+    // 2) Generic weapon rules: Ancestral Cry (Any Melee Martial Weapon or Unarmed) is compatible
+    //    with Talisman, whereas Temper Weapon (Any non-Talisman Melee Martial Weapon) requires a swap.
+    const empowerSuggestionsForTalisman = suggestProducerSkillsForMechanic(
+      "Empower",
+      realCatalog.skills,
+      { preferredWeaponRequirements: new Set(["Talisman"]) },
+    );
+    const ancestralCry = empowerSuggestionsForTalisman.find(
+      (s) => s.skill.id === "AncestralCry",
+    );
+    const temperWeapon = empowerSuggestionsForTalisman.find(
+      (s) => s.skill.id === "TemperWeapon",
+    );
+    expect(ancestralCry?.requiresWeaponSwap).toBe(false);
+    expect(ancestralCry?.weaponCompatibility).toBe("generic");
+    expect(temperWeapon?.requiresWeaponSwap).toBe(true);
+    expect(temperWeapon?.weaponCompatibility).toBe("swap");
+
+    // 3) Bow build rejects Any Melee Martial Weapon skills but accepts Any Martial Weapon
+    const bowEmpower = suggestProducerSkillsForMechanic(
+      "Empower",
+      realCatalog.skills,
+      { preferredWeaponRequirements: new Set(["Bow"]) },
+    );
+    const rainOfBlades = bowEmpower.find((s) => s.skill.id === "RainOfBlades");
+    const ancestralOnBow = bowEmpower.find((s) => s.skill.id === "AncestralCry");
+    expect(rainOfBlades?.requiresWeaponSwap).toBe(false);
+    expect(ancestralOnBow?.requiresWeaponSwap).toBe(true);
+
+    // 4) Pure Spell build (no specific weapon requirements) treats weaponless/generic skills as compatible
+    const spellBuild = createEmptyBuildPlan({
+      id: "pure-spell",
+      name: "Pure Cold Spell",
+      className: "Sorceress",
+      focusTags: ["Cold", "Spell"],
+      skillSlots: [
+        { id: "slot-nova", role: "clear", skillId: "IceNova", variants: [] },
+      ],
+    });
+    const spellAnalysis = analyzeMacroCombos(spellBuild, realCatalog);
+    const infusionGap = spellAnalysis.optionalSynergies.find(
+      (g) => g.mechanic === "Infusion",
+    );
+    expect(infusionGap).toBeDefined();
+    expect(infusionGap?.suggestions.compatibleSkills.length).toBeGreaterThan(0);
+    expect(infusionGap?.suggestions.weaponSwapSkills).toEqual([]);
+    const frostBomb = infusionGap?.suggestions.compatibleSkills.find(
+      (s) => s.skill.id === "FrostBomb",
+    );
+    expect(frostBomb?.requiresWeaponSwap).toBe(false);
+    expect(frostBomb?.weaponCompatibility).toBe("generic");
+
+    expect(formatWeaponRequirementSummary(["One Hand Mace", "Two Hand Mace"])).toEqual({
+      en: "Mace",
+      de: "Streitkolben",
+    });
+    expect(formatWeaponRequirementSummary([])).toBeUndefined();
+  });
+
+  it("groups producer supports by gemFamily with 1-line trigger conditions and best-fit slot ranking on PO Werwolf build (#72)", () => {
+    const werwolfPlan = createEmptyBuildPlan({
+      id: "po-werwolf-families",
+      name: "PO Werwolf Families",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Cold", "Melee"],
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "utility",
+          skillId: "LunarAssault",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Default",
+              supportIds: ["LastingFrostSupport", "ColdExposureSupport"],
+            },
+          ],
+        },
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: "WolfArcticHowl",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["LastingFrostSupport"] },
+          ],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: "WolfShred",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["RageSupport"] },
+          ],
+        },
+        { id: "slot-pounce", role: "utility", skillId: "WolfPounce", variants: [] },
+        { id: "slot-herald", role: "payoff", skillId: "HeraldOfIce", variants: [] },
+        {
+          id: "slot-cross",
+          role: "payoff",
+          skillId: "WolfCrossSlash",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["BitingFrostSupport"] },
+          ],
+        },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(werwolfPlan, realCatalog, {
+      maxSkillSuggestions: 6,
+      maxSupportSuggestions: 5,
+    });
+    const enduranceGap = analysis.optionalSynergies.find(
+      (gap) => gap.mechanic === "EnduranceCharge",
+    );
+    expect(enduranceGap).toBeDefined();
+
+    // 5 raw supports collapse cleanly into 2 gemFamily groups (T1 Enduring Impact ranks ahead of untiered Break Endurance)
+    const families = enduranceGap?.suggestions.supportFamilies ?? [];
+    expect(families.map((f) => f.gemFamily)).toEqual([
+      "Enduring Impact",
+      "Break Endurance",
+    ]);
+
+    const breakEndurance = families.find((f) => f.gemFamily === "Break Endurance")!;
+    expect(breakEndurance.displayName).toEqual({
+      en: "Break Endurance",
+      de: "Break Endurance",
+    });
+    expect(breakEndurance.representativeBaseName).toBe("Armour Break");
+    expect(breakEndurance.variants).toHaveLength(3);
+    expect(breakEndurance.stageLabels).toEqual(["I", "II", "III"]);
+    expect(breakEndurance.triggerMechanics).toEqual(["ArmourBreak"]);
+    expect(breakEndurance.conditionSummary.en).toMatch(/Full Armour Break/i);
+    expect(breakEndurance.conditionSummary.de).toMatch(/Full Armour Break|Rüstungsbruch/i);
+
+    const enduringImpact = families.find((f) => f.gemFamily === "Enduring Impact")!;
+    expect(enduringImpact.displayName).toEqual({
+      en: "Enduring Impact",
+      de: "Enduring Impact",
+    });
+    expect(enduringImpact.representativeBaseName).toBeUndefined();
+    expect(enduringImpact.variants).toHaveLength(2);
+    expect(enduringImpact.stageLabels).toEqual(["I", "II"]);
+    expect(enduringImpact.tiers).toEqual([1, 4]);
+    expect(enduringImpact.triggerMechanics).toEqual(["Stun"]);
+    expect(enduringImpact.conditionSummary.en).toMatch(/Heavy Stun/i);
+    expect(enduringImpact.conditionSummary.de).toMatch(/Heavy Stun/i);
+
+    // Best-fit slot ranking: top 2 active Setup/Utility slots recommended;
+    // remaining 4 slots behind collapsible; Herald of Ice (Spirit) ranked dead last!
+    for (const family of [breakEndurance, enduringImpact]) {
+      expect(family.compatibleSlotIds).toHaveLength(6);
+      expect(family.recommendedSlotIds).toEqual(["slot-howl", "slot-pounce"]);
+      expect(family.otherCompatibleSlotIds).toHaveLength(4);
+      expect(family.otherCompatibleSlotIds).not.toContain("slot-howl");
+      expect(family.otherCompatibleSlotIds).not.toContain("slot-pounce");
+      expect(family.rankedSlots[family.rankedSlots.length - 1]?.slotId).toBe(
+        "slot-herald",
+      );
+      expect(family.rankedSlots[family.rankedSlots.length - 1]?.isSpirit).toBe(
+        true,
+      );
+      expect(family.recommendedSlots[0]?.reason.en).toMatch(/Setup/i);
+      expect(family.recommendedSlots[0]?.reason.de).toMatch(/Setup/i);
+      expect(family.recommendedSlots[1]?.reason.en).toMatch(/Utility/i);
+    }
+  });
+
+  it("applies maxSupportSuggestions at the family level and ranks trigger-matching & free-socket slots ahead of full/spirit slots (#72)", () => {
+    const freezeSkill = makeSkill({
+      id: "FrostStrike",
+      name: "Frost Strike",
+      skillTypes: ["Attack", "Cold", "Hit"],
+      produces: ["Freeze"],
+    });
+    const fullSetupSkill = makeSkill({
+      id: "FullSetup",
+      name: "Full Setup",
+      skillTypes: ["Attack", "Hit"],
+    });
+    const spiritBuff = makeSkill({
+      id: "ColdAura",
+      name: "Cold Aura",
+      gemType: "Buff",
+      spiritReservation: 30,
+      skillTypes: ["Attack", "Hit", "Persistent", "Herald"],
+    });
+
+    const dummySupports = [1, 2, 3, 4, 5].map((n) =>
+      makeSupport({ id: `Filler${n}`, gemFamily: `Filler${n}` }),
+    );
+
+    const famA1 = makeSupport({
+      id: "FamA1",
+      name: "Alpha Gen I",
+      gemFamily: "Alpha Gen",
+      tier: 1,
+      addsProduces: ["Exposure"],
+      triggerMechanics: ["Freeze"],
+    });
+    const famA2 = makeSupport({
+      id: "FamA2",
+      name: "Alpha Gen II",
+      gemFamily: "Alpha Gen",
+      tier: 2,
+      addsProduces: ["Exposure"],
+      triggerMechanics: ["Freeze"],
+    });
+    const famA3 = makeSupport({
+      id: "FamA3",
+      name: "Alpha Gen III",
+      gemFamily: "Alpha Gen",
+      tier: 3,
+      addsProduces: ["Exposure"],
+      triggerMechanics: ["Freeze"],
+    });
+    const famB = makeSupport({
+      id: "FamB",
+      name: "Beta Gen",
+      gemFamily: "Beta Gen",
+      tier: 1,
+      addsProduces: ["Exposure"],
+    });
+    const famC = makeSupport({
+      id: "FamC",
+      name: "Gamma Gen",
+      gemFamily: "Gamma Gen",
+      tier: 1,
+      addsProduces: ["Exposure"],
+    });
+
+    const plan = createEmptyBuildPlan({
+      id: "family-limit-test",
+      name: "Family Limit",
+      className: "Druid",
+      skillSlots: [
+        { id: "slot-freeze", role: "clear", skillId: "FrostStrike", variants: [] },
+        {
+          id: "slot-full",
+          role: "setup",
+          skillId: "FullSetup",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Full",
+              supportIds: dummySupports.map((s) => s.id),
+            },
+          ],
+        },
+        { id: "slot-spirit", role: "utility", skillId: "ColdAura", variants: [] },
+      ],
+    });
+
+    const resolved = analyzeMacroCombos(plan, {
+      skills: [freezeSkill, fullSetupSkill, spiritBuff],
+      supports: [...dummySupports, famA1, famA2, famA3, famB, famC],
+    }).slots;
+
+    // 1) Limit = 2 returns 2 distinct families (NOT truncated to 2 stages of FamA!)
+    const limited = suggestProducerSupportFamiliesForMechanic(
+      "Exposure",
+      [famA1, famA2, famA3, famB, famC],
+      resolved,
+      { limit: 2 },
+    );
+    expect(limited).toHaveLength(2);
+    expect(new Set(limited.map((f) => f.gemFamily)).size).toBe(2);
+
+    // 2) For Alpha Gen (triggerMechanics: ["Freeze"]), ONLY slot-freeze matches trigger,
+    //    so recommendedSlotIds narrows directly to ["slot-freeze"]!
+    const alphaFamily = limited.find((f) => f.gemFamily === "Alpha Gen");
+    expect(alphaFamily).toBeDefined();
+    expect(alphaFamily?.recommendedSlotIds).toEqual(["slot-freeze"]);
+    expect(alphaFamily?.recommendedSlots[0]?.matchesTrigger).toBe(true);
+    expect(alphaFamily?.recommendedSlots[0]?.reason.en).toMatch(/Produces Freeze/i);
+    expect(alphaFamily?.recommendedSlots[0]?.reason.de).toMatch(/Liefert Einfrieren/i);
+    expect(alphaFamily?.otherCompatibleSlotIds).toEqual([
+      "slot-full",
+      "slot-spirit",
+    ]);
+
+    // 3) For Beta Gen (no trigger), slot-freeze (active, clear, 5 free) outranks
+    //    slot-full (active, setup, 0 free -> -15 penalty), and spirit never gets recommended
+    //    when active slots exist.
+    const betaFamily = limited.find((f) => f.gemFamily === "Beta Gen");
+    expect(betaFamily).toBeDefined();
+    expect(betaFamily?.recommendedSlotIds).toEqual(["slot-freeze", "slot-full"]);
+    expect(betaFamily?.otherCompatibleSlotIds).toEqual(["slot-spirit"]);
+
+    // 4) Single active + single spirit slot: only the active slot is recommended
+    const singleActiveAndSpirit = rankCompatibleSlotsForSupportFamily(
+      resolved.filter(
+        (s) => s.slotId === "slot-freeze" || s.slotId === "slot-spirit",
+      ),
+      [],
+    );
+    expect(singleActiveAndSpirit.recommendedSlotIds).toEqual(["slot-freeze"]);
+    expect(singleActiveAndSpirit.otherCompatibleSlotIds).toEqual(["slot-spirit"]);
+  });
+
+  it("produces non-empty EN and DE trigger condition summaries for every real producer support in PoB2 data (#72)", () => {
+    let checkedPairs = 0;
+    for (const support of realCatalog.supports) {
+      for (const mechanic of support.addsProduces) {
+        const summary = describeSupportMechanicProduction(support, mechanic);
+        expect(
+          summary.en.trim().length,
+          `${support.id}:${mechanic} EN`,
+        ).toBeGreaterThan(10);
+        expect(
+          summary.de?.trim().length ?? 0,
+          `${support.id}:${mechanic} DE`,
+        ).toBeGreaterThan(10);
+        checkedPairs += 1;
+      }
+    }
+    expect(checkedPairs).toBeGreaterThanOrEqual(50);
   });
 });

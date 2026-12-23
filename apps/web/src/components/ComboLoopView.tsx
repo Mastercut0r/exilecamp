@@ -10,14 +10,21 @@ import {
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
   type SkillFocus,
+  type SuggestedProducerSupportFamily,
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
-import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
+import {
+  Button,
+  SectionPanel,
+  StatusBadge,
+  SurfaceCard,
+  ToggleChip,
+} from "./ui";
 
 export interface ComboLoopViewProps {
   readonly analysis: MacroComboAnalysis;
@@ -28,6 +35,36 @@ export interface ComboLoopViewProps {
   readonly onQuickAddSetupSkill: (skillId: string, skillName: string) => void;
   readonly onOpenSupportLabForSlot: (slotId: string) => void;
   readonly onGoToMacroBoard: () => void;
+  /** Optional initial toggle state for weapon-swap skills (useful for tests/deep links). */
+  readonly initialShowWeaponSwap?: boolean;
+  /** Optional initial expanded state for "+ N more skills" slot collapsibles. */
+  readonly initialExpandOtherSlots?: boolean;
+}
+
+function formatSupportFamilyMetaItems(
+  family: SuggestedProducerSupportFamily,
+  tierPrefix: string,
+): readonly string[] {
+  const items: string[] = [];
+
+  if (family.variants.length > 1) {
+    const stagesText = family.stageLabels.join(" / ");
+    if (family.representativeBaseName) {
+      items.push(`${family.representativeBaseName} ${stagesText}`);
+    } else if (stagesText.length > 0) {
+      items.push(stagesText);
+    }
+  }
+
+  if (family.tiers.length === 1) {
+    items.push(`${tierPrefix}${family.tiers[0]}`);
+  } else if (family.tiers.length > 1) {
+    const minTier = family.tiers[0];
+    const maxTier = family.tiers[family.tiers.length - 1];
+    items.push(`${tierPrefix}${minTier}–${tierPrefix}${maxTier}`);
+  }
+
+  return items;
 }
 
 const FOCUS_ACCENT_DOT: Record<SkillFocus, string> = {
@@ -259,8 +296,36 @@ export function ComboLoopView({
   onQuickAddSetupSkill,
   onOpenSupportLabForSlot,
   onGoToMacroBoard,
+  initialShowWeaponSwap = false,
+  initialExpandOtherSlots = false,
 }: ComboLoopViewProps) {
   const copy = messages.comboOverview;
+  const [weaponSwapToggles, setWeaponSwapToggles] = useState<
+    Readonly<Record<string, boolean>>
+  >({});
+  const [expandedSlotFamilies, setExpandedSlotFamilies] = useState<
+    Readonly<Record<string, boolean>>
+  >({});
+
+  const isWeaponSwapVisible = (mechanic: MechanicTag): boolean =>
+    weaponSwapToggles[mechanic] ?? initialShowWeaponSwap;
+
+  const toggleWeaponSwapForMechanic = (mechanic: MechanicTag) => {
+    setWeaponSwapToggles((prev) => ({
+      ...prev,
+      [mechanic]: !(prev[mechanic] ?? initialShowWeaponSwap),
+    }));
+  };
+
+  const isOtherSlotsExpanded = (key: string): boolean =>
+    expandedSlotFamilies[key] ?? initialExpandOtherSlots;
+
+  const toggleOtherSlotsForFamily = (key: string) => {
+    setExpandedSlotFamilies((prev) => ({
+      ...prev,
+      [key]: !(prev[key] ?? initialExpandOtherSlots),
+    }));
+  };
 
   const resolvedSlotsById = useMemo(
     () => new Map(analysis.slots.map((slot) => [slot.slotId, slot])),
@@ -493,19 +558,28 @@ export function ComboLoopView({
 
                   {/* 2-column flat solution grid separated by hairline (no nested boxes) */}
                   <div className="mt-3.5 grid gap-5 lg:grid-cols-2 lg:divide-x lg:divide-border-hairline">
-                    {/* Column 1: 1-Click Setup Skills */}
-                    <div className="min-w-0">
+                    {/* Column 1: Weapon-Compatible 1-Click Setup Skills + Optional Weapon-Swap Toggle */}
+                    <div className="min-w-0 space-y-3">
                       <p className="text-xs font-medium text-ink-secondary">
                         {copy.suggestedSkillsHeading}
                       </p>
 
-                      {gap.suggestions.skills.length === 0 ? (
-                        <p className="mt-2 text-xs italic text-ink-muted">
-                          {copy.noSkillSuggestions}
+                      {gap.suggestions.compatibleSkills.length === 0 ? (
+                        <p
+                          data-testid={
+                            gap.suggestions.weaponSwapSkills.length > 0
+                              ? `combo-gap-no-weapon-skill-${gap.mechanic}`
+                              : `combo-gap-no-skill-${gap.mechanic}`
+                          }
+                          className="text-xs italic text-ink-muted"
+                        >
+                          {gap.suggestions.weaponSwapSkills.length > 0
+                            ? copy.noWeaponCompatibleSkills
+                            : copy.noSkillSuggestions}
                         </p>
                       ) : (
-                        <div className="mt-2.5 flex flex-wrap gap-2">
-                          {gap.suggestions.skills.map((suggestion) => {
+                        <div className="flex flex-wrap gap-2">
+                          {gap.suggestions.compatibleSkills.map((suggestion) => {
                             const skillName =
                               resolveLocalizedText(
                                 suggestion.skill.localizedName,
@@ -530,7 +604,7 @@ export function ComboLoopView({
                                 className={
                                   suggestion.matchesProfile
                                     ? ""
-                                    : "opacity-80 hover:opacity-100"
+                                    : "opacity-85 hover:opacity-100"
                                 }
                               >
                                 <span
@@ -553,52 +627,140 @@ export function ComboLoopView({
                           })}
                         </div>
                       )}
+
+                      {gap.suggestions.weaponSwapSkills.length > 0 && (
+                        <div className="space-y-2.5 pt-1">
+                          <ToggleChip
+                            size="sm"
+                            selected={isWeaponSwapVisible(gap.mechanic)}
+                            count={gap.suggestions.weaponSwapSkills.length}
+                            onToggle={() =>
+                              toggleWeaponSwapForMechanic(gap.mechanic)
+                            }
+                            dataTestId={`combo-gap-weapon-swap-toggle-${gap.mechanic}`}
+                          >
+                            {copy.showWeaponSwapToggle}
+                          </ToggleChip>
+
+                          {isWeaponSwapVisible(gap.mechanic) && (
+                            <div
+                              data-testid={`combo-gap-weapon-swap-skills-${gap.mechanic}`}
+                              className="space-y-1.5 border-l-2 border-border-brass-dim/70 pl-3"
+                            >
+                              <p className="text-[11px] font-medium text-ink-muted">
+                                {copy.weaponSwapHeading}
+                              </p>
+                              <div className="flex flex-wrap gap-2">
+                                {gap.suggestions.weaponSwapSkills.map(
+                                  (suggestion) => {
+                                    const skillName =
+                                      resolveLocalizedText(
+                                        suggestion.skill.localizedName,
+                                        locale,
+                                      ) ?? suggestion.skill.name;
+                                    const weaponText = resolveLocalizedText(
+                                      suggestion.weaponLabel,
+                                      locale,
+                                    );
+
+                                    return (
+                                      <Button
+                                        key={suggestion.skill.id}
+                                        variant="secondary"
+                                        size="sm"
+                                        onClick={() =>
+                                          onQuickAddSetupSkill(
+                                            suggestion.skill.id,
+                                            skillName,
+                                          )
+                                        }
+                                        title={`${copy.addSetupSkillTitlePrefix} ${skillName}${weaponText ? ` (${weaponText})` : ""}`}
+                                        className="opacity-85 hover:opacity-100"
+                                      >
+                                        <span
+                                          aria-hidden="true"
+                                          className="font-bold text-ink-secondary"
+                                        >
+                                          +
+                                        </span>
+                                        <span>{skillName}</span>
+                                        {weaponText && (
+                                          <span className="font-mono text-[11px] text-ink-muted">
+                                            · {weaponText}
+                                          </span>
+                                        )}
+                                      </Button>
+                                    );
+                                  },
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
 
-                    {/* Column 2: Compatible Producer Supports + Direct Support Lab Jump */}
+                    {/* Column 2: Grouped Support Families + 1-Line Trigger Condition + Best-Fit Target Slots */}
                     <div className="min-w-0 lg:pl-5">
                       <p className="text-xs font-medium text-ink-secondary">
                         {copy.suggestedSupportsHeading}
                       </p>
 
-                      {gap.suggestions.supports.length === 0 ? (
+                      {gap.suggestions.supportFamilies.length === 0 ? (
                         <p className="mt-2 text-xs italic text-ink-muted">
                           {copy.noSupportSuggestions}
                         </p>
                       ) : (
                         <ul className="mt-2 divide-y divide-border-hairline/75">
-                          {gap.suggestions.supports.map((suggestion) => {
-                            const supportName =
+                          {gap.suggestions.supportFamilies.map((family) => {
+                            const familyName =
                               resolveLocalizedText(
-                                suggestion.support.localizedName,
+                                family.displayName,
                                 locale,
-                              ) ?? suggestion.support.name;
-                            const singleSlot =
-                              suggestion.compatibleSlotIds.length === 1;
+                              ) ?? family.gemFamily;
+                            const conditionText =
+                              resolveLocalizedText(
+                                family.conditionSummary,
+                                locale,
+                              ) ?? family.conditionSummary.en;
+                            const metaItems = formatSupportFamilyMetaItems(
+                              family,
+                              copy.tierPrefix,
+                            );
+                            const expandKey = `${gap.mechanic}::${family.gemFamily}`;
+                            const isExpanded = isOtherSlotsExpanded(expandKey);
+                            const otherCount =
+                              family.otherCompatibleSlotIds.length;
+                            const rankedBySlotId = new Map(
+                              family.rankedSlots.map((entry) => [
+                                entry.slotId,
+                                entry,
+                              ]),
+                            );
 
                             return (
                               <li
-                                key={suggestion.support.id}
-                                className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-2 first:pt-1 last:pb-0 text-xs"
+                                key={family.gemFamily}
+                                data-testid={`combo-gap-support-family-${gap.mechanic}-${family.gemFamily}`}
+                                className="space-y-2 py-2.5 first:pt-1 last:pb-0 text-xs"
                               >
-                                <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                                {/* Row 1: Support family identity + compact stages/tiers */}
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                                   <span className="font-medium text-ink-primary">
-                                    {supportName}
+                                    {familyName}
                                   </span>
-                                  {suggestion.support.tier > 0 && (
+                                  {metaItems.length > 0 && (
                                     <StatusBadge
                                       variant="meta"
-                                      items={[
-                                        `${copy.tierPrefix}${suggestion.support.tier}`,
-                                      ]}
+                                      items={metaItems}
                                     />
                                   )}
-                                  {suggestion.support.isLineage && (
+                                  {family.isLineageOnly && (
                                     <StatusBadge variant="lineage">
                                       {copy.lineageBadge}
                                     </StatusBadge>
                                   )}
-                                  {suggestion.alreadyUsedInBuild && (
+                                  {family.alreadyUsedInBuild && (
                                     <StatusBadge
                                       variant="meta"
                                       items={[copy.alreadyUsedBadge]}
@@ -606,49 +768,165 @@ export function ComboLoopView({
                                   )}
                                 </div>
 
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="text-ink-muted">
-                                    {copy.fitsSlotsPrefix}
-                                  </span>
-                                  {suggestion.compatibleSlotIds.map(
-                                    (slotId) => {
-                                      const slotDisplay = resolveSlotDisplay(
-                                        slotId,
-                                        resolvedSlotsById,
-                                        skillsById,
-                                        locale,
-                                      );
+                                {/* Row 2: 1-line trigger condition / mechanism summary */}
+                                <p
+                                  data-testid={`combo-gap-support-condition-${gap.mechanic}-${family.gemFamily}`}
+                                  className="text-xs leading-snug text-ink-secondary"
+                                >
+                                  {conditionText}
+                                </p>
 
-                                      return (
-                                        <Button
-                                          key={`${suggestion.support.id}-${slotId}`}
-                                          variant="secondary"
-                                          size="sm"
-                                          data-testid={`combo-gap-open-support-lab-${gap.mechanic}-${suggestion.support.id}-${slotId}`}
-                                          onClick={() =>
-                                            onOpenSupportLabForSlot(slotId)
-                                          }
-                                          title={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel}`}
-                                          aria-label={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel}`}
-                                          className="!h-7 !px-2 text-xs"
-                                        >
-                                          <span>{slotDisplay.skillName}</span>
-                                          {singleSlot && (
-                                            <span className="hidden text-ink-muted sm:inline">
-                                              · {copy.openSupportLabShort}
+                                {/* Row 3: 1–2 Best-Fit Target Slot Buttons + Collapsible for other slots */}
+                                {family.recommendedSlots.length > 0 && (
+                                  <div className="space-y-2 pt-0.5">
+                                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+                                      <span className="text-[11px] font-medium text-ink-muted">
+                                        {copy.recommendedSlotsPrefix}
+                                      </span>
+
+                                      {family.recommendedSlots.map(
+                                        (recSlot) => {
+                                          const slotDisplay = resolveSlotDisplay(
+                                            recSlot.slotId,
+                                            resolvedSlotsById,
+                                            skillsById,
+                                            locale,
+                                          );
+                                          const reasonText =
+                                            resolveLocalizedText(
+                                              recSlot.reason,
+                                              locale,
+                                            ) ?? recSlot.reason.en;
+
+                                          return (
+                                            <span
+                                              key={`${family.gemFamily}-rec-${recSlot.slotId}`}
+                                              className="inline-flex flex-wrap items-center gap-1.5"
+                                            >
+                                              <Button
+                                                variant="secondary"
+                                                size="sm"
+                                                data-testid={`combo-gap-open-support-lab-${gap.mechanic}-${family.representative.id}-${recSlot.slotId}`}
+                                                onClick={() =>
+                                                  onOpenSupportLabForSlot(
+                                                    recSlot.slotId,
+                                                  )
+                                                }
+                                                title={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} — ${reasonText}`}
+                                                aria-label={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} (${reasonText})`}
+                                                className="!h-7 !px-2 text-xs"
+                                              >
+                                                <span
+                                                  aria-hidden="true"
+                                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${FOCUS_ACCENT_DOT[slotDisplay.focus]}`}
+                                                />
+                                                <span>
+                                                  {slotDisplay.skillName}
+                                                </span>
+                                                <span
+                                                  aria-hidden="true"
+                                                  className="text-accent-brass-bright"
+                                                >
+                                                  →
+                                                </span>
+                                              </Button>
+                                              <span className="text-[11px] text-ink-muted">
+                                                {reasonText}
+                                              </span>
                                             </span>
-                                          )}
-                                          <span
-                                            aria-hidden="true"
-                                            className="text-accent-brass-bright"
-                                          >
-                                            →
-                                          </span>
+                                          );
+                                        },
+                                      )}
+
+                                      {otherCount > 0 && (
+                                        <Button
+                                          variant="ghost"
+                                          size="sm"
+                                          aria-expanded={isExpanded}
+                                          data-testid={`combo-gap-support-more-slots-toggle-${gap.mechanic}-${family.gemFamily}`}
+                                          onClick={() =>
+                                            toggleOtherSlotsForFamily(expandKey)
+                                          }
+                                          className="!h-7 !px-2 text-[11px] text-ink-muted hover:text-ink-primary"
+                                        >
+                                          {isExpanded
+                                            ? `${copy.hideMoreSlots} ▴`
+                                            : `+ ${otherCount} ${
+                                                otherCount === 1
+                                                  ? copy.moreSlotsSingular
+                                                  : copy.moreSlotsPlural
+                                              } ▾`}
                                         </Button>
-                                      );
-                                    },
-                                  )}
-                                </div>
+                                      )}
+                                    </div>
+
+                                    {isExpanded && otherCount > 0 && (
+                                      <div
+                                        data-testid={`combo-gap-support-other-slots-${gap.mechanic}-${family.gemFamily}`}
+                                        className="flex flex-wrap items-center gap-1.5 border-l-2 border-border-hairline pl-3 pt-0.5"
+                                      >
+                                        <span className="text-[11px] text-ink-muted">
+                                          {copy.otherCompatibleSlotsLabel}
+                                        </span>
+                                        {family.otherCompatibleSlotIds.map(
+                                          (slotId) => {
+                                            const slotDisplay =
+                                              resolveSlotDisplay(
+                                                slotId,
+                                                resolvedSlotsById,
+                                                skillsById,
+                                                locale,
+                                              );
+                                            const rankedInfo =
+                                              rankedBySlotId.get(slotId);
+                                            const reasonText = rankedInfo
+                                              ? (resolveLocalizedText(
+                                                  rankedInfo.reason,
+                                                  locale,
+                                                ) ?? rankedInfo.reason.en)
+                                              : slotDisplay.focusLabel;
+
+                                            return (
+                                              <Button
+                                                key={`${family.gemFamily}-other-${slotId}`}
+                                                variant="secondary"
+                                                size="sm"
+                                                data-testid={`combo-gap-open-support-lab-${gap.mechanic}-${family.representative.id}-${slotId}`}
+                                                onClick={() =>
+                                                  onOpenSupportLabForSlot(
+                                                    slotId,
+                                                  )
+                                                }
+                                                title={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} — ${reasonText}`}
+                                                aria-label={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} (${reasonText})`}
+                                                className="!h-7 !px-2 text-xs opacity-80 hover:opacity-100"
+                                              >
+                                                <span
+                                                  aria-hidden="true"
+                                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${FOCUS_ACCENT_DOT[slotDisplay.focus]}`}
+                                                />
+                                                <span>
+                                                  {slotDisplay.skillName}
+                                                </span>
+                                                {rankedInfo?.isSpirit && (
+                                                  <span className="font-mono text-[10px] text-accent-frost">
+                                                    · {copy.spiritSlotTag}
+                                                  </span>
+                                                )}
+                                                <span
+                                                  aria-hidden="true"
+                                                  className="text-accent-brass-bright"
+                                                >
+                                                  →
+                                                </span>
+                                              </Button>
+                                            );
+                                          },
+                                        )}
+                                      </div>
+                                    )}
+                                  </div>
+                                )}
                               </li>
                             );
                           })}

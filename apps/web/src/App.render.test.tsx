@@ -653,7 +653,7 @@ describe("web UI render smoke checks", () => {
     );
     expect(beforeHtml).toContain("Missing Setup:");
     expect(beforeHtml).toContain("Or solve via Compatible Support");
-    expect(beforeHtml).toContain("Fits:");
+    expect(beforeHtml).toContain("Best fit:");
     expect(beforeHtml).toContain(matchedTrip.skill.name);
     // Direct Support Lab jump button on compatible support suggestions
     expect(beforeHtml).toContain("combo-gap-open-support-lab-");
@@ -2734,5 +2734,182 @@ describe("web UI render smoke checks", () => {
     expect(lunarWorkbenchDe).not.toContain('data-testid="meta-skill-socket-panel"');
     expect(lunarWorkbenchDe).not.toContain('data-testid="workbench-meta-badge"');
     expect(lunarWorkbenchDe).not.toContain('data-testid="support-target-filter-bar"');
+  });
+
+  it("renders smart gap suggestions on PO Werwolf build with weapon filter, weapon-swap toggle, grouped support families, trigger conditions, and best-fit slot buttons (#72)", () => {
+    const werwolfPlan = createEmptyBuildPlan({
+      id: "b-werwolf-72-ui",
+      name: "Frost Wolf Reference",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      focusTags: ["Shapeshift", "Cold", "Melee"],
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "utility",
+          skillId: "LunarAssault",
+          activeVariantId: "v1",
+          variants: [
+            {
+              id: "v1",
+              name: "Default",
+              supportIds: ["LastingFrostSupport", "ColdExposureSupport"],
+            },
+          ],
+        },
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: "WolfArcticHowl",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["LastingFrostSupport"] },
+          ],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: "WolfShred",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["RageSupport"] },
+          ],
+        },
+        { id: "slot-pounce", role: "utility", skillId: "WolfPounce", variants: [] },
+        { id: "slot-herald", role: "payoff", skillId: "HeraldOfIce", variants: [] },
+        {
+          id: "slot-cross",
+          role: "payoff",
+          skillId: "WolfCrossSlash",
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Default", supportIds: ["BitingFrostSupport"] },
+          ],
+        },
+      ],
+    });
+
+    const analysis = analyzeMacroCombos(
+      werwolfPlan,
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+
+    // 1) Default collapsed state in German
+    const htmlDe = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={analysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+
+    const gapCardStartDe = htmlDe.indexOf(
+      'data-testid="combo-gap-card-EnduranceCharge"',
+    );
+    const flowSectionStartDe = htmlDe.indexOf('data-testid="combo-flow-section"');
+    expect(gapCardStartDe).toBeGreaterThan(0);
+    expect(flowSectionStartDe).toBeGreaterThan(gapCardStartDe);
+    const gapCardHtmlDe = htmlDe.slice(gapCardStartDe, flowSectionStartDe);
+
+    // Weapon filter hides Mace/Shield skills by default and shows honest notice + ToggleChip
+    expect(gapCardHtmlDe).toContain(
+      'data-testid="combo-gap-no-weapon-skill-EnduranceCharge"',
+    );
+    expect(gapCardHtmlDe).toContain(
+      "Kein passender Skill für deine aktuelle Waffe.",
+    );
+    expect(gapCardHtmlDe).toContain(
+      'data-testid="combo-gap-weapon-swap-toggle-EnduranceCharge"',
+    );
+    expect(gapCardHtmlDe).toContain("Auch Waffenwechsel-Skills anzeigen");
+    expect(gapCardHtmlDe).not.toContain("Boneshatter");
+    expect(gapCardHtmlDe).not.toContain("Magma Barrier");
+
+    // Support families grouped cleanly (2 families instead of 5 raw rows)
+    expect(gapCardHtmlDe).toContain(
+      'data-testid="combo-gap-support-family-EnduranceCharge-Enduring Impact"',
+    );
+    expect(gapCardHtmlDe).toContain(
+      'data-testid="combo-gap-support-family-EnduranceCharge-Break Endurance"',
+    );
+    expect(gapCardHtmlDe).toContain("I / II");
+    expect(gapCardHtmlDe).toContain("T1–T4");
+    expect(gapCardHtmlDe).toContain("Armour Break I / II / III");
+
+    // 1-line trigger condition info in DE
+    expect(gapCardHtmlDe).toContain("Heavy Stun");
+    expect(gapCardHtmlDe).toContain("Full Armour Break");
+
+    // Only 2 recommended slot buttons per family (= 4 direct Support Lab buttons total, not 30!)
+    const directLabButtons =
+      gapCardHtmlDe.match(/data-testid="combo-gap-open-support-lab-/g) ?? [];
+    expect(directLabButtons).toHaveLength(4);
+    expect(gapCardHtmlDe).toContain("Empfohlen für Setup");
+    expect(gapCardHtmlDe).toContain("Empfohlen für Utility");
+    expect(gapCardHtmlDe).toContain("+ 4 weitere Skills ▾");
+    // Herald of Ice (Spirit) must not be directly shown in the gap card when collapsed
+    expect(gapCardHtmlDe).not.toContain("Herald of Ice");
+
+    // Design system guard: rounded-full only on small status dots, never on buttons or text pills
+    const roundedFullMatches = gapCardHtmlDe.match(/rounded-full/g) ?? [];
+    const dotMatches = gapCardHtmlDe.match(/h-1\.5 w-1\.5[^"]*rounded-full/g) ?? [];
+    expect(roundedFullMatches.length).toBe(dotMatches.length);
+
+    // 2) Toggled weapon-swap skills + expanded other compatible slots (DE + EN)
+    const expandedDe = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={analysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="de"
+        messages={getUiMessages("de")}
+        initialShowWeaponSwap
+        initialExpandOtherSlots
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(expandedDe).toContain(
+      'data-testid="combo-gap-weapon-swap-skills-EnduranceCharge"',
+    );
+    expect(expandedDe).toContain("Erfordert Waffenwechsel");
+    expect(expandedDe).toContain("Boneshatter");
+    expect(expandedDe).toContain("Streitkolben");
+    expect(expandedDe).toContain("Magma Barrier");
+    expect(expandedDe).toContain("Schild");
+    expect(expandedDe).toContain(
+      'data-testid="combo-gap-support-other-slots-EnduranceCharge-Enduring Impact"',
+    );
+    expect(expandedDe).toContain("Weniger anzeigen ▴");
+    expect(expandedDe).toContain("Weitere kompatible Skills:");
+    expect(expandedDe).toContain("· Spirit");
+
+    const expandedEn = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={analysis}
+        skillsById={TEST_SKILLS_BY_ID}
+        supportsById={TEST_SUPPORTS_BY_ID}
+        locale="en"
+        messages={getUiMessages("en")}
+        initialShowWeaponSwap
+        initialExpandOtherSlots
+        {...NOOP_COMBO_HANDLERS}
+      />,
+    );
+    expect(expandedEn).toContain("No matching skill for your current weapon.");
+    expect(expandedEn).toContain("Show weapon-swap skills");
+    expect(expandedEn).toContain("Requires weapon swap");
+    expect(expandedEn).toContain("· Mace");
+    expect(expandedEn).toContain("· Shield");
+    expect(expandedEn).toContain("Grants an Endurance Charge on Heavy Stun.");
+    expect(expandedEn).toContain(
+      "Grants an Endurance Charge on Full Armour Break.",
+    );
+    expect(expandedEn).toContain("Recommended for Setup");
+    expect(expandedEn).toContain("Recommended for Utility");
+    expect(expandedEn).toContain("Other compatible skills:");
   });
 });

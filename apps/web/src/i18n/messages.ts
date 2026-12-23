@@ -365,8 +365,17 @@ export interface UiMessages {
     readonly addSetupSkillTitlePrefix: string;
     readonly matchesProfileShort: string;
     readonly noSkillSuggestions: string;
+    readonly noWeaponCompatibleSkills: string;
+    readonly showWeaponSwapToggle: string;
+    readonly weaponSwapHeading: string;
     readonly suggestedSupportsHeading: string;
     readonly fitsSlotsPrefix: string;
+    readonly recommendedSlotsPrefix: string;
+    readonly moreSlotsSingular: string;
+    readonly moreSlotsPlural: string;
+    readonly hideMoreSlots: string;
+    readonly otherCompatibleSlotsLabel: string;
+    readonly spiritSlotTag: string;
     readonly openSupportLabShort: string;
     readonly openSupportLabAction: string;
     readonly alreadyUsedBadge: string;
@@ -898,8 +907,17 @@ const EN_MESSAGES: UiMessages = {
     addSetupSkillTitlePrefix: "Add to Setup / Generator:",
     matchesProfileShort: "Profile",
     noSkillSuggestions: "No additional setup skills available for this mechanic.",
+    noWeaponCompatibleSkills: "No matching skill for your current weapon.",
+    showWeaponSwapToggle: "Show weapon-swap skills",
+    weaponSwapHeading: "Requires weapon swap",
     suggestedSupportsHeading: "Or solve via Compatible Support",
     fitsSlotsPrefix: "Fits:",
+    recommendedSlotsPrefix: "Best fit:",
+    moreSlotsSingular: "more skill",
+    moreSlotsPlural: "more skills",
+    hideMoreSlots: "Show fewer",
+    otherCompatibleSlotsLabel: "Other compatible skills:",
+    spiritSlotTag: "Spirit",
     openSupportLabShort: "Support Lab",
     openSupportLabAction: "Open in Support Lab",
     alreadyUsedBadge: "In Build",
@@ -1438,8 +1456,17 @@ const DE_MESSAGES: UiMessages = {
     addSetupSkillTitlePrefix: "Zu Setup / Generator hinzufügen:",
     matchesProfileShort: "Profil",
     noSkillSuggestions: "Keine weiteren Setup-Skills für diese Mechanik verfügbar.",
+    noWeaponCompatibleSkills: "Kein passender Skill für deine aktuelle Waffe.",
+    showWeaponSwapToggle: "Auch Waffenwechsel-Skills anzeigen",
+    weaponSwapHeading: "Erfordert Waffenwechsel",
     suggestedSupportsHeading: "Oder per kompatiblem Support lösen",
     fitsSlotsPrefix: "Passt in:",
+    recommendedSlotsPrefix: "Empfohlen:",
+    moreSlotsSingular: "weiterer Skill",
+    moreSlotsPlural: "weitere Skills",
+    hideMoreSlots: "Weniger anzeigen",
+    otherCompatibleSlotsLabel: "Weitere kompatible Skills:",
+    spiritSlotTag: "Spirit",
     openSupportLabShort: "Support-Labor",
     openSupportLabAction: "Im Support-Labor öffnen",
     alreadyUsedBadge: "Im Build",
