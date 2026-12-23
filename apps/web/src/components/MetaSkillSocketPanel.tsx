@@ -69,6 +69,14 @@ export function MetaSkillSocketPanel({
     ? (resolveLocalizedText(explorerResult.ruleHint, locale) ??
       explorerResult.ruleHint.en)
     : undefined;
+  const behaviorNoteText = explorerResult.behaviorNote
+    ? (resolveLocalizedText(explorerResult.behaviorNote, locale) ??
+      explorerResult.behaviorNote.en)
+    : undefined;
+  const behaviorMode = explorerResult.behaviorMode;
+  const hasSocketedActiveSkill = explorerResult.skills.some(
+    (entry) => entry.isSocketed,
+  );
   const isSocketLimitFull = totalSocketedCount >= socketLimit;
   const hasSearch = searchQuery.trim().length > 0;
 
@@ -94,18 +102,44 @@ export function MetaSkillSocketPanel({
     >
       <div className="space-y-3.5">
         <Callout tone="frost">
-          <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs leading-relaxed">
-            <span className="font-semibold text-[#9bd0f0]">
-              {copy.metaSectionHintPrefix}
-            </span>
-            {ruleHintLabel && (
-              <strong className="font-semibold text-ink-primary">
-                {ruleHintLabel}
-              </strong>
+          <div className="space-y-1.5 text-xs leading-relaxed">
+            <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+              <span className="font-semibold text-[#9bd0f0]">
+                {copy.metaSectionHintPrefix}
+              </span>
+              {ruleHintLabel && (
+                <strong className="font-semibold text-ink-primary">
+                  {ruleHintLabel}
+                </strong>
+              )}
+              <span className="text-ink-secondary">
+                {copy.metaSectionHintSuffix}
+              </span>
+            </div>
+            {behaviorNoteText && behaviorMode && (
+              <div
+                data-testid="meta-skill-behavior-note"
+                data-meta-behavior={behaviorMode}
+                className={`flex items-center gap-1.5 font-medium ${
+                  behaviorMode === "overridesDefault"
+                    ? "text-accent-brass-bright"
+                    : behaviorMode === "addsToSkill"
+                      ? "text-accent-jade"
+                      : hasSocketedActiveSkill
+                        ? "text-ink-secondary"
+                        : "text-accent-brass-bright"
+                }`}
+              >
+                <span aria-hidden="true">
+                  {behaviorMode === "overridesDefault"
+                    ? "↻"
+                    : behaviorMode === "addsToSkill"
+                      ? "+"
+                      : "ⓘ"}
+                </span>
+                <span>{behaviorNoteText}</span>
+              </div>
             )}
-            <span className="text-ink-secondary">
-              {copy.metaSectionHintSuffix}
-            </span>
           </div>
         </Callout>
 

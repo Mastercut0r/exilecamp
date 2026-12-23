@@ -2673,10 +2673,16 @@ describe("web UI render smoke checks", () => {
       />,
     );
 
-    // Meta Skill badge, active skill suggestion panel, and Freezing Mark card
+    // Meta Skill badge, active skill suggestion panel, behavior note, and Freezing Mark card
     expect(pounceWorkbenchDe).toContain('data-testid="workbench-meta-badge"');
     expect(pounceWorkbenchDe).toContain("Meta-Skill");
     expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-socket-panel"');
+    expect(pounceWorkbenchDe).toContain(
+      'data-testid="meta-skill-behavior-note" data-meta-behavior="overridesDefault"',
+    );
+    expect(pounceWorkbenchDe).toContain(
+      "Überschreibt den eingebauten Standard-Effekt dieses Skills",
+    );
     expect(pounceWorkbenchDe).toContain('data-testid="meta-skill-card-FreezingMark"');
     expect(pounceWorkbenchDe).toContain("Gesockelter Skill");
 

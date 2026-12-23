@@ -12,6 +12,8 @@ import {
   exploreCompatibleMetaSocketSkills,
   exploreCompatibleSupports,
   getEffectiveMetaSocketedSkillTypes,
+  getMetaSocketBehaviorMode,
+  getMetaSocketBehaviorNote,
   getMetaSocketRuleHint,
   getVariantSocketedSkillIds,
   getVariantTotalSocketCount,
@@ -343,5 +345,43 @@ describe("meta-skill-sockets against PoE 2 generated datasets", () => {
         { kind: "socketedSkill", skillId: freezingMark.id },
       ]),
     );
+  });
+
+  it("classifies Meta skill socket behavior accurately across override, additive, and required container modes", () => {
+    const pounce = SKILLS_BY_ID.get("WolfPounce")!;
+    const ferociousRoar = SKILLS_BY_ID.get("FerociousRoar")!;
+    const handOfChayula = SKILLS_BY_ID.get("HandOfChayula")!;
+    const blasphemy = SKILLS_BY_ID.get("Blasphemy")!;
+    const castOnCrit = SKILLS_BY_ID.get("CastOnCriticalStrike")!;
+    const lunarAssault = SKILLS_BY_ID.get("LunarAssault")!;
+
+    // Override default behavior (Pounce, Ferocious Roar)
+    expect(getMetaSocketBehaviorMode(pounce)).toBe("overridesDefault");
+    expect(getMetaSocketBehaviorMode(ferociousRoar)).toBe("overridesDefault");
+    expect(getMetaSocketBehaviorNote(pounce)?.en).toContain("Overrides");
+    expect(getMetaSocketBehaviorNote(pounce)?.de).toContain("Überschreibt");
+
+    // Additive to skill's own hit (Hand of Chayula)
+    expect(getMetaSocketBehaviorMode(handOfChayula)).toBe("addsToSkill");
+    expect(getMetaSocketBehaviorNote(handOfChayula)?.de).toContain(
+      "zusätzlich",
+    );
+
+    // Pure container/trigger Meta skills (Blasphemy, Cast on Critical)
+    expect(getMetaSocketBehaviorMode(blasphemy)).toBe("requiresSocketed");
+    expect(getMetaSocketBehaviorMode(castOnCrit)).toBe("requiresSocketed");
+    expect(getMetaSocketBehaviorNote(blasphemy)?.de).toContain("Benötigt");
+
+    // Non-Meta skill returns undefined
+    expect(getMetaSocketBehaviorMode(lunarAssault)).toBeUndefined();
+    expect(getMetaSocketBehaviorNote(lunarAssault)).toBeUndefined();
+
+    // Explorer result exposes behaviorMode and behaviorNote directly
+    const pounceExplore = exploreCompatibleMetaSocketSkills(
+      pounce,
+      SKILLS_DATASET.skills,
+    );
+    expect(pounceExplore.behaviorMode).toBe("overridesDefault");
+    expect(pounceExplore.behaviorNote?.de).toContain("Überschreibt");
   });
 });

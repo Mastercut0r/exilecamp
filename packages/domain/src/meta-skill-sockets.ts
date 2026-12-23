@@ -76,10 +76,19 @@ export interface MetaSocketSkillExplorerOptions {
   readonly locale?: SupportedLocale;
 }
 
+export type MetaSocketBehaviorMode =
+  | "overridesDefault"
+  | "addsToSkill"
+  | "requiresSocketed";
+
 export interface MetaSocketSkillExplorerResult {
   readonly isMetaSkill: boolean;
   /** Human-readable localized summary of what active skills this Meta skill accepts (e.g. "Mark skills"). */
   readonly ruleHint?: LocalizedText;
+  /** Describes how socketed active skills interact with the Meta skill itself. */
+  readonly behaviorMode?: MetaSocketBehaviorMode;
+  /** Concise localized explanation of the Meta skill's socket behavior (override vs. additive vs. required). */
+  readonly behaviorNote?: LocalizedText;
   /** Total compatible active skills before search filtering. */
   readonly totalCompatibleCount: number;
   /** Compatible active skills matching searchQuery, deterministically ranked. */
@@ -269,6 +278,65 @@ export function getMetaSocketRuleHint(
     en: "Compatible active skills",
     de: "Kompatible aktive Skills",
   };
+}
+
+/**
+ * Classifies how socketed active skills interact with a Meta skill:
+ * - `"overridesDefault"`: Replaces the Meta skill's built-in fallback effect (e.g. Pounce, Ferocious Roar).
+ * - `"addsToSkill"`: Triggers in addition to the Meta skill's own hit/attack (e.g. Hand of Chayula).
+ * - `"requiresSocketed"`: Container/trigger Meta skill that needs at least one socketed active skill (e.g. Blasphemy, Cast on Critical).
+ */
+export function getMetaSocketBehaviorMode(
+  skill: Pick<SkillDefinition, "metaSocketRules" | "skillTypes" | "description">,
+): MetaSocketBehaviorMode | undefined {
+  if (!skill.metaSocketRules) {
+    return undefined;
+  }
+
+  if (/\binstead\b/i.test(skill.description)) {
+    return "overridesDefault";
+  }
+
+  if (
+    skill.skillTypes.includes("Attack") &&
+    skill.skillTypes.includes("Hit")
+  ) {
+    return "addsToSkill";
+  }
+
+  return "requiresSocketed";
+}
+
+/**
+ * Produces a concise bilingual note explaining whether socketing an active skill
+ * replaces a built-in default effect, adds to the skill's own attack, or is required
+ * for the Meta skill to function.
+ */
+export function getMetaSocketBehaviorNote(
+  skill: Pick<SkillDefinition, "metaSocketRules" | "skillTypes" | "description">,
+): LocalizedText | undefined {
+  const mode = getMetaSocketBehaviorMode(skill);
+  if (!mode) {
+    return undefined;
+  }
+
+  switch (mode) {
+    case "overridesDefault":
+      return {
+        en: "Overrides this skill's built-in default effect when an active skill is socketed.",
+        de: "Überschreibt den eingebauten Standard-Effekt dieses Skills, sobald ein aktiver Skill gesockelt wird.",
+      };
+    case "addsToSkill":
+      return {
+        en: "Triggers in addition to this skill's own attack — nothing is overwritten.",
+        de: "Wird zusätzlich zum eigenen Angriff ausgelöst – kein Standard-Effekt wird überschrieben.",
+      };
+    case "requiresSocketed":
+      return {
+        en: "Requires at least one socketed active skill to take effect.",
+        de: "Benötigt mindestens einen gesockelten aktiven Skill, um zu wirken.",
+      };
+  }
 }
 
 /**
@@ -634,6 +702,8 @@ export function exploreCompatibleMetaSocketSkills(
   const focusTags = options.focusTags ?? [];
 
   const ruleHint = getMetaSocketRuleHint(metaSkill);
+  const behaviorMode = getMetaSocketBehaviorMode(metaSkill);
+  const behaviorNote = getMetaSocketBehaviorNote(metaSkill);
 
   // Evaluate compatibility against the metaSkill alone (ignoring alreadySocketed)
   // so already-socketed active skills remain visible with a clear "Socketed" state
@@ -712,6 +782,8 @@ export function exploreCompatibleMetaSocketSkills(
   return {
     isMetaSkill: true,
     ...(ruleHint ? { ruleHint } : {}),
+    ...(behaviorMode ? { behaviorMode } : {}),
+    ...(behaviorNote ? { behaviorNote } : {}),
     totalCompatibleCount: allCompatible.length,
     skills: explored,
   };
