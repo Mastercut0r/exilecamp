@@ -392,8 +392,11 @@ function PlannerApp() {
               assignedSkillsCount={assignedSkillsCount}
               activeSupportLabSkillName={activeSupportLabSkillName}
               activeSupportLabSocketCount={activeSupportLabSocketCount}
-              activeCombosCount={comboAnalysis?.links.length ?? 0}
-              missingCombosCount={comboAnalysis?.missingMechanics.length ?? 0}
+              activeCombosCount={comboAnalysis?.activeSynergyCount ?? 0}
+              missingCombosCount={comboAnalysis?.coreGaps.length ?? 0}
+              optionalSynergiesCount={
+                comboAnalysis?.optionalSynergies.length ?? 0
+              }
               messages={messages}
               onSelectTab={selectWorkspaceTab}
               onJumpToComboGaps={handleJumpToComboGaps}

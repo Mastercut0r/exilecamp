@@ -28,6 +28,7 @@ export interface WorkspaceNavBarProps {
   readonly activeSupportLabSocketCount: number | null;
   readonly activeCombosCount: number;
   readonly missingCombosCount: number;
+  readonly optionalSynergiesCount?: number;
   readonly messages: UiMessages;
   readonly onSelectTab: (tab: WorkspaceTab) => void;
   readonly onJumpToComboGaps: () => void;
@@ -169,6 +170,7 @@ export function WorkspaceNavBar({
   activeSupportLabSocketCount,
   activeCombosCount,
   missingCombosCount,
+  optionalSynergiesCount = 0,
   messages,
   onSelectTab,
   onJumpToComboGaps,
@@ -288,6 +290,15 @@ export function WorkspaceNavBar({
           missingCombosCount === 1
             ? copy.pulseGapsSingular
             : copy.pulseGapsPlural
+        }`,
+      );
+    }
+    if (optionalSynergiesCount > 0) {
+      comboDetailParts.push(
+        `${optionalSynergiesCount} ${
+          optionalSynergiesCount === 1
+            ? copy.pulseOptionalSingular
+            : copy.pulseOptionalPlural
         }`,
       );
     }

@@ -54,7 +54,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).toContain("Druid · Shaman");
     expect(html).toContain("3 Tags");
     expect(html).toContain('data-testid="workspace-pulse-gaps"');
-    expect(html).toContain("Combo Gaps");
+    expect(html).toContain("Setup Gaps");
     // No cryptic unexplained status dots inside tab buttons
     expect(html).not.toContain("bg-accent-jade shadow-[0_0_6px_rgba(94,194,133,0.8)]");
     expect(html).not.toContain("bg-accent-brass/75");
@@ -84,6 +84,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
         activeSupportLabSocketCount={null}
         activeCombosCount={2}
         missingCombosCount={0}
+        optionalSynergiesCount={1}
         messages={getUiMessages("de")}
         onSelectTab={() => {}}
         onJumpToComboGaps={() => {}}
@@ -98,7 +99,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).not.toContain('data-testid="workspace-quick-profile-context"');
     expect(html).not.toContain('data-testid="workspace-pulse-gaps"');
     expect(html).toContain('data-testid="workspace-pulse-healthy"');
-    expect(html).toContain("2 Kombos aktiv");
+    expect(html).toContain("2 aktive Synergien");
     // Shows imported node count with explicit unit instead of "Bald"
     expect(html).toContain("· 3 Nodes");
     expect(html).not.toContain(">Bald<");
