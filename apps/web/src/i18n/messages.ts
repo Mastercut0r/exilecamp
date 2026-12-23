@@ -317,6 +317,27 @@ export interface UiMessages {
     readonly noResultsHint: string;
     readonly matchesInOtherCategoriesPrefix: string;
     readonly resetFiltersButton: string;
+    readonly metaSkillBadge: string;
+    readonly metaSectionTitle: string;
+    readonly metaSectionHintPrefix: string;
+    readonly metaSectionHintSuffix: string;
+    readonly metaSearchPlaceholder: string;
+    readonly metaCompatibleCountSuffix: string;
+    readonly metaAlreadyInBuildBadge: string;
+    readonly metaSocketedSkillBadge: string;
+    readonly metaEmptySearchHint: string;
+    readonly metaShowAllButtonPrefix: string;
+    readonly metaShowLessButton: string;
+    readonly metaSkillDescriptionTrigger: string;
+    readonly metaSkillDescriptionAriaPrefix: string;
+    readonly targetFilterLabel: string;
+    readonly targetFilterAll: string;
+    readonly targetFilterMainPrefix: string;
+    readonly targetFilterSocketed: string;
+    readonly targetScopeAllLabel: string;
+    readonly targetScopeMainOnlyPrefix: string;
+    readonly targetScopeSocketedOnlyPrefix: string;
+    readonly targetScopeMixedPrefix: string;
   };
   readonly comboOverview: {
     readonly sectionTitle: string;
@@ -436,6 +457,9 @@ export interface UiMessages {
     readonly manaCostSuffix: string;
     readonly removeSupportAriaPrefix: string;
     readonly removeSupportClickHint: string;
+    readonly socketedSkillBadge: string;
+    readonly removeSocketedSkillAriaPrefix: string;
+    readonly metaSkillTagPrefix: string;
   };
   readonly scalingTooltip: {
     readonly ruleOfThumbLabel: string;
@@ -821,6 +845,29 @@ const EN_MESSAGES: UiMessages = {
       "Try another category, clear the search query, or broaden your Lineage / Tier filters.",
     matchesInOtherCategoriesPrefix: "Matches in other categories:",
     resetFiltersButton: "Reset filters",
+    metaSkillBadge: "Meta Skill",
+    metaSectionTitle: "Socketable Active Skills",
+    metaSectionHintPrefix: "This Meta skill can socket",
+    metaSectionHintSuffix:
+      "directly into its gem sockets (shares the 2–5 socket limit with supports).",
+    metaSearchPlaceholder:
+      "Filter compatible active skills (e.g. Freezing Mark)...",
+    metaCompatibleCountSuffix: "compatible active skills",
+    metaAlreadyInBuildBadge: "Also on Macro Board",
+    metaSocketedSkillBadge: "Socketed Skill",
+    metaEmptySearchHint: "No compatible active skills match your filter.",
+    metaShowAllButtonPrefix: "Show all",
+    metaShowLessButton: "Show fewer",
+    metaSkillDescriptionTrigger: "Description",
+    metaSkillDescriptionAriaPrefix: "Show full description for",
+    targetFilterLabel: "Support applies to",
+    targetFilterAll: "All",
+    targetFilterMainPrefix: "Main:",
+    targetFilterSocketed: "Socketed Skills",
+    targetScopeAllLabel: "Supports all",
+    targetScopeMainOnlyPrefix: "Only",
+    targetScopeSocketedOnlyPrefix: "Only",
+    targetScopeMixedPrefix: "Supports",
   },
   comboOverview: {
     sectionTitle: "Combo Loop & Synergies",
@@ -948,6 +995,9 @@ const EN_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Remove support",
     removeSupportClickHint: "Click to remove",
+    socketedSkillBadge: "Socketed Active Skill",
+    removeSocketedSkillAriaPrefix: "Remove socketed skill",
+    metaSkillTagPrefix: "Skill",
   },
   scalingTooltip: {
     ruleOfThumbLabel: "Rule of thumb",
@@ -1335,6 +1385,29 @@ const DE_MESSAGES: UiMessages = {
       "Wechsle die Kategorie, leere die Suche oder passe die Lineage- bzw. Tier-Filter an.",
     matchesInOtherCategoriesPrefix: "Treffer in anderen Kategorien:",
     resetFiltersButton: "Filter zurücksetzen",
+    metaSkillBadge: "Meta-Skill",
+    metaSectionTitle: "Sockelbare aktive Skills",
+    metaSectionHintPrefix: "Dieser Meta-Skill kann sockeln:",
+    metaSectionHintSuffix:
+      "direkt in seine Gem-Sockets (teilt sich das 2–5-Socket-Limit mit Supports).",
+    metaSearchPlaceholder:
+      "Kompatible aktive Skills filtern (z. B. Freezing Mark)...",
+    metaCompatibleCountSuffix: "kompatible aktive Skills",
+    metaAlreadyInBuildBadge: "Auch im Makro-Board",
+    metaSocketedSkillBadge: "Gesockelter Skill",
+    metaEmptySearchHint: "Keine kompatiblen aktiven Skills für diesen Filter.",
+    metaShowAllButtonPrefix: "Alle anzeigen",
+    metaShowLessButton: "Weniger anzeigen",
+    metaSkillDescriptionTrigger: "Beschreibung",
+    metaSkillDescriptionAriaPrefix: "Vollständige Beschreibung anzeigen für",
+    targetFilterLabel: "Support wirkt auf",
+    targetFilterAll: "Alle",
+    targetFilterMainPrefix: "Haupt:",
+    targetFilterSocketed: "Gesockelte Skills",
+    targetScopeAllLabel: "Unterstützt alle",
+    targetScopeMainOnlyPrefix: "Nur",
+    targetScopeSocketedOnlyPrefix: "Nur",
+    targetScopeMixedPrefix: "Unterstützt",
   },
   comboOverview: {
     sectionTitle: "Kombo-Loop & Synergien",
@@ -1463,6 +1536,9 @@ const DE_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Support entfernen",
     removeSupportClickHint: "Klicken zum Entfernen",
+    socketedSkillBadge: "Gesockelter aktiver Skill",
+    removeSocketedSkillAriaPrefix: "Gesockelten Skill entfernen",
+    metaSkillTagPrefix: "Skill",
   },
   scalingTooltip: {
     ruleOfThumbLabel: "Faustregel",

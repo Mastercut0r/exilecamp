@@ -710,6 +710,31 @@
       "consumes": [
         "EnduranceCharge"
       ],
+      "metaSocketRules": {
+        "supportEffectId": "SupportAncestralWarriorTotemPlayer",
+        "requireSkillTypes": [
+          "Attack",
+          "Totemable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "Meta",
+          "HasUsageCondition",
+          "Cooldown",
+          "Channel",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByAncestralWarriorTotem",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByTotem",
+          "UsedByProxy",
+          "SupportedByAncestralWarriorTotem"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -954,6 +979,27 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportAnimusSplintersPlayer",
+        "requireSkillTypes": [],
+        "excludeSkillTypes": [
+          "HasUsageCondition",
+          "Cooldown",
+          "Meta",
+          "Triggered",
+          "Channel",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByAnimusSplinters",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByClone",
+          "UsedByProxy",
+          "SupportedByAnimusSplinters"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -4194,6 +4240,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportBarrierInvocationPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -5265,6 +5325,24 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportBlasphemyPlayer",
+        "requireSkillTypes": [
+          "AppliesCurse"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "HasReservation",
+          "TotemCastsWhenNotDetached",
+          "TotemCastsAlone",
+          "Aura",
+          "AuraAffectsEnemies",
+          "CanHaveBlessing",
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7284,6 +7362,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastCurseOnBlockPlayer",
+        "requireSkillTypes": [
+          "AppliesCurse",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7340,6 +7432,22 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastFireSpellOnHitPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "Fire",
+          "AND",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7396,6 +7504,22 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastLightningSpellOnHitPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "Lightning",
+          "AND",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7450,6 +7574,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnBlockPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7504,6 +7642,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnCharmUsePlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7555,6 +7707,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnCritPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7607,6 +7773,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnDodgePlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7676,6 +7856,20 @@
         "Shock"
       ],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnElementalAilmentPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7726,6 +7920,22 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnMeleeKillPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "CannotHaveCooldown"
+        ],
+        "addSkillTypes": [
+          "Triggered",
+          "Cooldown"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7781,6 +7991,22 @@
         "Stun"
       ],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnMeleeStunPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "CannotHaveCooldown"
+        ],
+        "addSkillTypes": [
+          "Triggered",
+          "Cooldown"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -7835,6 +8061,21 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaCastOnMinionDeathPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "CreatesMinion",
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -8231,6 +8472,14 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "ChayulaCloneSupport",
+        "requireSkillTypes": [
+          "Melee"
+        ],
+        "excludeSkillTypes": [],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -9978,6 +10227,20 @@
       "stats": [],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportCulturalBannerEzomytePlayer",
+        "requireSkillTypes": [
+          "AppliesCurse"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Aura",
+          "AuraAffectsEnemies",
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -10582,6 +10845,29 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportDeadRingerPlayer",
+        "requireSkillTypes": [
+          "Spell"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "CreatesMinion",
+          "Meta",
+          "HasUsageCondition",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByDeadRinger",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByTotem",
+          "UsedByProxy",
+          "SupportedByDeadRinger"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -10737,6 +11023,29 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportDemonMagusPlayer",
+        "requireSkillTypes": [
+          "Spell"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "CreatesMinion",
+          "Meta",
+          "HasUsageCondition",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByDemonMagus",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByTotem",
+          "UsedByProxy",
+          "SupportedByDemonMagus"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -12198,6 +12507,20 @@
         "Shock"
       ],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportElementalInvocationPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -12590,6 +12913,17 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportEnduringLegacyReservationPlayer",
+        "requireSkillTypes": [
+          "Banner"
+        ],
+        "excludeSkillTypes": [
+          "UsedByProxy",
+          "Triggered"
+        ],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -14410,6 +14744,29 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportFeralInvocationPlayer",
+        "requireSkillTypes": [
+          "Attack",
+          "Shapeshift",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "Meta",
+          "HasUsageCondition",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByFeralInvocation",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByClone",
+          "UsedByProxy",
+          "SupportedByFeralInvocation"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -14482,6 +14839,21 @@
         "Rage"
       ],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportFerociousRoarPlayer",
+        "requireSkillTypes": [
+          "Warcry"
+        ],
+        "excludeSkillTypes": [
+          "Meta",
+          "InbuiltTrigger",
+          "Shapeshift"
+        ],
+        "addSkillTypes": [
+          "Triggered",
+          "UsableWhileShapeshifted"
+        ]
+      },
       "isCurated": true,
       "curatedNotes": {
         "en": "Instant Bear opener that bursts Rage and empowers your next heavy Slam.",
@@ -18337,6 +18709,16 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportHandOfChayulaPlayer",
+        "requireSkillTypes": [
+          "AppliesCurse",
+          "Mark",
+          "OR"
+        ],
+        "excludeSkillTypes": [],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -19277,6 +19659,28 @@
       "consumes": [
         "PowerCharge"
       ],
+      "metaSocketRules": {
+        "supportEffectId": "SupportHollowFormPlayer",
+        "requireSkillTypes": [
+          "Melee"
+        ],
+        "excludeSkillTypes": [
+          "HasUsageCondition",
+          "Meta",
+          "Triggered",
+          "Persistent",
+          "Channel",
+          "UsedByProxy",
+          "SupportedByHollowForm",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByClone",
+          "UsedByProxy",
+          "SupportedByHollowForm"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -22965,6 +23369,14 @@
       "stats": [],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaDeadeyeMarksPlayer",
+        "requireSkillTypes": [
+          "Mark"
+        ],
+        "excludeSkillTypes": [],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -23056,6 +23468,30 @@
         "EnduranceCharge",
         "PowerCharge"
       ],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMetaTotemSpellTotemPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Totemable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "Meta",
+          "HasUsageCondition",
+          "Cooldown",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedBySpellTotem",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByTotem",
+          "UsedByProxy",
+          "SupportedBySpellTotem"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -23166,6 +23602,32 @@
       "stats": [],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMirageArcherPlayer",
+        "requireSkillTypes": [
+          "RangedAttack",
+          "CrossbowAmmoSkill",
+          "OR",
+          "MirageArcherCanUse",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "HasUsageCondition",
+          "Melee",
+          "Meta",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByMirageArcher",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByClone",
+          "UsedByProxy",
+          "SupportedByMirageArcher"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -23214,6 +23676,32 @@
       "stats": [],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMirageDeadeyePlayer",
+        "requireSkillTypes": [
+          "RangedAttack",
+          "CrossbowAmmoSkill",
+          "OR",
+          "MirageArcherCanUse",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "HasUsageCondition",
+          "Melee",
+          "Meta",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByMirageDeadeye",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByClone",
+          "UsedByProxy",
+          "SupportedByMirageDeadeye"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -23764,6 +24252,27 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportMortarCannonPlayer",
+        "requireSkillTypes": [
+          "Grenade"
+        ],
+        "excludeSkillTypes": [
+          "Meta",
+          "HasUsageCondition",
+          "Triggered",
+          "Persistent",
+          "UsedByProxy",
+          "SupportedByMortarTotem",
+          "NOT",
+          "AND"
+        ],
+        "addSkillTypes": [
+          "UsedByTotem",
+          "UsedByProxy",
+          "SupportedByMortarTotem"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -28763,6 +29272,20 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportReapersInvocationPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -34831,6 +35354,22 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportSpellslingerPlayer",
+        "requireSkillTypes": [
+          "Spell",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "Persistent",
+          "UsedByProxy"
+        ],
+        "addSkillTypes": [
+          "Triggered"
+        ]
+      },
       "isCurated": false
     },
     {
@@ -35096,6 +35635,22 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SpiritVesselSupport",
+        "requireSkillTypes": [
+          "Bear",
+          "Wolf",
+          "OR",
+          "Wyvern",
+          "OR",
+          "Shapeshift",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -35168,6 +35723,19 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SquireCompanionSupport",
+        "requireSkillTypes": [
+          "Melee",
+          "Warcry",
+          "Mark"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger",
+          "SummonsTotem"
+        ],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -41829,6 +42397,15 @@
       ],
       "produces": [],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportWeaverTrapPlayer",
+        "requireSkillTypes": [
+          "ThrowsTrap",
+          "TriggeredByTrap"
+        ],
+        "excludeSkillTypes": [],
+        "addSkillTypes": []
+      },
       "isCurated": false
     },
     {
@@ -43154,6 +43731,18 @@
         "Mark"
       ],
       "consumes": [],
+      "metaSocketRules": {
+        "supportEffectId": "SupportWolfPouncePlayer",
+        "requireSkillTypes": [
+          "Mark",
+          "Triggerable",
+          "AND"
+        ],
+        "excludeSkillTypes": [
+          "InbuiltTrigger"
+        ],
+        "addSkillTypes": []
+      },
       "isCurated": true,
       "curatedNotes": {
         "en": "Gap-closer and mark/trigger utility for fluid Werewolf pack-to-pack movement.",

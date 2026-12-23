@@ -145,6 +145,10 @@ export function buildSkillsAndSupportsDatasets(params: {
 
       const iconPath = resolveGemIconPath(params.gemIcons, gem);
 
+      const metaSupportEffect = gem.additionalGrantedEffectIds
+        .map((id) => params.effectsById.get(id))
+        .find((candidate): candidate is RawSkillEffect => Boolean(candidate?.support));
+
       skills.push({
         id: gem.variantId,
         name: gem.name,
@@ -173,6 +177,16 @@ export function buildSkillsAndSupportsDatasets(params: {
         stats,
         produces: mechanics.produces,
         consumes: mechanics.consumes,
+        ...(metaSupportEffect
+          ? {
+              metaSocketRules: {
+                supportEffectId: metaSupportEffect.id,
+                requireSkillTypes: metaSupportEffect.requireSkillTypes,
+                excludeSkillTypes: metaSupportEffect.excludeSkillTypes,
+                addSkillTypes: metaSupportEffect.addSkillTypes,
+              },
+            }
+          : {}),
         isCurated: false,
       });
     }

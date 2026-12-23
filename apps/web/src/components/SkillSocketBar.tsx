@@ -21,6 +21,10 @@ export interface SkillSocketBarProps {
   readonly skillDisplayName: string;
   readonly supportIds: readonly string[];
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
+  /** Optional active skill IDs socketed inside a Meta skill (e.g. Freezing Mark in Pounce). */
+  readonly socketedSkillIds?: readonly string[];
+  /** Optional lookup map used to render socketed active skill icons, colors, and tooltips. */
+  readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
   /** Number of available support sockets in the capsule (defaults to 5). */
   readonly socketCount?: number;
   readonly density?: SkillSocketBarDensity;
@@ -34,6 +38,7 @@ export interface SkillSocketBarProps {
   readonly messages: UiMessages;
   readonly onEmptySocketClick?: () => void;
   readonly onRemoveSupport?: (supportId: string) => void;
+  readonly onRemoveSocketedSkill?: (skillId: string) => void;
   readonly showSupportLabels?: boolean;
   readonly emptyHint?: string;
   /** Optional secondary tag/summary strip rendered beneath the support labels in the same panel. */
@@ -254,11 +259,172 @@ export function FilledSupportSocket({
   );
 }
 
+interface FilledMetaSkillSocketProps {
+  readonly socketIndex: number;
+  readonly skillId: string;
+  readonly skill: SkillDefinition | undefined;
+  readonly tooltipId: string;
+  readonly alignmentClass: string;
+  readonly supportSizeClass: string;
+  readonly exceedsLimit: boolean;
+  readonly isTooltipOpen: boolean;
+  readonly isHighlighted: boolean;
+  readonly locale: SupportedLocale;
+  readonly copy: UiMessages["socketBar"];
+  readonly onActivateTooltip: () => void;
+  readonly onDeactivateTooltip: () => void;
+  readonly onRemoveSocketedSkill?: (skillId: string) => void;
+}
+
+function FilledMetaSkillSocket({
+  socketIndex,
+  skillId,
+  skill,
+  tooltipId,
+  alignmentClass,
+  supportSizeClass,
+  exceedsLimit,
+  isTooltipOpen,
+  isHighlighted,
+  locale,
+  copy,
+  onActivateTooltip,
+  onDeactivateTooltip,
+  onRemoveSocketedSkill,
+}: FilledMetaSkillSocketProps) {
+  const skillName = skill
+    ? (resolveLocalizedText(skill.localizedName, locale) ?? skill.name)
+    : skillId;
+  const profile = getGemSocketVisualProfile(skill);
+  const theme = GEM_COLOR_THEMES[profile.color];
+  const monogram = getGemSocketMonogram(skillName);
+  const colorLabel = getGemSocketColorLabel(profile.color, locale);
+  const isRemovable = Boolean(onRemoveSocketedSkill);
+
+  return (
+    <div
+      className="relative flex shrink-0 items-center justify-center"
+      onMouseEnter={onActivateTooltip}
+      onMouseLeave={onDeactivateTooltip}
+    >
+      <button
+        type="button"
+        data-testid="meta-skill-socket-filled"
+        data-socket-state="filled"
+        data-socket-kind="skill"
+        data-socket-index={socketIndex}
+        data-socket-removable={isRemovable ? "true" : "false"}
+        data-socket-color={profile.color}
+        aria-label={
+          isRemovable
+            ? `${copy.removeSocketedSkillAriaPrefix} ${skillName} (${colorLabel})`
+            : `${copy.socketedSkillBadge}: ${skillName} (${colorLabel})`
+        }
+        aria-describedby={isTooltipOpen ? tooltipId : undefined}
+        onClick={
+          onRemoveSocketedSkill
+            ? (event) => {
+                event.stopPropagation();
+                onDeactivateTooltip();
+                onRemoveSocketedSkill(skillId);
+              }
+            : undefined
+        }
+        onFocus={onActivateTooltip}
+        onBlur={onDeactivateTooltip}
+        className={`group relative flex items-center justify-center rounded-full border-2 bg-surface-inset transition ${
+          isRemovable ? "cursor-pointer hover:border-accent-crimson/90" : ""
+        } ${supportSizeClass} ${
+          exceedsLimit
+            ? "border-accent-brass-bright shadow-[0_0_12px_rgba(227,200,136,0.55)]"
+            : "border-accent-frost ring-1 ring-accent-brass/75 shadow-[0_0_12px_rgba(114,180,222,0.45)]"
+        } ${isHighlighted ? "scale-110" : "hover:scale-105"}`}
+      >
+        <GemIconOrb
+          iconPath={skill?.iconPath}
+          name={skillName}
+          color={profile.color}
+          monogram={monogram}
+        />
+
+        {isRemovable && (
+          <span
+            aria-hidden="true"
+            data-testid="meta-skill-socket-remove-overlay"
+            className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-[#2e0f0f]/80 text-sm font-bold text-[#ffe8e5] opacity-0 ring-1 ring-inset ring-accent-crimson/80 backdrop-blur-[1px] transition-opacity group-hover:opacity-100 group-focus:opacity-100 group-focus-visible:opacity-100"
+          >
+            ✕
+          </span>
+        )}
+
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full border border-accent-brass-bright bg-[#112333] text-[8px] font-bold text-[#a9d8f5] shadow"
+        >
+          ◆
+        </span>
+      </button>
+
+      {isTooltipOpen && (
+        <div
+          id={tooltipId}
+          role="tooltip"
+          className={`ui-popover-frame pointer-events-none absolute bottom-full z-40 mb-2.5 w-72 p-3.5 text-left ${alignmentClass}`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-1.5">
+            <span className="font-display text-sm font-semibold tracking-[0.02em] text-[#a9d8f5]">
+              {skillName}
+            </span>
+            <span
+              className={`rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-medium ${theme.badgeClass}`}
+            >
+              {colorLabel}
+            </span>
+          </div>
+
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs">
+            <StatusBadge
+              variant="meta"
+              items={[
+                copy.socketedSkillBadge,
+                skill ? skill.gemType : null,
+                skill && skill.tier > 0
+                  ? `${copy.tierPrefix} ${skill.tier}`
+                  : null,
+              ]}
+            />
+            {exceedsLimit && (
+              <span className="font-medium text-accent-brass-bright">
+                {copy.overLimitBadge}
+              </span>
+            )}
+          </div>
+
+          {skill?.description && (
+            <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
+              {skill.description}
+            </p>
+          )}
+
+          {isRemovable && (
+            <div className="mt-2 flex items-center gap-1.5 border-t border-accent-crimson/30 pt-1.5 text-xs font-medium text-accent-crimson">
+              <span aria-hidden="true">✕</span>
+              <span>{copy.removeSupportClickHint}</span>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SkillSocketBar({
   skill,
   skillDisplayName,
   supportIds,
   supportsById,
+  socketedSkillIds = [],
+  skillsById,
   socketCount = MAX_SUPPORT_SOCKETS,
   density = "macro",
   layout = "stacked",
@@ -266,6 +432,7 @@ export function SkillSocketBar({
   messages,
   onEmptySocketClick,
   onRemoveSupport,
+  onRemoveSocketedSkill,
   showSupportLabels = true,
   emptyHint,
   secondaryContent,
@@ -278,10 +445,17 @@ export function SkillSocketBar({
 
   const copy = messages.socketBar;
   const normalizedSocketCount = Math.max(1, socketCount);
+  const filledEntries: readonly (
+    | { readonly kind: "skill"; readonly id: string }
+    | { readonly kind: "support"; readonly id: string }
+  )[] = [
+    ...socketedSkillIds.map((id) => ({ kind: "skill" as const, id })),
+    ...supportIds.map((id) => ({ kind: "support" as const, id })),
+  ];
   const totalSlotCount = Math.max(
     MAX_SUPPORT_SOCKETS,
     normalizedSocketCount,
-    supportIds.length,
+    filledEntries.length,
   );
 
   const skillProfile = getGemSocketVisualProfile(skill);
@@ -326,7 +500,7 @@ export function SkillSocketBar({
 
   const isInlineLayout = layout === "inline";
   const hasLabelsContent =
-    showSupportLabels && (supportIds.length > 0 || Boolean(emptyHint));
+    showSupportLabels && (filledEntries.length > 0 || Boolean(emptyHint));
   const hasSidePanelContent = hasLabelsContent || Boolean(secondaryContent);
 
   return (
@@ -456,15 +630,15 @@ export function SkillSocketBar({
           className={`relative z-10 grid items-center justify-items-center rounded-full border border-border-brass-dim/40 bg-black/45 shadow-[inset_0_3px_10px_rgba(0,0,0,0.9)] ${troughPaddingClass}`}
         >
           {Array.from({ length: totalSlotCount }, (_, index) => {
-            const supportId = supportIds[index];
-            const tooltipKey = `support-${index}`;
+            const entry = filledEntries[index];
+            const tooltipKey = `socket-${index}`;
             const isTooltipOpen = activeTooltip === tooltipKey;
             const alignmentClass = getTooltipAlignmentClass(
               index,
               totalSlotCount,
             );
 
-            if (!supportId) {
+            if (!entry) {
               if (index >= normalizedSocketCount) {
                 const lockedTooltipKey = `locked-${index}`;
                 const isLockedTooltipOpen = activeTooltip === lockedTooltipKey;
@@ -602,8 +776,45 @@ export function SkillSocketBar({
               );
             }
 
-            const support = supportsById.get(supportId);
             const exceedsLimit = index >= normalizedSocketCount;
+
+            if (entry.kind === "skill") {
+              const socketedSkill = skillsById?.get(entry.id);
+              const isHighlighted = highlightedIndex === index;
+
+              return (
+                <FilledMetaSkillSocket
+                  key={`filled-skill-socket-${entry.id}-${index}`}
+                  socketIndex={index}
+                  skillId={entry.id}
+                  skill={socketedSkill}
+                  tooltipId={`${patternId}-tip-${index}`}
+                  alignmentClass={alignmentClass}
+                  supportSizeClass={supportSizeClass}
+                  exceedsLimit={exceedsLimit}
+                  isTooltipOpen={isTooltipOpen}
+                  isHighlighted={isHighlighted}
+                  locale={locale}
+                  copy={copy}
+                  onActivateTooltip={() => {
+                    setActiveTooltip(tooltipKey);
+                    setHighlightedIndex(index);
+                  }}
+                  onDeactivateTooltip={() => {
+                    setActiveTooltip((prev) =>
+                      prev === tooltipKey ? null : prev,
+                    );
+                    setHighlightedIndex((prev) =>
+                      prev === index ? null : prev,
+                    );
+                  }}
+                  onRemoveSocketedSkill={onRemoveSocketedSkill}
+                />
+              );
+            }
+
+            const supportId = entry.id;
+            const support = supportsById.get(supportId);
             const isExternallyHighlighted =
               hasExternalHighlight && highlightedSupportIds.has(supportId);
             const isExternallyDimmed =
@@ -656,7 +867,7 @@ export function SkillSocketBar({
           }
         >
           {showSupportLabels &&
-            (supportIds.length === 0 ? (
+            (filledEntries.length === 0 ? (
               emptyHint ? (
                 <p className="px-1 text-xs italic text-ink-muted">
                   {emptyHint}
@@ -676,7 +887,74 @@ export function SkillSocketBar({
                   </span>
                 )}
                 <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
-                  {supportIds.map((supportId, index) => {
+                  {filledEntries.map((entry, index) => {
+                    const exceedsLimit = index >= normalizedSocketCount;
+
+                    if (entry.kind === "skill") {
+                      const socketedSkill = skillsById?.get(entry.id);
+                      const socketedSkillName = socketedSkill
+                        ? (resolveLocalizedText(
+                            socketedSkill.localizedName,
+                            locale,
+                          ) ?? socketedSkill.name)
+                        : entry.id;
+                      const isHighlighted = highlightedIndex === index;
+
+                      return (
+                        <span
+                          key={`socket-skill-label-${entry.id}-${index}`}
+                          data-testid={`socket-bar-skill-chip-${entry.id}`}
+                          onMouseEnter={() => {
+                            setHighlightedIndex(index);
+                            setActiveTooltip(`socket-${index}`);
+                          }}
+                          onMouseLeave={() => {
+                            setHighlightedIndex((prev) =>
+                              prev === index ? null : prev,
+                            );
+                            setActiveTooltip((prev) =>
+                              prev === `socket-${index}` ? null : prev,
+                            );
+                          }}
+                          className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-xs font-medium transition-colors ${
+                            exceedsLimit
+                              ? "border-accent-brass/65 bg-accent-brass/[0.14] text-accent-brass-bright"
+                              : isHighlighted
+                                ? "border-accent-frost/80 bg-accent-frost/[0.18] text-[#d6edfb]"
+                                : "border-accent-frost/50 bg-accent-frost/[0.11] text-[#b4dcf4]"
+                          }`}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className="text-[9px] leading-none text-accent-brass-bright"
+                          >
+                            ◆
+                          </span>
+                          <span className="font-mono text-[10px] uppercase tracking-[0.04em] opacity-80">
+                            {copy.metaSkillTagPrefix}
+                          </span>
+                          <span className="truncate font-semibold">
+                            {socketedSkillName}
+                          </span>
+                          {onRemoveSocketedSkill && (
+                            <button
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                onRemoveSocketedSkill(entry.id);
+                              }}
+                              aria-label={`${copy.removeSocketedSkillAriaPrefix} ${socketedSkillName}`}
+                              title={`${copy.removeSocketedSkillAriaPrefix} ${socketedSkillName}`}
+                              className="ml-0.5 rounded-[var(--radius-chip)] px-1 text-xs opacity-75 transition-colors hover:bg-accent-crimson/25 hover:text-[#ffe8e5] hover:opacity-100"
+                            >
+                              ✕
+                            </button>
+                          )}
+                        </span>
+                      );
+                    }
+
+                    const supportId = entry.id;
                     const support = supportsById.get(supportId);
                     const supportName = support
                       ? (resolveLocalizedText(support.localizedName, locale) ??
@@ -687,7 +965,6 @@ export function SkillSocketBar({
                     const manaPercent = support
                       ? 100 + support.manaMultiplier
                       : 100;
-                    const exceedsLimit = index >= normalizedSocketCount;
                     const isExternallyHighlighted =
                       hasExternalHighlight &&
                       highlightedSupportIds.has(supportId);
@@ -708,14 +985,14 @@ export function SkillSocketBar({
                         }
                         onMouseEnter={() => {
                           setHighlightedIndex(index);
-                          setActiveTooltip(`support-${index}`);
+                          setActiveTooltip(`socket-${index}`);
                         }}
                         onMouseLeave={() => {
                           setHighlightedIndex((prev) =>
                             prev === index ? null : prev,
                           );
                           setActiveTooltip((prev) =>
-                            prev === `support-${index}` ? null : prev,
+                            prev === `socket-${index}` ? null : prev,
                           );
                         }}
                         className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-xs font-medium transition-colors ${

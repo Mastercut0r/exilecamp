@@ -17,9 +17,14 @@ import {
   type SupportedLocale,
 } from "./i18n.js";
 import {
-  checkSupportCompatibility,
+  evaluateSupportTargets,
+  getEffectiveMetaSocketedSkillTypes,
+  type SupportTargetAttribution,
+} from "./meta-skill-sockets.js";
+import {
   getCompatibleSupports,
   groupSupportsByFamily,
+  matchesSupportFilter,
   type LineageFilterMode,
   type SupportCompatibilityResult,
   type SupportFilterOptions,
@@ -120,9 +125,19 @@ export interface SupportExplorerBuildContext {
   readonly currentSlotId: string;
 }
 
+export type SupportExplorerTargetFilter = "all" | "main" | "socketed";
+
 export interface SupportExplorerQueryOptions {
   /** Currently socketed support IDs in the active skill slot. */
   readonly socketedSupportIds?: readonly string[];
+  /**
+   * Active skills currently socketed inside this Meta skill (e.g. Freezing Mark in Pounce).
+   * When non-empty, supports compatible with any socketed active skill are included and
+   * annotated with `supportTargets`.
+   */
+  readonly socketedActiveSkills?: readonly SkillDefinition[];
+  /** Optional filter narrowing supports by which skill(s) in a Meta slot they affect. */
+  readonly targetFilter?: SupportExplorerTargetFilter;
   /** Controls Lineage support inclusion. Defaults to `"exclude"` (beginner-friendly). */
   readonly lineage?: LineageFilterMode;
   /** Optional minimum support tier (1..5). */
@@ -171,6 +186,8 @@ export interface ExploredSupportVariant {
   readonly usedInOtherSlots: readonly SupportBuildUsageRef[];
   /** Active build focus tags matched by this support variant. */
   readonly matchedFocusTags: readonly string[];
+  /** Describes which skill(s) in this slot (main skill, socketed active skill(s), or both) this support affects. */
+  readonly supportTargets: SupportTargetAttribution;
 }
 
 export interface ExploredSupportGroup {
@@ -192,6 +209,8 @@ export interface ExploredSupportGroup {
   readonly matchedFocusTags: readonly string[];
   /** Deduplicated cross-slot usages across other slots in the build. */
   readonly usedInOtherSlots: readonly SupportBuildUsageRef[];
+  /** Target attribution summary for this family (based on the default selected variant). */
+  readonly supportTargets: SupportTargetAttribution;
 }
 
 export interface SupportExplorerResult {
@@ -213,6 +232,13 @@ export interface SupportExplorerResult {
   >;
   /** Number of family groups in each category. */
   readonly categoryCounts: Readonly<Record<SupportExplorerCategory, number>>;
+  /** Family counts broken down by which skill(s) in a Meta slot they affect (before `targetFilter`). */
+  readonly targetCounts: {
+    readonly all: number;
+    readonly main: number;
+    readonly socketed: number;
+    readonly shared: number;
+  };
 }
 
 const ROLE_INTENT_WEIGHTS: Readonly<
@@ -684,6 +710,7 @@ function buildScoringContext(
   buildProducedMechanics: readonly MechanicTag[] | undefined,
   buildContext: SupportExplorerBuildContext | undefined,
   supportsById: ReadonlyMap<string, SupportDefinition>,
+  socketedActiveSkills: readonly SkillDefinition[] = [],
 ): ScoringContext {
   const focusTagSetLower = new Set(
     focusTags.map((tag) => tag.trim().toLowerCase()).filter(Boolean),
@@ -704,7 +731,12 @@ function buildScoringContext(
     }
   }
 
-  const skillTagSetLower = new Set(skill.tags.map((tag) => tag.toLowerCase()));
+  const allSlotSkills = [skill, ...socketedActiveSkills];
+  const skillTagSetLower = new Set(
+    allSlotSkills.flatMap((slotSkill) =>
+      slotSkill.tags.map((tag) => tag.toLowerCase()),
+    ),
+  );
   const skillDamageTypes = new Set<DamageElementTag>();
   for (const dmgType of ALL_DAMAGE_TYPES) {
     if (skillTagSetLower.has(dmgType)) {
@@ -719,13 +751,15 @@ function buildScoringContext(
     focusDamageTypes.has(dmgType),
   );
 
-  const skillMechanics = new Set<MechanicTag>([
-    ...skill.produces,
-    ...skill.consumes,
-  ]);
+  const skillMechanics = new Set<MechanicTag>(
+    allSlotSkills.flatMap((slotSkill) => [
+      ...slotSkill.produces,
+      ...slotSkill.consumes,
+    ]),
+  );
 
   const activeBuildMechanics = new Set<MechanicTag>([
-    ...skill.produces,
+    ...allSlotSkills.flatMap((slotSkill) => slotSkill.produces),
     ...focusMechanics,
     ...(buildProducedMechanics ?? []),
   ]);
@@ -1328,12 +1362,39 @@ export function exploreCompatibleSupports(
     }
   }
 
-  // First evaluate all base-compatible supports for this skill (ignoring Lineage/tier filters)
-  // so we can report accurate available tiers, Lineage counts, and untiered counts.
-  const allBaseCompatible = getCompatibleSupports(skill, allSupports, {
+  const socketedActiveSkills = options.socketedActiveSkills ?? [];
+  const targetFilter: SupportExplorerTargetFilter =
+    options.targetFilter ?? "all";
+
+  // First evaluate all base-compatible supports for this skill (and any active skills
+  // socketed inside this Meta skill), ignoring Lineage/tier filters so we can report
+  // accurate available tiers, Lineage counts, and untiered counts.
+  const baseCompatibleById = new Map<string, SupportDefinition>();
+  for (const support of getCompatibleSupports(skill, allSupports, {
     lineage: "include",
     respectSocketedSupports: false,
-  });
+  })) {
+    baseCompatibleById.set(support.id, support);
+  }
+  for (const socketedSkill of socketedActiveSkills) {
+    const effectiveTypes = getEffectiveMetaSocketedSkillTypes(
+      skill,
+      socketedSkill,
+    );
+    for (const support of getCompatibleSupports(
+      { skillTypes: effectiveTypes },
+      allSupports,
+      {
+        lineage: "include",
+        respectSocketedSupports: false,
+      },
+    )) {
+      if (!baseCompatibleById.has(support.id)) {
+        baseCompatibleById.set(support.id, support);
+      }
+    }
+  }
+  const allBaseCompatible = [...baseCompatibleById.values()];
 
   let compatibleLineageCount = 0;
   let compatibleUntieredCount = 0;
@@ -1360,10 +1421,9 @@ export function exploreCompatibleSupports(
       : {}),
   };
 
-  const filteredCompatible = getCompatibleSupports(skill, allBaseCompatible, {
-    ...filterOptions,
-    respectSocketedSupports: false,
-  });
+  const filteredCompatible = allBaseCompatible.filter((support) =>
+    matchesSupportFilter(support, filterOptions),
+  );
 
   const rawFamilyGroups = groupSupportsByFamily(
     filteredCompatible,
@@ -1386,10 +1446,10 @@ export function exploreCompatibleSupports(
     options.buildProducedMechanics,
     options.buildContext,
     supportsById,
+    socketedActiveSkills,
   );
 
-  const exploredGroups: ExploredSupportGroup[] = [];
-  let totalCompatibleSupports = 0;
+  const allUnfilteredTargetGroups: ExploredSupportGroup[] = [];
 
   for (const group of rawFamilyGroups) {
     if (
@@ -1403,8 +1463,6 @@ export function exploreCompatibleSupports(
     ) {
       continue;
     }
-
-    totalCompatibleSupports += group.supports.length;
 
     // Socketed supports excluding any member of this same gemFamily so switching
     // I <-> II <-> III within the family checks compatibility cleanly.
@@ -1424,9 +1482,13 @@ export function exploreCompatibleSupports(
     const exploredVariants: ExploredSupportVariant[] = group.supports.map(
       (support) => {
         const isSocketed = socketedIdSet.has(support.id);
-        const compatibilityWithOtherSocketed = checkSupportCompatibility(
+        const {
+          attribution: supportTargets,
+          compatibility: compatibilityWithOtherSocketed,
+        } = evaluateSupportTargets(
           skill,
           support,
+          socketedActiveSkills,
           otherSocketedOutsideFamily,
         );
         const usedInOtherSlots = resolveUsageRefsForSupport(
@@ -1465,6 +1527,7 @@ export function exploreCompatibleSupports(
           compatibilityWithOtherSocketed,
           usedInOtherSlots,
           matchedFocusTags,
+          supportTargets,
         };
       },
     );
@@ -1504,8 +1567,12 @@ export function exploreCompatibleSupports(
 
     const defaultSelectedSupportId =
       group.socketedSupportId ?? exploredVariants[0]!.support.id;
+    const defaultVariant =
+      exploredVariants.find(
+        (variant) => variant.support.id === defaultSelectedSupportId,
+      ) ?? exploredVariants[0]!;
 
-    exploredGroups.push({
+    allUnfilteredTargetGroups.push({
       gemFamily: group.gemFamily,
       variants: exploredVariants,
       ...(group.socketedSupportId
@@ -1519,8 +1586,42 @@ export function exploreCompatibleSupports(
       fillsMissingMechanics,
       matchedFocusTags,
       usedInOtherSlots: groupUsedInOtherSlots,
+      supportTargets: defaultVariant.supportTargets,
     });
   }
+
+  let targetMainCount = 0;
+  let targetSocketedCount = 0;
+  let targetSharedCount = 0;
+  for (const group of allUnfilteredTargetGroups) {
+    if (group.supportTargets.supportsMainSkill) {
+      targetMainCount += 1;
+    }
+    if (group.supportTargets.supportedSocketedSkillIds.length > 0) {
+      targetSocketedCount += 1;
+    }
+    if (
+      group.supportTargets.supportsMainSkill &&
+      group.supportTargets.supportedSocketedSkillIds.length > 0
+    ) {
+      targetSharedCount += 1;
+    }
+  }
+
+  const exploredGroups = allUnfilteredTargetGroups.filter((group) => {
+    if (targetFilter === "main") {
+      return group.supportTargets.supportsMainSkill;
+    }
+    if (targetFilter === "socketed") {
+      return group.supportTargets.supportedSocketedSkillIds.length > 0;
+    }
+    return true;
+  });
+
+  const totalCompatibleSupports = exploredGroups.reduce(
+    (sum, group) => sum + group.variants.length,
+    0,
+  );
 
   const sortedAllGroups = [...exploredGroups].sort(compareExploredGroups);
 
@@ -1568,5 +1669,11 @@ export function exploreCompatibleSupports(
     groups: sortedAllGroups,
     groupsByCategory,
     categoryCounts,
+    targetCounts: {
+      all: allUnfilteredTargetGroups.length,
+      main: targetMainCount,
+      socketed: targetSocketedCount,
+      shared: targetSharedCount,
+    },
   };
 }

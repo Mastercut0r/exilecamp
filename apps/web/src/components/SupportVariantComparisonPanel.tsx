@@ -59,6 +59,10 @@ interface SupportVariantComparisonPanelProps {
     variantId: string,
     supportId: string,
   ) => void;
+  readonly onRemoveSocketedSkillFromVariant?: (
+    variantId: string,
+    skillId: string,
+  ) => void;
   readonly connectedExplorer?: ReactNode;
 }
 
@@ -150,6 +154,7 @@ export function SupportVariantComparisonPanel({
   onDeleteVariant,
   onActivateVariant,
   onRemoveSupportFromVariant,
+  onRemoveSocketedSkillFromVariant,
   connectedExplorer,
 }: SupportVariantComparisonPanelProps) {
   const copy = messages.variantComparison;
@@ -417,6 +422,11 @@ export function SupportVariantComparisonPanel({
                   >
                     <VariantComparisonCard
                       item={item}
+                      socketedSkillIds={
+                        visibleVariants.find(
+                          (v) => v.id === item.evaluation.variantId,
+                        )?.socketedSkillIds ?? []
+                      }
                       skill={skill}
                       socketLimit={socketLimit}
                       highlightedSupportIds={radarHighlightsByVariantId?.get(
@@ -470,6 +480,15 @@ export function SupportVariantComparisonPanel({
                               onRemoveSupportFromVariant(
                                 item.evaluation.variantId,
                                 supportId,
+                              )
+                          : undefined
+                      }
+                      onRemoveSocketedSkill={
+                        onRemoveSocketedSkillFromVariant
+                          ? (skillId) =>
+                              onRemoveSocketedSkillFromVariant(
+                                item.evaluation.variantId,
+                                skillId,
                               )
                           : undefined
                       }
@@ -538,6 +557,7 @@ export function SupportVariantComparisonPanel({
 
 interface VariantComparisonCardProps {
   readonly item: ComparedSupportVariant;
+  readonly socketedSkillIds: readonly string[];
   readonly skill: SkillDefinition;
   readonly socketLimit: number;
   readonly highlightedSupportIds?: ReadonlySet<string>;
@@ -565,11 +585,13 @@ interface VariantComparisonCardProps {
   readonly onDelete: () => void;
   readonly onActivate: () => void;
   readonly onRemoveSupport?: (supportId: string) => void;
+  readonly onRemoveSocketedSkill?: (skillId: string) => void;
   readonly onToggleDetails: () => void;
 }
 
 function VariantComparisonCard({
   item,
+  socketedSkillIds,
   skill,
   socketLimit,
   highlightedSupportIds,
@@ -597,6 +619,7 @@ function VariantComparisonCard({
   onDelete,
   onActivate,
   onRemoveSupport,
+  onRemoveSocketedSkill,
   onToggleDetails,
 }: VariantComparisonCardProps) {
   const copy = messages.variantComparison;
@@ -792,11 +815,14 @@ function VariantComparisonCard({
             }
             supportIds={evaluation.supportIds}
             supportsById={supportsById}
+            socketedSkillIds={socketedSkillIds}
+            skillsById={skillsById}
             socketCount={socketLimit}
             density="comparison"
             locale={locale}
             messages={messages}
             onRemoveSupport={onRemoveSupport}
+            onRemoveSocketedSkill={onRemoveSocketedSkill}
             highlightedSupportIds={highlightedSupportIds}
             emptyHint={copy.noSupportsInVariant}
           />

@@ -10,6 +10,7 @@ export interface RawGemEntry {
   readonly name: string;
   readonly variantId: string;
   readonly grantedEffectId: string;
+  readonly additionalGrantedEffectIds: readonly string[];
   readonly gemType: string;
   readonly gemFamily?: string;
   readonly tagString: string;
@@ -276,11 +277,23 @@ export function parseGemsLua(luaSource: string): RawGemEntry[] {
 
     const gemFamily = readStringField(tbl, "gemFamily");
 
+    const additionalGrantedEffectIds: string[] = [];
+    for (let idx = 1; idx <= 8; idx += 1) {
+      const additionalId = readStringField(
+        tbl,
+        `additionalGrantedEffectId${idx}`,
+      );
+      if (additionalId) {
+        additionalGrantedEffectIds.push(additionalId);
+      }
+    }
+
     entriesByGemId.set(gemId, {
       gemId,
       name,
       variantId: readStringField(tbl, "variantId") ?? grantedEffectId,
       grantedEffectId,
+      additionalGrantedEffectIds,
       gemType: readStringField(tbl, "gemType") ?? (isSupport ? "Support" : "Skill"),
       ...(gemFamily ? { gemFamily } : {}),
       tagString: readStringField(tbl, "tagString") ?? "",

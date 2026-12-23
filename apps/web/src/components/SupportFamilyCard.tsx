@@ -29,6 +29,7 @@ import {
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
+  readonly mainSkillName?: string;
   readonly socketLimit: number;
   readonly socketedCount: number;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -73,6 +74,7 @@ function formatManaBadge(
 
 export function SupportFamilyCard({
   group,
+  mainSkillName,
   socketLimit,
   socketedCount,
   skillsById,
@@ -150,6 +152,36 @@ export function SupportFamilyCard({
       ? `${copy.tierPrefix} ${support.tier}`
       : copy.tierUntieredBadge;
 
+  const { supportTargets } = activeVariant;
+  const showTargetScopeNotice = supportTargets.totalSocketedSkillCount > 0;
+  const supportedSocketedNames = supportTargets.supportedSocketedSkillIds.map(
+    (skillId) => {
+      const entry = skillsById.get(skillId);
+      return entry
+        ? (resolveLocalizedText(entry.localizedName, locale) ?? entry.name)
+        : skillId;
+    },
+  );
+  const resolvedMainLabel = mainSkillName ?? "Main";
+
+  let targetScopeTone: "jade" | "frost" | "brass" = "brass";
+  let targetScopeLabel = "";
+  if (showTargetScopeNotice) {
+    if (supportTargets.scope === "all") {
+      targetScopeTone = "jade";
+      targetScopeLabel = `${copy.targetScopeAllLabel}: ${[resolvedMainLabel, ...supportedSocketedNames].join(" + ")}`;
+    } else if (supportTargets.scope === "socketedOnly") {
+      targetScopeTone = "frost";
+      targetScopeLabel = `${copy.targetScopeSocketedOnlyPrefix} ${supportedSocketedNames.join(" + ")}`;
+    } else if (supportTargets.scope === "mainAndPartial") {
+      targetScopeTone = "brass";
+      targetScopeLabel = `${copy.targetScopeMixedPrefix} ${[resolvedMainLabel, ...supportedSocketedNames].join(" + ")}`;
+    } else {
+      targetScopeTone = "brass";
+      targetScopeLabel = `${copy.targetScopeMainOnlyPrefix} ${resolvedMainLabel}`;
+    }
+  }
+
   return (
     <SurfaceCard
       as="article"
@@ -221,6 +253,25 @@ export function SupportFamilyCard({
             {manaBadge.label}
           </ScalingGlossaryBadge>
         </div>
+
+        {/* Meta-skill support target attribution (flat Callout, zero button borders) */}
+        {showTargetScopeNotice && (
+          <Callout
+            tone={targetScopeTone}
+            dataTestId="support-target-scope-callout"
+            className="!py-1.5"
+          >
+            <div
+              data-support-target-scope={supportTargets.scope}
+              className="flex items-center gap-1.5 text-xs font-medium"
+            >
+              <span aria-hidden="true">
+                {supportTargets.scope === "all" ? "✓" : "↳"}
+              </span>
+              <span>{targetScopeLabel}</span>
+            </div>
+          </Callout>
+        )}
 
         {/* gemFamily stage switcher (I / II / III) in recessed obsidian track */}
         {group.variants.length > 1 && (

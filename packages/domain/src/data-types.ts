@@ -146,6 +146,17 @@ export interface StatValue {
   readonly value: number;
 }
 
+export interface MetaSocketRules {
+  /** PoB2 hidden support effect ID governing socketed active skills (e.g. "SupportWolfPouncePlayer"). */
+  readonly supportEffectId: string;
+  /** Postfix/RPN expression of SkillType names + AND/OR/NOT required on socketed active skills. */
+  readonly requireSkillTypes: readonly string[];
+  /** Postfix/RPN expression of SkillType names + AND/OR/NOT excluded on socketed active skills. */
+  readonly excludeSkillTypes: readonly string[];
+  /** Additional SkillTypes granted to socketed active skills (e.g. Triggered, Aura, UsedByTotem). */
+  readonly addSkillTypes: readonly string[];
+}
+
 export interface SkillDefinition {
   readonly id: string;
   readonly name: string;
@@ -173,6 +184,11 @@ export interface SkillDefinition {
   readonly produces: readonly MechanicTag[];
   /** Mechanics consumed or required as payoff by this skill (auto + curated). */
   readonly consumes: readonly MechanicTag[];
+  /**
+   * Present on Meta skills (e.g. Pounce, Hand of Chayula, Blasphemy, Cast on Critical)
+   * that allow socketing compatible active skills into their gem sockets.
+   */
+  readonly metaSocketRules?: MetaSocketRules;
   readonly curatedNotes?: LocalizedText;
   readonly isCurated: boolean;
 }
