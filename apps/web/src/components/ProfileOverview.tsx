@@ -2,11 +2,13 @@ import {
   FOCUS_TAG_CATALOG,
   PROFILE_FOCUS_STATUSES,
   getFocusTagLabel,
+  resolveLocalizedText,
   type ProfileAssessment,
   type ProfilePlausibilityStatus,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import type { UiMessages } from "../i18n/messages";
+import { Callout } from "./ui/Callout";
 
 type Messages = UiMessages["profile"]["overview"];
 
@@ -108,6 +110,51 @@ interface Props {
   messages: Messages;
 }
 
+function ConversionNotes({ assessment, locale, messages: m, tags }: Props) {
+  const seen = new Set<string>();
+  return assessment.plausibility.supportedConnections.flatMap(
+    ({ source, evidence }) => {
+      // Pairs and triples can cite the same conversion. Show it once and
+      // limit catalog examples so broad profiles don't list every skill.
+      const active = source === "activeBuild";
+      const examples = evidence.conversions;
+      const matchingPair = examples.find(
+        (c) =>
+          tags.includes(c.from) && c.targets.some((t) => tags.includes(t.to)),
+      );
+      const selected = active
+        ? examples
+        : matchingPair
+          ? [matchingPair]
+          : examples.slice(0, 1);
+      return selected.map(
+        ({ skillId, skillName, from, targets, remainingPercent }) => {
+          const key = skillId + ":" + from;
+          if (seen.has(key)) return null;
+          seen.add(key);
+          const name = resolveLocalizedText(skillName, locale) ?? skillId;
+          return (
+            <Callout
+              key={key}
+              className="mt-3"
+              tone={active ? "jade" : "brass"}
+              title={`${m.conversion} · ${active ? m.active : m.option}`}
+            >
+              <p className="text-sm">
+                {targets
+                  .map(({ to, percent }) => m.convert(name, percent, from, to))
+                  .join(" ")}
+                {remainingPercent > 0 &&
+                  " " + m.remaining(remainingPercent, from)}
+              </p>
+            </Callout>
+          );
+        },
+      );
+    },
+  );
+}
+
 export function ProfileOverview({
   assessment,
   tags,
@@ -205,6 +252,12 @@ export function ProfileOverview({
           <div>
             <h4 className="font-semibold text-ink-primary">{m.mechanics}</h4>
             <p>{m.mechanicsHelp}</p>
+            <ConversionNotes
+              assessment={assessment}
+              locale={locale}
+              messages={m}
+              tags={tags}
+            />
             {!plausibility.findings.length && <p>{m.noEvidence}</p>}
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {plausibility.findings.map(
@@ -239,6 +292,18 @@ export function ProfileOverview({
                 </li>
               ))}
             </ul>
+            {plausibility.skillInteractions.length > 0 && (
+              <div className="mt-4 border-t border-border-card pt-3">
+                <h4 className="font-semibold text-ink-primary">
+                  {m.interactions}
+                </h4>
+                <ul className="mt-2 list-disc space-y-2 pl-5 marker:text-accent-frost">
+                  {plausibility.skillInteractions.map((code) => (
+                    <li key={code}>{m.interaction[code]}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
           </div>
           <p className="md:col-span-2">{m.limits}</p>
         </div>

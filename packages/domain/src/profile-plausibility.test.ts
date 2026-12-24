@@ -14,6 +14,8 @@ import {
   createProfilePlausibilityCatalogIndex,
   evaluateBuildProfileFocus,
   evaluateBuildProfilePlausibility,
+  evaluateBuildProfileTagHints,
+  suggestBuildProfile,
   type BuildPlan,
   type BuildSkillSlot,
   type ProfilePlausibilityFinding,
@@ -115,6 +117,281 @@ function findByCode(
 ): ProfilePlausibilityFinding | undefined {
   return findings.find((f) => f.code === code);
 }
+
+describe("skill conversion and active interactions (#93)", () => {
+  const tags = [
+    "Shapeshift",
+    "Wolf",
+    "Melee",
+    "Physical",
+    "Cold",
+    "Freeze",
+    "Armour",
+  ];
+  const ids = [
+    "LunarAssault",
+    "WolfArcticHowl",
+    "WolfShred",
+    "WolfCrossSlash",
+    "WolfPounce",
+    "HeraldOfIce",
+  ];
+  function reference(skillIds = ids, focusTags = tags) {
+    const buildPlan = createEmptyBuildPlan({
+      id: "wolf",
+      name: "Wolf",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      focusTags,
+      profilePriorities: { primaryIdentity: "Wolf", primaryDamage: "Physical" },
+      skillSlots: skillIds.map((skillId) => ({
+        id: skillId,
+        skillId,
+        role: "clear",
+        variants: [],
+      })),
+    });
+    return {
+      buildPlan,
+      catalog: realCatalogIndex,
+      profileRules: profileRulesDataset,
+    };
+  }
+
+  it("explains the hybrid without recommending removal of either damage type", () => {
+    const input = reference();
+    const result = evaluateBuildProfilePlausibility(input);
+    expect(result.status).toBe("supported");
+    expect(result.issues).toEqual([]);
+    expect(result.skillInteractions).toEqual([
+      "lunarFreeze",
+      "howlFreeze",
+      "shredCrossSlash",
+      "pounceCrossSlash",
+      "heraldShatter",
+    ]);
+    const physical = result.findings.filter((f) =>
+      f.tagIds.includes("Physical"),
+    );
+    expect(physical).toHaveLength(2);
+    for (const finding of physical) {
+      expect(finding.source).toBe("activeBuild");
+      expect(finding.evidence.activeSkillIds).toEqual(["LunarAssault"]);
+      expect(finding.evidence.conversions).toMatchObject([
+        {
+          skillId: "LunarAssault",
+          from: "Physical",
+          targets: [{ to: "Cold", percent: 80 }],
+          remainingPercent: 20,
+        },
+      ]);
+    }
+    for (const focusTags of [
+      tags,
+      [...tags].reverse(),
+      [...tags, "Life", "EnergyShield"],
+    ]) {
+      const current = reference(ids, focusTags);
+      expect(evaluateBuildProfilePlausibility(current)).toEqual(result);
+      expect(evaluateBuildProfileFocus(current.buildPlan).status).toBe(
+        "balanced",
+      );
+    }
+    expect(suggestBuildProfile(input)).toMatchObject([
+      {
+        kind: "advice",
+        reason: "MATCHING_SKILLS",
+        findings: result.supportedConnections,
+      },
+    ]);
+    const withoutPhysical = reference(
+      ids,
+      tags.filter((t) => t !== "Physical"),
+    );
+    expect(evaluateBuildProfilePlausibility(withoutPhysical).status).toBe(
+      "supported",
+    );
+    expect(
+      evaluateBuildProfileTagHints(input).get("Physical")?.mechanics,
+    ).toEqual(physical);
+    expect(
+      evaluateBuildProfileTagHints(withoutPhysical).get("Physical")?.preview
+        .plausibility.status,
+    ).toBe("supported");
+  });
+
+  it("keeps catalog conversions separate from active skills and independent conflicts", () => {
+    for (const skills of [ids.slice(1), []]) {
+      const result = evaluateBuildProfilePlausibility(reference(skills));
+      expect(
+        evaluateBuildProfilePlausibility(
+          reference(skills, [...tags].reverse()),
+        ),
+      ).toEqual(result);
+      expect(result.status).toBe("supported");
+      expect(result.skillInteractions).not.toContain("lunarFreeze");
+      expect(
+        result.findings.filter((f) => f.tagIds.includes("Physical")),
+      ).toMatchObject(
+        Array(2).fill({
+          source: "catalogOption",
+          evidence: {
+            activeSkillIds: [],
+            catalogSkillIds: expect.arrayContaining(["LunarAssault"]),
+          },
+        }),
+      );
+    }
+    expect(
+      evaluateBuildProfilePlausibility(reference([])).skillInteractions,
+    ).toEqual([]);
+    const conflict = evaluateBuildProfilePlausibility(
+      reference(ids, [...tags, "Ranged"]),
+    );
+    expect(conflict.status).toBe("low");
+    expect(conflict.issues.map((f) => f.code)).toEqual([
+      "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED",
+    ]);
+  });
+
+  it("uses only the selected variant for socketed conversion evidence", () => {
+    const input = reference([]);
+    function evaluate(activeVariantId: string) {
+      return evaluateBuildProfilePlausibility({
+        ...input,
+        buildPlan: {
+          ...input.buildPlan,
+          skillSlots: [
+            {
+              id: "meta",
+              skillId: "FeralInvocation",
+              role: "utility",
+              activeVariantId,
+              variants: [
+                { id: "a", name: "A", supportIds: [] },
+                {
+                  id: "b",
+                  name: "B",
+                  supportIds: [],
+                  socketedSkillIds: ["LunarAssault"],
+                },
+              ],
+            },
+          ],
+        },
+      });
+    }
+    expect(evaluate("a").skillInteractions).toEqual([]);
+    expect(evaluate("b").skillInteractions).toEqual(["lunarFreeze"]);
+    for (const variant of ["a", "b"]) {
+      const finding = evaluate(variant).findings.find((f) =>
+        f.tagIds.includes("Physical"),
+      );
+      expect(finding?.source).toBe(
+        variant === "a" ? "catalogOption" : "activeBuild",
+      );
+    }
+  });
+
+  it("requires the participants and an active Freeze source for the fragment chain", () => {
+    const notes = (...skillIds: string[]) =>
+      evaluateBuildProfilePlausibility(reference(skillIds)).skillInteractions;
+    expect(notes("WolfShred", "WolfCrossSlash")).toEqual(["shredFragments"]);
+    expect(notes("WolfShred", "LunarAssault", "WolfPounce")).toEqual([
+      "lunarFreeze",
+      "shredFragments",
+    ]);
+    expect(notes("WolfCrossSlash", "WolfPounce")).toEqual(["pounceCrossSlash"]);
+    expect(notes("WolfArcticHowl", "WolfCrossSlash")).toEqual(["howlFreeze"]);
+    expect(notes("HeraldOfIce")).toEqual(["heraldNeedsAttack"]);
+    const howlOnly = evaluateBuildProfilePlausibility(
+      reference(["WolfArcticHowl", "HeraldOfIce"]),
+    );
+    expect(howlOnly.skillInteractions).toEqual([
+      "howlFreeze",
+      "heraldNeedsAttack",
+    ]);
+    expect(howlOnly.findings.map((f) => f.code)).not.toContain(
+      "MULTI_SLOT_SYNERGY_SUPPORTED",
+    );
+  });
+
+  it("indexes explicit targets and only residual source damage across split conversions", () => {
+    const skill = createFixtureSkill({
+      id: "split",
+      name: "Split",
+      skillTypes: ["Melee", "Attack"],
+      constantStats: [
+        { id: "active_skill_base_fire_damage_%_to_convert_to_cold", value: 30 },
+        {
+          id: "active_skill_base_fire_damage_%_to_convert_to_chaos",
+          value: 50,
+        },
+      ],
+    });
+    const catalog = createProfilePlausibilityCatalogIndex({
+      skills: [
+        skill,
+        createFixtureSkill({
+          id: "plain",
+          name: "Plain",
+          skillTypes: ["Melee", "Attack"],
+          constantStats: [
+            {
+              id: "non_skill_base_physical_damage_%_to_convert_to_cold",
+              value: 100,
+            },
+            {
+              id: "active_skill_base_physical_damage_%_to_convert_to_fire",
+              value: 0,
+            },
+          ],
+        }),
+      ],
+      supports: [],
+    });
+    expect(catalog.conversionsBySkillId.get("split")).toMatchObject([
+      {
+        from: "Fire",
+        remainingPercent: 20,
+        targets: [
+          { to: "Cold", percent: 30 },
+          { to: "Chaos", percent: 50 },
+        ],
+      },
+    ]);
+    for (const tag of ["Fire", "Cold", "Chaos"]) {
+      expect(catalog.skillIdsByFocusTag.get(tag)).toEqual(["split"]);
+    }
+    expect(catalog.skillIdsByFocusTag.get("Physical")).toEqual([]);
+    const missing = evaluateBuildProfilePlausibility({
+      ...reference(["plain"], ["Melee", "Physical"]),
+      catalog,
+    });
+    expect(missing.status).toBe("open");
+    expect(missing.issues).toEqual([]);
+    const full = createProfilePlausibilityCatalogIndex({
+      skills: [
+        {
+          ...skill,
+          tags: ["physical"],
+          constantStats: [
+            {
+              id: "active_skill_base_physical_damage_%_to_convert_to_lightning",
+              value: 100,
+            },
+          ],
+        },
+      ],
+      supports: [],
+    });
+    expect(full.conversionsBySkillId.get("split")).toMatchObject([
+      { from: "Physical", remainingPercent: 0 },
+    ]);
+    expect(full.skillIdsByFocusTag.get("Physical")).toEqual([]);
+    expect(full.skillIdsByFocusTag.get("Lightning")).toEqual(["split"]);
+  });
+});
 
 describe("evaluateBuildProfilePlausibility (#81)", () => {
   describe("1. Regression case: Wolf + Ranged + Shapeshift + Fire + Shock (no slots)", () => {

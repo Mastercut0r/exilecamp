@@ -5,6 +5,7 @@ import {
   FOCUS_TAG_CATALOG,
   updateBuildProfile,
   type ProfileAssessment,
+  type SupportedLocale,
 } from "@poe2-planner/domain";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
@@ -31,14 +32,15 @@ function render(
     { focusTags: tags, skillSlots: [] },
     catalog,
   ),
+  locale: SupportedLocale = "de",
 ) {
   const host = document.createElement("div");
   host.innerHTML = renderToStaticMarkup(
     <ProfileOverview
       tags={tags}
       assessment={assessment}
-      locale="de"
-      messages={messages}
+      locale={locale}
+      messages={getUiMessages(locale).profile.overview}
     />,
   );
   return {
@@ -48,8 +50,92 @@ function render(
       (el) => el.textContent,
     ),
     text: host.textContent,
+    conversions: [...host.querySelectorAll('[data-ui="callout"]')].map(
+      (el) => el.textContent,
+    ),
   };
 }
+
+it.each(["de", "en"] as const)(
+  "explains conversion and prerequisites in %s",
+  (locale) => {
+    const tags = [...cold, "Physical", "Armour"];
+    const slots = [
+      "LunarAssault",
+      "WolfArcticHowl",
+      "WolfShred",
+      "WolfCrossSlash",
+      "WolfPounce",
+      "HeraldOfIce",
+    ].map((skillId) => ({
+      id: skillId,
+      skillId,
+      role: "clear" as const,
+      variants: [],
+    }));
+    const view = (skillSlots: typeof slots) =>
+      render(
+        tags,
+        assessProfile(
+          {
+            focusTags: tags,
+            profilePriorities: {
+              primaryIdentity: "Wolf",
+              primaryDamage: "Physical",
+            },
+            skillSlots,
+          },
+          catalog,
+        ),
+        locale,
+      );
+    const active = view(slots);
+    const de = locale === "de";
+    expect(active.statuses).toEqual(
+      de
+        ? ["Plausibel", "Wolf · Physisch", "Ausgewogen"]
+        : ["Plausible", "Wolf · Physical", "Balanced"],
+    );
+    expect(active.conversions).toHaveLength(1);
+    expect(active.conversions[0]).toContain(
+      de
+        ? "Lunar Assault wandelt 80 % des physischen Schadens in Kälte um. 20 % bleiben als physischer Schaden erhalten."
+        : "Lunar Assault converts 80% of its Physical damage to Cold damage. 20% remains as Physical damage.",
+    );
+    for (const phrase of de
+      ? [
+          "Arctic Howl",
+          "gefrorenen Gegner mit Shred",
+          "Eisfragmente",
+          "Pounce markiert",
+          "beide Hiebe von Cross Slash",
+          "Herold des Eises",
+          "zerschmettert",
+          "nicht von einem Herold",
+        ]
+      : [
+          "Arctic Howl",
+          "frozen enemy with Shred",
+          "Ice Fragments",
+          "Pounce applies a Mark",
+          "both slashes of Cross Slash",
+          "Herald of Ice",
+          "non-Herald attack hit shatters",
+        ]) {
+      expect(active.text).toContain(phrase);
+    }
+    for (const remaining of [slots.slice(1), []]) {
+      const plan = view(remaining);
+      expect(plan.conversions[0]).toContain(
+        de ? "Katalogoption" : "Catalog option",
+      );
+      expect(plan.text?.match(/Lunar Assault/g)).toHaveLength(1);
+    }
+    expect(view([]).text).not.toContain(
+      getUiMessages(locale).profile.overview.interactions,
+    );
+  },
+);
 
 it("keeps the same focus across wolf profiles, tag order and defense", () => {
   const reference = render(cold);

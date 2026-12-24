@@ -1,9 +1,11 @@
+import { getFocusTagLabel } from "@poe2-planner/domain";
 import type {
   ProfileFocusReasonCode,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
   ProfileSection,
+  ProfileSkillInteraction,
   SupportedLocale,
 } from "@poe2-planner/domain";
 
@@ -113,6 +115,11 @@ export interface UiMessages {
       readonly typical: string;
       readonly active: string;
       readonly option: string;
+      readonly conversion: string;
+      readonly convert: (skill: string, percent: number, from: string, to: string) => string;
+      readonly remaining: (percent: number, from: string) => string;
+      readonly interactions: string;
+      readonly interaction: Record<ProfileSkillInteraction, string>;
       readonly plausibility: Record<ProfilePlausibilityStatus, string>;
       readonly spread: Record<ProfileFocusStatus, string>;
       readonly reasons: Record<ProfileFocusReasonCode, string>;
@@ -678,6 +685,19 @@ const EN_MESSAGES: UiMessages = {
       typical: "Typical source",
       active: "Active build",
       option: "Catalog option",
+      conversion: "Damage conversion",
+      convert: (skill, percent, from, to) => `${skill} converts ${percent}% of its ${from} damage to ${to} damage.`,
+      remaining: (percent, from) => `${percent}% remains as ${from} damage.`,
+      interactions: "How your skills work together",
+      interaction: {
+        lunarFreeze: "Lunar Assault builds up Freeze with its hits.",
+        howlFreeze: "Arctic Howl freezes enemies primed for Freeze.",
+        shredFragments: "Shred triggers Ice Fragments when you attack a frozen enemy.",
+        shredCrossSlash: "Attack a frozen enemy with Shred to trigger Ice Fragments. Cross Slash pulls them to the intersection of its two slashes and detonates them.",
+        pounceCrossSlash: "Pounce applies a Mark on hit. Hit the marked enemy with both slashes of Cross Slash to activate the Mark and release an extra shockwave.",
+        heraldShatter: "Herald of Ice only triggers an explosion when a non-Herald attack hit shatters a frozen enemy.",
+        heraldNeedsAttack: "Herald of Ice needs a non-Herald attack hit to shatter a frozen enemy. No such attack is evident in your active skills.",
+      },
       plausibility: { open: "Still open", supported: "Plausible", conditional: "Conditionally plausible", low: "Low plausibility" },
       spread: { open: "Still open", focused: "Focused", balanced: "Balanced", scattered: "Scattered", overloaded: "Overloaded" },
       reasons: {
@@ -1321,6 +1341,21 @@ const DE_MESSAGES: UiMessages = {
       typical: "Typische Quelle",
       active: "Aktiver Build",
       option: "Katalogoption",
+      conversion: "Schadensumwandlung",
+      convert: (skill, percent, from, to) =>
+        `${skill} wandelt ${percent} % des ${from === "Physical" ? "physischen Schadens" : getFocusTagLabel(from, "de") + "schadens"} in ${getFocusTagLabel(to, "de")} um.`,
+      remaining: (percent, from) =>
+        `${percent} % bleiben als ${from === "Physical" ? "physischer Schaden" : getFocusTagLabel(from, "de") + "schaden"} erhalten.`,
+      interactions: "So spielen deine Skills zusammen",
+      interaction: {
+        lunarFreeze: "Treffer mit Lunar Assault bauen Einfrieren auf.",
+        howlFreeze: "Arctic Howl friert Gegner ein, die bereits auf das Einfrieren vorbereitet sind.",
+        shredFragments: "Greifst du einen gefrorenen Gegner mit Shred an, löst du Eisfragmente aus.",
+        shredCrossSlash: "Greifst du einen gefrorenen Gegner mit Shred an, löst du Eisfragmente aus. Cross Slash zieht sie zum Schnittpunkt beider Hiebe und lässt sie explodieren.",
+        pounceCrossSlash: "Pounce markiert beim Treffer einen Gegner. Treffen ihn beide Hiebe von Cross Slash, aktivierst du das Mal und löst eine zusätzliche Schockwelle aus.",
+        heraldShatter: "Herold des Eises löst nur dann eine Explosion aus, wenn ein Angriffstreffer einen gefrorenen Gegner zerschmettert. Der Treffer darf nicht von einem Herold stammen.",
+        heraldNeedsAttack: "Für Herold des Eises musst du einen gefrorenen Gegner mit einem Angriffstreffer zerschmettern. In deinen aktiven Skills ist kein passender Angriff außerhalb der Herolde erkennbar.",
+      },
       plausibility: { open: "Noch offen", supported: "Plausibel", conditional: "Bedingt plausibel", low: "Geringe Plausibilität" },
       spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen" },
       reasons: {
