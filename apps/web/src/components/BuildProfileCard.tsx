@@ -1,23 +1,14 @@
 import {
-  FOCUS_TAG_CATEGORY_META,
-  getFocusTagDefinition,
-  getFocusTagLabel,
-  getFocusTagsByCategory,
-  resolveLocalizedText,
+  type BuildProfileUpdate,
   type BuildPlan,
   type PassiveClassDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useEffect, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
-import {
-  Button,
-  SectionPanel,
-  Select,
-  StatusBadge,
-  TextInput,
-  ToggleChip,
-} from "./ui";
+import { Button, SectionPanel, Select, StatusBadge, TextInput } from "./ui";
+
+import { ProfileEditor } from "./ProfileEditor";
 
 interface BuildProfileCardProps {
   readonly build: BuildPlan;
@@ -29,8 +20,7 @@ interface BuildProfileCardProps {
     readonly className?: string;
     readonly ascendancyName?: string | null;
   }) => void;
-  readonly onToggleFocusTag: (tagId: string) => void;
-  readonly onClearAllFocusTags: () => void;
+  readonly onUpdateProfile: (patch: BuildProfileUpdate) => void;
   readonly onDuplicateBuild: () => void;
   readonly onExportBuild: () => void;
   readonly onDeleteBuild: () => void;
@@ -42,8 +32,7 @@ export function BuildProfileCard({
   locale,
   messages,
   onUpdateMeta,
-  onToggleFocusTag,
-  onClearAllFocusTags,
+  onUpdateProfile,
   onDuplicateBuild,
   onExportBuild,
   onDeleteBuild,
@@ -60,7 +49,6 @@ export function BuildProfileCard({
     (item) => item.name === build.meta.className,
   );
   const ascendancies = selectedClass?.ascendancies ?? [];
-  const activeTagSet = new Set(build.focusTags);
 
   function commitNameDraft() {
     const trimmed = nameDraft.trim();
@@ -225,96 +213,12 @@ export function BuildProfileCard({
         </div>
       </div>
 
-      {/* Active focus tags */}
-      <div className="mt-5 rounded-[var(--radius-card)] border border-border-hairline bg-surface-inset/75 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="font-display text-xs font-semibold tracking-[0.06em] text-accent-brass-bright uppercase">
-            {messages.profile.activeTagsHeading} ({build.focusTags.length})
-          </h3>
-          {build.focusTags.length > 0 && (
-            <Button variant="ghost" size="sm" onClick={onClearAllFocusTags}>
-              {messages.profile.clearAllTags}
-            </Button>
-          )}
-        </div>
-
-        {build.focusTags.length === 0 ? (
-          <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-            {messages.profile.activeTagsEmpty}
-          </p>
-        ) : (
-          <div className="mt-3 flex flex-wrap gap-2">
-            {build.focusTags.map((tagId) => {
-              const isCurated = getFocusTagDefinition(tagId) !== undefined;
-              const label = getFocusTagLabel(tagId, locale);
-              return (
-                <ToggleChip
-                  key={tagId}
-                  size="sm"
-                  selected
-                  onToggle={() => onToggleFocusTag(tagId)}
-                  ariaLabel={`${messages.profile.removeTagAriaPrefix} ${label}`}
-                >
-                  <span>{label}</span>
-                  {!isCurated && (
-                    <span className="ml-1.5 rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.08] px-1.5 py-0.5 font-mono text-[10px] tracking-wide text-ink-secondary uppercase">
-                      {messages.profile.customTagBadge}
-                    </span>
-                  )}
-                </ToggleChip>
-              );
-            })}
-          </div>
-        )}
-      </div>
-
-      {/* Categorized clickable focus tag picker */}
-      <div className="mt-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h3 className="text-sm font-semibold text-ink-primary">
-            {messages.profile.pickerHeading}
-          </h3>
-          <p className="text-xs text-ink-muted">
-            {messages.profile.pickerHint}
-          </p>
-        </div>
-
-        <div className="mt-3.5 space-y-3.5">
-          {FOCUS_TAG_CATEGORY_META.map((categoryMeta) => {
-            const tags = getFocusTagsByCategory(categoryMeta.id);
-            const categoryTitle =
-              resolveLocalizedText(categoryMeta.label, locale) ??
-              categoryMeta.id;
-
-            return (
-              <div
-                key={categoryMeta.id}
-                className="grid gap-2 sm:grid-cols-[11rem_1fr] sm:items-start"
-              >
-                <div className="pt-1.5 text-xs font-medium tracking-wider text-ink-muted uppercase">
-                  {categoryTitle}
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  {tags.map((tag) => {
-                    const isActive = activeTagSet.has(tag.id);
-                    const label = getFocusTagLabel(tag.id, locale);
-                    return (
-                      <ToggleChip
-                        key={tag.id}
-                        size="sm"
-                        selected={isActive}
-                        onToggle={() => onToggleFocusTag(tag.id)}
-                      >
-                        {label}
-                      </ToggleChip>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      <ProfileEditor
+        build={build}
+        locale={locale}
+        messages={messages.profile}
+        onUpdate={onUpdateProfile}
+      />
     </SectionPanel>
   );
 }

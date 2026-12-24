@@ -95,8 +95,7 @@ describe("web UI render smoke checks", () => {
         locale="de"
         messages={getUiMessages("de")}
         onUpdateMeta={() => {}}
-        onToggleFocusTag={() => {}}
-        onClearAllFocusTags={() => {}}
+        onUpdateProfile={() => {}}
         onDuplicateBuild={() => {}}
         onExportBuild={() => {}}
         onDeleteBuild={() => {}}
@@ -109,7 +108,11 @@ describe("web UI render smoke checks", () => {
     expect(htmlDe).toContain("Kälte");
     expect(htmlDe).toContain("Nahkampf");
     expect(htmlDe).toContain("LegacyCustomTag");
-    expect(htmlDe).toContain("Eigener Tag");
+    expect(htmlDe).toContain("Importierte eigene Tags");
+    expect(htmlDe).toContain("Vorschlag");
+    expect(htmlDe).toContain("Hauptidentität");
+    expect(htmlDe).toContain('data-option-value="identity"');
+    expect(htmlDe).not.toContain("Einfrieren");
   });
 
   it("renders ImportExportModal with schemaVersion 1 export payload", () => {
@@ -2314,8 +2317,7 @@ describe("web UI render smoke checks", () => {
         locale="en"
         messages={getUiMessages("en")}
         onUpdateMeta={() => {}}
-        onToggleFocusTag={() => {}}
-        onClearAllFocusTags={() => {}}
+        onUpdateProfile={() => {}}
         onDuplicateBuild={() => {}}
         onExportBuild={() => {}}
         onDeleteBuild={() => {}}
