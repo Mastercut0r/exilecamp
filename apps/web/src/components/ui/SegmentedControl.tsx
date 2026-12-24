@@ -20,6 +20,7 @@ export interface SegmentedControlProps<T extends string = string> {
   readonly size?: SegmentedControlSize;
   /** Uses `--font-display` serif styling for Roman gem stages (`I / II / III`). */
   readonly roman?: boolean;
+  readonly layout?: "inline" | "sectionGrid";
   readonly fullWidth?: boolean;
   readonly className?: string;
   readonly dataTestId?: string;
@@ -46,6 +47,7 @@ export function SegmentedControl<T extends string = string>({
   ariaLabel,
   size = "md",
   roman = false,
+  layout = "inline",
   fullWidth = false,
   className = "",
   dataTestId,
@@ -56,7 +58,7 @@ export function SegmentedControl<T extends string = string>({
       aria-label={ariaLabel}
       data-ui="segmented-control"
       data-testid={dataTestId}
-      className={`ui-segmented-track inline-flex max-w-full flex-wrap items-center gap-0.5 p-0.5 ${fullWidth ? "w-full" : ""} ${className}`.trim()}
+      className={`ui-segmented-track ${layout === "sectionGrid" ? "grid grid-cols-2 md:grid-cols-4" : "inline-flex flex-wrap items-center"} max-w-full gap-0.5 p-0.5 ${fullWidth ? "w-full" : ""} ${className}`.trim()}
     >
       {options.map((option) => {
         const isSelected = option.value === value;
@@ -74,7 +76,7 @@ export function SegmentedControl<T extends string = string>({
                 onChange(option.value);
               }
             }}
-            className={`ui-segmented-thumb inline-flex items-center justify-center gap-1.5 font-semibold whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-45 ${THUMB_SIZE_CLASSES[size]} ${roman ? "font-display min-w-[30px] tracking-[0.06em]" : ""} ${fullWidth ? "flex-1" : ""}`.trim()}
+            className={`ui-segmented-thumb inline-flex items-center justify-center gap-1.5 font-semibold select-none disabled:cursor-not-allowed disabled:opacity-45 ${layout === "sectionGrid" ? "min-w-0 px-1 py-2.5 text-sm" : `whitespace-nowrap ${THUMB_SIZE_CLASSES[size]}`} ${roman ? "font-display min-w-[30px] tracking-[0.06em]" : ""} ${fullWidth ? "flex-1" : ""}`.trim()}
           >
             {option.indicator && (
               <span

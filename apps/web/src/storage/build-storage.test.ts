@@ -6,6 +6,7 @@ import {
   removeSkillSlot,
   serializeBuildPlanJson,
   updateSkillSlotRole,
+  updateBuildProfile,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
 import {
@@ -34,6 +35,55 @@ function createMemoryStorage(): StorageLike & {
 }
 
 describe("build-storage", () => {
+  it("round-trips explicit priorities and keeps legacy imports independent (#83)", () => {
+    const storage = createMemoryStorage();
+    const legacy = ensureDefaultRoleSlots(
+      createEmptyBuildPlan({
+        id: "legacy",
+        name: "Wolf",
+        className: "Druid",
+        focusTags: ["Shapeshift", "Wolf", "Physical", "Cold", "Custom83"],
+      }),
+      (role) => `slot-${role}`,
+    );
+    const parsed = parseBuildPlanJson(serializeBuildPlanJson(legacy));
+    if (!parsed.ok) throw new Error("Expected a valid v1 build");
+    expect(parsed.buildPlan.profilePriorities).toBeUndefined();
+    const original = updateBuildProfile(parsed.buildPlan, {
+      priorities: { primaryIdentity: "Wolf", primaryDamage: "Cold" },
+    });
+    const copy = updateBuildProfile(
+      { ...original, id: "copy" },
+      {
+        clearSections: ["damage"],
+      },
+    );
+    savePersistedBuilds(
+      { builds: [original, copy], activeBuildId: copy.id },
+      storage,
+    );
+    const loaded = loadPersistedBuilds(storage);
+    expect(loaded.activeBuildId).toBe(copy.id);
+    expect(loaded.builds[0]).toEqual(original);
+    expect(loaded.builds[1]?.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+    });
+    expect(loaded.builds[1]?.focusTags).toEqual([
+      "Shapeshift",
+      "Wolf",
+      "Custom83",
+    ]);
+    expect(loaded.builds[1]?.skillSlots).toEqual(legacy.skillSlots);
+    expect(
+      parseBuildPlanJson(serializeBuildPlanJson(loaded.builds[0]!)),
+    ).toMatchObject({
+      ok: true,
+      buildPlan: {
+        profilePriorities: { primaryIdentity: "Wolf", primaryDamage: "Cold" },
+      },
+    });
+  });
+
   it("persists and reloads multiple builds along with the activeBuildId", () => {
     const storage = createMemoryStorage();
     const druid = createEmptyBuildPlan({
@@ -138,7 +188,9 @@ describe("build-storage", () => {
       name: "Frost Wolf / Shaman (v1)!",
       className: "Druid",
     });
-    expect(buildExportFilename(plan)).toBe("poe2-build-frost-wolf-shaman-v1.json");
+    expect(buildExportFilename(plan)).toBe(
+      "poe2-build-frost-wolf-shaman-v1.json",
+    );
   });
 
   it("persists and round-trips macro skill slots through localStorage and JSON export/import", () => {

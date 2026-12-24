@@ -15,7 +15,7 @@ import {
   setSlotActiveVariant,
   setSlotVariantSocketedSkills,
   setSlotVariantSupports,
-  toggleFocusTag,
+  updateBuildProfile,
   updateBuildPlanMeta,
   updateSkillSlotRole,
   type BuildPlan,
@@ -479,16 +479,8 @@ function PlannerApp() {
                     updateBuildPlanMeta(current, patch),
                   )
                 }
-                onToggleFocusTag={(tagId) =>
-                  updateActiveBuild((current) =>
-                    toggleFocusTag(current, tagId),
-                  )
-                }
-                onClearAllFocusTags={() =>
-                  updateActiveBuild((current) => ({
-                    ...current,
-                    focusTags: [],
-                  }))
+                onUpdateProfile={(patch) =>
+                  updateActiveBuild((current) => updateBuildProfile(current, patch))
                 }
                 onDuplicateBuild={handleDuplicateActiveBuild}
                 onExportBuild={() => setImportExportTab("export")}

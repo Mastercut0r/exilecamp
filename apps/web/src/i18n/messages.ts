@@ -1,4 +1,4 @@
-import type { SupportedLocale } from "@poe2-planner/domain";
+import type { ProfileSection, SupportedLocale } from "@poe2-planner/domain";
 
 export interface UiMessages {
   readonly appTitle: string;
@@ -105,13 +105,19 @@ export interface UiMessages {
     readonly deleteConfirmPrompt: string;
     readonly deleteConfirmAction: string;
     readonly cancel: string;
-    readonly activeTagsHeading: string;
-    readonly activeTagsEmpty: string;
-    readonly removeTagAriaPrefix: string;
-    readonly clearAllTags: string;
     readonly pickerHeading: string;
-    readonly pickerHint: string;
+    readonly empty: string;
+    readonly reset: string;
+    readonly clearAllTags: string;
+    readonly next: string;
+    readonly back: string;
+    readonly primaryIdentity: string;
+    readonly primaryDamage: string;
+    readonly derived: string;
+    readonly explicit: string;
+    readonly removeTagAriaPrefix: string;
     readonly customTagBadge: string;
+    readonly guide: Record<ProfileSection, { question: string; hint: string }>;
   };
   readonly importExport: {
     readonly modalTitle: string;
@@ -645,15 +651,36 @@ const EN_MESSAGES: UiMessages = {
     deleteConfirmPrompt: "Delete this build permanently from local storage?",
     deleteConfirmAction: "Yes, delete",
     cancel: "Cancel",
-    activeTagsHeading: "Active Focus Tags",
-    activeTagsEmpty:
-      "No focus tags selected yet. Click any tags below to guide skill, support, and notable suggestions without locking options out.",
-    removeTagAriaPrefix: "Remove focus tag",
-    clearAllTags: "Clear all",
-    pickerHeading: "Choose Focus Tags",
-    pickerHint:
-      "Click to toggle tags on or off. Tags prioritize suggestions and never restrict your choices.",
-    customTagBadge: "Custom",
+    pickerHeading: "Build goals",
+    empty: "Open",
+    reset: "Reset section",
+    clearAllTags: "Remove all tags",
+    next: "Next",
+    back: "Back to identity",
+    primaryIdentity: "Primary identity",
+    primaryDamage: "Primary damage",
+    derived: "Suggested",
+    explicit: "Your choice",
+    removeTagAriaPrefix: "Remove tag",
+    customTagBadge: "Custom tags from import",
+    guide: {
+      identity: {
+        question: "How do you want to fight?",
+        hint: "Start with a form or archetype and a combat style. You can combine several.",
+      },
+      damage: {
+        question: "Which damage types will you use?",
+        hint: "Start with the damage type of your main skill. Add others if you plan to use them too.",
+      },
+      synergy: {
+        question: "Which effects should work together?",
+        hint: "For example, pick Freeze if you want to freeze enemies with cold damage. Add traits that describe your skills.",
+      },
+      defense: {
+        question: "How will you survive hits?",
+        hint: "Start with life or energy shield. You can add armour, evasion or other defenses.",
+      },
+    },
   },
   importExport: {
     modalTitle: "Import & Export Build JSON",
@@ -1220,15 +1247,36 @@ const DE_MESSAGES: UiMessages = {
     deleteConfirmPrompt: "Dieses Build dauerhaft aus dem lokalen Speicher löschen?",
     deleteConfirmAction: "Ja, löschen",
     cancel: "Abbrechen",
-    activeTagsHeading: "Aktive Fokus-Tags",
-    activeTagsEmpty:
-      "Noch keine Fokus-Tags aktiv. Klicke unten auf Tags, um Skill-, Support- und Notable-Vorschläge vorzusortieren – ohne Optionen zu sperren.",
-    removeTagAriaPrefix: "Fokus-Tag entfernen",
-    clearAllTags: "Alle entfernen",
-    pickerHeading: "Fokus-Tags auswählen",
-    pickerHint:
-      "Per Klick aktivieren oder entfernen. Tags priorisieren Vorschläge, schränken aber nichts ein.",
-    customTagBadge: "Eigener Tag",
+    pickerHeading: "Build-Ziele",
+    empty: "Offen",
+    reset: "Bereich zurücksetzen",
+    clearAllTags: "Alle Tags entfernen",
+    next: "Weiter",
+    back: "Zurück zur Identität",
+    primaryIdentity: "Hauptidentität",
+    primaryDamage: "Hauptschaden",
+    derived: "Vorschlag",
+    explicit: "Deine Wahl",
+    removeTagAriaPrefix: "Tag entfernen",
+    customTagBadge: "Importierte eigene Tags",
+    guide: {
+      identity: {
+        question: "Wie möchtest du kämpfen?",
+        hint: "Starte mit einer Form oder einem Archetyp und einem Kampfstil. Du kannst mehrere kombinieren.",
+      },
+      damage: {
+        question: "Welche Schadensarten willst du nutzen?",
+        hint: "Orientiere dich zuerst am Schaden deiner Hauptfertigkeit. Ergänze weitere Arten, wenn du sie nutzen möchtest.",
+      },
+      synergy: {
+        question: "Welche Effekte sollen zusammenspielen?",
+        hint: "Wähle zum Beispiel Einfrieren, wenn du Gegner mit Kälteschaden einfrieren willst. Ergänze passende Eigenschaften deiner Fertigkeiten.",
+      },
+      defense: {
+        question: "Wie überstehst du Treffer?",
+        hint: "Beginne mit Leben oder Energieschild. Du kannst Rüstung, Ausweichen oder weitere Schutzmechaniken ergänzen.",
+      },
+    },
   },
   importExport: {
     modalTitle: "Build-JSON importieren & exportieren",
