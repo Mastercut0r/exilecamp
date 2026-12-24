@@ -17,6 +17,7 @@ import {
   getFocusTagDefinition,
   getFocusTagLabel,
   getFocusTagsByCategory,
+  getResolvedBuildProfilePriorities,
   getSkillRoleLabel,
   getSkillRoleMeta,
   parseBuildPlanJson,
@@ -28,6 +29,7 @@ import {
   setSlotVariantSupports,
   toggleFocusTag,
   updateBuildPlanMeta,
+  updateBuildProfile,
   updateSkillSlotRole,
   validateBuildPlan,
 } from "./index.js";
@@ -205,6 +207,322 @@ describe("serializeBuildPlanJson & parseBuildPlanJson", () => {
     expect(result.buildPlan.meta.name).toBe("My Build");
     expect(result.buildPlan.meta.ascendancyName).toBeUndefined();
     expect(result.buildPlan.focusTags).toEqual(["Cold", "Melee"]);
+  });
+
+  it("round-trips Schema v1 BuildPlans with explicit profilePriorities and unknown custom tags", () => {
+    const plan = createEmptyBuildPlan({
+      id: "build-priorities-1",
+      name: "Cold Wolf",
+      className: "Druid",
+      focusTags: ["Cold", "Physical", "Shapeshift", "Wolf", "CustomImportedTag"],
+      profilePriorities: {
+        primaryIdentity: "Wolf",
+        primaryDamage: "Cold",
+      },
+    });
+
+    const json = serializeBuildPlanJson(plan);
+    const parsed = parseBuildPlanJson(json);
+
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+    expect(parsed.buildPlan).toEqual(plan);
+    expect(parsed.buildPlan.focusTags).toEqual([
+      "Cold",
+      "Physical",
+      "Shapeshift",
+      "Wolf",
+      "CustomImportedTag",
+    ]);
+    expect(parsed.buildPlan.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+      primaryDamage: "Cold",
+    });
+  });
+
+  it("accepts legacy Schema v1 plans without profilePriorities and derives defaults deterministically", () => {
+    const legacyJson = JSON.stringify({
+      schemaVersion: 1,
+      id: "legacy-v1",
+      meta: { name: "Old Cold Wolf", className: "Druid", importedNodeIds: [] },
+      focusTags: ["Shapeshift", "Wolf", "Cold", "Physical"],
+      skillSlots: [],
+    });
+
+    const parsed = parseBuildPlanJson(legacyJson);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.buildPlan.profilePriorities).toBeUndefined();
+    expect(parsed.buildPlan.focusTags).toEqual([
+      "Shapeshift",
+      "Wolf",
+      "Cold",
+      "Physical",
+    ]);
+
+    const resolved = getResolvedBuildProfilePriorities(parsed.buildPlan);
+    expect(resolved.primaryIdentity.value).toBe("Wolf");
+    expect(resolved.primaryIdentity.source).toBe("derived");
+    expect(resolved.primaryIdentity.explicit).toBeUndefined();
+    expect(resolved.primaryDamage.value).toBe("Physical");
+    expect(resolved.primaryDamage.source).toBe("derived");
+  });
+
+  it("cleans stale, unselected, or wrong-group priorities on import while rejecting structurally malformed priorities", () => {
+    const stalePayload = {
+      schemaVersion: 1,
+      id: "stale-priorities",
+      meta: { name: "Imported", className: "Druid", importedNodeIds: [] },
+      focusTags: ["Wolf", "Cold", "Freeze", "CustomTag"],
+      profilePriorities: {
+        primaryIdentity: "Bear", // unselected
+        primaryDamage: "Freeze", // wrong group
+      },
+      skillSlots: [],
+    };
+    const cleaned = validateBuildPlan(stalePayload);
+    expect(cleaned.ok).toBe(true);
+    if (cleaned.ok) {
+      expect(cleaned.buildPlan.profilePriorities).toBeUndefined();
+      expect(cleaned.buildPlan.focusTags).toEqual([
+        "Wolf",
+        "Cold",
+        "Freeze",
+        "CustomTag",
+      ]);
+    }
+
+    const partiallyValidPayload = {
+      schemaVersion: 1,
+      id: "partial-priorities",
+      meta: { name: "Imported", className: "Druid", importedNodeIds: [] },
+      focusTags: ["Wolf", "Cold", "Ranged"],
+      profilePriorities: {
+        primaryIdentity: "  Ranged ",
+        primaryDamage: "Fire", // unselected -> stripped
+      },
+      skillSlots: [],
+    };
+    const partiallyCleaned = validateBuildPlan(partiallyValidPayload);
+    expect(partiallyCleaned.ok).toBe(true);
+    if (partiallyCleaned.ok) {
+      expect(partiallyCleaned.buildPlan.profilePriorities).toEqual({
+        primaryIdentity: "Ranged",
+      });
+    }
+
+    const structurallyInvalid = validateBuildPlan({
+      schemaVersion: 1,
+      id: "bad-priorities",
+      meta: { name: "Bad", className: "Druid", importedNodeIds: [] },
+      focusTags: ["Wolf", "Cold"],
+      profilePriorities: { primaryIdentity: 42 },
+      skillSlots: [],
+    });
+    expect(structurallyInvalid.ok).toBe(false);
+    if (!structurallyInvalid.ok) {
+      expect(structurallyInvalid.issues.map((i) => i.code)).toContain(
+        "INVALID_PROFILE_PRIORITIES",
+      );
+    }
+
+    const nonObjectPriorities = validateBuildPlan({
+      schemaVersion: 1,
+      id: "bad-priorities-2",
+      meta: { name: "Bad", className: "Druid", importedNodeIds: [] },
+      focusTags: ["Wolf", "Cold"],
+      profilePriorities: ["Wolf"],
+      skillSlots: [],
+    });
+    expect(nonObjectPriorities.ok).toBe(false);
+    if (!nonObjectPriorities.ok) {
+      expect(nonObjectPriorities.issues.map((i) => i.code)).toContain(
+        "INVALID_PROFILE_PRIORITIES",
+      );
+    }
+  });
+});
+
+describe("updateBuildProfile (atomic profile & priority updates)", () => {
+  it("applies tag and priority updates atomically without mutating meta, skillSlots, or focusTags order", () => {
+    const initial = createEmptyBuildPlan({
+      id: "atomic-1",
+      name: "Frost Wolf",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      focusTags: ["Cold", "Shapeshift", "Wolf", "CustomImportedTag"],
+      skillSlots: [
+        {
+          id: "slot-1",
+          role: "payoff",
+          skillId: "LunarAssault",
+          variants: [{ id: "v1", name: "Main", supportIds: ["SupA"] }],
+        },
+      ],
+    });
+
+    const updated = updateBuildProfile(initial, {
+      addTags: ["Physical", "Melee"],
+      priorities: {
+        primaryIdentity: "Melee",
+        primaryDamage: "Cold",
+      },
+    });
+
+    // Original plan is untouched
+    expect(initial.focusTags).toEqual([
+      "Cold",
+      "Shapeshift",
+      "Wolf",
+      "CustomImportedTag",
+    ]);
+    expect(initial.profilePriorities).toBeUndefined();
+
+    // Unrelated sections keep exact references (no mutation)
+    expect(updated.meta).toBe(initial.meta);
+    expect(updated.skillSlots).toBe(initial.skillSlots);
+
+    // focusTags order is preserved and custom tag stays intact
+    expect(updated.focusTags).toEqual([
+      "Cold",
+      "Shapeshift",
+      "Wolf",
+      "CustomImportedTag",
+      "Physical",
+      "Melee",
+    ]);
+    expect(updated.profilePriorities).toEqual({
+      primaryIdentity: "Melee",
+      primaryDamage: "Cold",
+    });
+
+    // No-op returns exact same reference
+    expect(
+      updateBuildProfile(updated, {
+        priorities: { primaryIdentity: "Melee" },
+      }),
+    ).toBe(updated);
+  });
+
+  it("cleans only affected priorities on tag removal, toggleFocusTag, section reset, and full clear", () => {
+    const initial = createEmptyBuildPlan({
+      id: "atomic-cleanup",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: [
+        "Shapeshift",
+        "Wolf",
+        "Melee",
+        "Cold",
+        "Physical",
+        "Freeze",
+        "Armour",
+        "CustomImportedTag",
+      ],
+      profilePriorities: {
+        primaryIdentity: "Wolf",
+        primaryDamage: "Cold",
+      },
+    });
+
+    // Removing Cold via toggleFocusTag cleans only primaryDamage, keeping primaryIdentity
+    const toggledColdOff = toggleFocusTag(initial, "Cold");
+    expect(toggledColdOff.focusTags).not.toContain("Cold");
+    expect(toggledColdOff.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+    });
+
+    // Resetting the damage section removes only damage tags, clears primaryDamage, preserves custom tag & primaryIdentity
+    const resetDamage = updateBuildProfile(initial, {
+      clearSections: ["damage"],
+    });
+    expect(resetDamage.focusTags).toEqual([
+      "Shapeshift",
+      "Wolf",
+      "Melee",
+      "Freeze",
+      "Armour",
+      "CustomImportedTag",
+    ]);
+    expect(resetDamage.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+    });
+
+    // Resetting the identity section removes archetypes + Melee/Ranged/Spell and clears primaryIdentity only
+    const resetIdentity = updateBuildProfile(initial, {
+      clearSections: ["identity"],
+    });
+    expect(resetIdentity.focusTags).toEqual([
+      "Cold",
+      "Physical",
+      "Freeze",
+      "Armour",
+      "CustomImportedTag",
+    ]);
+    expect(resetIdentity.profilePriorities).toEqual({
+      primaryDamage: "Cold",
+    });
+
+    // Clearing explicit priority back to derived with `null` preserves selected tags
+    const clearedExplicitDamage = updateBuildProfile(initial, {
+      priorities: { primaryDamage: null },
+    });
+    expect(clearedExplicitDamage.focusTags).toEqual(initial.focusTags);
+    expect(clearedExplicitDamage.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+    });
+
+    // Rejects invalid/unselected priorities cleanly without storing them
+    const invalidPriorityUpdate = updateBuildProfile(initial, {
+      priorities: {
+        primaryIdentity: "Freeze",
+        primaryDamage: "Fire",
+      },
+    });
+    expect(invalidPriorityUpdate.profilePriorities).toBeUndefined();
+
+    // Full clear removes all tags including custom tags and omits profilePriorities
+    const clearedAll = updateBuildProfile(initial, { clearAllTags: true });
+    expect(clearedAll.focusTags).toEqual([]);
+    expect(clearedAll.profilePriorities).toBeUndefined();
+    expect(clearedAll.meta).toBe(initial.meta);
+    expect(clearedAll.skillSlots).toBe(initial.skillSlots);
+  });
+
+  it("supports atomic tag swap + priority retargeting in a single call (coach proposal contract)", () => {
+    const initial = createEmptyBuildPlan({
+      id: "coach-swap",
+      name: "Fire Ranged Wolf",
+      className: "Druid",
+      focusTags: ["Wolf", "Shapeshift", "Ranged", "Fire", "Shock", "CustomTag"],
+      profilePriorities: {
+        primaryIdentity: "Ranged",
+        primaryDamage: "Fire",
+      },
+    });
+
+    const swapped = updateBuildProfile(initial, {
+      removeTags: ["Ranged", "Fire"],
+      addTags: ["Melee", "Cold"],
+      priorities: {
+        primaryIdentity: "Wolf",
+        primaryDamage: "Cold",
+      },
+    });
+
+    expect(swapped.focusTags).toEqual([
+      "Wolf",
+      "Shapeshift",
+      "Shock",
+      "CustomTag",
+      "Melee",
+      "Cold",
+    ]);
+    expect(swapped.profilePriorities).toEqual({
+      primaryIdentity: "Wolf",
+      primaryDamage: "Cold",
+    });
   });
 });
 

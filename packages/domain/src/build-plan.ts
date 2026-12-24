@@ -1,5 +1,13 @@
 import type { SkillDefinition } from "./data-types.js";
 import {
+  getFocusTagProfileSection,
+  resolveBuildProfilePriorities,
+  sanitizeBuildProfilePriorities,
+  type BuildProfilePriorities,
+  type ProfileSection,
+  type ResolvedBuildProfilePriorities,
+} from "./focus-tags.js";
+import {
   DEFAULT_LOCALE,
   resolveLocalizedText,
   type LocalizedText,
@@ -162,7 +170,47 @@ export interface BuildPlan {
   readonly id: string;
   readonly meta: BuildPlanMeta;
   readonly focusTags: readonly string[];
+  /**
+   * Optional explicit primary priorities within `focusTags` (Schema v1 backwards-compatible).
+   * Only selected tag IDs from the matching profile section (`identity` / `damage`) are stored.
+   * Omitted when neither priority is explicitly set.
+   */
+  readonly profilePriorities?: BuildProfilePriorities;
   readonly skillSlots: readonly BuildSkillSlot[];
+}
+
+export interface BuildProfilePrioritiesPatch {
+  /**
+   * Set explicit primary identity (`string`), clear it back to deterministic derivation (`null`),
+   * or keep the existing explicit value when still valid (`undefined`).
+   */
+  readonly primaryIdentity?: string | null;
+  /**
+   * Set explicit primary damage (`string`), clear it back to deterministic derivation (`null`),
+   * or keep the existing explicit value when still valid (`undefined`).
+   */
+  readonly primaryDamage?: string | null;
+}
+
+export interface BuildProfileUpdate {
+  /** Replace `focusTags` completely before applying incremental tag operations. */
+  readonly focusTags?: readonly string[];
+  /** Clear all tags (including unknown/custom tags) and all explicit priorities. */
+  readonly clearAllTags?: boolean;
+  /**
+   * Remove all catalog tags belonging to the specified profile sections while keeping
+   * other sections and unknown/custom tags intact. Also clears affected section priorities
+   * unless explicitly re-specified in `priorities`.
+   */
+  readonly clearSections?: readonly ProfileSection[];
+  /** Tag IDs to remove from `focusTags`. */
+  readonly removeTags?: readonly string[];
+  /** Tag IDs to append to `focusTags` if not already present (preserving existing order). */
+  readonly addTags?: readonly string[];
+  /** Tag IDs to toggle in `focusTags` (remove if present, otherwise append). */
+  readonly toggleTags?: readonly string[];
+  /** Optional explicit priority changes applied atomically against the resulting tags. */
+  readonly priorities?: BuildProfilePrioritiesPatch;
 }
 
 export type BuildPlanValidationErrorCode =
@@ -177,6 +225,7 @@ export type BuildPlanValidationErrorCode =
   | "INVALID_LEVEL"
   | "INVALID_IMPORTED_NODE_IDS"
   | "INVALID_FOCUS_TAGS"
+  | "INVALID_PROFILE_PRIORITIES"
   | "INVALID_SKILL_SLOTS";
 
 export interface BuildPlanValidationIssue {
@@ -235,11 +284,19 @@ export function createEmptyBuildPlan(params: {
   className: string;
   ascendancyName?: string;
   focusTags?: readonly string[];
+  profilePriorities?: BuildProfilePriorities;
   skillSlots?: readonly BuildSkillSlot[];
 }): BuildPlan {
   const trimmedName = params.name.trim();
   const trimmedClass = params.className.trim();
   const trimmedAscendancy = params.ascendancyName?.trim();
+  const normalizedFocusTags = params.focusTags
+    ? normalizeFocusTags(params.focusTags)
+    : [];
+  const sanitizedPriorities = sanitizeBuildProfilePriorities(
+    normalizedFocusTags,
+    params.profilePriorities,
+  );
 
   return {
     schemaVersion: BUILD_PLAN_SCHEMA_VERSION,
@@ -250,7 +307,8 @@ export function createEmptyBuildPlan(params: {
       ...(trimmedAscendancy ? { ascendancyName: trimmedAscendancy } : {}),
       importedNodeIds: [],
     },
-    focusTags: params.focusTags ? normalizeFocusTags(params.focusTags) : [],
+    focusTags: normalizedFocusTags,
+    ...(sanitizedPriorities ? { profilePriorities: sanitizedPriorities } : {}),
     skillSlots: params.skillSlots ? [...params.skillSlots] : [],
   };
 }
@@ -267,19 +325,147 @@ function normalizeFocusTags(tags: readonly string[]): string[] {
   return result;
 }
 
+function areStringArraysEqual(
+  a: readonly string[],
+  b: readonly string[],
+): boolean {
+  return (
+    a.length === b.length && a.every((item, index) => item === b[index])
+  );
+}
+
+function areProfilePrioritiesEqual(
+  a: BuildProfilePriorities | undefined,
+  b: BuildProfilePriorities | undefined,
+): boolean {
+  return (
+    a?.primaryIdentity === b?.primaryIdentity &&
+    a?.primaryDamage === b?.primaryDamage
+  );
+}
+
+/**
+ * Resolves explicit and deterministically derived profile priorities for a `BuildPlan`
+ * without reordering `plan.focusTags`.
+ */
+export function getResolvedBuildProfilePriorities(
+  plan: Pick<BuildPlan, "focusTags" | "profilePriorities">,
+): ResolvedBuildProfilePriorities {
+  return resolveBuildProfilePriorities(plan.focusTags, plan.profilePriorities);
+}
+
+/**
+ * Pure, atomic profile updater for `focusTags` and `profilePriorities`.
+ *
+ * - Never mutates `plan`, `plan.meta`, `plan.skillSlots`, or existing arrays.
+ * - Preserves `focusTags` order and keeps unknown/custom imported tags intact unless
+ *   explicitly removed or cleared via `clearAllTags: true` / `focusTags` replacement.
+ * - Automatically sanitizes stale or group-mismatched priority references.
+ * - Returns the original `plan` reference unchanged if the update is a no-op.
+ */
+export function updateBuildProfile(
+  plan: BuildPlan,
+  update: BuildProfileUpdate,
+): BuildPlan {
+  let nextTags: string[] = update.clearAllTags
+    ? []
+    : update.focusTags !== undefined
+      ? normalizeFocusTags(update.focusTags)
+      : [...plan.focusTags];
+
+  const clearedSectionSet =
+    update.clearSections && update.clearSections.length > 0
+      ? new Set<ProfileSection>(update.clearSections)
+      : undefined;
+
+  if (clearedSectionSet) {
+    nextTags = nextTags.filter((tagId) => {
+      const section = getFocusTagProfileSection(tagId);
+      // Unknown/custom tags have no profileSection and stay untouched on section reset.
+      return section === undefined || !clearedSectionSet.has(section);
+    });
+  }
+
+  if (update.removeTags && update.removeTags.length > 0) {
+    const toRemove = new Set(normalizeFocusTags(update.removeTags));
+    if (toRemove.size > 0) {
+      nextTags = nextTags.filter((tagId) => !toRemove.has(tagId));
+    }
+  }
+
+  if (update.addTags && update.addTags.length > 0) {
+    const existing = new Set(nextTags);
+    for (const tagId of normalizeFocusTags(update.addTags)) {
+      if (!existing.has(tagId)) {
+        existing.add(tagId);
+        nextTags.push(tagId);
+      }
+    }
+  }
+
+  if (update.toggleTags && update.toggleTags.length > 0) {
+    for (const tagId of normalizeFocusTags(update.toggleTags)) {
+      if (nextTags.includes(tagId)) {
+        nextTags = nextTags.filter((item) => item !== tagId);
+      } else {
+        nextTags.push(tagId);
+      }
+    }
+  }
+
+  let candidateIdentity =
+    update.clearAllTags || clearedSectionSet?.has("identity")
+      ? undefined
+      : plan.profilePriorities?.primaryIdentity;
+  let candidateDamage =
+    update.clearAllTags || clearedSectionSet?.has("damage")
+      ? undefined
+      : plan.profilePriorities?.primaryDamage;
+
+  if (update.priorities) {
+    if (update.priorities.primaryIdentity === null) {
+      candidateIdentity = undefined;
+    } else if (update.priorities.primaryIdentity !== undefined) {
+      candidateIdentity = update.priorities.primaryIdentity;
+    }
+
+    if (update.priorities.primaryDamage === null) {
+      candidateDamage = undefined;
+    } else if (update.priorities.primaryDamage !== undefined) {
+      candidateDamage = update.priorities.primaryDamage;
+    }
+  }
+
+  const nextPriorities = sanitizeBuildProfilePriorities(nextTags, {
+    ...(candidateIdentity !== undefined
+      ? { primaryIdentity: candidateIdentity }
+      : {}),
+    ...(candidateDamage !== undefined
+      ? { primaryDamage: candidateDamage }
+      : {}),
+  });
+
+  if (
+    areStringArraysEqual(plan.focusTags, nextTags) &&
+    areProfilePrioritiesEqual(plan.profilePriorities, nextPriorities)
+  ) {
+    return plan;
+  }
+
+  return {
+    schemaVersion: plan.schemaVersion,
+    id: plan.id,
+    meta: plan.meta,
+    focusTags: nextTags,
+    ...(nextPriorities ? { profilePriorities: nextPriorities } : {}),
+    skillSlots: plan.skillSlots,
+  };
+}
+
 export function toggleFocusTag(plan: BuildPlan, rawTag: string): BuildPlan {
   const tag = rawTag.trim();
   if (tag.length === 0) return plan;
-
-  const exists = plan.focusTags.includes(tag);
-  const nextTags = exists
-    ? plan.focusTags.filter((item) => item !== tag)
-    : [...plan.focusTags, tag];
-
-  return {
-    ...plan,
-    focusTags: nextTags,
-  };
+  return updateBuildProfile(plan, { toggleTags: [tag] });
 }
 
 export function updateBuildPlanMeta(
@@ -1350,6 +1536,65 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
     focusTags = normalizeFocusTags(input.focusTags as string[]);
   }
 
+  let profilePriorities: BuildProfilePriorities | undefined;
+  if (input.profilePriorities !== undefined) {
+    if (!isPlainObject(input.profilePriorities)) {
+      issues.push({
+        code: "INVALID_PROFILE_PRIORITIES",
+        path: "profilePriorities",
+        message: {
+          en: "Field 'profilePriorities' must be an object when provided.",
+          de: "Das Feld 'profilePriorities' muss ein Objekt sein, wenn es angegeben ist.",
+        },
+      });
+    } else {
+      const rawPriorities = input.profilePriorities;
+      let prioritiesStructurallyValid = true;
+
+      if (
+        rawPriorities.primaryIdentity !== undefined &&
+        typeof rawPriorities.primaryIdentity !== "string"
+      ) {
+        issues.push({
+          code: "INVALID_PROFILE_PRIORITIES",
+          path: "profilePriorities.primaryIdentity",
+          message: {
+            en: "Field 'profilePriorities.primaryIdentity' must be a string when provided.",
+            de: "Das Feld 'profilePriorities.primaryIdentity' muss ein Text sein.",
+          },
+        });
+        prioritiesStructurallyValid = false;
+      }
+
+      if (
+        rawPriorities.primaryDamage !== undefined &&
+        typeof rawPriorities.primaryDamage !== "string"
+      ) {
+        issues.push({
+          code: "INVALID_PROFILE_PRIORITIES",
+          path: "profilePriorities.primaryDamage",
+          message: {
+            en: "Field 'profilePriorities.primaryDamage' must be a string when provided.",
+            de: "Das Feld 'profilePriorities.primaryDamage' muss ein Text sein.",
+          },
+        });
+        prioritiesStructurallyValid = false;
+      }
+
+      if (prioritiesStructurallyValid) {
+        // Stale, unselected, or wrong-group priority references are cleaned on import.
+        profilePriorities = sanitizeBuildProfilePriorities(focusTags, {
+          ...(typeof rawPriorities.primaryIdentity === "string"
+            ? { primaryIdentity: rawPriorities.primaryIdentity }
+            : {}),
+          ...(typeof rawPriorities.primaryDamage === "string"
+            ? { primaryDamage: rawPriorities.primaryDamage }
+            : {}),
+        });
+      }
+    }
+  }
+
   const skillSlots = validateSkillSlots(input.skillSlots, issues);
 
   if (issues.length > 0) {
@@ -1372,6 +1617,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
         importedNodeIds: metaImportedNodeIds,
       },
       focusTags,
+      ...(profilePriorities ? { profilePriorities } : {}),
       skillSlots,
     },
   };
