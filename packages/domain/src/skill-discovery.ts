@@ -106,13 +106,94 @@ export interface RankedSkillResult {
   readonly isProfileMatch: boolean;
 }
 
-function hasTag(skill: SkillDefinition, tag: string): boolean {
+export const RANGED_ATTACK_CLASSIFICATION_KINDS = [
+  "primary",
+  "hybrid",
+  "none",
+] as const;
+export type RangedAttackClassificationKind =
+  (typeof RANGED_ATTACK_CLASSIFICATION_KINDS)[number];
+
+export const RANGED_ATTACK_CLASSIFICATION_REASONS = [
+  "explicit_ranged_attack",
+  "ranged_weapon_ammo",
+  "ballista_attack",
+  "primary_projectile_attack",
+  "ranged_weapon_attack",
+  "hybrid_melee_ranged_attack",
+  "non_attack_spell",
+  "non_attack_utility",
+  "conflicting_melee_without_ranged_delivery",
+  "melee_with_secondary_projectile_tag",
+  "melee_without_ranged_evidence",
+  "secondary_projectile_only",
+  "no_ranged_evidence",
+] as const;
+export type RangedAttackClassificationReason =
+  (typeof RANGED_ATTACK_CLASSIFICATION_REASONS)[number];
+
+export type RangedAttackClassificationInput = Pick<
+  SkillDefinition,
+  "gemType" | "weaponRequirements" | "tags" | "skillTypes"
+>;
+
+export interface RangedAttackClassificationSignals {
+  readonly hasExplicitRangedAttackType: boolean;
+  readonly hasPrimaryAttackType: boolean;
+  readonly hasPrimaryMeleeType: boolean;
+  readonly hasPrimarySpellType: boolean;
+  readonly hasPrimaryProjectileType: boolean;
+  readonly hasBowSkillType: boolean;
+  readonly hasCrossbowSkillType: boolean;
+  readonly hasBallistaSkillType: boolean;
+  readonly hasRangedWeaponRequirement: boolean;
+  readonly hasOnlyRangedWeaponRequirements: boolean;
+  readonly hasProjectileTag: boolean;
+  readonly hasMeleeTag: boolean;
+  readonly hasAmmunitionTag: boolean;
+}
+
+export interface RangedAttackClassification {
+  /** True when the skill qualifies as a ranged attack (primary or verified melee/ranged hybrid). */
+  readonly isRangedAttack: boolean;
+  /** Distinguishes unambiguous primary ranged attacks from verified melee/ranged hybrids and non-ranged skills. */
+  readonly kind: RangedAttackClassificationKind;
+  /** Deterministic domain reason explaining the classification outcome. */
+  readonly reason: RangedAttackClassificationReason;
+  /** Structured metadata signals inspected during classification. */
+  readonly signals: RangedAttackClassificationSignals;
+}
+
+function hasTag(skill: Pick<SkillDefinition, "tags">, tag: string): boolean {
   const lower = tag.toLowerCase();
   return skill.tags.includes(lower);
 }
 
-function hasSkillType(skill: SkillDefinition, skillType: string): boolean {
+function hasSkillType(
+  skill: Pick<SkillDefinition, "skillTypes">,
+  skillType: string,
+): boolean {
   return skill.skillTypes.includes(skillType);
+}
+
+function hasWeaponRequirement(
+  skill: Pick<SkillDefinition, "weaponRequirements">,
+  weapon: string,
+): boolean {
+  const lower = weapon.trim().toLowerCase();
+  return skill.weaponRequirements.some(
+    (entry) => entry.trim().toLowerCase() === lower,
+  );
+}
+
+function hasPrimaryProjectileSkillType(
+  skill: Pick<SkillDefinition, "skillTypes">,
+): boolean {
+  return (
+    hasSkillType(skill, "Projectile") ||
+    hasSkillType(skill, "ProjectilesFromUser") ||
+    hasSkillType(skill, "GroundTargetedProjectile")
+  );
 }
 
 function isSpellSkill(skill: SkillDefinition): boolean {
@@ -145,16 +226,253 @@ function isMeleeSkill(skill: SkillDefinition): boolean {
   return hasTag(skill, "melee") || hasSkillType(skill, "Melee");
 }
 
-function isRangedSkill(skill: SkillDefinition): boolean {
-  return (
-    (hasTag(skill, "attack") &&
-      (hasTag(skill, "projectile") ||
-        hasTag(skill, "bow") ||
-        hasTag(skill, "crossbow") ||
-        hasTag(skill, "ammunition"))) ||
-    hasTag(skill, "bow") ||
-    hasTag(skill, "crossbow")
-  );
+/**
+ * Classifies whether a PoE 2 skill is a primary ranged attack (or verified
+ * melee/ranged hybrid) based strictly on objective skill metadata (`skillTypes`,
+ * `gemType`, `weaponRequirements`, and `tags` — never names, IDs, or descriptions).
+ *
+ * Key distinction:
+ * - Primary `skillTypes` describe the skill's own execution (e.g. `RangedAttack`,
+ *   `Melee`, `CrossbowAmmoSkill`, `Bow`, `TotemsAreBallistae`, `Projectile`),
+ *   whereas `tags` aggregate tags from secondary/triggered sub-effects (e.g.
+ *   `WolfShred` triggering Ice Fragments or `StaggeringPalm` buffing later hits).
+ * - Explicit ranged evidence without primary `Melee` classifies as `"primary"`.
+ * - Conflicting primary `Melee` + explicit ranged markers (`RangedAttack`, `Bow`,
+ *   `CrossbowAmmoSkill`, `CrossbowSkill`) classify as `"hybrid"` only when primary
+ *   ranged delivery evidence (primary projectile skillTypes or ranged weapon/ammo
+ *   markers) is present (e.g. `FallingThunder`, `ChargedSlash`); contradictory
+ *   melee skills without ranged delivery (e.g. `TempestBell`) stay `"none"`.
+ * - Aggregated `projectile` tags alone never promote a primary melee skill, spell,
+ *   warcry, buff, or trap into a ranged attack.
+ */
+export function classifyRangedAttackSkill(
+  skill: RangedAttackClassificationInput,
+): RangedAttackClassification {
+  const hasExplicitRangedAttackType = hasSkillType(skill, "RangedAttack");
+  const hasBowSkillType = hasSkillType(skill, "Bow");
+  const hasCrossbowSkillType =
+    hasSkillType(skill, "CrossbowAmmoSkill") ||
+    hasSkillType(skill, "CrossbowSkill");
+  const hasBallistaSkillType = hasSkillType(skill, "TotemsAreBallistae");
+
+  const hasPrimaryAttackType = hasSkillType(skill, "Attack");
+  const hasPrimaryMeleeType = hasSkillType(skill, "Melee");
+  const hasPrimarySpellType = hasSkillType(skill, "Spell");
+  const hasPrimaryProjectileType = hasPrimaryProjectileSkillType(skill);
+
+  const hasBowWeapon = hasWeaponRequirement(skill, "Bow");
+  const hasCrossbowWeapon = hasWeaponRequirement(skill, "Crossbow");
+  const hasRangedWeaponRequirement = hasBowWeapon || hasCrossbowWeapon;
+  const hasOnlyRangedWeaponRequirements =
+    skill.weaponRequirements.length > 0 &&
+    skill.weaponRequirements.every((weapon) => {
+      const normalized = weapon.trim().toLowerCase();
+      return normalized === "bow" || normalized === "crossbow";
+    });
+
+  const hasAttackTag = hasTag(skill, "attack");
+  const hasMeleeTag = hasTag(skill, "melee");
+  const hasSpellTag = hasTag(skill, "spell");
+  const hasProjectileTag = hasTag(skill, "projectile");
+  const hasBowOrCrossbowTag = hasTag(skill, "bow") || hasTag(skill, "crossbow");
+  const hasAmmunitionTag = hasTag(skill, "ammunition");
+
+  const isAttackGemType = skill.gemType === "Attack";
+  const isSpellGemType = skill.gemType === "Spell";
+  const hasPrimarySkillTypes = skill.skillTypes.length > 0;
+
+  const isPrimarySpell =
+    hasPrimarySpellType ||
+    (isSpellGemType && !hasPrimaryAttackType && !hasExplicitRangedAttackType) ||
+    (!hasPrimarySkillTypes && hasSpellTag && !hasAttackTag);
+
+  const hasPrimaryRangedDelivery =
+    hasPrimaryProjectileType ||
+    hasBowSkillType ||
+    hasCrossbowSkillType ||
+    hasBallistaSkillType ||
+    hasRangedWeaponRequirement;
+
+  const signals: RangedAttackClassificationSignals = {
+    hasExplicitRangedAttackType,
+    hasPrimaryAttackType,
+    hasPrimaryMeleeType,
+    hasPrimarySpellType,
+    hasPrimaryProjectileType,
+    hasBowSkillType,
+    hasCrossbowSkillType,
+    hasBallistaSkillType,
+    hasRangedWeaponRequirement,
+    hasOnlyRangedWeaponRequirements,
+    hasProjectileTag,
+    hasMeleeTag,
+    hasAmmunitionTag,
+  };
+
+  // 1. Primary spells are never ranged attacks (projectile spells like Fireball
+  //    and bow/spear buff spells like Ice-Tipped Arrows remain spells).
+  if (isPrimarySpell) {
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_spell",
+      signals,
+    };
+  }
+
+  // 2. Explicit RangedAttack in primary skillTypes.
+  if (hasExplicitRangedAttackType) {
+    if (!hasPrimaryMeleeType) {
+      return {
+        isRangedAttack: true,
+        kind: "primary",
+        reason: "explicit_ranged_attack",
+        signals,
+      };
+    }
+
+    // Conflicting primary Melee + RangedAttack: preserve verified hybrids that
+    // actually carry primary ranged delivery (e.g. Falling Thunder, Charged Slash),
+    // while rejecting contradictory melee-only entries (e.g. Tempest Bell).
+    if (hasPrimaryRangedDelivery) {
+      return {
+        isRangedAttack: true,
+        kind: "hybrid",
+        reason: "hybrid_melee_ranged_attack",
+        signals,
+      };
+    }
+
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason: "conflicting_melee_without_ranged_delivery",
+      signals,
+    };
+  }
+
+  // 3. Explicit Bow / Crossbow ammo / Crossbow skillTypes.
+  if (hasBowSkillType || hasCrossbowSkillType) {
+    if (hasPrimaryMeleeType) {
+      return {
+        isRangedAttack: true,
+        kind: "hybrid",
+        reason: "hybrid_melee_ranged_attack",
+        signals,
+      };
+    }
+    return {
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ranged_weapon_ammo",
+      signals,
+    };
+  }
+
+  // 4. Ballista attack totems (e.g. Artillery Ballista, Siege Ballista).
+  if (
+    hasBallistaSkillType &&
+    !hasPrimaryMeleeType &&
+    (isAttackGemType || hasPrimaryAttackType)
+  ) {
+    return {
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ballista_attack",
+      signals,
+    };
+  }
+
+  // 5. Primary Melee attack without explicit ranged attack/weapon/ammo markers.
+  if (hasPrimaryMeleeType) {
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason:
+        hasProjectileTag || hasPrimaryProjectileType
+          ? "melee_with_secondary_projectile_tag"
+          : "melee_without_ranged_evidence",
+      signals,
+    };
+  }
+
+  // 6. Primary Attack with primary Projectile in skillTypes (e.g. Concoctions, Shield Throw).
+  if (hasPrimaryAttackType && hasPrimaryProjectileType) {
+    return {
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "primary_projectile_attack",
+      signals,
+    };
+  }
+
+  // 7. Non-attack utility/buff/warcry/persistent trigger skills.
+  const isAttackSkill = hasPrimarySkillTypes
+    ? hasPrimaryAttackType
+    : isAttackGemType || hasAttackTag;
+
+  if (!isAttackSkill) {
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_utility",
+      signals,
+    };
+  }
+
+  // 8. Sparse/missing primary skillTypes fallback:
+  //    - Melee tag without explicit ranged markers stays non-ranged.
+  //    - Exclusive Bow/Crossbow weapon requirement or Bow/Crossbow/Ammunition tag
+  //      on an Attack gem qualifies as a ranged weapon attack.
+  if (!hasPrimarySkillTypes && hasMeleeTag) {
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason: hasProjectileTag
+        ? "melee_with_secondary_projectile_tag"
+        : "melee_without_ranged_evidence",
+      signals,
+    };
+  }
+
+  if (
+    isAttackGemType &&
+    (hasOnlyRangedWeaponRequirements || hasBowOrCrossbowTag || hasAmmunitionTag)
+  ) {
+    return {
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ranged_weapon_attack",
+      signals,
+    };
+  }
+
+  // 9. An aggregated projectile tag alone (e.g. triggered bomb/fragment traps or
+  //    sparse metadata without primary ranged markers) is insufficient evidence.
+  if (hasProjectileTag) {
+    return {
+      isRangedAttack: false,
+      kind: "none",
+      reason: "secondary_projectile_only",
+      signals,
+    };
+  }
+
+  return {
+    isRangedAttack: false,
+    kind: "none",
+    reason: "no_ranged_evidence",
+    signals,
+  };
+}
+
+/**
+ * Convenience predicate delegating directly to `classifyRangedAttackSkill`.
+ */
+export function isRangedAttackSkill(
+  skill: RangedAttackClassificationInput,
+): boolean {
+  return classifyRangedAttackSkill(skill).isRangedAttack;
 }
 
 function isElementalSpellSkill(skill: SkillDefinition): boolean {
@@ -310,22 +628,27 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     },
     focusTags: ["Ranged", "Projectile", "Poison", "Bleed"],
     preferredRoles: ["clear", "setup", "payoff"],
-    matches: isRangedSkill,
+    matches: isRangedAttackSkill,
     subforms: [
       {
         id: "projectileAttack",
         label: { en: "Projectiles", de: "Projektile" },
         focusTags: ["Projectile"],
         matches: (skill) =>
-          isRangedSkill(skill) && hasTag(skill, "projectile"),
+          isRangedAttackSkill(skill) &&
+          (hasTag(skill, "projectile") || hasPrimaryProjectileSkillType(skill)),
       },
       {
         id: "ammunition",
         label: { en: "Crossbow / Ammo", de: "Armbrust / Munition" },
         focusTags: ["Ranged"],
         matches: (skill) =>
-          isRangedSkill(skill) &&
-          (hasTag(skill, "ammunition") || hasTag(skill, "crossbow")),
+          isRangedAttackSkill(skill) &&
+          (hasTag(skill, "ammunition") ||
+            hasTag(skill, "crossbow") ||
+            hasSkillType(skill, "CrossbowAmmoSkill") ||
+            hasSkillType(skill, "CrossbowSkill") ||
+            hasWeaponRequirement(skill, "Crossbow")),
       },
     ],
   },
@@ -488,6 +811,12 @@ export function skillMatchesFocusTag(
   const normalized = focusTag.trim().toLowerCase();
   if (normalized.length === 0) return false;
 
+  // Always route "Ranged" through the primary ranged attack classification
+  // before direct tag/skillType lookups so raw/aggregated tags cannot bypass it.
+  if (normalized === "ranged") {
+    return isRangedAttackSkill(skill);
+  }
+
   if (skill.tags.includes(normalized)) return true;
   if (skill.skillTypes.some((st) => st.toLowerCase() === normalized)) {
     return true;
@@ -496,8 +825,6 @@ export function skillMatchesFocusTag(
   if (skill.consumes.some((m) => m.toLowerCase() === normalized)) return true;
 
   switch (normalized) {
-    case "ranged":
-      return isRangedSkill(skill);
     case "dot":
       return (
         hasTag(skill, "duration") &&

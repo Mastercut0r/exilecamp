@@ -1,16 +1,49 @@
 import { describe, expect, it } from "vitest";
 import rawSkillsData from "../../../data/generated/skills.json";
-import type { GeneratedSkillsDataset } from "./data-types.js";
+import type { GeneratedSkillsDataset, SkillDefinition } from "./data-types.js";
 import {
   SKILL_ARCHETYPES,
+  classifyRangedAttackSkill,
   filterAndRankSkills,
   getKeySkillTags,
+  getSkillArchetypeById,
   getSkillArchetypeOptions,
+  isRangedAttackSkill,
   skillMatchesFocusTag,
-} from "./skill-discovery.js";
+  type RangedAttackClassificationInput,
+} from "./index.js";
 
 const skillsDataset = rawSkillsData as unknown as GeneratedSkillsDataset;
 const allSkills = skillsDataset.skills;
+const skillsById = new Map(allSkills.map((skill) => [skill.id, skill]));
+
+function createSkillFixture(
+  overrides: Partial<SkillDefinition>,
+): SkillDefinition {
+  return {
+    id: "FixtureSkill",
+    name: "Fixture Skill",
+    localizedName: { en: "Fixture Skill" },
+    gemId: "Metadata/Items/Gems/SkillGemFixture",
+    grantedEffectId: "FixtureSkill",
+    gemType: "Attack",
+    tier: 1,
+    reqStr: 0,
+    reqDex: 0,
+    reqInt: 0,
+    weaponRequirements: [],
+    tags: [],
+    tagString: "",
+    skillTypes: [],
+    description: "",
+    constantStats: [],
+    stats: [],
+    produces: [],
+    consumes: [],
+    isCurated: false,
+    ...overrides,
+  };
+}
 
 describe("Top-Down Skill Discovery (real PoE 2 skills.json)", () => {
   it("loads all generated skills and populates every top-down archetype", () => {
@@ -148,5 +181,555 @@ describe("Top-Down Skill Discovery (real PoE 2 skills.json)", () => {
     // Raw attribute noise is deprioritized behind gameplay tags
     expect(keyTags).not.toContain("strength");
     expect(keyTags).not.toContain("intelligence");
+  });
+});
+
+describe("Ranged Attack Classification (fixtures)", () => {
+  it("classifies explicit bow, crossbow ammo, ballista, and primary projectile attacks as primary ranged", () => {
+    const bowSkill: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Bow"],
+      tags: ["attack", "lightning", "projectile"],
+      skillTypes: ["Attack", "Bow", "Hit", "Projectile", "RangedAttack"],
+    };
+    expect(classifyRangedAttackSkill(bowSkill)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+
+    const crossbowAmmoSkill: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Crossbow"],
+      tags: ["ammunition", "attack", "physical", "projectile"],
+      skillTypes: ["Attack", "CrossbowAmmoSkill", "Hit"],
+    };
+    expect(classifyRangedAttackSkill(crossbowAmmoSkill)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ranged_weapon_ammo",
+    });
+
+    const ballistaAttackSkill: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Crossbow"],
+      tags: ["area", "attack", "projectile", "totem"],
+      skillTypes: ["ProjectilesFromUser", "SummonsTotem", "TotemsAreBallistae"],
+    };
+    expect(classifyRangedAttackSkill(ballistaAttackSkill)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ballista_attack",
+    });
+
+    const thrownFlaskSkill: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Unarmed"],
+      tags: ["area", "attack", "projectile"],
+      skillTypes: [
+        "Area",
+        "Attack",
+        "GroundTargetedProjectile",
+        "Hit",
+        "Projectile",
+        "ProjectilesFromUser",
+      ],
+    };
+    expect(classifyRangedAttackSkill(thrownFlaskSkill)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "primary_projectile_attack",
+    });
+
+    // Sparse/missing skillTypes still recognizes an unambiguous Bow/Crossbow Attack
+    const sparseBowSkill: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Bow"],
+      tags: ["attack"],
+      skillTypes: [],
+    };
+    expect(classifyRangedAttackSkill(sparseBowSkill)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ranged_weapon_attack",
+    });
+  });
+
+  it("rejects pure melee attacks and melee attacks with only secondary/aggregated projectile tags", () => {
+    const pureMelee: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Two Hand Mace"],
+      tags: ["area", "attack", "melee", "slam"],
+      skillTypes: ["Area", "Attack", "Hit", "Melee", "Slam"],
+    };
+    expect(classifyRangedAttackSkill(pureMelee)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_without_ranged_evidence",
+    });
+
+    const meleeWithTriggeredProjectiles: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Talisman"],
+      tags: [
+        "area",
+        "attack",
+        "cold",
+        "fragment",
+        "melee",
+        "projectile",
+        "strike",
+        "trigger",
+      ],
+      skillTypes: ["Attack", "Hit", "Melee", "Strike"],
+    };
+    expect(
+      classifyRangedAttackSkill(meleeWithTriggeredProjectiles),
+    ).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_with_secondary_projectile_tag",
+    });
+
+    const meleeCrossbowBlock: RangedAttackClassificationInput = {
+      gemType: "Blocking",
+      weaponRequirements: ["Crossbow"],
+      tags: ["active_blocking", "attack", "melee", "physical"],
+      skillTypes: ["ActiveBlock", "Attack", "Hit", "Melee"],
+    };
+    expect(classifyRangedAttackSkill(meleeCrossbowBlock)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_without_ranged_evidence",
+    });
+  });
+
+  it("handles mixed/conflicting melee + ranged evidence explicitly without blanket-excluding hybrids", () => {
+    const verifiedHybrid: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Quarterstaff"],
+      tags: ["area", "attack", "lightning", "melee", "projectile", "slam"],
+      skillTypes: [
+        "Area",
+        "Attack",
+        "Hit",
+        "Melee",
+        "Projectile",
+        "ProjectilesNotFromUser",
+        "RangedAttack",
+        "Slam",
+      ],
+    };
+    expect(classifyRangedAttackSkill(verifiedHybrid)).toMatchObject({
+      isRangedAttack: true,
+      kind: "hybrid",
+      reason: "hybrid_melee_ranged_attack",
+    });
+
+    const conflictingMeleeWithoutDelivery: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Quarterstaff"],
+      tags: ["area", "attack", "melee", "sustained"],
+      skillTypes: ["Area", "Attack", "Hit", "Melee", "RangedAttack"],
+    };
+    expect(
+      classifyRangedAttackSkill(conflictingMeleeWithoutDelivery),
+    ).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "conflicting_melee_without_ranged_delivery",
+    });
+
+    // Primary RangedAttack without primary Melee stays primary even if aggregated tags include melee
+    const rangedWithAggregatedMeleeTag: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["One Hand Sword", "Two Hand Sword"],
+      tags: ["area", "attack", "melee", "projectile", "trigger"],
+      skillTypes: ["Area", "Attack", "GroundTargetedProjectile", "RangedAttack"],
+    };
+    expect(
+      classifyRangedAttackSkill(rangedWithAggregatedMeleeTag),
+    ).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+  });
+
+  it("rejects projectile spells, non-attack utilities, secondary-projectile-only skills, and missing markers", () => {
+    const projectileSpell: RangedAttackClassificationInput = {
+      gemType: "Spell",
+      weaponRequirements: [],
+      tags: ["area", "fire", "projectile", "spell"],
+      skillTypes: ["Area", "Fire", "Hit", "Projectile", "ProjectilesFromUser", "Spell"],
+    };
+    expect(classifyRangedAttackSkill(projectileSpell)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_spell",
+    });
+
+    const bowBuffSpell: RangedAttackClassificationInput = {
+      gemType: "Spell",
+      weaponRequirements: ["Spear", "Bow"],
+      tags: ["attack", "buff", "projectile", "spell", "trigger"],
+      skillTypes: ["Buff", "EmpowersOtherSkill", "GroundTargetedProjectile", "Spell"],
+    };
+    expect(classifyRangedAttackSkill(bowBuffSpell)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_spell",
+    });
+
+    const warcryWithTriggeredProjectiles: RangedAttackClassificationInput = {
+      gemType: "Warcry",
+      weaponRequirements: ["Any Melee Martial Weapon or Unarmed"],
+      tags: ["attack", "buff", "melee", "projectile", "trigger", "warcry"],
+      skillTypes: ["Buff", "EmpowersOtherSkill", "TriggersOtherSkill", "Warcry"],
+    };
+    expect(
+      classifyRangedAttackSkill(warcryWithTriggeredProjectiles),
+    ).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_utility",
+    });
+
+    const trapWithTriggeredProjectiles: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: [],
+      tags: ["attack", "hazard", "projectile", "trap", "trigger"],
+      skillTypes: ["Attack", "Hazard", "ThrowsTrap", "TriggersOtherSkill"],
+    };
+    expect(
+      classifyRangedAttackSkill(trapWithTriggeredProjectiles),
+    ).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "secondary_projectile_only",
+    });
+
+    const sparseProjectileOnly: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: [],
+      tags: ["attack", "projectile"],
+      skillTypes: [],
+    };
+    expect(classifyRangedAttackSkill(sparseProjectileOnly)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "secondary_projectile_only",
+    });
+
+    const sparseMeleeWithProjectileTag: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: ["Talisman"],
+      tags: ["attack", "melee", "projectile"],
+      skillTypes: [],
+    };
+    expect(
+      classifyRangedAttackSkill(sparseMeleeWithProjectileTag),
+    ).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_with_secondary_projectile_tag",
+    });
+
+    const missingMarkersAttack: RangedAttackClassificationInput = {
+      gemType: "Attack",
+      weaponRequirements: [],
+      tags: [],
+      skillTypes: [],
+    };
+    expect(classifyRangedAttackSkill(missingMarkersAttack)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "no_ranged_evidence",
+    });
+
+    const missingMarkersUtility: RangedAttackClassificationInput = {
+      gemType: "Buff",
+      weaponRequirements: [],
+      tags: [],
+      skillTypes: [],
+    };
+    expect(classifyRangedAttackSkill(missingMarkersUtility)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_utility",
+    });
+  });
+
+  it("prevents raw 'ranged' tags or skillTypes from bypassing classification in skillMatchesFocusTag while keeping Projectile matching", () => {
+    const meleeWithRawRangedTag = createSkillFixture({
+      gemType: "Attack",
+      weaponRequirements: ["Talisman"],
+      tags: ["attack", "melee", "projectile", "ranged", "strike"],
+      skillTypes: ["Attack", "Hit", "Melee", "Ranged", "Strike"],
+    });
+
+    expect(isRangedAttackSkill(meleeWithRawRangedTag)).toBe(false);
+    expect(skillMatchesFocusTag(meleeWithRawRangedTag, "Ranged")).toBe(false);
+    expect(skillMatchesFocusTag(meleeWithRawRangedTag, " ranged ")).toBe(false);
+    // General melee & projectile matching for side-effects remains intact
+    expect(skillMatchesFocusTag(meleeWithRawRangedTag, "Melee")).toBe(true);
+    expect(skillMatchesFocusTag(meleeWithRawRangedTag, "Projectile")).toBe(true);
+
+    const spellWithRawRangedTag = createSkillFixture({
+      gemType: "Spell",
+      tags: ["fire", "projectile", "ranged", "spell"],
+      skillTypes: ["Fire", "Projectile", "Ranged", "Spell"],
+    });
+    expect(isRangedAttackSkill(spellWithRawRangedTag)).toBe(false);
+    expect(skillMatchesFocusTag(spellWithRawRangedTag, "Ranged")).toBe(false);
+    expect(skillMatchesFocusTag(spellWithRawRangedTag, "Projectile")).toBe(true);
+    expect(skillMatchesFocusTag(spellWithRawRangedTag, "Spell")).toBe(true);
+  });
+});
+
+describe("Ranged Attack Classification (real PoE 2 skills.json)", () => {
+  it("keeps WolfShred as Wolf, Melee, and Projectile while excluding it from Ranged", () => {
+    const wolfShred = skillsById.get("WolfShred");
+    expect(wolfShred).toBeDefined();
+    if (!wolfShred) return;
+
+    expect(classifyRangedAttackSkill(wolfShred)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_with_secondary_projectile_tag",
+    });
+    expect(skillMatchesFocusTag(wolfShred, "Wolf")).toBe(true);
+    expect(skillMatchesFocusTag(wolfShred, "Shapeshift")).toBe(true);
+    expect(skillMatchesFocusTag(wolfShred, "Melee")).toBe(true);
+    expect(skillMatchesFocusTag(wolfShred, "Projectile")).toBe(true);
+    expect(skillMatchesFocusTag(wolfShred, "Ranged")).toBe(false);
+
+    const rangedResults = filterAndRankSkills(allSkills, {
+      archetypeId: "ranged",
+    });
+    expect(rangedResults.some((entry) => entry.skill.id === "WolfShred")).toBe(
+      false,
+    );
+
+    const rangedProjectileSubform = filterAndRankSkills(allSkills, {
+      archetypeId: "ranged",
+      subformId: "projectileAttack",
+    });
+    expect(
+      rangedProjectileSubform.some((entry) => entry.skill.id === "WolfShred"),
+    ).toBe(false);
+
+    // Unfiltered search remains complete
+    const unfilteredSearch = filterAndRankSkills(allSkills, {
+      archetypeId: "all",
+      searchQuery: "shred",
+    });
+    expect(
+      unfilteredSearch.some((entry) => entry.skill.id === "WolfShred"),
+    ).toBe(true);
+  });
+
+  it("keeps LightningArrow as primary Ranged and Fireball as a non-ranged projectile spell", () => {
+    const lightningArrow = skillsById.get("LightningArrow");
+    const fireball = skillsById.get("Fireball");
+    expect(lightningArrow).toBeDefined();
+    expect(fireball).toBeDefined();
+    if (!lightningArrow || !fireball) return;
+
+    expect(classifyRangedAttackSkill(lightningArrow)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+    expect(skillMatchesFocusTag(lightningArrow, "Ranged")).toBe(true);
+    expect(skillMatchesFocusTag(lightningArrow, "Projectile")).toBe(true);
+
+    expect(classifyRangedAttackSkill(fireball)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_spell",
+    });
+    expect(skillMatchesFocusTag(fireball, "Spell")).toBe(true);
+    expect(skillMatchesFocusTag(fireball, "Projectile")).toBe(true);
+    expect(skillMatchesFocusTag(fireball, "Ranged")).toBe(false);
+
+    const rangedIds = new Set(
+      filterAndRankSkills(allSkills, { archetypeId: "ranged" }).map(
+        (entry) => entry.skill.id,
+      ),
+    );
+    expect(rangedIds.has("LightningArrow")).toBe(true);
+    expect(rangedIds.has("Fireball")).toBe(false);
+  });
+
+  it("classifies Crossbow ammo, grenades, ballistas, and Wyvern ranged skills accurately while excluding non-ranged Crossbow skills", () => {
+    const armourPiercing = skillsById.get("ArmourPiercingRounds");
+    const explosiveGrenade = skillsById.get("ExplosiveGrenade");
+    const artilleryBallista = skillsById.get("ArtilleryBallista");
+    const kineticOverload = skillsById.get("KineticOverload");
+    const emergencyReload = skillsById.get("EmergencyReload");
+    const rollingMagma = skillsById.get("RollingMagma");
+    const oilBarrage = skillsById.get("OilBarrage");
+
+    expect(armourPiercing).toBeDefined();
+    expect(explosiveGrenade).toBeDefined();
+    expect(artilleryBallista).toBeDefined();
+    expect(kineticOverload).toBeDefined();
+    expect(emergencyReload).toBeDefined();
+    expect(rollingMagma).toBeDefined();
+    expect(oilBarrage).toBeDefined();
+    if (
+      !armourPiercing ||
+      !explosiveGrenade ||
+      !artilleryBallista ||
+      !kineticOverload ||
+      !emergencyReload ||
+      !rollingMagma ||
+      !oilBarrage
+    ) {
+      return;
+    }
+
+    expect(classifyRangedAttackSkill(armourPiercing)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ranged_weapon_ammo",
+    });
+    expect(classifyRangedAttackSkill(explosiveGrenade)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+    expect(classifyRangedAttackSkill(artilleryBallista)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "ballista_attack",
+    });
+    expect(classifyRangedAttackSkill(kineticOverload)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_without_ranged_evidence",
+    });
+    expect(classifyRangedAttackSkill(emergencyReload)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "non_attack_utility",
+    });
+    // Genuine ranged shapeshift skills (Wyvern) remain classified as primary ranged
+    expect(classifyRangedAttackSkill(rollingMagma)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+    expect(classifyRangedAttackSkill(oilBarrage)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+
+    const ammoSubformIds = new Set(
+      filterAndRankSkills(allSkills, {
+        archetypeId: "ranged",
+        subformId: "ammunition",
+      }).map((entry) => entry.skill.id),
+    );
+    expect(ammoSubformIds.has("ArmourPiercingRounds")).toBe(true);
+    expect(ammoSubformIds.has("ExplosiveGrenade")).toBe(true);
+    expect(ammoSubformIds.has("ArtilleryBallista")).toBe(true);
+    expect(ammoSubformIds.has("KineticOverload")).toBe(false);
+    expect(ammoSubformIds.has("EmergencyReload")).toBe(false);
+  });
+
+  it("distinguishes real Attack/Melee/Projectile combinations (FallingThunder, ChargedSlash, StaggeringPalm, BrinerotConduit, TempestBell, RainOfSteel)", () => {
+    const fallingThunder = skillsById.get("FallingThunder");
+    const chargedSlash = skillsById.get("ChargedSlash");
+    const staggeringPalm = skillsById.get("StaggeringPalm");
+    const brinerotConduit = skillsById.get("BrinerotConduit");
+    const tempestBell = skillsById.get("TempestBell");
+    const rainOfSteel = skillsById.get("RainOfSteel");
+
+    expect(fallingThunder).toBeDefined();
+    expect(chargedSlash).toBeDefined();
+    expect(staggeringPalm).toBeDefined();
+    expect(brinerotConduit).toBeDefined();
+    expect(tempestBell).toBeDefined();
+    expect(rainOfSteel).toBeDefined();
+    if (
+      !fallingThunder ||
+      !chargedSlash ||
+      !staggeringPalm ||
+      !brinerotConduit ||
+      !tempestBell ||
+      !rainOfSteel
+    ) {
+      return;
+    }
+
+    // Verified melee/ranged hybrids preserve explicit RangedAttack + primary Projectile evidence
+    expect(classifyRangedAttackSkill(fallingThunder)).toMatchObject({
+      isRangedAttack: true,
+      kind: "hybrid",
+      reason: "hybrid_melee_ranged_attack",
+    });
+    expect(classifyRangedAttackSkill(chargedSlash)).toMatchObject({
+      isRangedAttack: true,
+      kind: "hybrid",
+      reason: "hybrid_melee_ranged_attack",
+    });
+
+    // Primary melee attacks with aggregated/secondary projectile tags are excluded from Ranged
+    expect(classifyRangedAttackSkill(staggeringPalm)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_with_secondary_projectile_tag",
+    });
+    expect(skillMatchesFocusTag(staggeringPalm, "Melee")).toBe(true);
+    expect(skillMatchesFocusTag(staggeringPalm, "Projectile")).toBe(true);
+    expect(skillMatchesFocusTag(staggeringPalm, "Ranged")).toBe(false);
+
+    expect(classifyRangedAttackSkill(brinerotConduit)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "melee_with_secondary_projectile_tag",
+    });
+    expect(skillMatchesFocusTag(brinerotConduit, "Projectile")).toBe(true);
+    expect(skillMatchesFocusTag(brinerotConduit, "Ranged")).toBe(false);
+
+    // Contradictory Melee + RangedAttack with zero ranged/projectile delivery is rejected
+    expect(classifyRangedAttackSkill(tempestBell)).toMatchObject({
+      isRangedAttack: false,
+      kind: "none",
+      reason: "conflicting_melee_without_ranged_delivery",
+    });
+    expect(skillMatchesFocusTag(tempestBell, "Ranged")).toBe(false);
+
+    // Primary RangedAttack without primary Melee stays primary ranged
+    expect(classifyRangedAttackSkill(rainOfSteel)).toMatchObject({
+      isRangedAttack: true,
+      kind: "primary",
+      reason: "explicit_ranged_attack",
+    });
+  });
+
+  it("uses the exact same ranged decision across the ranged archetype, its subforms, and skillMatchesFocusTag('Ranged')", () => {
+    const rangedArchetype = getSkillArchetypeById("ranged");
+    expect(rangedArchetype).toBeDefined();
+    if (!rangedArchetype) return;
+
+    for (const skill of allSkills) {
+      const expected = isRangedAttackSkill(skill);
+      expect(rangedArchetype.matches(skill)).toBe(expected);
+      expect(skillMatchesFocusTag(skill, "Ranged")).toBe(expected);
+
+      for (const subform of rangedArchetype.subforms) {
+        if (subform.matches(skill)) {
+          expect(expected).toBe(true);
+        }
+      }
+    }
+
+    // Unfiltered discovery returns the complete catalog
+    const allResults = filterAndRankSkills(allSkills, { archetypeId: "all" });
+    expect(allResults).toHaveLength(allSkills.length);
   });
 });
