@@ -101,6 +101,38 @@ export interface UiMessages {
     readonly cancel: string;
   };
   readonly profile: {
+    readonly coach: {
+      readonly focused: string;
+      readonly check: string;
+      readonly good: string;
+      readonly start: string;
+      readonly damage: string;
+      readonly wide: string;
+      readonly why: string;
+      readonly more: string;
+      readonly show: string;
+      readonly one: string;
+      readonly keep: string;
+      readonly open: string;
+      readonly apply: string;
+      readonly undo: string;
+      readonly done: string;
+      readonly linked: string;
+      readonly extra: string;
+      readonly gap: string;
+      readonly unknown: string;
+      readonly spread: string;
+      readonly shred: string;
+      readonly fire: string;
+      readonly source: string;
+      readonly KEEP_IDENTITY: string;
+      readonly SWITCH_IDENTITY: string;
+      readonly ADD_DAMAGE: string;
+      readonly REDUCE_SPREAD: string;
+      readonly add: string;
+      readonly remove: string;
+      readonly limit: string;
+    };
     readonly overview: {
       readonly mechanics: string;
       readonly focus: string;
@@ -671,6 +703,38 @@ const EN_MESSAGES: UiMessages = {
     cancel: "Cancel",
   },
   profile: {
+    coach: {
+      focused: "A clear focus can still lack a mechanical link.",
+      check: "Check these connections",
+      good: "These goals work together",
+      start: "Choose a form or combat style to start.",
+      damage: "Pick a damage type for your main skill.",
+      wide: "Several goals compete for focus. Pick one main direction.",
+      why: "Why?",
+      more: "More findings",
+      show: "Show alternatives",
+      one: "Preview change",
+      keep: "Keep anyway",
+      open: "Reopen coach",
+      apply: "Apply recommendation",
+      undo: "Undo",
+      done: "Profile updated",
+      linked: "Matching choice",
+      extra: "Additional focus",
+      gap: "Unresolved link",
+      unknown: "Not assessed",
+      spread: "These goals share the same focus allowance.",
+      shred: "Shred is a melee attack. Its Ice Fragments against frozen enemies do not make it a primary ranged attack.",
+      fire: "No direct Wolf skill in the catalog deals Fire damage. Check your gear or conversion.",
+      source: "Check which skill or support actually applies the effect.",
+      KEEP_IDENTITY: "Keep your identity and match your other goals to it",
+      SWITCH_IDENTITY: "Switch identity for a matching skill",
+      ADD_DAMAGE: "Add a matching damage type",
+      REDUCE_SPREAD: "Concentrate on fewer goals",
+      add: "Add",
+      remove: "Remove",
+      limit: "Gear and other conversions may provide additional options.",
+    },
     overview: {
       mechanics: "Mechanical plausibility",
       focus: "Offensive focus",
@@ -1327,6 +1391,38 @@ const DE_MESSAGES: UiMessages = {
     cancel: "Abbrechen",
   },
   profile: {
+    coach: {
+      focused: "Dein Ziel ist klar, aber die Mechaniken greifen noch nicht ineinander.",
+      check: "Prüfe diese Verbindungen",
+      good: "Diese Ziele passen zusammen",
+      start: "Wähle zuerst eine Form oder einen Kampfstil.",
+      damage: "Wähle eine Schadensart für deinen Hauptskill.",
+      wide: "Mehrere Ziele konkurrieren. Wähle eine Hauptrichtung.",
+      why: "Warum?",
+      more: "Weitere Befunde",
+      show: "Alternativen anzeigen",
+      one: "Änderung ansehen",
+      keep: "Trotzdem beibehalten",
+      open: "Coach erneut öffnen",
+      apply: "Empfehlung übernehmen",
+      undo: "Rückgängig",
+      done: "Profil geändert",
+      linked: "Passende Ergänzung",
+      extra: "Zusätzlicher Schwerpunkt",
+      gap: "Verbindung ungeklärt",
+      unknown: "Noch ungeprüft",
+      spread: "Diese Ziele teilen sich den Spielraum einer Gruppe.",
+      shred: "Shred ist ein Nahkampfangriff. Eisfragmente bei Treffern gegen eingefrorene Gegner machen ihn nicht zum primären Fernkampfangriff.",
+      fire: "Im Katalog fehlt ein direkter Wolf-Skill für Feuer. Prüfe Ausrüstung oder Umwandlung.",
+      source: "Prüfe, welcher Skill oder Support den Effekt tatsächlich auslöst.",
+      KEEP_IDENTITY: "Identität behalten und die übrigen Ziele darauf abstimmen",
+      SWITCH_IDENTITY: "Identität für einen passenden Skill wechseln",
+      ADD_DAMAGE: "Passende Schadensart ergänzen",
+      REDUCE_SPREAD: "Auf weniger Ziele konzentrieren",
+      add: "Dazu",
+      remove: "Weg",
+      limit: "Ausrüstung und weitere Umwandlungen können zusätzliche Wege eröffnen.",
+    },
     overview: {
       mechanics: "Mechanische Plausibilität",
       focus: "Offensiver Fokus",

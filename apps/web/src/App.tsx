@@ -476,6 +476,7 @@ function PlannerApp() {
           >
             {activeTab === "profile" && assessment && (
               <BuildProfileCard
+                catalog={catalog}
                 assessment={assessment}
                 build={activeBuild}
                 classes={POE2_CLASSES}
@@ -487,7 +488,11 @@ function PlannerApp() {
                   )
                 }
                 onUpdateProfile={(patch) =>
-                  updateActiveBuild((current) => updateBuildProfile(current, patch))
+                  updateActiveBuild((current) =>
+                    current === activeBuild
+                      ? updateBuildProfile(current, patch)
+                      : current,
+                  )
                 }
                 onDuplicateBuild={handleDuplicateActiveBuild}
                 onExportBuild={() => setImportExportTab("export")}

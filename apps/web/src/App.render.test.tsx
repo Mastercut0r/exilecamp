@@ -21,6 +21,7 @@ import { isValidElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { POE2_CLASSES } from "virtual:poe2-classes";
+import { createProfilePlausibilityCatalogIndex } from "@poe2-planner/domain";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { assessProfile } from "./state/assess-profile";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -91,6 +92,7 @@ describe("web UI render smoke checks", () => {
 
     const htmlDe = renderToStaticMarkup(
       <BuildProfileCard
+        catalog={createProfilePlausibilityCatalogIndex({ skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
         assessment={assessProfile(build, { skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
         build={build}
         classes={POE2_CLASSES}
@@ -2314,6 +2316,7 @@ describe("web UI render smoke checks", () => {
 
     const profileHtml = renderToStaticMarkup(
       <BuildProfileCard
+        catalog={createProfilePlausibilityCatalogIndex({ skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
         assessment={assessProfile(build, { skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
         build={build}
         classes={POE2_CLASSES}

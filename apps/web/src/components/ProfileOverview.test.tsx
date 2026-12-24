@@ -225,6 +225,7 @@ it("updates the overview from editor clicks and exposes the explanation", () => 
   const draw = () =>
     root.render(
       <BuildProfileCard
+        catalog={catalog}
         build={build}
         classes={[]}
         locale="en"
@@ -273,3 +274,145 @@ it("updates the overview from editor clicks and exposes the explanation", () => 
     host.remove();
   }
 });
+
+it.each(["de", "en"] as const)(
+  "previews only on request, preserves the build and invalidates stale actions in %s",
+  (locale) => {
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    const initial = createEmptyBuildPlan({
+      id: "coach",
+      name: "Wolf",
+      className: "Druid",
+      focusTags: [
+        "Ranged",
+        "Wolf",
+        "Shapeshift",
+        "Fire",
+        "Shock",
+        "Armour",
+        "Life",
+        "Custom85",
+      ],
+      profilePriorities: { primaryIdentity: "Wolf" },
+    });
+    let build = initial;
+    const ui = getUiMessages(locale);
+    const c = ui.profile.coach;
+    const draw = () =>
+      root.render(
+        <BuildProfileCard
+          build={build}
+          classes={[]}
+          catalog={catalog}
+          assessment={assessProfile(build, catalog)}
+          messages={ui}
+          locale={locale}
+          onUpdateProfile={(patch) => {
+            build = updateBuildProfile(build, patch);
+            draw();
+          }}
+          onUpdateMeta={() => {}}
+          onDuplicateBuild={() => {}}
+          onExportBuild={() => {}}
+          onDeleteBuild={() => {}}
+        />,
+      );
+    const button = (name: string) =>
+      [...host.querySelectorAll("button")].find((b) => b.textContent === name);
+    const click = (name: string) => flushSync(() => button(name)!.click());
+    const coach = () => host.querySelector('[data-testid="profile-coach"]')!;
+    const statuses = () =>
+      [...host.querySelectorAll("[aria-live] strong")].map(
+        (s) => s.textContent,
+      );
+    const replace = (next: typeof build) => {
+      build = next;
+      flushSync(draw);
+    };
+    try {
+      flushSync(draw);
+      const before = statuses();
+      expect(coach().textContent).toContain(c.shred);
+      expect(coach().textContent).toContain(c.fire);
+      expect(coach().textContent).toContain(c.more + " (2)");
+      expect(button(c.apply)).toBeUndefined();
+      const info = host.querySelector<HTMLButtonElement>(
+        'button[aria-label^="Wolf ·"]',
+      )!;
+      flushSync(() => info.focus());
+      expect(
+        document.querySelector('[data-testid="info-tooltip-popover"]')
+          ?.textContent,
+      ).toContain(c.shred);
+      click(c.show);
+      expect(coach().textContent).toContain(
+        ui.profile.overview.spread.focused +
+          " → " +
+          ui.profile.overview.spread.focused,
+      );
+      click(ui.profile.cancel);
+      expect(button(c.apply)).toBeUndefined();
+      click(c.show);
+      click(c.keep);
+      expect(document.activeElement).toBe(button(c.open));
+      expect(build).toBe(initial);
+      click(c.open);
+      click(c.show);
+      click(c.apply);
+      expect(build.focusTags).toEqual(
+        expect.arrayContaining([...cold, "Custom85", "Armour", "Life"]),
+      );
+      expect(statuses()).toEqual([
+        ui.profile.overview.plausibility.supported,
+        locale === "de" ? "Wolf · Kälte" : "Wolf · Cold",
+        before[2],
+      ]);
+      expect(document.activeElement).toBe(button(c.undo));
+      const meta = { ...build.meta, name: "Renamed" };
+      replace({ ...build, meta });
+      click(c.undo);
+      expect(build).toEqual({ ...initial, meta });
+      expect(statuses()).toEqual(before);
+      click(c.show);
+      const slot = {
+        id: "p",
+        role: "setup" as const,
+        skillId: "WolfPounce",
+        activeVariantId: "a",
+        variants: [
+          { id: "a", name: "A", supportIds: [] },
+          { id: "b", name: "B", supportIds: ["ShockingLeapSupport"] },
+        ],
+      };
+      replace({ ...initial, skillSlots: [slot] });
+      expect(button(c.apply)).toBeUndefined();
+      click(c.keep);
+      replace({ ...initial, skillSlots: [{ ...slot, activeVariantId: "b" }] });
+      expect(coach().textContent).toContain(ui.profile.overview.active);
+      expect(coach().textContent).toContain(c.fire);
+      expect(coach().textContent).not.toContain(
+        ui.profile.overview.findings.MECHANIC_SOURCE_UNRESOLVED,
+      );
+      replace(initial);
+      click(c.show);
+      click(c.apply);
+      replace(updateBuildProfile(build, { toggleTags: ["Life"] }));
+      expect(button(c.undo)).toBeUndefined();
+      replace(initial);
+      click(c.show);
+      replace({ ...initial, id: "import" });
+      expect(button(c.apply)).toBeUndefined();
+      replace({
+        ...initial,
+        focusTags: [...cold, "Physical"],
+        skillSlots: [{ ...slot, skillId: "LunarAssault" }],
+      });
+      expect(coach().textContent).toContain("Lunar Assault");
+      expect(button(c.show) ?? button(c.one)).toBeUndefined();
+    } finally {
+      root.unmount();
+      host.remove();
+    }
+  },
+);

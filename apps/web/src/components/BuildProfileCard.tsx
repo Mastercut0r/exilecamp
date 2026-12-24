@@ -1,11 +1,15 @@
 import {
+  evaluateBuildProfileTagHints,
+  type ProfilePlausibilityCatalogIndex,
   type ProfileAssessment,
   type BuildProfileUpdate,
   type BuildPlan,
   type PassiveClassDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
+import { ProfileCoach } from "./ProfileCoach";
+import { useMemo, useEffect, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { Button, SectionPanel, Select, StatusBadge, TextInput } from "./ui";
 
@@ -13,6 +17,7 @@ import { ProfileOverview } from "./ProfileOverview";
 import { ProfileEditor } from "./ProfileEditor";
 
 interface BuildProfileCardProps {
+  readonly catalog: ProfilePlausibilityCatalogIndex;
   readonly assessment: ProfileAssessment;
   readonly build: BuildPlan;
   readonly classes: readonly PassiveClassDefinition[];
@@ -32,6 +37,7 @@ interface BuildProfileCardProps {
 export function BuildProfileCard({
   build,
   assessment,
+  catalog,
   classes,
   locale,
   messages,
@@ -41,6 +47,11 @@ export function BuildProfileCard({
   onExportBuild,
   onDeleteBuild,
 }: BuildProfileCardProps) {
+  const input = useMemo(
+    () => ({ buildPlan: build, catalog, profileRules: POE2_PROFILE_RULES }),
+    [build, catalog],
+  );
+  const hints = useMemo(() => evaluateBuildProfileTagHints(input), [input]);
   const [nameDraft, setNameDraft] = useState(build.meta.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -224,7 +235,17 @@ export function BuildProfileCard({
         messages={messages.profile.overview}
       />
 
+      <ProfileCoach
+        key={JSON.stringify([build.id, build.skillSlots])}
+        input={input}
+        assessment={assessment}
+        locale={locale}
+        messages={messages.profile}
+        onUpdate={onUpdateProfile}
+      />
       <ProfileEditor
+        hints={hints}
+        catalog={catalog}
         build={build}
         locale={locale}
         messages={messages.profile}

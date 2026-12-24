@@ -49,6 +49,17 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
   - **Freimengen pro offensiver Gruppe (nur Überschüsse werden summiert):** 1 Archetyp-/Formrichtung (`Shapeshift` zusammen mit einer oder mehreren konkreten Formen zählt nur die konkreten Formen), 1 Kampfstil (`Melee`/`Ranged`/`Spell`), 1 Schadenstyp, 1 Synergie-/Ailment-Mechanik und bis zu 3 ergänzende Spielstil-Eigenschaften. Defensive und unbekannte Custom-Tags tragen stets `0` bei.
   - **Stufen-Schwellen:** `>= 5` zusätzliche Ziele oder alle `5` Schadenstypen → `overloaded`; `2–4` zusätzliche Ziele → `scattered`; sonst ohne Identität oder Schaden → `open`; `1` zusätzliches Ziel → `balanced`; `0` zusätzliche Ziele → `focused`.
 
+#### Build-Coach im Profil
+
+Der Coach beantwortet zwei unabhängige Fragen.
+
+1. **Wie viele offensive Ziele verfolge ich gleichzeitig?** Alle fünf Schadensarten überladen das Profil. Rüstung, Leben und eigene Tags ändern die Bewertung nicht.
+2. **Wie greifen meine Ziele mechanisch ineinander?** Der Kompass prüft Skills, aktive Varianten und Quellen. Ein Wolf mit Gestaltwandeln, Fernkampf, Feuer und Schock ist fokussiert, aber mechanisch wenig plausibel. Shreds Eisfragmente ersetzen keinen primären Fernkampfangriff. Ein direkter Feuerpfad fehlt im Wolf-Katalog und Schock braucht eine Quelle. Ein aktiver Schock-Support klärt nur den letzten Punkt. Bei Lunar Assault kann die teilweise Umwandlung von physischem Schaden in Kälte beide Schadensziele begründen.
+
+Die Symbole neben den Tags erklären die Auswahl oder eine mögliche Ergänzung ohne Umschalten. Katalogoptionen sind keine aktiven Quellen. Fehlende Daten bleiben offen. Ausrüstung, Sonderregeln und Umwandlungen sind nur teilweise modelliert. Der Coach bewertet weder DPS noch Spielbarkeit.
+
+Mit Wolf als Priorität lässt sich Nahkampf, Kälte und Einfrieren vorab vergleichen. Erst die Bestätigung speichert die angezeigten Tag- und Prioritätsänderungen. Ein Prüfhinweis ändert nichts. Beibehalten klappt den Hinweis vorübergehend ein. Rückgängig stellt im aktuellen Profil die letzte Auswahl samt expliziten Prioritäten wieder her. Beim Verlassen des Profils oder Wechsel des Builds, der Slots oder der Auswahl verfällt dieser lokale Schritt. Es gibt keine dauerhafte Historie.
+
 ### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
 Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orientiert an realen PoE-2-Builds (typischerweise **7–12 Skills**, z. B. Werwolf: *Shred*, *Lunar Assault*, *Cross Slash*, *Arctic Howl*, *Pounce*, *Frost Bomb*, *Herald of Ice*, *Overwhelming Presence*):
 - **Zwei natürliche PoE-2-Bereiche statt starrer Rollen-Schubladen:**

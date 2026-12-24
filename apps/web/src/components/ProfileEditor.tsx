@@ -7,6 +7,8 @@ import {
   getProfileTagGroupMeta,
   getResolvedBuildProfilePriorities,
   resolveLocalizedText,
+  type ProfileTagHint,
+  type ProfilePlausibilityCatalogIndex,
   type BuildPlan,
   type BuildProfileUpdate,
   type ProfileSection,
@@ -15,6 +17,7 @@ import {
 import { useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { UiMessages } from "../i18n/messages";
+import { TagHelp, HintLegend } from "./ProfileCoach";
 import { Button, SegmentedControl, Select, ToggleChip } from "./ui";
 
 const icons: Record<ProfileSection, string> = {
@@ -27,6 +30,8 @@ const icons: Record<ProfileSection, string> = {
 };
 
 interface ProfileEditorProps {
+  hints?: ReadonlyMap<string, ProfileTagHint>;
+  catalog?: ProfilePlausibilityCatalogIndex;
   build: BuildPlan;
   locale: SupportedLocale;
   messages: UiMessages["profile"];
@@ -35,6 +40,8 @@ interface ProfileEditorProps {
 
 export function ProfileEditor({
   build,
+  hints,
+  catalog,
   locale,
   messages,
   onUpdate,
@@ -118,6 +125,7 @@ export function ProfileEditor({
       </h3>
       <p className="mt-1 text-sm text-ink-secondary">{guide.hint}</p>
 
+      {hints && section !== "defense" && <HintLegend messages={messages} />}
       {current.groups.map((group) => (
         <fieldset key={group} className="mt-4 min-w-0">
           {current.groups.length > 1 && (
@@ -130,13 +138,23 @@ export function ProfileEditor({
           )}
           <div className="flex flex-wrap gap-2">
             {getFocusTagsByProfileGroup(group).map(({ id }) => (
-              <ToggleChip
-                key={id}
-                selected={selected.has(id)}
-                onToggle={() => onUpdate({ toggleTags: [id] })}
-              >
-                {label(id)}
-              </ToggleChip>
+              <span className="inline-flex items-center gap-1" key={id}>
+                <ToggleChip
+                  selected={selected.has(id)}
+                  onToggle={() => onUpdate({ toggleTags: [id] })}
+                >
+                  {label(id)}
+                </ToggleChip>
+                {catalog && hints && (
+                  <TagHelp
+                    hint={hints.get(id)!}
+                    label={label(id)}
+                    catalog={catalog}
+                    locale={locale}
+                    messages={messages}
+                  />
+                )}
+              </span>
             ))}
           </div>
         </fieldset>
