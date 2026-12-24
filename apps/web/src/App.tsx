@@ -1,5 +1,6 @@
 import {
   addSkillSlot,
+  createProfilePlausibilityCatalogIndex,
   analyzeMacroCombos,
   assignSkillToSlot,
   createEmptyBuildPlan,
@@ -21,6 +22,7 @@ import {
   type BuildPlan,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { assessProfile } from "./state/assess-profile";
 import { POE2_CLASSES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -109,15 +111,14 @@ function PlannerApp() {
   >(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const skillsById = useMemo(
-    () => new Map(POE2_SKILLS.map((skill) => [skill.id, skill])),
+  const catalog = useMemo(
+    () => createProfilePlausibilityCatalogIndex({
+      skills: POE2_SKILLS,
+      supports: POE2_SUPPORTS,
+    }),
     [],
   );
-
-  const supportsById = useMemo(
-    () => new Map(POE2_SUPPORTS.map((support) => [support.id, support])),
-    [],
-  );
+  const { skillsById, supportsById } = catalog;
 
   const validSkillIds = useMemo(
     () => new Set(POE2_SKILLS.map((skill) => skill.id)),
@@ -139,6 +140,11 @@ function PlannerApp() {
     store.builds.find((build) => build.id === store.activeBuildId) ??
     store.builds[0] ??
     null;
+
+  const assessment = useMemo(
+    () => activeBuild && assessProfile(activeBuild, catalog),
+    [activeBuild, catalog],
+  );
 
   const resolvedSupportSlotId = useMemo(
     () =>
@@ -468,8 +474,9 @@ function PlannerApp() {
             id={`workspace-tabpanel-${activeTab}`}
             aria-labelledby={`workspace-tab-${activeTab}`}
           >
-            {activeTab === "profile" && (
+            {activeTab === "profile" && assessment && (
               <BuildProfileCard
+                assessment={assessment}
                 build={activeBuild}
                 classes={POE2_CLASSES}
                 locale={locale}

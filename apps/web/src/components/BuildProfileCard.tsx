@@ -1,4 +1,5 @@
 import {
+  type ProfileAssessment,
   type BuildProfileUpdate,
   type BuildPlan,
   type PassiveClassDefinition,
@@ -8,9 +9,11 @@ import { useEffect, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { Button, SectionPanel, Select, StatusBadge, TextInput } from "./ui";
 
+import { ProfileOverview } from "./ProfileOverview";
 import { ProfileEditor } from "./ProfileEditor";
 
 interface BuildProfileCardProps {
+  readonly assessment: ProfileAssessment;
   readonly build: BuildPlan;
   readonly classes: readonly PassiveClassDefinition[];
   readonly locale: SupportedLocale;
@@ -28,6 +31,7 @@ interface BuildProfileCardProps {
 
 export function BuildProfileCard({
   build,
+  assessment,
   classes,
   locale,
   messages,
@@ -212,6 +216,13 @@ export function BuildProfileCard({
           </Select>
         </div>
       </div>
+
+      <ProfileOverview
+        assessment={assessment}
+        tags={build.focusTags}
+        locale={locale}
+        messages={messages.profile.overview}
+      />
 
       <ProfileEditor
         build={build}

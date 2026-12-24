@@ -1,5 +1,11 @@
 /// <reference types="vite/client" />
 
+declare module "virtual:poe2-profile-rules" {
+  import type { ProfileRule } from "@poe2-planner/domain";
+
+  export const POE2_PROFILE_RULES: readonly ProfileRule[];
+}
+
 declare module "virtual:poe2-classes" {
   import type { PassiveClassDefinition } from "@poe2-planner/domain";
 
