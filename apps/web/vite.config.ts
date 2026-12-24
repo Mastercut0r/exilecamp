@@ -16,6 +16,9 @@ const RESOLVED_VIRTUAL_SCALING_GLOSSARY_ID = `\0${VIRTUAL_SCALING_GLOSSARY_ID}`;
 const VIRTUAL_KEYWORDS_ID = "virtual:poe2-keywords";
 const RESOLVED_VIRTUAL_KEYWORDS_ID = `\0${VIRTUAL_KEYWORDS_ID}`;
 
+const VIRTUAL_RULES_ID = "virtual:poe2-profile-rules";
+const RESOLVED_VIRTUAL_RULES_ID = `\0${VIRTUAL_RULES_ID}`;
+
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
 const TREE_JSON_PATH = resolve(CURRENT_DIR, "../../data/generated/tree.json");
 const SKILLS_JSON_PATH = resolve(
@@ -39,6 +42,7 @@ function poe2DataVirtualModulesPlugin(): Plugin {
   return {
     name: "poe2-data-virtual-modules",
     resolveId(id) {
+      if (id === VIRTUAL_RULES_ID) return RESOLVED_VIRTUAL_RULES_ID;
       if (id === VIRTUAL_CLASSES_ID) {
         return RESOLVED_VIRTUAL_CLASSES_ID;
       }
@@ -57,6 +61,11 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       return undefined;
     },
     load(id) {
+      if (id === RESOLVED_VIRTUAL_RULES_ID) {
+        const path = resolve(CURRENT_DIR, "../../data/generated/profile-rules.json");
+        const { rules } = JSON.parse(readFileSync(path, "utf8"));
+        return `export const POE2_PROFILE_RULES = ${JSON.stringify(rules ?? [])};\n`;
+      }
       if (id === RESOLVED_VIRTUAL_CLASSES_ID) {
         const raw = readFileSync(TREE_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as { classes: unknown };

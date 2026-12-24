@@ -1,4 +1,11 @@
-import type { ProfileSection, SupportedLocale } from "@poe2-planner/domain";
+import type {
+  ProfileFocusReasonCode,
+  ProfileFocusStatus,
+  ProfilePlausibilityFindingCode,
+  ProfilePlausibilityStatus,
+  ProfileSection,
+  SupportedLocale,
+} from "@poe2-planner/domain";
 
 export interface UiMessages {
   readonly appTitle: string;
@@ -92,6 +99,25 @@ export interface UiMessages {
     readonly cancel: string;
   };
   readonly profile: {
+    readonly overview: {
+      readonly mechanics: string;
+      readonly focus: string;
+      readonly direction: string;
+      readonly offensive: string;
+      readonly defensive: string;
+      readonly explain: string;
+      readonly mechanicsHelp: string;
+      readonly focusHelp: string;
+      readonly limits: string;
+      readonly noEvidence: string;
+      readonly typical: string;
+      readonly active: string;
+      readonly option: string;
+      readonly plausibility: Record<ProfilePlausibilityStatus, string>;
+      readonly spread: Record<ProfileFocusStatus, string>;
+      readonly reasons: Record<ProfileFocusReasonCode, string>;
+      readonly findings: Record<ProfilePlausibilityFindingCode, string>;
+    };
     readonly sectionTitle: string;
     readonly savedLocallyBadge: string;
     readonly schemaLabel: string;
@@ -638,6 +664,53 @@ const EN_MESSAGES: UiMessages = {
     cancel: "Cancel",
   },
   profile: {
+    overview: {
+      mechanics: "Mechanical plausibility",
+      focus: "Offensive focus",
+      direction: "Priorities",
+      offensive: "offensive",
+      defensive: "defensive",
+      explain: "How is this assessment made?",
+      mechanicsHelp: "The compass checks whether skills and sources for your effects support your choices. A catalog match is an option, even if you have not equipped it.",
+      focusHelp: "The bar shows how many goals you pursue at once. One archetype, combat style, damage type and mechanic each, plus up to three playstyle traits, fit a focused plan. A form counts together with Shapeshift. Defense does not count.",
+      limits: "This is a planning aid. It cannot measure damage or account for every item, conversion or special interaction. Missing evidence does not rule out a build.",
+      noEvidence: "There is no combination to verify yet.",
+      typical: "Typical source",
+      active: "Active build",
+      option: "Catalog option",
+      plausibility: { open: "Still open", supported: "Plausible", conditional: "Conditionally plausible", low: "Low plausibility" },
+      spread: { open: "Still open", focused: "Focused", balanced: "Balanced", scattered: "Scattered", overloaded: "Overloaded" },
+      reasons: {
+        MISSING_IDENTITY: "No identity selected yet.",
+        MISSING_DAMAGE: "No damage type selected yet.",
+        FOCUSED_WITHIN_ALLOWANCES: "These goals fit one focus.",
+        EXCESS_ARCHETYPES: "Multiple archetypes or forms",
+        EXCESS_COMBAT_STYLES: "Multiple combat styles",
+        EXCESS_DAMAGE_TYPES: "Multiple damage types",
+        ALL_DAMAGE_TYPES_SELECTED: "All damage types selected",
+        EXCESS_MECHANICS: "Multiple mechanics",
+        EXCESS_PLAYSTYLE_TRAITS: "More than three playstyle traits",
+      },
+      findings: {
+        ARCHETYPE_COMBAT_STYLE_UNSUPPORTED: "No skill for this archetype uses this combat style.",
+        ARCHETYPE_DAMAGE_UNSUPPORTED: "No skill for this archetype directly matches this damage type.",
+        COMBAT_STYLE_DAMAGE_UNSUPPORTED: "No direct skill match for this style and damage type.",
+        MECHANIC_SOURCE_UNRESOLVED: "No clear source for this effect in your selection.",
+        NO_SINGLE_COMBINED_PRIMARY_SKILL: "No single skill covers all three goals.",
+        MULTI_SLOT_SPLIT_PROFILE: "Your goals are split across multiple skills.",
+        MECHANIC_EXPLICIT_SOURCE_REQUIRED: "You still need a way to apply this effect, such as a chance to inflict it.",
+        MECHANIC_CONSUMER_WITHOUT_ACTIVE_PRODUCER: "A skill uses this effect, but no active source provides it.",
+        INSUFFICIENT_CATALOG_DATA: "Too little skill data to check this combination.",
+        MISSING_PROFILE_RULE: "No rule is available for this effect.",
+        ARCHETYPE_COMBAT_STYLE_SUPPORTED: "A skill matches this combat style.",
+        ARCHETYPE_DAMAGE_SUPPORTED: "A skill matches this damage type.",
+        COMBAT_STYLE_DAMAGE_SUPPORTED: "A skill combines this style and damage type.",
+        COMBINED_PRIMARY_SKILL_SUPPORTED: "One skill covers all three goals.",
+        MECHANIC_SOURCE_SUPPORTED: "A matching source can provide this effect.",
+        MECHANIC_ACTIVE_ALTERNATIVE_SOURCE: "Your build provides an alternative source.",
+        MULTI_SLOT_SYNERGY_SUPPORTED: "Your skills provide and use this effect together.",
+      },
+    },
     sectionTitle: "Build Profile",
     savedLocallyBadge: "Saved locally",
     schemaLabel: "Schema",
@@ -1234,6 +1307,53 @@ const DE_MESSAGES: UiMessages = {
     cancel: "Abbrechen",
   },
   profile: {
+    overview: {
+      mechanics: "Mechanische Plausibilität",
+      focus: "Offensiver Fokus",
+      direction: "Ausrichtung",
+      offensive: "offensiv",
+      defensive: "defensiv",
+      explain: "Wie kommt die Einschätzung zustande?",
+      mechanicsHelp: "Der Kompass prüft, welche Skills und Effektquellen deine Auswahl verbinden. Ein Treffer im Katalog zeigt eine Möglichkeit, auch wenn du den Skill noch nicht nutzt.",
+      focusHelp: "Der Balken zeigt, wie viele Ziele du gleichzeitig verfolgst. Je ein Archetyp, Kampfstil, Schadenstyp und eine Mechanik sowie bis zu drei Spielstil-Eigenschaften passen zu einem Fokus. Gestaltwandeln zählt mit der Form zusammen. Defensive zählt nicht mit.",
+      limits: "Die Einschätzung hilft bei der Planung. Sie misst keinen Schaden und erfasst nicht alle Gegenstände, Umwandlungen oder Sonderfälle. Fehlende Belege schließen einen Build nicht aus.",
+      noEvidence: "Es gibt noch keine Kombination zu prüfen.",
+      typical: "Typische Quelle",
+      active: "Aktiver Build",
+      option: "Katalogoption",
+      plausibility: { open: "Noch offen", supported: "Plausibel", conditional: "Bedingt plausibel", low: "Geringe Plausibilität" },
+      spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen" },
+      reasons: {
+        MISSING_IDENTITY: "Noch keine Identität gewählt.",
+        MISSING_DAMAGE: "Noch kein Schadenstyp gewählt.",
+        FOCUSED_WITHIN_ALLOWANCES: "Diese Ziele passen in einen Schwerpunkt.",
+        EXCESS_ARCHETYPES: "Mehrere Archetypen oder Formen",
+        EXCESS_COMBAT_STYLES: "Mehrere Kampfstile",
+        EXCESS_DAMAGE_TYPES: "Mehrere Schadenstypen",
+        ALL_DAMAGE_TYPES_SELECTED: "Alle Schadenstypen gewählt",
+        EXCESS_MECHANICS: "Mehrere Mechaniken",
+        EXCESS_PLAYSTYLE_TRAITS: "Mehr als drei Spielstil-Eigenschaften",
+      },
+      findings: {
+        ARCHETYPE_COMBAT_STYLE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog nutzt diesen Kampfstil.",
+        ARCHETYPE_DAMAGE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog passt direkt zum Schadenstyp.",
+        COMBAT_STYLE_DAMAGE_UNSUPPORTED: "Kein direkter Skill-Treffer für Kampfstil und Schadenstyp.",
+        MECHANIC_SOURCE_UNRESOLVED: "Deine Auswahl lässt keine klare Quelle für diesen Effekt erkennen.",
+        NO_SINGLE_COMBINED_PRIMARY_SKILL: "Kein einzelner Skill deckt alle drei Ziele ab.",
+        MULTI_SLOT_SPLIT_PROFILE: "Deine Ziele verteilen sich auf mehrere Skills.",
+        MECHANIC_EXPLICIT_SOURCE_REQUIRED: "Du brauchst noch eine Möglichkeit, den Effekt auszulösen, etwa eine Chance darauf.",
+        MECHANIC_CONSUMER_WITHOUT_ACTIVE_PRODUCER: "Ein Skill nutzt den Effekt, aber eine aktive Quelle fehlt.",
+        INSUFFICIENT_CATALOG_DATA: "Für diese Prüfung fehlen Skill-Daten.",
+        MISSING_PROFILE_RULE: "Für diesen Effekt fehlt eine Regel.",
+        ARCHETYPE_COMBAT_STYLE_SUPPORTED: "Ein Skill passt zum Kampfstil.",
+        ARCHETYPE_DAMAGE_SUPPORTED: "Ein Skill passt zum Schadenstyp.",
+        COMBAT_STYLE_DAMAGE_SUPPORTED: "Ein Skill verbindet Kampfstil und Schadenstyp.",
+        COMBINED_PRIMARY_SKILL_SUPPORTED: "Ein Skill deckt alle drei Ziele ab.",
+        MECHANIC_SOURCE_SUPPORTED: "Eine passende Quelle kann den Effekt auslösen.",
+        MECHANIC_ACTIVE_ALTERNATIVE_SOURCE: "Dein Build bietet eine alternative Quelle.",
+        MULTI_SLOT_SYNERGY_SUPPORTED: "Deine Skills erzeugen und nutzen diesen Effekt gemeinsam.",
+      },
+    },
     sectionTitle: "Build-Profil",
     savedLocallyBadge: "Lokal gespeichert",
     schemaLabel: "Schema",
