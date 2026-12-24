@@ -318,7 +318,7 @@ describe("web UI render smoke checks", () => {
     // Active Supports summary still renders cleanly
     expect(populatedHtmlDe).toContain("Supports optimieren");
     expect(populatedHtmlDe).toContain("Mapping");
-    expect(populatedHtmlDe).toContain(sampleSupport.name);
+    expect(populatedHtmlDe).toContain(resolveLocalizedText(sampleSupport.localizedName, "de"));
 
     // English copy check
     const populatedHtmlEn = renderToStaticMarkup(
@@ -798,7 +798,7 @@ describe("web UI render smoke checks", () => {
 
     expect(spiritPickerHtml).toContain("Spirit-Skill hinzufügen");
     expect(spiritPickerHtml).toContain(heraldDeName);
-    expect(spiritPickerHtml).toContain("Overwhelming Presence");
+    expect(spiritPickerHtml).toContain("Überwältigende Präsenz");
     expect(spiritPickerHtml).toContain("30 Spirit");
     expect(spiritPickerHtml).toContain('data-variant="spirit"');
     expect(spiritPickerHtml).toContain("← Alle Archetypen");
@@ -870,7 +870,7 @@ describe("web UI render smoke checks", () => {
 
     // Full-view navigation & focus context header
     expect(htmlDe).toContain("← Zurück zum Makro-Board");
-    expect(htmlDe).toContain(setupSkill.name);
+    expect(htmlDe).toContain(resolveLocalizedText(setupSkill.localizedName, "de"));
     expect(htmlDe).toContain("Fokus: Setup / Generator");
     expect(htmlDe).toContain("Fokus auf Kontrolle");
 
@@ -893,7 +893,7 @@ describe("web UI render smoke checks", () => {
 
     // Cross-slot usage notice for Rapid Attacks used in Clear slot
     expect(htmlDe).toContain("Bereits genutzt in:");
-    expect(htmlDe).toContain(otherSkill.name);
+    expect(htmlDe).toContain(resolveLocalizedText(otherSkill.localizedName, "de"));
   });
 
   it("renders SupportExplorerWorkbench in English with curated feel notes and open build combo gap boost", () => {
@@ -1164,7 +1164,7 @@ describe("web UI render smoke checks", () => {
     expect(macroAfterDe).toContain("Aktiv:");
     expect(macroAfterDe).toContain("Boss Burst");
     expect(macroAfterDe).toContain("Keine doppelten Supports");
-    expect(macroAfterDe).toContain(armourBreakSupport.name);
+    expect(macroAfterDe).toContain(resolveLocalizedText(armourBreakSupport.localizedName, "de"));
 
     const comboAfterDe = renderToStaticMarkup(
       <ComboLoopView
@@ -1178,7 +1178,7 @@ describe("web UI render smoke checks", () => {
     );
     expect(comboAfterDe).toContain("Dein aktiver Kombo-Loop");
     expect(comboAfterDe).not.toContain("Fehlendes Setup:");
-    expect(comboAfterDe).toContain(armourBreakSupport.name);
+    expect(comboAfterDe).toContain(resolveLocalizedText(armourBreakSupport.localizedName, "de"));
   });
 
   it("renders PoE-2 SkillSocketBar with Str/Dex/Int/Hybrid color coding, empty sockets, lineage markers, and both Macro + Comparison views", () => {
@@ -1307,7 +1307,7 @@ describe("web UI render smoke checks", () => {
     );
     expect(workbenchHtmlDe).toContain('data-density="workbench"');
     expect(workbenchHtmlDe).toContain('data-density="comparison"');
-    expect(workbenchHtmlDe).toContain("Support entfernen Rapid Attacks I");
+    expect(workbenchHtmlDe).toContain("Support entfernen Schnelle Angriffe I");
   });
 
   it("renders the 5-axis SVG VariantRadarChart in compact SkillSlotCard (collapsible toggle + expanded active variant only) and Micro Workbench (1–3 variants overlaid) in EN & DE", () => {
@@ -2131,7 +2131,7 @@ describe("web UI render smoke checks", () => {
     expect(
       comparisonHtmlDe.match(/data-testid="support-socket-remove-overlay"/g),
     ).toHaveLength(4);
-    expect(comparisonHtmlDe).toContain("Support entfernen Elemental Armament I");
+    expect(comparisonHtmlDe).toContain("Support entfernen Elementare Bewaffnung I");
 
     const workbenchHtmlEn = renderToStaticMarkup(
       <SupportExplorerWorkbench
@@ -2840,8 +2840,8 @@ describe("web UI render smoke checks", () => {
       'data-testid="combo-gap-weapon-swap-toggle-EnduranceCharge"',
     );
     expect(gapCardHtmlDe).toContain("Auch Waffenwechsel-Skills anzeigen");
-    expect(gapCardHtmlDe).not.toContain("Boneshatter");
-    expect(gapCardHtmlDe).not.toContain("Magma Barrier");
+    expect(gapCardHtmlDe).not.toContain("Knochenbrechen");
+    expect(gapCardHtmlDe).not.toContain("Magmabarriere");
 
     // Support families grouped cleanly (2 families instead of 5 raw rows)
     expect(gapCardHtmlDe).toContain(
@@ -2866,7 +2866,7 @@ describe("web UI render smoke checks", () => {
     expect(gapCardHtmlDe).toContain("Empfohlen für Utility");
     expect(gapCardHtmlDe).toContain("+ 4 weitere Skills ▾");
     // Herald of Ice (Spirit) must not be directly shown in the gap card when collapsed
-    expect(gapCardHtmlDe).not.toContain("Herald of Ice");
+    expect(gapCardHtmlDe).not.toContain("Herold des Eises");
 
     // Design system guard: rounded-full only on small status dots, never on buttons or text pills
     const roundedFullMatches = gapCardHtmlDe.match(/rounded-full/g) ?? [];
@@ -2891,9 +2891,9 @@ describe("web UI render smoke checks", () => {
       'data-testid="combo-gap-weapon-swap-skills-EnduranceCharge"',
     );
     expect(expandedDe).toContain("Erfordert Waffenwechsel");
-    expect(expandedDe).toContain("Boneshatter");
+    expect(expandedDe).toContain("Knochenbrechen");
     expect(expandedDe).toContain("Streitkolben");
-    expect(expandedDe).toContain("Magma Barrier");
+    expect(expandedDe).toContain("Magmabarriere");
     expect(expandedDe).toContain("Schild");
     expect(expandedDe).toContain(
       'data-testid="combo-gap-support-other-slots-EnduranceCharge-Enduring Impact"',

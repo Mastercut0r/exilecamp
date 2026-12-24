@@ -28,6 +28,24 @@ async function readGeneratedJson<T>(fileName: string): Promise<T> {
 }
 
 describe("generated PoB2 datasets (data/generated/*.json)", () => {
+  it("covers at least 95% of each catalog with German names", async () => {
+    const { skills } = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+    const { supports } = await readGeneratedJson<GeneratedSupportsDataset>("supports.json");
+    const { nodes } = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+    const notables = nodes.filter((node) => node.kind === "notable");
+
+    for (const catalog of [skills, supports, notables]) {
+      const translated = catalog.filter((entry) => entry.localizedName?.de?.trim());
+      expect(translated.length / catalog.length).toBeGreaterThanOrEqual(0.95);
+    }
+    expect(skills.find((s) => s.name === "Artillery Ballista")?.localizedName?.de)
+      .toBe("Artillerie-Balliste");
+    expect(supports.find((s) => s.name === "Rapid Attacks I")?.localizedName?.de)
+      .toBe("Schnelle Angriffe I");
+    expect(notables.find((n) => n.name === "Efficient Killing")?.localizedName?.de)
+      .toBe("Effizientes Töten");
+  });
+
   it("contains valid active skills including Druid Shapeshift forms (Bear, Wolf, Wyvern)", async () => {
     const dataset = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
     expect(dataset.meta.schemaVersion).toBe(1);

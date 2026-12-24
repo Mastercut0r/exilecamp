@@ -78,5 +78,7 @@ export function getRepoeSourceFiles(): readonly string[] {
     "data/skill_gems.json",
     "data/base_items.json",
     "data/keywords.json",
+    "data/German/skill_gems.json",
+    "data/German/passive_skill_trees/Default.json",
   ] as const;
 }

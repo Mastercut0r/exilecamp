@@ -132,7 +132,7 @@ it.each(["de", "en"] as const)(
     expect(active.conversions).toHaveLength(1);
     expect(active.conversions[0]).toContain(
       de
-        ? "Lunar Assault wandelt 80 % des physischen Schadens in Kälte um. 20 % bleiben als physischer Schaden erhalten."
+        ? "Mondangriff wandelt 80 % des physischen Schadens in Kälte um. 20 % bleiben als physischer Schaden erhalten."
         : "Lunar Assault converts 80% of its Physical damage to Cold damage. 20% remains as Physical damage.",
     );
     for (const phrase of de
@@ -162,7 +162,7 @@ it.each(["de", "en"] as const)(
       expect(plan.conversions[0]).toContain(
         de ? "Katalogoption" : "Catalog option",
       );
-      expect(plan.text?.match(/Lunar Assault/g)).toHaveLength(1);
+      expect(plan.text?.match(de ? /Mondangriff/g : /Lunar Assault/g)).toHaveLength(1);
     }
     expect(view([]).text).not.toContain(
       getUiMessages(locale).profile.overview.interactions,
@@ -441,7 +441,7 @@ it.each(["de", "en"] as const)(
         focusTags: [...cold, "Physical"],
         skillSlots: [{ ...slot, skillId: "LunarAssault" }],
       });
-      expect(coach().textContent).toContain("Lunar Assault");
+      expect(coach().textContent).toContain(locale === "de" ? "Mondangriff" : "Lunar Assault");
       expect(button(c.show) ?? button(c.one)).toBeUndefined();
       replace({
         ...initial,
