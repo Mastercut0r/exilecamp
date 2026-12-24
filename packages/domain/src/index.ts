@@ -18,3 +18,4 @@ export * from "./ingame-keywords.js";
 export * from "./variant-mechanics-summary.js";
 export * from "./profile-focus.js";
 export * from "./profile-plausibility.js";
+export * from "./profile-suggestions.js";
