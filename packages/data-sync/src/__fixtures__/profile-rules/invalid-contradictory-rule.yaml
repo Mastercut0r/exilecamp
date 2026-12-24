@@ -1,0 +1,19 @@
+schemaVersion: 1
+rules:
+  ailment-source-contradiction:
+    kind: typicalAilmentSource
+    targetFocusTag: Fire
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Fire
+      - Wolf
+    applicationMode: hitContribution
+    allowAlternativeSources: false
+    rationale:
+      en: "Contradictory target, source category, mechanic mismatch, and hard denial."
+      de: "Widersprüchliches Ziel, Quell-Kategorie, Mechanik-Mismatch und hartes Verbot."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Shock
+      note: "Negative fixture testing contradictions."

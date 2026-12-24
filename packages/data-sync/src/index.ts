@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     );
     const summary = await runDataSync(config);
     console.log(
-      `[data-sync] Done: ${summary.skillCount} skills (${summary.skillIconCount} icons, ${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.supportIconCount} icons, ${summary.curatedSupportCount} curated), ${summary.scalingGlossaryCount} scaling glossary entries, ${summary.keywordCount} ingame keywords, ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
+      `[data-sync] Done: ${summary.skillCount} skills (${summary.skillIconCount} icons, ${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.supportIconCount} icons, ${summary.curatedSupportCount} curated), ${summary.scalingGlossaryCount} scaling glossary entries, ${summary.profileRuleCount} profile rules, ${summary.keywordCount} ingame keywords, ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
     );
     console.log(
       `[data-sync] Support intents: damage=${summary.supportIntentCounts.damage}, clearAoe=${summary.supportIntentCounts.clearAoe}, controlSynergy=${summary.supportIntentCounts.controlSynergy}, utilityDefense=${summary.supportIntentCounts.utilityDefense}, unclassified=${summary.unclassifiedSupportCount}.`,
@@ -29,7 +29,7 @@ async function main(): Promise<void> {
     const config = resolveSyncConfig(restArgs);
     const result = await runValidateCurated(config);
     console.log(
-      `[data-sync] Curated YAML valid: ${result.curatedSupportCount} support overrides, ${result.curatedSkillCount} skill combo overrides, ${result.germanNameCount} German name translations, ${result.scalingGlossaryCount} scaling glossary entries.`,
+      `[data-sync] Curated YAML valid: ${result.curatedSupportCount} support overrides, ${result.curatedSkillCount} skill combo overrides, ${result.germanNameCount} German name translations, ${result.scalingGlossaryCount} scaling glossary entries, ${result.profileRuleCount} profile rules.`,
     );
     return;
   }

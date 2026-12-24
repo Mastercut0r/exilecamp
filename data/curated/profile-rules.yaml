@@ -1,0 +1,134 @@
+# Curated bilingual Build-Coach Profile Rules (declarative, PR-friendly, Zod-validated).
+# Base language: English ("en", required). First alternative language: German ("de", required here).
+#
+# Schema overview:
+# - schemaVersion: 1
+# - rules.<stable-id>:
+#     kind: "typicalAilmentSource"
+#     targetFocusTag: Focus tag ID from FOCUS_TAG_CATALOG (synergy category)
+#     mechanicTag: Optional MechanicTag from MECHANIC_TAGS for explicit producer checks
+#     typicalSourceFocusTags: Non-empty OR-list of damage Focus tag IDs from FOCUS_TAG_CATALOG
+#     applicationMode: "hitContribution" | "explicitChanceRequired"
+#     allowAlternativeSources: true (explicit skill/support/item evidence overrides typical-path heuristics)
+#     rationale: { en, de } player-facing explanation
+#     provenance: { source, keywordIds[], exampleSupportIds?[], note } verified against generated datasets
+#
+# Note: Rules describe typical paths only. A damage focus tag never guarantees actual or reliable
+# application, and missing a typical tag never proves an ailment is impossible.
+#
+# Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate
+# `data/generated/profile-rules.json`.
+schemaVersion: 1
+rules:
+  ailment-source-bleed:
+    kind: typicalAilmentSource
+    targetFocusTag: Bleed
+    mechanicTag: Bleed
+    typicalSourceFocusTags:
+      - Physical
+    applicationMode: explicitChanceRequired
+    allowAlternativeSources: true
+    rationale:
+      en: "Bleeding scales from Physical Hit damage, but Physical damage does not inherently inflict Bleeding — you still need an explicit source of Bleeding chance or application (such as a Bleed skill, Bleed Support, passives, or gear). Alternative mechanics (like Malady Support) can also shift how Bleeding chance is sourced."
+      de: "Blutung skaliert über physischen Trefferschaden, wird von physischem Schaden aber nicht automatisch ausgelöst – du brauchst zusätzlich eine explizite Quelle für Blutungschance oder -anwendung (z. B. einen Blutungs-Skill, Blutung-Support, Passives oder Ausrüstung). Alternative Mechaniken (z. B. Malady-Support) können die Quelle zusätzlich verändern."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Bleeding
+        - Contributes
+      exampleSupportIds:
+        - BleedSupport
+        - BleedSupportTwo
+        - BleedSupportThree
+        - MaladySupport
+      note: "Verified against keywords.json (Bleeding, Contributes) and supports.json: Physical Hit damage sets Bleed magnitude, while an explicit source of Bleeding chance is required."
+
+  ailment-source-freeze:
+    kind: typicalAilmentSource
+    targetFocusTag: Freeze
+    mechanicTag: Freeze
+    typicalSourceFocusTags:
+      - Cold
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Cold Hit damage typically contributes to Freeze buildup, though a Cold focus tag alone does not guarantee reliable Freezes (non-Hit skills, low buildup vs. enemy Ailment Threshold, or cannot-inflict drawbacks can prevent it). Alternative sources such as Chaotic Freeze, Tul's Stillness, Olroth's Hubris, or dedicated Freeze skills can enable Freeze without a Cold damage focus."
+      de: "Kälte-Trefferschaden trägt typischerweise zum Einfrieren-Aufbau bei, doch ein Kälte-Tag allein garantiert kein verlässliches Einfrieren (Nicht-Treffer-Skills, zu wenig Aufbau gegen die Ailment-Schwelle oder Einschränkungen können es verhindern). Alternative Quellen wie Chaotic Freeze, Tul's Stillness, Olroth's Hubris oder explizite Freeze-Skills können Einfrieren auch ohne Kälte-Fokus ermöglichen."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Freeze
+        - Contributes
+      exampleSupportIds:
+        - ChaoticFreezeSupport
+        - OlrothsHubrisSupport
+        - TulsStillnessSupport
+      note: "Verified against keywords.json (Freeze, Contributes) and supports.json: Cold Hit damage contributes to Freeze buildup by default; Chaos/Physical contribution supports provide alternative paths."
+
+  ailment-source-ignite:
+    kind: typicalAilmentSource
+    targetFocusTag: Ignite
+    mechanicTag: Ignite
+    typicalSourceFocusTags:
+      - Fire
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Fire Hit damage typically builds Flammability and contributes to Ignite magnitude, though a Fire focus tag alone does not guarantee reliable Ignites (non-Hit skills, low Flammability, or cannot-inflict drawbacks may prevent it). Alternative paths such as Ignited Ground, Infernal Legion, Xoph's Pyre, or item/passive modifiers can inflict Ignite outside a standard Fire-hit setup."
+      de: "Feuer-Trefferschaden baut typischerweise Entflammbarkeit (Flammability) auf und skaliert Entzünden, doch ein Feuer-Tag allein garantiert kein verlässliches Entzünden (Nicht-Treffer-Skills, zu geringe Entflammbarkeit oder Einschränkungen können es verhindern). Alternative Wege wie Ignited Ground, Infernal Legion, Xoph's Pyre oder Passives/Ausrüstung können Entzünden auch ohne klassischen Feuer-Treffer-Fokus auslösen."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Ignite
+        - Flammability
+        - Contributes
+      exampleSupportIds:
+        - InfernalLegionSupport
+        - XophsPyreSupport
+      note: "Verified against keywords.json (Ignite, Flammability, Contributes) and supports.json: Fire Hit damage builds Flammability/Ignite by default; Ignited Ground, Minion, and Chaos-contribution supports provide alternative paths."
+
+  ailment-source-poison:
+    kind: typicalAilmentSource
+    targetFocusTag: Poison
+    mechanicTag: Poison
+    typicalSourceFocusTags:
+      - Physical
+      - Chaos
+    applicationMode: explicitChanceRequired
+    allowAlternativeSources: true
+    rationale:
+      en: "Both Physical and Chaos Hit damage typically contribute to Poison magnitude, but neither inherently inflicts Poison — you always need an explicit source of Poison chance or application (such as a Poison skill, Poison Support, passives, or gear). Alternative mechanics (like Malady Support or conversion effects) can also supply Poison."
+      de: "Sowohl physischer als auch Chaos-Trefferschaden tragen typischerweise zur Gift-Stärke bei, lösen Gift aber nicht von selbst aus – du brauchst immer eine explizite Quelle für Giftchance oder -anwendung (z. B. einen Gift-Skill, Gift-Support, Passives oder Ausrüstung). Alternative Mechaniken (z. B. Malady-Support oder Umwandlungen) können Gift zusätzlich ermöglichen."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Poison
+        - Contributes
+      exampleSupportIds:
+        - PoisonSupport
+        - PoisonSupportTwo
+        - PoisonSupportThree
+        - MaladySupport
+      note: "Verified against keywords.json (Poison, Contributes) and supports.json: Physical or Chaos Hit damage contributes to Poison magnitude (OR-list), while an explicit source of Poison chance is required."
+
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Lightning
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Lightning Hit damage typically contributes to Shock chance, though a Lightning focus tag alone does not guarantee reliable Shocks (depends on Hit damage vs. Ailment Threshold, Hit capability, and restrictions). Missing Lightning does not make Shock impossible — explicit sources like Shocked Ground (Shocking Leap, Charged Mark), Esh's Radiance, passives, or gear can still apply Shock."
+      de: "Blitz-Trefferschaden trägt typischerweise zur Schock-Chance bei, doch ein Blitz-Tag allein garantiert keinen verlässlichen Schock (abhängig von Trefferschaden gegen die Ailment-Schwelle, Trefferfähigkeit und Einschränkungen). Fehlendes Blitz-Tag macht Schock nicht unmöglich – explizite Quellen wie Shocked Ground (Shocking Leap, Charged Mark), Esh's Radiance, Passives oder Ausrüstung können dennoch Schock auslösen."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Shock
+        - Contributes
+      exampleSupportIds:
+        - ChargedMarkSupport
+        - EshsRadianceSupport
+        - ShockingLeapSupport
+      note: "Verified against keywords.json (Shock, Contributes) and supports.json: Lightning Hit damage contributes to Shock chance by default; Shocked Ground and Chaos-contribution supports provide explicit alternative sources."

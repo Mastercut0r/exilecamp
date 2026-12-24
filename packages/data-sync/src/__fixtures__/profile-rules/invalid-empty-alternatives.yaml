@@ -1,0 +1,17 @@
+schemaVersion: 1
+rules:
+  ailment-source-freeze:
+    kind: typicalAilmentSource
+    targetFocusTag: Freeze
+    mechanicTag: Freeze
+    typicalSourceFocusTags: []
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Empty alternatives must be rejected."
+      de: "Leere Alternativen müssen abgelehnt werden."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Freeze
+      note: "Negative fixture: empty typicalSourceFocusTags."

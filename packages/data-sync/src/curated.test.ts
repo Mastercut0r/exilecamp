@@ -1,3 +1,6 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   GENERATED_DATA_SCHEMA_VERSION,
@@ -7,13 +10,25 @@ import {
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
+  buildProfileRulesDataset,
   buildScalingGlossaryDataset,
   parseCuratedCombosYaml,
+  parseCuratedProfileRulesYaml,
   parseCuratedScalingGlossaryYaml,
   parseCuratedSupportsYaml,
   parseCuratedTranslationsYaml,
   validateCuratedReferences,
 } from "./curated.js";
+
+const FIXTURES_DIR = path.join(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "__fixtures__",
+  "profile-rules",
+);
+
+async function readProfileRuleFixture(fileName: string): Promise<string> {
+  return readFile(path.join(FIXTURES_DIR, fileName), "utf8");
+}
 
 describe("curated YAML schema validation (Zod)", () => {
   it("accepts valid bilingual supports and combos YAML", () => {
@@ -118,15 +133,45 @@ entries:
       de: "Multipliziert Schaden."
 `);
 
+    const profileRules = parseCuratedProfileRulesYaml(`
+schemaVersion: 1
+rules:
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Lightning
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Lightning hits typically contribute to Shock."
+      de: "Blitz-Treffer tragen typischerweise zu Schock bei."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - NonExistentKeyword
+      exampleSupportIds:
+        - NonExistentRuleSupport
+      note: "Reference validation test."
+`);
+
     expect(() =>
       validateCuratedReferences({
-        curated: { supports, combos, translationsDe, scalingGlossary },
+        curated: {
+          supports,
+          combos,
+          translationsDe,
+          scalingGlossary,
+          profileRules,
+        },
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),
         validNodeIds: new Set([61525]),
+        validKeywordIds: new Set(["Shock"]),
       }),
     ).toThrow(
-      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999/,
+      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999[\s\S]*NonExistentRuleSupport[\s\S]*NonExistentKeyword/,
     );
   });
 
@@ -193,6 +238,149 @@ entries:
       en: "Invalid"
 `),
     ).toThrow();
+  });
+
+  it("parses positive multi-source profile-rules fixture and builds deterministically sorted dataset", async () => {
+    const yaml = await readProfileRuleFixture("valid-multi-source.yaml");
+    const parsed = parseCuratedProfileRulesYaml(yaml);
+    const dataset = buildProfileRulesDataset(
+      {
+        schemaVersion: GENERATED_DATA_SCHEMA_VERSION,
+        sourceRepo: "test",
+        sourceRef: "dev",
+        treeVersion: "1_0",
+      },
+      parsed,
+    );
+
+    expect(dataset.rules.map((r) => r.id)).toEqual([
+      "ailment-source-poison",
+      "ailment-source-shock",
+    ]);
+    expect(dataset.rules[0]?.typicalSourceFocusTags).toEqual([
+      "Chaos",
+      "Physical",
+    ]);
+    expect(dataset.rules[0]?.applicationMode).toBe("explicitChanceRequired");
+    expect(dataset.rules[0]?.provenance.keywordIds).toEqual([
+      "Contributes",
+      "Poison",
+    ]);
+    expect(dataset.rules[0]?.provenance.exampleSupportIds).toEqual([
+      "MaladySupport",
+      "PoisonSupport",
+    ]);
+    expect(dataset.rules[1]?.typicalSourceFocusTags).toEqual(["Lightning"]);
+    expect(dataset.rules[1]?.applicationMode).toBe("hitContribution");
+  });
+
+  it("rejects negative profile-rules fixtures with helpful issue paths", async () => {
+    const emptyAlternatives = await readProfileRuleFixture(
+      "invalid-empty-alternatives.yaml",
+    );
+    expect(() => parseCuratedProfileRulesYaml(emptyAlternatives)).toThrow(
+      /rules\.ailment-source-freeze\.typicalSourceFocusTags/,
+    );
+
+    const duplicateTarget = await readProfileRuleFixture(
+      "invalid-duplicate-target.yaml",
+    );
+    expect(() => parseCuratedProfileRulesYaml(duplicateTarget)).toThrow(
+      /rules\.ailment-source-shock-conflict\.targetFocusTag[\s\S]*Duplicate\/conflicting/,
+    );
+
+    const unknownAndMissing = await readProfileRuleFixture(
+      "invalid-unknown-and-missing-text.yaml",
+    );
+    expect(() => parseCuratedProfileRulesYaml(unknownAndMissing)).toThrow(
+      /rules\.ailment-source-unknown\.rationale\.de[\s\S]*rules\.ailment-source-unknown\.provenance\.note[\s\S]*rules\.ailment-source-unknown\.targetFocusTag[\s\S]*rules\.ailment-source-unknown\.typicalSourceFocusTags\.0/,
+    );
+
+    const contradictory = await readProfileRuleFixture(
+      "invalid-contradictory-rule.yaml",
+    );
+    expect(() => parseCuratedProfileRulesYaml(contradictory)).toThrow(
+      /rules\.ailment-source-contradiction\.targetFocusTag[\s\S]*rules\.ailment-source-contradiction\.allowAlternativeSources[\s\S]*rules\.ailment-source-contradiction\.typicalSourceFocusTags\.0[\s\S]*rules\.ailment-source-contradiction\.typicalSourceFocusTags\.1/,
+    );
+  });
+
+  it("rejects duplicate YAML rule IDs, duplicate source alternatives, mismatched mechanics, and unknown fields", () => {
+    expect(() =>
+      parseCuratedProfileRulesYaml(`
+schemaVersion: 1
+rules:
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    typicalSourceFocusTags: [Lightning]
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "A"
+      de: "A"
+    provenance:
+      source: poe2Keywords
+      keywordIds: [Shock]
+      note: "Note"
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Freeze
+    typicalSourceFocusTags: [Cold]
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "B"
+      de: "B"
+    provenance:
+      source: poe2Keywords
+      keywordIds: [Freeze]
+      note: "Note"
+`),
+    ).toThrow(/unique/i);
+
+    expect(() =>
+      parseCuratedProfileRulesYaml(`
+schemaVersion: 1
+rules:
+  ailment-source-poison:
+    kind: typicalAilmentSource
+    targetFocusTag: Poison
+    mechanicTag: Bleed
+    typicalSourceFocusTags: [Physical, Physical]
+    applicationMode: explicitChanceRequired
+    allowAlternativeSources: true
+    rationale:
+      en: "Poison"
+      de: "Gift"
+    provenance:
+      source: poe2Keywords
+      keywordIds: [Poison, Poison]
+      note: "Note"
+`),
+    ).toThrow(
+      /rules\.ailment-source-poison\.mechanicTag[\s\S]*rules\.ailment-source-poison\.typicalSourceFocusTags\.1[\s\S]*rules\.ailment-source-poison\.provenance\.keywordIds\.1/,
+    );
+
+    expect(() =>
+      parseCuratedProfileRulesYaml(`
+schemaVersion: 1
+rules:
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    typicalSourceFocusTags: [Lightning]
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    forbiddenTags: [Fire]
+    rationale:
+      en: "Shock"
+      de: "Schock"
+    provenance:
+      source: poe2Keywords
+      keywordIds: [Shock]
+      note: "Note"
+`),
+    ).toThrow(/forbiddenTags/);
   });
 });
 

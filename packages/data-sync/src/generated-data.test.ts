@@ -3,6 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildIngameKeywordIndex,
+  FOCUS_TAG_CATALOG,
   GEM_ICON_BASE_URL,
   lookupMechanicKeyword,
   lookupSkillTagKeyword,
@@ -11,6 +12,7 @@ import {
   resolveGemIconUrl,
   SCALING_GLOSSARY_KEYS,
   type GeneratedKeywordsDataset,
+  type GeneratedProfileRulesDataset,
   type GeneratedScalingGlossaryDataset,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
@@ -293,6 +295,144 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(result.curatedSkillCount).toBeGreaterThanOrEqual(15);
     expect(result.germanNameCount).toBeGreaterThanOrEqual(8);
     expect(result.scalingGlossaryCount).toBe(SCALING_GLOSSARY_KEYS.length);
+    expect(result.profileRuleCount).toBe(5);
+  });
+
+  it("generates a complete, deterministically sorted profile-rules.json with verified references and no volatile fields", async () => {
+    const [profileRules, keywords, supports] = await Promise.all([
+      readGeneratedJson<GeneratedProfileRulesDataset>("profile-rules.json"),
+      readGeneratedJson<GeneratedKeywordsDataset>("keywords.json"),
+      readGeneratedJson<GeneratedSupportsDataset>("supports.json"),
+    ]);
+
+    expect(profileRules.meta).toEqual({
+      schemaVersion: 1,
+      sourceRepo: "PathOfBuildingCommunity/PathOfBuilding-PoE2",
+      sourceRef: "dev",
+      treeVersion: "1_0",
+    });
+    expect(Object.keys(profileRules)).toEqual(["meta", "rules"]);
+
+    const ids = profileRules.rules.map((rule) => rule.id);
+    expect(ids).toEqual([
+      "ailment-source-bleed",
+      "ailment-source-freeze",
+      "ailment-source-ignite",
+      "ailment-source-poison",
+      "ailment-source-shock",
+    ]);
+    expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b, "en")));
+
+    const focusTagById = new Map(FOCUS_TAG_CATALOG.map((t) => [t.id, t]));
+    const mechanicSet = new Set<string>(MECHANIC_TAGS);
+    const keywordIdSet = new Set(keywords.entries.map((k) => k.id));
+    const supportIdSet = new Set(supports.supports.map((s) => s.id));
+
+    for (const rule of profileRules.rules) {
+      expect(rule.kind).toBe("typicalAilmentSource");
+      expect(focusTagById.get(rule.targetFocusTag)?.category).toBe("synergy");
+      expect(rule.mechanicTag).toBeDefined();
+      expect(mechanicSet.has(rule.mechanicTag!)).toBe(true);
+      expect(rule.typicalSourceFocusTags.length).toBeGreaterThanOrEqual(1);
+      expect(rule.typicalSourceFocusTags).toEqual(
+        [...rule.typicalSourceFocusTags].sort((a, b) => a.localeCompare(b, "en")),
+      );
+      for (const sourceTag of rule.typicalSourceFocusTags) {
+        expect(focusTagById.get(sourceTag)?.category).toBe("damage");
+      }
+      expect(rule.allowAlternativeSources).toBe(true);
+      expect(rule.rationale.en.trim().length).toBeGreaterThan(0);
+      expect(rule.rationale.de?.trim().length).toBeGreaterThan(0);
+      expect(rule.provenance.note.trim().length).toBeGreaterThan(0);
+      expect(rule.provenance.keywordIds.length).toBeGreaterThanOrEqual(1);
+      for (const kwId of rule.provenance.keywordIds) {
+        expect(keywordIdSet.has(kwId), `Unknown keywordId "${kwId}"`).toBe(true);
+      }
+      for (const supId of rule.provenance.exampleSupportIds ?? []) {
+        expect(supportIdSet.has(supId), `Unknown supportId "${supId}"`).toBe(
+          true,
+        );
+      }
+    }
+
+    const byTarget = new Map(
+      profileRules.rules.map((rule) => [rule.targetFocusTag, rule]),
+    );
+    expect(byTarget.get("Freeze")?.typicalSourceFocusTags).toEqual(["Cold"]);
+    expect(byTarget.get("Freeze")?.applicationMode).toBe("hitContribution");
+    expect(byTarget.get("Shock")?.typicalSourceFocusTags).toEqual([
+      "Lightning",
+    ]);
+    expect(byTarget.get("Shock")?.applicationMode).toBe("hitContribution");
+    expect(byTarget.get("Ignite")?.typicalSourceFocusTags).toEqual(["Fire"]);
+    expect(byTarget.get("Ignite")?.applicationMode).toBe("hitContribution");
+    expect(byTarget.get("Bleed")?.typicalSourceFocusTags).toEqual(["Physical"]);
+    expect(byTarget.get("Bleed")?.applicationMode).toBe(
+      "explicitChanceRequired",
+    );
+    expect(byTarget.get("Poison")?.typicalSourceFocusTags).toEqual([
+      "Chaos",
+      "Physical",
+    ]);
+    expect(byTarget.get("Poison")?.applicationMode).toBe(
+      "explicitChanceRequired",
+    );
+  });
+
+  it("preserves RPN skill-type operator ordering across skills.json and supports.json", async () => {
+    const [skills, supports] = await Promise.all([
+      readGeneratedJson<GeneratedSkillsDataset>("skills.json"),
+      readGeneratedJson<GeneratedSupportsDataset>("supports.json"),
+    ]);
+
+    const pounce = skills.skills.find((s) => s.id === "WolfPounce");
+    expect(pounce?.metaSocketRules?.requireSkillTypes).toEqual([
+      "Mark",
+      "Triggerable",
+      "AND",
+    ]);
+
+    const handOfChayula = skills.skills.find((s) => s.id === "HandOfChayula");
+    expect(handOfChayula?.metaSocketRules?.requireSkillTypes).toEqual([
+      "AppliesCurse",
+      "Mark",
+      "OR",
+    ]);
+
+    const rpnOperators = new Set(["AND", "OR", "NOT"]);
+    const isValidRpnSequence = (tokens: readonly string[]): boolean => {
+      if (tokens.length === 0) return true;
+      let depth = 0;
+      for (const token of tokens) {
+        if (token === "NOT") {
+          if (depth < 1) return false;
+        } else if (token === "AND" || token === "OR") {
+          if (depth < 2) return false;
+          depth -= 1;
+        } else {
+          depth += 1;
+        }
+      }
+      return depth >= 1;
+    };
+
+    const rpnSupports = supports.supports.filter(
+      (s) =>
+        s.requireSkillTypes.some((t) => rpnOperators.has(t)) ||
+        s.excludeSkillTypes.some((t) => rpnOperators.has(t)),
+    );
+    expect(rpnSupports.length).toBeGreaterThan(50);
+
+    for (const support of rpnSupports) {
+      expect(
+        isValidRpnSequence(support.requireSkillTypes),
+        `Invalid requireSkillTypes RPN order on ${support.id}: ${support.requireSkillTypes.join(", ")}`,
+      ).toBe(true);
+      expect(
+        isValidRpnSequence(support.excludeSkillTypes),
+        `Invalid excludeSkillTypes RPN order on ${support.id}: ${support.excludeSkillTypes.join(", ")}`,
+      ).toBe(true);
+    }
   });
 
   it("generates a complete, deterministically sorted bilingual scaling-glossary.json", async () => {

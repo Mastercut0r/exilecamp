@@ -1,0 +1,44 @@
+schemaVersion: 1
+rules:
+  ailment-source-shock:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Lightning
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Lightning Hit damage typically contributes to Shock chance, while explicit alternative sources remain valid."
+      de: "Blitz-Trefferschaden trägt typischerweise zur Schock-Chance bei, während explizite alternative Quellen gültig bleiben."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Shock
+        - Contributes
+      exampleSupportIds:
+        - EshsRadianceSupport
+        - ChargedMarkSupport
+      note: "Fixture verifying single-source elemental ailment rule."
+
+  ailment-source-poison:
+    kind: typicalAilmentSource
+    targetFocusTag: Poison
+    mechanicTag: Poison
+    typicalSourceFocusTags:
+      - Physical
+      - Chaos
+    applicationMode: explicitChanceRequired
+    allowAlternativeSources: true
+    rationale:
+      en: "Physical or Chaos Hit damage scales Poison magnitude, but an explicit source of Poison chance is required."
+      de: "Physischer oder Chaos-Trefferschaden skaliert Gift-Stärke, aber eine explizite Quelle für Giftchance ist erforderlich."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Poison
+        - Contributes
+      exampleSupportIds:
+        - PoisonSupport
+        - MaladySupport
+      note: "Fixture verifying multi-source OR-list ailment rule."

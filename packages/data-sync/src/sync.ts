@@ -20,6 +20,7 @@ import {
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
+  buildProfileRulesDataset,
   buildScalingGlossaryDataset,
   loadCuratedData,
   validateCuratedReferences,
@@ -49,6 +50,7 @@ export interface SyncSummary {
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly scalingGlossaryCount: number;
+  readonly profileRuleCount: number;
   readonly keywordCount: number;
   readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
   readonly unclassifiedSupportCount: number;
@@ -256,23 +258,27 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
   readonly curatedSupportCount: number;
   readonly germanNameCount: number;
   readonly scalingGlossaryCount: number;
+  readonly profileRuleCount: number;
 }> {
   const curated = await loadCuratedData(config.curatedDir);
-  const [skillsRaw, supportsRaw, treeRaw] = await Promise.all([
+  const [skillsRaw, supportsRaw, treeRaw, keywordsRaw] = await Promise.all([
     readFile(path.join(config.outputDir, "skills.json"), "utf8"),
     readFile(path.join(config.outputDir, "supports.json"), "utf8"),
     readFile(path.join(config.outputDir, "tree.json"), "utf8"),
+    readFile(path.join(config.outputDir, "keywords.json"), "utf8"),
   ]);
 
   const skillsDataset = JSON.parse(skillsRaw) as GeneratedSkillsDataset;
   const supportsDataset = JSON.parse(supportsRaw) as GeneratedSupportsDataset;
   const treeDataset = JSON.parse(treeRaw) as GeneratedTreeDataset;
+  const keywordsDataset = JSON.parse(keywordsRaw) as GeneratedKeywordsDataset;
 
   validateCuratedReferences({
     curated,
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
+    validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
   return {
@@ -283,6 +289,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
       Object.keys(curated.translationsDe.supports).length +
       Object.keys(curated.translationsDe.nodes).length,
     scalingGlossaryCount: Object.keys(curated.scalingGlossary.entries).length,
+    profileRuleCount: Object.keys(curated.profileRules.rules).length,
   };
 }
 
@@ -351,11 +358,21 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     meta,
   );
 
+  const keywordsDataset: GeneratedKeywordsDataset = parseRepoeKeywords(
+    loadedRepoe.get("data/keywords.json")!,
+    {
+      meta,
+      sourceRepo: config.repoeRepo,
+      sourceRef: config.repoeRef,
+    },
+  );
+
   validateCuratedReferences({
     curated,
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
+    validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
   const treeDataset: GeneratedTreeDataset = {
@@ -371,13 +388,9 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curated.scalingGlossary,
   );
 
-  const keywordsDataset: GeneratedKeywordsDataset = parseRepoeKeywords(
-    loadedRepoe.get("data/keywords.json")!,
-    {
-      meta,
-      sourceRepo: config.repoeRepo,
-      sourceRef: config.repoeRef,
-    },
+  const profileRulesDataset = buildProfileRulesDataset(
+    meta,
+    curated.profileRules,
   );
 
   await mkdir(config.outputDir, { recursive: true });
@@ -389,6 +402,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     config.outputDir,
     "scaling-glossary.json",
   );
+  const profileRulesPath = path.join(config.outputDir, "profile-rules.json");
   const keywordsPath = path.join(config.outputDir, "keywords.json");
 
   await Promise.all([
@@ -403,6 +417,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     writeFile(
       scalingGlossaryPath,
       `${JSON.stringify(scalingGlossaryDataset, null, 2)}\n`,
+      "utf8",
+    ),
+    writeFile(
+      profileRulesPath,
+      `${JSON.stringify(profileRulesDataset, null, 2)}\n`,
       "utf8",
     ),
     writeFile(
@@ -449,6 +468,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,
     scalingGlossaryCount: scalingGlossaryDataset.entries.length,
+    profileRuleCount: profileRulesDataset.rules.length,
     keywordCount: keywordsDataset.entries.length,
     supportIntentCounts,
     unclassifiedSupportCount,
@@ -462,6 +482,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       supportsPath,
       treePath,
       scalingGlossaryPath,
+      profileRulesPath,
       keywordsPath,
     ],
   };

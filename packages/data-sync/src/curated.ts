@@ -3,15 +3,21 @@ import path from "node:path";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 import {
+  FOCUS_TAG_CATALOG,
   MECHANIC_TAGS,
+  PROFILE_RULE_APPLICATION_MODES,
+  PROFILE_RULE_KINDS,
+  PROFILE_RULE_PROVENANCE_SOURCES,
   SCALING_GLOSSARY_CATEGORIES,
   SCALING_GLOSSARY_KEYS,
   SUPPORT_DRAWBACK_KINDS,
   SUPPORT_INTENTS,
   type GeneratedDatasetMeta,
+  type GeneratedProfileRulesDataset,
   type GeneratedScalingGlossaryDataset,
   type LocalizedText,
   type MechanicTag,
+  type ProfileRule,
   type ScalingGlossaryEntry,
   type ScalingGlossaryKey,
   type SkillDefinition,
@@ -27,11 +33,28 @@ const LocalizedTextSchema = z
   })
   .strict();
 
+const RequiredBilingualTextSchema = z
+  .object({
+    en: z.string().trim().min(1, "English ('en') text must not be empty"),
+    de: z.string().trim().min(1, "German ('de') text must not be empty"),
+  })
+  .strict();
+
+const FOCUS_TAG_BY_ID = new Map(
+  FOCUS_TAG_CATALOG.map((tag) => [tag.id, tag] as const),
+);
+const MECHANIC_TAG_SET = new Set<string>(MECHANIC_TAGS);
+
 const SupportIntentSchema = z.enum(SUPPORT_INTENTS);
 const MechanicTagSchema = z.enum(MECHANIC_TAGS);
 const DrawbackKindSchema = z.enum(SUPPORT_DRAWBACK_KINDS);
 const ScalingGlossaryCategorySchema = z.enum(SCALING_GLOSSARY_CATEGORIES);
 const ScalingGlossaryKeySchema = z.enum(SCALING_GLOSSARY_KEYS);
+const ProfileRuleKindSchema = z.enum(PROFILE_RULE_KINDS);
+const ProfileRuleApplicationModeSchema = z.enum(PROFILE_RULE_APPLICATION_MODES);
+const ProfileRuleProvenanceSourceSchema = z.enum(
+  PROFILE_RULE_PROVENANCE_SOURCES,
+);
 
 const CuratedDrawbackSchema = z
   .object({
@@ -105,6 +128,214 @@ export const CuratedScalingGlossaryFileSchema = z
   })
   .strict();
 
+const CuratedProfileRuleProvenanceSchema = z
+  .object({
+    source: ProfileRuleProvenanceSourceSchema,
+    keywordIds: z
+      .array(z.string().trim().min(1, "keywordId must not be empty"))
+      .min(
+        1,
+        "provenance.keywordIds must contain at least one verifiable keyword ID",
+      ),
+    exampleSupportIds: z
+      .array(z.string().trim().min(1, "exampleSupportId must not be empty"))
+      .min(
+        1,
+        "provenance.exampleSupportIds must contain at least one support ID when provided",
+      )
+      .optional(),
+    note: z.string().trim().min(1, "provenance.note must not be empty"),
+  })
+  .strict();
+
+const CuratedProfileRuleSchema = z
+  .object({
+    kind: ProfileRuleKindSchema,
+    targetFocusTag: z
+      .string()
+      .trim()
+      .min(1, "targetFocusTag must not be empty"),
+    mechanicTag: MechanicTagSchema.optional(),
+    typicalSourceFocusTags: z
+      .array(z.string().trim().min(1, "Source focus tag must not be empty"))
+      .min(
+        1,
+        "typicalSourceFocusTags must contain at least one alternative source tag",
+      ),
+    applicationMode: ProfileRuleApplicationModeSchema,
+    allowAlternativeSources: z.boolean(),
+    rationale: RequiredBilingualTextSchema,
+    provenance: CuratedProfileRuleProvenanceSchema,
+  })
+  .strict();
+
+const PROFILE_RULE_ID_RE = /^[a-z][a-z0-9-]*$/;
+
+export const CuratedProfileRulesFileSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    rules: z.record(
+      z
+        .string()
+        .regex(
+          PROFILE_RULE_ID_RE,
+          "Rule ID must be lowercase kebab-case (e.g. 'ailment-source-shock')",
+        ),
+      CuratedProfileRuleSchema,
+    ),
+  })
+  .strict()
+  .superRefine((data, ctx) => {
+    const entries = Object.entries(data.rules);
+    if (entries.length === 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["rules"],
+        message: "rules must contain at least one profile rule",
+      });
+      return;
+    }
+
+    const seenTargetByKind = new Map<string, string>();
+    const seenMechanicByKind = new Map<string, string>();
+
+    for (const [ruleId, rule] of entries) {
+      const targetDef = FOCUS_TAG_BY_ID.get(rule.targetFocusTag);
+      if (!targetDef) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rules", ruleId, "targetFocusTag"],
+          message: `Unknown focus tag "${rule.targetFocusTag}" (not in FOCUS_TAG_CATALOG)`,
+        });
+      } else if (
+        rule.kind === "typicalAilmentSource" &&
+        targetDef.category !== "synergy"
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rules", ruleId, "targetFocusTag"],
+          message: `Contradictory targetFocusTag "${rule.targetFocusTag}" (category "${targetDef.category}"); typicalAilmentSource rules must target a "synergy" focus tag`,
+        });
+      }
+
+      const targetKey = `${rule.kind}:${rule.targetFocusTag}`;
+      const existingTargetRuleId = seenTargetByKind.get(targetKey);
+      if (existingTargetRuleId !== undefined) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rules", ruleId, "targetFocusTag"],
+          message: `Duplicate/conflicting rule for (${rule.kind}, "${rule.targetFocusTag}") — already defined by "${existingTargetRuleId}"`,
+        });
+      } else {
+        seenTargetByKind.set(targetKey, ruleId);
+      }
+
+      if (rule.mechanicTag !== undefined) {
+        if (
+          MECHANIC_TAG_SET.has(rule.targetFocusTag) &&
+          rule.mechanicTag !== rule.targetFocusTag
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "mechanicTag"],
+            message: `Contradictory mechanicTag "${rule.mechanicTag}" for targetFocusTag "${rule.targetFocusTag}"`,
+          });
+        }
+
+        const mechanicKey = `${rule.kind}:${rule.mechanicTag}`;
+        const existingMechanicRuleId = seenMechanicByKind.get(mechanicKey);
+        if (existingMechanicRuleId !== undefined) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "mechanicTag"],
+            message: `Duplicate/conflicting rule for (${rule.kind}, mechanicTag "${rule.mechanicTag}") — already defined by "${existingMechanicRuleId}"`,
+          });
+        } else {
+          seenMechanicByKind.set(mechanicKey, ruleId);
+        }
+      }
+
+      if (
+        rule.kind === "typicalAilmentSource" &&
+        !rule.allowAlternativeSources
+      ) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["rules", ruleId, "allowAlternativeSources"],
+          message:
+            "Contradictory typicalAilmentSource rule: allowAlternativeSources must be true so explicit skill/support evidence can override typical-path heuristics",
+        });
+      }
+
+      const seenSourceTags = new Set<string>();
+      for (const [index, sourceTag] of rule.typicalSourceFocusTags.entries()) {
+        const sourceDef = FOCUS_TAG_BY_ID.get(sourceTag);
+        if (!sourceDef) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "typicalSourceFocusTags", index],
+            message: `Unknown focus tag "${sourceTag}" (not in FOCUS_TAG_CATALOG)`,
+          });
+        } else if (
+          rule.kind === "typicalAilmentSource" &&
+          sourceDef.category !== "damage"
+        ) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "typicalSourceFocusTags", index],
+            message: `Contradictory source focus tag "${sourceTag}" (category "${sourceDef.category}"); typicalAilmentSource rules require "damage" focus tags`,
+          });
+        }
+
+        if (sourceTag === rule.targetFocusTag) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "typicalSourceFocusTags", index],
+            message: `Contradictory self-reference: typicalSourceFocusTags must not contain targetFocusTag "${sourceTag}"`,
+          });
+        }
+
+        if (seenSourceTags.has(sourceTag)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "typicalSourceFocusTags", index],
+            message: `Duplicate source focus tag "${sourceTag}" in typicalSourceFocusTags`,
+          });
+        } else {
+          seenSourceTags.add(sourceTag);
+        }
+      }
+
+      const seenKeywordIds = new Set<string>();
+      for (const [index, keywordId] of rule.provenance.keywordIds.entries()) {
+        if (seenKeywordIds.has(keywordId)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "provenance", "keywordIds", index],
+            message: `Duplicate keywordId "${keywordId}" in provenance.keywordIds`,
+          });
+        } else {
+          seenKeywordIds.add(keywordId);
+        }
+      }
+
+      const seenSupportIds = new Set<string>();
+      for (const [index, supportId] of (
+        rule.provenance.exampleSupportIds ?? []
+      ).entries()) {
+        if (seenSupportIds.has(supportId)) {
+          ctx.addIssue({
+            code: "custom",
+            path: ["rules", ruleId, "provenance", "exampleSupportIds", index],
+            message: `Duplicate exampleSupportId "${supportId}" in provenance.exampleSupportIds`,
+          });
+        } else {
+          seenSupportIds.add(supportId);
+        }
+      }
+    }
+  });
+
 export type CuratedSupportOverride = z.infer<typeof CuratedSupportOverrideSchema>;
 export type CuratedSupportsFile = z.infer<typeof CuratedSupportsFileSchema>;
 export type CuratedSkillComboOverride = z.infer<
@@ -118,12 +349,17 @@ export type CuratedScalingGlossaryEntry = z.infer<
 export type CuratedScalingGlossaryFile = z.infer<
   typeof CuratedScalingGlossaryFileSchema
 >;
+export type CuratedProfileRule = z.infer<typeof CuratedProfileRuleSchema>;
+export type CuratedProfileRulesFile = z.infer<
+  typeof CuratedProfileRulesFileSchema
+>;
 
 export interface LoadedCuratedData {
   readonly supports: CuratedSupportsFile;
   readonly combos: CuratedCombosFile;
   readonly translationsDe: CuratedTranslationsFile;
   readonly scalingGlossary: CuratedScalingGlossaryFile;
+  readonly profileRules: CuratedProfileRulesFile;
 }
 
 export function parseCuratedSupportsYaml(yamlText: string): CuratedSupportsFile {
@@ -146,6 +382,74 @@ export function parseCuratedScalingGlossaryYaml(
 ): CuratedScalingGlossaryFile {
   const raw: unknown = parseYaml(yamlText);
   return CuratedScalingGlossaryFileSchema.parse(raw);
+}
+
+export function parseCuratedProfileRulesYaml(
+  yamlText: string,
+): CuratedProfileRulesFile {
+  const raw: unknown = parseYaml(yamlText);
+  const parsed = CuratedProfileRulesFileSchema.safeParse(raw);
+  if (!parsed.success) {
+    const details = parsed.error.issues
+      .map((issue) => {
+        const issuePath =
+          issue.path.length > 0 ? issue.path.join(".") : "<root>";
+        return `- ${issuePath}: ${issue.message}`;
+      })
+      .join("\n");
+    throw new Error(
+      `Invalid curated profile-rules YAML (${parsed.error.issues.length} error(s)):\n${details}`,
+    );
+  }
+  return parsed.data;
+}
+
+export function buildProfileRulesDataset(
+  meta: GeneratedDatasetMeta,
+  profileRulesFile: CuratedProfileRulesFile,
+): GeneratedProfileRulesDataset {
+  const rules: ProfileRule[] = Object.entries(profileRulesFile.rules)
+    .sort(([a], [b]) => a.localeCompare(b, "en"))
+    .map(([id, rule]) => {
+      const typicalSourceFocusTags = [...rule.typicalSourceFocusTags].sort(
+        (a, b) => a.localeCompare(b, "en"),
+      );
+      const keywordIds = [...rule.provenance.keywordIds].sort((a, b) =>
+        a.localeCompare(b, "en"),
+      );
+      const exampleSupportIds = rule.provenance.exampleSupportIds
+        ? [...rule.provenance.exampleSupportIds].sort((a, b) =>
+            a.localeCompare(b, "en"),
+          )
+        : undefined;
+
+      return {
+        id,
+        kind: rule.kind,
+        targetFocusTag: rule.targetFocusTag,
+        ...(rule.mechanicTag !== undefined
+          ? { mechanicTag: rule.mechanicTag }
+          : {}),
+        typicalSourceFocusTags,
+        applicationMode: rule.applicationMode,
+        allowAlternativeSources: rule.allowAlternativeSources,
+        rationale: {
+          en: rule.rationale.en,
+          de: rule.rationale.de,
+        },
+        provenance: {
+          source: rule.provenance.source,
+          keywordIds,
+          ...(exampleSupportIds !== undefined ? { exampleSupportIds } : {}),
+          note: rule.provenance.note,
+        },
+      };
+    });
+
+  return {
+    meta,
+    rules,
+  };
 }
 
 export function buildScalingGlossaryDataset(
@@ -189,20 +493,28 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
   const combosPath = path.join(curatedDir, "combos.yaml");
   const translationsDePath = path.join(curatedDir, "translations.de.yaml");
   const scalingGlossaryPath = path.join(curatedDir, "scaling-glossary.yaml");
+  const profileRulesPath = path.join(curatedDir, "profile-rules.yaml");
 
-  const [supportsRaw, combosRaw, translationsDeRaw, scalingGlossaryRaw] =
-    await Promise.all([
-      readFile(supportsPath, "utf8"),
-      readFile(combosPath, "utf8"),
-      readFile(translationsDePath, "utf8"),
-      readFile(scalingGlossaryPath, "utf8"),
-    ]);
+  const [
+    supportsRaw,
+    combosRaw,
+    translationsDeRaw,
+    scalingGlossaryRaw,
+    profileRulesRaw,
+  ] = await Promise.all([
+    readFile(supportsPath, "utf8"),
+    readFile(combosPath, "utf8"),
+    readFile(translationsDePath, "utf8"),
+    readFile(scalingGlossaryPath, "utf8"),
+    readFile(profileRulesPath, "utf8"),
+  ]);
 
   return {
     supports: parseCuratedSupportsYaml(supportsRaw),
     combos: parseCuratedCombosYaml(combosRaw),
     translationsDe: parseCuratedTranslationsYaml(translationsDeRaw),
     scalingGlossary: parseCuratedScalingGlossaryYaml(scalingGlossaryRaw),
+    profileRules: parseCuratedProfileRulesYaml(profileRulesRaw),
   };
 }
 
@@ -211,6 +523,7 @@ export function validateCuratedReferences(params: {
   readonly validSkillIds: ReadonlySet<string>;
   readonly validSupportIds: ReadonlySet<string>;
   readonly validNodeIds?: ReadonlySet<number>;
+  readonly validKeywordIds?: ReadonlySet<string>;
 }): void {
   const errors: string[] = [];
 
@@ -243,6 +556,26 @@ export function validateCuratedReferences(params: {
       const nodeId = Number(nodeKey);
       if (!params.validNodeIds.has(nodeId)) {
         errors.push(`Unknown nodeId in data/curated/translations.de.yaml: "${nodeKey}"`);
+      }
+    }
+  }
+
+  for (const [ruleId, rule] of Object.entries(params.curated.profileRules.rules)) {
+    for (const supportId of rule.provenance.exampleSupportIds ?? []) {
+      if (!params.validSupportIds.has(supportId)) {
+        errors.push(
+          `Unknown exampleSupportId in data/curated/profile-rules.yaml (rules.${ruleId}.provenance.exampleSupportIds): "${supportId}"`,
+        );
+      }
+    }
+
+    if (params.validKeywordIds) {
+      for (const keywordId of rule.provenance.keywordIds) {
+        if (!params.validKeywordIds.has(keywordId)) {
+          errors.push(
+            `Unknown keywordId in data/curated/profile-rules.yaml (rules.${ruleId}.provenance.keywordIds): "${keywordId}"`,
+          );
+        }
       }
     }
   }

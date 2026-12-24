@@ -307,3 +307,72 @@ export interface GeneratedKeywordsDataset {
   readonly sourceRef: string;
   readonly entries: readonly IngameKeywordEntry[];
 }
+
+export const PROFILE_RULE_KINDS = ["typicalAilmentSource"] as const;
+export type ProfileRuleKind = (typeof PROFILE_RULE_KINDS)[number];
+
+export const PROFILE_RULE_APPLICATION_MODES = [
+  "hitContribution",
+  "explicitChanceRequired",
+] as const;
+export type ProfileRuleApplicationMode =
+  (typeof PROFILE_RULE_APPLICATION_MODES)[number];
+
+export const PROFILE_RULE_PROVENANCE_SOURCES = [
+  "poe2Keywords",
+  "pob2GameData",
+  "curatedGameplay",
+] as const;
+export type ProfileRuleProvenanceSource =
+  (typeof PROFILE_RULE_PROVENANCE_SOURCES)[number];
+
+export interface ProfileRuleProvenance {
+  /** Primary verifiable evidence source type for this rule. */
+  readonly source: ProfileRuleProvenanceSource;
+  /** Official PoE 2 keyword IDs from `keywords.json` documenting the rule (deterministically sorted). */
+  readonly keywordIds: readonly string[];
+  /** Optional support IDs from `supports.json` illustrating explicit or alternative paths (deterministically sorted). */
+  readonly exampleSupportIds?: readonly string[];
+  /** Short audit note summarizing what was verified against the supported game data. */
+  readonly note: string;
+}
+
+export interface ProfileRule {
+  /** Stable, diff-friendly rule identifier (e.g. "ailment-source-shock"). */
+  readonly id: string;
+  /** Declarative rule category (no executable expressions or free deny lists). */
+  readonly kind: ProfileRuleKind;
+  /** Target focus tag ID from `FOCUS_TAG_CATALOG` (e.g. "Shock", "Poison"). */
+  readonly targetFocusTag: string;
+  /** Optional linked mechanic tag from `MECHANIC_TAGS` so analyzers can match explicit skill/support producers. */
+  readonly mechanicTag?: MechanicTag;
+  /**
+   * Non-empty OR-list of typical source focus tag IDs from `FOCUS_TAG_CATALOG`
+   * (e.g. `["Lightning"]` for Shock, `["Chaos", "Physical"]` for Poison).
+   * Represents typical paths only — never exclusive requirements or proof of reliable application.
+   */
+  readonly typicalSourceFocusTags: readonly string[];
+  /**
+   * How the typical damage type relates to applying the ailment in PoE 2:
+   * - `"hitContribution"`: hits of the typical damage type contribute to buildup/chance,
+   *   but a damage focus tag alone does not guarantee reliable application.
+   * - `"explicitChanceRequired"`: hits only scale ailment magnitude; inflicting the ailment
+   *   always requires an explicit chance/application source.
+   */
+  readonly applicationMode: ProfileRuleApplicationMode;
+  /**
+   * Indicates that explicit mechanic evidence (such as a skill's `produces` or a support's
+   * `addsProduces` matching `mechanicTag`, or an alternative conversion/ground effect)
+   * takes precedence over the typical damage-tag heuristic.
+   */
+  readonly allowAlternativeSources: boolean;
+  /** Bilingual player-facing explanation of the typical path, limits, and alternative sources. */
+  readonly rationale: LocalizedText;
+  /** Auditable domain provenance referencing verified game data. */
+  readonly provenance: ProfileRuleProvenance;
+}
+
+export interface GeneratedProfileRulesDataset {
+  readonly meta: GeneratedDatasetMeta;
+  readonly rules: readonly ProfileRule[];
+}
