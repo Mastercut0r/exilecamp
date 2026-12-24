@@ -11,6 +11,7 @@ import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import { POE2_PASSIVES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { getUiMessages } from "../i18n/messages";
@@ -19,6 +20,7 @@ import { BuildProfileCard } from "./BuildProfileCard";
 import { ProfileOverview } from "./ProfileOverview";
 
 const catalog = createProfilePlausibilityCatalogIndex({
+  passives: POE2_PASSIVES,
   skills: POE2_SKILLS,
   supports: POE2_SUPPORTS,
 });
@@ -93,8 +95,8 @@ it.each(["de", "en"] as const)(
     const de = locale === "de";
     expect(active.statuses).toEqual(
       de
-        ? ["Plausibel", "Wolf · Physisch", "Ausgewogen"]
-        : ["Plausible", "Wolf · Physical", "Balanced"],
+        ? ["Plausibel", "Wolf · Physisch", "Fokussiert"]
+        : ["Plausible", "Wolf · Physical", "Focused"],
     );
     expect(active.conversions).toHaveLength(1);
     expect(active.conversions[0]).toContain(
@@ -409,6 +411,19 @@ it.each(["de", "en"] as const)(
         skillSlots: [{ ...slot, skillId: "LunarAssault" }],
       });
       expect(coach().textContent).toContain("Lunar Assault");
+      expect(button(c.show) ?? button(c.one)).toBeUndefined();
+      replace({
+        ...initial,
+        focusTags: [...cold, "Physical", "Rage", "Armour"],
+      });
+      expect(statuses()).toEqual([
+        ui.profile.overview.plausibility.supported,
+        locale === "de" ? "Wolf · Physisch" : "Wolf · Physical",
+        ui.profile.overview.spread.focused,
+      ]);
+      expect(coach().textContent).toContain("Rage on Melee Hit");
+      expect(coach().textContent).toContain(ui.profile.overview.trigger.melee);
+      expect(coach().textContent).toContain(locale === "de" ? "80 %" : "80%");
       expect(button(c.show) ?? button(c.one)).toBeUndefined();
     } finally {
       root.unmount();

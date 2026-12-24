@@ -141,6 +141,12 @@ export interface UiMessages {
       readonly defensive: string;
       readonly explain: string;
       readonly mechanicsHelp: string;
+      readonly planning: string;
+      readonly hidePlan: string;
+      readonly treeSource: string;
+      readonly treeOption: string;
+      readonly resourceStage: Record<"profile" | "skills" | "tree", string>;
+      readonly trigger: Record<"melee" | "ignite" | "totem" | "bleed" | "hit" | "stun" | "infusion", string>;
       readonly focusHelp: string;
       readonly limits: string;
       readonly noEvidence: string;
@@ -743,7 +749,25 @@ const EN_MESSAGES: UiMessages = {
       defensive: "defensive",
       explain: "How is this assessment made?",
       mechanicsHelp: "The compass checks whether skills and sources for your effects support your choices. A catalog match is an option, even if you have not equipped it.",
-      focusHelp: "The bar shows how many goals you pursue at once. One archetype, combat style, damage type and mechanic each, plus up to three playstyle traits, fit a focused plan. A form counts together with Shapeshift. Defense does not count.",
+      planning: "For your plan",
+      hidePlan: "Hide tip",
+      treeSource: "Imported passive",
+      treeOption: "Passive tree option",
+      resourceStage: {
+        profile: "Plan a source as you choose skills and passives.",
+        skills: "No active skill or support source detected. Check your passive tree.",
+        tree: "No source identified in the active skills or imported passives. Check equipment and other conditions.",
+      },
+      trigger: {
+        melee: "Gain Rage on melee hit.",
+        ignite: "Gain Rage when your hit ignites a target.",
+        totem: "Gain Rage when you summon a totem.",
+        bleed: "Gain Rage when you kill a bleeding enemy.",
+        hit: "Gain Rage when an enemy hits you.",
+        stun: "Gain an Endurance Charge when you Heavy Stun a rare or unique enemy.",
+        infusion: "Gain a Power Charge when you consume an Elemental Infusion.",
+      },
+      focusHelp: "Each form counts together with Shapeshift. A matching skill that converts part of its damage can link two damage types. Control, damage over time, debuffs and resources each have room for one goal. Up to three playstyle traits fit. Defense does not count.",
       limits: "This is a planning aid. It cannot measure damage or account for every item, conversion or special interaction. Missing evidence does not rule out a build.",
       noEvidence: "There is no combination to verify yet.",
       typical: "Typical source",
@@ -1431,7 +1455,25 @@ const DE_MESSAGES: UiMessages = {
       defensive: "defensiv",
       explain: "Wie kommt die Einschätzung zustande?",
       mechanicsHelp: "Der Kompass prüft, welche Skills und Effektquellen deine Auswahl verbinden. Ein Treffer im Katalog zeigt eine Möglichkeit, auch wenn du den Skill noch nicht nutzt.",
-      focusHelp: "Der Balken zeigt, wie viele Ziele du gleichzeitig verfolgst. Je ein Archetyp, Kampfstil, Schadenstyp und eine Mechanik sowie bis zu drei Spielstil-Eigenschaften passen zu einem Fokus. Gestaltwandeln zählt mit der Form zusammen. Defensive zählt nicht mit.",
+      planning: "Für die weitere Planung",
+      hidePlan: "Hinweis ausblenden",
+      treeSource: "Im importierten Baum",
+      treeOption: "Möglichkeit im passiven Baum",
+      resourceStage: {
+        profile: "Plane eine Quelle bei der Wahl deiner Skills und Passiven ein.",
+        skills: "In aktiven Skills und Supports ist keine Quelle erkennbar. Prüfe deinen passiven Baum.",
+        tree: "In aktiven Skills und importierten Passiven ist keine Quelle erkennbar. Prüfe Ausrüstung und weitere Bedingungen.",
+      },
+      trigger: {
+        melee: "Nahkampftreffer erzeugen Wut.",
+        ignite: "Du erhältst Wut, wenn dein Treffer ein Ziel entzündet.",
+        totem: "Du erhältst Wut, wenn du ein Totem beschwörst.",
+        bleed: "Du erhältst Wut, wenn du einen blutenden Gegner tötest.",
+        hit: "Du erhältst Wut, wenn dich ein Gegner trifft.",
+        stun: "Eine schwere Betäubung eines seltenen oder einzigartigen Gegners gewährt eine Ausdauer-Ladung.",
+        infusion: "Der Verbrauch einer elementaren Infusion gewährt eine Kraft-Ladung.",
+      },
+      focusHelp: "Eine Form zählt mit Gestaltwandeln zusammen. Ein passender Skill kann durch teilweise Umwandlung zwei Schadenstypen verbinden. Kontrolle, Schaden über Zeit, Schwächungen und Ressourcen haben jeweils Platz für ein Ziel. Bis zu drei Spielstil-Eigenschaften passen dazu. Defensive zählt nicht mit.",
       limits: "Die Einschätzung hilft bei der Planung. Sie misst keinen Schaden und erfasst nicht alle Gegenstände, Umwandlungen oder Sonderfälle. Fehlende Belege schließen einen Build nicht aus.",
       noEvidence: "Es gibt noch keine Kombination zu prüfen.",
       typical: "Typische Quelle",

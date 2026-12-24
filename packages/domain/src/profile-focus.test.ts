@@ -11,6 +11,7 @@ import {
   PROFILE_TAG_GROUPS,
   PROFILE_TAG_GROUP_META,
   evaluateBuildProfileFocus,
+  mechanicRole,
   getFocusTagsByCategory,
   getFocusTagsByProfileGroup,
   getFocusTagsByProfileSection,
@@ -397,7 +398,7 @@ describe("evaluateBuildProfileFocus (table-driven heuristic & invariances)", () 
         "Cold",
         "Fire",
         "Freeze",
-        "Shock",
+        "Stun",
       ],
       expectedStatus: "scattered",
       expectedTotalExcess: 4,
@@ -419,7 +420,7 @@ describe("evaluateBuildProfileFocus (table-driven heuristic & invariances)", () 
         "Cold",
         "Fire",
         "Freeze",
-        "Shock",
+        "Stun",
       ],
       expectedStatus: "overloaded",
       expectedTotalExcess: 5,
@@ -446,7 +447,7 @@ describe("evaluateBuildProfileFocus (table-driven heuristic & invariances)", () 
       name: "all 38 catalog tags -> overloaded",
       focusTags: FOCUS_TAG_CATALOG.map((tag) => tag.id),
       expectedStatus: "overloaded",
-      expectedTotalExcess: 24,
+      expectedTotalExcess: 21,
       expectedReasonCodes: [
         "EXCESS_ARCHETYPES",
         "EXCESS_COMBAT_STYLES",
@@ -483,7 +484,9 @@ describe("evaluateBuildProfileFocus (table-driven heuristic & invariances)", () 
       // Every offensive group is accounted for cleanly
       for (const group of OFFENSIVE_PROFILE_TAG_GROUPS) {
         expect(result.groups[group].allowance).toBe(
-          PROFILE_FOCUS_FREE_ALLOWANCES[group],
+          group === "mechanic"
+            ? Math.max(1, new Set(result.groups.mechanic.countedTagIds.map(mechanicRole)).size)
+            : PROFILE_FOCUS_FREE_ALLOWANCES[group],
         );
       }
 

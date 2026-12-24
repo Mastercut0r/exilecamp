@@ -147,6 +147,7 @@ export function ProfileEditor({
                 </ToggleChip>
                 {catalog && hints && (
                   <TagHelp
+                    id={id}
                     hint={hints.get(id)!}
                     label={label(id)}
                     catalog={catalog}

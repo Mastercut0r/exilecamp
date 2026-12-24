@@ -12,6 +12,7 @@ import {
 } from "./focus-tags.js";
 import {
   evaluateBuildProfileFocus,
+  mechanicRole,
   type BuildProfileFocusResult,
 } from "./profile-focus.js";
 import {
@@ -30,20 +31,21 @@ export interface ProfileAssessment {
   readonly plausibility: BuildProfilePlausibilityResult;
 }
 
+export function assessBuildProfile(input: Input): ProfileAssessment {
+  const plausibility = evaluateBuildProfilePlausibility(input);
+  return {
+    plausibility,
+    focus: evaluateBuildProfileFocus(input.buildPlan, plausibility),
+  };
+}
+
 function prepare(input: Input) {
   const catalog =
     "kind" in input.catalog
       ? input.catalog
       : createProfilePlausibilityCatalogIndex(input.catalog);
   function assess(buildPlan: Plan): ProfileAssessment {
-    return {
-      focus: evaluateBuildProfileFocus(buildPlan),
-      plausibility: evaluateBuildProfilePlausibility({
-        ...input,
-        catalog,
-        buildPlan,
-      }),
-    };
+    return assessBuildProfile({ ...input, catalog, buildPlan });
   }
   return { catalog, assess, before: assess(input.buildPlan) };
 }
@@ -88,7 +90,9 @@ export function evaluateBuildProfileTagHints(
           ? "neutral"
           : summary.subsumedTagIds.includes(id)
             ? "subsumed"
-            : summary.excess > 0
+            : preview.focus.reasons.some(
+                  (r) => r.group === group && r.tagIds.includes(id) && r.excess,
+                )
               ? "sharedExcess"
               : "withinAllowance",
         excessDelta: preview.focus.totalExcess - before.focus.totalExcess,
@@ -125,10 +129,7 @@ export interface ProfileAdvice extends SuggestionBase {
 export interface ProfileChange extends SuggestionBase {
   readonly kind: "change";
   readonly reason:
-    | "ADD_DAMAGE"
-    | "REDUCE_SPREAD"
-    | "KEEP_IDENTITY"
-    | "SWITCH_IDENTITY";
+    "ADD_DAMAGE" | "REDUCE_SPREAD" | "KEEP_IDENTITY" | "SWITCH_IDENTITY";
   readonly update: {
     readonly addTags: readonly string[];
     readonly removeTags: readonly string[];
@@ -146,6 +147,7 @@ function snapshot(plan: Plan): string {
     plan.profilePriorities?.primaryIdentity,
     plan.profilePriorities?.primaryDamage,
     plan.skillSlots,
+    plan.meta?.importedNodeIds,
   ]);
 }
 
@@ -214,22 +216,6 @@ export function suggestBuildProfile(
   const sources = plausibility.issues.filter((f) =>
     f.code.startsWith("MECHANIC_"),
   );
-  // A single conversion can explain both goals of a balanced hybrid.
-  // Neither side of that conversion needs to be removed to fix the profile.
-  if (
-    focus.status === "balanced" &&
-    plausibility.status === "supported" &&
-    plausibility.supportedConnections.some((finding) =>
-      finding.evidence.conversions.some(
-        (c) =>
-          c.remainingPercent > 0 &&
-          selected.has(c.from) &&
-          c.targets.some((t) => selected.has(t.to)),
-      ),
-    )
-  ) {
-    return [advice("MATCHING_SKILLS", plausibility.supportedConnections)];
-  }
   if (focus.hasDamage && !focus.totalExcess) {
     if (plausibility.status === "supported") {
       return [advice("MATCHING_SKILLS", plausibility.supportedConnections)];
@@ -270,6 +256,18 @@ export function suggestBuildProfile(
     );
     if (!matches.length) return;
     const goals = new Set(core);
+    // Retain a coherent conversion even when narrowing unrelated choices.
+    const conversion = focus.conversion;
+    if (
+      conversion &&
+      matches.includes(conversion.skillId) &&
+      (damage === conversion.from ||
+        conversion.targets.some((t) => t.to === damage))
+    ) {
+      goals.add(conversion.from);
+      for (const { to } of conversion.targets)
+        if (selected.has(to)) goals.add(to);
+    }
     const parent = getFocusTagDefinition(anchor)?.parentTagId;
     if (parent && selected.has(parent)) goals.add(parent);
     for (const tag of playstyleTrait.countedTagIds.slice(
@@ -282,23 +280,42 @@ export function suggestBuildProfile(
     // typical sources. The evaluator below still has to verify the whole proposal.
     if (mechanic.count) {
       const typical = rules
-        .filter((rule) => rule.typicalSourceFocusTags.includes(damage))
+        .filter(
+          (rule) =>
+            rule.applicationMode !== "explicitChanceRequired" &&
+            rule.typicalSourceFocusTags.some((tag) => goals.has(tag)),
+        )
         .map((rule) => rule.targetFocusTag);
-      const keep =
-        activeMechanics[0] ??
-        mechanic.countedTagIds.find(
-          (tag) =>
-            typical.includes(tag) ||
-            (!rules.some((r) => r.targetFocusTag === tag) &&
-              plausibility.supportedConnections.some((f) =>
-                f.tagIds.includes(tag),
-              )),
+      const roles = new Set<string>();
+      for (const tag of [...activeMechanics, ...mechanic.countedTagIds]) {
+        const role = mechanicRole(tag);
+        if (roles.has(role)) continue;
+        if (
+          activeMechanics.includes(tag) ||
+          typical.includes(tag) ||
+          role === "resource" ||
+          (!rules.some((r) => r.targetFocusTag === tag) &&
+            plausibility.supportedConnections.some(
+              (f) =>
+                f.tagIds.includes(tag) &&
+                f.evidence.catalogSkillIds.some((id) =>
+                  skills(anchor).includes(id),
+                ),
+            ))
+        ) {
+          goals.add(tag);
+          roles.add(role);
+        }
+      }
+      if (
+        !roles.size ||
+        (roles.size === 1 && roles.has("resource") && mechanic.count > 1)
+      ) {
+        const replacement = getFocusTagsByProfileGroup("mechanic").find((t) =>
+          typical.includes(t.id),
         );
-      const replacement = getFocusTagsByProfileGroup("mechanic").find((t) =>
-        typical.includes(t.id),
-      );
-      const target = keep ?? replacement?.id;
-      if (target) goals.add(target);
+        if (replacement) goals.add(replacement.id);
+      }
     }
 
     const goalTagIds = offensive.filter((tag) => goals.has(tag));
@@ -314,7 +331,7 @@ export function suggestBuildProfile(
       return;
     const priorities: BuildProfilePrioritiesPatch = {
       ...(!goals.has(identity) ? { primaryIdentity: anchor } : {}),
-      ...(primaryDamage.value && primaryDamage.value !== damage
+      ...(primaryDamage.value && !goals.has(primaryDamage.value)
         ? { primaryDamage: damage }
         : {}),
     };

@@ -7,7 +7,7 @@ import {
   applyBuildProfileSuggestion,
   createEmptyBuildPlan,
   createProfilePlausibilityCatalogIndex,
-  evaluateBuildProfileFocus,
+  assessBuildProfile,
   evaluateBuildProfilePlausibility,
   evaluateBuildProfileTagHints,
   suggestBuildProfile,
@@ -89,7 +89,7 @@ describe("suggestBuildProfile", () => {
       "Freeze",
     ]);
     expect(change.after).toEqual({
-      focus: evaluateBuildProfileFocus(buildPlan),
+      focus: assessBuildProfile({ ...input, buildPlan }).focus,
       plausibility: evaluateBuildProfilePlausibility({ ...input, buildPlan }),
     });
     expect(input.buildPlan).toEqual(copy);
@@ -151,7 +151,9 @@ describe("suggestBuildProfile", () => {
     );
     expect(next.meta).toBe(input.buildPlan.meta);
     expect(next.skillSlots).toBe(input.buildPlan.skillSlots);
-    expect(evaluateBuildProfileFocus(next).status).toBe("focused");
+    expect(assessBuildProfile({ ...input, buildPlan: next }).focus.status).toBe(
+      "focused",
+    );
   });
 
   it("guides incomplete plans and gives evidence without changing coherent plans", () => {
@@ -259,7 +261,7 @@ describe("evaluateBuildProfileTagHints", () => {
     for (const { id } of FOCUS_TAG_CATALOG) {
       const buildPlan = updateBuildProfile(input.buildPlan, { addTags: [id] });
       expect(hints.get(id)?.preview).toEqual({
-        focus: evaluateBuildProfileFocus(buildPlan),
+        focus: assessBuildProfile({ ...input, buildPlan }).focus,
         plausibility: evaluateBuildProfilePlausibility({ ...input, buildPlan }),
       });
     }
@@ -277,5 +279,131 @@ describe("evaluateBuildProfileTagHints", () => {
     expect(hints.get("Armour")?.preview).toEqual(hints.get("Wolf")?.preview);
     expect(hints.get("Armour")?.focus.role).toBe("neutral");
     expect(hints.get("Fire")?.focus.excessDelta).toBe(1);
+  });
+});
+
+describe("coherent goals and resource planning", () => {
+  it.each([
+    ["Wolf", "Melee", "Cold", "Freeze", "LunarAssault"],
+    ["Bear", "Melee", "Fire", "Ignite", "BearFuryOfTheMountain"],
+    ["Ranged", "Ranged", "Lightning", "Shock", "ElectrocutingArrow"],
+  ])(
+    "links partial conversion for %s without dropping a complementary resource",
+    (identity, style, damage, effect, skillId) => {
+      const tags = [
+        identity,
+        style,
+        "Physical",
+        damage,
+        effect,
+        "Rage",
+        "Armour",
+      ];
+      const input = setup(tags, undefined, [
+        { id: "s", role: "clear", skillId, variants: [] },
+      ]);
+      const result = assessBuildProfile(input);
+      expect(result.focus.conversion?.skillId).toBe(skillId);
+      expect(result.focus.status).toBe("focused");
+      expect(result.plausibility.status).toBe("supported");
+      expect(suggestBuildProfile(input).some((x) => x.kind === "change")).toBe(
+        false,
+      );
+      expect(
+        assessBuildProfile(
+          setup(tags.reverse(), undefined, input.buildPlan.skillSlots),
+        ).focus,
+      ).toEqual(result.focus);
+    },
+  );
+  it("does not combine unrelated skills, competing goals or multiple effects of the same role", () => {
+    expect(
+      assessBuildProfile(setup(["Wolf", "Melee", "Physical", "Fire"])).focus
+        .status,
+    ).toBe("balanced");
+    expect(
+      assessBuildProfile(setup(["Melee", "Physical", "Cold", "Lightning"]))
+        .focus.status,
+    ).toBe("balanced");
+    const input = setup([
+      "Bear",
+      "Melee",
+      "Physical",
+      "Stun",
+      "Freeze",
+      "Rage",
+    ]);
+    const focus = assessBuildProfile(input).focus;
+    expect(focus.reasons[0]?.tagIds).toEqual(["Freeze", "Stun"]);
+    expect(evaluateBuildProfileTagHints(input).get("Rage")?.focus.role).toBe(
+      "withinAllowance",
+    );
+  });
+  const passives = [
+    { id: 1, name: "Maximum", stats: ["+3 to Maximum Rage"] },
+    { id: 2, name: "Melee", stats: ["Gain 1 Rage on Melee Hit"] },
+    {
+      id: 3,
+      name: "Endurance",
+      stats: [
+        "Gain an Endurance Charge when you Heavy Stun a Rare or Unique Enemy",
+      ],
+    },
+    {
+      id: 4,
+      name: "Power",
+      stats: ["Gain a Power Charge when you consume an Elemental Infusion"],
+    },
+  ];
+  function resource(tags: string[], ids: number[], skillId?: string) {
+    const input = setup(
+      tags,
+      undefined,
+      skillId ? [{ id: "s", role: "clear", skillId, variants: [] }] : [],
+    );
+    return assessBuildProfile({
+      ...input,
+      catalog: { ...raw, passives },
+      buildPlan: { ...input.buildPlan, meta: { importedNodeIds: ids } },
+    }).plausibility;
+  }
+  it("keeps potential passive sources distinct from active ones and checks consumers after import", () => {
+    const tags = ["Melee", "Physical", "Rage"];
+    expect(resource(tags, []).resourcePlans[0]).toMatchObject({
+      stage: "profile",
+      passive: { id: 2, allocated: false },
+    });
+    expect(resource(tags, [], "FuriousSlam").resourcePlans[0]?.stage).toBe(
+      "skills",
+    );
+    expect(
+      resource(tags, [1], "FuriousSlam").issues.some((f) =>
+        f.tagIds.includes("Rage"),
+      ),
+    ).toBe(true);
+    const active = resource(tags, [2], "FuriousSlam");
+    expect(active.resourcePlans[0]).toMatchObject({
+      stage: "tree",
+      passive: { id: 2, allocated: true },
+    });
+    expect(active.issues.some((f) => f.tagIds.includes("Rage"))).toBe(false);
+    expect(
+      resource(["Spell", "Fire", "Rage"], [2]).resourcePlans[0]?.passive,
+    ).toBeUndefined();
+    expect(resource(tags, [], "BearRampage").resourcePlans).toEqual([]);
+  });
+  it("does not treat an Endurance passive as a Power Charge producer", () => {
+    const tags = ["Spell", "Physical", "Stun", "Charges"];
+    const missing = resource(tags, [3], "Bonestorm");
+    expect(missing.resourcePlans[0]?.passive).toMatchObject({
+      id: 4,
+      allocated: false,
+    });
+    expect(missing.issues.some((f) => f.tagIds.includes("Charges"))).toBe(true);
+    expect(
+      resource(tags, [4], "Bonestorm").issues.some((f) =>
+        f.tagIds.includes("Charges"),
+      ),
+    ).toBe(false);
   });
 });

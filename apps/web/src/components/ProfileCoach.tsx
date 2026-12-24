@@ -7,6 +7,7 @@ import {
   type BuildProfileUpdate,
   type ProfileAssessment,
   type ProfileChange,
+  type ResourcePlan,
   type ProfilePlausibilityCatalogIndex,
   type ProfilePlausibilityFinding,
   type ProfileTagHint,
@@ -72,6 +73,43 @@ function explain(
     .join(" — ");
 }
 
+function resourceNote(
+  plan: ResourcePlan,
+  { messages: { overview: m }, locale }: Context,
+) {
+  const { tag, stage, passive } = plan;
+  return [
+    getFocusTagLabel(tag, locale),
+    !passive?.allocated &&
+      (!passive || stage !== "profile") &&
+      m.resourceStage[stage],
+    passive && (passive.allocated ? m.treeSource : m.treeOption),
+    passive?.name,
+    passive && m.trigger[passive.trigger],
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function conversionNote(
+  { focus, plausibility }: ProfileAssessment,
+  { messages: { overview: m }, locale }: Context,
+) {
+  const c = focus.conversion;
+  if (!c) return;
+  const active = plausibility.supportedConnections.some((f) =>
+    f.evidence.activeSkillIds.includes(c.skillId),
+  );
+  const name = resolveLocalizedText(c.skillName, locale) ?? c.skillId;
+  return (
+    (active ? m.active : m.option) +
+    " · " +
+    c.targets.map((t) => m.convert(name, t.percent, c.from, t.to)).join(" ") +
+    " " +
+    m.remaining(c.remainingPercent, c.from)
+  );
+}
+
 const marks = {
   gap: ["?", "crimson"],
   linked: ["✓", "jade"],
@@ -91,18 +129,26 @@ export function HintLegend({ messages }: { messages: Messages }) {
 }
 export function TagHelp({
   hint,
+  id,
   label,
   ...ctx
-}: Context & { hint: ProfileTagHint; label: string }) {
+}: Context & { id: string; hint: ProfileTagHint; label: string }) {
   const c = ctx.messages.coach;
   const first = hint.mechanics[0];
+  const resource = hint.preview.plausibility.resourcePlans.find(
+    (p) => p.tag === id,
+  );
+  const conversion = hint.preview.focus.conversion;
+  const paired =
+    conversion &&
+    (id === conversion.from || conversion.targets.some((t) => t.to === id));
   const extra = hint.focus.role === "sharedExcess";
   const kind =
     first && first.severity !== "supported" && first.severity !== "unknown"
       ? "gap"
       : extra
         ? "extra"
-        : first?.severity === "supported"
+        : first?.severity === "supported" || resource?.passive
           ? "linked"
           : first || hint.mechanicalRole === "unassessed"
             ? "unknown"
@@ -121,7 +167,11 @@ export function TagHelp({
           <strong className="text-ink-primary">
             {label} · {c[kind]}
           </strong>
-          {!first && !extra && <p>{ctx.messages.overview.noEvidence}</p>}
+          {resource && <p>{resourceNote(resource, ctx)}</p>}
+          {paired && <p>{conversionNote(hint.preview, ctx)}</p>}
+          {!resource && !first && !extra && (
+            <p>{ctx.messages.overview.noEvidence}</p>
+          )}
           {extra && <p>{c.spread}</p>}
           {hint.mechanics.slice(0, 2).map((f) => (
             <p key={f.id}>{explain(f, ctx)}</p>
@@ -297,14 +347,26 @@ export function ProfileCoach({
             r.tagIds.map((id) => getFocusTagLabel(id, locale)).join(", "),
         )
       : []),
-    ...evidence.map((f) => explain(f, ctx)),
+    ...(good && focus.conversion ? [conversionNote(assessment, ctx)] : []),
+    ...evidence
+      .filter(
+        (f) =>
+          !good ||
+          !focus.conversion ||
+          f.code.startsWith("MECHANIC_") ||
+          f.code.startsWith("MULTI_SLOT"),
+      )
+      .map((f) => explain(f, ctx)),
   ];
   const [first, ...rest] = findings;
+  const effect =
+    good && focus.conversion && rest.length === 1 ? rest.pop() : undefined;
   const canDismiss =
     changes.length > 0 ||
     p.issues.length > 0 ||
     wide ||
-    p.dataLimitations.length > 0;
+    p.dataLimitations.length > 0 ||
+    p.resourcePlans.some((plan) => !plan.passive?.allocated);
   return (
     <div className="mt-5" ref={anchor}>
       {state.mode === "hidden" ? (
@@ -340,6 +402,17 @@ export function ProfileCoach({
                 {first}
               </p>
             )}
+            {effect && <p>{effect}</p>}
+            {p.resourcePlans.map((plan) => (
+              <div key={plan.tag} className="border-t border-border-card pt-2">
+                {!plan.passive?.allocated && (
+                  <strong className="block text-accent-brass-bright">
+                    {m.planning}
+                  </strong>
+                )}
+                {resourceNote(plan, ctx)}
+              </div>
+            ))}
             {rest.length > 0 && (
               <details key={current}>
                 <summary className="cursor-pointer py-1 text-accent-brass-bright">
@@ -390,7 +463,7 @@ export function ProfileCoach({
                   variant="ghost"
                   onClick={() => transition({ ...state, mode: "hidden" })}
                 >
-                  {c.keep}
+                  {good && !changes.length ? m.hidePlan : c.keep}
                 </Button>
               </div>
             )}
