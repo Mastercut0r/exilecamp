@@ -381,7 +381,7 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
     expect(htmlDe).toContain(
       'data-testid="combo-gap-consumer-reason-Freeze-slot-cross"',
     );
-    expect(htmlDe).toContain("Biting Frost I");
+    expect(htmlDe).toContain("Beißender Frost I");
 
     // Unused combo resource is cleanly separated from Active Effects
     expect(htmlDe).toContain("Ungenutzte Kombo-Ressourcen");

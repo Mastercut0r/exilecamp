@@ -350,7 +350,8 @@
       "id": "AbyssalPact",
       "name": "Abyssal Pact",
       "localizedName": {
-        "en": "Abyssal Pact"
+        "en": "Abyssal Pact",
+        "de": "Abgründiger Pakt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAbyssalPact",
       "grantedEffectId": "AbyssalPactPlayer",
@@ -423,7 +424,8 @@
       "id": "AlchemistsBoon",
       "name": "Alchemist's Boon",
       "localizedName": {
-        "en": "Alchemist's Boon"
+        "en": "Alchemist's Boon",
+        "de": "Segen des Alchemisten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAlchemistsBoon",
       "grantedEffectId": "AlchemistsBoonPlayer",
@@ -466,7 +468,8 @@
       "id": "AncestralCry",
       "name": "Ancestral Cry",
       "localizedName": {
-        "en": "Ancestral Cry"
+        "en": "Ancestral Cry",
+        "de": "Schrei der Ahnen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAncestralCry",
       "grantedEffectId": "AncestralCryPlayer",
@@ -588,7 +591,8 @@
       "id": "AncestralSpriits",
       "name": "Ancestral Spirits",
       "localizedName": {
-        "en": "Ancestral Spirits"
+        "en": "Ancestral Spirits",
+        "de": "Ahnengeister"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAncestralSpriits",
       "grantedEffectId": "AncestralSpiritsPlayer",
@@ -640,7 +644,8 @@
       "id": "AncestralWarriorTotem",
       "name": "Ancestral Warrior Totem",
       "localizedName": {
-        "en": "Ancestral Warrior Totem"
+        "en": "Ancestral Warrior Totem",
+        "de": "Ahnenkrieger-Totem"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAncestralWarriorTotem",
       "grantedEffectId": "AncestralWarriorTotemPlayer",
@@ -741,7 +746,8 @@
       "id": "AnchorDrop",
       "name": "Anchor Drop",
       "localizedName": {
-        "en": "Anchor Drop"
+        "en": "Anchor Drop",
+        "de": "Ankerfall"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAnchorDrop",
       "grantedEffectId": "AnchorDropPlayer",
@@ -814,7 +820,8 @@
       "id": "AncientGifts",
       "name": "Wildwood's Gifts",
       "localizedName": {
-        "en": "Wildwood's Gifts"
+        "en": "Wildwood's Gifts",
+        "de": "Geschenke des Finsterwalds"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAncientGifts",
       "grantedEffectId": "AncientGiftsPlayer",
@@ -883,7 +890,8 @@
       "id": "AnimusExchange",
       "name": "Animus Exchange",
       "localizedName": {
-        "en": "Animus Exchange"
+        "en": "Animus Exchange",
+        "de": "Animusaustausch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAnimusExchange",
       "grantedEffectId": "AnimusExchangePlayer",
@@ -938,7 +946,8 @@
       "id": "AnimusSplinters",
       "name": "Animus Splinters",
       "localizedName": {
-        "en": "Animus Splinters"
+        "en": "Animus Splinters",
+        "de": "Animus-Splitter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAnimusSplinters",
       "grantedEffectId": "MetaAnimusSplintersPlayer",
@@ -1006,7 +1015,8 @@
       "id": "Apocalypse",
       "name": "Apocalypse",
       "localizedName": {
-        "en": "Apocalypse"
+        "en": "Apocalypse",
+        "de": "Apokalypse"
       },
       "gemId": "Metadata/Items/Gems/SkillGemApocalypse",
       "grantedEffectId": "ApocalypsePlayer",
@@ -1091,7 +1101,8 @@
       "id": "Arc",
       "name": "Arc",
       "localizedName": {
-        "en": "Arc"
+        "en": "Arc",
+        "de": "Lichtbogen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArc",
       "grantedEffectId": "ArcPlayer",
@@ -1179,7 +1190,8 @@
       "id": "ArcaneParry",
       "name": "Arcane Parry",
       "localizedName": {
-        "en": "Arcane Parry"
+        "en": "Arcane Parry",
+        "de": "Arkanes Parieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArcaneParry",
       "grantedEffectId": "ArcaneParryPlayer",
@@ -1240,7 +1252,8 @@
       "id": "Archmage",
       "name": "Archmage",
       "localizedName": {
-        "en": "Archmage"
+        "en": "Archmage",
+        "de": "Erzmagier"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArchmage",
       "grantedEffectId": "ArchmagePlayer",
@@ -1287,7 +1300,8 @@
       "id": "ArchonOfChayula",
       "name": "Archon of Chayula",
       "localizedName": {
-        "en": "Archon of Chayula"
+        "en": "Archon of Chayula",
+        "de": "Archon von Chayula"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArchonOfChayula",
       "grantedEffectId": "ArchonOfChayulaPlayer",
@@ -1370,7 +1384,8 @@
       "id": "ArcticArmour",
       "name": "Arctic Armour",
       "localizedName": {
-        "en": "Arctic Armour"
+        "en": "Arctic Armour",
+        "de": "Arktische Rüstung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArcticArmour",
       "grantedEffectId": "ArcticArmourPlayer",
@@ -1431,7 +1446,8 @@
       "id": "ArcticCyclone",
       "name": "Arctic Cyclone",
       "localizedName": {
-        "en": "Arctic Cyclone"
+        "en": "Arctic Cyclone",
+        "de": "Arktischer Wirbelsturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArcticCyclone",
       "grantedEffectId": "ArcticCyclonePlayer",
@@ -1534,7 +1550,8 @@
       "id": "ArcticTomb",
       "name": "Arctic Tomb",
       "localizedName": {
-        "en": "Arctic Tomb"
+        "en": "Arctic Tomb",
+        "de": "Arktisches Grab"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArcticTomb",
       "grantedEffectId": "ArcticTombPlayer",
@@ -1589,7 +1606,8 @@
       "id": "ArmourBreaker",
       "name": "Armour Breaker",
       "localizedName": {
-        "en": "Armour Breaker"
+        "en": "Armour Breaker",
+        "de": "Rüstungsbrecher"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArmourBreaker",
       "grantedEffectId": "ArmourBreakerPlayer",
@@ -1652,7 +1670,8 @@
       "id": "ArmourPiercingRounds",
       "name": "Armour Piercing Rounds",
       "localizedName": {
-        "en": "Armour Piercing Rounds"
+        "en": "Armour Piercing Rounds",
+        "de": "Rüstungsdurchbohrende Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArmourPiercingRounds",
       "grantedEffectId": "ArmourPiercingBoltsAmmoPlayer",
@@ -1708,7 +1727,8 @@
       "id": "ArohonguiBloodMoon",
       "name": "Arohongui's Bloodmoon",
       "localizedName": {
-        "en": "Arohongui's Bloodmoon"
+        "en": "Arohongui's Bloodmoon",
+        "de": "Arohonguis Blutmond"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArohonguiBloodMoon",
       "grantedEffectId": "ArohonguiBloodMoonPlayer",
@@ -1827,7 +1847,8 @@
       "id": "ArtilleryBallista",
       "name": "Artillery Ballista",
       "localizedName": {
-        "en": "Artillery Ballista"
+        "en": "Artillery Ballista",
+        "de": "Artillerie-Balliste"
       },
       "gemId": "Metadata/Items/Gems/SkillGemArtilleryBallista",
       "grantedEffectId": "ArtilleryBallistaPlayer",
@@ -1906,7 +1927,8 @@
       "id": "AscendancyAlignFate",
       "name": "Align Fate",
       "localizedName": {
-        "en": "Align Fate"
+        "en": "Align Fate",
+        "de": "Schicksal im Einklang"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyAlignFate",
       "grantedEffectId": "AlignFatePlayer",
@@ -1965,7 +1987,8 @@
       "id": "AscendancyBleedingConcoction",
       "name": "Bleeding Concoction",
       "localizedName": {
-        "en": "Bleeding Concoction"
+        "en": "Bleeding Concoction",
+        "de": "Blutender Trank"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyBleedingConcoction",
       "grantedEffectId": "BleedingConcoctionPlayer",
@@ -2061,7 +2084,8 @@
       "id": "AscendancyBloodstalker",
       "name": "Bloodstalker",
       "localizedName": {
-        "en": "Bloodstalker"
+        "en": "Bloodstalker",
+        "de": "Blutpirscher"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyBloodstalker",
       "grantedEffectId": "BloodstalkerPlayer",
@@ -2151,7 +2175,8 @@
       "id": "AscendancyCorpseBeetles",
       "name": "Kelari's Malediction",
       "localizedName": {
-        "en": "Kelari's Malediction"
+        "en": "Kelari's Malediction",
+        "de": "Kelaris Fluch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyCorpseBeetles",
       "grantedEffectId": "CorpseBeetlesPlayer",
@@ -2209,7 +2234,8 @@
       "id": "AscendancyCovenantOfBeidat",
       "name": "Covenant of Beidat",
       "localizedName": {
-        "en": "Covenant of Beidat"
+        "en": "Covenant of Beidat",
+        "de": "Schwur von Beidat"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyCovenantOfBeidat",
       "grantedEffectId": "CovenantOfBeidatPlayer",
@@ -2280,7 +2306,8 @@
       "id": "AscendancyCovenantOfGhorr",
       "name": "Covenant of Ghorr",
       "localizedName": {
-        "en": "Covenant of Ghorr"
+        "en": "Covenant of Ghorr",
+        "de": "Schwur von Ghorr"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyCovenantOfGhorr",
       "grantedEffectId": "CovenantOfGhorrPlayer",
@@ -2355,7 +2382,8 @@
       "id": "AscendancyCovenantOfKtash",
       "name": "Covenant of K'Tash",
       "localizedName": {
-        "en": "Covenant of K'Tash"
+        "en": "Covenant of K'Tash",
+        "de": "Schwur von K'Tash"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyCovenantOfKtash",
       "grantedEffectId": "CovenantOfKtashPlayer",
@@ -2421,7 +2449,8 @@
       "id": "AscendancyElementalExpression",
       "name": "Elemental Expression",
       "localizedName": {
-        "en": "Elemental Expression"
+        "en": "Elemental Expression",
+        "de": "Elementare Energie"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyElementalExpression",
       "grantedEffectId": "ElementalExpressionTriggeredPlayer",
@@ -2478,7 +2507,8 @@
       "id": "AscendancyElementalStorm",
       "name": "Elemental Storm",
       "localizedName": {
-        "en": "Elemental Storm"
+        "en": "Elemental Storm",
+        "de": "Elementarsturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyElementalStorm",
       "grantedEffectId": "ElementalStormPlayer",
@@ -2557,7 +2587,8 @@
       "id": "AscendancyEncasedInJade",
       "name": "Encase in Jade",
       "localizedName": {
-        "en": "Encase in Jade"
+        "en": "Encase in Jade",
+        "de": "Einschließen in Jade"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyEncasedInJade",
       "grantedEffectId": "EncaseInJadePlayer",
@@ -2603,7 +2634,8 @@
       "id": "AscendancyExplosiveConcoction",
       "name": "Explosive Concoction",
       "localizedName": {
-        "en": "Explosive Concoction"
+        "en": "Explosive Concoction",
+        "de": "Explosiver Trank"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyExplosiveConcoction",
       "grantedEffectId": "ExplosiveConcoctionPlayer",
@@ -2689,7 +2721,8 @@
       "id": "AscendancyFulminatingConcoction",
       "name": "Fulminating Concoction",
       "localizedName": {
-        "en": "Fulminating Concoction"
+        "en": "Fulminating Concoction",
+        "de": "Donnernder Trank"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyFulminatingConcoction",
       "grantedEffectId": "FulminatingConcoctionPlayer",
@@ -2785,7 +2818,8 @@
       "id": "AscendancyGemlingVirtuousBarrier",
       "name": "Virtuous Barrier",
       "localizedName": {
-        "en": "Virtuous Barrier"
+        "en": "Virtuous Barrier",
+        "de": "Rechtschaffene Barriere"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyGemlingVirtuousBarrier",
       "grantedEffectId": "VirtuousBarrierPlayer",
@@ -2856,7 +2890,8 @@
       "id": "AscendancyLifeRemnants",
       "name": "Life Remnants",
       "localizedName": {
-        "en": "Life Remnants"
+        "en": "Life Remnants",
+        "de": "Lebens-Überreste"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyLifeRemnants",
       "grantedEffectId": "LifeRemnantsPlayer",
@@ -2913,7 +2948,8 @@
       "id": "AscendancyMeditate",
       "name": "Meditate",
       "localizedName": {
-        "en": "Meditate"
+        "en": "Meditate",
+        "de": "Meditieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyMeditate",
       "grantedEffectId": "MeditatePlayer",
@@ -2964,7 +3000,8 @@
       "id": "AscendancyMomentOfVulnerability",
       "name": "Moment of Vulnerability",
       "localizedName": {
-        "en": "Moment of Vulnerability"
+        "en": "Moment of Vulnerability",
+        "de": "Moment der Verwundbarkeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyMomentOfVulnerability",
       "grantedEffectId": "MomentOfVulnerabilityPlayer",
@@ -3035,7 +3072,8 @@
       "id": "AscendancyPoisonousConcoction",
       "name": "Acidic Concoction",
       "localizedName": {
-        "en": "Acidic Concoction"
+        "en": "Acidic Concoction",
+        "de": "Säurehaltiger Trank"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyPoisonousConcoction",
       "grantedEffectId": "AcidicConcoctionPlayer",
@@ -3129,7 +3167,8 @@
       "id": "AscendancyReleaseDarts",
       "name": "Dart Traps",
       "localizedName": {
-        "en": "Dart Traps"
+        "en": "Dart Traps",
+        "de": "Pfeilfallen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyReleaseDarts",
       "grantedEffectId": "ReleaseDartsPlayer",
@@ -3188,7 +3227,8 @@
       "id": "AscendancyScapegoat",
       "name": "Scapegoat",
       "localizedName": {
-        "en": "Scapegoat"
+        "en": "Scapegoat",
+        "de": "Sündenbock"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyScapegoat",
       "grantedEffectId": "ScapegoatPlayer",
@@ -3229,7 +3269,8 @@
       "id": "AscendancyShatteringConcoction",
       "name": "Shattering Concoction",
       "localizedName": {
-        "en": "Shattering Concoction"
+        "en": "Shattering Concoction",
+        "de": "Zerschmetternder Trank"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyShatteringConcoction",
       "grantedEffectId": "ShatteringConcoctionPlayer",
@@ -3324,7 +3365,8 @@
       "id": "AscendancySummonFireDjinn",
       "name": "Ruzhan, the Blazing Sword",
       "localizedName": {
-        "en": "Ruzhan, the Blazing Sword"
+        "en": "Ruzhan, the Blazing Sword",
+        "de": "Ruzhan, das Flammende Schwert"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancySummonFireDjinn",
       "grantedEffectId": "SummonFireDjinnPlayer",
@@ -3382,7 +3424,8 @@
       "id": "AscendancySummonInfernalHound",
       "name": "Summon Infernal Hound",
       "localizedName": {
-        "en": "Summon Infernal Hound"
+        "en": "Summon Infernal Hound",
+        "de": "Höllenhund beschwören"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancySummonInfernalHound",
       "grantedEffectId": "SummonInfernalHoundPlayer",
@@ -3447,7 +3490,8 @@
       "id": "AscendancySummonSandDjinn",
       "name": "Kelari, the Tainted Sands",
       "localizedName": {
-        "en": "Kelari, the Tainted Sands"
+        "en": "Kelari, the Tainted Sands",
+        "de": "Kelari, der Verderbte Sand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancySummonSandDjinn",
       "grantedEffectId": "SummonSandDjinnPlayer",
@@ -3504,7 +3548,8 @@
       "id": "AscendancySummonWaterDjinn",
       "name": "Navira, the Last Mirage",
       "localizedName": {
-        "en": "Navira, the Last Mirage"
+        "en": "Navira, the Last Mirage",
+        "de": "Navira, das Letzte Antlitz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancySummonWaterDjinn",
       "grantedEffectId": "SummonWaterDjinnPlayer",
@@ -3554,7 +3599,8 @@
       "id": "AscendancyTriggerElementalSurge",
       "name": "Elemental Surge",
       "localizedName": {
-        "en": "Elemental Surge"
+        "en": "Elemental Surge",
+        "de": "Elementarwoge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyTriggerElementalSurge",
       "grantedEffectId": "AmazonTriggerElementalSurgePlayer",
@@ -3627,7 +3673,8 @@
       "id": "AscendancyUnboundAvatar",
       "name": "Unbound Avatar",
       "localizedName": {
-        "en": "Unbound Avatar"
+        "en": "Unbound Avatar",
+        "de": "Unbändige Inkarnation"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAscendancyUnboundAvatar",
       "grantedEffectId": "UnboundAvatarPlayer",
@@ -3691,7 +3738,8 @@
       "id": "AssassinsMark",
       "name": "Assassin's Mark",
       "localizedName": {
-        "en": "Assassin's Mark"
+        "en": "Assassin's Mark",
+        "de": "Mal des Assassinen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAssassinsMark",
       "grantedEffectId": "AssassinsMarkPlayer",
@@ -3768,7 +3816,8 @@
       "id": "Attrition",
       "name": "Attrition",
       "localizedName": {
-        "en": "Attrition"
+        "en": "Attrition",
+        "de": "Zermürbung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAttrition",
       "grantedEffectId": "AttritionPlayer",
@@ -3815,7 +3864,8 @@
       "id": "AzmerianSwarm",
       "name": "Azmerian Swarms",
       "localizedName": {
-        "en": "Azmerian Swarms"
+        "en": "Azmerian Swarms",
+        "de": "Azmerische Schwärme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAzmerianSwarm",
       "grantedEffectId": "AzmerianSwarmPlayer",
@@ -3901,7 +3951,8 @@
       "id": "AzmerianWolf",
       "name": "Azmerian Wolf",
       "localizedName": {
-        "en": "Azmerian Wolf"
+        "en": "Azmerian Wolf",
+        "de": "Azmerischer Wolf"
       },
       "gemId": "Metadata/Items/Gems/SkillGemAzmerianWolf",
       "grantedEffectId": "SummonAzmerianWolfPlayer",
@@ -3955,7 +4006,8 @@
       "id": "BallLightning",
       "name": "Ball Lightning",
       "localizedName": {
-        "en": "Ball Lightning"
+        "en": "Ball Lightning",
+        "de": "Kugelblitz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBallLightning",
       "grantedEffectId": "BallLightningPlayer",
@@ -4054,7 +4106,8 @@
       "id": "Barkskin",
       "name": "Barkskin",
       "localizedName": {
-        "en": "Barkskin"
+        "en": "Barkskin",
+        "de": "Rindenhaut"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBarkskin",
       "grantedEffectId": "BarkskinPlayer",
@@ -4102,7 +4155,8 @@
       "id": "Barrage",
       "name": "Barrage",
       "localizedName": {
-        "en": "Barrage"
+        "en": "Barrage",
+        "de": "Sperrfeuer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBarrage",
       "grantedEffectId": "BarragePlayer",
@@ -4189,7 +4243,8 @@
       "id": "BarrierInvocation",
       "name": "Barrier Invocation",
       "localizedName": {
-        "en": "Barrier Invocation"
+        "en": "Barrier Invocation",
+        "de": "Barrierenbeschwörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBarrierInvocation",
       "grantedEffectId": "MetaBarrierInvocationPlayer",
@@ -4260,7 +4315,8 @@
       "id": "BastionOfLight",
       "name": "Bastion of Light",
       "localizedName": {
-        "en": "Bastion of Light"
+        "en": "Bastion of Light",
+        "de": "Bastion des Lichts"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBastionOfLight",
       "grantedEffectId": "BastionOfLightPlayer",
@@ -4320,7 +4376,8 @@
       "id": "BatwingBrume",
       "name": "Batwing Brume",
       "localizedName": {
-        "en": "Batwing Brume"
+        "en": "Batwing Brume",
+        "de": "Fledermausnebel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBatwingBrume",
       "grantedEffectId": "BatwingBrumePlayer",
@@ -4396,7 +4453,8 @@
       "id": "BearFuryOfTheMountain",
       "name": "Fury of the Mountain",
       "localizedName": {
-        "en": "Fury of the Mountain"
+        "en": "Fury of the Mountain",
+        "de": "Wut des Berges"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBearFuryOfTheMountain",
       "grantedEffectId": "BearFuryOfTheMountainPlayer",
@@ -4509,7 +4567,8 @@
       "id": "BearMaul",
       "name": "Maul",
       "localizedName": {
-        "en": "Maul"
+        "en": "Maul",
+        "de": "Prankenschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBearMaul",
       "grantedEffectId": "BearMaulPlayer",
@@ -4580,7 +4639,8 @@
       "id": "BearRampage",
       "name": "Rampage",
       "localizedName": {
-        "en": "Rampage"
+        "en": "Rampage",
+        "de": "Wüten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBearRampage",
       "grantedEffectId": "BearRampagePlayer",
@@ -4681,7 +4741,8 @@
       "id": "BeetleSwarm",
       "name": "Beetle Swarm",
       "localizedName": {
-        "en": "Beetle Swarm"
+        "en": "Beetle Swarm",
+        "de": "Käferschwarm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBeetleSwarm",
       "grantedEffectId": "BeetleSwarmPlayer",
@@ -4744,7 +4805,8 @@
       "id": "Berserk",
       "name": "Berserk",
       "localizedName": {
-        "en": "Berserk"
+        "en": "Berserk",
+        "de": "Toben"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBerserk",
       "grantedEffectId": "BerserkPlayer",
@@ -4788,7 +4850,8 @@
       "id": "BitterDead",
       "name": "Bitter Dead",
       "localizedName": {
-        "en": "Bitter Dead"
+        "en": "Bitter Dead",
+        "de": "Bitterer Tod"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBitterDead",
       "grantedEffectId": "BitterDeadPlayer",
@@ -4864,7 +4927,8 @@
       "id": "BlackPowderBlitzReservation",
       "name": "Black Powder Blitz",
       "localizedName": {
-        "en": "Black Powder Blitz"
+        "en": "Black Powder Blitz",
+        "de": "Schwarzpulver-Blitz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlackPowderBlitzReservation",
       "grantedEffectId": "BlackPowderBlitzReservationPlayer",
@@ -4917,7 +4981,8 @@
       "id": "BladeConduit",
       "name": "Blade Conduit",
       "localizedName": {
-        "en": "Blade Conduit"
+        "en": "Blade Conduit",
+        "de": "Klingenleitung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBladeConduit",
       "grantedEffectId": "BladeConduitPlayer",
@@ -4998,7 +5063,8 @@
       "id": "BladeOfNight",
       "name": "Blade of Night",
       "localizedName": {
-        "en": "Blade of Night"
+        "en": "Blade of Night",
+        "de": "Klinge der Nacht"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBladeOfNight",
       "grantedEffectId": "BladeOfNightPlayer",
@@ -5067,7 +5133,8 @@
       "id": "BladePlunge",
       "name": "Blade Plunge",
       "localizedName": {
-        "en": "Blade Plunge"
+        "en": "Blade Plunge",
+        "de": "Klingenstich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBladePlunge",
       "grantedEffectId": "BladePlungePlayer",
@@ -5174,7 +5241,8 @@
       "id": "BladeVortex",
       "name": "Blade Vortex",
       "localizedName": {
-        "en": "Blade Vortex"
+        "en": "Blade Vortex",
+        "de": "Klingenwirbel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBladeVortex",
       "grantedEffectId": "BladeVortexPlayer",
@@ -5279,7 +5347,8 @@
       "id": "Blasphemy",
       "name": "Blasphemy",
       "localizedName": {
-        "en": "Blasphemy"
+        "en": "Blasphemy",
+        "de": "Blasphemie"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlasphemy",
       "grantedEffectId": "BlasphemyPlayer",
@@ -5349,7 +5418,8 @@
       "id": "BlazingGlare",
       "name": "Blazing Glare",
       "localizedName": {
-        "en": "Blazing Glare"
+        "en": "Blazing Glare",
+        "de": "Feuerschein"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlazingGlare",
       "grantedEffectId": "BlazingGlarePlayer",
@@ -5413,7 +5483,8 @@
       "id": "BlazingVortex",
       "name": "Blazing Vortex",
       "localizedName": {
-        "en": "Blazing Vortex"
+        "en": "Blazing Vortex",
+        "de": "Brennender Vortex"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlazingVortex",
       "grantedEffectId": "BlazingVortexPlayer",
@@ -5521,7 +5592,8 @@
       "id": "BlessingOfLunaris",
       "name": "Blessing of Lunaris",
       "localizedName": {
-        "en": "Blessing of Lunaris"
+        "en": "Blessing of Lunaris",
+        "de": "Segen von Lunaris"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlessingOfLunaris",
       "grantedEffectId": "BlessingOfLunarisPlayer",
@@ -5569,7 +5641,8 @@
       "id": "BlinkReservation",
       "name": "Blink",
       "localizedName": {
-        "en": "Blink"
+        "en": "Blink",
+        "de": "Blinzeln"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlinkReservation",
       "grantedEffectId": "BlinkReservationPlayer",
@@ -5613,7 +5686,8 @@
       "id": "BlinkSandPlayer",
       "name": "Sand Blink",
       "localizedName": {
-        "en": "Sand Blink"
+        "en": "Sand Blink",
+        "de": "Sandblinzeln"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlinkSandPlayer",
       "grantedEffectId": "BlinkSandPlayer",
@@ -5669,7 +5743,8 @@
       "id": "BloodBoil",
       "name": "Blood Boil",
       "localizedName": {
-        "en": "Blood Boil"
+        "en": "Blood Boil",
+        "de": "Blutpusteln"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodBoil",
       "grantedEffectId": "BloodBoilPlayer",
@@ -5736,7 +5811,8 @@
       "id": "BloodHarvestReservation",
       "name": "Feasting Blade",
       "localizedName": {
-        "en": "Feasting Blade"
+        "en": "Feasting Blade",
+        "de": "Hungrige Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodHarvestReservation",
       "grantedEffectId": "BloodHarvestReservationPlayer",
@@ -5778,7 +5854,8 @@
       "id": "BloodhoundsMark",
       "name": "Bloodhound's Mark",
       "localizedName": {
-        "en": "Bloodhound's Mark"
+        "en": "Bloodhound's Mark",
+        "de": "Mal des Bluthunds"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodhoundsMark",
       "grantedEffectId": "BloodhoundsMarkPlayer",
@@ -5860,7 +5937,8 @@
       "id": "BloodHunt",
       "name": "Blood Hunt",
       "localizedName": {
-        "en": "Blood Hunt"
+        "en": "Blood Hunt",
+        "de": "Blutjagd"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodHunt",
       "grantedEffectId": "BloodHuntPlayer",
@@ -5930,7 +6008,8 @@
       "id": "BloodiedBlade",
       "name": "Bloodied Blade",
       "localizedName": {
-        "en": "Bloodied Blade"
+        "en": "Bloodied Blade",
+        "de": "Blutige Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodiedBlade",
       "grantedEffectId": "ChannelledBloodiedBladePlayer",
@@ -6007,7 +6086,8 @@
       "id": "BloodRage",
       "name": "Blood Rage",
       "localizedName": {
-        "en": "Blood Rage"
+        "en": "Blood Rage",
+        "de": "Blutrausch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodRage",
       "grantedEffectId": "BloodRagePlayer",
@@ -6059,7 +6139,8 @@
       "id": "BloodSacrifice",
       "name": "Blood Sacrifice",
       "localizedName": {
-        "en": "Blood Sacrifice"
+        "en": "Blood Sacrifice",
+        "de": "Blutzoll"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBloodSacrifice",
       "grantedEffectId": "BloodSacrificePlayer",
@@ -6107,7 +6188,8 @@
       "id": "BlueflameBracersChargedflame",
       "name": "Chargedflame",
       "localizedName": {
-        "en": "Chargedflame"
+        "en": "Chargedflame",
+        "de": "Geladene Flamme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlueflameBracersChargedflame",
       "grantedEffectId": "ChargedflameReservationPlayer",
@@ -6151,7 +6233,8 @@
       "id": "BlueflameBracersFrostfire",
       "name": "Frostflame",
       "localizedName": {
-        "en": "Frostflame"
+        "en": "Frostflame",
+        "de": "Frostflamme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBlueflameBracersFrostfire",
       "grantedEffectId": "FrostflameReservationPlayer",
@@ -6198,7 +6281,8 @@
       "id": "BoneBlast",
       "name": "Bone Blast",
       "localizedName": {
-        "en": "Bone Blast"
+        "en": "Bone Blast",
+        "de": "Knochensprengung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBoneBlast",
       "grantedEffectId": "BoneBlastPlayer",
@@ -6277,7 +6361,8 @@
       "id": "BoneCage",
       "name": "Bone Cage",
       "localizedName": {
-        "en": "Bone Cage"
+        "en": "Bone Cage",
+        "de": "Knochenkäfig"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBoneCage",
       "grantedEffectId": "BoneCagePlayer",
@@ -6377,7 +6462,8 @@
       "id": "BoneOffering",
       "name": "Bone Offering",
       "localizedName": {
-        "en": "Bone Offering"
+        "en": "Bone Offering",
+        "de": "Knochenopfer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBoneOffering",
       "grantedEffectId": "BoneOfferingPlayer",
@@ -6463,7 +6549,8 @@
       "id": "Boneshatter",
       "name": "Boneshatter",
       "localizedName": {
-        "en": "Boneshatter"
+        "en": "Boneshatter",
+        "de": "Knochenbrechen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBoneshatter",
       "grantedEffectId": "BoneshatterPlayer",
@@ -6545,7 +6632,8 @@
       "id": "BonespearField",
       "name": "Bonespear Field",
       "localizedName": {
-        "en": "Bonespear Field"
+        "en": "Bonespear Field",
+        "de": "Knochenspeerfeld"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBonespearField",
       "grantedEffectId": "BonespearFieldPlayer",
@@ -6625,7 +6713,8 @@
       "id": "Bonestorm",
       "name": "Bonestorm",
       "localizedName": {
-        "en": "Bonestorm"
+        "en": "Bonestorm",
+        "de": "Knochensturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBonestorm",
       "grantedEffectId": "BonestormPlayer",
@@ -6729,7 +6818,8 @@
       "id": "Briarpatch",
       "name": "Briarpatch",
       "localizedName": {
-        "en": "Briarpatch"
+        "en": "Briarpatch",
+        "de": "Dornengestrüpp"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBriarpatch",
       "grantedEffectId": "BriarpatchPlayer",
@@ -6812,7 +6902,8 @@
       "id": "BrinerotConduit",
       "name": "Conduit of the Stormy Seas",
       "localizedName": {
-        "en": "Conduit of the Stormy Seas"
+        "en": "Conduit of the Stormy Seas",
+        "de": "Leitung der Stürmischen See"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBrinerotConduit",
       "grantedEffectId": "BrinerotConduitPlayer",
@@ -6897,7 +6988,8 @@
       "id": "Bunkerbuster",
       "name": "Bunkerbuster",
       "localizedName": {
-        "en": "Bunkerbuster"
+        "en": "Bunkerbuster",
+        "de": "Bunkerbrecher"
       },
       "gemId": "Metadata/Items/Gems/SkillGemBunkerbuster",
       "grantedEffectId": "BunkerbusterPlayer",
@@ -6968,7 +7060,8 @@
       "id": "ByrnabasTornadoCold",
       "name": "Storm Caster",
       "localizedName": {
-        "en": "Storm Caster"
+        "en": "Storm Caster",
+        "de": "Sturmbeschwörer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemByrnabasTornadoCold",
       "grantedEffectId": "ByrnabasTornadoColdPlayer",
@@ -7056,7 +7149,8 @@
       "id": "ByrnabasTornadoLightning",
       "name": "Storm Caster",
       "localizedName": {
-        "en": "Storm Caster"
+        "en": "Storm Caster",
+        "de": "Sturmbeschwörer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemByrnabasTornadoLightning",
       "grantedEffectId": "ByrnabasTornadoLightningPlayer",
@@ -7144,7 +7238,8 @@
       "id": "CadigansMasterwork",
       "name": "Cadigan's Masterwork",
       "localizedName": {
-        "en": "Cadigan's Masterwork"
+        "en": "Cadigan's Masterwork",
+        "de": "Cadigans Meisterwerk"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCadigansMasterwork",
       "grantedEffectId": "CadigansMasterworkPlayer",
@@ -7189,7 +7284,8 @@
       "id": "CandlemakersIncinerate",
       "name": "Candlemaker's Incinerate",
       "localizedName": {
-        "en": "Candlemaker's Incinerate"
+        "en": "Candlemaker's Incinerate",
+        "de": "Verbrennen des Kerzenmachers"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCandlemakersIncinerate",
       "grantedEffectId": "CandlemakersIncineratePlayer",
@@ -7312,7 +7408,8 @@
       "id": "CastCurseOnBlock",
       "name": "Curse on Block",
       "localizedName": {
-        "en": "Curse on Block"
+        "en": "Curse on Block",
+        "de": "Verfluchen bei Blocken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastCurseOnBlock",
       "grantedEffectId": "MetaCastCurseOnBlockPlayer",
@@ -7382,7 +7479,8 @@
       "id": "CastFireSpellOnHit",
       "name": "Fire Spell on Hit",
       "localizedName": {
-        "en": "Fire Spell on Hit"
+        "en": "Fire Spell on Hit",
+        "de": "Feuerzauber bei Treffer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastFireSpellOnHit",
       "grantedEffectId": "MetaCastFireSpellOnHitPlayer",
@@ -7454,7 +7552,8 @@
       "id": "CastLightningSpellOnHit",
       "name": "Thundergod's Wrath",
       "localizedName": {
-        "en": "Thundergod's Wrath"
+        "en": "Thundergod's Wrath",
+        "de": "Zorn des Donnergotts"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastLightningSpellOnHit",
       "grantedEffectId": "MetaCastLightningSpellOnHitPlayer",
@@ -7526,7 +7625,8 @@
       "id": "CastOnBlock",
       "name": "Cast on Block",
       "localizedName": {
-        "en": "Cast on Block"
+        "en": "Cast on Block",
+        "de": "Zaubern bei Blocken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnBlock",
       "grantedEffectId": "MetaCastOnBlockPlayer",
@@ -7594,7 +7694,8 @@
       "id": "CastOnCharmUse",
       "name": "Cast on Charm Use",
       "localizedName": {
-        "en": "Cast on Charm Use"
+        "en": "Cast on Charm Use",
+        "de": "Zaubern bei Phiolennutzung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnCharmUse",
       "grantedEffectId": "MetaCastOnCharmUsePlayer",
@@ -7662,7 +7763,8 @@
       "id": "CastOnCriticalStrike",
       "name": "Cast on Critical",
       "localizedName": {
-        "en": "Cast on Critical"
+        "en": "Cast on Critical",
+        "de": "Zaubern bei kritischem Treffer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnCriticalStrike",
       "grantedEffectId": "MetaCastOnCritPlayer",
@@ -7727,7 +7829,8 @@
       "id": "CastOnDodge",
       "name": "Cast on Dodge",
       "localizedName": {
-        "en": "Cast on Dodge"
+        "en": "Cast on Dodge",
+        "de": "Zaubern bei Ausweichrolle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnDodge",
       "grantedEffectId": "MetaCastOnDodgePlayer",
@@ -7793,7 +7896,8 @@
       "id": "CastOnElementalAilment",
       "name": "Cast on Elemental Ailment",
       "localizedName": {
-        "en": "Cast on Elemental Ailment"
+        "en": "Cast on Elemental Ailment",
+        "de": "Zaubern bei elementarer Beeinträchtigung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnElementalAilment",
       "grantedEffectId": "MetaCastOnElementalAilmentPlayer",
@@ -7876,7 +7980,8 @@
       "id": "CastOnMeleeKill",
       "name": "Cast on Melee Kill",
       "localizedName": {
-        "en": "Cast on Melee Kill"
+        "en": "Cast on Melee Kill",
+        "de": "Zaubern bei Nahkampftötung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnMeleeKill",
       "grantedEffectId": "MetaCastOnMeleeKillPlayer",
@@ -7942,7 +8047,8 @@
       "id": "CastOnMeleeStun",
       "name": "Cast on Melee Stun",
       "localizedName": {
-        "en": "Cast on Melee Stun"
+        "en": "Cast on Melee Stun",
+        "de": "Zaubern bei Nahkampfbetäubung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnMeleeStun",
       "grantedEffectId": "MetaCastOnMeleeStunPlayer",
@@ -8013,7 +8119,8 @@
       "id": "CastOnMinionDeath",
       "name": "Cast on Minion Death",
       "localizedName": {
-        "en": "Cast on Minion Death"
+        "en": "Cast on Minion Death",
+        "de": "Zaubern bei Kreaturentod"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCastOnMinionDeath",
       "grantedEffectId": "MetaCastOnMinionDeathPlayer",
@@ -8082,7 +8189,8 @@
       "id": "Chaosbolt",
       "name": "Chaos Bolt",
       "localizedName": {
-        "en": "Chaos Bolt"
+        "en": "Chaos Bolt",
+        "de": "Chaosbolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChaosbolt",
       "grantedEffectId": "WeaponGrantedChaosboltPlayer",
@@ -8159,7 +8267,8 @@
       "id": "ChaosSpearTriggerChaosSurge",
       "name": "Chaotic Surge",
       "localizedName": {
-        "en": "Chaotic Surge"
+        "en": "Chaotic Surge",
+        "de": "Chaoswoge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChaosSpearTriggerChaosSurge",
       "grantedEffectId": "ChaosSpearTriggerChaosSurgePlayer",
@@ -8228,7 +8337,8 @@
       "id": "ChargedSlash",
       "name": "Charged Slash",
       "localizedName": {
-        "en": "Charged Slash"
+        "en": "Charged Slash",
+        "de": "Geladener Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChargedSlash",
       "grantedEffectId": "ChargedSlashPlayer",
@@ -8314,7 +8424,8 @@
       "id": "ChargedStaff",
       "name": "Charged Staff",
       "localizedName": {
-        "en": "Charged Staff"
+        "en": "Charged Staff",
+        "de": "Aufgeladener Stab"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChargedStaff",
       "grantedEffectId": "ChargedStaffPlayer",
@@ -8377,7 +8488,8 @@
       "id": "ChargeRegulation",
       "name": "Charge Regulation",
       "localizedName": {
-        "en": "Charge Regulation"
+        "en": "Charge Regulation",
+        "de": "Ladungsregulierung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChargeRegulation",
       "grantedEffectId": "ChargeRegulationPlayer",
@@ -8421,7 +8533,8 @@
       "id": "ChayulaClone",
       "name": "Keeper of the Flame",
       "localizedName": {
-        "en": "Keeper of the Flame"
+        "en": "Keeper of the Flame",
+        "de": "Hüter der Flamme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChayulaClone",
       "grantedEffectId": "ChayulaClonePlayer",
@@ -8486,7 +8599,8 @@
       "id": "ChayulaCloneBodySwap",
       "name": "Dreamer's Path",
       "localizedName": {
-        "en": "Dreamer's Path"
+        "en": "Dreamer's Path",
+        "de": "Pfad des Träumers"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChayulaCloneBodySwap",
       "grantedEffectId": "ChayulaCloneBodySwapPlayer",
@@ -8534,7 +8648,8 @@
       "id": "ChayulasGrasp",
       "name": "Chayula's Grasp",
       "localizedName": {
-        "en": "Chayula's Grasp"
+        "en": "Chayula's Grasp",
+        "de": "Chayulas Griff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemChayulasGrasp",
       "grantedEffectId": "ChayulasGraspPlayer",
@@ -8604,7 +8719,8 @@
       "id": "CloakOfDarkness",
       "name": "Cloak of Darkness",
       "localizedName": {
-        "en": "Cloak of Darkness"
+        "en": "Cloak of Darkness",
+        "de": "Mantel der Dunkelheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCloakOfDarkness",
       "grantedEffectId": "CloakOfDarknessPlayer",
@@ -8648,7 +8764,8 @@
       "id": "ClusterGrenade",
       "name": "Cluster Grenade",
       "localizedName": {
-        "en": "Cluster Grenade"
+        "en": "Cluster Grenade",
+        "de": "Cluster-Granate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemClusterGrenade",
       "grantedEffectId": "ClusterGrenadePlayer",
@@ -8774,7 +8891,8 @@
       "id": "ClusterTrap",
       "name": "Cluster Trap",
       "localizedName": {
-        "en": "Cluster Trap"
+        "en": "Cluster Trap",
+        "de": "Sprengfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemClusterTrap",
       "grantedEffectId": "ClusterTrapThrowPlayer",
@@ -8835,7 +8953,8 @@
       "id": "CobraLash",
       "name": "Cobra Lash",
       "localizedName": {
-        "en": "Cobra Lash"
+        "en": "Cobra Lash",
+        "de": "Kobraschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCobraLash",
       "grantedEffectId": "CobraLashPlayer",
@@ -8911,7 +9030,8 @@
       "id": "CoilingBolts",
       "name": "Coiling Bolts",
       "localizedName": {
-        "en": "Coiling Bolts"
+        "en": "Coiling Bolts",
+        "de": "Umwindende Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCoilingBolts",
       "grantedEffectId": "CoilingBoltsPlayer",
@@ -8995,7 +9115,8 @@
       "id": "CombatFrenzy",
       "name": "Combat Frenzy",
       "localizedName": {
-        "en": "Combat Frenzy"
+        "en": "Combat Frenzy",
+        "de": "Kampfraserei"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCombatFrenzy",
       "grantedEffectId": "CombatFrenzyPlayer",
@@ -9040,7 +9161,8 @@
       "id": "Comet",
       "name": "Comet",
       "localizedName": {
-        "en": "Comet"
+        "en": "Comet",
+        "de": "Komet"
       },
       "gemId": "Metadata/Items/Gems/SkillGemComet",
       "grantedEffectId": "CometPlayer",
@@ -9107,7 +9229,8 @@
       "id": "CommandSquireLeapSlam",
       "name": "Rapid Reposition",
       "localizedName": {
-        "en": "Rapid Reposition"
+        "en": "Rapid Reposition",
+        "de": "Rasche Neupositionierung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCommandSquireLeapSlam",
       "grantedEffectId": "CommandSquireLeapSlamPlayer",
@@ -9142,7 +9265,8 @@
       "id": "CommandSquireShieldWall",
       "name": "Bolstered Bulwark",
       "localizedName": {
-        "en": "Bolstered Bulwark"
+        "en": "Bolstered Bulwark",
+        "de": "Verstärktes Bollwerk"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCommandSquireShieldWall",
       "grantedEffectId": "CommandSquireShieldWallPlayer",
@@ -9176,7 +9300,8 @@
       "id": "CommandSquireWarcry",
       "name": "Fervent Cry",
       "localizedName": {
-        "en": "Fervent Cry"
+        "en": "Fervent Cry",
+        "de": "Inbrünstiger Schrei"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCommandSquireWarcry",
       "grantedEffectId": "CommandSquireWarcryPlayer",
@@ -9211,7 +9336,8 @@
       "id": "ConcussiveTrap",
       "name": "Concussive Trap",
       "localizedName": {
-        "en": "Concussive Trap"
+        "en": "Concussive Trap",
+        "de": "Erschütternde Falle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemConcussiveTrap",
       "grantedEffectId": "ConcussiveTrapThrowPlayer",
@@ -9280,7 +9406,8 @@
       "id": "ConductiveRunes",
       "name": "Conductive Runes",
       "localizedName": {
-        "en": "Conductive Runes"
+        "en": "Conductive Runes",
+        "de": "Leitfähige Runen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemConductiveRunes",
       "grantedEffectId": "ConductiveRunesPlayer",
@@ -9377,7 +9504,8 @@
       "id": "Contagion",
       "name": "Contagion",
       "localizedName": {
-        "en": "Contagion"
+        "en": "Contagion",
+        "de": "Verseuchung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemContagion",
       "grantedEffectId": "ContagionPlayer",
@@ -9467,7 +9595,8 @@
       "id": "ContingencyPlan",
       "name": "Contingency Plan",
       "localizedName": {
-        "en": "Contingency Plan"
+        "en": "Contingency Plan",
+        "de": "Notfallplan"
       },
       "gemId": "Metadata/Items/Gems/SkillGemContingencyPlan",
       "grantedEffectId": "ContingencyPlanPlayer",
@@ -9535,7 +9664,8 @@
       "id": "Convalescence",
       "name": "Convalescence",
       "localizedName": {
-        "en": "Convalescence"
+        "en": "Convalescence",
+        "de": "Rekonvaleszenz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemConvalescence",
       "grantedEffectId": "ConvalescencePlayer",
@@ -9578,7 +9708,8 @@
       "id": "CorpseCloud",
       "name": "Decompose",
       "localizedName": {
-        "en": "Decompose"
+        "en": "Decompose",
+        "de": "Zersetzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCorpseCloud",
       "grantedEffectId": "CorpseCloudPlayer",
@@ -9676,7 +9807,8 @@
       "id": "CorpsewadeCorpseCloud",
       "name": "Decompose",
       "localizedName": {
-        "en": "Decompose"
+        "en": "Decompose",
+        "de": "Zersetzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCorpsewadeCorpseCloud",
       "grantedEffectId": "CorpsewadeCorpseCloudPlayer",
@@ -9783,7 +9915,8 @@
       "id": "CracklingPalm",
       "name": "Crackling Palm",
       "localizedName": {
-        "en": "Crackling Palm"
+        "en": "Crackling Palm",
+        "de": "Knisternde Hand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCracklingPalm",
       "grantedEffectId": "CracklingPalmPlayer",
@@ -9835,7 +9968,8 @@
       "id": "CrossbowRequiem",
       "name": "Requiem",
       "localizedName": {
-        "en": "Requiem"
+        "en": "Requiem",
+        "de": "Requiem"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCrossbowRequiem",
       "grantedEffectId": "CrossbowRequiemAmmoPlayer",
@@ -9902,7 +10036,8 @@
       "id": "CrushingEarth",
       "name": "Crushing Earth",
       "localizedName": {
-        "en": "Crushing Earth"
+        "en": "Crushing Earth",
+        "de": "Zermalmende Erde"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCrushingEarth",
       "grantedEffectId": "CrushingEarthPlayer",
@@ -10025,7 +10160,8 @@
       "id": "CrushingFear",
       "name": "Crushing Fear",
       "localizedName": {
-        "en": "Crushing Fear"
+        "en": "Crushing Fear",
+        "de": "Zermalmende Angst"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCrushingFear",
       "grantedEffectId": "CrushingFearPlayer",
@@ -10099,7 +10235,8 @@
       "id": "CullTheWeak",
       "name": "Cull The Weak",
       "localizedName": {
-        "en": "Cull The Weak"
+        "en": "Cull The Weak",
+        "de": "Die Schwachen ausmerzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCullTheWeak",
       "grantedEffectId": "CullTheWeakPlayer",
@@ -10177,7 +10314,8 @@
       "id": "CulturalBannerEzomyte",
       "name": "Ezomyte Standard",
       "localizedName": {
-        "en": "Ezomyte Standard"
+        "en": "Ezomyte Standard",
+        "de": "Standarte der Ezomyten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCulturalBannerEzomyte",
       "grantedEffectId": "CulturalBannerEzomytePlayer",
@@ -10249,7 +10387,8 @@
       "id": "CulturalBannerKalguur",
       "name": "Kalguuran Standard",
       "localizedName": {
-        "en": "Kalguuran Standard"
+        "en": "Kalguuran Standard",
+        "de": "Standarte der Kalguur"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCulturalBannerKalguur",
       "grantedEffectId": "CulturalBannerKalguurPlayer",
@@ -10306,7 +10445,8 @@
       "id": "CulturalBannerKarui",
       "name": "Karui Standard",
       "localizedName": {
-        "en": "Karui Standard"
+        "en": "Karui Standard",
+        "de": "Standarte der Karui"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCulturalBannerKarui",
       "grantedEffectId": "CulturalBannerKaruiPlayer",
@@ -10366,7 +10506,8 @@
       "id": "CulturalBannerMaraketh",
       "name": "Maraketh Standard",
       "localizedName": {
-        "en": "Maraketh Standard"
+        "en": "Maraketh Standard",
+        "de": "Standarte der Maraketh"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCulturalBannerMaraketh",
       "grantedEffectId": "CulturalBannerMarakethPlayer",
@@ -10427,7 +10568,8 @@
       "id": "CulturalBannerVaal",
       "name": "Vaal Standard",
       "localizedName": {
-        "en": "Vaal Standard"
+        "en": "Vaal Standard",
+        "de": "Standarte der Vaal"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCulturalBannerVaal",
       "grantedEffectId": "CulturalBannerVaalPlayer",
@@ -10489,7 +10631,8 @@
       "id": "CurtainCall",
       "name": "Curtain Call",
       "localizedName": {
-        "en": "Curtain Call"
+        "en": "Curtain Call",
+        "de": "Der Vorhang fällt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCurtainCall",
       "grantedEffectId": "CurtainCallPlayer",
@@ -10545,7 +10688,8 @@
       "id": "Cyclone",
       "name": "Cyclone",
       "localizedName": {
-        "en": "Cyclone"
+        "en": "Cyclone",
+        "de": "Wirbelsturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemCyclone",
       "grantedEffectId": "CyclonePlayer",
@@ -10646,7 +10790,8 @@
       "id": "DancingMirages",
       "name": "Dancing Mirages",
       "localizedName": {
-        "en": "Dancing Mirages"
+        "en": "Dancing Mirages",
+        "de": "Tanzende Phantome"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDancingMirages",
       "grantedEffectId": "DancingMiragesPlayer",
@@ -10710,7 +10855,8 @@
       "id": "DarkEffigy",
       "name": "Dark Effigy",
       "localizedName": {
-        "en": "Dark Effigy"
+        "en": "Dark Effigy",
+        "de": "Dunkles Abbild"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDarkEffigy",
       "grantedEffectId": "DarkEffigyPlayer",
@@ -10783,7 +10929,8 @@
       "id": "DeadRinger",
       "name": "Dead Ringer",
       "localizedName": {
-        "en": "Dead Ringer"
+        "en": "Dead Ringer",
+        "de": "Doppelgänger"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDeadRinger",
       "grantedEffectId": "DeadRingerPlayer",
@@ -10878,7 +11025,8 @@
       "id": "DefianceBanner",
       "name": "Defiance Banner",
       "localizedName": {
-        "en": "Defiance Banner"
+        "en": "Defiance Banner",
+        "de": "Trotzbanner"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDefianceBanner",
       "grantedEffectId": "DefianceBannerReservationPlayer",
@@ -10926,7 +11074,8 @@
       "id": "DemonForm",
       "name": "Demon Form",
       "localizedName": {
-        "en": "Demon Form"
+        "en": "Demon Form",
+        "de": "Dämonengestalt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDemonForm",
       "grantedEffectId": "DemonFormPlayer",
@@ -10970,7 +11119,8 @@
       "id": "DemonMagus",
       "name": "Demon Magus",
       "localizedName": {
-        "en": "Demon Magus"
+        "en": "Demon Magus",
+        "de": "Dämonenmagus"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDemonMagus",
       "grantedEffectId": "DemonMagusPlayer",
@@ -11056,7 +11206,8 @@
       "id": "Despair",
       "name": "Despair",
       "localizedName": {
-        "en": "Despair"
+        "en": "Despair",
+        "de": "Verzweiflung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDespair",
       "grantedEffectId": "DespairPlayer",
@@ -11130,7 +11281,8 @@
       "id": "Detonate",
       "name": "Detonate",
       "localizedName": {
-        "en": "Detonate"
+        "en": "Detonate",
+        "de": "Detonieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDetonate",
       "grantedEffectId": "DetonatePlayer",
@@ -11186,7 +11338,8 @@
       "id": "DetonateDead",
       "name": "Detonate Dead",
       "localizedName": {
-        "en": "Detonate Dead"
+        "en": "Detonate Dead",
+        "de": "Leichenexplosion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDetonateDead",
       "grantedEffectId": "DetonateDeadPlayer",
@@ -11272,7 +11425,8 @@
       "id": "DetonateLiving",
       "name": "Detonate Living",
       "localizedName": {
-        "en": "Detonate Living"
+        "en": "Detonate Living",
+        "de": "Lebendenexplosion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDetonateLiving",
       "grantedEffectId": "DetonateLivingPlayer",
@@ -11334,7 +11488,8 @@
       "id": "DetonateMinion",
       "name": "Detonate Minion",
       "localizedName": {
-        "en": "Detonate Minion"
+        "en": "Detonate Minion",
+        "de": "Kreaturendetonation"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDetonateMinion",
       "grantedEffectId": "DestructiveLinkSkeletonBombadierMinion",
@@ -11365,7 +11520,8 @@
       "id": "DetonatingArrow",
       "name": "Detonating Arrow",
       "localizedName": {
-        "en": "Detonating Arrow"
+        "en": "Detonating Arrow",
+        "de": "Sprengpfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDetonatingArrow",
       "grantedEffectId": "DetonatingArrowPlayer",
@@ -11449,7 +11605,8 @@
       "id": "Discipline",
       "name": "Discipline",
       "localizedName": {
-        "en": "Discipline"
+        "en": "Discipline",
+        "de": "Disziplin"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDiscipline",
       "grantedEffectId": "DisciplinePlayer",
@@ -11497,7 +11654,8 @@
       "id": "Disengage",
       "name": "Disengage",
       "localizedName": {
-        "en": "Disengage"
+        "en": "Disengage",
+        "de": "Rückzug"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDisengage",
       "grantedEffectId": "DisengagePlayer",
@@ -11588,7 +11746,8 @@
       "id": "Dominate",
       "name": "Dominate",
       "localizedName": {
-        "en": "Dominate"
+        "en": "Dominate",
+        "de": "Beherrschen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDominate",
       "grantedEffectId": "DominatePlayer",
@@ -11671,7 +11830,8 @@
       "id": "DreadBanner",
       "name": "Dread Banner",
       "localizedName": {
-        "en": "Dread Banner"
+        "en": "Dread Banner",
+        "de": "Todesbanner"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDreadBanner",
       "grantedEffectId": "DreadBannerReservationPlayer",
@@ -11719,7 +11879,8 @@
       "id": "Duplicity",
       "name": "Duplicity",
       "localizedName": {
-        "en": "Duplicity"
+        "en": "Duplicity",
+        "de": "Duplizität"
       },
       "gemId": "Metadata/Items/Gems/SkillGemDuplicity",
       "grantedEffectId": "DuplicityPlayer",
@@ -11819,7 +11980,8 @@
       "id": "Earthquake",
       "name": "Earthquake",
       "localizedName": {
-        "en": "Earthquake"
+        "en": "Earthquake",
+        "de": "Erdbeben"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEarthquake",
       "grantedEffectId": "EarthquakePlayer",
@@ -11895,7 +12057,8 @@
       "id": "Earthrend",
       "name": "Earthrend",
       "localizedName": {
-        "en": "Earthrend"
+        "en": "Earthrend",
+        "de": "Erdklingen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEarthrend",
       "grantedEffectId": "EarthrendPlayer",
@@ -11971,7 +12134,8 @@
       "id": "Earthshatter",
       "name": "Earthshatter",
       "localizedName": {
-        "en": "Earthshatter"
+        "en": "Earthshatter",
+        "de": "Erdspalter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEarthshatter",
       "grantedEffectId": "EarthshatterPlayer",
@@ -12045,7 +12209,8 @@
       "id": "EchoingStrikes",
       "name": "Echoing Strikes",
       "localizedName": {
-        "en": "Echoing Strikes"
+        "en": "Echoing Strikes",
+        "de": "Widerhallende Schläge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEchoingStrikes",
       "grantedEffectId": "EchoingStrikesPlayer",
@@ -12147,7 +12312,8 @@
       "id": "Eclipse",
       "name": "Eclipse",
       "localizedName": {
-        "en": "Eclipse"
+        "en": "Eclipse",
+        "de": "Eklipse"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEclipse",
       "grantedEffectId": "EclipsePlayer",
@@ -12232,7 +12398,8 @@
       "id": "ElectrocutingArrow",
       "name": "Electrocuting Arrow",
       "localizedName": {
-        "en": "Electrocuting Arrow"
+        "en": "Electrocuting Arrow",
+        "de": "Stromschlagpfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElectrocutingArrow",
       "grantedEffectId": "ElectrocutingArrowPlayer",
@@ -12327,7 +12494,8 @@
       "id": "ElectrocutionTrap",
       "name": "Electrocution Trap",
       "localizedName": {
-        "en": "Electrocution Trap"
+        "en": "Electrocution Trap",
+        "de": "Elektrisierungsfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElectrocutionTrap",
       "grantedEffectId": "ElectrocutionTrapThrowPlayer",
@@ -12388,7 +12556,8 @@
       "id": "ElementalConflux",
       "name": "Elemental Conflux",
       "localizedName": {
-        "en": "Elemental Conflux"
+        "en": "Elemental Conflux",
+        "de": "Zusammenfluss der Elemente"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElementalConflux",
       "grantedEffectId": "ElementalConfluxPlayer",
@@ -12441,7 +12610,8 @@
       "id": "ElementalInvocation",
       "name": "Elemental Invocation",
       "localizedName": {
-        "en": "Elemental Invocation"
+        "en": "Elemental Invocation",
+        "de": "Elementarbeschwörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElementalInvocation",
       "grantedEffectId": "MetaElementalInvocationPlayer",
@@ -12531,7 +12701,8 @@
       "id": "ElementalSundering",
       "name": "Elemental Sundering",
       "localizedName": {
-        "en": "Elemental Sundering"
+        "en": "Elemental Sundering",
+        "de": "Elementare Entzweiung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElementalSundering",
       "grantedEffectId": "ElementalSunderingPlayer",
@@ -12603,7 +12774,8 @@
       "id": "ElementalWeakness",
       "name": "Elemental Weakness",
       "localizedName": {
-        "en": "Elemental Weakness"
+        "en": "Elemental Weakness",
+        "de": "Elementarempfindlichkeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemElementalWeakness",
       "grantedEffectId": "ElementalWeaknessPlayer",
@@ -12681,7 +12853,8 @@
       "id": "EmberFusillade",
       "name": "Ember Fusillade",
       "localizedName": {
-        "en": "Ember Fusillade"
+        "en": "Ember Fusillade",
+        "de": "Glühende Salve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEmberFusillade",
       "grantedEffectId": "EmberFusilladePlayer",
@@ -12770,7 +12943,8 @@
       "id": "EmergencyReload",
       "name": "Emergency Reload",
       "localizedName": {
-        "en": "Emergency Reload"
+        "en": "Emergency Reload",
+        "de": "Notfall-Nachladung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEmergencyReload",
       "grantedEffectId": "EmergencyReloadPlayer",
@@ -12828,7 +13002,8 @@
       "id": "EmpoweredMedallion",
       "name": "Empower Medallion",
       "localizedName": {
-        "en": "Empower Medallion"
+        "en": "Empower Medallion",
+        "de": "Medaillonermächtigung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEmpoweredMedallion",
       "grantedEffectId": "EmpoweredMedallionPlayer",
@@ -12880,7 +13055,8 @@
       "id": "EnduringLegacyReservation",
       "name": "Enduring Legacy",
       "localizedName": {
-        "en": "Enduring Legacy"
+        "en": "Enduring Legacy",
+        "de": "Bleibendes Vermächtnis"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEnduringLegacyReservation",
       "grantedEffectId": "EnduringLegacyReservationPlayer",
@@ -12934,7 +13110,8 @@
       "id": "EnervatingNova",
       "name": "Enervating Nova",
       "localizedName": {
-        "en": "Enervating Nova"
+        "en": "Enervating Nova",
+        "de": "Enervierende Nova"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEnervatingNova",
       "grantedEffectId": "EnervatingNovaPlayer",
@@ -13019,7 +13196,8 @@
       "id": "Enfeeble",
       "name": "Enfeeble",
       "localizedName": {
-        "en": "Enfeeble"
+        "en": "Enfeeble",
+        "de": "Schwächen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEnfeeble",
       "grantedEffectId": "EnfeeblePlayer",
@@ -13092,7 +13270,8 @@
       "id": "Engage",
       "name": "Engage",
       "localizedName": {
-        "en": "Engage"
+        "en": "Engage",
+        "de": "Eingreifen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEngage",
       "grantedEffectId": "EngagePlayer",
@@ -13180,7 +13359,8 @@
       "id": "EngulfInDarknessFromHitWithChaosSkillsPlayer",
       "name": "Engulf in Darkness",
       "localizedName": {
-        "en": "Engulf in Darkness"
+        "en": "Engulf in Darkness",
+        "de": "Von Dunkelheit umhüllen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEngulfInDarknessFromHitWithChaosSkillsPlayer",
       "grantedEffectId": "EngulfedInDarknessFromHitWithChaosSkillsPlayer",
@@ -13241,7 +13421,8 @@
       "id": "Entangle",
       "name": "Entangle",
       "localizedName": {
-        "en": "Entangle"
+        "en": "Entangle",
+        "de": "Umschlingung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEntangle",
       "grantedEffectId": "EntanglePlayer",
@@ -13333,7 +13514,8 @@
       "id": "EscapeShot",
       "name": "Escape Shot",
       "localizedName": {
-        "en": "Escape Shot"
+        "en": "Escape Shot",
+        "de": "Deckungsfeuer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEscapeShot",
       "grantedEffectId": "EscapeShotPlayer",
@@ -13418,7 +13600,8 @@
       "id": "EssenceDrain",
       "name": "Essence Drain",
       "localizedName": {
-        "en": "Essence Drain"
+        "en": "Essence Drain",
+        "de": "Entkräften"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEssenceDrain",
       "grantedEffectId": "EssenceDrainPlayer",
@@ -13495,7 +13678,8 @@
       "id": "EternalManaTempest",
       "name": "Mana Battery",
       "localizedName": {
-        "en": "Mana Battery"
+        "en": "Mana Battery",
+        "de": "Manabatterie"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEternalManaTempest",
       "grantedEffectId": "EternalManaTempestPlayer",
@@ -13563,7 +13747,8 @@
       "id": "EternalMarch",
       "name": "Eternal March",
       "localizedName": {
-        "en": "Eternal March"
+        "en": "Eternal March",
+        "de": "Ewiger Marsch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEternalMarch",
       "grantedEffectId": "EternalMarchPlayer",
@@ -13604,7 +13789,8 @@
       "id": "EternalRage",
       "name": "Eternal Rage",
       "localizedName": {
-        "en": "Eternal Rage"
+        "en": "Eternal Rage",
+        "de": "Ewiger Rausch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEternalRage",
       "grantedEffectId": "EternalRagePlayer",
@@ -13645,7 +13831,8 @@
       "id": "EternalScreams",
       "name": "Eternal Screams",
       "localizedName": {
-        "en": "Eternal Screams"
+        "en": "Eternal Screams",
+        "de": "Ewige Schreie"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEternalScreams",
       "grantedEffectId": "EternalScreamsPlayer",
@@ -13706,7 +13893,8 @@
       "id": "EtherealKnives",
       "name": "Ethereal Knives",
       "localizedName": {
-        "en": "Ethereal Knives"
+        "en": "Ethereal Knives",
+        "de": "Ätherische Klingen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEtherealKnives",
       "grantedEffectId": "EtherealKnivesPlayer",
@@ -13808,7 +13996,8 @@
       "id": "ExplodingPoisonToad",
       "name": "Bursting Fen Toad",
       "localizedName": {
-        "en": "Bursting Fen Toad"
+        "en": "Bursting Fen Toad",
+        "de": "Berstende Moorkröte"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExplodingPoisonToad",
       "grantedEffectId": "ExplodingPoisonToadPlayer",
@@ -13872,7 +14061,8 @@
       "id": "ExplosiveGrenade",
       "name": "Explosive Grenade",
       "localizedName": {
-        "en": "Explosive Grenade"
+        "en": "Explosive Grenade",
+        "de": "Sprengstoffgranate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExplosiveGrenade",
       "grantedEffectId": "ExplosiveGrenadePlayer",
@@ -13998,7 +14188,8 @@
       "id": "ExplosiveShot",
       "name": "Explosive Shot",
       "localizedName": {
-        "en": "Explosive Shot"
+        "en": "Explosive Shot",
+        "de": "Explosiver Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExplosiveShot",
       "grantedEffectId": "ExplosiveShotAmmoPlayer",
@@ -14062,7 +14253,8 @@
       "id": "ExplosiveSpear",
       "name": "Explosive Spear",
       "localizedName": {
-        "en": "Explosive Spear"
+        "en": "Explosive Spear",
+        "de": "Explosiver Speer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExplosiveSpear",
       "grantedEffectId": "ExplosiveSpearPlayer",
@@ -14164,7 +14356,8 @@
       "id": "ExplosiveTransmutation",
       "name": "Explosive Transmutation",
       "localizedName": {
-        "en": "Explosive Transmutation"
+        "en": "Explosive Transmutation",
+        "de": "Explosive Umwandlung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExplosiveTransmutation",
       "grantedEffectId": "ExplosiveTransmutationPlayer",
@@ -14214,7 +14407,8 @@
       "id": "Exsanguinate",
       "name": "Exsanguinate",
       "localizedName": {
-        "en": "Exsanguinate"
+        "en": "Exsanguinate",
+        "de": "Ausbluten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemExsanguinate",
       "grantedEffectId": "ExsanguinatePlayer",
@@ -14307,7 +14501,8 @@
       "id": "EyeOfWinter",
       "name": "Eye of Winter",
       "localizedName": {
-        "en": "Eye of Winter"
+        "en": "Eye of Winter",
+        "de": "Auge des Winters"
       },
       "gemId": "Metadata/Items/Gems/SkillGemEyeOfWinter",
       "grantedEffectId": "EyeOfWinterPlayer",
@@ -14386,7 +14581,8 @@
       "id": "FallingThunder",
       "name": "Falling Thunder",
       "localizedName": {
-        "en": "Falling Thunder"
+        "en": "Falling Thunder",
+        "de": "Donnergrollen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFallingThunder",
       "grantedEffectId": "FallingThunderPlayer",
@@ -14462,7 +14658,8 @@
       "id": "FangsOfAgnar",
       "name": "Fangs of Agnar",
       "localizedName": {
-        "en": "Fangs of Agnar"
+        "en": "Fangs of Agnar",
+        "de": "Fangzähne von Agnar"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFangsOfAgnar",
       "grantedEffectId": "FangsOfAgnarDividePlayer",
@@ -14538,7 +14735,8 @@
       "id": "FangsOfFrost",
       "name": "Fangs of Frost",
       "localizedName": {
-        "en": "Fangs of Frost"
+        "en": "Fangs of Frost",
+        "de": "Fänge des Frosts"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFangsOfFrost",
       "grantedEffectId": "FangsOfFrostPlayer",
@@ -14611,7 +14809,8 @@
       "id": "FeastOfFlesh",
       "name": "Feast of Flesh",
       "localizedName": {
-        "en": "Feast of Flesh"
+        "en": "Feast of Flesh",
+        "de": "Fest des Fleisches"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFeastOfFlesh",
       "grantedEffectId": "FeastOfFleshPlayer",
@@ -14686,7 +14885,8 @@
       "id": "FeralInvocation",
       "name": "Feral Invocation",
       "localizedName": {
-        "en": "Feral Invocation"
+        "en": "Feral Invocation",
+        "de": "Wilde Beschwörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFeralInvocation",
       "grantedEffectId": "MetaFeralInvocationPlayer",
@@ -14777,7 +14977,8 @@
       "id": "FerociousRoar",
       "name": "Ferocious Roar",
       "localizedName": {
-        "en": "Ferocious Roar"
+        "en": "Ferocious Roar",
+        "de": "Wildes Gebrüll"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFerociousRoar",
       "grantedEffectId": "FerociousRoarMetaPlayer",
@@ -14870,7 +15071,8 @@
       "id": "Fireball",
       "name": "Fireball",
       "localizedName": {
-        "en": "Fireball"
+        "en": "Fireball",
+        "de": "Feuerball"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFireball",
       "grantedEffectId": "FireballPlayer",
@@ -14948,7 +15150,8 @@
       "id": "Firebolt",
       "name": "Firebolt",
       "localizedName": {
-        "en": "Firebolt"
+        "en": "Firebolt",
+        "de": "Feuerbolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFirebolt",
       "grantedEffectId": "FireboltPlayer",
@@ -15027,7 +15230,8 @@
       "id": "Firestorm",
       "name": "Firestorm",
       "localizedName": {
-        "en": "Firestorm"
+        "en": "Firestorm",
+        "de": "Feuerregen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFirestorm",
       "grantedEffectId": "FirestormPlayer",
@@ -15145,7 +15349,8 @@
       "id": "FireTrap",
       "name": "Fire Trap",
       "localizedName": {
-        "en": "Fire Trap"
+        "en": "Fire Trap",
+        "de": "Feuerfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFireTrap",
       "grantedEffectId": "FireTrapThrowPlayer",
@@ -15209,7 +15414,8 @@
       "id": "Flameblast",
       "name": "Flameblast",
       "localizedName": {
-        "en": "Flameblast"
+        "en": "Flameblast",
+        "de": "Flammenexplosion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlameblast",
       "grantedEffectId": "FlameblastPlayer",
@@ -15291,7 +15497,8 @@
       "id": "FlameEffigy",
       "name": "Burning Effigy",
       "localizedName": {
-        "en": "Burning Effigy"
+        "en": "Burning Effigy",
+        "de": "Brennendes Abbild"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlameEffigy",
       "grantedEffectId": "FlameEffigyPlayer",
@@ -15363,7 +15570,8 @@
       "id": "Flamewalker",
       "name": "Flamewalker",
       "localizedName": {
-        "en": "Flamewalker"
+        "en": "Flamewalker",
+        "de": "Flammenläufer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlamewalker",
       "grantedEffectId": "FlamewalkerPlayer",
@@ -15422,7 +15630,8 @@
       "id": "FlameWall",
       "name": "Flame Wall",
       "localizedName": {
-        "en": "Flame Wall"
+        "en": "Flame Wall",
+        "de": "Feuermauer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlameWall",
       "grantedEffectId": "FlameWallPlayer",
@@ -15516,7 +15725,8 @@
       "id": "FlashGrenade",
       "name": "Flash Grenade",
       "localizedName": {
-        "en": "Flash Grenade"
+        "en": "Flash Grenade",
+        "de": "Blendgranate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlashGrenade",
       "grantedEffectId": "FlashGrenadePlayer",
@@ -15631,7 +15841,8 @@
       "id": "FlickerStrike",
       "name": "Flicker Strike",
       "localizedName": {
-        "en": "Flicker Strike"
+        "en": "Flicker Strike",
+        "de": "Flimmerschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFlickerStrike",
       "grantedEffectId": "FlickerStrikePlayer",
@@ -15691,7 +15902,8 @@
       "id": "ForgeHammer",
       "name": "Forge Hammer",
       "localizedName": {
-        "en": "Forge Hammer"
+        "en": "Forge Hammer",
+        "de": "Schmiedehammer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemForgeHammer",
       "grantedEffectId": "ForgeHammerPlayer",
@@ -15795,7 +16007,8 @@
       "id": "FortifyingCry",
       "name": "Fortifying Cry",
       "localizedName": {
-        "en": "Fortifying Cry"
+        "en": "Fortifying Cry",
+        "de": "Verstärkender Schrei"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFortifyingCry",
       "grantedEffectId": "FortifyingCryPlayer",
@@ -15895,7 +16108,8 @@
       "id": "FragmentationRounds",
       "name": "Fragmentation Rounds",
       "localizedName": {
-        "en": "Fragmentation Rounds"
+        "en": "Fragmentation Rounds",
+        "de": "Fragmentierungsbolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFragmentationRounds",
       "grantedEffectId": "FragmentationRoundsAmmoPlayer",
@@ -15956,7 +16170,8 @@
       "id": "FragmentsOfThePast",
       "name": "Fragments Of The Past",
       "localizedName": {
-        "en": "Fragments Of The Past"
+        "en": "Fragments Of The Past",
+        "de": "Fragmente der Vergangenheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFragmentsOfThePast",
       "grantedEffectId": "FragmentsOfThePastPlayer",
@@ -16042,7 +16257,8 @@
       "id": "FreezingMark",
       "name": "Freezing Mark",
       "localizedName": {
-        "en": "Freezing Mark"
+        "en": "Freezing Mark",
+        "de": "Einfrierendes Mal"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFreezingMark",
       "grantedEffectId": "FreezingMarkPlayer",
@@ -16125,7 +16341,8 @@
       "id": "FreezingSalvo",
       "name": "Freezing Salvo",
       "localizedName": {
-        "en": "Freezing Salvo"
+        "en": "Freezing Salvo",
+        "de": "Gefriersalve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFreezingSalvo",
       "grantedEffectId": "FreezingSalvoPlayer",
@@ -16224,7 +16441,8 @@
       "id": "FreezingShards",
       "name": "Freezing Shards",
       "localizedName": {
-        "en": "Freezing Shards"
+        "en": "Freezing Shards",
+        "de": "Einfrierende Splitter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFreezingShards",
       "grantedEffectId": "FreezingShardsPlayer",
@@ -16300,7 +16518,8 @@
       "id": "FreezingTrap",
       "name": "Freezing Trap",
       "localizedName": {
-        "en": "Freezing Trap"
+        "en": "Freezing Trap",
+        "de": "Eisfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFreezingTrap",
       "grantedEffectId": "FreezingTrapThrowPlayer",
@@ -16365,7 +16584,8 @@
       "id": "FrostBolt",
       "name": "Frostbolt",
       "localizedName": {
-        "en": "Frostbolt"
+        "en": "Frostbolt",
+        "de": "Frostkugel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrostBolt",
       "grantedEffectId": "FrostboltPlayer",
@@ -16436,7 +16656,8 @@
       "id": "FrostBomb",
       "name": "Frost Bomb",
       "localizedName": {
-        "en": "Frost Bomb"
+        "en": "Frost Bomb",
+        "de": "Frostbombe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrostBomb",
       "grantedEffectId": "FrostBombPlayer",
@@ -16556,7 +16777,8 @@
       "id": "FrostDarts",
       "name": "Frost Darts",
       "localizedName": {
-        "en": "Frost Darts"
+        "en": "Frost Darts",
+        "de": "Frostpfeile"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrostDarts",
       "grantedEffectId": "FrostDartsPlayer",
@@ -16632,7 +16854,8 @@
       "id": "FrostflameNova",
       "name": "Frostflame Nova",
       "localizedName": {
-        "en": "Frostflame Nova"
+        "en": "Frostflame Nova",
+        "de": "Frostflammen-Nova"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrostflameNova",
       "grantedEffectId": "FrostflameNovaPlayer",
@@ -16703,7 +16926,8 @@
       "id": "FrostWall",
       "name": "Frost Wall",
       "localizedName": {
-        "en": "Frost Wall"
+        "en": "Frost Wall",
+        "de": "Frostmauer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrostWall",
       "grantedEffectId": "FrostWallPlayer",
@@ -16814,7 +17038,8 @@
       "id": "FrozenLocus",
       "name": "Frozen Locus",
       "localizedName": {
-        "en": "Frozen Locus"
+        "en": "Frozen Locus",
+        "de": "Gefrorener Locus"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFrozenLocus",
       "grantedEffectId": "FrozenLocusPlayer",
@@ -16888,7 +17113,8 @@
       "id": "Fulmination",
       "name": "Fulmination",
       "localizedName": {
-        "en": "Fulmination"
+        "en": "Fulmination",
+        "de": "Wutausbruch"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFulmination",
       "grantedEffectId": "FulminationPlayer",
@@ -16946,7 +17172,8 @@
       "id": "FungalTerrain",
       "name": "Fungal Terrain",
       "localizedName": {
-        "en": "Fungal Terrain"
+        "en": "Fungal Terrain",
+        "de": "Pilzboden"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFungalTerrain",
       "grantedEffectId": "FungalTerrainPlayer",
@@ -17015,7 +17242,8 @@
       "id": "FuriousSlam",
       "name": "Furious Slam",
       "localizedName": {
-        "en": "Furious Slam"
+        "en": "Furious Slam",
+        "de": "Wütender Hieb"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFuriousSlam",
       "grantedEffectId": "FuriousSlamPlayer",
@@ -17107,7 +17335,8 @@
       "id": "FuturePast",
       "name": "Future-Past",
       "localizedName": {
-        "en": "Future-Past"
+        "en": "Future-Past",
+        "de": "Zukunft und Vergangenheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemFuturePast",
       "grantedEffectId": "FuturePastPlayer",
@@ -17160,7 +17389,8 @@
       "id": "GalvanicField",
       "name": "Galvanic Field",
       "localizedName": {
-        "en": "Galvanic Field"
+        "en": "Galvanic Field",
+        "de": "Galvanisches Feld"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGalvanicField",
       "grantedEffectId": "GalvanicFieldBuffPlayer",
@@ -17233,7 +17463,8 @@
       "id": "GalvanicRounds",
       "name": "Galvanic Rounds",
       "localizedName": {
-        "en": "Galvanic Rounds"
+        "en": "Galvanic Rounds",
+        "de": "Galvanische Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGalvanicRounds",
       "grantedEffectId": "GalvanicRoundsAmmoPlayer",
@@ -17293,7 +17524,8 @@
       "id": "GasArrow",
       "name": "Gas Arrow",
       "localizedName": {
-        "en": "Gas Arrow"
+        "en": "Gas Arrow",
+        "de": "Gaspfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGasArrow",
       "grantedEffectId": "GasArrowPlayer",
@@ -17378,7 +17610,8 @@
       "id": "GatheringStorm",
       "name": "Gathering Storm",
       "localizedName": {
-        "en": "Gathering Storm"
+        "en": "Gathering Storm",
+        "de": "Heranziehender Sturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGatheringStorm",
       "grantedEffectId": "GatheringStormPlayer",
@@ -17475,7 +17708,8 @@
       "id": "GelidPalm",
       "name": "Gelid Palm",
       "localizedName": {
-        "en": "Gelid Palm"
+        "en": "Gelid Palm",
+        "de": "Eisige Hand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGelidPalm",
       "grantedEffectId": "GelidPalmPlayer",
@@ -17527,7 +17761,8 @@
       "id": "GeminiSurge",
       "name": "Gemini Surge",
       "localizedName": {
-        "en": "Gemini Surge"
+        "en": "Gemini Surge",
+        "de": "Zwillingswoge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGeminiSurge",
       "grantedEffectId": "GeminiSurgePlayer",
@@ -17601,7 +17836,8 @@
       "id": "Geyser",
       "name": "Geyser",
       "localizedName": {
-        "en": "Geyser"
+        "en": "Geyser",
+        "de": "Geysir"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGeyser",
       "grantedEffectId": "GeyserPlayer",
@@ -17686,7 +17922,8 @@
       "id": "GhostDance",
       "name": "Ghost Dance",
       "localizedName": {
-        "en": "Ghost Dance"
+        "en": "Ghost Dance",
+        "de": "Geistertanz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGhostDance",
       "grantedEffectId": "GhostDancePlayer",
@@ -17738,7 +17975,8 @@
       "id": "GlacialBolt",
       "name": "Glacial Bolt",
       "localizedName": {
-        "en": "Glacial Bolt"
+        "en": "Glacial Bolt",
+        "de": "Gletscherbolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGlacialBolt",
       "grantedEffectId": "GlacialBoltAmmoPlayer",
@@ -17799,7 +18037,8 @@
       "id": "GlacialCascade",
       "name": "Glacial Cascade",
       "localizedName": {
-        "en": "Glacial Cascade"
+        "en": "Glacial Cascade",
+        "de": "Frostwelle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGlacialCascade",
       "grantedEffectId": "GlacialCascadePlayer",
@@ -17892,7 +18131,8 @@
       "id": "GlacialLance",
       "name": "Glacial Lance",
       "localizedName": {
-        "en": "Glacial Lance"
+        "en": "Glacial Lance",
+        "de": "Eislanze"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGlacialLance",
       "grantedEffectId": "GlacialLancePlayer",
@@ -18006,7 +18246,8 @@
       "id": "GladiatorsProwess",
       "name": "Gladiator's Prowess",
       "localizedName": {
-        "en": "Gladiator's Prowess"
+        "en": "Gladiator's Prowess",
+        "de": "Kampfkunst des Gladiators"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGladiatorsProwess",
       "grantedEffectId": "GladiatorsProwessPlayer",
@@ -18081,7 +18322,8 @@
       "id": "GravenStakes",
       "name": "Graven Stakes",
       "localizedName": {
-        "en": "Graven Stakes"
+        "en": "Graven Stakes",
+        "de": "Geschnitzte Pflöcke"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGravenStakes",
       "grantedEffectId": "GravenStakesAmmoPlayer",
@@ -18138,7 +18380,8 @@
       "id": "GrimBargain",
       "name": "Grim Bargain",
       "localizedName": {
-        "en": "Grim Bargain"
+        "en": "Grim Bargain",
+        "de": "Düstere Übereinkunft"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGrimBargain",
       "grantedEffectId": "GrimBargainPlayer",
@@ -18182,7 +18425,8 @@
       "id": "GrimFeast",
       "name": "Grim Feast",
       "localizedName": {
-        "en": "Grim Feast"
+        "en": "Grim Feast",
+        "de": "Grimmiges Festmahl"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGrimFeast",
       "grantedEffectId": "GrimFeastPlayer",
@@ -18241,7 +18485,8 @@
       "id": "GrimPillars",
       "name": "Grim Pillars",
       "localizedName": {
-        "en": "Grim Pillars"
+        "en": "Grim Pillars",
+        "de": "Düstere Säulen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGrimPillars",
       "grantedEffectId": "GrimPillarsPlayer",
@@ -18332,7 +18577,8 @@
       "id": "GuillotineDrop",
       "name": "Guillotine",
       "localizedName": {
-        "en": "Guillotine"
+        "en": "Guillotine",
+        "de": "Guillotine"
       },
       "gemId": "Metadata/Items/Gems/SkillGemGuillotineDrop",
       "grantedEffectId": "GuillotineDropPlayer",
@@ -18416,7 +18662,8 @@
       "id": "Haemorrhage",
       "name": "Haemorrhage",
       "localizedName": {
-        "en": "Haemorrhage"
+        "en": "Haemorrhage",
+        "de": "Verbluten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHaemorrhage",
       "grantedEffectId": "HaemorrhagePlayer",
@@ -18500,7 +18747,8 @@
       "id": "HailstormRounds",
       "name": "Hailstorm Rounds",
       "localizedName": {
-        "en": "Hailstorm Rounds"
+        "en": "Hailstorm Rounds",
+        "de": "Hagelsturm-Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHailstormRounds",
       "grantedEffectId": "HailstormRoundsAmmoPlayer",
@@ -18565,7 +18813,8 @@
       "id": "HammerOfTheGods",
       "name": "Hammer of the Gods",
       "localizedName": {
-        "en": "Hammer of the Gods"
+        "en": "Hammer of the Gods",
+        "de": "Hammer der Götter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHammerOfTheGods",
       "grantedEffectId": "HammerOfTheGodsPlayer",
@@ -18655,7 +18904,8 @@
       "id": "HandOfChayula",
       "name": "Hand of Chayula",
       "localizedName": {
-        "en": "Hand of Chayula"
+        "en": "Hand of Chayula",
+        "de": "Hand von Chayula"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHandOfChayula",
       "grantedEffectId": "HandOfChayulaPlayer",
@@ -18730,7 +18980,8 @@
       "id": "HarbingerOfMadness",
       "name": "Harbinger of Madness",
       "localizedName": {
-        "en": "Harbinger of Madness"
+        "en": "Harbinger of Madness",
+        "de": "Vorbote des Wahnsinns"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHarbingerOfMadness",
       "grantedEffectId": "HarbingerOfMadnessPlayer",
@@ -18799,7 +19050,8 @@
       "id": "HeartOfIce",
       "name": "Heart of Ice",
       "localizedName": {
-        "en": "Heart of Ice"
+        "en": "Heart of Ice",
+        "de": "Herz aus Eis"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeartOfIce",
       "grantedEffectId": "HeartOfIcePlayer",
@@ -18855,7 +19107,8 @@
       "id": "HeraldOfAsh",
       "name": "Herald of Ash",
       "localizedName": {
-        "en": "Herald of Ash"
+        "en": "Herald of Ash",
+        "de": "Herold der Asche"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeraldOfAsh",
       "grantedEffectId": "HeraldOfAshPlayer",
@@ -18915,7 +19168,8 @@
       "id": "HeraldOfBlood",
       "name": "Herald of Blood",
       "localizedName": {
-        "en": "Herald of Blood"
+        "en": "Herald of Blood",
+        "de": "Herold des Blutes"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeraldOfBlood",
       "grantedEffectId": "HeraldOfBloodPlayer",
@@ -18978,7 +19232,8 @@
       "id": "HeraldOfChayula",
       "name": "Herald of Chayula",
       "localizedName": {
-        "en": "Herald of Chayula"
+        "en": "Herald of Chayula",
+        "de": "Herold von Chayula"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeraldOfChayula",
       "grantedEffectId": "HeraldOfChayulaPlayer",
@@ -19103,7 +19358,8 @@
       "id": "HeraldOfPlague",
       "name": "Herald of Plague",
       "localizedName": {
-        "en": "Herald of Plague"
+        "en": "Herald of Plague",
+        "de": "Herold der Pest"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeraldOfPlague",
       "grantedEffectId": "HeraldOfPlaguePlayer",
@@ -19153,7 +19409,8 @@
       "id": "HeraldOfThunder",
       "name": "Herald of Thunder",
       "localizedName": {
-        "en": "Herald of Thunder"
+        "en": "Herald of Thunder",
+        "de": "Herold des Donners"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHeraldOfThunder",
       "grantedEffectId": "HeraldOfThunderPlayer",
@@ -19206,7 +19463,8 @@
       "id": "Hexblast",
       "name": "Hexblast",
       "localizedName": {
-        "en": "Hexblast"
+        "en": "Hexblast",
+        "de": "Explodierende Verhexung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHexblast",
       "grantedEffectId": "HexblastPlayer",
@@ -19291,7 +19549,8 @@
       "id": "HighVelocityRounds",
       "name": "High Velocity Rounds",
       "localizedName": {
-        "en": "High Velocity Rounds"
+        "en": "High Velocity Rounds",
+        "de": "Hochgeschwindigkeits-Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHighVelocityRounds",
       "grantedEffectId": "HighVelocityRoundsAmmoPlayer",
@@ -19354,7 +19613,8 @@
       "id": "HisFoulEmergence",
       "name": "His Foul Emergence",
       "localizedName": {
-        "en": "His Foul Emergence"
+        "en": "His Foul Emergence",
+        "de": "Sein übles Aufkommen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHisFoulEmergence",
       "grantedEffectId": "HisFoulEmergencePlayer",
@@ -19430,7 +19690,8 @@
       "id": "HisWinnowingFlame",
       "name": "His Winnowing Flame",
       "localizedName": {
-        "en": "His Winnowing Flame"
+        "en": "His Winnowing Flame",
+        "de": "Seine reinigende Flamme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHisWinnowingFlame",
       "grantedEffectId": "HisWinnowingFlamePlayer",
@@ -19501,7 +19762,8 @@
       "id": "HollowFocus",
       "name": "Hollow Focus",
       "localizedName": {
-        "en": "Hollow Focus"
+        "en": "Hollow Focus",
+        "de": "Leerer Fokus"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHollowFocus",
       "grantedEffectId": "HollowFocusPlayer",
@@ -19582,7 +19844,8 @@
       "id": "HollowForm",
       "name": "Hollow Form",
       "localizedName": {
-        "en": "Hollow Form"
+        "en": "Hollow Form",
+        "de": "Leere Form"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHollowForm",
       "grantedEffectId": "MetaHollowFormPlayer",
@@ -19692,7 +19955,8 @@
       "id": "HollowResonance",
       "name": "Hollow Resonance",
       "localizedName": {
-        "en": "Hollow Resonance"
+        "en": "Hollow Resonance",
+        "de": "Leere Resonanz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHollowResonance",
       "grantedEffectId": "HollowResonancePlayer",
@@ -19751,7 +20015,8 @@
       "id": "HollowShell",
       "name": "Hollow Shell",
       "localizedName": {
-        "en": "Hollow Shell"
+        "en": "Hollow Shell",
+        "de": "Leere Schale"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHollowShell",
       "grantedEffectId": "HollowShellPlayer",
@@ -19817,7 +20082,8 @@
       "id": "HolyflameLink",
       "name": "Holyflame Link",
       "localizedName": {
-        "en": "Holyflame Link"
+        "en": "Holyflame Link",
+        "de": "Heilige Flammenverbindung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHolyflameLink",
       "grantedEffectId": "HolyflameLinkPlayer",
@@ -19869,7 +20135,8 @@
       "id": "HonourboundBlade",
       "name": "Honourbound Blade",
       "localizedName": {
-        "en": "Honourbound Blade"
+        "en": "Honourbound Blade",
+        "de": "Ehregebundene Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHonourboundBlade",
       "grantedEffectId": "HonourboundBladeEmpowermentPlayer",
@@ -19920,7 +20187,8 @@
       "id": "HyenaCackle",
       "name": "Cackling Companions",
       "localizedName": {
-        "en": "Cackling Companions"
+        "en": "Cackling Companions",
+        "de": "Hyänenrudel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemHyenaCackle",
       "grantedEffectId": "HyenaCacklePlayer",
@@ -19977,7 +20245,8 @@
       "id": "IceFragments",
       "name": "Ice Fragments",
       "localizedName": {
-        "en": "Ice Fragments"
+        "en": "Ice Fragments",
+        "de": "Eisfragmente"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIceFragments",
       "grantedEffectId": "IceFragmentsPlayer",
@@ -20171,7 +20440,8 @@
       "id": "IceShards",
       "name": "Ice Shards",
       "localizedName": {
-        "en": "Ice Shards"
+        "en": "Ice Shards",
+        "de": "Eissplitter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIceShards",
       "grantedEffectId": "IceShardsAmmoPlayer",
@@ -20232,7 +20502,8 @@
       "id": "IceShot",
       "name": "Ice Shot",
       "localizedName": {
-        "en": "Ice Shot"
+        "en": "Ice Shot",
+        "de": "Eisgeschoss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIceShot",
       "grantedEffectId": "IceShotPlayer",
@@ -20316,7 +20587,8 @@
       "id": "Icestorm",
       "name": "Icestorm",
       "localizedName": {
-        "en": "Icestorm"
+        "en": "Icestorm",
+        "de": "Eissturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIcestorm",
       "grantedEffectId": "IcestormPlayer",
@@ -20428,7 +20700,8 @@
       "id": "IceStrike",
       "name": "Ice Strike",
       "localizedName": {
-        "en": "Ice Strike"
+        "en": "Ice Strike",
+        "de": "Eisschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIceStrike",
       "grantedEffectId": "IceStrikePlayer",
@@ -20494,7 +20767,8 @@
       "id": "IceTippedArrows",
       "name": "Ice-Tipped Arrows",
       "localizedName": {
-        "en": "Ice-Tipped Arrows"
+        "en": "Ice-Tipped Arrows",
+        "de": "Eisspitzenpfeile"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIceTippedArrows",
       "grantedEffectId": "IceTippedArrowsPlayer",
@@ -20581,7 +20855,8 @@
       "id": "IdleHands",
       "name": "Idle Hands",
       "localizedName": {
-        "en": "Idle Hands"
+        "en": "Idle Hands",
+        "de": "Untätige Hände"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIdleHands",
       "grantedEffectId": "IdleHandsPlayer",
@@ -20637,7 +20912,8 @@
       "id": "Impurity",
       "name": "Impurity",
       "localizedName": {
-        "en": "Impurity"
+        "en": "Impurity",
+        "de": "Unreinheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemImpurity",
       "grantedEffectId": "ImpurityPlayer",
@@ -20687,7 +20963,8 @@
       "id": "IncendiaryShot",
       "name": "Incendiary Shot",
       "localizedName": {
-        "en": "Incendiary Shot"
+        "en": "Incendiary Shot",
+        "de": "Entzündlicher Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIncendiaryShot",
       "grantedEffectId": "IncendiaryShotAmmoPlayer",
@@ -20748,7 +21025,8 @@
       "id": "Incinerate",
       "name": "Incinerate",
       "localizedName": {
-        "en": "Incinerate"
+        "en": "Incinerate",
+        "de": "Verbrennen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIncinerate",
       "grantedEffectId": "IncineratePlayer",
@@ -20869,7 +21147,8 @@
       "id": "InevitableAgony",
       "name": "Inevitable Agony",
       "localizedName": {
-        "en": "Inevitable Agony"
+        "en": "Inevitable Agony",
+        "de": "Unvermeidliche Qual"
       },
       "gemId": "Metadata/Items/Gems/SkillGemInevitableAgony",
       "grantedEffectId": "InevitableAgonyPlayer",
@@ -20937,7 +21216,8 @@
       "id": "InfernallCry",
       "name": "Infernal Cry",
       "localizedName": {
-        "en": "Infernal Cry"
+        "en": "Infernal Cry",
+        "de": "Höllischer Schrei"
       },
       "gemId": "Metadata/Items/Gems/SkillGemInfernallCry",
       "grantedEffectId": "InfernalCryPlayer",
@@ -21028,7 +21308,8 @@
       "id": "InfernalStep",
       "name": "Infernal Step",
       "localizedName": {
-        "en": "Infernal Step"
+        "en": "Infernal Step",
+        "de": "Höllenschritt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemInfernalStep",
       "grantedEffectId": "InfernalStepPlayer",
@@ -21098,7 +21379,8 @@
       "id": "Intimidate",
       "name": "Intimidate",
       "localizedName": {
-        "en": "Intimidate"
+        "en": "Intimidate",
+        "de": "Einschüchtern"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIntimidate",
       "grantedEffectId": "IntimidatePlayer",
@@ -21189,7 +21471,8 @@
       "id": "IntoTheBreach",
       "name": "Into the Breach",
       "localizedName": {
-        "en": "Into the Breach"
+        "en": "Into the Breach",
+        "de": "In den Riss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIntoTheBreach",
       "grantedEffectId": "IntoTheBreachPlayer",
@@ -21258,7 +21541,8 @@
       "id": "IntoTheShadows",
       "name": "Into The Shadows",
       "localizedName": {
-        "en": "Into The Shadows"
+        "en": "Into The Shadows",
+        "de": "In die Schatten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIntoTheShadows",
       "grantedEffectId": "IntoTheShadowsPlayer",
@@ -21319,7 +21603,8 @@
       "id": "IronWard",
       "name": "Iron Ward",
       "localizedName": {
-        "en": "Iron Ward"
+        "en": "Iron Ward",
+        "de": "Eiserner Schutz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIronWard",
       "grantedEffectId": "IronWardPlayer",
@@ -21364,7 +21649,8 @@
       "id": "IzarosPrototype",
       "name": "Izaro's Prototype",
       "localizedName": {
-        "en": "Izaro's Prototype"
+        "en": "Izaro's Prototype",
+        "de": "Izaros Prototyp"
       },
       "gemId": "Metadata/Items/Gems/SkillGemIzarosPrototype",
       "grantedEffectId": "IzarosPrototypePlayer",
@@ -21420,7 +21706,8 @@
       "id": "JaggedEdge",
       "name": "Jagged Edge",
       "localizedName": {
-        "en": "Jagged Edge"
+        "en": "Jagged Edge",
+        "de": "Geriffelte Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemJaggedEdge",
       "grantedEffectId": "JaggedEdgePlayer",
@@ -21470,7 +21757,8 @@
       "id": "KillingPalm",
       "name": "Killing Palm",
       "localizedName": {
-        "en": "Killing Palm"
+        "en": "Killing Palm",
+        "de": "Tödliche Hand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemKillingPalm",
       "grantedEffectId": "KillingPalmPlayer",
@@ -21557,7 +21845,8 @@
       "id": "KineticOverload",
       "name": "Kinetic Overload",
       "localizedName": {
-        "en": "Kinetic Overload"
+        "en": "Kinetic Overload",
+        "de": "Kinetische Überladung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemKineticOverload",
       "grantedEffectId": "KineticOverloadPlayer",
@@ -21776,7 +22065,8 @@
       "id": "LeechBearer",
       "name": "Blood Reservoir",
       "localizedName": {
-        "en": "Blood Reservoir"
+        "en": "Blood Reservoir",
+        "de": "Blutreserve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLeechBearer",
       "grantedEffectId": "LeechBearerPlayer",
@@ -21830,7 +22120,8 @@
       "id": "Leylines",
       "name": "Leylines",
       "localizedName": {
-        "en": "Leylines"
+        "en": "Leylines",
+        "de": "Ley-Linien"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLeylines",
       "grantedEffectId": "LeylinesPlayer",
@@ -21894,7 +22185,8 @@
       "id": "LightlessStalker",
       "name": "Lightless Stalker",
       "localizedName": {
-        "en": "Lightless Stalker"
+        "en": "Lightless Stalker",
+        "de": "Lichtloser Pirscher"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightlessStalker",
       "grantedEffectId": "LightlessStalkerPlayer",
@@ -21950,7 +22242,8 @@
       "id": "LightningArrow",
       "name": "Lightning Arrow",
       "localizedName": {
-        "en": "Lightning Arrow"
+        "en": "Lightning Arrow",
+        "de": "Blitzpfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningArrow",
       "grantedEffectId": "LightningArrowPlayer",
@@ -22041,7 +22334,8 @@
       "id": "LightningBolt",
       "name": "Lightning Bolt",
       "localizedName": {
-        "en": "Lightning Bolt"
+        "en": "Lightning Bolt",
+        "de": "Schleuderblitz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningBolt",
       "grantedEffectId": "LightningBoltPlayer",
@@ -22114,7 +22408,8 @@
       "id": "LightningConduit",
       "name": "Lightning Conduit",
       "localizedName": {
-        "en": "Lightning Conduit"
+        "en": "Lightning Conduit",
+        "de": "Blitzleitung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningConduit",
       "grantedEffectId": "LightningConduitPlayer",
@@ -22174,7 +22469,8 @@
       "id": "LightningRod",
       "name": "Lightning Rod",
       "localizedName": {
-        "en": "Lightning Rod"
+        "en": "Lightning Rod",
+        "de": "Blitzrute"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningRod",
       "grantedEffectId": "LightningRodPlayer",
@@ -22274,7 +22570,8 @@
       "id": "LightningSpear",
       "name": "Lightning Spear",
       "localizedName": {
-        "en": "Lightning Spear"
+        "en": "Lightning Spear",
+        "de": "Blitzspeer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningSpear",
       "grantedEffectId": "LightningSpearPlayer",
@@ -22380,7 +22677,8 @@
       "id": "LightningWarp",
       "name": "Lightning Warp",
       "localizedName": {
-        "en": "Lightning Warp"
+        "en": "Lightning Warp",
+        "de": "Blitzteleportation"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLightningWarp",
       "grantedEffectId": "LightningWarpPlayer",
@@ -22466,7 +22764,8 @@
       "id": "LiguriumSelfSacrifice",
       "name": "Self Sacrifice",
       "localizedName": {
-        "en": "Self Sacrifice"
+        "en": "Self Sacrifice",
+        "de": "Selbstopferung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLiguriumSelfSacrifice",
       "grantedEffectId": "SelfSacrificePlayer",
@@ -22510,7 +22809,8 @@
       "id": "LingeringIllusion",
       "name": "Lingering Illusion",
       "localizedName": {
-        "en": "Lingering Illusion"
+        "en": "Lingering Illusion",
+        "de": "Verweilende Illusion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLingeringIllusion",
       "grantedEffectId": "LingeringIllusionPlayer",
@@ -22556,7 +22856,8 @@
       "id": "LivingBombPlayer",
       "name": "Living Bomb",
       "localizedName": {
-        "en": "Living Bomb"
+        "en": "Living Bomb",
+        "de": "Lebende Bombe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLivingBombPlayer",
       "grantedEffectId": "LivingBombPlayer",
@@ -22646,7 +22947,8 @@
       "id": "LunarAssault",
       "name": "Lunar Assault",
       "localizedName": {
-        "en": "Lunar Assault"
+        "en": "Lunar Assault",
+        "de": "Mondangriff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemLunarAssault",
       "grantedEffectId": "LunarAssaultPlayer",
@@ -22716,7 +23018,8 @@
       "id": "MagmaBarrier",
       "name": "Magma Barrier",
       "localizedName": {
-        "en": "Magma Barrier"
+        "en": "Magma Barrier",
+        "de": "Magmabarriere"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMagmaBarrier",
       "grantedEffectId": "MagmaBarrierPlayer",
@@ -22778,7 +23081,8 @@
       "id": "MagneticSalvo",
       "name": "Magnetic Salvo",
       "localizedName": {
-        "en": "Magnetic Salvo"
+        "en": "Magnetic Salvo",
+        "de": "Magnetische Salve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMagneticSalvo",
       "grantedEffectId": "MagneticSalvoPlayer",
@@ -22843,7 +23147,8 @@
       "id": "Malice",
       "name": "Malice",
       "localizedName": {
-        "en": "Malice"
+        "en": "Malice",
+        "de": "Bosheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMalice",
       "grantedEffectId": "MalicePlayer",
@@ -22897,7 +23202,8 @@
       "id": "MaligarosPerfection",
       "name": "Maligaro's Extraction",
       "localizedName": {
-        "en": "Maligaro's Extraction"
+        "en": "Maligaro's Extraction",
+        "de": "Maligaros Extraktion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMaligarosPerfection",
       "grantedEffectId": "MaligarosPerfectionPlayer",
@@ -22987,7 +23293,8 @@
       "id": "ManaDrain",
       "name": "Mana Drain",
       "localizedName": {
-        "en": "Mana Drain"
+        "en": "Mana Drain",
+        "de": "Manaentzug"
       },
       "gemId": "Metadata/Items/Gems/SkillGemManaDrain",
       "grantedEffectId": "ManaDrainPlayer",
@@ -23043,7 +23350,8 @@
       "id": "ManaRemnants",
       "name": "Mana Remnants",
       "localizedName": {
-        "en": "Mana Remnants"
+        "en": "Mana Remnants",
+        "de": "Mana-Überreste"
       },
       "gemId": "Metadata/Items/Gems/SkillGemManaRemnants",
       "grantedEffectId": "ManaRemnantsPlayer",
@@ -23099,7 +23407,8 @@
       "id": "ManaTempest",
       "name": "Mana Tempest",
       "localizedName": {
-        "en": "Mana Tempest"
+        "en": "Mana Tempest",
+        "de": "Manasturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemManaTempest",
       "grantedEffectId": "ManaTempestPlayer",
@@ -23177,7 +23486,8 @@
       "id": "ManifestWeapon",
       "name": "Manifest Weapon",
       "localizedName": {
-        "en": "Manifest Weapon"
+        "en": "Manifest Weapon",
+        "de": "Waffe manifestieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemManifestWeapon",
       "grantedEffectId": "ManifestWeaponPlayer",
@@ -23232,7 +23542,8 @@
       "id": "MantraOfDestruction",
       "name": "Mantra of Destruction",
       "localizedName": {
-        "en": "Mantra of Destruction"
+        "en": "Mantra of Destruction",
+        "de": "Mantra der Zerstörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMantraOfDestruction",
       "grantedEffectId": "MantraOfDestructionPlayer",
@@ -23317,7 +23628,8 @@
       "id": "MetaDeadeyeMarks",
       "name": "Called Shots",
       "localizedName": {
-        "en": "Called Shots"
+        "en": "Called Shots",
+        "de": "Abgefeuerte Schüsse"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMetaDeadeyeMarks",
       "grantedEffectId": "MetaDeadeyeMarksPlayer",
@@ -23387,7 +23699,8 @@
       "id": "MetaSpellTotem",
       "name": "Spell Totem",
       "localizedName": {
-        "en": "Spell Totem"
+        "en": "Spell Totem",
+        "de": "Zaubertotem"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMetaSpellTotem",
       "grantedEffectId": "SummonMetaTotemSpellTotemPlayer",
@@ -23502,7 +23815,8 @@
       "id": "MidnightStar",
       "name": "Midnight Zenith",
       "localizedName": {
-        "en": "Midnight Zenith"
+        "en": "Midnight Zenith",
+        "de": "Mitternachtszenit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMidnightStar",
       "grantedEffectId": "MidnightStarPlayer",
@@ -23567,7 +23881,8 @@
       "id": "MirageArcher",
       "name": "Projected Mirage",
       "localizedName": {
-        "en": "Projected Mirage"
+        "en": "Projected Mirage",
+        "de": "Projiziertes Phantom"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMirageArcher",
       "grantedEffectId": "MetaMirageArcherPlayer",
@@ -23638,7 +23953,8 @@
       "id": "MirageDeadeye",
       "name": "Mirage Deadeye",
       "localizedName": {
-        "en": "Mirage Deadeye"
+        "en": "Mirage Deadeye",
+        "de": "Phantomscharfschützin"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMirageDeadeye",
       "grantedEffectId": "MetaMirageDeadeyePlayer",
@@ -23712,7 +24028,8 @@
       "id": "MirrorOfRefraction",
       "name": "Mirror of Refraction",
       "localizedName": {
-        "en": "Mirror of Refraction"
+        "en": "Mirror of Refraction",
+        "de": "Spiegel der Refraktion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMirrorOfRefraction",
       "grantedEffectId": "MirrorOfRefractionPlayer",
@@ -23774,7 +24091,8 @@
       "id": "MistRaven",
       "name": "Mist Raven",
       "localizedName": {
-        "en": "Mist Raven"
+        "en": "Mist Raven",
+        "de": "Nebelrabe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMistRaven",
       "grantedEffectId": "SummonMistRavenPlayer",
@@ -23834,7 +24152,8 @@
       "id": "MoltenBlast",
       "name": "Molten Blast",
       "localizedName": {
-        "en": "Molten Blast"
+        "en": "Molten Blast",
+        "de": "Geschmolzene Explosion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMoltenBlast",
       "grantedEffectId": "MoltenBlastPlayer",
@@ -24033,7 +24352,8 @@
       "id": "MoltenForge",
       "name": "Molten Forge",
       "localizedName": {
-        "en": "Molten Forge"
+        "en": "Molten Forge",
+        "de": "Glühender Amboss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMoltenForge",
       "grantedEffectId": "MoltenForgeFallPlayer",
@@ -24116,7 +24436,8 @@
       "id": "MoltenShower",
       "name": "Molten Shower",
       "localizedName": {
-        "en": "Molten Shower"
+        "en": "Molten Shower",
+        "de": "Glühender Schauer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMoltenShower",
       "grantedEffectId": "TriggeredMoltenShowerPlayer",
@@ -24185,7 +24506,8 @@
       "id": "MortarCannon",
       "name": "Mortar Cannon",
       "localizedName": {
-        "en": "Mortar Cannon"
+        "en": "Mortar Cannon",
+        "de": "Mörserkanone"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMortarCannon",
       "grantedEffectId": "MetaMortarCannonPlayer",
@@ -24283,7 +24605,8 @@
       "id": "MountainsWake",
       "name": "Mountain's Wake",
       "localizedName": {
-        "en": "Mountain's Wake"
+        "en": "Mountain's Wake",
+        "de": "Spur des Berges"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMountainsWake",
       "grantedEffectId": "TriggeredMountainsWakePlayer",
@@ -24345,7 +24668,8 @@
       "id": "MountedCharge",
       "name": "Liberator's Chariot",
       "localizedName": {
-        "en": "Liberator's Chariot"
+        "en": "Liberator's Chariot",
+        "de": "Streitwagen des Befreiers"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMountedCharge",
       "grantedEffectId": "MountedChargePlayer",
@@ -24450,7 +24774,8 @@
       "id": "MutewindTempest",
       "name": "Tempest of the Snowy Peaks",
       "localizedName": {
-        "en": "Tempest of the Snowy Peaks"
+        "en": "Tempest of the Snowy Peaks",
+        "de": "Sturm der Schneebedeckten Gipfel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemMutewindTempest",
       "grantedEffectId": "MutewindTempestPlayer",
@@ -24547,7 +24872,8 @@
       "id": "NightfallShieldThrow",
       "name": "Soaring Midnight",
       "localizedName": {
-        "en": "Soaring Midnight"
+        "en": "Soaring Midnight",
+        "de": "Mitternachtsaufstieg"
       },
       "gemId": "Metadata/Items/Gems/SkillGemNightfallShieldThrow",
       "grantedEffectId": "NightfallSoaringMidnightPlayer",
@@ -24630,7 +24956,8 @@
       "id": "Nightmare",
       "name": "Nightmare",
       "localizedName": {
-        "en": "Nightmare"
+        "en": "Nightmare",
+        "de": "Albtraum"
       },
       "gemId": "Metadata/Items/Gems/SkillGemNightmare",
       "grantedEffectId": "NightmarePlayer",
@@ -24717,7 +25044,8 @@
       "id": "NullTrap",
       "name": "Null Trap",
       "localizedName": {
-        "en": "Null Trap"
+        "en": "Null Trap",
+        "de": "Leerenfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemNullTrap",
       "grantedEffectId": "NullTrapThrowPlayer",
@@ -24780,7 +25108,8 @@
       "id": "OakswornFlame",
       "name": "Oaksworn Flame",
       "localizedName": {
-        "en": "Oaksworn Flame"
+        "en": "Oaksworn Flame",
+        "de": "Eichenschwur-Flamme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemOakswornFlame",
       "grantedEffectId": "OakswornFlamePlayer",
@@ -24848,7 +25177,8 @@
       "id": "OilBarrage",
       "name": "Oil Barrage",
       "localizedName": {
-        "en": "Oil Barrage"
+        "en": "Oil Barrage",
+        "de": "Öl-Sperrfeuer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemOilBarrage",
       "grantedEffectId": "OilBarragePlayer",
@@ -24981,7 +25311,8 @@
       "id": "OilGrenade",
       "name": "Oil Grenade",
       "localizedName": {
-        "en": "Oil Grenade"
+        "en": "Oil Grenade",
+        "de": "Ölgranate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemOilGrenade",
       "grantedEffectId": "OilGrenadePlayer",
@@ -25106,7 +25437,8 @@
       "id": "OrbOfStorms",
       "name": "Orb of Storms",
       "localizedName": {
-        "en": "Orb of Storms"
+        "en": "Orb of Storms",
+        "de": "Gewittersphäre"
       },
       "gemId": "Metadata/Items/Gems/SkillGemOrbOfStorms",
       "grantedEffectId": "OrbOfStormsPlayer",
@@ -25222,7 +25554,8 @@
       "id": "OverwhelmingPresence",
       "name": "Overwhelming Presence",
       "localizedName": {
-        "en": "Overwhelming Presence"
+        "en": "Overwhelming Presence",
+        "de": "Überwältigende Präsenz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemOverwhelmingPresence",
       "grantedEffectId": "OverwhelmingPresencePlayer",
@@ -25266,7 +25599,8 @@
       "id": "PainOffering",
       "name": "Pain Offering",
       "localizedName": {
-        "en": "Pain Offering"
+        "en": "Pain Offering",
+        "de": "Schmerzopfer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPainOffering",
       "grantedEffectId": "PainOfferingPlayer",
@@ -25344,7 +25678,8 @@
       "id": "Parry",
       "name": "Parry",
       "localizedName": {
-        "en": "Parry"
+        "en": "Parry",
+        "de": "Parieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemParry",
       "grantedEffectId": "ParryPlayer",
@@ -25461,7 +25796,8 @@
       "id": "ParryDagger",
       "name": "Parry",
       "localizedName": {
-        "en": "Parry"
+        "en": "Parry",
+        "de": "Parieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemParryDagger",
       "grantedEffectId": "ParryDaggerPlayer",
@@ -25570,7 +25906,8 @@
       "id": "ParrySword",
       "name": "Parry",
       "localizedName": {
-        "en": "Parry"
+        "en": "Parry",
+        "de": "Parieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemParrySword",
       "grantedEffectId": "ParrySwordPlayer",
@@ -25681,7 +26018,8 @@
       "id": "ParrySwordTwoHand",
       "name": "Parry",
       "localizedName": {
-        "en": "Parry"
+        "en": "Parry",
+        "de": "Parieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemParrySwordTwoHand",
       "grantedEffectId": "ParrySwordTwoHandPlayer",
@@ -25790,7 +26128,8 @@
       "id": "PerfectDraw",
       "name": "Perfect Draw",
       "localizedName": {
-        "en": "Perfect Draw"
+        "en": "Perfect Draw",
+        "de": "Perfektes Ziehen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPerfectDraw",
       "grantedEffectId": "PerfectDrawPlayer",
@@ -25871,7 +26210,8 @@
       "id": "PerfectSquall",
       "name": "Perfect Squall",
       "localizedName": {
-        "en": "Perfect Squall"
+        "en": "Perfect Squall",
+        "de": "Perfekte Sturmböe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPerfectSquall",
       "grantedEffectId": "PerfectSquallPlayer",
@@ -25965,7 +26305,8 @@
       "id": "PerfectStrike",
       "name": "Perfect Strike",
       "localizedName": {
-        "en": "Perfect Strike"
+        "en": "Perfect Strike",
+        "de": "Perfekter Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPerfectStrike",
       "grantedEffectId": "PerfectStrikePlayer",
@@ -26055,7 +26396,8 @@
       "id": "Perforate",
       "name": "Perforate",
       "localizedName": {
-        "en": "Perforate"
+        "en": "Perforate",
+        "de": "Perforieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPerforate",
       "grantedEffectId": "PerforatePlayer",
@@ -26145,7 +26487,8 @@
       "id": "PermafrostBolts",
       "name": "Permafrost Bolts",
       "localizedName": {
-        "en": "Permafrost Bolts"
+        "en": "Permafrost Bolts",
+        "de": "Permafrostbolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPermafrostBolts",
       "grantedEffectId": "PermafrostBoltsAmmoPlayer",
@@ -26207,7 +26550,8 @@
       "id": "PestilentVolley",
       "name": "Pestilent Volley",
       "localizedName": {
-        "en": "Pestilent Volley"
+        "en": "Pestilent Volley",
+        "de": "Giftsalve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPestilentVolley",
       "grantedEffectId": "PestilentVolleyPlayer",
@@ -26301,7 +26645,8 @@
       "id": "PhantasmalArrowPlayer",
       "name": "Phantasmal Arrow",
       "localizedName": {
-        "en": "Phantasmal Arrow"
+        "en": "Phantasmal Arrow",
+        "de": "Geisterhafter Pfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPhantasmalArrowPlayer",
       "grantedEffectId": "PhantasmalArrowPlayer",
@@ -26382,7 +26727,8 @@
       "id": "PinnacleOfPower",
       "name": "Pinnacle of Power",
       "localizedName": {
-        "en": "Pinnacle of Power"
+        "en": "Pinnacle of Power",
+        "de": "Gipfel der Macht"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPinnacleOfPower",
       "grantedEffectId": "PinnacleOfPowerPlayer",
@@ -26444,7 +26790,8 @@
       "id": "PlagueBearer",
       "name": "Plague Bearer",
       "localizedName": {
-        "en": "Plague Bearer"
+        "en": "Plague Bearer",
+        "de": "Pestbringer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlagueBearer",
       "grantedEffectId": "PlagueBearerPlayer",
@@ -26495,7 +26842,8 @@
       "id": "PlasmaBlast",
       "name": "Plasma Blast",
       "localizedName": {
-        "en": "Plasma Blast"
+        "en": "Plasma Blast",
+        "de": "Plasma-Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlasmaBlast",
       "grantedEffectId": "PlasmaBlastAmmoPlayer",
@@ -26556,7 +26904,8 @@
       "id": "PlayerDefault1HMace",
       "name": "Mace Strike",
       "localizedName": {
-        "en": "Mace Strike"
+        "en": "Mace Strike",
+        "de": "Streitkolben-Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefault1HMace",
       "grantedEffectId": "Melee1HMacePlayer",
@@ -26605,7 +26954,8 @@
       "id": "PlayerDefault1HSword",
       "name": "Sword Slash",
       "localizedName": {
-        "en": "Sword Slash"
+        "en": "Sword Slash",
+        "de": "Schwert-Schlitzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefault1HSword",
       "grantedEffectId": "Melee1HSwordPlayer",
@@ -26664,7 +27014,8 @@
       "id": "PlayerDefault2HMace",
       "name": "Mace Strike",
       "localizedName": {
-        "en": "Mace Strike"
+        "en": "Mace Strike",
+        "de": "Streitkolben-Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefault2HMace",
       "grantedEffectId": "Melee2HMacePlayer",
@@ -26713,7 +27064,8 @@
       "id": "PlayerDefault2HSword",
       "name": "Sword Slash",
       "localizedName": {
-        "en": "Sword Slash"
+        "en": "Sword Slash",
+        "de": "Schwert-Schlitzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefault2HSword",
       "grantedEffectId": "Melee2HSwordPlayer",
@@ -26772,7 +27124,8 @@
       "id": "PlayerDefaultBow",
       "name": "Bow Shot",
       "localizedName": {
-        "en": "Bow Shot"
+        "en": "Bow Shot",
+        "de": "Bogenschuss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultBow",
       "grantedEffectId": "MeleeBowPlayer",
@@ -26838,7 +27191,8 @@
       "id": "PlayerDefaultCrossbow",
       "name": "Crossbow Shot",
       "localizedName": {
-        "en": "Crossbow Shot"
+        "en": "Crossbow Shot",
+        "de": "Armbrust-Schuss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultCrossbow",
       "grantedEffectId": "MeleeCrossbowPlayer",
@@ -26929,7 +27283,8 @@
       "id": "PlayerDefaultDagger",
       "name": "Dagger Stab",
       "localizedName": {
-        "en": "Dagger Stab"
+        "en": "Dagger Stab",
+        "de": "Dolchstich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultDagger",
       "grantedEffectId": "MeleeDaggerPlayer",
@@ -26986,7 +27341,8 @@
       "id": "PlayerDefaultDaggerDagger",
       "name": "Dagger Stab",
       "localizedName": {
-        "en": "Dagger Stab"
+        "en": "Dagger Stab",
+        "de": "Dolchstich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultDaggerDagger",
       "grantedEffectId": "MeleeDaggerDaggerPlayer",
@@ -27048,7 +27404,8 @@
       "id": "PlayerDefaultGrenadeLauncher",
       "name": "Grenade",
       "localizedName": {
-        "en": "Grenade"
+        "en": "Grenade",
+        "de": "Granate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultGrenadeLauncher",
       "grantedEffectId": "MeleeGrenadeLauncherPlayer",
@@ -27150,7 +27507,8 @@
       "id": "PlayerDefaultMaceMace",
       "name": "Mace Strike",
       "localizedName": {
-        "en": "Mace Strike"
+        "en": "Mace Strike",
+        "de": "Streitkolben-Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultMaceMace",
       "grantedEffectId": "MeleeMaceMacePlayer",
@@ -27201,7 +27559,8 @@
       "id": "PlayerDefaultQuarterstaff",
       "name": "Quarterstaff Strike",
       "localizedName": {
-        "en": "Quarterstaff Strike"
+        "en": "Quarterstaff Strike",
+        "de": "Kampfstab-Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultQuarterstaff",
       "grantedEffectId": "MeleeQuarterstaffPlayer",
@@ -27250,7 +27609,8 @@
       "id": "PlayerDefaultSpear",
       "name": "Spear Stab",
       "localizedName": {
-        "en": "Spear Stab"
+        "en": "Spear Stab",
+        "de": "Speerstich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultSpear",
       "grantedEffectId": "MeleeSpearPlayer",
@@ -27304,7 +27664,8 @@
       "id": "PlayerDefaultSpearOffHand",
       "name": "Spear Stab",
       "localizedName": {
-        "en": "Spear Stab"
+        "en": "Spear Stab",
+        "de": "Speerstich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultSpearOffHand",
       "grantedEffectId": "MeleeSpearOffHandPlayer",
@@ -27354,7 +27715,8 @@
       "id": "PlayerDefaultSpearThrow",
       "name": "Spear Throw",
       "localizedName": {
-        "en": "Spear Throw"
+        "en": "Spear Throw",
+        "de": "Speerwurf"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultSpearThrow",
       "grantedEffectId": "SpearThrowPlayer",
@@ -27428,7 +27790,8 @@
       "id": "PlayerDefaultSwordShield",
       "name": "Sword Slash",
       "localizedName": {
-        "en": "Sword Slash"
+        "en": "Sword Slash",
+        "de": "Schwertschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultSwordShield",
       "grantedEffectId": "MeleeSwordShieldPlayer",
@@ -27487,7 +27850,8 @@
       "id": "PlayerDefaultSwordSword",
       "name": "Sword Slash",
       "localizedName": {
-        "en": "Sword Slash"
+        "en": "Sword Slash",
+        "de": "Schwert-Schlitzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPlayerDefaultSwordSword",
       "grantedEffectId": "MeleeSwordSwordPlayer",
@@ -27547,7 +27911,8 @@
       "id": "PoisonBurstArrow",
       "name": "Poisonburst Arrow",
       "localizedName": {
-        "en": "Poisonburst Arrow"
+        "en": "Poisonburst Arrow",
+        "de": "Giftexplosionspfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPoisonBurstArrow",
       "grantedEffectId": "PoisonBurstArrowPlayer",
@@ -27623,7 +27988,8 @@
       "id": "PoisonTrap",
       "name": "Poison Trap",
       "localizedName": {
-        "en": "Poison Trap"
+        "en": "Poison Trap",
+        "de": "Giftfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPoisonTrap",
       "grantedEffectId": "PoisonTrapThrowPlayer",
@@ -27687,7 +28053,8 @@
       "id": "PoweredByVerisium",
       "name": "Powered by Verisium",
       "localizedName": {
-        "en": "Powered by Verisium"
+        "en": "Powered by Verisium",
+        "de": "Angetrieben von Verisium"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPoweredByVerisium",
       "grantedEffectId": "PoweredByVerisiumPlayer",
@@ -27727,7 +28094,8 @@
       "id": "PowerSiphon",
       "name": "Power Siphon",
       "localizedName": {
-        "en": "Power Siphon"
+        "en": "Power Siphon",
+        "de": "Energieentladung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPowerSiphon",
       "grantedEffectId": "PowerSiphonPlayer",
@@ -27787,7 +28155,8 @@
       "id": "Powertread",
       "name": "Power Leylines",
       "localizedName": {
-        "en": "Power Leylines"
+        "en": "Power Leylines",
+        "de": "Energie-Ley-Linien"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPowertread",
       "grantedEffectId": "PowerLeylinesPlayer",
@@ -27853,7 +28222,8 @@
       "id": "PrimalBounty",
       "name": "Primal Bounty",
       "localizedName": {
-        "en": "Primal Bounty"
+        "en": "Primal Bounty",
+        "de": "Urzeitliche Beute"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPrimalBounty",
       "grantedEffectId": "PrimalBountyPlayer",
@@ -27910,7 +28280,8 @@
       "id": "PrimalStrikes",
       "name": "Primal Strikes",
       "localizedName": {
-        "en": "Primal Strikes"
+        "en": "Primal Strikes",
+        "de": "Urzeitliche Hiebe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPrimalStrikes",
       "grantedEffectId": "PrimalStrikesPlayer",
@@ -28007,7 +28378,8 @@
       "id": "ProfaneRitual",
       "name": "Profane Ritual",
       "localizedName": {
-        "en": "Profane Ritual"
+        "en": "Profane Ritual",
+        "de": "Profanes Ritual"
       },
       "gemId": "Metadata/Items/Gems/SkillGemProfaneRitual",
       "grantedEffectId": "ProfaneRitualPlayer",
@@ -28095,7 +28467,8 @@
       "id": "PurityOfFire",
       "name": "Purity of Fire",
       "localizedName": {
-        "en": "Purity of Fire"
+        "en": "Purity of Fire",
+        "de": "Reinheit des Feuers"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPurityOfFire",
       "grantedEffectId": "PurityOfFirePlayer",
@@ -28145,7 +28518,8 @@
       "id": "PurityOfIce",
       "name": "Purity of Ice",
       "localizedName": {
-        "en": "Purity of Ice"
+        "en": "Purity of Ice",
+        "de": "Reinheit des Eises"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPurityOfIce",
       "grantedEffectId": "PurityOfIcePlayer",
@@ -28195,7 +28569,8 @@
       "id": "PurityOfLightning",
       "name": "Purity of Lightning",
       "localizedName": {
-        "en": "Purity of Lightning"
+        "en": "Purity of Lightning",
+        "de": "Reinheit des Blitzes"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPurityOfLightning",
       "grantedEffectId": "PurityOfLightningPlayer",
@@ -28245,7 +28620,8 @@
       "id": "PyromanticPact",
       "name": "Pyromantic Pact",
       "localizedName": {
-        "en": "Pyromantic Pact"
+        "en": "Pyromantic Pact",
+        "de": "Pyromantischer Pakt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemPyromanticPact",
       "grantedEffectId": "PyromanticPactPlayer",
@@ -28300,7 +28676,8 @@
       "id": "Radiance",
       "name": "Radiance",
       "localizedName": {
-        "en": "Radiance"
+        "en": "Radiance",
+        "de": "Strahlendes Licht"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRadiance",
       "grantedEffectId": "RadiancePlayer",
@@ -28358,7 +28735,8 @@
       "id": "RagingSpirits",
       "name": "Raging Spirits",
       "localizedName": {
-        "en": "Raging Spirits"
+        "en": "Raging Spirits",
+        "de": "Flammenschädel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRagingSpirits",
       "grantedEffectId": "RagingSpiritsPlayer",
@@ -28432,7 +28810,8 @@
       "id": "RainOfArrows",
       "name": "Rain of Arrows",
       "localizedName": {
-        "en": "Rain of Arrows"
+        "en": "Rain of Arrows",
+        "de": "Pfeilregen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRainOfArrows",
       "grantedEffectId": "RainOfArrowsPlayer",
@@ -28538,7 +28917,8 @@
       "id": "RainOfBlades",
       "name": "Rain of Blades",
       "localizedName": {
-        "en": "Rain of Blades"
+        "en": "Rain of Blades",
+        "de": "Klingenregen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRainOfBlades",
       "grantedEffectId": "RainOfBladesPlayer",
@@ -28602,7 +28982,8 @@
       "id": "RainOfSteel",
       "name": "Rain of Steel",
       "localizedName": {
-        "en": "Rain of Steel"
+        "en": "Rain of Steel",
+        "de": "Regen aus Stahl"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRainOfSteel",
       "grantedEffectId": "RainOfSteelPlayer",
@@ -28716,7 +29097,8 @@
       "id": "RaiseHusk",
       "name": "Raise Husk",
       "localizedName": {
-        "en": "Raise Husk"
+        "en": "Raise Husk",
+        "de": "Hülle erwecken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRaiseHusk",
       "grantedEffectId": "RaiseHuskPlayer",
@@ -28798,7 +29180,8 @@
       "id": "RaiseZombie",
       "name": "Raise Zombie",
       "localizedName": {
-        "en": "Raise Zombie"
+        "en": "Raise Zombie",
+        "de": "Zombie erwecken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRaiseZombie",
       "grantedEffectId": "RaiseZombiePlayer",
@@ -28892,7 +29275,8 @@
       "id": "Rake",
       "name": "Rake",
       "localizedName": {
-        "en": "Rake"
+        "en": "Rake",
+        "de": "Stochern"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRake",
       "grantedEffectId": "RakePlayer",
@@ -28973,7 +29357,8 @@
       "id": "RapidAssault",
       "name": "Rapid Assault",
       "localizedName": {
-        "en": "Rapid Assault"
+        "en": "Rapid Assault",
+        "de": "Schneller Angriff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRapidAssault",
       "grantedEffectId": "RapidAssaultPlayer",
@@ -29040,7 +29425,8 @@
       "id": "RapidShot",
       "name": "Rapid Shot",
       "localizedName": {
-        "en": "Rapid Shot"
+        "en": "Rapid Shot",
+        "de": "Schnellfeuer-Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRapidShot",
       "grantedEffectId": "RapidShotAmmoPlayer",
@@ -29099,7 +29485,8 @@
       "id": "RavenousSwarm",
       "name": "Ravenous Swarm",
       "localizedName": {
-        "en": "Ravenous Swarm"
+        "en": "Ravenous Swarm",
+        "de": "Gefräßiger Schwarm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRavenousSwarm",
       "grantedEffectId": "RavenousSwarmPlayer",
@@ -29163,7 +29550,8 @@
       "id": "Reap",
       "name": "Reap",
       "localizedName": {
-        "en": "Reap"
+        "en": "Reap",
+        "de": "Sense"
       },
       "gemId": "Metadata/Items/Gems/SkillGemReap",
       "grantedEffectId": "ReapPlayer",
@@ -29224,7 +29612,8 @@
       "id": "ReapersInvocation",
       "name": "Reaper's Invocation",
       "localizedName": {
-        "en": "Reaper's Invocation"
+        "en": "Reaper's Invocation",
+        "de": "Schnitterbeschwörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemReapersInvocation",
       "grantedEffectId": "MetaReapersInvocationPlayer",
@@ -29296,7 +29685,8 @@
       "id": "RedbladeForge",
       "name": "Forge of the Molten One",
       "localizedName": {
-        "en": "Forge of the Molten One"
+        "en": "Forge of the Molten One",
+        "de": "Schmiede des Geschmolzenen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRedbladeForge",
       "grantedEffectId": "RedbladeForgePlayer",
@@ -29390,7 +29780,8 @@
       "id": "Redirection",
       "name": "Redirection",
       "localizedName": {
-        "en": "Redirection"
+        "en": "Redirection",
+        "de": "Umlenkung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRedirection",
       "grantedEffectId": "RedirectionPlayer",
@@ -29504,7 +29895,8 @@
       "id": "Reflection",
       "name": "Reflection",
       "localizedName": {
-        "en": "Reflection"
+        "en": "Reflection",
+        "de": "Reflexion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemReflection",
       "grantedEffectId": "ReflectionPlayer",
@@ -29543,7 +29935,8 @@
       "id": "Refutation",
       "name": "Refutation",
       "localizedName": {
-        "en": "Refutation"
+        "en": "Refutation",
+        "de": "Widerlegung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRefutation",
       "grantedEffectId": "RefutationPlayer",
@@ -29618,7 +30011,8 @@
       "id": "ReleaseToxins",
       "name": "Release Toxins",
       "localizedName": {
-        "en": "Release Toxins"
+        "en": "Release Toxins",
+        "de": "Giftausstoß"
       },
       "gemId": "Metadata/Items/Gems/SkillGemReleaseToxins",
       "grantedEffectId": "ReleaseToxinsPlayer",
@@ -29691,7 +30085,8 @@
       "id": "RemnantsOfKalguur",
       "name": "Remnants of Kalguur",
       "localizedName": {
-        "en": "Remnants of Kalguur"
+        "en": "Remnants of Kalguur",
+        "de": "Relikte der Kalguur"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRemnantsOfKalguur",
       "grantedEffectId": "MetaRemnantsOfKalguurPlayer",
@@ -29753,7 +30148,8 @@
       "id": "RendingDash",
       "name": "Rending Dash",
       "localizedName": {
-        "en": "Rending Dash"
+        "en": "Rending Dash",
+        "de": "Reißender Spurt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRendingDash",
       "grantedEffectId": "RendingDashPlayer",
@@ -29857,7 +30253,8 @@
       "id": "Repulsion",
       "name": "Repulsion",
       "localizedName": {
-        "en": "Repulsion"
+        "en": "Repulsion",
+        "de": "Abstoßung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRepulsion",
       "grantedEffectId": "CurseOfRepulsionPlayer",
@@ -29939,7 +30336,8 @@
       "id": "ResonatingShield",
       "name": "Resonating Shield",
       "localizedName": {
-        "en": "Resonating Shield"
+        "en": "Resonating Shield",
+        "de": "Resonierender Schild"
       },
       "gemId": "Metadata/Items/Gems/SkillGemResonatingShield",
       "grantedEffectId": "ResonatingShieldPlayer",
@@ -30027,7 +30425,8 @@
       "id": "RhoaMount",
       "name": "Rhoa Mount",
       "localizedName": {
-        "en": "Rhoa Mount"
+        "en": "Rhoa Mount",
+        "de": "Rhoa-Reittier"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRhoaMount",
       "grantedEffectId": "RhoaMountPlayer",
@@ -30083,7 +30482,8 @@
       "id": "RighteousDescent",
       "name": "Righteous Descent",
       "localizedName": {
-        "en": "Righteous Descent"
+        "en": "Righteous Descent",
+        "de": "Rechtschaffener Sturz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRighteousDescent",
       "grantedEffectId": "RighteousDescentPlayer",
@@ -30152,7 +30552,8 @@
       "id": "RitualSacrifice",
       "name": "Ritual Sacrifice",
       "localizedName": {
-        "en": "Ritual Sacrifice"
+        "en": "Ritual Sacrifice",
+        "de": "Rituelles Opfer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRitualSacrifice",
       "grantedEffectId": "RitualSacrificePlayer",
@@ -30211,7 +30612,8 @@
       "id": "RollingMagma",
       "name": "Rolling Magma",
       "localizedName": {
-        "en": "Rolling Magma"
+        "en": "Rolling Magma",
+        "de": "Magmakugel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRollingMagma",
       "grantedEffectId": "RollingMagmaPlayer",
@@ -30333,7 +30735,8 @@
       "id": "RollingSlam",
       "name": "Rolling Slam",
       "localizedName": {
-        "en": "Rolling Slam"
+        "en": "Rolling Slam",
+        "de": "Rollender Hieb"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRollingSlam",
       "grantedEffectId": "RollingSlamPlayer",
@@ -30409,7 +30812,8 @@
       "id": "RunicReprieve",
       "name": "Runic Reprieve",
       "localizedName": {
-        "en": "Runic Reprieve"
+        "en": "Runic Reprieve",
+        "de": "Runen-Barriere"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRunicReprieve",
       "grantedEffectId": "RunicReprievePlayer",
@@ -30494,7 +30898,8 @@
       "id": "RunicTempering",
       "name": "Runic Tempering",
       "localizedName": {
-        "en": "Runic Tempering"
+        "en": "Runic Tempering",
+        "de": "Runenhärtung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemRunicTempering",
       "grantedEffectId": "RunicTemperingPlayer",
@@ -30554,7 +30959,8 @@
       "id": "Sacrifice",
       "name": "Sacrifice",
       "localizedName": {
-        "en": "Sacrifice"
+        "en": "Sacrifice",
+        "de": "Opfern"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSacrifice",
       "grantedEffectId": "SacrificePlayer",
@@ -30598,7 +31004,8 @@
       "id": "Sandblast",
       "name": "Sandblast",
       "localizedName": {
-        "en": "Sandblast"
+        "en": "Sandblast",
+        "de": "Sandexplosion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSandblast",
       "grantedEffectId": "SandblastPlayer",
@@ -30683,7 +31090,8 @@
       "id": "SandScour",
       "name": "Sand Scour",
       "localizedName": {
-        "en": "Sand Scour"
+        "en": "Sand Scour",
+        "de": "Sandabrieb"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSandScour",
       "grantedEffectId": "ChannelledSandScourPlayer",
@@ -30767,7 +31175,8 @@
       "id": "SanguineRevelry",
       "name": "Sanguine Revelry",
       "localizedName": {
-        "en": "Sanguine Revelry"
+        "en": "Sanguine Revelry",
+        "de": "Blutiges Vergnügen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSanguineRevelry",
       "grantedEffectId": "SanguineRevelryPlayer",
@@ -30830,7 +31239,8 @@
       "id": "SavageFury",
       "name": "Savage Fury",
       "localizedName": {
-        "en": "Savage Fury"
+        "en": "Savage Fury",
+        "de": "Wilde Wut"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSavageFury",
       "grantedEffectId": "SavageFuryPlayer",
@@ -30878,7 +31288,8 @@
       "id": "ScatteringCalamity",
       "name": "His Scattering Calamity",
       "localizedName": {
-        "en": "His Scattering Calamity"
+        "en": "His Scattering Calamity",
+        "de": "Seine zerstreuende Katastrophe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemScatteringCalamity",
       "grantedEffectId": "ScatteringCalamityPlayer",
@@ -30962,7 +31373,8 @@
       "id": "ScavengedPlating",
       "name": "Scavenged Plating",
       "localizedName": {
-        "en": "Scavenged Plating"
+        "en": "Scavenged Plating",
+        "de": "Geplünderte Panzerung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemScavengedPlating",
       "grantedEffectId": "ScavengedPlatingPlayer",
@@ -31020,7 +31432,8 @@
       "id": "ScrapCollector",
       "name": "Scrap Collector",
       "localizedName": {
-        "en": "Scrap Collector"
+        "en": "Scrap Collector",
+        "de": "Schrottsammler"
       },
       "gemId": "Metadata/Items/Gems/SkillGemScrapCollector",
       "grantedEffectId": "ScrapCollectorPlayer",
@@ -31074,7 +31487,8 @@
       "id": "SeethingMetal",
       "name": "Seething Metal",
       "localizedName": {
-        "en": "Seething Metal"
+        "en": "Seething Metal",
+        "de": "Schmelzendes Metall"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSeethingMetal",
       "grantedEffectId": "SeethingMetalReservationPlayer",
@@ -31149,7 +31563,8 @@
       "id": "SeismicCry",
       "name": "Seismic Cry",
       "localizedName": {
-        "en": "Seismic Cry"
+        "en": "Seismic Cry",
+        "de": "Seismischer Schrei"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSeismicCry",
       "grantedEffectId": "SeismicCryPlayer",
@@ -31238,7 +31653,8 @@
       "id": "SerpentBearer",
       "name": "Serpent Bearer",
       "localizedName": {
-        "en": "Serpent Bearer"
+        "en": "Serpent Bearer",
+        "de": "Schlangenträger"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSerpentBearer",
       "grantedEffectId": "SerpentBearerPlayer",
@@ -31290,7 +31706,8 @@
       "id": "ShadowAssault",
       "name": "Shadow Assault",
       "localizedName": {
-        "en": "Shadow Assault"
+        "en": "Shadow Assault",
+        "de": "Schattenangriff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShadowAssault",
       "grantedEffectId": "ShadowAssaultPlayer",
@@ -31364,7 +31781,8 @@
       "id": "ShadowExtraction",
       "name": "Shadow Extraction",
       "localizedName": {
-        "en": "Shadow Extraction"
+        "en": "Shadow Extraction",
+        "de": "Schattenextraktion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShadowExtraction",
       "grantedEffectId": "ShadowExtractionPlayer",
@@ -31424,7 +31842,8 @@
       "id": "ShadowIllusion",
       "name": "Shadow Illusion",
       "localizedName": {
-        "en": "Shadow Illusion"
+        "en": "Shadow Illusion",
+        "de": "Schattenillusion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShadowIllusion",
       "grantedEffectId": "ShadowIllusionPlayer",
@@ -31473,7 +31892,8 @@
       "id": "ShadowstepReservation",
       "name": "Shadowstep",
       "localizedName": {
-        "en": "Shadowstep"
+        "en": "Shadowstep",
+        "de": "Schattenschritt"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShadowstepReservation",
       "grantedEffectId": "ShadowstepPlayer",
@@ -31533,7 +31953,8 @@
       "id": "ShardOfWinter",
       "name": "Shard of Winter",
       "localizedName": {
-        "en": "Shard of Winter"
+        "en": "Shard of Winter",
+        "de": "Splitter des Winters"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShardOfWinter",
       "grantedEffectId": "ShardOfWinterPlayer",
@@ -31639,7 +32060,8 @@
       "id": "ShardScavenger",
       "name": "Shard Scavenger",
       "localizedName": {
-        "en": "Shard Scavenger"
+        "en": "Shard Scavenger",
+        "de": "Splitterverschlinger"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShardScavenger",
       "grantedEffectId": "ShardScavengerPlayer",
@@ -31699,7 +32121,8 @@
       "id": "ShatteringPalm",
       "name": "Shattering Palm",
       "localizedName": {
-        "en": "Shattering Palm"
+        "en": "Shattering Palm",
+        "de": "Zerschmetternde Hand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShatteringPalm",
       "grantedEffectId": "ShatteringPalmPlayer",
@@ -31767,7 +32190,8 @@
       "id": "ShatteringSpite",
       "name": "Shattering Spite",
       "localizedName": {
-        "en": "Shattering Spite"
+        "en": "Shattering Spite",
+        "de": "Zerschmetternde Bosheit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShatteringSpite",
       "grantedEffectId": "ShatteringSpitePlayer",
@@ -31846,7 +32270,8 @@
       "id": "ShieldBlock",
       "name": "Raise Shield",
       "localizedName": {
-        "en": "Raise Shield"
+        "en": "Raise Shield",
+        "de": "Schild heben"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShieldBlock",
       "grantedEffectId": "ShieldBlockPlayer",
@@ -31963,7 +32388,8 @@
       "id": "ShieldCharge",
       "name": "Shield Charge",
       "localizedName": {
-        "en": "Shield Charge"
+        "en": "Shield Charge",
+        "de": "Schildansturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShieldCharge",
       "grantedEffectId": "ShieldChargePlayer",
@@ -32067,7 +32493,8 @@
       "id": "ShieldThrowParryDash",
       "name": "Shield Throw",
       "localizedName": {
-        "en": "Shield Throw"
+        "en": "Shield Throw",
+        "de": "Schildwurf"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShieldThrowParryDash",
       "grantedEffectId": "ShieldThrowPlayer",
@@ -32165,7 +32592,8 @@
       "id": "ShieldWall",
       "name": "Shield Wall",
       "localizedName": {
-        "en": "Shield Wall"
+        "en": "Shield Wall",
+        "de": "Schildmauer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShieldWall",
       "grantedEffectId": "ShieldWallPlayer",
@@ -32255,7 +32683,8 @@
       "id": "ShockAndAwe",
       "name": "Shock and Awe",
       "localizedName": {
-        "en": "Shock and Awe"
+        "en": "Shock and Awe",
+        "de": "Schock und Furcht"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShockAndAwe",
       "grantedEffectId": "ShockAndAwePlayer",
@@ -32339,7 +32768,8 @@
       "id": "ShockburstShards",
       "name": "Shockburst Shards",
       "localizedName": {
-        "en": "Shockburst Shards"
+        "en": "Shockburst Shards",
+        "de": "Schockexplosion-Splitter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShockburstShards",
       "grantedEffectId": "ShockburstShardsAmmoPlayer",
@@ -32400,7 +32830,8 @@
       "id": "ShockchainArrow",
       "name": "Shockchain Arrow",
       "localizedName": {
-        "en": "Shockchain Arrow"
+        "en": "Shockchain Arrow",
+        "de": "Schockkettenpfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShockchainArrow",
       "grantedEffectId": "ShockchainArrowPlayer",
@@ -32505,7 +32936,8 @@
       "id": "ShockGrenade",
       "name": "Voltaic Grenade",
       "localizedName": {
-        "en": "Voltaic Grenade"
+        "en": "Voltaic Grenade",
+        "de": "Voltaische Granate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShockGrenade",
       "grantedEffectId": "ShockGrenadePlayer",
@@ -32624,7 +33056,8 @@
       "id": "ShockwaveTotem",
       "name": "Shockwave Totem",
       "localizedName": {
-        "en": "Shockwave Totem"
+        "en": "Shockwave Totem",
+        "de": "Schockwellen-Totem"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShockwaveTotem",
       "grantedEffectId": "ShockwaveTotemPlayer",
@@ -32700,7 +33133,8 @@
       "id": "ShrapnelTrap",
       "name": "Shrapnel Trap",
       "localizedName": {
-        "en": "Shrapnel Trap"
+        "en": "Shrapnel Trap",
+        "de": "Schrapnellfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShrapnelTrap",
       "grantedEffectId": "ShrapnelTrapThrowPlayer",
@@ -32757,7 +33191,8 @@
       "id": "Shroud",
       "name": "Shroud",
       "localizedName": {
-        "en": "Shroud"
+        "en": "Shroud",
+        "de": "Schleier"
       },
       "gemId": "Metadata/Items/Gems/SkillGemShroud",
       "grantedEffectId": "ShroudPlayer",
@@ -32842,7 +33277,8 @@
       "id": "SiegeBallista",
       "name": "Siege Ballista",
       "localizedName": {
-        "en": "Siege Ballista"
+        "en": "Siege Ballista",
+        "de": "Belagerungsballiste"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiegeBallista",
       "grantedEffectId": "SiegeBallistaPlayer",
@@ -32921,7 +33357,8 @@
       "id": "SiegeCascade",
       "name": "Siege Cascade",
       "localizedName": {
-        "en": "Siege Cascade"
+        "en": "Siege Cascade",
+        "de": "Belagerungskaskade"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiegeCascade",
       "grantedEffectId": "SiegeCascadeAmmoPlayer",
@@ -32985,7 +33422,8 @@
       "id": "SiegeOfSands",
       "name": "Siege of Sands",
       "localizedName": {
-        "en": "Siege of Sands"
+        "en": "Siege of Sands",
+        "de": "Belagerung der Sande"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiegeOfSands",
       "grantedEffectId": "SiegeOfSandsPlayer",
@@ -33061,7 +33499,8 @@
       "id": "SiegeOfTime",
       "name": "Siege of Time",
       "localizedName": {
-        "en": "Siege of Time"
+        "en": "Siege of Time",
+        "de": "Belagerung der Zeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiegeOfTime",
       "grantedEffectId": "SiegeOfTimePlayer",
@@ -33150,7 +33589,8 @@
       "id": "SigilOfLife",
       "name": "Rite of Restoration",
       "localizedName": {
-        "en": "Rite of Restoration"
+        "en": "Rite of Restoration",
+        "de": "Ritus der Wiederherstellung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSigilOfLife",
       "grantedEffectId": "SacredGroundPlayer",
@@ -33232,7 +33672,8 @@
       "id": "SigilOfPower",
       "name": "Sigil of Power",
       "localizedName": {
-        "en": "Sigil of Power"
+        "en": "Sigil of Power",
+        "de": "Rune der Macht"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSigilOfPower",
       "grantedEffectId": "SigilOfPowerPlayer",
@@ -33310,7 +33751,8 @@
       "id": "SiphonElements",
       "name": "Siphon Elements",
       "localizedName": {
-        "en": "Siphon Elements"
+        "en": "Siphon Elements",
+        "de": "Elemententzug"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiphonElements",
       "grantedEffectId": "SiphonElementsPlayer",
@@ -33378,7 +33820,8 @@
       "id": "SiphoningStrike",
       "name": "Siphoning Strike",
       "localizedName": {
-        "en": "Siphoning Strike"
+        "en": "Siphoning Strike",
+        "de": "Entkräftender Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSiphoningStrike",
       "grantedEffectId": "SiphoningStrikePlayer",
@@ -33456,7 +33899,8 @@
       "id": "SirensScales",
       "name": "Siren's Scales",
       "localizedName": {
-        "en": "Siren's Scales"
+        "en": "Siren's Scales",
+        "de": "Schuppen der Sirene"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSirensScales",
       "grantedEffectId": "SirensScalesPlayer",
@@ -33498,7 +33942,8 @@
       "id": "SkeletalArsonist",
       "name": "Skeletal Arsonist",
       "localizedName": {
-        "en": "Skeletal Arsonist"
+        "en": "Skeletal Arsonist",
+        "de": "Skelett-Brandstifter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalArsonist",
       "grantedEffectId": "SummonSkeletalArsonistsPlayer",
@@ -33558,7 +34003,8 @@
       "id": "SkeletalBrute",
       "name": "Skeletal Brute",
       "localizedName": {
-        "en": "Skeletal Brute"
+        "en": "Skeletal Brute",
+        "de": "Skelettschläger"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalBrute",
       "grantedEffectId": "SummonSkeletalBrutesPlayer",
@@ -33618,7 +34064,8 @@
       "id": "SkeletalCleric",
       "name": "Skeletal Cleric",
       "localizedName": {
-        "en": "Skeletal Cleric"
+        "en": "Skeletal Cleric",
+        "de": "Skelettkleriker"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalCleric",
       "grantedEffectId": "SummonSkeletalClericsPlayer",
@@ -33671,7 +34118,8 @@
       "id": "SkeletalFrostMage",
       "name": "Skeletal Frost Mage",
       "localizedName": {
-        "en": "Skeletal Frost Mage"
+        "en": "Skeletal Frost Mage",
+        "de": "Skelett-Frostmagier"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalFrostMage",
       "grantedEffectId": "SummonSkeletalFrostMagesPlayer",
@@ -33727,7 +34175,8 @@
       "id": "SkeletalReaver",
       "name": "Skeletal Reaver",
       "localizedName": {
-        "en": "Skeletal Reaver"
+        "en": "Skeletal Reaver",
+        "de": "Skelettschnitter"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalReaver",
       "grantedEffectId": "SummonSkeletalReaversPlayer",
@@ -33789,7 +34238,8 @@
       "id": "SkeletalSniper",
       "name": "Skeletal Sniper",
       "localizedName": {
-        "en": "Skeletal Sniper"
+        "en": "Skeletal Sniper",
+        "de": "Skelett-Scharfschütze"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalSniper",
       "grantedEffectId": "SummonSkeletalSnipersPlayer",
@@ -33849,7 +34299,8 @@
       "id": "SkeletalStormMage",
       "name": "Skeletal Storm Mage",
       "localizedName": {
-        "en": "Skeletal Storm Mage"
+        "en": "Skeletal Storm Mage",
+        "de": "Skelett-Sturmmagier"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalStormMage",
       "grantedEffectId": "SummonSkeletalStormMagesPlayer",
@@ -33905,7 +34356,8 @@
       "id": "SkeletalWarrior",
       "name": "Skeletal Warrior",
       "localizedName": {
-        "en": "Skeletal Warrior"
+        "en": "Skeletal Warrior",
+        "de": "Skelettkrieger"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkeletalWarrior",
       "grantedEffectId": "SummonSkeletalWarriorsPlayer",
@@ -33968,7 +34420,8 @@
       "id": "Skewer",
       "name": "Skewer",
       "localizedName": {
-        "en": "Skewer"
+        "en": "Skewer",
+        "de": "Zerfleischen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkewer",
       "grantedEffectId": "SkewerPlayer",
@@ -34054,7 +34507,8 @@
       "id": "Skyfall",
       "name": "Skyfall",
       "localizedName": {
-        "en": "Skyfall"
+        "en": "Skyfall",
+        "de": "Himmelssturz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSkyfall",
       "grantedEffectId": "SkyfallPlayer",
@@ -34154,7 +34608,8 @@
       "id": "SlicingWinds",
       "name": "Slicing Winds",
       "localizedName": {
-        "en": "Slicing Winds"
+        "en": "Slicing Winds",
+        "de": "Schneidende Winde"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSlicingWinds",
       "grantedEffectId": "SlicingWindsPlayer",
@@ -34241,7 +34696,8 @@
       "id": "SmashToSmithereens",
       "name": "Smash to Smithereens",
       "localizedName": {
-        "en": "Smash to Smithereens"
+        "en": "Smash to Smithereens",
+        "de": "In Stücke zerschlagen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSmashToSmithereens",
       "grantedEffectId": "SmashToSmithereensPlayer",
@@ -34312,7 +34768,8 @@
       "id": "Snap",
       "name": "Snap",
       "localizedName": {
-        "en": "Snap"
+        "en": "Snap",
+        "de": "Zerschlagen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSnap",
       "grantedEffectId": "SnapPlayer",
@@ -34417,7 +34874,8 @@
       "id": "Snipe",
       "name": "Snipe",
       "localizedName": {
-        "en": "Snipe"
+        "en": "Snipe",
+        "de": "Scharfschuss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSnipe",
       "grantedEffectId": "SnipePlayer",
@@ -34513,7 +34971,8 @@
       "id": "SnipersMark",
       "name": "Sniper's Mark",
       "localizedName": {
-        "en": "Sniper's Mark"
+        "en": "Sniper's Mark",
+        "de": "Mal des Scharfschützen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSnipersMark",
       "grantedEffectId": "SnipersMarkPlayer",
@@ -34589,7 +35048,8 @@
       "id": "SolarOrb",
       "name": "Solar Orb",
       "localizedName": {
-        "en": "Solar Orb"
+        "en": "Solar Orb",
+        "de": "Solarsphäre"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSolarOrb",
       "grantedEffectId": "SolarOrbPlayer",
@@ -34674,7 +35134,8 @@
       "id": "SorceryWard",
       "name": "Sorcery Ward",
       "localizedName": {
-        "en": "Sorcery Ward"
+        "en": "Sorcery Ward",
+        "de": "Zauberschutz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSorceryWard",
       "grantedEffectId": "SorceryWardPlayer",
@@ -34739,7 +35200,8 @@
       "id": "SoulCrystal",
       "name": "Soul Crystal: {0}",
       "localizedName": {
-        "en": "Soul Crystal: {0}"
+        "en": "Soul Crystal: {0}",
+        "de": "Seelenkristall: {0}"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSoulCrystal",
       "grantedEffectId": "SoulCrystalPlayer",
@@ -34806,7 +35268,8 @@
       "id": "SoulExtraction",
       "name": "Soul Extraction",
       "localizedName": {
-        "en": "Soul Extraction"
+        "en": "Soul Extraction",
+        "de": "Seelenentzug"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSoulExtraction",
       "grantedEffectId": "SoulExtractionPlayer",
@@ -34902,7 +35365,8 @@
       "id": "SoulOffering",
       "name": "Soul Offering",
       "localizedName": {
-        "en": "Soul Offering"
+        "en": "Soul Offering",
+        "de": "Seelenopfer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSoulOffering",
       "grantedEffectId": "SoulOfferingPlayer",
@@ -34969,7 +35433,8 @@
       "id": "Soulrend",
       "name": "Soulrend",
       "localizedName": {
-        "en": "Soulrend"
+        "en": "Soulrend",
+        "de": "Seelenriss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSoulrend",
       "grantedEffectId": "SoulrendPlayer",
@@ -35044,7 +35509,8 @@
       "id": "Spark",
       "name": "Spark",
       "localizedName": {
-        "en": "Spark"
+        "en": "Spark",
+        "de": "Funken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpark",
       "grantedEffectId": "SparkPlayer",
@@ -35133,7 +35599,8 @@
       "id": "Spearfield",
       "name": "Spearfield",
       "localizedName": {
-        "en": "Spearfield"
+        "en": "Spearfield",
+        "de": "Speerfeld"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpearfield",
       "grantedEffectId": "SpearfieldPlayer",
@@ -35214,7 +35681,8 @@
       "id": "SpearOfSolaris",
       "name": "Spear of Solaris",
       "localizedName": {
-        "en": "Spear of Solaris"
+        "en": "Spear of Solaris",
+        "de": "Speer von Solaris"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpearOfSolaris",
       "grantedEffectId": "SpearOfSolarisPlayer",
@@ -35307,7 +35775,8 @@
       "id": "Spellslinger",
       "name": "Spellslinger",
       "localizedName": {
-        "en": "Spellslinger"
+        "en": "Spellslinger",
+        "de": "Zauberkünstler"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpellslinger",
       "grantedEffectId": "MetaSpellslingerPlayer",
@@ -35383,7 +35852,8 @@
       "id": "SpiralingConspiracy",
       "name": "Spiralling Conspiracy",
       "localizedName": {
-        "en": "Spiralling Conspiracy"
+        "en": "Spiralling Conspiracy",
+        "de": "Umkreisende Verschwörung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpiralingConspiracy",
       "grantedEffectId": "SummonSpiralingConspiracyPlayer",
@@ -35450,7 +35920,8 @@
       "id": "SpiralVolley",
       "name": "Spiral Volley",
       "localizedName": {
-        "en": "Spiral Volley"
+        "en": "Spiral Volley",
+        "de": "Spiralsalve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpiralVolley",
       "grantedEffectId": "SpiralVolleyPlayer",
@@ -35528,7 +35999,8 @@
       "id": "SpiritsOfSolerai",
       "name": "Spirits of Solerai",
       "localizedName": {
-        "en": "Spirits of Solerai"
+        "en": "Spirits of Solerai",
+        "de": "Geister von Solerai"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpiritsOfSolerai",
       "grantedEffectId": "SpiritsOfSoleraiPlayer",
@@ -35594,7 +36066,8 @@
       "id": "SpiritVessel",
       "name": "Spirit Vessel",
       "localizedName": {
-        "en": "Spirit Vessel"
+        "en": "Spirit Vessel",
+        "de": "Geistgefäß"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSpiritVessel",
       "grantedEffectId": "SpiritVesselPlayer",
@@ -35664,7 +36137,8 @@
       "id": "SquireCompanion",
       "name": "Summon Squire",
       "localizedName": {
-        "en": "Summon Squire"
+        "en": "Summon Squire",
+        "de": "Knappen beschwören"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSquireCompanion",
       "grantedEffectId": "SquireCompanionPlayer",
@@ -35749,7 +36223,8 @@
       "id": "StaffConsecrate",
       "name": "Consecrate",
       "localizedName": {
-        "en": "Consecrate"
+        "en": "Consecrate",
+        "de": "Weihen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStaffConsecrate",
       "grantedEffectId": "StaffConsecratePlayer",
@@ -35817,7 +36292,8 @@
       "id": "StaggeringPalm",
       "name": "Staggering Palm",
       "localizedName": {
-        "en": "Staggering Palm"
+        "en": "Staggering Palm",
+        "de": "Wuchtige Hand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStaggeringPalm",
       "grantedEffectId": "StaggeringPalmPlayer",
@@ -35900,7 +36376,8 @@
       "id": "Stampede",
       "name": "Stampede",
       "localizedName": {
-        "en": "Stampede"
+        "en": "Stampede",
+        "de": "Stampede"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStampede",
       "grantedEffectId": "StampedePlayer",
@@ -36000,7 +36477,8 @@
       "id": "StarbornOnslaught",
       "name": "Starborn Onslaught",
       "localizedName": {
-        "en": "Starborn Onslaught"
+        "en": "Starborn Onslaught",
+        "de": "Ansturm der Sternengeborenen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStarbornOnslaught",
       "grantedEffectId": "StarbornOnslaughtPlayer",
@@ -36120,7 +36598,8 @@
       "id": "StoneWard",
       "name": "Stone Ward",
       "localizedName": {
-        "en": "Stone Ward"
+        "en": "Stone Ward",
+        "de": "Steinschutz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStoneWard",
       "grantedEffectId": "StoneWardPlayer",
@@ -36162,7 +36641,8 @@
       "id": "StormblastBolts",
       "name": "Stormblast Bolts",
       "localizedName": {
-        "en": "Stormblast Bolts"
+        "en": "Stormblast Bolts",
+        "de": "Sturmexplosion-Bolzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStormblastBolts",
       "grantedEffectId": "StormblastBoltsAmmoPlayer",
@@ -36224,7 +36704,8 @@
       "id": "StormcallerArrow",
       "name": "Stormcaller Arrow",
       "localizedName": {
-        "en": "Stormcaller Arrow"
+        "en": "Stormcaller Arrow",
+        "de": "Sturmrufer-Pfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStormcallerArrow",
       "grantedEffectId": "StormcallerArrowPlayer",
@@ -36311,7 +36792,8 @@
       "id": "Stormhunt",
       "name": "Stormhunt",
       "localizedName": {
-        "en": "Stormhunt"
+        "en": "Stormhunt",
+        "de": "Sturmjagd"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStormhunt",
       "grantedEffectId": "StormhuntPlayer",
@@ -36396,7 +36878,8 @@
       "id": "StormLance",
       "name": "Storm Lance",
       "localizedName": {
-        "en": "Storm Lance"
+        "en": "Storm Lance",
+        "de": "Sturmlanze"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStormLance",
       "grantedEffectId": "StormLancePlayer",
@@ -36514,7 +36997,8 @@
       "id": "StormWave",
       "name": "Storm Wave",
       "localizedName": {
-        "en": "Storm Wave"
+        "en": "Storm Wave",
+        "de": "Sturmwelle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemStormWave",
       "grantedEffectId": "StormWavePlayer",
@@ -36595,7 +37079,8 @@
       "id": "SulphiteGrenade",
       "name": "Sulphite Grenade",
       "localizedName": {
-        "en": "Sulphite Grenade"
+        "en": "Sulphite Grenade",
+        "de": "Sulfitgranate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSulphiteGrenade",
       "grantedEffectId": "SulphiteGrenadePlayer",
@@ -36737,7 +37222,8 @@
       "id": "SummonBeast",
       "name": "Companion: {0}",
       "localizedName": {
-        "en": "Companion: {0}"
+        "en": "Companion: {0}",
+        "de": "Gefährte: {0}"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSummonBeast",
       "grantedEffectId": "SummonBeastPlayer",
@@ -36794,7 +37280,8 @@
       "id": "SummonSpectre",
       "name": "Spectre: {0}",
       "localizedName": {
-        "en": "Spectre: {0}"
+        "en": "Spectre: {0}",
+        "de": "Schemen: {0}"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSummonSpectre",
       "grantedEffectId": "SummonSpectrePlayer",
@@ -36846,7 +37333,8 @@
       "id": "SummonSpiritOfNgamahu",
       "name": "Spirit of Ngamahu",
       "localizedName": {
-        "en": "Spirit of Ngamahu"
+        "en": "Spirit of Ngamahu",
+        "de": "Geist von Ngamahu"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSummonSpiritOfNgamahu",
       "grantedEffectId": "SummonSpiritOfNgamahuPlayer",
@@ -36913,7 +37401,8 @@
       "id": "Sunder",
       "name": "Sunder",
       "localizedName": {
-        "en": "Sunder"
+        "en": "Sunder",
+        "de": "Verwüsten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSunder",
       "grantedEffectId": "SunderPlayer",
@@ -37014,7 +37503,8 @@
       "id": "SuperchargedSlam",
       "name": "Supercharged Slam",
       "localizedName": {
-        "en": "Supercharged Slam"
+        "en": "Supercharged Slam",
+        "de": "Supergeladener Hieb"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSuperchargedSlam",
       "grantedEffectId": "SuperchargedSlamPlayer",
@@ -37103,7 +37593,8 @@
       "id": "SupportingFire",
       "name": "Supporting Fire",
       "localizedName": {
-        "en": "Supporting Fire"
+        "en": "Supporting Fire",
+        "de": "Unterstützendes Feuer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSupportingFire",
       "grantedEffectId": "SupportingFirePlayer",
@@ -37154,7 +37645,8 @@
       "id": "SuspendInTime",
       "name": "Suspend in Time",
       "localizedName": {
-        "en": "Suspend in Time"
+        "en": "Suspend in Time",
+        "de": "Schwebende Zeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSuspendInTime",
       "grantedEffectId": "SuspendInTimePlayer",
@@ -37211,7 +37703,8 @@
       "id": "SwordEviscerate",
       "name": "Eviscerate",
       "localizedName": {
-        "en": "Eviscerate"
+        "en": "Eviscerate",
+        "de": "Ausweiden"
       },
       "gemId": "Metadata/Items/Gems/SkillGemSwordEviscerate",
       "grantedEffectId": "EvisceratePlayer",
@@ -37314,7 +37807,8 @@
       "id": "TameBeast",
       "name": "Tame Beast",
       "localizedName": {
-        "en": "Tame Beast"
+        "en": "Tame Beast",
+        "de": "Bestie zähmen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTameBeast",
       "grantedEffectId": "TameBeastPlayer",
@@ -37382,7 +37876,8 @@
       "id": "TasaliosCharge",
       "name": "Tasalio's Charge",
       "localizedName": {
-        "en": "Tasalio's Charge"
+        "en": "Tasalio's Charge",
+        "de": "Tasalios Ansturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTasaliosCharge",
       "grantedEffectId": "TasaliosChargePlayer",
@@ -37454,7 +37949,8 @@
       "id": "TearThroughReality",
       "name": "Tear Through Reality",
       "localizedName": {
-        "en": "Tear Through Reality"
+        "en": "Tear Through Reality",
+        "de": "Realitätsriss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTearThroughReality",
       "grantedEffectId": "TearThroughRealityPlayer",
@@ -37523,7 +38019,8 @@
       "id": "TemperWeapon",
       "name": "Temper Weapon",
       "localizedName": {
-        "en": "Temper Weapon"
+        "en": "Temper Weapon",
+        "de": "Waffe temperieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTemperWeapon",
       "grantedEffectId": "TemperWeaponPlayer",
@@ -37582,7 +38079,8 @@
       "id": "TempestBell",
       "name": "Tempest Bell",
       "localizedName": {
-        "en": "Tempest Bell"
+        "en": "Tempest Bell",
+        "de": "Sturmglocke"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTempestBell",
       "grantedEffectId": "TempestBellPlayer",
@@ -37672,7 +38170,8 @@
       "id": "TempestFlurry",
       "name": "Tempest Flurry",
       "localizedName": {
-        "en": "Tempest Flurry"
+        "en": "Tempest Flurry",
+        "de": "Stürmischer Schlaghagel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTempestFlurry",
       "grantedEffectId": "TempestFlurryPlayer",
@@ -37747,7 +38246,8 @@
       "id": "TemporalChains",
       "name": "Temporal Chains",
       "localizedName": {
-        "en": "Temporal Chains"
+        "en": "Temporal Chains",
+        "de": "Fesseln der Zeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTemporalChains",
       "grantedEffectId": "TemporalChainsPlayer",
@@ -37820,7 +38320,8 @@
       "id": "TemporalRift",
       "name": "Temporal Rift",
       "localizedName": {
-        "en": "Temporal Rift"
+        "en": "Temporal Rift",
+        "de": "Temporaler Riss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTemporalRift",
       "grantedEffectId": "TemporalRiftPlayer",
@@ -37880,7 +38381,8 @@
       "id": "TheStarsAnswer",
       "name": "The Stars Answer",
       "localizedName": {
-        "en": "The Stars Answer"
+        "en": "The Stars Answer",
+        "de": "Antwort der Sterne"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTheStarsAnswer",
       "grantedEffectId": "TheStarsAnswerPlayer",
@@ -37964,7 +38466,8 @@
       "id": "ThrashingVines",
       "name": "Thrashing Vines",
       "localizedName": {
-        "en": "Thrashing Vines"
+        "en": "Thrashing Vines",
+        "de": "Peitschende Ranken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemThrashingVines",
       "grantedEffectId": "ThrashingVinesPlayer",
@@ -38081,7 +38584,8 @@
       "id": "ThunderousImpact",
       "name": "Thunderous Impact",
       "localizedName": {
-        "en": "Thunderous Impact"
+        "en": "Thunderous Impact",
+        "de": "Donnernder Aufprall"
       },
       "gemId": "Metadata/Items/Gems/SkillGemThunderousImpact",
       "grantedEffectId": "TriggeredThunderousImpactPlayer",
@@ -38147,7 +38651,8 @@
       "id": "ThunderousLeap",
       "name": "Thunderous Leap",
       "localizedName": {
-        "en": "Thunderous Leap"
+        "en": "Thunderous Leap",
+        "de": "Tosender Sprung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemThunderousLeap",
       "grantedEffectId": "ThunderousLeapPlayer",
@@ -38227,7 +38732,8 @@
       "id": "Thunderstorm",
       "name": "Thunderstorm",
       "localizedName": {
-        "en": "Thunderstorm"
+        "en": "Thunderstorm",
+        "de": "Gewittersturm"
       },
       "gemId": "Metadata/Items/Gems/SkillGemThunderstorm",
       "grantedEffectId": "ThunderstormPlayer",
@@ -38339,7 +38845,8 @@
       "id": "TimeFreeze",
       "name": "Time Freeze",
       "localizedName": {
-        "en": "Time Freeze"
+        "en": "Time Freeze",
+        "de": "Zeitstillstand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTimeFreeze",
       "grantedEffectId": "TimeFreezePlayer",
@@ -38391,7 +38898,8 @@
       "id": "TimeOfNeed",
       "name": "Time of Need",
       "localizedName": {
-        "en": "Time of Need"
+        "en": "Time of Need",
+        "de": "Zeit der Not"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTimeOfNeed",
       "grantedEffectId": "TimeOfNeedPlayer",
@@ -38435,7 +38943,8 @@
       "id": "TimeSnap",
       "name": "Time Snap",
       "localizedName": {
-        "en": "Time Snap"
+        "en": "Time Snap",
+        "de": "Zeitsprung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTimeSnap",
       "grantedEffectId": "TimeSnapPlayer",
@@ -38468,7 +38977,8 @@
       "id": "Tornado",
       "name": "Tornado",
       "localizedName": {
-        "en": "Tornado"
+        "en": "Tornado",
+        "de": "Tornado"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTornado",
       "grantedEffectId": "TornadoPlayer",
@@ -38581,7 +39091,8 @@
       "id": "TornadoShot",
       "name": "Tornado Shot",
       "localizedName": {
-        "en": "Tornado Shot"
+        "en": "Tornado Shot",
+        "de": "Tornadoschuss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTornadoShot",
       "grantedEffectId": "TornadoShotPlayer",
@@ -38680,7 +39191,8 @@
       "id": "ToxicDomain",
       "name": "Toxic Domain",
       "localizedName": {
-        "en": "Toxic Domain"
+        "en": "Toxic Domain",
+        "de": "Toxisches Reich"
       },
       "gemId": "Metadata/Items/Gems/SkillGemToxicDomain",
       "grantedEffectId": "ToxicDomainPlayer",
@@ -38773,7 +39285,8 @@
       "id": "ToxicGrenade",
       "name": "Gas Grenade",
       "localizedName": {
-        "en": "Gas Grenade"
+        "en": "Gas Grenade",
+        "de": "Gasgranate"
       },
       "gemId": "Metadata/Items/Gems/SkillGemToxicGrenade",
       "grantedEffectId": "ToxicGrenadePlayer",
@@ -38893,7 +39406,8 @@
       "id": "ToxicGrowth",
       "name": "Toxic Growth",
       "localizedName": {
-        "en": "Toxic Growth"
+        "en": "Toxic Growth",
+        "de": "Toxisches Wachstum"
       },
       "gemId": "Metadata/Items/Gems/SkillGemToxicGrowth",
       "grantedEffectId": "ToxicGrowthPlayer",
@@ -39011,7 +39525,8 @@
       "id": "TrailOfCaltrops",
       "name": "Trail of Caltrops",
       "localizedName": {
-        "en": "Trail of Caltrops"
+        "en": "Trail of Caltrops",
+        "de": "Spur aus Wurfeisen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTrailOfCaltrops",
       "grantedEffectId": "TrailOfCaltropsPlayer",
@@ -39077,7 +39592,8 @@
       "id": "Transience",
       "name": "Transience",
       "localizedName": {
-        "en": "Transience"
+        "en": "Transience",
+        "de": "Vergänglichkeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTransience",
       "grantedEffectId": "TransiencePlayer",
@@ -39126,7 +39642,8 @@
       "id": "TrapConduit",
       "name": "Conduit",
       "localizedName": {
-        "en": "Conduit"
+        "en": "Conduit",
+        "de": "Leitung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTrapConduit",
       "grantedEffectId": "TrapConduitBeamPlayer",
@@ -39186,7 +39703,8 @@
       "id": "TriggeredAbyssalApparition",
       "name": "Abyssal Apparition",
       "localizedName": {
-        "en": "Abyssal Apparition"
+        "en": "Abyssal Apparition",
+        "de": "Abgründige Erscheinung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredAbyssalApparition",
       "grantedEffectId": "TriggeredAbyssalApparitionPlayer",
@@ -39233,7 +39751,8 @@
       "id": "TriggeredBloodMoonCrystal",
       "name": "Bloodmoon Crystals",
       "localizedName": {
-        "en": "Bloodmoon Crystals"
+        "en": "Bloodmoon Crystals",
+        "de": "Blutmondkristalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredBloodMoonCrystal",
       "grantedEffectId": "TriggeredBloodMoonCrystalPlayer",
@@ -39319,7 +39838,8 @@
       "id": "TriggeredBloodNovaFromLifeFlask",
       "name": "Blood Nova",
       "localizedName": {
-        "en": "Blood Nova"
+        "en": "Blood Nova",
+        "de": "Blutnova"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredBloodNovaFromLifeFlask",
       "grantedEffectId": "TriggeredBloodNovaFromLifeFlaskPlayer",
@@ -39388,7 +39908,8 @@
       "id": "TriggeredBuriedBladeFromFrenzyCharge",
       "name": "Buried Blade",
       "localizedName": {
-        "en": "Buried Blade"
+        "en": "Buried Blade",
+        "de": "Vergrabene Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredBuriedBladeFromFrenzyCharge",
       "grantedEffectId": "TriggeredBuriedBladeFromFrenzyChargePlayer",
@@ -39457,7 +39978,8 @@
       "id": "TriggeredFleshChunksOnKill",
       "name": "Flesh Chunks",
       "localizedName": {
-        "en": "Flesh Chunks"
+        "en": "Flesh Chunks",
+        "de": "Fleischstücke"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredFleshChunksOnKill",
       "grantedEffectId": "TriggeredFleshChunksOnKillPlayer",
@@ -39538,7 +40060,8 @@
       "id": "TriggeredImpalingBladeOnStun",
       "name": "Impaling Blade",
       "localizedName": {
-        "en": "Impaling Blade"
+        "en": "Impaling Blade",
+        "de": "Aufspießende Klinge"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredImpalingBladeOnStun",
       "grantedEffectId": "TriggeredImpalingBladeOnStunPlayer",
@@ -39597,7 +40120,8 @@
       "id": "TriggeredMoonbeamFromPowerCharge",
       "name": "Moonbeams",
       "localizedName": {
-        "en": "Moonbeams"
+        "en": "Moonbeams",
+        "de": "Mondstrahlen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredMoonbeamFromPowerCharge",
       "grantedEffectId": "TriggeredMoonbeamFromPowerChargePlayer",
@@ -39667,7 +40191,8 @@
       "id": "TriggeredSandDiskBloodGround",
       "name": "Blood Pool",
       "localizedName": {
-        "en": "Blood Pool"
+        "en": "Blood Pool",
+        "de": "Blutlache"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredSandDiskBloodGround",
       "grantedEffectId": "TriggeredSandDiskBloodGroundPlayer",
@@ -39720,7 +40245,8 @@
       "id": "TriggeredSkitteringStoneOnSlam",
       "name": "Skittering Stone",
       "localizedName": {
-        "en": "Skittering Stone"
+        "en": "Skittering Stone",
+        "de": "Huschelnder Stein"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredSkitteringStoneOnSlam",
       "grantedEffectId": "TriggeredSkitteringStoneOnSlamPlayer",
@@ -39779,7 +40305,8 @@
       "id": "TriggeredToxicPustuleOnPoison",
       "name": "Toxic Pustules",
       "localizedName": {
-        "en": "Toxic Pustules"
+        "en": "Toxic Pustules",
+        "de": "Toxische Pusteln"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriggeredToxicPustuleOnPoison",
       "grantedEffectId": "TriggeredToxicPustuleOnPoisonPlayer",
@@ -39864,7 +40391,8 @@
       "id": "Trinity",
       "name": "Trinity",
       "localizedName": {
-        "en": "Trinity"
+        "en": "Trinity",
+        "de": "Dreieinigkeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTrinity",
       "grantedEffectId": "TrinityPlayer",
@@ -39925,7 +40453,8 @@
       "id": "TriskelionCascade",
       "name": "Triskelion Cascade",
       "localizedName": {
-        "en": "Triskelion Cascade"
+        "en": "Triskelion Cascade",
+        "de": "Triskelion-Kaskade"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTriskelionCascade",
       "grantedEffectId": "TriskelionCascadePlayer",
@@ -39990,7 +40519,8 @@
       "id": "Twister",
       "name": "Twister",
       "localizedName": {
-        "en": "Twister"
+        "en": "Twister",
+        "de": "Windhose"
       },
       "gemId": "Metadata/Items/Gems/SkillGemTwister",
       "grantedEffectId": "TwisterPlayer",
@@ -40105,7 +40635,8 @@
       "id": "Unearth",
       "name": "Unearth",
       "localizedName": {
-        "en": "Unearth"
+        "en": "Unearth",
+        "de": "Exhumieren"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUnearth",
       "grantedEffectId": "UnearthPlayer",
@@ -40206,7 +40737,8 @@
       "id": "UniqueAtziriHerald",
       "name": "Herald of the Royal Queen",
       "localizedName": {
-        "en": "Herald of the Royal Queen"
+        "en": "Herald of the Royal Queen",
+        "de": "Herold der Königin"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUniqueAtziriHerald",
       "grantedEffectId": "UniqueAtziriHeraldPlayer",
@@ -40266,7 +40798,8 @@
       "id": "UniqueBreachLightningBolt",
       "name": "Lightning Bolt",
       "localizedName": {
-        "en": "Lightning Bolt"
+        "en": "Lightning Bolt",
+        "de": "Schleuderblitz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUniqueBreachLightningBolt",
       "grantedEffectId": "UniqueBreachLightningBoltPlayer",
@@ -40347,7 +40880,8 @@
       "id": "UniqueDuskVigilTriggeredBlazingCluster",
       "name": "Ember Fusillade",
       "localizedName": {
-        "en": "Ember Fusillade"
+        "en": "Ember Fusillade",
+        "de": "Glühende Salve"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUniqueDuskVigilTriggeredBlazingCluster",
       "grantedEffectId": "UniqueDuskVigilTriggeredBlazingClusterPlayer",
@@ -40439,7 +40973,8 @@
       "id": "UniqueEarthboundTriggeredSpark",
       "name": "Spark",
       "localizedName": {
-        "en": "Spark"
+        "en": "Spark",
+        "de": "Funken"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUniqueEarthboundTriggeredSpark",
       "grantedEffectId": "UniqueEarthboundTriggeredSparkPlayer",
@@ -40534,7 +41069,8 @@
       "id": "Unleash",
       "name": "Unleash",
       "localizedName": {
-        "en": "Unleash"
+        "en": "Unleash",
+        "de": "Entfesseln"
       },
       "gemId": "Metadata/Items/Gems/SkillGemUnleash",
       "grantedEffectId": "UnleashPlayer",
@@ -40599,7 +41135,8 @@
       "id": "ValakosCharge",
       "name": "Valako's Charge",
       "localizedName": {
-        "en": "Valako's Charge"
+        "en": "Valako's Charge",
+        "de": "Valakos Aufladung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemValakosCharge",
       "grantedEffectId": "ValakosChargePlayer",
@@ -40657,7 +41194,8 @@
       "id": "VaultingImpact",
       "name": "Vaulting Impact",
       "localizedName": {
-        "en": "Vaulting Impact"
+        "en": "Vaulting Impact",
+        "de": "Sprungeinschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVaultingImpact",
       "grantedEffectId": "VaultingImpactPlayer",
@@ -40728,7 +41266,8 @@
       "id": "VerisiumManifestation",
       "name": "Verisium Manifestations",
       "localizedName": {
-        "en": "Verisium Manifestations"
+        "en": "Verisium Manifestations",
+        "de": "Verisium-Manifestationen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVerisiumManifestation",
       "grantedEffectId": "VerisiumManifestationPlayer",
@@ -40778,7 +41317,8 @@
       "id": "VileDisruption",
       "name": "His Vile Intrusion",
       "localizedName": {
-        "en": "His Vile Intrusion"
+        "en": "His Vile Intrusion",
+        "de": "Sein abscheulicher Übergriff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVileDisruption",
       "grantedEffectId": "VileDisruptionPlayer",
@@ -40873,7 +41413,8 @@
       "id": "VineArrow",
       "name": "Vine Arrow",
       "localizedName": {
-        "en": "Vine Arrow"
+        "en": "Vine Arrow",
+        "de": "Rankenpfeil"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVineArrow",
       "grantedEffectId": "VineArrowPlayer",
@@ -40970,7 +41511,8 @@
       "id": "VipersBite",
       "name": "Viper's Bite",
       "localizedName": {
-        "en": "Viper's Bite"
+        "en": "Viper's Bite",
+        "de": "Vipernbiss"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVipersBite",
       "grantedEffectId": "VipersBitePlayer",
@@ -41039,7 +41581,8 @@
       "id": "ViperStrike",
       "name": "Viper Strike",
       "localizedName": {
-        "en": "Viper Strike"
+        "en": "Viper Strike",
+        "de": "Vipernschlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemViperStrike",
       "grantedEffectId": "ViperStrikePlayer",
@@ -41124,7 +41667,8 @@
       "id": "VividStampede",
       "name": "Vivid Stampede",
       "localizedName": {
-        "en": "Vivid Stampede"
+        "en": "Vivid Stampede",
+        "de": "Lebhafte Stampede"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVividStampede",
       "grantedEffectId": "VividStampedePlayer",
@@ -41203,7 +41747,8 @@
       "id": "VoidIllusion",
       "name": "Void Illusion",
       "localizedName": {
-        "en": "Void Illusion"
+        "en": "Void Illusion",
+        "de": "Leerenillusion"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVoidIllusion",
       "grantedEffectId": "VoidIllusionPlayer",
@@ -41252,7 +41797,8 @@
       "id": "VolatileDead",
       "name": "Volatile Dead",
       "localizedName": {
-        "en": "Volatile Dead"
+        "en": "Volatile Dead",
+        "de": "Explosiver Tod"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVolatileDead",
       "grantedEffectId": "VolatileDeadPlayer",
@@ -41329,7 +41875,8 @@
       "id": "VolcanicFissure",
       "name": "Volcanic Fissure",
       "localizedName": {
-        "en": "Volcanic Fissure"
+        "en": "Volcanic Fissure",
+        "de": "Vulkanische Spalte"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVolcanicFissure",
       "grantedEffectId": "VolcanicFissurePlayer",
@@ -41418,7 +41965,8 @@
       "id": "Volcano",
       "name": "Volcano",
       "localizedName": {
-        "en": "Volcano"
+        "en": "Volcano",
+        "de": "Vulkan"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVolcano",
       "grantedEffectId": "VolcanoPlayer",
@@ -41551,7 +42099,8 @@
       "id": "VoltaicBarrier",
       "name": "Voltaic Barrier",
       "localizedName": {
-        "en": "Voltaic Barrier"
+        "en": "Voltaic Barrier",
+        "de": "Voltaische Barriere"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVoltaicBarrier",
       "grantedEffectId": "VoltaicBarrierPlayer",
@@ -41641,7 +42190,8 @@
       "id": "VoltaicMark",
       "name": "Voltaic Mark",
       "localizedName": {
-        "en": "Voltaic Mark"
+        "en": "Voltaic Mark",
+        "de": "Voltaisches Mal"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVoltaicMark",
       "grantedEffectId": "VoltaicMarkPlayer",
@@ -41722,7 +42272,8 @@
       "id": "Vulnerability",
       "name": "Vulnerability",
       "localizedName": {
-        "en": "Vulnerability"
+        "en": "Vulnerability",
+        "de": "Verwundbarkeit"
       },
       "gemId": "Metadata/Items/Gems/SkillGemVulnerability",
       "grantedEffectId": "VulnerabilityPlayer",
@@ -41796,7 +42347,8 @@
       "id": "WalkingCalamity",
       "name": "Walking Calamity",
       "localizedName": {
-        "en": "Walking Calamity"
+        "en": "Walking Calamity",
+        "de": "Wandelnde Katastrophe"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWalkingCalamity",
       "grantedEffectId": "WalkingCalamityPlayer",
@@ -41909,7 +42461,8 @@
       "id": "WarBanner",
       "name": "War Banner",
       "localizedName": {
-        "en": "War Banner"
+        "en": "War Banner",
+        "de": "Kriegsbanner"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWarBanner",
       "grantedEffectId": "WarBannerReservationPlayer",
@@ -41957,7 +42510,8 @@
       "id": "WardboundMinions",
       "name": "Wardbound Minions",
       "localizedName": {
-        "en": "Wardbound Minions"
+        "en": "Wardbound Minions",
+        "de": "Schutzgebundene Kreaturen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWardboundMinions",
       "grantedEffectId": "WardboundMinionsPlayer",
@@ -42023,7 +42577,8 @@
       "id": "Warmth",
       "name": "Warmth",
       "localizedName": {
-        "en": "Warmth"
+        "en": "Warmth",
+        "de": "Wärme"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWarmth",
       "grantedEffectId": "WarmthPlayer",
@@ -42072,7 +42627,8 @@
       "id": "WaveOfFrost",
       "name": "Wave of Frost",
       "localizedName": {
-        "en": "Wave of Frost"
+        "en": "Wave of Frost",
+        "de": "Kältewelle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWaveOfFrost",
       "grantedEffectId": "WaveOfFrostPlayer",
@@ -42139,7 +42695,8 @@
       "id": "WeaponmasterBloodLossReservation",
       "name": "Blood of the Arena",
       "localizedName": {
-        "en": "Blood of the Arena"
+        "en": "Blood of the Arena",
+        "de": "Blut der Arena"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWeaponmasterBloodLossReservation",
       "grantedEffectId": "WeaponmasterBloodLossReservationPlayer",
@@ -42187,7 +42744,8 @@
       "id": "WeaponmasterEncrust",
       "name": "Sand of the Dunes",
       "localizedName": {
-        "en": "Sand of the Dunes"
+        "en": "Sand of the Dunes",
+        "de": "Dünensand"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWeaponmasterEncrust",
       "grantedEffectId": "SandDiskPlayer",
@@ -42262,7 +42820,8 @@
       "id": "WeaponmasterTriggeredBladePillar",
       "name": "Blades of the Blackguard",
       "localizedName": {
-        "en": "Blades of the Blackguard"
+        "en": "Blades of the Blackguard",
+        "de": "Klingen des Schwarzgardisten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWeaponmasterTriggeredBladePillar",
       "grantedEffectId": "WeaponmasterTriggeredBladePillarPlayer",
@@ -42343,7 +42902,8 @@
       "id": "WeaverTrap",
       "name": "Weaver's Trap",
       "localizedName": {
-        "en": "Weaver's Trap"
+        "en": "Weaver's Trap",
+        "de": "Weberfalle"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWeaverTrap",
       "grantedEffectId": "WeaverTrapThrowPlayer",
@@ -42417,7 +42977,8 @@
       "id": "WerewolfPack",
       "name": "Werewolf Pack",
       "localizedName": {
-        "en": "Werewolf Pack"
+        "en": "Werewolf Pack",
+        "de": "Werwolfrudel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWerewolfPack",
       "grantedEffectId": "WerewolfPackPlayer",
@@ -42472,7 +43033,8 @@
       "id": "WhirlingAssault",
       "name": "Whirling Assault",
       "localizedName": {
-        "en": "Whirling Assault"
+        "en": "Whirling Assault",
+        "de": "Wirbelnder Angriff"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWhirlingAssault",
       "grantedEffectId": "WhirlingAssaultPlayer",
@@ -42530,7 +43092,8 @@
       "id": "WhirlingBlades",
       "name": "Whirling Blades",
       "localizedName": {
-        "en": "Whirling Blades"
+        "en": "Whirling Blades",
+        "de": "Wirbelnde Klingen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWhirlingBlades",
       "grantedEffectId": "WhirlingBladesPlayer",
@@ -42603,7 +43166,8 @@
       "id": "WhirlingSlash",
       "name": "Whirling Slash",
       "localizedName": {
-        "en": "Whirling Slash"
+        "en": "Whirling Slash",
+        "de": "Wirbelnder Schlag"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWhirlingSlash",
       "grantedEffectId": "WhirlingSlashPlayer",
@@ -42676,7 +43240,8 @@
       "id": "WhirlwindLance",
       "name": "Whirlwind Lance",
       "localizedName": {
-        "en": "Whirlwind Lance"
+        "en": "Whirlwind Lance",
+        "de": "Wirbelwindlanze"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWhirlwindLance",
       "grantedEffectId": "WhirlwindLancePlayer",
@@ -42761,7 +43326,8 @@
       "id": "WhispersOfTheDamned",
       "name": "Whispers of the Damned",
       "localizedName": {
-        "en": "Whispers of the Damned"
+        "en": "Whispers of the Damned",
+        "de": "Flüstern der Verdammten"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWhispersOfTheDamned",
       "grantedEffectId": "WhispersOfTheDamnedPlayer",
@@ -42851,7 +43417,8 @@
       "id": "WildProtector",
       "name": "Wild Protector",
       "localizedName": {
-        "en": "Wild Protector"
+        "en": "Wild Protector",
+        "de": "Wilder Beschützer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWildProtector",
       "grantedEffectId": "WildProtectorPlayer",
@@ -42898,7 +43465,8 @@
       "id": "WindBlast",
       "name": "Wind Blast",
       "localizedName": {
-        "en": "Wind Blast"
+        "en": "Wind Blast",
+        "de": "Windstoß"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWindBlast",
       "grantedEffectId": "GaleStrikePlayer",
@@ -42987,7 +43555,8 @@
       "id": "WindDancer",
       "name": "Wind Dancer",
       "localizedName": {
-        "en": "Wind Dancer"
+        "en": "Wind Dancer",
+        "de": "Windtänzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWindDancer",
       "grantedEffectId": "WindDancerPlayer",
@@ -43043,7 +43612,8 @@
       "id": "WindSerpentsFury",
       "name": "Wind Serpent's Fury",
       "localizedName": {
-        "en": "Wind Serpent's Fury"
+        "en": "Wind Serpent's Fury",
+        "de": "Zorn der Windschlange"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWindSerpentsFury",
       "grantedEffectId": "WindSerpentsFuryPlayer",
@@ -43119,7 +43689,8 @@
       "id": "WingBlast",
       "name": "Wing Blast",
       "localizedName": {
-        "en": "Wing Blast"
+        "en": "Wing Blast",
+        "de": "Flügelstoß"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWingBlast",
       "grantedEffectId": "WingBlastPlayer",
@@ -43222,7 +43793,8 @@
       "id": "Wither",
       "name": "Wither",
       "localizedName": {
-        "en": "Wither"
+        "en": "Wither",
+        "de": "Verkümmern"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWither",
       "grantedEffectId": "WitherPlayer",
@@ -43291,7 +43863,8 @@
       "id": "WitheringPresence",
       "name": "Withering Presence",
       "localizedName": {
-        "en": "Withering Presence"
+        "en": "Withering Presence",
+        "de": "Verkümmernde Präsenz"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWitheringPresence",
       "grantedEffectId": "WitheringPresencePlayer",
@@ -43342,7 +43915,8 @@
       "id": "WolfArcticHowl",
       "name": "Arctic Howl",
       "localizedName": {
-        "en": "Arctic Howl"
+        "en": "Arctic Howl",
+        "de": "Arktisches Geheul"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfArcticHowl",
       "grantedEffectId": "WolfArcticHowlPlayer",
@@ -43459,7 +44033,8 @@
       "id": "WolfCrossSlash",
       "name": "Cross Slash",
       "localizedName": {
-        "en": "Cross Slash"
+        "en": "Cross Slash",
+        "de": "Kreuzschlitzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfCrossSlash",
       "grantedEffectId": "WolfCrossSlashPlayer",
@@ -43547,7 +44122,8 @@
       "id": "WolfLunarBlessing",
       "name": "Lunar Blessing",
       "localizedName": {
-        "en": "Lunar Blessing"
+        "en": "Lunar Blessing",
+        "de": "Mondsegen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfLunarBlessing",
       "grantedEffectId": "WolfLunarBlessingPlayer",
@@ -43619,7 +44195,8 @@
       "id": "WolfPack",
       "name": "Wolf Pack",
       "localizedName": {
-        "en": "Wolf Pack"
+        "en": "Wolf Pack",
+        "de": "Wolfsrudel"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfPack",
       "grantedEffectId": "WolfPackPlayer",
@@ -43673,7 +44250,8 @@
       "id": "WolfPounce",
       "name": "Pounce",
       "localizedName": {
-        "en": "Pounce"
+        "en": "Pounce",
+        "de": "Sprung"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfPounce",
       "grantedEffectId": "WolfPouncePlayer",
@@ -43764,7 +44342,8 @@
       "id": "WolfShred",
       "name": "Shred",
       "localizedName": {
-        "en": "Shred"
+        "en": "Shred",
+        "de": "Zerfetzen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWolfShred",
       "grantedEffectId": "WolfShredPlayer",
@@ -43853,7 +44432,8 @@
       "id": "Worldcutter",
       "name": "Worldcutter",
       "localizedName": {
-        "en": "Worldcutter"
+        "en": "Worldcutter",
+        "de": "Weltenschnitzer"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWorldcutter",
       "grantedEffectId": "WorldcutterPlayer",
@@ -43936,7 +44516,8 @@
       "id": "WyvernDevour",
       "name": "Devour",
       "localizedName": {
-        "en": "Devour"
+        "en": "Devour",
+        "de": "Verschlingen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWyvernDevour",
       "grantedEffectId": "WyvernDevourPlayer",
@@ -44046,7 +44627,8 @@
       "id": "WyvernFlameBreath",
       "name": "Flame Breath",
       "localizedName": {
-        "en": "Flame Breath"
+        "en": "Flame Breath",
+        "de": "Flammenatem"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWyvernFlameBreath",
       "grantedEffectId": "WyvernFlameBreathPlayer",
@@ -44178,7 +44760,8 @@
       "id": "WyvernRend",
       "name": "Rend",
       "localizedName": {
-        "en": "Rend"
+        "en": "Rend",
+        "de": "Reißen"
       },
       "gemId": "Metadata/Items/Gems/SkillGemWyvernRend",
       "grantedEffectId": "WyvernRendPlayer",

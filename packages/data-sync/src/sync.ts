@@ -40,6 +40,7 @@ import {
   type GemIconLookup,
 } from "./parse-repoe-icons.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
+import { parseGermanGemNames, parseGermanNotableNames } from "./parse-repoe-names.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
 
 export interface SyncSummary {
@@ -68,6 +69,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   gems: readonly RawGemEntry[];
   effectsById: ReadonlyMap<string, RawSkillEffect>;
   gemIcons?: GemIconLookup;
+  germanGemNames?: ReadonlyMap<string, string>;
   curated?: LoadedCuratedData;
 }): {
   skillsDataset: GeneratedSkillsDataset;
@@ -79,6 +81,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   const unresolvedGemEffects: string[] = [];
 
   for (const gem of params.gems) {
+    const de = params.germanGemNames?.get(gem.gemId);
     const effect = params.effectsById.get(gem.grantedEffectId);
     if (!effect) {
       unresolvedGemEffects.push(`${gem.name} (${gem.grantedEffectId})`);
@@ -105,7 +108,7 @@ export function buildSkillsAndSupportsDatasets(params: {
       supports.push({
         id: gem.variantId,
         name: gem.name,
-        localizedName: { en: gem.name },
+        localizedName: de ? { en: gem.name, de } : { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
         ...(iconPath ? { iconPath } : {}),
@@ -157,7 +160,7 @@ export function buildSkillsAndSupportsDatasets(params: {
       skills.push({
         id: gem.variantId,
         name: gem.name,
-        localizedName: { en: gem.name },
+        localizedName: de ? { en: gem.name, de } : { en: gem.name },
         gemId: gem.gemId,
         grantedEffectId: gem.grantedEffectId,
         ...(iconPath ? { iconPath } : {}),
@@ -350,6 +353,10 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       gems,
       effectsById,
       gemIcons,
+      germanGemNames: parseGermanGemNames(
+        loadedRepoe.get("data/German/skill_gems.json")!,
+        gems,
+      ),
       curated,
     });
 
@@ -375,10 +382,14 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
+  const notableNames = parseGermanNotableNames(
+    loadedRepoe.get("data/German/passive_skill_trees/Default.json")!,
+  );
   const treeDataset: GeneratedTreeDataset = {
     ...parsedTree,
     nodes: parsedTree.nodes.map((node) => {
-      const de = curated.translationsDe.nodes[String(node.id)];
+      const de = curated.translationsDe.nodes[String(node.id)] ??
+        (node.kind === "notable" ? notableNames.get(node.id) : undefined);
       return de ? { ...node, localizedName: { en: node.name, de } } : node;
     }),
   };

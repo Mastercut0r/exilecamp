@@ -159,7 +159,7 @@ describe("SocketMechanicsSummaryBar (#43)", () => {
     expect(deHtml).toContain("+Skill-Gem-Stufe");
     expect(deHtml).toContain("Basis-Skalierung");
     expect(deHtml).toContain("Beitragende Supports");
-    expect(deHtml).toContain("Cold Mastery");
+    expect(deHtml).toContain("Kältebeherrschung");
     expect(deHtml).toContain("Gem-Stufe");
   });
 

@@ -25,6 +25,10 @@ pnpm dev
 - `pnpm sync-data` – Sync & compile PoB2 game data into `data/generated/` *(implemented in S1.2)*
 - `pnpm validate-curated` – Validate curated YAML overlays in `data/curated/` *(implemented in S1.3)*
 
+## German names
+
+Run `pnpm sync-data` once to cache RePoE's German gem and passive tree exports, then use `pnpm sync-data --offline`. Gems match by item ID or, when IDs differ, by unambiguous primary granted effect. Main-tree notables match by node ID. Entries in `data/curated/translations.de.yaml` take precedence. Missing names fall back to English.
+
 ## Workspace Layout
 
 - `packages/domain` – Pure TypeScript domain models & logic (framework-free, unit-tested)
