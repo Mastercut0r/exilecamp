@@ -118,6 +118,8 @@ export const PROFILE_PLAUSIBILITY_FINDING_CODES = [
   "MECHANIC_SOURCE_UNRESOLVED",
 
   // Conditional / Open paths
+  "COMPLEMENTARY_STYLE",
+  "INDIRECT_EXPOSURE",
   "NO_SINGLE_COMBINED_PRIMARY_SKILL",
   "MULTI_SLOT_SPLIT_PROFILE",
   "MECHANIC_EXPLICIT_SOURCE_REQUIRED",
@@ -177,6 +179,14 @@ export interface ProfilePlausibilityCatalogIndex {
 }
 
 export interface ProfilePlausibilityEvidence {
+  readonly stylePlan?: {
+    readonly primary: string;
+    readonly talisman: boolean;
+    readonly frostBombOption: boolean;
+    readonly setupPlanned: boolean;
+    readonly damage?: string;
+    readonly supportTrigger?: string;
+  };
   /** Relevant skill values, with the same provenance as the finding. */
   readonly conversions: readonly ProfileDamageConversion[];
   /** Active build slot IDs backing this finding (resolved strictly from active variants via `resolveSlotMechanics`). */
@@ -560,6 +570,7 @@ function normalizeEvidence(
   partial: Partial<ProfilePlausibilityEvidence>,
 ): ProfilePlausibilityEvidence {
   return {
+    ...(partial.stylePlan && { stylePlan: partial.stylePlan }),
     conversions: partial.conversions ?? [],
     activeSlotIds: sortUniqueAscii(partial.activeSlotIds ?? []),
     activeSkillIds: sortUniqueAscii(partial.activeSkillIds ?? []),
@@ -625,7 +636,7 @@ function compareFindingTagIds(
  * for the Build-Coach compass (#81).
  *
  * - Never reads `evaluateBuildProfileFocus` (#78).
- * - Uses `resolveBuildProfilePriorities` only to order findings (never to suppress them).
+ * - An explicitly prioritized combat style always remains a primary goal.
  * - Uses `classifyRangedAttackSkill` (#79) for Ranged checks so triggered secondary
  *   projectiles (e.g. `WolfShred` Ice Fragments) never count as primary ranged attacks.
  * - Uses `resolveSlotMechanics` from `combo-graph.ts` for active build slots (active
@@ -774,6 +785,72 @@ export function evaluateBuildProfilePlausibility(
   const supportedArchetypeCombatPairs = new Set<string>();
   const supportedArchetypeDamagePairs = new Set<string>();
 
+  // An extra spell can prepare an attack. A second attack style needs
+  // explicit setup evidence, otherwise it remains a primary attack goal.
+  function complementaryStyle(archetype: string, style: string) {
+    if (combatStyles.length < 2 ||
+        (priorities.primaryIdentity.explicit && priorities.primaryIdentity.value === style)) return;
+
+    const matches = (id: string, tag: string) =>
+      index.skillIdsByFocusTag.get(tag)?.includes(id) ?? false;
+    const main = (slot: ResolvedBuildSlotMechanics) =>
+      slot.role === "clear" || slot.role === "payoff";
+    const ordered = [...resolvedSlots].sort((a, b) => compareAscii(a.slotId, b.slotId));
+    const extra = ordered.filter(slot => matches(slot.skillId, style));
+    if (extra.some(main)) return;
+    const setups = extra.filter(slot => slot.role === "setup");
+    if (style !== "Spell" && !setups.length) return;
+
+    const candidates = combatStyles.filter(other => other !== style &&
+      index.skillIdsByFocusTag.get(archetype)?.some(id => matches(id, other)));
+    const attacks = ordered.filter(slot => main(slot) && matches(slot.skillId, archetype));
+    const primary = candidates.find(tag => attacks.some(slot => matches(slot.skillId, tag)))
+      ?? candidates[0];
+    if (!primary) return;
+
+    const elements = damageTypes.filter(tag => ["Cold", "Fire", "Lightning"].includes(tag));
+    const hits = attacks.filter(slot => matches(slot.skillId, primary) &&
+      slot.skill.skillTypes.includes("Hit") && slot.skill.skillTypes.includes("Attack"));
+    const hit = hits.find(slot => elements.some(tag => matches(slot.skillId, tag)));
+    const damage = elements.find(tag => hit && matches(hit.skillId, tag));
+    // Exposure alone is untyped. Only this verified source applies all elements
+    // unconditionally on a pulse. Other producers can require infusions or ailments.
+    const frostBombOption = style === "Spell" &&
+      !!index.skillsById.get("FrostBomb")?.produces.includes("Exposure") &&
+      elements.some(tag => index.skillIdsByFocusTag.get(archetype)?.some(id =>
+        matches(id, primary) && matches(id, tag) &&
+        index.skillsById.get(id)?.skillTypes.includes("Attack")));
+    const bomb = frostBombOption && setups.find(slot => slot.skillId === "FrostBomb");
+    const triggers = new Map([
+      ["ColdExposureSupport", "Freeze"], ["FireExposureSupport", "Ignite"],
+      ["LightningExposureSupport", "Shock"],
+    ]);
+    const support = setups.flatMap(slot => slot.activeSupports)
+      .find(s => damage && s.id === damage + "ExposureSupport" && s.addsProduces.includes("Exposure"));
+    const linked = !!bomb && !!hit;
+    const relevant = linked ? [bomb, hit] : extra;
+    const talisman = (index.skillIdsByFocusTag.get(archetype) ?? [])
+      .filter(id => matches(id, primary))
+      .every(id => index.skillsById.get(id)?.weaponRequirements.includes("Talisman"));
+
+    addFinding({
+      code: linked ? "INDIRECT_EXPOSURE" : "COMPLEMENTARY_STYLE",
+      severity: linked ? "supported" : "conditional",
+      source: relevant.length ? "activeBuild" : frostBombOption ? "catalogOption" : "catalogGap",
+      tagIds: [archetype, style, ...(linked && damage ? [damage] : [])],
+      evidence: {
+        stylePlan: { primary, talisman, frostBombOption, setupPlanned: !!bomb, damage,
+          supportTrigger: !linked && support ? triggers.get(support.id) : undefined },
+        activeSlotIds: relevant.map(slot => slot.slotId),
+        activeSkillIds: relevant.map(slot => slot.skillId),
+        activeSupportIds: !linked && support ? [support.id] : [],
+        catalogSkillIds: frostBombOption && !bomb ? ["FrostBomb"] : [],
+      },
+      openExplanations: ["multiSlotSetup", "gearOrSpecialMechanic"],
+    });
+    return true;
+  }
+
   // 1. Archetype × CombatStyle checks
   for (const archetype of archetypes) {
     const archetypeSkillIds = index.skillIdsByFocusTag.get(archetype) ?? [];
@@ -827,7 +904,7 @@ export function evaluateBuildProfilePlausibility(
             catalogSkillIds: catalogMatchIds,
           },
         });
-      } else {
+      } else if (!complementaryStyle(archetype, combatStyle)) {
         addFinding({
           code: "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED",
           severity: "mismatch",
@@ -1540,6 +1617,7 @@ export function evaluateBuildProfilePlausibility(
     supportedConnections.every(
       (f) => f.source === "activeBuild" || f.source === "allocatedPassive",
     ) &&
+    !supportedConnections.some(f => f.evidence.stylePlan) &&
     resourcePlans.every((plan) => plan.passive?.allocated)
   ) {
     status = "strong";

@@ -118,6 +118,54 @@ function findByCode(
   return findings.find((f) => f.code === code);
 }
 
+describe("complementary combat styles (#100)", () => {
+  const base = ["Wolf", "Shapeshift", "Melee", "Physical", "Cold", "Freeze", "Rage", "Armour"];
+  const tags = [...base, "Spell"];
+  const slot = (skillId: string, role: BuildSkillSlot["role"]): BuildSkillSlot =>
+    ({ id: skillId, skillId, role, variants: [] });
+  const attack = slot("LunarAssault", "clear");
+  const bomb = slot("FrostBomb", "setup");
+  function evaluate(skillSlots: BuildSkillSlot[], focusTags = tags, primaryIdentity?: string) {
+    return evaluateBuildProfilePlausibility({
+      buildPlan: makePlan(focusTags, { skillSlots, profilePriorities: { primaryIdentity } }),
+      catalog: realCatalogIndex,
+      profileRules: profileRulesDataset,
+    });
+  }
+
+  it("keeps the catalog option conditional regardless of click order", () => {
+    expect(evaluate([], base).status).toBe("supported");
+    const result = evaluate([]);
+    expect(result.status).toBe("conditional");
+    expect(result.issues).toMatchObject([{ code: "COMPLEMENTARY_STYLE", source: "catalogOption",
+      evidence: { activeSkillIds: [], catalogSkillIds: ["FrostBomb"], stylePlan: { primary: "Melee", talisman: true } } }]);
+    expect(evaluate([], [...tags].reverse())).toEqual(result);
+    expect(evaluate([], tags, "Spell").status).toBe("low");
+    expect(evaluate([slot("Arc", "clear"), attack]).status).toBe("low");
+  });
+
+  it("requires a setup and an actual elemental attack in distinct slots", () => {
+    expect(evaluate([bomb]).status).toBe("conditional");
+    expect(evaluate([bomb, attack]).status).toBe("supported");
+    expect(evaluate([bomb, attack]).supportedConnections).toContainEqual(
+      expect.objectContaining({ code: "INDIRECT_EXPOSURE", source: "activeBuild" }));
+    expect(evaluate([bomb, slot("BearMaul", "clear")], ["Bear", "Melee", "Spell", "Fire"]).status).toBe("conditional");
+    expect(evaluate([bomb, slot("MoltenCrash", "payoff")], ["Bear", "Melee", "Spell", "Fire"]).status).toBe("supported");
+  });
+
+  it("keeps Arc conditional and only shows the active support trigger", () => {
+    for (const activeVariantId of ["a", "b"]) {
+      const arc = { ...slot("Arc", "setup"), activeVariantId, variants: [
+        { id: "a", name: "A", supportIds: [] },
+        { id: "b", name: "B", supportIds: ["ColdExposureSupport"] },
+      ] };
+      const result = evaluate([arc, attack]);
+      expect(result.status).toBe("conditional");
+      expect(result.issues[0]?.evidence.stylePlan?.supportTrigger).toBe(activeVariantId === "b" ? "Freeze" : undefined);
+    }
+  });
+});
+
 describe("skill conversion and active interactions (#93)", () => {
   const tags = [
     "Shapeshift",

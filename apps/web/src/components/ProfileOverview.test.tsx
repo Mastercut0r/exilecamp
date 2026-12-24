@@ -462,3 +462,24 @@ it.each(["de", "en"] as const)(
     }
   },
 );
+
+it.each(["en", "de"] as const)("explains complementary style evidence in %s", locale => {
+  const base = [...cold, "Physical", "Rage", "Armour"];
+  const m = getUiMessages(locale).profile.overview;
+  expect(render(base, undefined, locale).statuses).toContain(m.plausibility.supported);
+  for (const [tags, attack, setup, linked] of [
+    [[...base, "Spell"], "LunarAssault", "", false],
+    [[...base, "Spell"], "LunarAssault", "Arc", false],
+    [[...base, "Spell"], "LunarAssault", "FrostBomb", true],
+    [["Bear", "Melee", "Spell", "Fire"], "MoltenCrash", "FrostBomb", true],
+  ] as const) {
+    const view = render([...tags], assessProfile({ focusTags: tags, skillSlots: [
+      { id: "attack", skillId: attack, role: "clear", variants: [] },
+      { id: "setup", skillId: setup, role: "setup", variants: [] },
+    ] }, catalog), locale);
+    expect(view.statuses).toContain(m.plausibility[linked ? "supported" : "conditional"]);
+    expect(view.text).toContain(m.findings[linked ? "INDIRECT_EXPOSURE" : "COMPLEMENTARY_STYLE"]);
+    expect(view.text).toContain(locale === "de" ? "ohne Talisman" : "without a Talisman");
+    if (linked) expect(view.text).toContain(locale === "de" ? "Gegnerstufe" : "enemy level");
+  }
+});
