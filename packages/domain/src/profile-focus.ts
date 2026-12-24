@@ -36,6 +36,7 @@ export const PROFILE_FOCUS_THRESHOLDS = {
   scatteredMinExcess: 2,
   /** Minimum summed excess goals across offensive groups for `overloaded`. */
   overloadedMinExcess: 5,
+  extremeMinExcess: 10,
   /** Selecting all damage types immediately classifies the profile as `overloaded`. */
   overloadedAllDamageTypesCount: 5,
 } as const;
@@ -46,6 +47,7 @@ export const PROFILE_FOCUS_STATUSES = [
   "balanced",
   "scattered",
   "overloaded",
+  "extreme",
 ] as const;
 export type ProfileFocusStatus = (typeof PROFILE_FOCUS_STATUSES)[number];
 
@@ -251,7 +253,9 @@ export function evaluateBuildProfileFocus(
     PROFILE_FOCUS_THRESHOLDS.overloadedAllDamageTypesCount;
 
   let status: ProfileFocusStatus;
-  if (
+  if (totalExcess >= PROFILE_FOCUS_THRESHOLDS.extremeMinExcess) {
+    status = "extreme";
+  } else if (
     totalExcess >= PROFILE_FOCUS_THRESHOLDS.overloadedMinExcess ||
     hasAllDamageTypes
   ) {

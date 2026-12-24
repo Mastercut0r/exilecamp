@@ -166,6 +166,7 @@ describe("Profile sections & 38-tag catalog completeness", () => {
     expect(PROFILE_FOCUS_THRESHOLDS).toEqual({
       scatteredMinExcess: 2,
       overloadedMinExcess: 5,
+      extremeMinExcess: 10,
       overloadedAllDamageTypesCount: 5,
     });
   });
@@ -444,9 +445,9 @@ describe("evaluateBuildProfileFocus (table-driven heuristic & invariances)", () 
       expectedAffectedTags: ["Physical", "Fire", "Cold", "Lightning", "Chaos"],
     },
     {
-      name: "all 38 catalog tags -> overloaded",
+      name: "all 38 catalog tags -> extreme",
       focusTags: FOCUS_TAG_CATALOG.map((tag) => tag.id),
-      expectedStatus: "overloaded",
+      expectedStatus: "extreme",
       expectedTotalExcess: 21,
       expectedReasonCodes: [
         "EXCESS_ARCHETYPES",
