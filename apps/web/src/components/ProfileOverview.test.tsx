@@ -46,7 +46,7 @@ function render(
     />,
   );
   return {
-    compass: host.querySelector("svg")!.outerHTML,
+    gauge: host.querySelector("svg")!,
     bar: host.querySelector('div[aria-hidden="true"]')!,
     statuses: [...host.querySelectorAll("[aria-live] strong")].map(
       (el) => el.textContent,
@@ -57,6 +57,37 @@ function render(
     ),
   };
 }
+
+it.each(["de", "en"] as const)("renders both independent scales in %s", (locale) => {
+  const base = assessProfile({ focusTags: [], skillSlots: [] }, catalog);
+  const m = getUiMessages(locale).profile.overview;
+  const ratings = ["contradictory", "low", "conditional", "supported", "strong", "open"] as const;
+  const spreads = ["extreme", "overloaded", "scattered", "balanced", "focused", "open"] as const;
+  for (const [i, rating] of ratings.entries()) {
+    for (const [j, spread] of spreads.entries()) {
+      const { gauge, bar, statuses } = render([], {
+        plausibility: { ...base.plausibility, status: rating },
+        focus: { ...base.focus, status: spread },
+      }, locale);
+      expect(statuses[0]).toBe(m.plausibility[rating]);
+      expect(statuses[2]).toBe(m.spread[spread]);
+      const arcs = gauge.querySelectorAll('path[stroke="currentColor"]');
+      expect(arcs).toHaveLength(5);
+      expect(bar.children).toHaveLength(5);
+      expect(gauge.querySelector("circle")?.parentElement?.getAttribute("transform"))
+        .toBe(rating === "open" ? undefined : `rotate(${[-72, -36, 0, 36, 72][i]})`);
+      expect([...bar.children].findIndex((zone) => zone.querySelector("span")))
+        .toBe(spread === "open" ? -1 : j);
+      for (const [k, color] of [
+        "text-accent-crimson", "text-scale-orange", "text-accent-brass-bright",
+        "text-scale-lime", "text-accent-jade",
+      ].entries()) {
+        expect(arcs[k]!.classList.contains(rating === "open" ? "text-ink-muted" : color)).toBe(true);
+        expect(bar.children[k]!.classList.contains(spread === "open" ? "text-ink-muted" : color)).toBe(true);
+      }
+    }
+  }
+});
 
 it.each(["de", "en"] as const)(
   "explains conversion and prerequisites in %s",
@@ -153,11 +184,11 @@ it("keeps the same focus across wolf profiles, tag order and defense", () => {
         );
         expect(view.text).toContain(`5 offensiv · ${extra.length} defensiv`);
         expect(view.bar.outerHTML).toBe(reference.bar.outerHTML);
-        expect(view.compass).toBe(expected.compass);
+        expect(view.gauge.outerHTML).toBe(expected.gauge.outerHTML);
       }
     }
   }
-  expect(render(fire).compass).not.toBe(reference.compass);
+  expect(render(fire).gauge.outerHTML).not.toBe(reference.gauge.outerHTML);
   expect(render(fire).text).toContain("Typische Quelle · Blitz");
 });
 
@@ -177,10 +208,9 @@ it("changes only the bar when plausibility stays fixed", () => {
       catalog,
     ).plausibility;
     const other = render(cold, { focus, plausibility });
-    expect(other.compass).toBe(first.compass);
-    expect(other.bar.querySelector("div:has(> div > span)")?.textContent).toBe(
-      expected,
-    );
+    expect(other.gauge.outerHTML).toBe(first.gauge.outerHTML);
+    expect(other.statuses[2]).toBe(expected);
+    expect(other.bar.outerHTML).not.toBe(first.bar.outerHTML);
   }
 });
 
