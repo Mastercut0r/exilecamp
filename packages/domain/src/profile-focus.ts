@@ -1,3 +1,7 @@
+import type {
+  BuildProfilePlausibilityResult,
+  ProfileDamageConversion,
+} from "./profile-plausibility.js";
 import {
   FOCUS_TAG_CATALOG,
   OFFENSIVE_PROFILE_TAG_GROUPS,
@@ -84,7 +88,29 @@ export interface ProfileFocusReason {
   readonly excess?: number;
 }
 
+// One goal per function. New, unclassified mechanics share a conservative fallback.
+export function mechanicRole(tag: string) {
+  switch (tag) {
+    case "Rage":
+    case "Charges":
+      return "resource";
+    case "Freeze":
+    case "Stun":
+      return "control";
+    case "Shock":
+    case "ArmourBreak":
+      return "debuff";
+    case "Ignite":
+    case "Poison":
+    case "Bleed":
+      return "damage";
+    default:
+      return "other";
+  }
+}
+
 export interface BuildProfileFocusResult {
+  readonly conversion?: ProfileDamageConversion;
   readonly status: ProfileFocusStatus;
   readonly totalExcess: number;
   readonly hasIdentity: boolean;
@@ -127,11 +153,12 @@ function normalizeInputTagSet(tags: readonly string[]): Set<string> {
  * Pure, locale- and click-order-independent evaluator for offensive build profile focus.
  *
  * Measures only how widely offensive profile goals are spread across groups — never
- * mechanical plausibility, skill availability, DPS, or percentages.
+ * the compass rating or DPS. Without catalog evidence damage types count separately.
  * Defense tags and unknown/custom tags contribute 0 and never change the result.
  */
 export function evaluateBuildProfileFocus(
   input: BuildProfileFocusInput,
+  evidence?: BuildProfilePlausibilityResult,
 ): BuildProfileFocusResult {
   const selectedSet = normalizeInputTagSet(input.focusTags);
   const subsumedUmbrellas = getSubsumedUmbrellaTagIds(selectedSet);
@@ -164,6 +191,26 @@ export function evaluateBuildProfileFocus(
     }
   }
 
+  // Only a single matching skill can bind goals. Never chain unrelated
+  // catalog options or count a fully converted input as remaining damage.
+  const { damage, archetype, combatStyle } = countedByGroup;
+  const matches = (tags: readonly string[], group: string[]) =>
+    !group.length || group.some((tag) => tags.includes(tag));
+  const conversion =
+    damage.length > 1
+      ? evidence?.supportedConnections
+          .filter(
+            (f) =>
+              matches(f.tagIds, archetype) && matches(f.tagIds, combatStyle),
+          )
+          .flatMap((f) => f.evidence.conversions)
+          .find(
+            (c) =>
+              c.remainingPercent > 0 &&
+              damage.includes(c.from) &&
+              c.targets.some((t) => damage.includes(t.to)),
+          )
+      : undefined;
   const groups = {} as Record<
     OffensiveProfileTagGroup,
     ProfileFocusGroupSummary
@@ -174,7 +221,15 @@ export function evaluateBuildProfileFocus(
     const countedTagIds = countedByGroup[group];
     const subsumedTagIds = subsumedByGroup[group];
     const count = countedTagIds.length;
-    const allowance = PROFILE_FOCUS_FREE_ALLOWANCES[group];
+    let allowance = PROFILE_FOCUS_FREE_ALLOWANCES[group];
+    if (group === "damage" && conversion) {
+      allowance += conversion.targets.filter((t) =>
+        damage.includes(t.to),
+      ).length;
+    }
+    if (group === "mechanic" && count) {
+      allowance = new Set(countedTagIds.map(mechanicRole)).size;
+    }
     const excess = Math.max(0, count - allowance);
     totalExcess += excess;
 
@@ -219,7 +274,15 @@ export function evaluateBuildProfileFocus(
       reasons.push({
         code: EXCESS_REASON_CODE_BY_GROUP[group],
         group,
-        tagIds: summary.countedTagIds,
+        tagIds:
+          group === "mechanic"
+            ? summary.countedTagIds.filter((id) =>
+                summary.countedTagIds.some(
+                  (other) =>
+                    other !== id && mechanicRole(other) === mechanicRole(id),
+                ),
+              )
+            : summary.countedTagIds,
         count: summary.count,
         allowance: summary.allowance,
         excess: summary.excess,
@@ -280,6 +343,7 @@ export function evaluateBuildProfileFocus(
 
   return {
     status,
+    ...(conversion ? { conversion } : {}),
     totalExcess,
     hasIdentity,
     hasDamage,

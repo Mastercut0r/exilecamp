@@ -1,3 +1,5 @@
+import { mechanicRole } from "./profile-focus.js";
+import { findPassiveSource, type ResourcePlan, type ProfilePassive } from "./profile-resources.js";
 import type { BuildPlan } from "./build-plan.js";
 import {
   assessActiveSkills,
@@ -133,13 +135,17 @@ export const PROFILE_PLAUSIBILITY_FINDING_CODES = [
 export type ProfilePlausibilityFindingCode =
   (typeof PROFILE_PLAUSIBILITY_FINDING_CODES)[number];
 
+export type {ProfilePassive, ResourcePlan} from "./profile-resources.js";
+
 export interface ProfilePlausibilityCatalog {
+  readonly passives?: readonly ProfilePassive[];
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
 }
 
 export interface ProfilePlausibilityCatalogIndex {
   readonly kind: "profilePlausibilityCatalogIndex";
+  readonly passives: readonly ProfilePassive[];
   readonly skillCount: number;
   readonly supportCount: number;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -216,7 +222,7 @@ export interface BuildProfilePlausibilityInput {
   readonly buildPlan: Pick<
     BuildPlan,
     "focusTags" | "profilePriorities" | "skillSlots"
-  >;
+  > & { readonly meta?: Pick<BuildPlan["meta"], "importedNodeIds"> };
   readonly catalog:
     | ProfilePlausibilityCatalog
     | ProfilePlausibilityCatalogIndex;
@@ -226,6 +232,7 @@ export interface BuildProfilePlausibilityInput {
 }
 
 export interface BuildProfilePlausibilityResult {
+  readonly resourcePlans: readonly ResourcePlan[];
   readonly skillInteractions: readonly ProfileSkillInteraction[];
   readonly status: ProfilePlausibilityStatus;
   /** Full deterministically sorted and deduplicated list of all findings. */
@@ -511,6 +518,7 @@ export function createProfilePlausibilityCatalogIndex(
 
   return {
     kind: "profilePlausibilityCatalogIndex",
+    passives: [...(catalog.passives ?? [])].sort((a,b)=>a.id-b.id),
     skillCount: skillsById.size,
     supportCount: supportsById.size,
     skillsById,
@@ -1072,8 +1080,13 @@ export function evaluateBuildProfilePlausibility(
   }
 
   // 5. Mechanic producer checks (for each selected mechanic tag independently)
+  const resourcePlans: ResourcePlan[] = [];
+  const allocated = new Set(input.buildPlan.meta?.importedNodeIds);
   for (const mechanicFocusTag of mechanics) {
-    const targetMechanics = getMechanicTagsForFocusTag(mechanicFocusTag);
+    const possible = getMechanicTagsForFocusTag(mechanicFocusTag);
+    // When a slot spends a specific charge, a different charge cannot feed it.
+    const consumed = possible.filter(tag=>resolvedSlots.some(slot=>slot.consumes.some(entry=>entry.mechanic===tag)));
+    const targetMechanics = consumed.length ? consumed : possible;
     const targetMechanicSet = new Set<MechanicTag>(targetMechanics);
     const matchingRules = (rulesByTargetTag.get(mechanicFocusTag) ?? []).filter(
       (rule) => rule.kind === "typicalAilmentSource",
@@ -1219,6 +1232,48 @@ export function evaluateBuildProfilePlausibility(
       continue;
     }
 
+    if (mechanicRole(mechanicFocusTag) === "resource") {
+      // A catalog example is a planning lead, never an equipped producer.
+      const passive = findPassiveSource(
+        index.passives,
+        targetMechanicSet,
+        selectedSet,
+        allocated,
+      );
+      resourcePlans.push({
+        tag: mechanicFocusTag,
+        stage: allocated.size
+          ? "tree"
+          : resolvedSlots.length
+            ? "skills"
+            : "profile",
+        passive,
+      });
+      if (passive?.allocated) {
+        addFinding({
+          code: "MECHANIC_SOURCE_SUPPORTED",
+          severity: "supported",
+          source: "activeBuild",
+          tagIds: [mechanicFocusTag],
+        });
+        continue;
+      }
+      // A consumer is actionable once a tree has actually been supplied.
+      // Until then an unplanned resource does not penalize the concept.
+      if (!allocated.size || !activeConsumerSlotIds.length) {
+        if (contextCatalogProducerSkillIds.length) {
+          addFinding({
+            code: "MECHANIC_SOURCE_SUPPORTED",
+            severity: "supported",
+            source: "catalogOption",
+            tagIds: [mechanicFocusTag],
+            evidence: { catalogSkillIds: contextCatalogProducerSkillIds },
+          });
+        }
+        continue;
+      }
+    }
+
     // Case B: No active producer yet — evaluate against declarative profile rules (#80)
     if (matchingRules.length > 0) {
       const requiresExplicitChance = matchingRules.every(
@@ -1322,7 +1377,7 @@ export function evaluateBuildProfilePlausibility(
       continue;
     }
 
-    // Case D: Non-ailment mechanic (Stun, ArmourBreak, Rage, Charges) without an active producer
+    // Case D: Unresolved non-ailment or a resource consumer with an imported tree.
     if (
       index.skillCount === 0 ||
       (allCatalogProducerSkillIds.length === 0 &&
@@ -1475,6 +1530,7 @@ export function evaluateBuildProfilePlausibility(
 
   return {
     status,
+    resourcePlans,
     skillInteractions: activeSkills.notes,
     findings,
     issues,

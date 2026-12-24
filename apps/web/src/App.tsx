@@ -23,7 +23,7 @@ import {
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { assessProfile } from "./state/assess-profile";
-import { POE2_CLASSES } from "virtual:poe2-classes";
+import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { BuildProfileCard } from "./components/BuildProfileCard";
@@ -113,6 +113,7 @@ function PlannerApp() {
 
   const catalog = useMemo(
     () => createProfilePlausibilityCatalogIndex({
+      passives: POE2_PASSIVES,
       skills: POE2_SKILLS,
       supports: POE2_SUPPORTS,
     }),
@@ -476,6 +477,7 @@ function PlannerApp() {
           >
             {activeTab === "profile" && assessment && (
               <BuildProfileCard
+                catalog={catalog}
                 assessment={assessment}
                 build={activeBuild}
                 classes={POE2_CLASSES}
@@ -487,7 +489,11 @@ function PlannerApp() {
                   )
                 }
                 onUpdateProfile={(patch) =>
-                  updateActiveBuild((current) => updateBuildProfile(current, patch))
+                  updateActiveBuild((current) =>
+                    current === activeBuild
+                      ? updateBuildProfile(current, patch)
+                      : current,
+                  )
                 }
                 onDuplicateBuild={handleDuplicateActiveBuild}
                 onExportBuild={() => setImportExportTab("export")}

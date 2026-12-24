@@ -1,6 +1,5 @@
 import {
-  evaluateBuildProfileFocus,
-  evaluateBuildProfilePlausibility,
+  assessBuildProfile,
   type BuildProfilePlausibilityInput,
   type ProfileAssessment,
 } from "@poe2-planner/domain";
@@ -10,12 +9,9 @@ export function assessProfile(
   buildPlan: BuildProfilePlausibilityInput["buildPlan"],
   catalog: BuildProfilePlausibilityInput["catalog"],
 ): ProfileAssessment {
-  return {
-    focus: evaluateBuildProfileFocus(buildPlan),
-    plausibility: evaluateBuildProfilePlausibility({
-      buildPlan,
-      catalog,
-      profileRules: POE2_PROFILE_RULES,
-    }),
-  };
+  return assessBuildProfile({
+    buildPlan,
+    catalog,
+    profileRules: POE2_PROFILE_RULES,
+  });
 }
