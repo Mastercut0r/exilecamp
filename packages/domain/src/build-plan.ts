@@ -366,7 +366,15 @@ export function getResolvedBuildProfilePriorities(
 export function updateBuildProfile(
   plan: BuildPlan,
   update: BuildProfileUpdate,
-): BuildPlan {
+): BuildPlan;
+export function updateBuildProfile(
+  plan: ProfilePlan,
+  update: BuildProfileUpdate,
+): ProfilePlan;
+export function updateBuildProfile(
+  plan: ProfilePlan,
+  update: BuildProfileUpdate,
+): ProfilePlan {
   let nextTags: string[] = update.clearAllTags
     ? []
     : update.focusTags !== undefined
@@ -452,15 +460,15 @@ export function updateBuildProfile(
     return plan;
   }
 
+  const { profilePriorities: _previous, ...rest } = plan;
   return {
-    schemaVersion: plan.schemaVersion,
-    id: plan.id,
-    meta: plan.meta,
+    ...rest,
     focusTags: nextTags,
     ...(nextPriorities ? { profilePriorities: nextPriorities } : {}),
-    skillSlots: plan.skillSlots,
   };
 }
+
+type ProfilePlan = Pick<BuildPlan, "focusTags" | "profilePriorities" | "skillSlots">;
 
 export function toggleFocusTag(plan: BuildPlan, rawTag: string): BuildPlan {
   const tag = rawTag.trim();
