@@ -1,5 +1,11 @@
 import type { BuildPlan } from "./build-plan.js";
 import {
+  assessActiveSkills,
+  readSkillConversions,
+  type ProfileDamageConversion,
+  type ProfileSkillInteraction,
+} from "./profile-skill-evidence.js";
+import {
   resolveSlotMechanics,
   type ResolvedBuildSlotMechanics,
 } from "./combo-graph.js";
@@ -21,6 +27,11 @@ import {
   classifyRangedAttackSkill,
   type RangedAttackClassification,
 } from "./skill-discovery.js";
+
+export type {
+  ProfileDamageConversion,
+  ProfileSkillInteraction,
+} from "./profile-skill-evidence.js";
 
 /**
  * Qualitative overall mechanical plausibility status for the Build-Coach compass.
@@ -139,6 +150,10 @@ export interface ProfilePlausibilityCatalogIndex {
   >;
   /** Deterministically sorted skill IDs matching each catalog focus tag (excluding mechanic tags). */
   readonly skillIdsByFocusTag: ReadonlyMap<string, readonly string[]>;
+  readonly conversionsBySkillId: ReadonlyMap<
+    string,
+    readonly ProfileDamageConversion[]
+  >;
   /** Deterministically sorted skill IDs that explicitly `produces` each `MechanicTag` (never `consumes`). */
   readonly producerSkillIdsByMechanic: ReadonlyMap<
     MechanicTag,
@@ -152,6 +167,8 @@ export interface ProfilePlausibilityCatalogIndex {
 }
 
 export interface ProfilePlausibilityEvidence {
+  /** Relevant skill values, with the same provenance as the finding. */
+  readonly conversions: readonly ProfileDamageConversion[];
   /** Active build slot IDs backing this finding (resolved strictly from active variants via `resolveSlotMechanics`). */
   readonly activeSlotIds: readonly string[];
   /** Skill IDs from active build slots (main or socketed skills) backing this finding. */
@@ -209,6 +226,7 @@ export interface BuildProfilePlausibilityInput {
 }
 
 export interface BuildProfilePlausibilityResult {
+  readonly skillInteractions: readonly ProfileSkillInteraction[];
   readonly status: ProfilePlausibilityStatus;
   /** Full deterministically sorted and deduplicated list of all findings. */
   readonly findings: readonly ProfilePlausibilityFinding[];
@@ -305,6 +323,7 @@ function skillMatchesNonMechanicFocusTag(
   skill: SkillDefinition,
   tagId: string,
   rangedClassification: RangedAttackClassification,
+  conversions: readonly ProfileDamageConversion[],
 ): boolean {
   switch (tagId) {
     case "Ranged":
@@ -363,6 +382,10 @@ function skillMatchesNonMechanicFocusTag(
     case "Cold":
     case "Lightning":
     case "Chaos": {
+      // Fully converted base damage is evidence of input only.
+      const input = conversions.find((c) => c.from === tagId);
+      if (input) return input.remainingPercent > 0;
+      if (conversions.some((c) => c.targets.some((t) => t.to === tagId))) return true;
       const lower = tagId.toLowerCase();
       return hasLowerTag(skill, lower) || hasSkillTypeIgnoreCase(skill, lower);
     }
@@ -413,6 +436,10 @@ export function createProfilePlausibilityCatalogIndex(
   >();
 
   const skillIdsByTagMutable = new Map<string, string[]>();
+  const conversionsBySkillId = new Map<
+    string,
+    readonly ProfileDamageConversion[]
+  >();
   const nonMechanicTagIds = FOCUS_TAG_CATALOG.filter(
     (tag) => tag.profileGroup !== "defense" && tag.profileGroup !== "mechanic",
   ).map((tag) => tag.id);
@@ -428,9 +455,13 @@ export function createProfilePlausibilityCatalogIndex(
     skillsById.set(skill.id, skill);
     const rangedClassification = classifyRangedAttackSkill(skill);
     rangedClassificationBySkillId.set(skill.id, rangedClassification);
+    const conversions = readSkillConversions(skill);
+    if (conversions.length) conversionsBySkillId.set(skill.id, conversions);
 
     for (const tagId of nonMechanicTagIds) {
-      if (skillMatchesNonMechanicFocusTag(skill, tagId, rangedClassification)) {
+      if (
+        skillMatchesNonMechanicFocusTag(skill, tagId, rangedClassification, conversions)
+      ) {
         skillIdsByTagMutable.get(tagId)!.push(skill.id);
       }
     }
@@ -486,6 +517,7 @@ export function createProfilePlausibilityCatalogIndex(
     supportsById,
     rangedClassificationBySkillId,
     skillIdsByFocusTag,
+    conversionsBySkillId,
     producerSkillIdsByMechanic,
     producerSupportIdsByMechanic,
   };
@@ -512,10 +544,11 @@ function intersectSortedSkillIds(
   return sortUniqueAscii(current);
 }
 
-function createEmptyEvidence(
-  partial: Partial<ProfilePlausibilityEvidence> = {},
+function normalizeEvidence(
+  partial: Partial<ProfilePlausibilityEvidence>,
 ): ProfilePlausibilityEvidence {
   return {
+    conversions: partial.conversions ?? [],
     activeSlotIds: sortUniqueAscii(partial.activeSlotIds ?? []),
     activeSkillIds: sortUniqueAscii(partial.activeSkillIds ?? []),
     activeSupportIds: sortUniqueAscii(partial.activeSupportIds ?? []),
@@ -529,17 +562,6 @@ function createEmptyEvidence(
   };
 }
 
-function skillMatchesTagFromIndex(
-  index: ProfilePlausibilityCatalogIndex,
-  skill: SkillDefinition,
-  tagId: string,
-): boolean {
-  const ranged =
-    index.rangedClassificationBySkillId.get(skill.id) ??
-    classifyRangedAttackSkill(skill);
-  return skillMatchesNonMechanicFocusTag(skill, tagId, ranged);
-}
-
 function getActiveSlotMatchesForTags(
   resolvedSlots: readonly ResolvedBuildSlotMechanics[],
   index: ProfilePlausibilityCatalogIndex,
@@ -551,7 +573,9 @@ function getActiveSlotMatchesForTags(
   for (const resolved of resolvedSlots) {
     const slotSkills = [resolved.skill, ...resolved.activeSocketedSkills];
     const matchingSkills = slotSkills.filter((skill) =>
-      tagIds.every((tagId) => skillMatchesTagFromIndex(index, skill, tagId)),
+      tagIds.every((tagId) =>
+        index.skillIdsByFocusTag.get(tagId)?.includes(skill.id),
+      ),
     );
     if (matchingSkills.length > 0) {
       slotIds.push(resolved.slotId);
@@ -690,6 +714,7 @@ export function evaluateBuildProfilePlausibility(
     }
   }
 
+  const activeSkills = assessActiveSkills(resolvedSlots);
   const findingsById = new Map<string, ProfilePlausibilityFinding>();
 
   const addFinding = (params: {
@@ -708,6 +733,17 @@ export function evaluateBuildProfilePlausibility(
       priorityTagSet.has(tagId),
     );
 
+    const damage = canonicalTags.find((tag) => damageTypes.includes(tag));
+    const matchingIds =
+      params.source === "activeBuild"
+        ? params.evidence?.activeSkillIds
+        : params.evidence?.catalogSkillIds;
+    const conversions =
+      params.severity === "supported" && damage && matchingIds
+        ? matchingIds
+            .flatMap((skillId) => index.conversionsBySkillId.get(skillId) ?? [])
+            .filter((c) => c.from === damage || c.targets.some((t) => t.to === damage))
+        : [];
     findingsById.set(id, {
       id,
       code: params.code,
@@ -715,7 +751,7 @@ export function evaluateBuildProfilePlausibility(
       source: params.source,
       tagIds: canonicalTags,
       matchesPriority,
-      evidence: createEmptyEvidence(params.evidence),
+      evidence: normalizeEvidence({ ...params.evidence, conversions }),
       openExplanations: sortUniqueAscii(
         params.openExplanations ?? [],
       ) as readonly ProfilePlausibilityOpenExplanation[],
@@ -1049,6 +1085,7 @@ export function evaluateBuildProfilePlausibility(
     const activeProducerSkillIds: string[] = [];
     const activeProducerSupportIds: string[] = [];
     const activeConsumerSlotIds: string[] = [];
+    const synergyConsumerSlotIds: string[] = [];
 
     for (const resolved of resolvedSlots) {
       let slotProduces = false;
@@ -1067,8 +1104,14 @@ export function evaluateBuildProfilePlausibility(
         activeProducerSlotIds.push(resolved.slotId);
       }
 
-      if (resolved.consumes.some((entry) => targetMechanicSet.has(entry.mechanic))) {
+      const consumers = resolved.consumes.filter(({ mechanic }) =>
+        targetMechanicSet.has(mechanic),
+      );
+      if (consumers.length) {
         activeConsumerSlotIds.push(resolved.slotId);
+        if (consumers.some(activeSkills.canUseMechanic)) {
+          synergyConsumerSlotIds.push(resolved.slotId);
+        }
       }
     }
 
@@ -1155,7 +1198,7 @@ export function evaluateBuildProfilePlausibility(
 
       // Recognize intentional multi-slot Setup -> Payoff synergy across distinct slots
       const producerSlotSet = new Set(activeProducerSlotIds);
-      const distinctConsumerSlots = activeConsumerSlotIds.filter(
+      const distinctConsumerSlots = synergyConsumerSlotIds.filter(
         (slotId) => !producerSlotSet.has(slotId),
       );
       if (distinctConsumerSlots.length > 0) {
@@ -1432,6 +1475,7 @@ export function evaluateBuildProfilePlausibility(
 
   return {
     status,
+    skillInteractions: activeSkills.notes,
     findings,
     issues,
     supportedConnections,

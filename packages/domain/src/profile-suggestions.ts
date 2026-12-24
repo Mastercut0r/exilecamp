@@ -214,6 +214,22 @@ export function suggestBuildProfile(
   const sources = plausibility.issues.filter((f) =>
     f.code.startsWith("MECHANIC_"),
   );
+  // A single conversion can explain both goals of a balanced hybrid.
+  // Neither side of that conversion needs to be removed to fix the profile.
+  if (
+    focus.status === "balanced" &&
+    plausibility.status === "supported" &&
+    plausibility.supportedConnections.some((finding) =>
+      finding.evidence.conversions.some(
+        (c) =>
+          c.remainingPercent > 0 &&
+          selected.has(c.from) &&
+          c.targets.some((t) => selected.has(t.to)),
+      ),
+    )
+  ) {
+    return [advice("MATCHING_SKILLS", plausibility.supportedConnections)];
+  }
   if (focus.hasDamage && !focus.totalExcess) {
     if (plausibility.status === "supported") {
       return [advice("MATCHING_SKILLS", plausibility.supportedConnections)];
