@@ -43,6 +43,11 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
 - **Einstieg A (Neuer Charakter):** Klasse (+ optional Ascendancy) und grobe Ausrichtung wählen.
 - **Einstieg B (Import):** PoB2-Import-Code einfügen → übernimmt Klasse, Level, geskillten Baum und ggf. vorhandene Skills.
 - **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
+- **Vier Profilbereiche & explizite Prioritäten:** Alle 38 Katalog-Tags sind eindeutig den vier Bereichen **Identität** (Archetyp/Form + `Melee`/`Ranged`/`Spell`), **Schaden** (5 Schadenstypen), **Synergien** (Ailments/Synergien + ergänzende Spielstil-Eigenschaften) und **Defensive** (6 Defensiv-Tags) zugeordnet. Über das optionale Schema-v1-Feld `profilePriorities` (`primaryIdentity`, `primaryDamage`) lassen sich Hauptziele explizit speichern, ohne `focusTags` umzusortieren; fehlende Prioritäten werden deterministisch abgeleitet (konkrete Form vor Oberbegriff, dann feste Katalogreihenfolge).
+- **Offensiver Fokus (anpassbare UX-Heuristik, unabhängig von mechanischer Plausibilität):**
+  Der Fokusbalken misst ausschließlich, wie breit die offensiven Ziele gestreut sind – keine Spielregel, kein DPS-/Stärkeurteil und unabhängig von der mechanischen Plausibilitätsprüfung (Kompass). Die zentralen Startwerte (`PROFILE_FOCUS_FREE_ALLOWANCES` und `PROFILE_FOCUS_THRESHOLDS` in `packages/domain/src/profile-focus.ts`) sind bewusst als **anpassbare UX-Heuristik** für erste Einsteigertests angelegt:
+  - **Freimengen pro offensiver Gruppe (nur Überschüsse werden summiert):** 1 Archetyp-/Formrichtung (`Shapeshift` zusammen mit einer oder mehreren konkreten Formen zählt nur die konkreten Formen), 1 Kampfstil (`Melee`/`Ranged`/`Spell`), 1 Schadenstyp, 1 Synergie-/Ailment-Mechanik und bis zu 3 ergänzende Spielstil-Eigenschaften. Defensive und unbekannte Custom-Tags tragen stets `0` bei.
+  - **Stufen-Schwellen:** `>= 5` zusätzliche Ziele oder alle `5` Schadenstypen → `overloaded`; `2–4` zusätzliche Ziele → `scattered`; sonst ohne Identität oder Schaden → `open`; `1` zusätzliches Ziel → `balanced`; `0` zusätzliche Ziele → `focused`.
 
 ### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
 Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orientiert an realen PoE-2-Builds (typischerweise **7–12 Skills**, z. B. Werwolf: *Shred*, *Lunar Assault*, *Cross Slash*, *Arctic Howl*, *Pounce*, *Frost Bomb*, *Herald of Ice*, *Overwhelming Presence*):
@@ -131,7 +136,8 @@ BuildSpiritSummary  // totalReservedSpirit, spiritSkillCount, reservingSkillCoun
 // Nutzer-Zustand (clientseitig, JSON-serialisierbar, Schema v1 abwärtskompatibel)
 BuildPlan           // Makro-Dokument
   ├── meta          // name, class, ascendancy, level?, importedNodeIds[]
-  ├── focusTags     // aus Baum abgeleitet + manuell übersteuerbar
+  ├── focusTags     // aus Baum abgeleitet + manuell übersteuerbar (Reihenfolge ohne Prioritätssemantik)
+  ├── profilePriorities? // optional: explizite primaryIdentity / primaryDamage (v1-abwärtskompatibel)
   ├── skillSlots[]  // role (primärer SkillFocus; Legacy "spirit" kompatibel & normalisierbar;
                     // erweiterbar für spätere Multi-Fokus-Tags), skillId, activeVariantId,
                     // variants: SupportVariant[1..3]
