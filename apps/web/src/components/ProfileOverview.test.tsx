@@ -95,8 +95,8 @@ it.each(["de", "en"] as const)(
     const de = locale === "de";
     expect(active.statuses).toEqual(
       de
-        ? ["Plausibel", "Wolf · Physisch", "Fokussiert"]
-        : ["Plausible", "Wolf · Physical", "Focused"],
+        ? ["Sehr plausibel", "Wolf · Physisch", "Fokussiert"]
+        : ["Very plausible", "Wolf · Physical", "Focused"],
     );
     expect(active.conversions).toHaveLength(1);
     expect(active.conversions[0]).toContain(
@@ -166,7 +166,7 @@ it("changes only the bar when plausibility stays fixed", () => {
   for (const [extra, expected] of [
     [["Fire"], "Ausgewogen"],
     [["Fire", "Lightning"], "Verstreut"],
-    [FOCUS_TAG_CATALOG.map((t) => t.id), "Überladen"],
+    [FOCUS_TAG_CATALOG.map((t) => t.id), "Extrem überladen"],
   ] as const) {
     const focus = assessProfile(
       { focusTags: [...new Set([...cold, ...extra])], skillSlots: [] },
@@ -212,7 +212,8 @@ it("shows neutral states without markers and uses the actual all-tag evaluation"
   expect(view.statuses[0]).toBe(
     messages.plausibility[assessment.plausibility.status],
   );
-  expect(view.statuses[2]).toBe("Überladen");
+  expect(view.statuses[0]).toBe("Stark widersprüchlich");
+  expect(view.statuses[2]).toBe("Extrem überladen");
 });
 
 it("updates the overview from editor clicks and exposes the explanation", () => {

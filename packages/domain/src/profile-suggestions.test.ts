@@ -282,6 +282,49 @@ describe("evaluateBuildProfileTagHints", () => {
   });
 });
 
+describe("coach rating boundaries", () => {
+  it("counts independent conflicts once and keeps the two axes independent", () => {
+    const two = original.filter((tag) => tag !== "Shock");
+    const four = [...original, "Freeze"];
+    for (const [tags, status, count] of [
+      [two, "low", 2],
+      [original, "low", 3],
+      [four, "contradictory", 4],
+    ] as const) {
+      const result = assessBuildProfile(setup(tags)).plausibility;
+      expect(result.summary.mismatchCount + result.summary.gapCount).toBe(count);
+      expect(result.status).toBe(status);
+    }
+  });
+
+  it("keeps extreme ratings without defense, regardless of order or priorities", () => {
+    const all = FOCUS_TAG_CATALOG.map((t) => t.id);
+    const offensive = FOCUS_TAG_CATALOG.filter(
+      (t) => t.profileGroup !== "defense",
+    ).map((t) => t.id);
+    for (const tags of [all, [...all].reverse(), [...offensive, "Custom"]]) {
+      const input = setup(tags, { primaryIdentity: "Wolf", primaryDamage: "Cold" });
+      const result = assessBuildProfile(input);
+      expect(result.focus.status).toBe("extreme");
+      expect(result.plausibility.status).toBe("contradictory");
+      expect(result.plausibility.issues).toContainEqual(
+        expect.objectContaining({ tagIds: ["Wolf", "Ranged"] }),
+      );
+      expect(evaluateBuildProfileTagHints(input).get("Wolf")?.preview).toEqual(result);
+    }
+  });
+
+  it("crosses the extreme boundary at ten excess goals", () => {
+    const tags = ["Bear", "Wolf", "Wyvern", "Minion", "Totem", "Warcry",
+      "Companion", "Melee", "Spell", "Ranged", "Freeze", "Stun"];
+    expect(assessBuildProfile(setup(tags)).focus).toMatchObject({
+      totalExcess: 9, status: "overloaded",
+    });
+    expect(assessBuildProfile(setup([...tags, "Rage", "Charges"])).focus)
+      .toMatchObject({ totalExcess: 10, status: "extreme" });
+  });
+});
+
 describe("coherent goals and resource planning", () => {
   it.each([
     ["Wolf", "Melee", "Cold", "Freeze", "LunarAssault"],
@@ -292,6 +335,7 @@ describe("coherent goals and resource planning", () => {
     (identity, style, damage, effect, skillId) => {
       const tags = [
         identity,
+        ...(identity === "Ranged" ? [] : ["Shapeshift"]),
         style,
         "Physical",
         damage,
@@ -382,6 +426,11 @@ describe("coherent goals and resource planning", () => {
       ),
     ).toBe(true);
     const active = resource(tags, [2], "FuriousSlam");
+    expect(active.supportedConnections).toContainEqual(
+      expect.objectContaining({ source: "allocatedPassive", tagIds: ["Rage"] }),
+    );
+    expect(resource(tags, [], "LunarAssault").status).toBe("supported");
+    expect(resource(tags, [2], "LunarAssault").status).toBe("strong");
     expect(active.resourcePlans[0]).toMatchObject({
       stage: "tree",
       passive: { id: 2, allocated: true },

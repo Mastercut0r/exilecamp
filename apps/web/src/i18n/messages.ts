@@ -140,6 +140,8 @@ export interface UiMessages {
       readonly offensive: string;
       readonly defensive: string;
       readonly explain: string;
+      readonly conflicts: (count: number) => string;
+      readonly excess: (count: number) => string;
       readonly mechanicsHelp: string;
       readonly planning: string;
       readonly hidePlan: string;
@@ -748,7 +750,9 @@ const EN_MESSAGES: UiMessages = {
       offensive: "offensive",
       defensive: "defensive",
       explain: "How is this assessment made?",
-      mechanicsHelp: "The compass checks whether skills and sources for your effects support your choices. A catalog match is an option, even if you have not equipped it.",
+      conflicts: (count) => `Independent conflicts · ${count}`,
+      excess: (count) => `Extra goals · ${count}`,
+      mechanicsHelp: "The compass checks whether skills and sources for your effects support your choices. A catalog match is an option, even if you have not equipped it. The highest rating requires active skills for your damage and confirmed sources for your mechanics.",
       planning: "For your plan",
       hidePlan: "Hide tip",
       treeSource: "Imported passive",
@@ -786,8 +790,8 @@ const EN_MESSAGES: UiMessages = {
         heraldShatter: "Herald of Ice only triggers an explosion when a non-Herald attack hit shatters a frozen enemy.",
         heraldNeedsAttack: "Herald of Ice needs a non-Herald attack hit to shatter a frozen enemy. No such attack is evident in your active skills.",
       },
-      plausibility: { open: "Still open", supported: "Plausible", conditional: "Conditionally plausible", low: "Low plausibility" },
-      spread: { open: "Still open", focused: "Focused", balanced: "Balanced", scattered: "Scattered", overloaded: "Overloaded" },
+      plausibility: { open: "Still open", supported: "Plausible", conditional: "Conditionally plausible", low: "Low plausibility", contradictory: "Highly contradictory", strong: "Very plausible" },
+      spread: { open: "Still open", focused: "Focused", balanced: "Balanced", scattered: "Scattered", overloaded: "Overloaded", extreme: "Extremely overloaded" },
       reasons: {
         MISSING_IDENTITY: "No identity selected yet.",
         MISSING_DAMAGE: "No damage type selected yet.",
@@ -1454,7 +1458,9 @@ const DE_MESSAGES: UiMessages = {
       offensive: "offensiv",
       defensive: "defensiv",
       explain: "Wie kommt die Einschätzung zustande?",
-      mechanicsHelp: "Der Kompass prüft, welche Skills und Effektquellen deine Auswahl verbinden. Ein Treffer im Katalog zeigt eine Möglichkeit, auch wenn du den Skill noch nicht nutzt.",
+      conflicts: (count) => `Unabhängige Konflikte · ${count}`,
+      excess: (count) => `Zusätzliche Ziele · ${count}`,
+      mechanicsHelp: "Der Kompass prüft, welche Skills und Effektquellen deine Auswahl verbinden. Ein Treffer im Katalog zeigt eine Möglichkeit, auch wenn du den Skill noch nicht nutzt. Für die höchste Stufe brauchst du aktive Skills für deinen Schaden und belegte Quellen für deine Mechaniken.",
       planning: "Für die weitere Planung",
       hidePlan: "Hinweis ausblenden",
       treeSource: "Im importierten Baum",
@@ -1494,8 +1500,8 @@ const DE_MESSAGES: UiMessages = {
         heraldShatter: "Herold des Eises löst nur dann eine Explosion aus, wenn ein Angriffstreffer einen gefrorenen Gegner zerschmettert. Der Treffer darf nicht von einem Herold stammen.",
         heraldNeedsAttack: "Für Herold des Eises musst du einen gefrorenen Gegner mit einem Angriffstreffer zerschmettern. In deinen aktiven Skills ist kein passender Angriff außerhalb der Herolde erkennbar.",
       },
-      plausibility: { open: "Noch offen", supported: "Plausibel", conditional: "Bedingt plausibel", low: "Geringe Plausibilität" },
-      spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen" },
+      plausibility: { open: "Noch offen", supported: "Plausibel", conditional: "Bedingt plausibel", low: "Geringe Plausibilität", contradictory: "Stark widersprüchlich", strong: "Sehr plausibel" },
+      spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen", extreme: "Extrem überladen" },
       reasons: {
         MISSING_IDENTITY: "Noch keine Identität gewählt.",
         MISSING_DAMAGE: "Noch kein Schadenstyp gewählt.",

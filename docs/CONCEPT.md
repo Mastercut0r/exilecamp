@@ -49,7 +49,7 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
   - **Freimengen pro offensiver Gruppe (nur Überschüsse werden summiert)** Je eine Form bzw. ein Archetyp und ein Kampfstil sowie bis zu drei Spielstil-Eigenschaften passen zu einer Ausrichtung. Gestaltwandeln zählt mit der konkreten Form zusammen. Defensive und eigene Tags tragen stets null bei.
   - **Verbundene Schadenstypen** Eine teilweise Umwandlung in einem zur Identität und zum Kampfstil passenden Skill zählt als ein Schadensziel. Ein Teil der Ausgangsart muss erhalten bleiben. Das gilt etwa für physische Angriffe mit Kälte, Feuer oder Blitz. Mehrere unabhängige Katalogtreffer werden nicht verkettet. Ohne Beleg zählt jede Schadensart einzeln.
   - **Funktionen der Mechaniken** Pro Funktion ist ein Ziel frei. Kontrolle (Einfrieren, Betäubung), Schaden über Zeit (Entzünden, Bluten, Gift), Schwächung (Schock, Rüstungsbruch) und Ressourcen (Wut, Ladungen) können einander ergänzen. Zwei Ziele derselben Funktion verbreitern den Fokus. Ob die einzelnen Effekte tatsächlich ausgelöst werden können, prüft der Kompass separat.
-  - **Stufen-Schwellen:** `>= 5` zusätzliche Ziele oder alle `5` Schadenstypen → `overloaded`; `2–4` zusätzliche Ziele → `scattered`; sonst ohne Identität oder Schaden → `open`; `1` zusätzliches Ziel → `balanced`; `0` zusätzliche Ziele → `focused`.
+  - **Stufen-Schwellen:** Ab 10 zusätzlichen Zielen → `extreme` (doppelte Überlastungsschwelle, damit einzelne Hybridideen Abstand zum Extrem behalten). Sonst 5–9 zusätzliche Ziele oder alle `5` Schadenstypen → `overloaded`; `2–4` zusätzliche Ziele → `scattered`; sonst ohne Identität oder Schaden → `open`; `1` zusätzliches Ziel → `balanced`; `0` zusätzliche Ziele → `focused`.
 
 #### Build-Coach im Profil
 
@@ -57,6 +57,14 @@ Der Coach beantwortet zwei unabhängige Fragen.
 
 1. **Wie viele offensive Ziele verfolge ich gleichzeitig?** Alle fünf Schadensarten überladen das Profil. Rüstung, Leben und eigene Tags ändern die Bewertung nicht.
 2. **Wie greifen meine Ziele mechanisch ineinander?** Der Kompass prüft Skills, aktive Varianten und Quellen. Ein Wolf mit Gestaltwandeln, Fernkampf, Feuer und Schock ist fokussiert, aber mechanisch wenig plausibel. Shreds Eisfragmente ersetzen keinen primären Fernkampfangriff. Ein direkter Feuerpfad fehlt im Wolf-Katalog und Schock braucht eine Quelle. Ein aktiver Schock-Support klärt nur den letzten Punkt. Bei Lunar Assault kann die teilweise Umwandlung von physischem Schaden in Kälte beide Schadensziele begründen.
+
+**Plausibilität** Die Domain wertet die Befunde in dieser Reihenfolge aus (`PROFILE_PLAUSIBILITY_THRESHOLDS` in `profile-plausibility.ts`). Prioritäten sortieren nur die Erklärungen.
+
+- **Stark widersprüchlich** ab vier unabhängigen Konflikten. So bleibt selbst ein Spielstilkonflikt mit zwei weiteren Lücken von einer Häufung unterscheidbar. Jede unvereinbare Kombination aus Form und Kampfstil, jeder fehlende Schadenspfad und jede ungeklärte Mechanik zählen einmal. Dreierprüfungen setzen erfolgreiche Paare voraus und liefern höchstens einen bedingten Hinweis.
+- **Geringe Plausibilität** bei mindestens einem unvereinbaren Hauptspielstil oder zwei Lücken. Ein fehlender Hauptangriff betrifft die ganze Spielweise, während ein einzelner Schadens- oder Effektpfad oft ergänzt werden kann.
+- **Bedingt plausibel** bei einer Lücke, einer offenen Bedingung oder teilweise fehlenden Daten neben belegten Verbindungen. Ohne auswertbare Verbindung bleibt die Anzeige **Noch offen**. Datenlücken zählen nie als Konflikt.
+- **Plausibel** bei mindestens einer belegten Verbindung ohne offene Befunde. Dafür reichen Katalogoptionen oder typische Quellen aus den Profilregeln.
+- **Sehr plausibel** erfordert zusätzlich Identität und Schaden sowie aktive Belege für alle geprüften Verbindungen. Für Ressourcen zählt auch ein passender belegter Knoten im importierten Baum. Offene Ressourcenplanung schließt diese höchste Stufe aus.
 
 **Ressourcen im Planungsverlauf** Beim Entwurf eines Nahkampfprofils mit Wut nennt der Coach beispielsweise die passive Quelle „Rage on Melee Hit“. Diese Möglichkeit zählt erst als eingeplant, wenn ein entsprechender Knoten im importierten Baum steht und die Bedingung zum Profil passt. Aktive Skills und Supports haben Vorrang. Ein Verbraucher ohne erkannte Quelle gibt nach einem Baumimport einen bedingten Hinweis. Ohne Baum bleibt die Quelle eine Planungsaufgabe. Ausgewertet werden ausgewählte direkte Gewinnbedingungen im Datensatz, keine Boni auf Maximum oder Verfall. Der Coach prüft weder die Erreichbarkeit noch die Häufigkeit der Auslösung.
 

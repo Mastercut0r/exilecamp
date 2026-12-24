@@ -161,7 +161,7 @@ describe("skill conversion and active interactions (#93)", () => {
   it("explains the hybrid without recommending removal of either damage type", () => {
     const input = reference();
     const result = evaluateBuildProfilePlausibility(input);
-    expect(result.status).toBe("supported");
+    expect(result.status).toBe("strong");
     expect(result.issues).toEqual([]);
     expect(result.skillInteractions).toEqual([
       "lunarFreeze",
@@ -209,7 +209,7 @@ describe("skill conversion and active interactions (#93)", () => {
       tags.filter((t) => t !== "Physical"),
     );
     expect(evaluateBuildProfilePlausibility(withoutPhysical).status).toBe(
-      "supported",
+      "strong",
     );
     expect(
       evaluateBuildProfileTagHints(input).get("Physical")?.mechanics,
@@ -217,7 +217,7 @@ describe("skill conversion and active interactions (#93)", () => {
     expect(
       evaluateBuildProfileTagHints(withoutPhysical).get("Physical")?.preview
         .plausibility.status,
-    ).toBe("supported");
+    ).toBe("strong");
   });
 
   it("keeps catalog conversions separate from active skills and independent conflicts", () => {
@@ -943,7 +943,7 @@ describe("evaluateBuildProfilePlausibility (#81)", () => {
         profileRules: profileRulesDataset,
       });
 
-      expect(wolfResult.status).toBe("supported");
+      expect(wolfResult.status).toBe("strong");
       expect(wolfResult.issues).toHaveLength(0);
       const multiSlotSynergy = findByCode(
         wolfResult.supportedConnections,

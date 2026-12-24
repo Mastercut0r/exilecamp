@@ -35,29 +35,32 @@ export type {
   ProfileSkillInteraction,
 } from "./profile-skill-evidence.js";
 
-/**
- * Qualitative overall mechanical plausibility status for the Build-Coach compass.
- * Deliberately free of percentages or DPS/power claims.
- *
- * Evaluation priority (highest first):
- * 1. `"low"` — at least one concrete incompatible primary playstyle (`mismatchCount >= 1`),
- *    OR two or more independent unsupported connections on populated data (`gapCount >= 2`).
- * 2. `"conditional"` — a single unsupported path (`gapCount === 1`), at least one open/conditional
- *    requirement (`conditionalCount >= 1`, e.g. explicit chance source, multi-slot split, or
- *    active consumer without active producer), OR partial missing data alongside verified links.
- * 3. `"open"` — too few offensive profile tags to verify a connection, OR only missing/unmodeled
- *    data notices (`supportedCount === 0` with no mismatches/gaps/conditionals).
- * 4. `"supported"` — at least one verified connection and zero mismatches, gaps, conditionals,
- *    or missing-data limitations.
- */
+// Count only concrete failed pairs and unresolved mechanics. Combined
+// checks run only for successful pairs and can at most be conditional.
+export const PROFILE_PLAUSIBILITY_THRESHOLDS = {
+  contradictoryMinConflicts: 4,
+  lowMinMismatches: 1,
+  lowMinGaps: 2,
+} as const;
+
 export const PROFILE_PLAUSIBILITY_STATUSES = [
   "open",
+  "strong",
   "supported",
   "conditional",
   "low",
+  "contradictory",
 ] as const;
 export type ProfilePlausibilityStatus =
   (typeof PROFILE_PLAUSIBILITY_STATUSES)[number];
+
+export function isPlausible(status: ProfilePlausibilityStatus) {
+  return status === "supported" || status === "strong";
+}
+
+export function hasLowPlausibility(status: ProfilePlausibilityStatus) {
+  return status === "low" || status === "contradictory";
+}
 
 /**
  * Finding severities ordered from highest attention to positive verification:
@@ -83,6 +86,7 @@ export type ProfilePlausibilityFindingSeverity =
  */
 export const PROFILE_PLAUSIBILITY_EVIDENCE_SOURCES = [
   "activeBuild",
+  "allocatedPassive",
   "catalogOption",
   "profileRule",
   "catalogGap",
@@ -1253,7 +1257,7 @@ export function evaluateBuildProfilePlausibility(
         addFinding({
           code: "MECHANIC_SOURCE_SUPPORTED",
           severity: "supported",
-          source: "activeBuild",
+          source: "allocatedPassive",
           tagIds: [mechanicFocusTag],
         });
         continue;
@@ -1514,7 +1518,13 @@ export function evaluateBuildProfilePlausibility(
   }
 
   let status: ProfilePlausibilityStatus;
-  if (mismatchCount >= 1 || gapCount >= 2) {
+  const thresholds = PROFILE_PLAUSIBILITY_THRESHOLDS;
+  if (mismatchCount + gapCount >= thresholds.contradictoryMinConflicts) {
+    status = "contradictory";
+  } else if (
+    mismatchCount >= thresholds.lowMinMismatches ||
+    gapCount >= thresholds.lowMinGaps
+  ) {
     status = "low";
   } else if (
     gapCount === 1 ||
@@ -1524,6 +1534,15 @@ export function evaluateBuildProfilePlausibility(
     status = "conditional";
   } else if (supportedCount === 0) {
     status = "open";
+  } else if (
+    damageTypes.length > 0 &&
+    archetypes.length + combatStyles.length > 0 &&
+    supportedConnections.every(
+      (f) => f.source === "activeBuild" || f.source === "allocatedPassive",
+    ) &&
+    resourcePlans.every((plan) => plan.passive?.allocated)
+  ) {
+    status = "strong";
   } else {
     status = "supported";
   }

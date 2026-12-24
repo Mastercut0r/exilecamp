@@ -1,5 +1,7 @@
 import {
   applyBuildProfileSuggestion,
+  isPlausible,
+  hasLowPlausibility,
   getFocusTagLabel,
   resolveLocalizedText,
   suggestBuildProfile,
@@ -319,12 +321,12 @@ export function ProfileCoach({
         profile(next),
       );
   }
-  const wide = focus.status === "overloaded" || focus.status === "scattered";
-  const good = p.status === "supported" && !wide && focus.hasDamage;
+  const wide = ["extreme", "overloaded", "scattered"].includes(focus.status);
+  const good = isPlausible(p.status) && !wide && focus.hasDamage;
   function headline() {
     if (wide) return c.wide;
     if (!focus.hasIdentity) return c.start;
-    if (focus.status === "focused" && p.status === "low") return c.focused;
+    if (focus.status === "focused" && hasLowPlausibility(p.status)) return c.focused;
     if (p.issues.length || p.dataLimitations.length) return c.check;
     if (!focus.hasDamage) return c.damage;
     if (insufficient || !good) return c.unknown;
@@ -339,6 +341,9 @@ export function ProfileCoach({
       )
     : p.findings;
   const findings = [
+    ...(p.status === "contradictory" && p.issues[0]
+      ? [explain(p.issues[0], ctx)]
+      : []),
     ...(wide
       ? focus.reasons.map(
           (r) =>
@@ -349,6 +354,7 @@ export function ProfileCoach({
       : []),
     ...(good && focus.conversion ? [conversionNote(assessment, ctx)] : []),
     ...evidence
+      .filter((f) => p.status !== "contradictory" || f !== p.issues[0])
       .filter(
         (f) =>
           !good ||
@@ -378,7 +384,7 @@ export function ProfileCoach({
         </Button>
       ) : (
         <Callout
-          tone={good ? "jade" : p.status === "low" ? "crimson" : "brass"}
+          tone={good ? "jade" : hasLowPlausibility(p.status) ? "crimson" : "brass"}
           dataTestId="profile-coach"
         >
           <div className="space-y-2 py-1 text-sm [overflow-wrap:anywhere]">

@@ -14,8 +14,10 @@ type Messages = UiMessages["profile"]["overview"];
 
 const compass = {
   open: { angle: null, color: "text-ink-secondary" },
+  strong: { angle: 0, color: "text-accent-jade" },
   supported: { angle: 30, color: "text-accent-jade" },
   conditional: { angle: 90, color: "text-accent-brass-bright" },
+  contradictory: { angle: 180, color: "text-accent-crimson" },
   low: { angle: 150, color: "text-accent-crimson" },
 };
 
@@ -24,6 +26,7 @@ const zoneColors = {
   focused: "text-accent-jade",
   balanced: "text-accent-frost",
   scattered: "text-accent-brass-bright",
+  extreme: "text-accent-crimson",
   overloaded: "text-accent-crimson",
 };
 
@@ -162,6 +165,8 @@ export function ProfileOverview({
   messages: m,
 }: Props) {
   const { plausibility, focus } = assessment;
+  const { mismatchCount, gapCount } = plausibility.summary;
+  const conflicts = mismatchCount + gapCount;
   const { primaryIdentity, primaryDamage } = focus.priorities;
   const labels = (ids: readonly string[]) =>
     ids.map((id) => getFocusTagLabel(id, locale)).join(" · ");
@@ -193,6 +198,9 @@ export function ProfileOverview({
             <strong className="mt-1 block text-lg leading-tight lg:text-xl">
               {m.plausibility[plausibility.status]}
             </strong>
+            {conflicts > 0 && (
+              <p className="mt-1 text-xs text-ink-secondary">{m.conflicts(conflicts)}</p>
+            )}
           </div>
         </div>
         <div className="min-w-0 space-y-3 md:border-l md:border-border-card md:pl-6 xl:pl-12">
@@ -217,10 +225,13 @@ export function ProfileOverview({
             >
               {m.spread[focus.status]}
             </strong>
+            {focus.totalExcess > 0 && (
+              <span className="text-xs">{m.excess(focus.totalExcess)}</span>
+            )}
           </div>
           <div
             aria-hidden="true"
-            className="grid grid-cols-4 gap-0.5 text-center text-[10px] sm:text-xs"
+            className="grid grid-cols-5 gap-0.5 text-center text-[10px] sm:text-xs"
           >
             {PROFILE_FOCUS_STATUSES.filter((s) => s !== "open").map((zone) => (
               <div
@@ -238,7 +249,7 @@ export function ProfileOverview({
                     <span className="absolute top-1/2 left-1/2 size-3 -translate-1/2 rotate-45 border-2 border-surface-inset bg-current outline outline-current" />
                   )}
                 </div>
-                {m.spread[zone]}
+                <div className="hidden lg:block">{m.spread[zone]}</div>
               </div>
             ))}
           </div>
@@ -274,6 +285,7 @@ export function ProfileOverview({
                       </>
                     )}
                     {source === "activeBuild" && <> ({m.active})</>}
+                    {source === "allocatedPassive" && <> ({m.treeSource})</>}
                     {source === "catalogOption" && <> ({m.option})</>}
                   </li>
                 ),

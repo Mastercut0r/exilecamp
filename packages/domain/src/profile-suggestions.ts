@@ -18,6 +18,8 @@ import {
 import {
   createProfilePlausibilityCatalogIndex,
   evaluateBuildProfilePlausibility,
+  isPlausible,
+  hasLowPlausibility,
   type BuildProfilePlausibilityInput,
   type BuildProfilePlausibilityResult,
   type ProfilePlausibilityFinding,
@@ -217,7 +219,7 @@ export function suggestBuildProfile(
     f.code.startsWith("MECHANIC_"),
   );
   if (focus.hasDamage && !focus.totalExcess) {
-    if (plausibility.status === "supported") {
+    if (isPlausible(plausibility.status)) {
       return [advice("MATCHING_SKILLS", plausibility.supportedConnections)];
     }
     if (!plausibility.issues.length) {
@@ -240,7 +242,9 @@ export function suggestBuildProfile(
       : input.profileRules;
   const activeMechanics = mechanic.countedTagIds.filter((tag) =>
     plausibility.supportedConnections.some(
-      (f) => f.source === "activeBuild" && f.tagIds.includes(tag),
+      (f) =>
+        (f.source === "activeBuild" || f.source === "allocatedPassive") &&
+        f.tagIds.includes(tag),
     ),
   );
   const skills = (tag: string) => catalog.skillIdsByFocusTag.get(tag) ?? [];
@@ -325,7 +329,7 @@ export function suggestBuildProfile(
     // Narrow a coherent hybrid using only its own goals.
     if (
       focus.hasDamage &&
-      plausibility.status === "supported" &&
+      isPlausible(plausibility.status) &&
       addTags.length
     )
       return;
@@ -338,7 +342,7 @@ export function suggestBuildProfile(
     const update = { addTags, removeTags, priorities };
     const after = assess(updateBuildProfile(buildPlan, update));
     if (
-      after.plausibility.status !== "supported" ||
+      !isPlausible(after.plausibility.status) ||
       after.focus.totalExcess > focus.totalExcess
     )
       return;
@@ -394,7 +398,7 @@ export function suggestBuildProfile(
     .map((c) => c.change);
   // Give an incompatible secondary identity its own route when one is proven.
   const alternative =
-    plausibility.status === "low"
+    hasLowPlausibility(plausibility.status)
       ? ranked.find((c) => c.reason === "SWITCH_IDENTITY")
       : undefined;
   const result: BuildProfileSuggestion[] = ranked.slice(0, 2);
