@@ -2,6 +2,7 @@ import { getFocusTagLabel } from "@poe2-planner/domain";
 import type {
   ProfileFocusReasonCode,
   ProfileFocusStatus,
+  ProfilePlausibilityFinding,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
   ProfileSection,
@@ -804,6 +805,8 @@ const EN_MESSAGES: UiMessages = {
         EXCESS_PLAYSTYLE_TRAITS: "More than three playstyle traits",
       },
       findings: {
+        COMPLEMENTARY_STYLE: "No direct match. A separate setup is possible, but the link is unconfirmed.",
+        INDIRECT_EXPOSURE: "Indirect setup only. Frost Bomb applies Elemental Exposure for the follow-up attack.",
         ARCHETYPE_COMBAT_STYLE_UNSUPPORTED: "No skill for this archetype uses this combat style.",
         ARCHETYPE_DAMAGE_UNSUPPORTED: "No skill for this archetype directly matches this damage type.",
         COMBAT_STYLE_DAMAGE_UNSUPPORTED: "No direct skill match for this style and damage type.",
@@ -1514,6 +1517,8 @@ const DE_MESSAGES: UiMessages = {
         EXCESS_PLAYSTYLE_TRAITS: "Mehr als drei Spielstil-Eigenschaften",
       },
       findings: {
+        COMPLEMENTARY_STYLE: "Kein Skill im Katalog verbindet diesen Kampfstil direkt mit dem Archetyp. Ein separates Setup ist möglich, die Verbindung bleibt offen.",
+        INDIRECT_EXPOSURE: "Nur indirekt als Setup. Frost Bomb erzeugt Elemental Exposure für den Folgeangriff.",
         ARCHETYPE_COMBAT_STYLE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog nutzt diesen Kampfstil.",
         ARCHETYPE_DAMAGE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog passt direkt zum Schadenstyp.",
         COMBAT_STYLE_DAMAGE_UNSUPPORTED: "Kein direkter Skill-Treffer für Kampfstil und Schadenstyp.",
@@ -2026,4 +2031,38 @@ const DE_MESSAGES: UiMessages = {
 
 export function getUiMessages(locale: SupportedLocale): UiMessages {
   return locale === "de" ? DE_MESSAGES : EN_MESSAGES;
+}
+
+export function findingReason(
+  { code, evidence }: ProfilePlausibilityFinding,
+  locale: SupportedLocale,
+) {
+  const reason = getUiMessages(locale).profile.overview.findings[code];
+  const plan = evidence.stylePlan;
+  if (!plan) return reason;
+  const de = locale === "de";
+  const primary = getFocusTagLabel(plan.primary, locale);
+  const linked = code === "INDIRECT_EXPOSURE";
+  const trigger = plan.supportTrigger && getFocusTagLabel(plan.supportTrigger, locale);
+  return [
+    de ? `Hauptstil ist ${primary}.` : `Primary style is ${primary}.`,
+    reason,
+    plan.frostBombOption && !plan.setupPlanned && (de
+      ? "Katalogoption · Frost Bomb kann Elemental Exposure auslösen."
+      : "Catalog option for an Elemental Exposure setup is Frost Bomb."),
+    plan.setupPlanned && !linked && (de
+      ? "Frost Bomb ist eingeplant. Ein passender elementarer Angriff fehlt."
+      : "Frost Bomb is planned. A matching elemental attack is missing."),
+    trigger && (de ? `Der aktive Exposure-Support erfordert ${trigger}.` : `The active Exposure support requires ${trigger}.`),
+    plan.talisman ? (de
+      ? "Für ein manuelles Setup in Menschengestalt auf ein passendes Waffenset ohne Talisman wechseln, dann zum Talisman zurück."
+      : "For a manual human-form setup, switch to a compatible weapon set without a Talisman, then back to the Talisman.")
+      : (de ? "Waffenanforderungen beider Skills prüfen." : "Check both skills’ weapon requirements."),
+    plan.setupPlanned && (de
+      ? "Ungeprüft bleiben Ausrüstung, Gegnerstufe und Treffer während der Exposure nach einem Puls."
+      : "Gear, enemy level and hitting during Exposure after a pulse remain unchecked."),
+    !linked && !plan.setupPlanned && (de
+      ? "Zwei Schadenspfade können zusätzliche Investitionen erfordern."
+      : "Scaling two damage paths may require extra investment."),
+  ].filter(Boolean).join(" ");
 }

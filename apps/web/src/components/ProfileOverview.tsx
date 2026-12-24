@@ -8,7 +8,7 @@ import {
   type ProfilePlausibilityStatus,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import type { UiMessages } from "../i18n/messages";
+import { findingReason, type UiMessages } from "../i18n/messages";
 import { Callout } from "./ui/Callout";
 
 type Messages = UiMessages["profile"]["overview"];
@@ -223,12 +223,14 @@ export function ProfileOverview({
             {!plausibility.findings.length && <p>{m.noEvidence}</p>}
             <ul className="mt-2 list-disc space-y-1 pl-5">
               {plausibility.findings.map(
-                ({ id, tagIds, code, source, evidence }) => (
+                (finding) => {
+                  const { id, tagIds, source, evidence } = finding;
+                  return (
                   <li key={id}>
                     <strong className="text-ink-primary">
                       {labels(tagIds)}
                     </strong>{" "}
-                    · {m.findings[code]}
+                    · {findingReason(finding, locale)}
                     {evidence.expectedSourceTagIds.length > 0 && (
                       <>
                         {" "}
@@ -239,7 +241,8 @@ export function ProfileOverview({
                     {source === "allocatedPassive" && <> ({m.treeSource})</>}
                     {source === "catalogOption" && <> ({m.option})</>}
                   </li>
-                ),
+                  );
+                },
               )}
             </ul>
           </div>

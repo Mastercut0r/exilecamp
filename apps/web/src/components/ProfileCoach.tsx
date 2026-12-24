@@ -17,7 +17,7 @@ import {
 } from "@poe2-planner/domain";
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import type { UiMessages } from "../i18n/messages";
+import { findingReason, type UiMessages } from "../i18n/messages";
 import { Button, Callout, InfoTrigger } from "./ui";
 
 type Messages = UiMessages["profile"];
@@ -49,7 +49,7 @@ function explain(
       .join(", ");
   const active = names(e.activeSkillIds, e.activeSupportIds);
   const options = names(e.catalogSkillIds, e.catalogSupportIds);
-  let reason = m.findings[code];
+  let reason = findingReason(f, locale);
   if (
     tagIds.includes("Wolf") &&
     code === "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED" &&
@@ -69,7 +69,7 @@ function explain(
     e.expectedSourceTagIds.length > 0 &&
       m.typical + " · " + labels(e.expectedSourceTagIds),
     active && m.active + " · " + active,
-    !active && options && m.option + " · " + options,
+    !e.stylePlan && !active && options && m.option + " · " + options,
   ]
     .filter(Boolean)
     .join(" — ");
@@ -209,6 +209,12 @@ function Preview({
       <strong className="text-ink-primary">
         {change.goalTagIds.map(label).join(" · ")}
       </strong>
+      {before.plausibility.findings
+        .filter(f => f.evidence.stylePlan && !after.plausibility.findings.some(next => next.id === f.id))
+        .map(f => <p key={f.id}>{explain(f, ctx)}</p>)}
+      {after.plausibility.findings
+        .filter(f => f.evidence.stylePlan && f !== skill)
+        .map(f => <p key={f.id}>{explain(f, ctx)}</p>)}
       {skill && <p>{explain(skill, ctx)}</p>}
       {source && source !== skill && <p>{explain(source, ctx)}</p>}
       <div className="space-y-1">
@@ -360,6 +366,7 @@ export function ProfileCoach({
           !good ||
           !focus.conversion ||
           f.code.startsWith("MECHANIC_") ||
+          f.evidence.stylePlan ||
           f.code.startsWith("MULTI_SLOT"),
       )
       .map((f) => explain(f, ctx)),
