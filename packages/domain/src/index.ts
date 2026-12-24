@@ -17,3 +17,4 @@ export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";
 export * from "./variant-mechanics-summary.js";
 export * from "./profile-focus.js";
+export * from "./profile-plausibility.js";
