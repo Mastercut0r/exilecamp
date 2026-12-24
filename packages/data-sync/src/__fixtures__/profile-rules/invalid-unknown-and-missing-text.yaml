@@ -1,0 +1,17 @@
+schemaVersion: 1
+rules:
+  ailment-source-unknown:
+    kind: typicalAilmentSource
+    targetFocusTag: Frostbite
+    typicalSourceFocusTags:
+      - Arcane
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Missing German text and unknown focus tags."
+      de: "   "
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Freeze
+      note: "   "

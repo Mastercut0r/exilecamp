@@ -1,0 +1,35 @@
+schemaVersion: 1
+rules:
+  ailment-source-shock-primary:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Lightning
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "First Shock rule."
+      de: "Erste Schock-Regel."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Shock
+      note: "First entry."
+
+  ailment-source-shock-conflict:
+    kind: typicalAilmentSource
+    targetFocusTag: Shock
+    mechanicTag: Shock
+    typicalSourceFocusTags:
+      - Fire
+    applicationMode: hitContribution
+    allowAlternativeSources: true
+    rationale:
+      en: "Conflicting second Shock rule."
+      de: "Widersprüchliche zweite Schock-Regel."
+    provenance:
+      source: poe2Keywords
+      keywordIds:
+        - Shock
+      note: "Conflicting entry."
