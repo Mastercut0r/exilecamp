@@ -1,6 +1,7 @@
 import {
   FOCUS_TAG_CATALOG,
   PROFILE_FOCUS_STATUSES,
+  PROFILE_PLAUSIBILITY_STATUSES,
   getFocusTagLabel,
   resolveLocalizedText,
   type ProfileAssessment,
@@ -12,96 +13,63 @@ import { Callout } from "./ui/Callout";
 
 type Messages = UiMessages["profile"]["overview"];
 
-const compass = {
-  open: { angle: null, color: "text-ink-secondary" },
-  strong: { angle: 0, color: "text-accent-jade" },
-  supported: { angle: 30, color: "text-accent-jade" },
-  conditional: { angle: 90, color: "text-accent-brass-bright" },
-  contradictory: { angle: 180, color: "text-accent-crimson" },
-  low: { angle: 150, color: "text-accent-crimson" },
-};
+// Both domain lists run strongest first. Read both scales left to right.
+const plausibilityZones = PROFILE_PLAUSIBILITY_STATUSES.filter(
+  (status) => status !== "open",
+).reverse();
+const focusZones = PROFILE_FOCUS_STATUSES.filter(
+  (status) => status !== "open",
+).reverse();
+const colors = [
+  "text-accent-crimson",
+  "text-scale-orange",
+  "text-accent-brass-bright",
+  "text-scale-lime",
+  "text-accent-jade",
+];
 
-const zoneColors = {
-  open: "text-ink-secondary",
-  focused: "text-accent-jade",
-  balanced: "text-accent-frost",
-  scattered: "text-accent-brass-bright",
-  extreme: "text-accent-crimson",
-  overloaded: "text-accent-crimson",
-};
+function scaleColor(index: number, neutral: boolean) {
+  return neutral ? "text-ink-muted" : colors[index];
+}
 
-function Compass({ status }: { status: ProfilePlausibilityStatus }) {
-  const { angle } = compass[status];
+// Divide the semicircle into five equal sectors, pointing at their centers.
+function angle(index: number) {
+  return -72 + index * 36;
+}
+
+function Gauge({ status }: { status: ProfilePlausibilityStatus }) {
   return (
     <svg
       aria-hidden="true"
-      viewBox="-80 -80 160 160"
+      viewBox="-104 -102 208 114"
       fill="none"
-      className="size-24 shrink-0 stroke-accent-brass sm:size-36 xl:size-40"
+      className="mx-auto my-1 w-44 max-w-full lg:w-52"
     >
-      <circle r="71" className="fill-surface-inset" strokeOpacity=".4" />
-      <circle r="61" strokeOpacity=".7" />
-      <circle
-        r="47"
-        fill="currentColor"
-        fillOpacity=".06"
-        strokeOpacity=".45"
-      />
-      <path d="M-50-50H50V50H-50ZM0-71L71 0 0 71-71 0Z" opacity=".25" />
-      {Array.from({ length: 60 }, (_, i) => (
-        <path
-          key={i}
-          transform={`rotate(${i * 6})`}
-          d={i % 5 ? "M0-68v3" : "M0-68v7"}
-          opacity={i % 5 ? 0.5 : 1}
-        />
-      ))}
-      {Array.from({ length: 8 }, (_, i) => {
-        const r = i % 2 ? 35 : 55;
-        return (
-          <g key={i} transform={`rotate(${i * 45})`}>
-            <path
-              d={`M-9-9 0-${r} 9-9 0 0Z`}
-              className="fill-surface-elevated"
-            />
-            <path
-              d={`M0-9V-${r}L-9-9Z`}
-              stroke="none"
-              className={
-                i % 2 ? "fill-border-brass" : "fill-accent-brass-bright"
-              }
-            />
-            <path d="M0-74 3-70 0-66-3-70Z" className="fill-accent-brass" />
-          </g>
-        );
-      })}
-      {angle !== null && (
-        <g
-          transform={`rotate(${angle})`}
-          fill="currentColor"
-          className="stroke-surface-inset"
-        >
-          <path d="M0-62 7 0 0 36-7 0Z" />
-          <path d="M0-78 6-69 0-62-6-69Z" />
+      {plausibilityZones.map((zone, i) => (
+        <g key={zone} transform={`rotate(${angle(i)})`}>
           <path
-            d="M0-56V0L-6 0Z"
-            className="fill-ink-primary"
-            opacity=".45"
-            stroke="none"
+            d="M-25.14 -82.24 A86 86 0 0 1 25.14 -82.24"
+            stroke="currentColor"
+            strokeWidth="16"
+            className={scaleColor(i, status === "open")}
+          />
+          <path d="M0 -72v7" className="stroke-ink-secondary" strokeWidth="2" />
+        </g>
+      ))}
+      {status !== "open" && (
+        <g transform={`rotate(${angle(plausibilityZones.indexOf(status))})`}>
+          <path
+            d="M-6 0L0 -89L6 0Z"
+            className="fill-ink-primary stroke-surface-inset"
+            strokeWidth="2"
+          />
+          <circle
+            r="8"
+            className="fill-surface-elevated stroke-accent-brass-bright"
+            strokeWidth="3"
           />
         </g>
       )}
-      <path
-        d="M0-18 14 0 0 18-14 0Z"
-        className="fill-surface-inset stroke-accent-brass-bright"
-      />
-      <path d="M0-12 9 0 0 12-9 0Z" fill="currentColor" stroke="none" />
-      <path
-        d="M0-12V12L-9 0Z"
-        className="fill-ink-primary"
-        opacity=".65"
-        stroke="none"
-      />
     </svg>
   );
 }
@@ -185,25 +153,19 @@ export function ProfileOverview({
       <div
         aria-live="polite"
         aria-atomic="true"
-        className="grid items-center gap-3 md:grid-cols-[auto_1fr] md:gap-6 xl:gap-12"
+        className="grid items-center gap-4 py-2 md:grid-cols-[minmax(16rem,1fr)_2fr] md:gap-6"
       >
-        <div
-          className={`flex items-center gap-3 ${compass[plausibility.status].color}`}
-        >
-          <Compass status={plausibility.status} />
-          <div className="md:w-44 lg:w-60">
-            <h3 className="text-xs tracking-wider text-ink-secondary uppercase">
-              {m.mechanics}
-            </h3>
-            <strong className="mt-1 block text-lg leading-tight lg:text-xl">
-              {m.plausibility[plausibility.status]}
-            </strong>
-            {conflicts > 0 && (
-              <p className="mt-1 text-xs text-ink-secondary">{m.conflicts(conflicts)}</p>
-            )}
-          </div>
+        <div className="text-center">
+          <h3 className="text-xs tracking-wider uppercase">{m.mechanics}</h3>
+          <Gauge status={plausibility.status} />
+          <strong className="block text-lg leading-tight text-ink-primary lg:text-xl">
+            {m.plausibility[plausibility.status]}
+          </strong>
+          {conflicts > 0 && (
+            <p className="mt-1 text-xs">{m.conflicts(conflicts)}</p>
+          )}
         </div>
-        <div className="min-w-0 space-y-3 md:border-l md:border-border-card md:pl-6 xl:pl-12">
+        <div className="min-w-0 space-y-4 border-t border-border-card pt-4 md:border-t-0 md:border-l md:pt-0 md:pl-6">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
             <div className="flex flex-wrap items-baseline gap-x-3">
               <span className="text-xs tracking-wider uppercase">
@@ -218,40 +180,29 @@ export function ProfileOverview({
               {m.defensive}
             </span>
           </div>
-          <div className="flex flex-wrap items-baseline gap-x-3">
+          <div className="text-center">
             <h3 className="text-xs tracking-wider uppercase">{m.focus}</h3>
-            <strong
-              className={`text-lg lg:text-xl ${zoneColors[focus.status]}`}
+            <div
+              aria-hidden="true"
+              className="mx-auto my-4 grid max-w-xl grid-cols-5 gap-1"
             >
+              {focusZones.map((zone, i) => (
+                <div
+                  key={zone}
+                  className={`relative h-2.5 bg-current ${scaleColor(i, focus.status === "open")}`}
+                >
+                  {zone === focus.status && (
+                    <span className="absolute top-1/2 left-1/2 size-4 -translate-1/2 rotate-45 border-2 border-surface-inset bg-ink-primary" />
+                  )}
+                </div>
+              ))}
+            </div>
+            <strong className="block text-lg leading-tight text-ink-primary lg:text-xl">
               {m.spread[focus.status]}
             </strong>
             {focus.totalExcess > 0 && (
-              <span className="text-xs">{m.excess(focus.totalExcess)}</span>
+              <p className="mt-1 text-xs">{m.excess(focus.totalExcess)}</p>
             )}
-          </div>
-          <div
-            aria-hidden="true"
-            className="grid grid-cols-5 gap-0.5 text-center text-[10px] sm:text-xs"
-          >
-            {PROFILE_FOCUS_STATUSES.filter((s) => s !== "open").map((zone) => (
-              <div
-                key={zone}
-                className={
-                  zone === focus.status
-                    ? `font-semibold ${zoneColors[zone]}`
-                    : ""
-                }
-              >
-                <div
-                  className={`relative mb-2 h-1 ${focus.status === "open" ? "bg-border-brass-dim" : zoneColors[zone] + " bg-current/50"}`}
-                >
-                  {zone === focus.status && (
-                    <span className="absolute top-1/2 left-1/2 size-3 -translate-1/2 rotate-45 border-2 border-surface-inset bg-current outline outline-current" />
-                  )}
-                </div>
-                <div className="hidden lg:block">{m.spread[zone]}</div>
-              </div>
-            ))}
           </div>
         </div>
       </div>
