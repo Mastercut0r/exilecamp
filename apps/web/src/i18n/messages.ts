@@ -1,12 +1,10 @@
 import { getFocusTagLabel } from "@poe2-planner/domain";
 import type {
-  ProfileFocusReasonCode,
   ProfileFocusStatus,
   ProfilePlausibilityFinding,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
   ProfileSection,
-  ProfileSkillInteraction,
   SupportedLocale,
 } from "@poe2-planner/domain";
 
@@ -102,15 +100,9 @@ export interface UiMessages {
     readonly cancel: string;
   };
   readonly profile: {
+    readonly searchHint: string;
+    readonly orientation: Record<ProfileFocusStatus, string>;
     readonly coach: {
-      readonly focused: string;
-      readonly check: string;
-      readonly good: string;
-      readonly start: string;
-      readonly damage: string;
-      readonly wide: string;
-      readonly why: string;
-      readonly more: string;
       readonly show: string;
       readonly one: string;
       readonly keep: string;
@@ -118,11 +110,6 @@ export interface UiMessages {
       readonly apply: string;
       readonly undo: string;
       readonly done: string;
-      readonly linked: string;
-      readonly extra: string;
-      readonly gap: string;
-      readonly unknown: string;
-      readonly spread: string;
       readonly shred: string;
       readonly fire: string;
       readonly source: string;
@@ -132,38 +119,17 @@ export interface UiMessages {
       readonly REDUCE_SPREAD: string;
       readonly add: string;
       readonly remove: string;
-      readonly limit: string;
     };
     readonly overview: {
       readonly mechanics: string;
       readonly focus: string;
-      readonly direction: string;
-      readonly offensive: string;
-      readonly defensive: string;
-      readonly explain: string;
-      readonly conflicts: (count: number) => string;
-      readonly excess: (count: number) => string;
-      readonly mechanicsHelp: string;
-      readonly planning: string;
-      readonly hidePlan: string;
       readonly treeSource: string;
-      readonly treeOption: string;
-      readonly resourceStage: Record<"profile" | "skills" | "tree", string>;
       readonly trigger: Record<"melee" | "ignite" | "totem" | "bleed" | "hit" | "stun" | "infusion", string>;
-      readonly focusHelp: string;
-      readonly limits: string;
-      readonly noEvidence: string;
       readonly typical: string;
       readonly active: string;
       readonly option: string;
-      readonly conversion: string;
-      readonly convert: (skill: string, percent: number, from: string, to: string) => string;
-      readonly remaining: (percent: number, from: string) => string;
-      readonly interactions: string;
-      readonly interaction: Record<ProfileSkillInteraction, string>;
       readonly plausibility: Record<ProfilePlausibilityStatus, string>;
       readonly spread: Record<ProfileFocusStatus, string>;
-      readonly reasons: Record<ProfileFocusReasonCode, string>;
       readonly findings: Record<ProfilePlausibilityFindingCode, string>;
     };
     readonly sectionTitle: string;
@@ -712,15 +678,16 @@ const EN_MESSAGES: UiMessages = {
     cancel: "Cancel",
   },
   profile: {
+    searchHint: "Your goals highlight matching skills. You can start with no goals and edit them later.",
+    orientation: {
+      open: "Still open",
+      focused: "Clear focus",
+      balanced: "Multiple areas of focus",
+      scattered: "Multiple areas of focus",
+      overloaded: "Multiple areas of focus",
+      extreme: "Multiple areas of focus",
+    },
     coach: {
-      focused: "A clear focus can still lack a mechanical link.",
-      check: "Check these connections",
-      good: "These goals work together",
-      start: "Choose a form or combat style to start.",
-      damage: "Pick a damage type for your main skill.",
-      wide: "Several goals compete for focus. Pick one main direction.",
-      why: "Why?",
-      more: "More findings",
       show: "Show alternatives",
       one: "Preview change",
       keep: "Keep anyway",
@@ -728,11 +695,6 @@ const EN_MESSAGES: UiMessages = {
       apply: "Apply recommendation",
       undo: "Undo",
       done: "Profile updated",
-      linked: "Matching choice",
-      extra: "Additional focus",
-      gap: "Unresolved link",
-      unknown: "Not assessed",
-      spread: "These goals share the same focus allowance.",
       shred: "Shred is a melee attack. Its Ice Fragments against frozen enemies do not make it a primary ranged attack.",
       fire: "No direct Wolf skill in the catalog deals Fire damage. Check your gear or conversion.",
       source: "Check which skill or support actually applies the effect.",
@@ -742,27 +704,11 @@ const EN_MESSAGES: UiMessages = {
       REDUCE_SPREAD: "Concentrate on fewer goals",
       add: "Add",
       remove: "Remove",
-      limit: "Gear and other conversions may provide additional options.",
     },
     overview: {
       mechanics: "Mechanical plausibility",
       focus: "Offensive focus",
-      direction: "Priorities",
-      offensive: "offensive",
-      defensive: "defensive",
-      explain: "How is this assessment made?",
-      conflicts: (count) => `Independent conflicts · ${count}`,
-      excess: (count) => `Extra goals · ${count}`,
-      mechanicsHelp: "The gauge checks whether skills and sources for your effects support your choices. A catalog match is an option, even if you have not equipped it. The highest rating requires active skills for your damage and confirmed sources for your mechanics.",
-      planning: "For your plan",
-      hidePlan: "Hide tip",
       treeSource: "Imported passive",
-      treeOption: "Passive tree option",
-      resourceStage: {
-        profile: "Plan a source as you choose skills and passives.",
-        skills: "No active skill or support source detected. Check your passive tree.",
-        tree: "No source identified in the active skills or imported passives. Check equipment and other conditions.",
-      },
       trigger: {
         melee: "Gain Rage on melee hit.",
         ignite: "Gain Rage when your hit ignites a target.",
@@ -772,38 +718,11 @@ const EN_MESSAGES: UiMessages = {
         stun: "Gain an Endurance Charge when you Heavy Stun a rare or unique enemy.",
         infusion: "Gain a Power Charge when you consume an Elemental Infusion.",
       },
-      focusHelp: "Each form counts together with Shapeshift. A matching skill that converts part of its damage can link two damage types. Control, damage over time, debuffs and resources each have room for one goal. Up to three playstyle traits fit. Defense does not count.",
-      limits: "This is a planning aid. It cannot measure damage or account for every item, conversion or special interaction. Missing evidence does not rule out a build.",
-      noEvidence: "There is no combination to verify yet.",
       typical: "Typical source",
       active: "Active build",
       option: "Catalog option",
-      conversion: "Damage conversion",
-      convert: (skill, percent, from, to) => `${skill} converts ${percent}% of its ${from} damage to ${to} damage.`,
-      remaining: (percent, from) => `${percent}% remains as ${from} damage.`,
-      interactions: "How your skills work together",
-      interaction: {
-        lunarFreeze: "Lunar Assault builds up Freeze with its hits.",
-        howlFreeze: "Arctic Howl freezes enemies primed for Freeze.",
-        shredFragments: "Shred triggers Ice Fragments when you attack a frozen enemy.",
-        shredCrossSlash: "Attack a frozen enemy with Shred to trigger Ice Fragments. Cross Slash pulls them to the intersection of its two slashes and detonates them.",
-        pounceCrossSlash: "Pounce applies a Mark on hit. Hit the marked enemy with both slashes of Cross Slash to activate the Mark and release an extra shockwave.",
-        heraldShatter: "Herald of Ice only triggers an explosion when a non-Herald attack hit shatters a frozen enemy.",
-        heraldNeedsAttack: "Herald of Ice needs a non-Herald attack hit to shatter a frozen enemy. No such attack is evident in your active skills.",
-      },
       plausibility: { open: "Still open", supported: "Plausible", conditional: "Conditionally plausible", low: "Low plausibility", contradictory: "Highly contradictory", strong: "Very plausible" },
       spread: { open: "Still open", focused: "Focused", balanced: "Balanced", scattered: "Scattered", overloaded: "Overloaded", extreme: "Extremely overloaded" },
-      reasons: {
-        MISSING_IDENTITY: "No identity selected yet.",
-        MISSING_DAMAGE: "No damage type selected yet.",
-        FOCUSED_WITHIN_ALLOWANCES: "These goals fit one focus.",
-        EXCESS_ARCHETYPES: "Multiple archetypes or forms",
-        EXCESS_COMBAT_STYLES: "Multiple combat styles",
-        EXCESS_DAMAGE_TYPES: "Multiple damage types",
-        ALL_DAMAGE_TYPES_SELECTED: "All damage types selected",
-        EXCESS_MECHANICS: "Multiple mechanics",
-        EXCESS_PLAYSTYLE_TRAITS: "More than three playstyle traits",
-      },
       findings: {
         COMPLEMENTARY_STYLE: "No direct match. A separate setup is possible, but the link is unconfirmed.",
         INDIRECT_EXPOSURE: "Indirect setup only. Frost Bomb applies Elemental Exposure for the follow-up attack.",
@@ -854,11 +773,11 @@ const EN_MESSAGES: UiMessages = {
     guide: {
       identity: {
         question: "How do you want to fight?",
-        hint: "Start with a form or archetype and a combat style. You can combine several.",
+        hint: "A form like Wolf is enough to get started. You can also choose a combat style.",
       },
       damage: {
         question: "Which damage types will you use?",
-        hint: "Start with the damage type of your main skill. Add others if you plan to use them too.",
+        hint: "Choose one or more damage types, or leave this open until you pick a skill.",
       },
       synergy: {
         question: "Which effects should work together?",
@@ -1422,15 +1341,16 @@ const DE_MESSAGES: UiMessages = {
     cancel: "Abbrechen",
   },
   profile: {
+    searchHint: "Deine Ziele heben passende Skills hervor. Du kannst ohne Ziele starten und sie später ändern.",
+    orientation: {
+      open: "Noch offen",
+      focused: "Klarer Schwerpunkt",
+      balanced: "Mehrere Schwerpunkte",
+      scattered: "Mehrere Schwerpunkte",
+      overloaded: "Mehrere Schwerpunkte",
+      extreme: "Mehrere Schwerpunkte",
+    },
     coach: {
-      focused: "Dein Ziel ist klar, aber die Mechaniken greifen noch nicht ineinander.",
-      check: "Prüfe diese Verbindungen",
-      good: "Diese Ziele passen zusammen",
-      start: "Wähle zuerst eine Form oder einen Kampfstil.",
-      damage: "Wähle eine Schadensart für deinen Hauptskill.",
-      wide: "Mehrere Ziele konkurrieren. Wähle eine Hauptrichtung.",
-      why: "Warum?",
-      more: "Weitere Befunde",
       show: "Alternativen anzeigen",
       one: "Änderung ansehen",
       keep: "Trotzdem beibehalten",
@@ -1438,11 +1358,6 @@ const DE_MESSAGES: UiMessages = {
       apply: "Empfehlung übernehmen",
       undo: "Rückgängig",
       done: "Profil geändert",
-      linked: "Passende Ergänzung",
-      extra: "Zusätzlicher Schwerpunkt",
-      gap: "Verbindung ungeklärt",
-      unknown: "Noch ungeprüft",
-      spread: "Diese Ziele teilen sich den Spielraum einer Gruppe.",
       shred: "Shred ist ein Nahkampfangriff. Eisfragmente bei Treffern gegen eingefrorene Gegner machen ihn nicht zum primären Fernkampfangriff.",
       fire: "Im Katalog fehlt ein direkter Wolf-Skill für Feuer. Prüfe Ausrüstung oder Umwandlung.",
       source: "Prüfe, welcher Skill oder Support den Effekt tatsächlich auslöst.",
@@ -1452,27 +1367,11 @@ const DE_MESSAGES: UiMessages = {
       REDUCE_SPREAD: "Auf weniger Ziele konzentrieren",
       add: "Dazu",
       remove: "Weg",
-      limit: "Ausrüstung und weitere Umwandlungen können zusätzliche Wege eröffnen.",
     },
     overview: {
       mechanics: "Mechanische Plausibilität",
       focus: "Offensiver Fokus",
-      direction: "Ausrichtung",
-      offensive: "offensiv",
-      defensive: "defensiv",
-      explain: "Wie kommt die Einschätzung zustande?",
-      conflicts: (count) => `Unabhängige Konflikte · ${count}`,
-      excess: (count) => `Zusätzliche Ziele · ${count}`,
-      mechanicsHelp: "Der Tacho prüft, welche Skills und Effektquellen deine Auswahl verbinden. Ein Treffer im Katalog zeigt eine Möglichkeit, auch wenn du den Skill noch nicht nutzt. Für die höchste Stufe brauchst du aktive Skills für deinen Schaden und belegte Quellen für deine Mechaniken.",
-      planning: "Für die weitere Planung",
-      hidePlan: "Hinweis ausblenden",
       treeSource: "Im importierten Baum",
-      treeOption: "Möglichkeit im passiven Baum",
-      resourceStage: {
-        profile: "Plane eine Quelle bei der Wahl deiner Skills und Passiven ein.",
-        skills: "In aktiven Skills und Supports ist keine Quelle erkennbar. Prüfe deinen passiven Baum.",
-        tree: "In aktiven Skills und importierten Passiven ist keine Quelle erkennbar. Prüfe Ausrüstung und weitere Bedingungen.",
-      },
       trigger: {
         melee: "Nahkampftreffer erzeugen Wut.",
         ignite: "Du erhältst Wut, wenn dein Treffer ein Ziel entzündet.",
@@ -1482,40 +1381,11 @@ const DE_MESSAGES: UiMessages = {
         stun: "Eine schwere Betäubung eines seltenen oder einzigartigen Gegners gewährt eine Ausdauer-Ladung.",
         infusion: "Der Verbrauch einer elementaren Infusion gewährt eine Kraft-Ladung.",
       },
-      focusHelp: "Eine Form zählt mit Gestaltwandeln zusammen. Ein passender Skill kann durch teilweise Umwandlung zwei Schadenstypen verbinden. Kontrolle, Schaden über Zeit, Schwächungen und Ressourcen haben jeweils Platz für ein Ziel. Bis zu drei Spielstil-Eigenschaften passen dazu. Defensive zählt nicht mit.",
-      limits: "Die Einschätzung hilft bei der Planung. Sie misst keinen Schaden und erfasst nicht alle Gegenstände, Umwandlungen oder Sonderfälle. Fehlende Belege schließen einen Build nicht aus.",
-      noEvidence: "Es gibt noch keine Kombination zu prüfen.",
       typical: "Typische Quelle",
       active: "Aktiver Build",
       option: "Katalogoption",
-      conversion: "Schadensumwandlung",
-      convert: (skill, percent, from, to) =>
-        `${skill} wandelt ${percent} % des ${from === "Physical" ? "physischen Schadens" : getFocusTagLabel(from, "de") + "schadens"} in ${getFocusTagLabel(to, "de")} um.`,
-      remaining: (percent, from) =>
-        `${percent} % bleiben als ${from === "Physical" ? "physischer Schaden" : getFocusTagLabel(from, "de") + "schaden"} erhalten.`,
-      interactions: "So spielen deine Skills zusammen",
-      interaction: {
-        lunarFreeze: "Treffer mit Lunar Assault bauen Einfrieren auf.",
-        howlFreeze: "Arctic Howl friert Gegner ein, die bereits auf das Einfrieren vorbereitet sind.",
-        shredFragments: "Greifst du einen gefrorenen Gegner mit Shred an, löst du Eisfragmente aus.",
-        shredCrossSlash: "Greifst du einen gefrorenen Gegner mit Shred an, löst du Eisfragmente aus. Cross Slash zieht sie zum Schnittpunkt beider Hiebe und lässt sie explodieren.",
-        pounceCrossSlash: "Pounce markiert beim Treffer einen Gegner. Treffen ihn beide Hiebe von Cross Slash, aktivierst du das Mal und löst eine zusätzliche Schockwelle aus.",
-        heraldShatter: "Herold des Eises löst nur dann eine Explosion aus, wenn ein Angriffstreffer einen gefrorenen Gegner zerschmettert. Der Treffer darf nicht von einem Herold stammen.",
-        heraldNeedsAttack: "Für Herold des Eises musst du einen gefrorenen Gegner mit einem Angriffstreffer zerschmettern. In deinen aktiven Skills ist kein passender Angriff außerhalb der Herolde erkennbar.",
-      },
       plausibility: { open: "Noch offen", supported: "Plausibel", conditional: "Bedingt plausibel", low: "Geringe Plausibilität", contradictory: "Stark widersprüchlich", strong: "Sehr plausibel" },
       spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen", extreme: "Extrem überladen" },
-      reasons: {
-        MISSING_IDENTITY: "Noch keine Identität gewählt.",
-        MISSING_DAMAGE: "Noch kein Schadenstyp gewählt.",
-        FOCUSED_WITHIN_ALLOWANCES: "Diese Ziele passen in einen Schwerpunkt.",
-        EXCESS_ARCHETYPES: "Mehrere Archetypen oder Formen",
-        EXCESS_COMBAT_STYLES: "Mehrere Kampfstile",
-        EXCESS_DAMAGE_TYPES: "Mehrere Schadenstypen",
-        ALL_DAMAGE_TYPES_SELECTED: "Alle Schadenstypen gewählt",
-        EXCESS_MECHANICS: "Mehrere Mechaniken",
-        EXCESS_PLAYSTYLE_TRAITS: "Mehr als drei Spielstil-Eigenschaften",
-      },
       findings: {
         COMPLEMENTARY_STYLE: "Kein Skill im Katalog verbindet diesen Kampfstil direkt mit dem Archetyp. Ein separates Setup ist möglich, die Verbindung bleibt offen.",
         INDIRECT_EXPOSURE: "Nur indirekt als Setup. Frost Bomb erzeugt Elemental Exposure für den Folgeangriff.",
@@ -1566,11 +1436,11 @@ const DE_MESSAGES: UiMessages = {
     guide: {
       identity: {
         question: "Wie möchtest du kämpfen?",
-        hint: "Starte mit einer Form oder einem Archetyp und einem Kampfstil. Du kannst mehrere kombinieren.",
+        hint: "Eine Form wie Wolf reicht für den Einstieg. Einen Kampfstil kannst du ergänzen.",
       },
       damage: {
         question: "Welche Schadensarten willst du nutzen?",
-        hint: "Orientiere dich zuerst am Schaden deiner Hauptfertigkeit. Ergänze weitere Arten, wenn du sie nutzen möchtest.",
+        hint: "Wähle eine oder mehrere Schadensarten oder lass die Frage bis zur Skillwahl offen.",
       },
       synergy: {
         question: "Welche Effekte sollen zusammenspielen?",

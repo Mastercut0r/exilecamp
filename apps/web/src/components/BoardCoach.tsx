@@ -10,7 +10,7 @@ import { useMemo } from "react";
 import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
 import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { findingReason, type UiMessages } from "../i18n/messages";
-import { Preview, useCoachActions } from "./ProfileCoach";
+import { Preview, useCoachActions } from "./BoardCoachPreview";
 import { Button, Callout } from "./ui";
 
 export function BoardCoach({
