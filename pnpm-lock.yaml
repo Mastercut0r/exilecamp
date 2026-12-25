@@ -60,6 +60,9 @@ importers:
       luaparse:
         specifier: ^0.3.1
         version: 0.3.1
+      saxes:
+        specifier: ^6.0.0
+        version: 6.0.0
       yaml:
         specifier: ^2.9.1
         version: 2.9.1
