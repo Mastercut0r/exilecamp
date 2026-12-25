@@ -44,10 +44,19 @@ This document describes the declarative profile-rule catalog introduced in Issue
 - **Damage tag != proof of application:** Matching a tag in `typicalSourceFocusTags` only signals a typical scaling/buildup path. Actual application still depends on Hit mechanics, threshold/buildup, drawbacks (`cannotInflictAilment`), and—for `applicationMode === "explicitChanceRequired"` (`Bleed`, `Poison`)—an explicit chance/application source.
 - **Precedence of explicit evidence:** When `allowAlternativeSources` is `true` and `mechanicTag` is present, downstream analyzers should distinguish:
   1. **Catalog option** (typical path from `typicalSourceFocusTags`),
-  2. **Active source** (explicit skill `produces` or socketed support `addsProduces` matching `mechanicTag`, or other explicit evidence), and
+  2. **Active source** (explicit skill `produces` or support socketed in the active variant `addsProduces` matching `mechanicTag`, or other explicit evidence), and
   3. **Consumer** (skills/supports consuming `mechanicTag`),
   weighting explicit active sources above the typical-path heuristic.
 - **Unchecked combinations stay unknown:** Any focus-tag combination not covered by a rule must be treated as unknown rather than invalid or unplayable.
+
+### M4 planning and presentation
+
+The [planning flow and decision table](CONCEPT.md#entscheidungstabelle-für-die-vorwärtsplanung) describe how to present existing findings. Rule semantics and M3 thresholds stay unchanged. Players can freely edit their intended play style, optionally inspect offensive breadth and go straight to the board. Changing goals requires confirmation and preserves slots and variants.
+
+- **Goal evidence ([#119](https://github.com/Mastercut0r/path-of-exile-2/issues/119)).** Check only selected goals. A catalog match is a possibility. A slotted skill, a support in its active variant or a validated imported passive can supply evidence. Cite the source and any conditions. Arc supports a Lightning goal. The Lightning tag alone cannot prove Shock application. Empty slots and inactive variants supply no evidence. Keep open goals separate from goals that missing data or rules prevent us from assessing.
+- **Mechanical consistency ([#120](https://github.com/Mastercut0r/path-of-exile-2/issues/120)).** Without occupied slots, withhold warnings and mechanical ratings. Assess only relationships supported by the current plan. A consumer with no known source leaves a planning task. An unresolved trigger warrants a conditional explanation. Reserve conflicts for demonstrated incompatibilities, even when individual goals have evidence. A missing tree or unknown equipment proves no conflict.
+
+The micro workbench lets players refine individual skills and compare variants. Tree import remains optional. Neither board assessment implies an overall score or guarantees playability.
 
 ### Multi-Source Example (`ailment-source-poison`)
 
