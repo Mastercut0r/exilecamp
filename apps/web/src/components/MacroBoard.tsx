@@ -1,5 +1,7 @@
 import {
   analyzeMacroCombos,
+  createProfilePlausibilityCatalogIndex,
+  type ProfilePlausibilityCatalogIndex,
   calculateBuildSpiritSummary,
   getBuildSlotBoardCategory,
   getSkillBoardCategoryMeta,
@@ -19,12 +21,14 @@ import {
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { BoardAssessment } from "./BoardAssessment";
 import { BuildSupportOverview } from "./BuildSupportOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
 import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
 
 interface MacroBoardProps {
+  readonly catalog?: ProfilePlausibilityCatalogIndex;
   readonly build: BuildPlan;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
@@ -57,6 +61,7 @@ const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
 
 export function MacroBoard({
   build,
+  catalog: suppliedCatalog,
   skills,
   supports,
   comboAnalysis: externalComboAnalysis,
@@ -74,14 +79,12 @@ export function MacroBoard({
     setPickerTarget(null);
   }, [build.id]);
 
-  const skillsById = useMemo(
-    () => new Map(skills.map((skill) => [skill.id, skill])),
-    [skills],
+  const catalog = useMemo(
+    () =>
+      suppliedCatalog ?? createProfilePlausibilityCatalogIndex({ skills, supports }),
+    [suppliedCatalog, skills, supports],
   );
-  const supportsById = useMemo(
-    () => new Map(supports.map((support) => [support.id, support])),
-    [supports],
-  );
+  const { skillsById, supportsById } = catalog;
 
   const fallbackComboAnalysis = useMemo(
     () =>
@@ -243,6 +246,13 @@ export function MacroBoard({
         }
         padding="md"
       >
+        <BoardAssessment
+          key={build.id}
+          build={build}
+          catalog={catalog}
+          locale={locale}
+          messages={messages}
+        />
         {/* Two Automatic PoE 2 Board Sections: Active Skills & Spirit / Persistent Buffs */}
         <div className="space-y-5">
         {SKILL_BOARD_CATEGORIES.map((category) => {

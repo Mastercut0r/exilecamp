@@ -271,10 +271,12 @@ export function SkillSlotCard({
       as="article"
       variant="default"
       padding="md"
+      id={`board-slot-${slot.id}`}
+      tabIndex={-1}
       data-testid={`skill-slot-card-${slot.id}`}
       data-skill-id={slot.skillId}
       data-skill-focus={effectiveFocus}
-      className="flex flex-col justify-between gap-3.5 transition-colors hover:border-border-brass-dim"
+      className="focus:outline-2 focus:outline-offset-2 focus:outline-accent-brass-bright flex flex-col justify-between gap-3.5 transition-colors hover:border-border-brass-dim"
     >
       <div className="space-y-3">
         {/* Card header: Skill identity + individual Spirit cost + 1-click Focus selector */}
@@ -469,9 +471,7 @@ export function SkillSlotCard({
                     className="flex-wrap gap-1"
                   >
                     <span className="opacity-85">
-                      {isMissing
-                        ? `${comboCopy.slotMissingPrefix}:`
-                        : `${comboCopy.slotConsumesPrefix}:`}
+                      {comboCopy.slotConsumesPrefix}:
                     </span>{" "}
                     <span>{mechanicLabel}</span>
                     {!isMissing && producers.length > 0 && (

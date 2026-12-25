@@ -503,6 +503,7 @@ function PlannerApp() {
 
             {activeTab === "macro" && (
               <MacroBoard
+                catalog={catalog}
                 build={activeBuild}
                 skills={POE2_SKILLS}
                 supports={POE2_SUPPORTS}
