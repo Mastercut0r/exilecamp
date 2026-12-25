@@ -8,6 +8,106 @@ Weder der reguläre Daten-Sync noch die Web-App rufen sie auf.
 
 Für #108 und #110 siehe [historische Auswahl und zehn fachlich geprüfte Referenzen](BUILD_SAMPLES.md).
 
+## Verbindliche Offline-Regressionen
+
+Nach der Installation genügt `pnpm test`. Für die zehn synthetischen Fälle allein
+und einen optionalen lokalen Bericht im Projektstamm ausführen
+
+```sh
+pnpm --filter @poe2-planner/data-sync test reference
+pnpm builds:audit packages/data-sync/src/build-audit/fixtures/references.json packages/data-sync/reports/references.json --overrides packages/data-sync/src/build-audit/fixtures/reference-overrides.json --case case-000007
+```
+
+Die [Regressionstests](../packages/data-sync/src/build-audit/reference-regressions.test.ts)
+prüfen die exportierten Rollen und Ziele, den Fokus vor und nach Belegung,
+einzelne mechanische Belege, Aktiv- und Spirit-Zahlen samt Basisreservierung,
+Freeze-Richtung, Sockel und Support-Ziele. Ohne Schadensziel bleibt der Fokus
+bei 3, 8 und 10 offen. Fall 9 bleibt trotz dreier mechanischer Lücken fokussiert.
+Bei 10 darf der fehlende Hauptskill keinen Konflikt erzeugen. Grundlage sind
+die [fachlichen Erwartungen](BUILD_SAMPLES.md#fachliche-erwartungen) und die
+Fokusregeln im [Konzept](CONCEPT.md). Die CLI zählt unter `expectations` nur
+per `--expect` übergebene Felder. Die Vitest-Prüfungen laufen separat.
+
+## Vom lokalen Abruf zum Einzelbefund
+
+1. Nur freigegebene lokale Exporte nach [BUILD_FETCH.md](BUILD_FETCH.md) verwenden.
+   Für die historischen 34 Fälle die [private Wiederholung](BUILD_SAMPLES.md#private-wiederholung)
+   einschließlich beider Fetch- und Convert-Aufrufe und der nummerierten Auswahl ausführen.
+   Bei vorhandenem `real.json` direkt mit Schritt 2 beginnen. Keine Referenz-Overrides
+   anwenden, da die Fallnummern in beiden Beständen unabhängig vergeben wurden.
+2. Zweimal offline mit derselben Eingabe und neuen Dateinamen ausführen. Der
+   Bytevergleich schließt das abschließende LF ein. `--case` begrenzt nur stdout.
+
+```sh
+pnpm builds:audit packages/data-sync/.cache/real.json packages/data-sync/reports/a.json
+pnpm builds:audit packages/data-sync/.cache/real.json packages/data-sync/reports/b.json --case case-000001
+node -e "const fs=require('node:fs'), p='packages/data-sync/reports/'; require('node:assert')(fs.readFileSync(p+'a.json').equals(fs.readFileSync(p+'b.json')))"
+```
+
+3. Für dieselbe ID in `reports/real/report.json` die Gruppe in
+   `input.observed.groups` mit `derived.unresolved` unter `input`, den
+   Auslassungen und dem Einzelplan vergleichen. Im Audit zeigen `links` die
+   geprüften Richtungen und `omissions` die bei der Konvertierung ausgelassenen
+   Sockel. Danach Skillbeschreibung, Skilltypen und Support-Ausdruck in
+   `data/generated/` prüfen. Nur anonymisierte Einzelbefunde weitergeben.
+
+### Erster Audit mit Katalog 1.0
+
+Die Auswahl aus Juni und August deckt alle acht [Mechanikgruppen](BUILD_SAMPLES.md)
+und 22 Ascendancies ab. Beide Berichte waren bytegleich (je 365 520 Byte).
+Die zwei JSON-Zeilen der CLI umfassten zusammen rund 1,7 KiB ohne pnpm-Ausgaben.
+
+| Bereich | Ergebnis für 34 historische Fälle ohne Overrides |
+| --- | --- |
+| Zuordnung | 34 Teilpläne, kein Ausfall. 28 von 1 858 Sockeln ungeklärt (22 unbekannt, 6 mehrdeutig). Bei allen 21 verlorenen von 501 aktiven Gruppen fehlt die ID am ersten Sockel. |
+| Profil und Board | Je 24 offene und 10 gestreute Fokuswerte. Plausibilität offen bei je 22, plausibel bei je 6. Nur `real/case-000016` wechselt von bedingt zu gering. Automatische Identitäten verraten keine Schadensabsicht. |
+| Links | 1 261 geprüfte Support-Links, 206 abgelehnt. 189-mal fehlt ein erforderlicher Typ, 14-mal doppelte Familie, 4-mal ausgeschlossener Typ (Mehrfachgründe möglich). Alle 38 erkannten Trigger-Links akzeptiert. |
+| Häufige abgelehnte Paare | Ritualistic Curse → Blasphemy 6-mal, Magnified Area II → Wind Dancer und Cooldown Recovery II → Convalescence je 5-mal. |
+
+**Fachliche Nachprüfung** anhand der Gruppen, der exportierten Varianten und des Katalogs
+
+- **Datenlücke** bei `real/case-000003`, Gruppe 17. Der einzige Sockel ist unbekannt.
+  Ohne Hauptgem ist der fehlende Slot nachvollziehbar. Kein Beleg für eine falsche Kompatibilitätsregel.
+- **Fehlende Trigger-Zuordnung** bei `real/case-000001`, Gruppe 5. Pounce löst laut
+  Beschreibung ein gesockeltes Mal aus. Freezing Mark auf 2 hat den Typ `Mark`.
+  Der Decoder setzt Links nur bei `TriggersOtherSkill`, das Pounce trotz `Meta` fehlt.
+  Dadurch fehlt 1 → 2 schon im Manifest. Die Konvertierung verwirft 2 und prüft
+  Eternal Mark auf 3 nur gegen Pounce. Das erklärt den fehlenden Typ `Mark`.
+  Die 38 erkannten Links messen daher keine vollständige Trigger-Abdeckung.
+- **Grenze des Linkmodells** bei `real/case-000007`, Gruppe 11. Blasphemy macht
+  gesockelte Flüche zu Auren. Unter anderem Temporal Chains auf 3 fehlt im Plan.
+  Ritualistic Curse auf 6 verlangt `AppliesCurse`, das dem Host fehlt. Für die
+  Sockel 2–5 fehlt eine Beziehung für eingebettete Skills ohne Trigger.
+- **Mögliche Domain- oder Kataloglücke** bei `real/case-000005`, Gruppe 7.
+  Magnified Area II auf 2 verlangt `Area` oder `MinionsCanExplode`. Wind Dancer
+  hat keinen dieser Typen, beschreibt aber Gale Force als ausgelösten Schaden
+  im Umkreis. Die Ablehnung passt zum Buff. Ob der Support die Teilfertigkeit
+  erreicht, bleibt separat zu prüfen.
+
+Kein bestätigter Domain-Fehler. Bei allen 34 Fällen bleibt der Patch unbekannt,
+deshalb fließt kein Baum in den Coach ein. DoT hat nur einen engen Treffer.
+Reiner Kältewolf, absichtliche Widersprüche und fehlende Ziele lassen sich aus
+der Auswahl nicht zuverlässig ableiten. Die Hinweise sind keine Sollwerte.
+
+### Patchwechsel und Review
+
+Alten Bericht lokal behalten. Nach dem regulären Katalogwechsel mit derselben
+Auswahl und unveränderten Vorgaben vergleichen
+
+```sh
+pnpm builds:audit packages/data-sync/.cache/real.json packages/data-sync/reports/patch.json --previous packages/data-sync/reports/a.json
+```
+
+`changes` ist Teil dieser Vergleichsdatei. Für Bytevergleiche beide Läufe ohne
+`--previous` starten. Neue Exporte separat dekodieren, Auswahl und Fallidentität
+erneut prüfen und unbekannte Patches nicht nachträglich raten. Bei veränderten
+Referenzen zuerst den betroffenen Skill, Link oder die Profilregel nachprüfen.
+Im Review Fall-ID, bisheriges und neues Soll sowie fachliche Quelle nennen.
+Erst nach Prüfung Test und Fallbeschreibung gemeinsam ändern. Keine automatische
+Übernahme des Istwerts. Ungeprüfte Unterschiede bleiben Hinweise.
+
+## Synthetisches Minimalbeispiel
+
 Nach `pnpm install --frozen-lockfile` im Projektstamm ausführen.
 
 ```sh
