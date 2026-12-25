@@ -37,7 +37,7 @@ Das Manifest enthält mindestens einen Fall in `cases`. Die Ausgabe sortiert ein
 Fall-IDs aufsteigend, verwendet die Feldreihenfolge des Schemas, zwei Leerzeichen
 Einrückung und ein abschließendes LF. Alle übrigen Listen behalten ihre Reihenfolge.
 
-- Herkunft pro Fall umfasst `caseId`, `source` (`synthetic`, `local` oder `poe.ninja`), `league` (`Standard`, `Hardcore` oder `unknown`), `patch` (etwa `1.0` oder explizit `unknown`) und `snapshot` (fester ISO-8601-Zeitpunkt in UTC). Weitere bekannte Ligen vor der Aufnahme in der Positivliste ergänzen.
+- Herkunft pro Fall umfasst `caseId`, `source` (`synthetic`, `local` oder `poe.ninja`), `league` (`Standard`, `Hardcore`, `Runes of Aldur`, `Conquerors of Wraeclast` oder `unknown`), `patch` (etwa `1.0` oder explizit `unknown`) und `snapshot` (fester ISO-8601-Zeitpunkt in UTC). Weitere bekannte Ligen vor der Aufnahme in der Positivliste ergänzen.
 - `observed` enthält Klasse, zugehörige Ascendancy oder `null`, Level 1–100, optional eindeutige `treeNodeIds` und geordnete `groups`. Gruppen-IDs sind pro Fall eindeutig, Sockelnummern pro Gruppe. Gruppe und Gem haben jeweils einen eigenen Aktivstatus `enabled`. Gerichtete Links verbinden Sockel derselben Gruppe vom Support zum Skill oder vom Trigger zum ausgelösten Skill. Wiederholt eingesetzte Gems dürfen dieselbe Katalog-ID haben.
 - Gem-ID und englischer Name dürfen nur aus dem eingecheckten Katalog stammen. Ungeprüfte Bezeichnungen weglassen. Ohne ID bleibt der Sockel erhalten und benötigt einen Eintrag in `derived.unresolved` mit `groupId`, `socket` und `reason` (`unknown`, `ambiguous` oder `unsupported`). Pro Sockel ist höchstens ein solcher Eintrag erlaubt.
 - `editorial.purpose` kennzeichnet optional den redaktionellen Testzweck. Die Prüfung kontrolliert das Format und die Referenzen. Sie bewertet keine Spielmechaniken.
@@ -49,12 +49,13 @@ Einrückung und ein abschließendes LF. Alle übrigen Listen behalten ihre Reihe
 | 3 | Datei nicht lesbar |
 | 4 | Ungültiges JSON oder Schema einschließlich doppelter IDs und ungültiger Verweise |
 
+Der Befehl [`pnpm builds:fetch`](BUILD_FETCH.md) bereitet private Exporte für die Konvertierung vor.
+
 ## Geplante Root-Befehle
 
 Diese Befehle werden erst mit ihrer jeweiligen Implementierung freigeschaltet.
 
 | Befehl | Geplanter Schritt |
 | --- | --- |
-| `pnpm builds:fetch` | Quellen abrufen und Snapshots lokal zwischenspeichern |
 | `pnpm builds:convert` | Exporte dekodieren, anonymisierte Gruppen zuordnen und BuildPlans ableiten |
 | `pnpm builds:audit` | BuildPlans offline auswerten und einen kompakten Prüfbericht erstellen |
