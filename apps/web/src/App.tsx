@@ -20,6 +20,7 @@ import {
   updateBuildPlanMeta,
   updateSkillSlotRole,
   type BuildPlan,
+  type BuildProfileUpdate,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { assessProfile } from "./state/assess-profile";
@@ -274,6 +275,12 @@ function PlannerApp() {
     }));
   }
 
+  function handleUpdateProfile(patch: BuildProfileUpdate) {
+    updateActiveBuild((current) =>
+      current === activeBuild ? updateBuildProfile(current, patch) : current,
+    );
+  }
+
   function handleCreateBuild(payload: CreateBuildPayload) {
     const created = createEmptyBuildPlan({
       id: generateBuildId(),
@@ -488,13 +495,7 @@ function PlannerApp() {
                     updateBuildPlanMeta(current, patch),
                   )
                 }
-                onUpdateProfile={(patch) =>
-                  updateActiveBuild((current) =>
-                    current === activeBuild
-                      ? updateBuildProfile(current, patch)
-                      : current,
-                  )
-                }
+                onUpdateProfile={handleUpdateProfile}
                 onDuplicateBuild={handleDuplicateActiveBuild}
                 onExportBuild={() => setImportExportTab("export")}
                 onDeleteBuild={handleDeleteActiveBuild}
@@ -503,6 +504,8 @@ function PlannerApp() {
 
             {activeTab === "macro" && (
               <MacroBoard
+                onUpdateProfile={handleUpdateProfile}
+                onGoToProfile={() => selectWorkspaceTab("profile")}
                 catalog={catalog}
                 build={activeBuild}
                 skills={POE2_SKILLS}

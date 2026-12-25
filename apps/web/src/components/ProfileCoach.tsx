@@ -1,5 +1,6 @@
 import {
   applyBuildProfileSuggestion,
+  updateBuildProfile,
   isPlausible,
   hasLowPlausibility,
   getFocusTagLabel,
@@ -18,6 +19,7 @@ import {
 import { useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { findingReason, type UiMessages } from "../i18n/messages";
+import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { Button, Callout, InfoTrigger } from "./ui";
 
 type Messages = UiMessages["profile"];
@@ -186,15 +188,18 @@ export function TagHelp({
   );
 }
 
-function Preview({
+export function Preview({
+  build,
   change,
   apply,
   ...ctx
-}: Context & { change: ProfileChange; apply: () => void }) {
+}: Context & { build: BuildPlan; change: ProfileChange; apply: () => void }) {
   const { messages, locale } = ctx;
   const { overview: m, coach: c } = messages;
   const { update, before, after } = change;
   const label = (id: string) => getFocusTagLabel(id, locale);
+  const copy = boardAssessmentCopy[locale];
+  const next = updateBuildProfile(build, update);
   const proof = after.plausibility.supportedConnections;
   const skill =
     proof.find((f) => f.code === "COMBINED_PRIMARY_SKILL_SUPPORTED") ??
@@ -206,15 +211,29 @@ function Preview({
       <h4 className="font-semibold text-accent-brass-bright">
         {c[change.reason]}
       </h4>
-      <strong className="text-ink-primary">
-        {change.goalTagIds.map(label).join(" · ")}
-      </strong>
+      <div className="space-y-1 bg-surface-inset p-2">
+        <p>
+          <strong>{copy.before}</strong> ·{" "}
+          {build.focusTags.map(label).join(", ")}
+        </p>
+        <p>
+          <strong>{copy.after}</strong> · {next.focusTags.map(label).join(", ")}
+        </p>
+      </div>
       {before.plausibility.findings
-        .filter(f => f.evidence.stylePlan && !after.plausibility.findings.some(next => next.id === f.id))
-        .map(f => <p key={f.id}>{explain(f, ctx)}</p>)}
+        .filter(
+          (f) =>
+            f.evidence.stylePlan &&
+            !after.plausibility.findings.some((next) => next.id === f.id),
+        )
+        .map((f) => (
+          <p key={f.id}>{explain(f, ctx)}</p>
+        ))}
       {after.plausibility.findings
-        .filter(f => f.evidence.stylePlan && f !== skill)
-        .map(f => <p key={f.id}>{explain(f, ctx)}</p>)}
+        .filter((f) => f.evidence.stylePlan && f !== skill)
+        .map((f) => (
+          <p key={f.id}>{explain(f, ctx)}</p>
+        ))}
       {skill && <p>{explain(skill, ctx)}</p>}
       {source && source !== skill && <p>{explain(source, ctx)}</p>}
       <div className="space-y-1">
@@ -239,7 +258,7 @@ function Preview({
                 ")"
               : "—";
           return (
-            describe(a) !== describe(b) && (
+            (a.explicit || b.explicit || describe(a) !== describe(b)) && (
               <p key={key}>
                 {messages[key]} · {describe(a)} → {describe(b)}
               </p>
@@ -261,7 +280,11 @@ function Preview({
           </strong>
         </p>
       </div>
-      <Button className="self-start" variant="primary" onClick={apply}>
+      <Button
+        className="self-start max-w-full h-auto! min-h-[34px] whitespace-normal!"
+        variant="primary"
+        onClick={apply}
+      >
         {c.apply}
       </Button>
     </div>
@@ -284,6 +307,52 @@ function profile(build: BuildPlan) {
     },
   };
 }
+export function useCoachActions(
+  input: Props["input"],
+  onUpdate: Props["onUpdate"],
+) {
+  const build = input.buildPlan;
+  const anchor = useRef<HTMLDivElement>(null);
+  const keyFor = (selection: BuildProfileUpdate) =>
+    JSON.stringify([
+      build.id,
+      build.skillSlots,
+      build.meta.importedNodeIds,
+      selection,
+    ]);
+  const current = keyFor(profile(build));
+  const [state, setState] = useState<{
+    key: string;
+    mode?: "hidden" | "preview";
+    undo?: BuildProfileUpdate;
+  }>({ key: current });
+  // External edits discard both the preview and undo. An accepted change
+  // supplies the next key atomically, retaining only the previous profile.
+  if (state.key !== current) setState({ key: current });
+  const preview = state.mode === "preview";
+  function transition(next: typeof state, patch?: BuildProfileUpdate) {
+    flushSync(() => {
+      setState(next);
+      if (patch) onUpdate(patch);
+    });
+    const selector =
+      next.mode === "preview" ? "button[aria-expanded]" : "button";
+    anchor.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }
+  function apply(change: ProfileChange) {
+    const next = applyBuildProfileSuggestion(input, change);
+    if (next !== build)
+      transition(
+        { key: keyFor(profile(next)), undo: profile(build) },
+        profile(next),
+      );
+  }
+  function undo() {
+    if (state.undo) transition({ key: keyFor(state.undo) }, state.undo);
+  }
+  return { anchor, current, state, setState, preview, transition, apply, undo };
+}
+
 export function ProfileCoach({
   input,
   assessment,
@@ -301,38 +370,15 @@ export function ProfileCoach({
   const insufficient = choices.some(
     (x) => x.reason === "INSUFFICIENT_EVIDENCE",
   );
-  const anchor = useRef<HTMLDivElement>(null);
-  const current = JSON.stringify(profile(build));
-  const [state, setState] = useState<{
-    key: string;
-    mode?: "hidden" | "preview";
-    undo?: BuildProfileUpdate;
-  }>({ key: current });
-  // External edits discard both the preview and undo. An accepted change
-  // supplies the next key atomically, retaining only the previous profile.
-  if (state.key !== current) setState({ key: current });
-  const preview = state.mode === "preview";
-  function transition(next: typeof state, patch?: BuildProfileUpdate) {
-    flushSync(() => {
-      setState(next);
-      if (patch) onUpdate(patch);
-    });
-    anchor.current?.querySelector<HTMLButtonElement>("button")?.focus();
-  }
-  function apply(change: ProfileChange) {
-    const next = applyBuildProfileSuggestion(input, change);
-    if (next !== build)
-      transition(
-        { key: JSON.stringify(profile(next)), undo: profile(build) },
-        profile(next),
-      );
-  }
+  const { anchor, current, state, setState, preview, transition, apply, undo } =
+    useCoachActions(input, onUpdate);
   const wide = ["extreme", "overloaded", "scattered"].includes(focus.status);
   const good = isPlausible(p.status) && !wide && focus.hasDamage;
   function headline() {
     if (wide) return c.wide;
     if (!focus.hasIdentity) return c.start;
-    if (focus.status === "focused" && hasLowPlausibility(p.status)) return c.focused;
+    if (focus.status === "focused" && hasLowPlausibility(p.status))
+      return c.focused;
     if (p.issues.length || p.dataLimitations.length) return c.check;
     if (!focus.hasDamage) return c.damage;
     if (insufficient || !good) return c.unknown;
@@ -391,19 +437,16 @@ export function ProfileCoach({
         </Button>
       ) : (
         <Callout
-          tone={good ? "jade" : hasLowPlausibility(p.status) ? "crimson" : "brass"}
+          tone={
+            good ? "jade" : hasLowPlausibility(p.status) ? "crimson" : "brass"
+          }
           dataTestId="profile-coach"
         >
           <div className="space-y-2 py-1 text-sm [overflow-wrap:anywhere]">
             {state.undo && (
               <div className="flex flex-wrap items-center gap-3 text-accent-jade">
                 {c.done}
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    transition({ key: JSON.stringify(state.undo) }, state.undo)
-                  }
-                >
+                <Button size="sm" onClick={undo}>
                   {c.undo}
                 </Button>
               </div>
@@ -484,6 +527,7 @@ export function ProfileCoach({
               <div className="grid gap-5 lg:grid-cols-2">
                 {changes.map((change) => (
                   <Preview
+                    build={build}
                     key={change.id}
                     {...ctx}
                     change={change}

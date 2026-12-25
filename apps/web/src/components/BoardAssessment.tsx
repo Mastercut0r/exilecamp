@@ -5,6 +5,7 @@
   resolveLocalizedText,
   type BoardMechanicFinding,
   type BuildPlan,
+  type BuildProfileUpdate,
   type ComboMechanicSource,
   type MechanicTag,
   type ProfileGoalSource,
@@ -16,6 +17,7 @@ import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
 import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { BoardCoach } from "./BoardCoach";
 import { Button, Callout, StatusBadge, SurfaceCard } from "./ui";
 
 function Breakdown({
@@ -60,11 +62,17 @@ function Breakdown({
 }
 
 export function BoardAssessment({
+  onUpdateProfile,
+  onGoToProfile,
+  onPickSkill,
   build,
   catalog,
   locale,
   messages,
 }: {
+  onUpdateProfile?: (patch: BuildProfileUpdate) => void;
+  onGoToProfile?: () => void;
+  onPickSkill: () => void;
   build: BuildPlan;
   catalog: ProfilePlausibilityCatalogIndex;
   locale: SupportedLocale;
@@ -183,6 +191,13 @@ export function BoardAssessment({
           <>
             {slot(f.attack.slotId)} {m.excludes} {tag(f.form)} (
             {[...f.otherForms.map(tag), ...f.weaponRequirements].join(", ")}).
+            {onGoToProfile && (
+              <div>
+                <Button size="sm" onClick={onGoToProfile}>
+                  {messages.passiveTreePreview.editProfileButton}
+                </Button>
+              </div>
+            )}
           </>
         );
       case "manualFormSwitch":
@@ -220,6 +235,14 @@ export function BoardAssessment({
                 ": " +
                 mechanic(f.mechanic)}
             <p>{resolveLocalizedText(f.consumer.usageSummary, locale)}</p>
+            {f.code === "missingSource" && (
+              <>
+                <p>{m.checkSource}</p>
+                <Button size="sm" onClick={onPickSkill}>
+                  {m.pick}
+                </Button>
+              </>
+            )}
           </>
         );
     }
@@ -243,34 +266,67 @@ export function BoardAssessment({
         title={m.goals}
         summary={counts(goals.map((g) => g.status)) || m.noGoals}
       >
-        {goals.length > 0 &&
-          goals.map((g) => (
-            <li key={g.tagId} className="border-t border-border-hairline pt-2">
-              <strong>{tag(g.tagId)}</strong>{" "}
-              {g.primary && (
-                <StatusBadge variant="highlight">{m.primary}</StatusBadge>
-              )}
-              <span
-                className={
-                  g.status === "evidenced"
-                    ? "text-accent-jade"
-                    : "text-ink-secondary"
-                }
+        {goals.length > 0 && (
+          <>
+            {goals.map((g) => (
+              <li
+                key={g.tagId}
+                className="border-t border-border-hairline pt-2"
               >
-                {" "}
-                · {m[g.status]}
-              </span>
-              {g.reason !== "skillMatch" &&
-                g.reason !== "conditionalSource" && (
-                  <p className="text-ink-secondary">{m[g.reason]}</p>
+                <strong>{tag(g.tagId)}</strong>{" "}
+                {g.primary && (
+                  <StatusBadge variant="highlight">{m.primary}</StatusBadge>
                 )}
-              {g.sources.map((s, i) => (
-                <div className="text-ink-secondary" key={i}>
-                  {source(s)}
-                </div>
-              ))}
-            </li>
-          ))}
+                <span
+                  className={
+                    g.status === "evidenced"
+                      ? "text-accent-jade"
+                      : "text-ink-secondary"
+                  }
+                >
+                  {" "}
+                  · {m[g.status]}
+                </span>
+                {g.reason !== "skillMatch" &&
+                  g.reason !== "conditionalSource" && (
+                    <p className="text-ink-secondary">{m[g.reason]}</p>
+                  )}
+                {g.sources.map((s, i) => (
+                  <div className="text-ink-secondary" key={i}>
+                    {source(s)}
+                  </div>
+                ))}
+              </li>
+            ))}
+            {goals.some((g) => g.status === "open") && (
+              <li className="flex flex-wrap gap-2">
+                <Button size="sm" onClick={onPickSkill}>
+                  {m.pick}
+                </Button>
+                {onGoToProfile && (
+                  <Button size="sm" variant="ghost" onClick={onGoToProfile}>
+                    {messages.passiveTreePreview.editProfileButton}
+                  </Button>
+                )}
+              </li>
+            )}
+            {onUpdateProfile && (
+              <BoardCoach
+                build={build}
+                catalog={catalog}
+                locale={locale}
+                messages={messages.profile}
+                unresolved={goals
+                  .filter((g) => g.status === "open")
+                  .map((g) => g.tagId)}
+                conflicts={findings.flatMap((f) =>
+                  f.code === "incompatibleMainAttack" ? [f.form] : [],
+                )}
+                onUpdate={onUpdateProfile}
+              />
+            )}
+          </>
+        )}
       </Breakdown>
       <Breakdown
         title={m.mechanics}

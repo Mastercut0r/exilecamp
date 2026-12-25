@@ -1,4 +1,10 @@
 ﻿const en = {
+  before: "Before",
+  after: "After",
+  alternatives: "Optional profile changes for",
+  checkSource:
+    "Check which skill, support or item supplies this effect before it is needed.",
+  pick: "Find a skill",
   goals: "Goal coverage",
   mechanics: "Mechanical consistency",
   empty: "Add your first skill to check how the build works.",
@@ -32,6 +38,12 @@
   possible: "Check trigger and uptime.",
 };
 const de: typeof en = {
+  before: "Vorher",
+  after: "Nachher",
+  alternatives: "Optionale Profiländerungen für",
+  checkSource:
+    "Prüfe, welcher Skill, Support oder Gegenstand den Effekt rechtzeitig auslöst.",
+  pick: "Skill suchen",
   goals: "Zielerfüllung",
   mechanics: "Mechanische Stimmigkeit",
   empty: "Füge deinen ersten Skill hinzu, um das Zusammenspiel zu prüfen.",

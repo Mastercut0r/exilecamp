@@ -1,6 +1,9 @@
 ﻿// @vitest-environment jsdom
 import {
   createEmptyBuildPlan,
+  updateBuildProfile,
+  type BuildPlan,
+  type BuildProfileUpdate,
   type BuildSkillSlot,
   type SupportedLocale,
 } from "@poe2-planner/domain";
@@ -9,6 +12,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { getUiMessages } from "../i18n/messages";
 import { MacroBoard } from "./MacroBoard";
 
@@ -26,10 +30,6 @@ function render(
   id = "one",
   locale: SupportedLocale = "en",
 ) {
-  if (!host.isConnected) {
-    document.body.append(host);
-    root = createRoot(host);
-  }
   const build = createEmptyBuildPlan({
     id,
     name: id,
@@ -37,23 +37,36 @@ function render(
     skillSlots,
     focusTags,
   });
-  flushSync(() =>
-    root.render(
-      <MacroBoard
-        build={build}
-        skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
-        locale={locale}
-        messages={getUiMessages(locale)}
-        onAddSkill={vi.fn()}
-        onAssignSkill={vi.fn()}
-        onRemoveSlot={vi.fn()}
-        onChangeSlotFocus={vi.fn()}
-        onOptimizeSupports={vi.fn()}
-      />,
-    ),
-  );
+  flushSync(() => draw(build, locale));
   return host.querySelector<HTMLElement>('[data-testid="board-assessment"]')!;
+}
+
+const goToProfile = vi.fn();
+function draw(
+  build: BuildPlan,
+  locale: SupportedLocale,
+  onUpdateProfile: (patch: BuildProfileUpdate) => void = vi.fn(),
+) {
+  if (!host.isConnected) {
+    document.body.append(host);
+    root = createRoot(host);
+  }
+  root.render(
+    <MacroBoard
+      build={build}
+      onGoToProfile={goToProfile}
+      onUpdateProfile={onUpdateProfile}
+      skills={POE2_SKILLS}
+      supports={POE2_SUPPORTS}
+      locale={locale}
+      messages={getUiMessages(locale)}
+      onAddSkill={vi.fn()}
+      onAssignSkill={vi.fn()}
+      onRemoveSlot={vi.fn()}
+      onChangeSlotFocus={vi.fn()}
+      onOptimizeSupports={vi.fn()}
+    />,
+  );
 }
 afterEach(() => {
   root.unmount();
@@ -130,4 +143,142 @@ it("only cites the active support variant", () => {
   expect(board.textContent).toContain("Requires Shock");
   render([arc], ["Shock"]);
   expect(board.textContent).not.toContain("Requires Shock");
+});
+
+function button(label: string) {
+  return [...host.querySelectorAll("button")].find(
+    (b) => b.textContent === label,
+  );
+}
+function click(label: string) {
+  flushSync(() => button(label)!.click());
+}
+
+const initial = createEmptyBuildPlan({
+  id: "coach",
+  name: "Winter",
+  className: "Druid",
+  focusTags: ["Ranged", "Wolf", "Fire", "Shock", "Armour", "Custom85"],
+  profilePriorities: { primaryIdentity: "Wolf", primaryDamage: "Fire" },
+  skillSlots: [
+    {
+      ...slot("WolfPounce", "setup"),
+      activeVariantId: "a",
+      variants: [
+        { id: "a", name: "A", supportIds: [] },
+        { id: "b", name: "B", supportIds: ["ShockConductionSupportTwo"] },
+      ],
+    },
+  ],
+});
+function interactive(locale: SupportedLocale) {
+  let build: BuildPlan = {
+    ...initial,
+    meta: { ...initial.meta, importedNodeIds: [42] },
+  };
+  const update = vi.fn((patch: BuildProfileUpdate) => {
+    build = updateBuildProfile(build, patch);
+    draw(build, locale, update);
+  });
+  function replace(next: BuildPlan) {
+    build = next;
+    flushSync(() => draw(next, locale, update));
+    host.querySelector("details")!.open = true;
+  }
+  replace(build);
+  return { current: () => build, update, replace };
+}
+
+it.each(["en", "de"] as const)(
+  "previews and confirms only profile fields, supports Escape, keep and exact undo in %s",
+  (locale) => {
+    const { current, update } = interactive(locale);
+    const original = current();
+    const m = getUiMessages(locale).profile;
+    const c = m.coach;
+    const copy = boardAssessmentCopy[locale];
+    expect(button(c.apply)).toBeUndefined();
+    click(c.show);
+    expect(host.textContent).toContain(copy.before);
+    expect(host.textContent).toContain(copy.after);
+    expect(host.textContent).toContain(m.primaryDamage);
+    expect(host.textContent).toContain(m.explicit);
+    button(c.apply)!.focus();
+    flushSync(() =>
+      button(c.apply)!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(document.activeElement).toBe(button(c.show));
+    click(c.show);
+    click(m.cancel);
+    expect(button(c.apply)).toBeUndefined();
+    click(c.show);
+    click(c.keep);
+    expect(document.activeElement).toBe(button(c.open));
+    expect(update).not.toHaveBeenCalled();
+    click(c.open);
+    click(c.show);
+    click(c.apply);
+    expect(current().focusTags).toEqual(
+      expect.arrayContaining(["Cold", "Armour", "Custom85"]),
+    );
+    expect(current().profilePriorities?.primaryDamage).toBe("Cold");
+    expect(current().skillSlots).toBe(original.skillSlots);
+    expect(current().meta).toBe(original.meta);
+    expect(document.activeElement).toBe(button(c.undo));
+    click(c.undo);
+    expect(current()).toEqual(original);
+    expect(update).toHaveBeenCalledTimes(2);
+    expect(document.activeElement).toBe(button(c.show));
+  },
+);
+
+it.each(["build", "slot", "variant", "selection", "tree"])(
+  "discards preview and undo after a %s change, even on return",
+  (kind) => {
+    const { current, replace } = interactive("en");
+    const c = getUiMessages("en").profile.coach;
+    function change() {
+      const b = current();
+      switch (kind) {
+        case "build":
+          return { ...b, id: "another" };
+        case "slot":
+          return { ...b, skillSlots: [] };
+        case "variant":
+          return {
+            ...b,
+            skillSlots: [{ ...b.skillSlots[0]!, activeVariantId: "b" }],
+          };
+        case "selection":
+          return updateBuildProfile(b, { addTags: ["Life"] });
+        default:
+          return { ...b, meta: { ...b.meta, importedNodeIds: [] } };
+      }
+    }
+    const original = current();
+    click(c.show);
+    replace(change());
+    replace(original);
+    expect(button(c.apply)).toBeUndefined();
+    click(c.show);
+    click(c.apply);
+    const accepted = current();
+    replace(change());
+    replace(accepted);
+    expect(button(c.undo)).toBeUndefined();
+  },
+);
+
+it("keeps check-only advice read-only and opens the existing picker or profile", () => {
+  const board = render([], ["Melee", "Physical", "Bleed"]);
+  const ui = getUiMessages("en");
+  expect(board.textContent).toContain(ui.profile.coach.source);
+  expect(button(ui.profile.coach.apply)).toBeUndefined();
+  expect(button(ui.profile.coach.show)).toBeUndefined();
+  click(ui.passiveTreePreview.editProfileButton);
+  expect(goToProfile).toHaveBeenCalledOnce();
+  click(boardAssessmentCopy.en.pick);
+  expect(host.querySelector('[role="dialog"]')).toBeTruthy();
 });
