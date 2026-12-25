@@ -1,0 +1,402 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000001",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Druid",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "LunarAssault"
+              }
+            ],
+            "links": []
+          },
+          {
+            "groupId": 2,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "WolfShred"
+              }
+            ],
+            "links": []
+          },
+          {
+            "groupId": 3,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "HeraldOfIce"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000002",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Ranger",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "LightningArrow"
+              },
+              {
+                "socket": 2,
+                "enabled": true,
+                "id": "RapidAttacksSupport"
+              }
+            ],
+            "links": [
+              {
+                "kind": "supports",
+                "from": 2,
+                "to": 1
+              }
+            ]
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000003",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Warrior",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "Boneshatter"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000004",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Sorceress",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "FrostBomb"
+              }
+            ],
+            "links": []
+          },
+          {
+            "groupId": 2,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "Arc"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000005",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Witch",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "EssenceDrain"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000006",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Witch",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "SkeletalArsonist"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000007",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Sorceress",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "Spark"
+              }
+            ],
+            "links": []
+          },
+          {
+            "groupId": 2,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "CastOnCriticalStrike"
+              },
+              {
+                "socket": 2,
+                "enabled": true,
+                "id": "Arc"
+              },
+              {
+                "socket": 3,
+                "enabled": true,
+                "id": "ControlledDestructionSupport"
+              }
+            ],
+            "links": [
+              {
+                "kind": "triggers",
+                "from": 1,
+                "to": 2
+              },
+              {
+                "kind": "supports",
+                "from": 3,
+                "to": 1
+              }
+            ]
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000008",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Warrior",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "ShockwaveTotem"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000009",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Druid",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "WolfShred"
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000010",
+      "source": "synthetic",
+      "league": "unknown",
+      "patch": "1.0",
+      "snapshot": "2026-12-25T00:00:00Z",
+      "observed": {
+        "class": "Ranger",
+        "ascendancy": null,
+        "level": 80,
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "WindDancer"
+              }
+            ],
+            "links": []
+          },
+          {
+            "groupId": 2,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": [
+          {
+            "groupId": 2,
+            "socket": 1,
+            "reason": "unknown"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -6,6 +6,8 @@ Weder der reguläre Daten-Sync noch die Web-App rufen sie auf.
 
 ## Reproduzieren
 
+Für #108 und #110 siehe [historische Auswahl und zehn fachlich geprüfte Referenzen](BUILD_SAMPLES.md).
+
 Nach `pnpm install --frozen-lockfile` im Projektstamm ausführen.
 
 ```sh
