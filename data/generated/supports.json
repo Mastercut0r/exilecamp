@@ -122,10 +122,10 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 20,
           "statId": "support_acrimony_damage_over_time_+%_final",
-          "label": "+20% more Damage"
+          "label": "+20% more Damage over Time"
         }
       ],
       "drawbacks": [
@@ -558,12 +558,6 @@
       "effects": [
         {
           "kind": "moreDamage",
-          "value": 40,
-          "statId": "grenade_hit_damage_+%_final_per_500_ms_stopped_cap",
-          "label": "+40% more Damage"
-        },
-        {
-          "kind": "moreDamage",
           "value": 10,
           "statId": "grenade_hit_damage_+%_final_per_500_ms_stopped_up_to_cap",
           "label": "+10% more Damage"
@@ -624,13 +618,13 @@
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "mixed_maladies_poison_effect_+%_final_vs_bleeding",
-          "label": "+20% Ailment/Control effect"
+          "label": "+20% more Poison Effect"
         },
         {
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "mixed_maladies_bleed_effect_+%_final_vs_poisoned",
-          "label": "+20% Ailment/Control effect"
+          "label": "+20% more Bleed Effect"
         }
       ],
       "drawbacks": [
@@ -1235,11 +1229,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 2,
+          "statId": "gain_%_damage_as_lighting_per_mana_flask_charge_consumed",
+          "label": "+2% extra/added Damage"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -1287,11 +1286,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 1,
+          "statId": "gain_%_damage_as_lighting_per_mana_flask_charge_consumed",
+          "label": "+1% extra/added Damage"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -1338,7 +1342,7 @@
           "kind": "crit",
           "value": 5,
           "statId": "apply_X_stacks_of_critical_weakness_on_hit_vs_enemies_on_full_life",
-          "label": "+5% Critical bonus"
+          "label": "Applies 5 stacks of Critical Weakness"
         }
       ],
       "drawbacks": [
@@ -1511,7 +1515,14 @@
           "label": "Crossbow Attack % Chance To Not Consume Ammo"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -20,
+          "statId": "support_ammo_conservation_crossbow_reload_speed_+%_final",
+          "label": "-20% Reload Speed"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -1612,7 +1623,7 @@
           "kind": "ailmentBuildup",
           "value": 30,
           "statId": "shock_effect_+%",
-          "label": "+30% Ailment/Control effect"
+          "label": "+30% increased Shock Effect"
         }
       ],
       "drawbacks": [
@@ -1733,16 +1744,9 @@
         "strikes_are_ancestrally_boosted"
       ],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 3,
-          "statId": "ancestral_aid_required_count_of_recent_blocks",
-          "label": "Ancestral Aid Required Count Of Recent Blocks"
-        },
         {
           "kind": "comboPayoff",
           "statId": "strikes_are_ancestrally_boosted",
@@ -2102,12 +2106,6 @@
           "value": 8,
           "statId": "support_debilitate_hit_damage_+%_final_per_poison_stack",
           "label": "+8% more Damage"
-        },
-        {
-          "kind": "moreDamage",
-          "value": 40,
-          "statId": "support_debilitate_hit_damage_+%_final_max",
-          "label": "+40% more Damage"
         }
       ],
       "drawbacks": [],
@@ -2154,7 +2152,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -2667,10 +2667,15 @@
         "cannot_break_armour"
       ],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "consume_enemy_fully_broken_armour_to_trigger_armour_implosion",
+          "label": "Consume Enemy Fully Broken Armour To Trigger Armour Implosion"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -2832,10 +2837,16 @@
       ],
       "stats": [],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 2,
+          "statId": "gain_%_of_damage_as_physical_per_20_life_cost_up_to_40_%",
+          "label": "+2% extra/added Damage"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -3037,12 +3048,6 @@
           "value": 100,
           "statId": "support_cooldown_reduction_cooldown_recovery_+%",
           "label": "+100% Cooldown Recovery"
-        },
-        {
-          "kind": "leechRecovery",
-          "value": 100,
-          "statId": "support_cooldown_reduction_cooldown_recovery_+%",
-          "label": "+100% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -3320,11 +3325,15 @@
         "consume_armour_break_to_trigger_battershout_explosion"
       ],
       "intents": [
-        "controlSynergy",
-        "damage",
-        "utilityDefense"
+        "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "consume_armour_break_to_trigger_battershout_explosion",
+          "label": "Consume Armour Break To Trigger Battershout Explosion"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -4041,10 +4050,10 @@
       ],
       "effects": [
         {
-          "kind": "crit",
+          "kind": "addedDamage",
           "value": 15,
           "statId": "support_blazing_crits_gain_%_fire_damage_with_attacks_on_critical_hit",
-          "label": "+15% Critical bonus"
+          "label": "+15% extra/added Damage"
         }
       ],
       "drawbacks": [],
@@ -4095,7 +4104,7 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "base_chance_to_inflict_bleeding_%",
-          "label": "+50% Ailment/Control effect"
+          "label": "50% chance to inflict Bleeding"
         }
       ],
       "drawbacks": [
@@ -4220,7 +4229,7 @@
           "kind": "ailmentBuildup",
           "value": 100,
           "statId": "base_chance_to_inflict_bleeding_%",
-          "label": "+100% Ailment/Control effect"
+          "label": "100% chance to inflict Bleeding"
         }
       ],
       "drawbacks": [],
@@ -4273,7 +4282,7 @@
           "kind": "ailmentBuildup",
           "value": 75,
           "statId": "base_chance_to_inflict_bleeding_%",
-          "label": "+75% Ailment/Control effect"
+          "label": "75% chance to inflict Bleeding"
         }
       ],
       "drawbacks": [],
@@ -4329,16 +4338,16 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 15,
+          "kind": "crit",
           "statId": "support_unseen_critical_damage_multiplier_+%_final_vs_blinded_enemies",
-          "label": "+15% more Damage"
+          "value": 15,
+          "label": "15% more Critical Damage Bonus"
         },
         {
           "kind": "crit",
           "value": 15,
           "statId": "support_unseen_critical_strike_chance_+%_final_vs_blinded_enemies",
-          "label": "+15% Critical bonus"
+          "label": "+15% Critical Hit Chance"
         }
       ],
       "drawbacks": [
@@ -4449,7 +4458,7 @@
           "kind": "ailmentBuildup",
           "value": 40,
           "statId": "blind_effect_+%",
-          "label": "+40% Ailment/Control effect"
+          "label": "+40% increased Blind Effect"
         }
       ],
       "drawbacks": [
@@ -4737,11 +4746,11 @@
         "support_trigger_blood_nova_on_attack_hit"
       ],
       "intents": [
-        "clearAoe"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "aftershock",
+          "kind": "trigger",
           "statId": "support_trigger_blood_nova_on_attack_hit",
           "label": "Trigger Blood Nova On Attack Hit"
         }
@@ -4851,8 +4860,20 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
-      "drawbacks": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "trigger_bone_shrapnel_explosion_on_killing_pinned_enemy",
+          "label": "Trigger Bone Shrapnel Explosion On Killing Pinned Enemy"
+        }
+      ],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_pin",
+          "label": "Cannot Pin"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -4906,7 +4927,13 @@
           "label": "Bone Spire Trigger On Hit"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "cannotInflictAilment",
+          "statId": "cannot_pin",
+          "label": "Cannot Pin"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -5414,8 +5441,7 @@
         "fully_broken_armour_and_sundered_armour_you_inflict_also_applies_to_cold_and_lightning_damage"
       ],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
         {
@@ -5423,12 +5449,6 @@
           "value": 50,
           "statId": "support_break_%_armour_on_freeze_or_electrocute",
           "label": "+50% Armour Break"
-        },
-        {
-          "kind": "defense",
-          "value": 50,
-          "statId": "support_break_%_armour_on_freeze_or_electrocute",
-          "label": "Break % Armour On Freeze Or Electrocute"
         }
       ],
       "drawbacks": [],
@@ -5535,14 +5555,14 @@
         "cannot_cause_stun_but_allow_stun_buildup"
       ],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 30,
+          "kind": "stunBuildup",
           "statId": "support_brink_hit_damage_stun_multiplier_+%_final",
-          "label": "+30% more Damage"
+          "value": 30,
+          "label": "+30% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -5597,14 +5617,14 @@
         "cannot_cause_stun_but_allow_stun_buildup"
       ],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 50,
+          "kind": "stunBuildup",
           "statId": "support_brink_hit_damage_stun_multiplier_+%_final",
-          "label": "+50% more Damage"
+          "value": 50,
+          "label": "+50% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -6244,7 +6264,6 @@
         "hazard_can_be_detonated_by_detonator_skills"
       ],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -6253,11 +6272,6 @@
           "value": 15,
           "statId": "support_trap_damage_+%_final",
           "label": "+15% more Damage"
-        },
-        {
-          "kind": "trigger",
-          "statId": "support_planned_trap_cannot_be_triggered_by_enemies",
-          "label": "Planned Trap Cannot Be Triggered By Enemies"
         }
       ],
       "drawbacks": [
@@ -6265,6 +6279,11 @@
           "kind": "manaMultiplier",
           "value": 10,
           "label": "+10% Mana Cost"
+        },
+        {
+          "kind": "limitRestriction",
+          "statId": "support_planned_trap_cannot_be_triggered_by_enemies",
+          "label": "Planned Trap Cannot Be Triggered By Enemies"
         }
       ],
       "addsProduces": [],
@@ -6382,12 +6401,6 @@
           "value": 2,
           "statId": "support_cannibalism_recover_%_maximum_life_on_kill",
           "label": "+2% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 2,
-          "statId": "support_cannibalism_recover_%_maximum_life_on_kill",
-          "label": "Cannibalism Recover % Maximum Life On Kill"
         }
       ],
       "drawbacks": [],
@@ -6442,12 +6455,6 @@
           "value": 3,
           "statId": "support_cannibalism_recover_%_maximum_life_on_kill",
           "label": "+3% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 3,
-          "statId": "support_cannibalism_recover_%_maximum_life_on_kill",
-          "label": "Cannibalism Recover % Maximum Life On Kill"
         }
       ],
       "drawbacks": [],
@@ -6562,7 +6569,7 @@
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "minion_cathas_brilliance_blind_aura_radius",
-          "label": "+20% Ailment/Control effect"
+          "label": "Minion Cathas Brilliance Blind Aura Radius: 20"
         },
         {
           "kind": "ailmentBuildup",
@@ -6989,7 +6996,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "support_trigger_shocked_ground_on_mark_activate",
+          "label": "Trigger Shocked Ground On Mark Activate"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [
         "Shock"
@@ -7397,7 +7410,7 @@
           "kind": "ailmentBuildup",
           "value": 8000,
           "statId": "chilling_ice_create_chilled_ground_on_freeze_base_duration_ms",
-          "label": "+8000% Ailment/Control effect"
+          "label": "Chilled Ground for 8s"
         }
       ],
       "drawbacks": [
@@ -7484,7 +7497,7 @@
           "kind": "leechRecovery",
           "value": 60,
           "statId": "support_greatwood_life_regeneration_rate_per_minute_%_per_totem_in_radius",
-          "label": "+60% Recovery / Leech"
+          "label": "+60% Recovery / Leech per minute"
         },
         {
           "kind": "moreDamage",
@@ -7861,7 +7874,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "poison_clouds_trigger_cloud_of_vipers",
+          "label": "Poison Clouds Trigger Cloud Of Vipers"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -7919,7 +7938,7 @@
           "kind": "ailmentBuildup",
           "value": 8000,
           "statId": "support_apply_exposure_for_X_ms_on_freeze",
-          "label": "+8000% Ailment/Control effect"
+          "label": "Applies Exposure for 8s"
         }
       ],
       "drawbacks": [
@@ -8308,7 +8327,9 @@
         "support_fiery_demise_buff_grant_minimum_added_fire_damage",
         "support_fiery_demise_buff_grant_maximum_added_fire_damage"
       ],
-      "intents": [],
+      "intents": [
+        "damage"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -8430,7 +8451,7 @@
           "kind": "ailmentBuildup",
           "value": 40,
           "statId": "support_ailment_effect_+%_final_while_afflicted_by_relevant_ailment",
-          "label": "+40% Ailment/Control effect"
+          "label": "+40% more Ailment Effect"
         }
       ],
       "drawbacks": [],
@@ -8481,7 +8502,14 @@
         "utilityDefense"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_reduced_duration_skill_effect_duration_+%_final",
+          "label": "30% less Skill Effect Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -8529,7 +8557,14 @@
         "utilityDefense"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -35,
+          "statId": "support_reduced_duration_skill_effect_duration_+%_final",
+          "label": "35% less Skill Effect Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -8695,24 +8730,24 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 20,
-          "statId": "consume_%_of_maximum_life_flask_charges_on_skill_use",
-          "label": "Consume % Of Maximum Life Flask Charges On Skill Use"
-        },
         {
           "kind": "ailmentBuildup",
           "value": 3,
           "statId": "support_concoct_bleed_effect_+%_final_per_life_flask_charge_consumed",
-          "label": "+3% Ailment/Control effect"
+          "label": "+3% more Bleed Effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 20,
+          "statId": "consume_%_of_maximum_life_flask_charges_on_skill_use",
+          "label": "Consume 20% Of Maximum Life Flask Charges On Skill Use"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -8759,24 +8794,24 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 30,
-          "statId": "consume_%_of_maximum_life_flask_charges_on_skill_use",
-          "label": "Consume % Of Maximum Life Flask Charges On Skill Use"
-        },
         {
           "kind": "ailmentBuildup",
           "value": 3,
           "statId": "support_concoct_bleed_effect_+%_final_per_life_flask_charge_consumed",
-          "label": "+3% Ailment/Control effect"
+          "label": "+3% more Bleed Effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 30,
+          "statId": "consume_%_of_maximum_life_flask_charges_on_skill_use",
+          "label": "Consume 30% Of Maximum Life Flask Charges On Skill Use"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -9046,17 +9081,17 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [
+      "effects": [],
+      "drawbacks": [
         {
-          "kind": "trigger",
-          "value": 3,
+          "kind": "limitRestriction",
           "statId": "hazards_cant_trigger_x_seconds_after_creation",
-          "label": "Hazards Cant Trigger X Seconds After Creation"
+          "value": 3,
+          "label": "Hazards cannot trigger for 3s after creation"
         }
       ],
-      "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -9104,12 +9139,6 @@
           "value": 30,
           "statId": "support_cooldown_reduction_cooldown_recovery_+%",
           "label": "+30% Cooldown Recovery"
-        },
-        {
-          "kind": "leechRecovery",
-          "value": 30,
-          "statId": "support_cooldown_reduction_cooldown_recovery_+%",
-          "label": "+30% Recovery / Leech"
         }
       ],
       "drawbacks": [
@@ -9166,12 +9195,6 @@
           "value": 40,
           "statId": "support_cooldown_reduction_cooldown_recovery_+%",
           "label": "+40% Cooldown Recovery"
-        },
-        {
-          "kind": "leechRecovery",
-          "value": 40,
-          "statId": "support_cooldown_reduction_cooldown_recovery_+%",
-          "label": "+40% Recovery / Leech"
         }
       ],
       "drawbacks": [
@@ -9738,6 +9761,7 @@
         "support_crazed_minions_two_revived_recently_visual"
       ],
       "intents": [
+        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -9748,10 +9772,10 @@
           "label": "+40% Gain as Cold Damage"
         },
         {
-          "kind": "moreDamage",
-          "value": 200,
+          "kind": "ailmentBuildup",
           "statId": "support_crazed_minions_minion_hit_damage_freeze_multiplier_+%_final_if_revived_recently",
-          "label": "+200% more Damage"
+          "value": 200,
+          "label": "+200% more Freeze Buildup"
         }
       ],
       "drawbacks": [],
@@ -10041,7 +10065,6 @@
         "impale_visuals_are_ice"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy",
         "damage"
       ],
@@ -10051,12 +10074,6 @@
           "value": 1,
           "statId": "ice_crystal_explosion_impales_X_times_on_hit",
           "label": "Ice Crystal Explosion Impales X Times On Hit"
-        },
-        {
-          "kind": "aftershock",
-          "value": 1,
-          "statId": "ice_crystal_explosion_impales_X_times_on_hit",
-          "label": "1% Aftershock / AoE proc"
         }
       ],
       "drawbacks": [
@@ -10469,16 +10486,9 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe"
+        "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "aftershock",
-          "value": 300,
-          "statId": "dangerous_resolve_explosion_cooldown_ms",
-          "label": "300% Aftershock / AoE proc"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -10911,7 +10921,7 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "support_stronger_ignites_ignite_effect_+%_final",
-          "label": "+50% Ailment/Control effect"
+          "label": "+50% more Ignite Effect"
         }
       ],
       "drawbacks": [
@@ -10973,7 +10983,7 @@
           "kind": "ailmentBuildup",
           "value": 150,
           "statId": "support_stronger_ignites_ignite_effect_+%_final",
-          "label": "+150% Ailment/Control effect"
+          "label": "+150% more Ignite Effect"
         }
       ],
       "drawbacks": [
@@ -11035,7 +11045,7 @@
           "kind": "ailmentBuildup",
           "value": 75,
           "statId": "support_stronger_ignites_ignite_effect_+%_final",
-          "label": "+75% Ailment/Control effect"
+          "label": "+75% more Ignite Effect"
         }
       ],
       "drawbacks": [
@@ -11097,7 +11107,7 @@
           "kind": "ailmentBuildup",
           "value": 75,
           "statId": "support_deadly_poison_poison_effect_+%_final",
-          "label": "+75% Ailment/Control effect"
+          "label": "+75% more Poison Effect"
         }
       ],
       "drawbacks": [
@@ -11159,7 +11169,7 @@
           "kind": "ailmentBuildup",
           "value": 100,
           "statId": "support_deadly_poison_poison_effect_+%_final",
-          "label": "+100% Ailment/Control effect"
+          "label": "+100% more Poison Effect"
         }
       ],
       "drawbacks": [
@@ -11231,34 +11241,10 @@
           "label": "Deatheater Consume Up To X Corpses On Entering Stealth"
         },
         {
-          "kind": "trigger",
-          "value": 50,
-          "statId": "support_deatheater_corpse_search_radius",
-          "label": "Deatheater Corpse Search Radius"
-        },
-        {
-          "kind": "trigger",
-          "value": 1,
-          "statId": "support_deatheater_recover_%_maximum_life_per_corpse",
-          "label": "Deatheater Recover % Maximum Life Per Corpse"
-        },
-        {
           "kind": "leechRecovery",
           "value": 1,
           "statId": "support_deatheater_recover_%_maximum_life_per_corpse",
           "label": "+1% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 1,
-          "statId": "support_deatheater_recover_%_maximum_life_per_corpse",
-          "label": "Deatheater Recover % Maximum Life Per Corpse"
-        },
-        {
-          "kind": "trigger",
-          "value": 1,
-          "statId": "support_deatheater_recover_%_maximum_mana_per_corpse",
-          "label": "Deatheater Recover % Maximum Mana Per Corpse"
         },
         {
           "kind": "leechRecovery",
@@ -11317,14 +11303,14 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
+          "kind": "leechRecovery",
           "value": 25,
           "statId": "minion_on_death_heal_nearby_minions_for_%_of_life_and_remove_ailments",
-          "label": "+25% Ailment/Control effect"
+          "label": "+25% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -11431,7 +11417,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "curse_triggers_decaying_hex",
+          "label": "Curse Triggers Decaying Hex"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -11551,7 +11543,7 @@
           "kind": "ailmentBuildup",
           "value": 75,
           "statId": "support_deep_cuts_bleeding_effect_+%_final",
-          "label": "+75% Ailment/Control effect"
+          "label": "+75% more Bleeding Effect"
         }
       ],
       "drawbacks": [
@@ -11613,7 +11605,7 @@
           "kind": "ailmentBuildup",
           "value": 100,
           "statId": "support_deep_cuts_bleeding_effect_+%_final",
-          "label": "+100% Ailment/Control effect"
+          "label": "+100% more Bleeding Effect"
         }
       ],
       "drawbacks": [
@@ -11908,12 +11900,6 @@
         },
         {
           "kind": "trigger",
-          "value": 2000,
-          "statId": "support_delayed_reaction_base_hazard_duration_override",
-          "label": "Delayed Reaction Base Hazard Duration Override"
-        },
-        {
-          "kind": "trigger",
           "statId": "hazards_trigger_at_end_of_duration_instead",
           "label": "Hazards Trigger At End Of Duration Instead"
         }
@@ -11961,16 +11947,9 @@
       ],
       "stats": [],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 30,
-          "statId": "support_deliberation_movement_speed_penalty_+%_final_while_performing_action",
-          "label": "Deliberation Movement Speed Penalty +% Final While Performing Action"
-        },
         {
           "kind": "moreDamage",
           "value": 20,
@@ -12034,10 +12013,10 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 30,
           "statId": "support_derange_damage_over_time_+%_final",
-          "label": "+30% more Damage"
+          "label": "+30% more Damage over Time"
         }
       ],
       "drawbacks": [],
@@ -12468,7 +12447,14 @@
           "label": "+1 Projectiles"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_double_barrel_crossbow_reload_speed_-%_final",
+          "label": "-30% Reload Speed"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -12578,7 +12564,14 @@
           "label": "+1 Projectiles"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -20,
+          "statId": "support_double_barrel_crossbow_reload_speed_-%_final",
+          "label": "-20% Reload Speed"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -12645,10 +12638,10 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 35,
           "statId": "support_drained_ailment_damage_over_time_+%_final_if_ailment_consumed",
-          "label": "+35% more Damage"
+          "label": "+35% more Damage over Time"
         }
       ],
       "drawbacks": [],
@@ -13362,7 +13355,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "consume_ignite_freeze_shock_on_hit_to_trigger_elemental_discharge",
+          "label": "Consume Ignite Freeze Shock On Hit To Trigger Elemental Discharge"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -13473,8 +13472,7 @@
       ],
       "stats": [],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
       "effects": [
         {
@@ -13482,12 +13480,6 @@
           "value": 30,
           "statId": "base_penetrate_elemental_resistances_%",
           "label": "30% Penetration / Res reduction"
-        },
-        {
-          "kind": "defense",
-          "value": 30,
-          "statId": "base_penetrate_elemental_resistances_%",
-          "label": "Penetrate Elemental Resistances %"
         }
       ],
       "drawbacks": [
@@ -13738,12 +13730,6 @@
           "value": 10,
           "statId": "support_ground_effect_radius_+%_final_per_second",
           "label": "+10% Area of Effect"
-        },
-        {
-          "kind": "areaOfEffect",
-          "value": 50,
-          "statId": "support_ground_effect_radius_+%_final_per_second_max",
-          "label": "+50% Area of Effect"
         }
       ],
       "drawbacks": [
@@ -13906,12 +13892,6 @@
           "value": 4,
           "statId": "support_recover_%_maximum_energy_shield_killing_shocked_enemies",
           "label": "+4% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 4,
-          "statId": "support_recover_%_maximum_energy_shield_killing_shocked_enemies",
-          "label": "Recover % Maximum Energy Shield Killing Shocked Enemies"
         }
       ],
       "drawbacks": [
@@ -14188,10 +14168,17 @@
           "kind": "ailmentBuildup",
           "value": 1,
           "statId": "number_of_additional_poison_stacks",
-          "label": "+1% Ailment/Control effect"
+          "label": "+1 maximum Poison stacks"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -20,
+          "statId": "support_multi_poison_poison_duration_+%_final",
+          "label": "20% less Poison Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -14249,12 +14236,6 @@
           "value": 5,
           "statId": "totem_skill_skill_speed_+%_per_second_of_totem_current_lifetime_up_to_cap",
           "label": "+5% increased Speed"
-        },
-        {
-          "kind": "increasedSpeed",
-          "value": 20,
-          "statId": "totem_skill_skill_speed_+%_from_totem_current_lifetime_cap",
-          "label": "+20% increased Speed"
         },
         {
           "kind": "duration",
@@ -15323,7 +15304,7 @@
           "kind": "ailmentBuildup",
           "value": 5000,
           "statId": "all_exposure_on_hit_for_duration_ms",
-          "label": "+5000% Ailment/Control effect"
+          "label": "Applies Exposure for 5s"
         }
       ],
       "drawbacks": [
@@ -15386,16 +15367,9 @@
       ],
       "stats": [],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
       "effects": [
-        {
-          "kind": "leechRecovery",
-          "value": 10,
-          "statId": "sacrifice_%_life_on_skill_use",
-          "label": "+10% Recovery / Leech"
-        },
         {
           "kind": "addedDamage",
           "value": 35,
@@ -15403,7 +15377,14 @@
           "label": "+35% Gain as Chaos Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 10,
+          "statId": "sacrifice_%_life_on_skill_use",
+          "label": "Sacrifice 10% Life On Skill Use"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -15449,10 +15430,15 @@
         "support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies",
+          "label": "Fan The Flames Trigger Explosion On Hit Vs Ignited Enemies"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -15502,10 +15488,15 @@
         "support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "support_fan_the_flames_trigger_explosion_on_hit_vs_ignited_enemies",
+          "label": "Fan The Flames Trigger Explosion On Hit Vs Ignited Enemies"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -15878,7 +15869,8 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe"
+        "clearAoe",
+        "controlSynergy"
       ],
       "effects": [],
       "drawbacks": [
@@ -15941,7 +15933,7 @@
           "kind": "ailmentBuildup",
           "value": 8000,
           "statId": "inflict_exposure_for_x_ms_on_ignite",
-          "label": "+8000% Ailment/Control effect"
+          "label": "Applies Exposure for 8s"
         }
       ],
       "drawbacks": [
@@ -16177,14 +16169,21 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe"
+        "clearAoe",
+        "damage"
       ],
       "effects": [
         {
           "kind": "aftershock",
           "value": 1,
           "statId": "base_number_of_runic_aftershocks_allowed",
-          "label": "1% Aftershock / AoE proc"
+          "label": "Number Of Runic Aftershocks Allowed"
+        },
+        {
+          "kind": "addedDamage",
+          "value": 20,
+          "statId": "runic_boosted_attack_damage_%_gained_as_physical",
+          "label": "+20% Gain as Physical Damage"
         }
       ],
       "drawbacks": [],
@@ -16490,7 +16489,6 @@
         "flamepierce_pierce_one_ignited_enemy"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy",
         "damage"
       ],
@@ -16499,25 +16497,13 @@
           "kind": "addedDamage",
           "value": 20,
           "statId": "flamepierce_minimum_added_fire_damage_if_pierced_ignited_enemy",
-          "label": "+20% extra/added Damage"
-        },
-        {
-          "kind": "pierce",
-          "value": 20,
-          "statId": "flamepierce_minimum_added_fire_damage_if_pierced_ignited_enemy",
-          "label": "+20 Pierce"
+          "label": "+20 minimum added Fire Damage"
         },
         {
           "kind": "addedDamage",
           "value": 30,
           "statId": "flamepierce_maximum_added_fire_damage_if_pierced_ignited_enemy",
-          "label": "+30% extra/added Damage"
-        },
-        {
-          "kind": "pierce",
-          "value": 30,
-          "statId": "flamepierce_maximum_added_fire_damage_if_pierced_ignited_enemy",
-          "label": "+30 Pierce"
+          "label": "+30 maximum added Fire Damage"
         }
       ],
       "drawbacks": [
@@ -16592,14 +16578,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 1,
-          "statId": "pillar_of_flame_consume_ignite_to_create_X_pillars",
-          "label": "+1% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -16858,6 +16837,7 @@
       ],
       "stats": [],
       "intents": [
+        "clearAoe",
         "damage",
         "utilityDefense"
       ],
@@ -16873,6 +16853,12 @@
           "value": 60,
           "statId": "support_randomise_higher_damage_+%_final",
           "label": "+60% more Damage"
+        },
+        {
+          "kind": "projectileModifier",
+          "value": 50,
+          "statId": "support_randomise_higher_projectile_speed_+%_final",
+          "label": "+50% Projectile Speed"
         }
       ],
       "drawbacks": [
@@ -16886,6 +16872,12 @@
           "value": -40,
           "statId": "support_randomise_lower_damage_+%_final",
           "label": "-40% less Damage"
+        },
+        {
+          "kind": "other",
+          "value": -40,
+          "statId": "support_randomise_lower_projectile_speed_+%_final",
+          "label": "-40% Projectile Speed"
         }
       ],
       "addsProduces": [],
@@ -17114,7 +17106,6 @@
         "freezefork_fork_once_on_hitting_frozen_enemy"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy",
         "damage"
       ],
@@ -17123,23 +17114,13 @@
           "kind": "addedDamage",
           "value": 40,
           "statId": "freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "+40% extra/added Damage"
-        },
-        {
-          "kind": "fork",
-          "statId": "freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "Projectiles Fork"
+          "label": "+40 minimum added Cold Damage"
         },
         {
           "kind": "addedDamage",
           "value": 60,
           "statId": "freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "+60% extra/added Damage"
-        },
-        {
-          "kind": "fork",
-          "statId": "freezefork_maximum_added_cold_damage_if_forked_from_frozen_enemy",
-          "label": "Projectiles Fork"
+          "label": "+60 maximum added Cold Damage"
         }
       ],
       "drawbacks": [
@@ -17192,14 +17173,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 50,
+          "kind": "ailmentBuildup",
           "statId": "support_hypothermia_hit_damage_freeze_multiplier_+%_final",
-          "label": "+50% more Damage"
+          "value": 50,
+          "label": "+50% more Freeze Buildup"
         }
       ],
       "drawbacks": [
@@ -17514,13 +17495,13 @@
           "kind": "ailmentBuildup",
           "value": 25,
           "statId": "ignite_effect_+%_final_against_frozen_enemies",
-          "label": "+25% Ailment/Control effect"
+          "label": "+25% more Ignite Effect"
         },
         {
           "kind": "ailmentBuildup",
           "value": 25,
           "statId": "support_frostfire_ignite_effect_+%_final_per_freeze_consumption",
-          "label": "+25% Ailment/Control effect"
+          "label": "+25% more Ignite Effect"
         }
       ],
       "drawbacks": [
@@ -17829,7 +17810,7 @@
           "kind": "crit",
           "value": 50,
           "statId": "maximum_critical_strike_chance_is_%_from_support_garukhans_resolve",
-          "label": "+50% Critical bonus"
+          "label": "Maximum Critical Hit Chance: 50%"
         }
       ],
       "drawbacks": [
@@ -17972,22 +17953,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "trigger",
-          "value": 10,
-          "statId": "gain_X_life_flask_charges_on_using_corpse",
-          "label": "Gain X Life Flask Charges On Using Corpse"
-        },
-        {
-          "kind": "trigger",
-          "value": 10,
-          "statId": "gain_X_mana_flask_charges_on_using_corpse",
-          "label": "Gain X Mana Flask Charges On Using Corpse"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -18156,12 +18124,6 @@
           "value": 10,
           "statId": "skill_area_of_effect_+%_per_second_of_storm_current_lifetime_up_to_cap",
           "label": "+10% Area of Effect"
-        },
-        {
-          "kind": "areaOfEffect",
-          "value": 100,
-          "statId": "skill_area_of_effect_+%_from_storm_current_lifetime_cap",
-          "label": "+100% Area of Effect"
         }
       ],
       "drawbacks": [
@@ -18226,18 +18188,19 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 25,
-          "statId": "sacrifice_%_life_on_skill_use",
-          "label": "+25% Recovery / Leech"
-        },
-        {
-          "kind": "leechRecovery",
           "value": 300,
           "statId": "recover_%_life_and_mana_per_minute_for_supported_offering_lifetime",
-          "label": "+300% Recovery / Leech"
+          "label": "+300% Recovery / Leech per minute"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 25,
+          "statId": "sacrifice_%_life_on_skill_use",
+          "label": "Sacrifice 25% Life On Skill Use"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -18296,10 +18259,9 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 2,
-          "statId": "haemocrystals_X_additional_crystals_on_consuming_aggravated_bleed",
-          "label": "+2% Ailment/Control effect"
+          "kind": "trigger",
+          "statId": "trigger_haemocrystals_on_hit_vs_bleeding_enemy",
+          "label": "Trigger Haemocrystals On Hit Vs Bleeding Enemy"
         }
       ],
       "drawbacks": [
@@ -18840,7 +18802,7 @@
       ],
       "effects": [
         {
-          "kind": "increasedDamage",
+          "kind": "accuracy",
           "value": 50,
           "statId": "support_additional_accurary_rating_+%_final",
           "label": "+50% Accuracy"
@@ -18902,7 +18864,7 @@
       ],
       "effects": [
         {
-          "kind": "increasedDamage",
+          "kind": "accuracy",
           "value": 50,
           "statId": "support_additional_accurary_rating_+%_final",
           "label": "+50% Accuracy"
@@ -19624,6 +19586,12 @@
           "value": -20,
           "statId": "support_scattershot_skill_speed_+%_final",
           "label": "-20% less Speed"
+        },
+        {
+          "kind": "other",
+          "value": -20,
+          "statId": "support_multiple_arrows_projectile_speed_+%_final",
+          "label": "-20% Projectile Speed"
         }
       ],
       "addsProduces": [],
@@ -19869,12 +19837,6 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 75,
-          "statId": "ignite_duration_+%",
-          "label": "+75% Ailment/Control effect"
-        },
-        {
           "kind": "duration",
           "value": 75,
           "statId": "ignite_duration_+%",
@@ -19928,21 +19890,14 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "crit",
-          "value": 20,
-          "statId": "refresh_ignite_duration_on_critical_strike_chance_%",
-          "label": "+20% Critical bonus"
-        },
         {
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "refresh_ignite_duration_on_critical_strike_chance_%",
-          "label": "+20% Ailment/Control effect"
+          "label": "20% chance to refresh Ignite on Critical Strike"
         }
       ],
       "drawbacks": [
@@ -19996,12 +19951,6 @@
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "ignite_duration_+%",
-          "label": "+100% Ailment/Control effect"
-        },
         {
           "kind": "duration",
           "value": 100,
@@ -20067,7 +20016,7 @@
           "kind": "ailmentBuildup",
           "value": 30,
           "statId": "support_ignition_chance_to_ignite_+%_final",
-          "label": "+30% Ailment/Control effect"
+          "label": "30% more chance to inflict Ignite"
         }
       ],
       "drawbacks": [
@@ -20128,7 +20077,7 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "support_ignition_chance_to_ignite_+%_final",
-          "label": "+50% Ailment/Control effect"
+          "label": "50% more chance to inflict Ignite"
         }
       ],
       "drawbacks": [
@@ -20189,7 +20138,7 @@
           "kind": "ailmentBuildup",
           "value": 40,
           "statId": "support_ignition_chance_to_ignite_+%_final",
-          "label": "+40% Ailment/Control effect"
+          "label": "40% more chance to inflict Ignite"
         }
       ],
       "drawbacks": [
@@ -20322,7 +20271,7 @@
           "kind": "aftershock",
           "value": 15,
           "statId": "support_impact_shockwave_base_non_slam_aftershock_on_heavy_stun_radius",
-          "label": "15% Aftershock / AoE proc"
+          "label": "Impact Shockwave Base Non Slam Aftershock On Heavy Stun Radius"
         }
       ],
       "drawbacks": [],
@@ -20441,7 +20390,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -20497,7 +20448,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -20553,7 +20506,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -20677,18 +20632,23 @@
         "trigger_doom_blast_when_curse_is_removed"
       ],
       "intents": [
-        "clearAoe",
         "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "aftershock",
-          "value": 400,
-          "statId": "vicious_hex_explosion_delay_ms_maximum",
-          "label": "400% Aftershock / AoE proc"
+          "kind": "trigger",
+          "statId": "trigger_doom_blast_when_curse_is_removed",
+          "label": "Trigger Doom Blast When Curse Is Removed"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -60,
+          "statId": "support_impending_doom_curse_duration_+%_final",
+          "label": "60% less Curse Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -20743,7 +20703,7 @@
           "kind": "ailmentBuildup",
           "value": 3,
           "statId": "support_incision_bleeding_effect_+%_final_per_incision_consumed_recently_up_to_30%",
-          "label": "+3% Ailment/Control effect"
+          "label": "+3% more Bleeding Effect"
         }
       ],
       "drawbacks": [
@@ -20800,9 +20760,9 @@
       "effects": [
         {
           "kind": "crit",
-          "value": 75,
           "statId": "base_critical_strike_multiplier_+",
-          "label": "+75% Critical bonus"
+          "value": 75,
+          "label": "75% Critical Damage Bonus"
         }
       ],
       "drawbacks": [
@@ -20858,7 +20818,14 @@
         "utilityDefense"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -50,
+          "statId": "support_limit_skill_effect_duration_+%_final",
+          "label": "50% less Skill Effect Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -20904,7 +20871,14 @@
         "utilityDefense"
       ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -40,
+          "statId": "support_limit_skill_effect_duration_+%_final",
+          "label": "40% less Skill Effect Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -20960,13 +20934,7 @@
           "kind": "crit",
           "value": 10,
           "statId": "support_inevitable_criticals_critical_strike_chance_+%_per_second",
-          "label": "+10% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 100,
-          "statId": "support_inevitable_criticals_critical_strike_chance_+%_cap",
-          "label": "+100% Critical bonus"
+          "label": "+10% Critical Hit Chance"
         }
       ],
       "drawbacks": [
@@ -21039,13 +21007,7 @@
           "kind": "crit",
           "value": 40,
           "statId": "support_inevitable_criticals_critical_strike_chance_+%_per_second",
-          "label": "+40% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 200,
-          "statId": "support_inevitable_criticals_critical_strike_chance_+%_cap",
-          "label": "+200% Critical bonus"
+          "label": "+40% Critical Hit Chance"
         }
       ],
       "drawbacks": [
@@ -21053,6 +21015,12 @@
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "statId": "support_inevitable_criticals_critical_strike_multiplier_+%_final_per_second",
+          "value": -10,
+          "label": "10% less Critical Damage Bonus per second"
         }
       ],
       "addsProduces": [],
@@ -21159,16 +21127,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 600,
-          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
-          "label": "Minion Fire Damage % Of Maximum Life Taken Per Minute"
-        },
         {
           "kind": "ailmentBuildup",
           "value": 10,
@@ -21176,7 +21137,14 @@
           "label": "+10% Ailment/Control effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 600,
+          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
+          "label": "Minion Fire Damage 600% Of Maximum Life Taken Per Minute"
+        }
+      ],
       "addsProduces": [
         "Ignite"
       ],
@@ -21233,16 +21201,9 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 1200,
-          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
-          "label": "Minion Fire Damage % Of Maximum Life Taken Per Minute"
-        },
         {
           "kind": "ailmentBuildup",
           "value": 15,
@@ -21250,7 +21211,14 @@
           "label": "+15% Ailment/Control effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 1200,
+          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
+          "label": "Minion Fire Damage 1200% Of Maximum Life Taken Per Minute"
+        }
+      ],
       "addsProduces": [
         "Ignite"
       ],
@@ -21316,12 +21284,6 @@
       ],
       "effects": [
         {
-          "kind": "defense",
-          "value": 600,
-          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
-          "label": "Minion Fire Damage % Of Maximum Life Taken Per Minute"
-        },
-        {
           "kind": "ailmentBuildup",
           "value": 10,
           "statId": "support_minions_ignite_for_%_max_life",
@@ -21334,7 +21296,14 @@
           "label": "Minion Fire Damage Resistance %"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 600,
+          "statId": "minion_fire_damage_%_of_maximum_life_taken_per_minute",
+          "label": "Minion Fire Damage 600% Of Maximum Life Taken Per Minute"
+        }
+      ],
       "addsProduces": [
         "Ignite"
       ],
@@ -21455,7 +21424,14 @@
           "label": "+25% added Lightning Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -50,
+          "statId": "support_innervate_chance_to_shock_+%_final",
+          "label": "50% less Shock Chance"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -21507,13 +21483,20 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 50,
           "statId": "support_chaotic_assassination_damage_over_time_+%_final_against_full_life_enemies",
-          "label": "+50% more Damage"
+          "label": "+50% more Damage over Time"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -25,
+          "statId": "support_chaotic_assassination_skill_effect_duration_+%_final",
+          "label": "25% less Skill Effect Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -21580,7 +21563,9 @@
       "stats": [
         "can_create_jagged_ground"
       ],
-      "intents": [],
+      "intents": [
+        "clearAoe"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -21709,16 +21694,18 @@
         }
       ],
       "stats": [],
-      "intents": [],
-      "effects": [],
-      "drawbacks": [
+      "intents": [
+        "damage"
+      ],
+      "effects": [
         {
-          "kind": "other",
+          "kind": "enemyDamageTaken",
           "value": 20,
           "statId": "jagged_ground_enemy_damage_taken_+%",
-          "label": "+20% increased Damage taken"
+          "label": "Enemies take 20% increased Damage"
         }
       ],
+      "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -21993,7 +21980,9 @@
       "stats": [
         "support_knockback_wave_on_stunned"
       ],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -22037,7 +22026,9 @@
       "stats": [
         "cascadeable_spells_occur_from_offering"
       ],
-      "intents": [],
+      "intents": [
+        "clearAoe"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -22156,7 +22147,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -22203,12 +22196,6 @@
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 50,
-          "statId": "freeze_duration_+%",
-          "label": "+50% Ailment/Control effect"
-        },
         {
           "kind": "duration",
           "value": 50,
@@ -22321,19 +22308,20 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 100,
-          "statId": "shock_duration_+%",
-          "label": "+100% Ailment/Control effect"
-        },
-        {
           "kind": "duration",
           "value": 100,
           "statId": "shock_duration_+%",
           "label": "+100% Duration"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_lasting_shock_chance_to_shock_+%_final",
+          "label": "30% less Shock Chance"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -22424,9 +22412,9 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 1200,
+          "value": 12,
           "statId": "base_life_leech_from_physical_attack_damage_permyriad",
-          "label": "+1200% Recovery / Leech"
+          "label": "+12% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -22480,9 +22468,9 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 1600,
+          "value": 16,
           "statId": "base_life_leech_from_physical_attack_damage_permyriad",
-          "label": "+1600% Recovery / Leech"
+          "label": "+16% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -22534,9 +22522,9 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 1600,
+          "value": 16,
           "statId": "base_life_leech_from_physical_attack_damage_permyriad",
-          "label": "+1600% Recovery / Leech"
+          "label": "+16% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -22586,12 +22574,6 @@
           "value": 12,
           "statId": "recover_%_maximum_life_on_cull",
           "label": "+12% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 12,
-          "statId": "recover_%_maximum_life_on_cull",
-          "label": "Recover % Maximum Life On Cull"
         }
       ],
       "drawbacks": [],
@@ -22645,7 +22627,7 @@
           "kind": "ailmentBuildup",
           "value": 8000,
           "statId": "inflict_exposure_for_x_ms_on_shock",
-          "label": "+8000% Ailment/Control effect"
+          "label": "Applies Exposure for 8s"
         }
       ],
       "drawbacks": [
@@ -22913,14 +22895,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 120,
+          "kind": "ailmentBuildup",
           "statId": "support_lockdown_distance_based_pin_damage_+%_final",
-          "label": "+120% more Damage"
+          "value": 120,
+          "label": "+120% more Pin Buildup"
         }
       ],
       "drawbacks": [],
@@ -23728,9 +23710,9 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 800,
+          "value": 8,
           "statId": "base_mana_leech_from_physical_attack_damage_permyriad",
-          "label": "+800% Recovery / Leech"
+          "label": "+8% Recovery / Leech"
         }
       ],
       "drawbacks": [],
@@ -23950,9 +23932,9 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 800,
+          "value": 8,
           "statId": "marked_enemies_leech_physical_attack_damage_taken_as_mana_to_you_permyriad",
-          "label": "+800% Recovery / Leech"
+          "label": "+8% Recovery / Leech"
         }
       ],
       "drawbacks": [
@@ -24011,15 +23993,15 @@
       "effects": [
         {
           "kind": "leechRecovery",
-          "value": 800,
+          "value": 8,
           "statId": "marked_enemies_leech_physical_attack_damage_taken_as_mana_to_you_permyriad",
-          "label": "+800% Recovery / Leech"
+          "label": "+8% Recovery / Leech"
         },
         {
           "kind": "leechRecovery",
-          "value": 800,
+          "value": 8,
           "statId": "marked_enemies_leech_physical_attack_damage_taken_as_life_to_you_permyriad",
-          "label": "+800% Recovery / Leech"
+          "label": "+8% Recovery / Leech"
         }
       ],
       "drawbacks": [
@@ -24422,16 +24404,10 @@
       ],
       "stats": [],
       "intents": [
+        "clearAoe",
         "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "defense",
-          "value": 15,
-          "statId": "explode_on_low_life_%_maximum_life_to_deal",
-          "label": "Explode On Low Life % Maximum Life To Deal"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -24975,6 +24951,11 @@
           "value": 50,
           "statId": "support_morrigans_refuge_damage_+%_final_vs_frozen_enemies",
           "label": "+50% more Damage"
+        },
+        {
+          "kind": "trigger",
+          "statId": "consume_enemy_freeze_to_trigger_morrigan_ward",
+          "label": "Consume Enemy Freeze To Trigger Morrigan Ward"
         }
       ],
       "drawbacks": [
@@ -25513,7 +25494,14 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "reloadSpeed",
+          "value": 60,
+          "statId": "reload_speed_+%",
+          "label": "+60% Reload Speed"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -25743,7 +25731,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -25914,7 +25904,14 @@
       "intents": [
         "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "enemyDamageTaken",
+          "value": 15,
+          "statId": "support_physical_damage_taken_while_bleeding_+%",
+          "label": "Enemies take 15% increased Physical Damage"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -25972,14 +25969,15 @@
       "stats": [],
       "intents": [
         "controlSynergy",
+        "damage",
         "utilityDefense"
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
+          "kind": "enemyDamageTaken",
           "value": 15,
-          "statId": "base_bleed_duration_+%",
-          "label": "+15% Ailment/Control effect"
+          "statId": "support_physical_damage_taken_while_bleeding_+%",
+          "label": "Enemies take 15% increased Physical Damage"
         },
         {
           "kind": "duration",
@@ -26114,7 +26112,7 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "shock_effect_+%",
-          "label": "+50% Ailment/Control effect"
+          "label": "+50% increased Shock Effect"
         }
       ],
       "drawbacks": [],
@@ -26168,27 +26166,14 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
       "effects": [
         {
           "kind": "crit",
-          "value": 30,
           "statId": "support_overextend_critical_strike_multiplier_+%_final",
-          "label": "+30% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 5000,
-          "statId": "daze_self_on_critical_hit_for_X_ms",
-          "label": "+5000% Critical bonus"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 5000,
-          "statId": "daze_self_on_critical_hit_for_X_ms",
-          "label": "+5000% Ailment/Control effect"
+          "value": 30,
+          "label": "30% more Critical Damage Bonus"
         }
       ],
       "drawbacks": [
@@ -26196,6 +26181,12 @@
           "kind": "manaMultiplier",
           "value": 15,
           "label": "+15% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "value": 5000,
+          "statId": "daze_self_on_critical_hit_for_X_ms",
+          "label": "Dazed for 5s on Critical Hit"
         }
       ],
       "addsProduces": [],
@@ -26268,8 +26259,8 @@
       "drawbacks": [
         {
           "kind": "other",
-          "value": -50,
           "statId": "support_fury_hit_damage_stun_multiplier_+%_final",
+          "value": -50,
           "label": "-50% less Stun Buildup"
         }
       ],
@@ -26421,9 +26412,18 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "clearAoe"
+      ],
       "effects": [],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "statId": "base_cooldown_speed_+%",
+          "value": -70,
+          "label": "-70% Cooldown Recovery"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -26516,7 +26516,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -26660,7 +26662,6 @@
         "ground_effects_cannot_trigger"
       ],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
@@ -26669,14 +26670,21 @@
           "value": 50,
           "statId": "ground_effect_duration_+%",
           "label": "+50% Duration"
+        }
+      ],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "statId": "ground_effects_apply_cooldown_speed_+%_final",
+          "value": -30,
+          "label": "-30% Cooldown Recovery"
         },
         {
-          "kind": "trigger",
+          "kind": "limitRestriction",
           "statId": "ground_effects_cannot_trigger",
           "label": "Ground Effects Cannot Trigger"
         }
       ],
-      "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -26717,7 +26725,6 @@
         "ground_effects_cannot_trigger"
       ],
       "intents": [
-        "controlSynergy",
         "utilityDefense"
       ],
       "effects": [
@@ -26726,14 +26733,15 @@
           "value": 50,
           "statId": "ground_effect_duration_+%",
           "label": "+50% Duration"
-        },
+        }
+      ],
+      "drawbacks": [
         {
-          "kind": "trigger",
+          "kind": "limitRestriction",
           "statId": "ground_effects_cannot_trigger",
           "label": "Ground Effects Cannot Trigger"
         }
       ],
-      "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -26837,10 +26845,10 @@
       ],
       "effects": [
         {
-          "kind": "pierce",
-          "value": 100,
+          "kind": "projectileModifier",
           "statId": "base_chance_to_pierce_%",
-          "label": "+100 Pierce"
+          "value": 100,
+          "label": "100% chance to Pierce"
         }
       ],
       "drawbacks": [
@@ -26952,10 +26960,10 @@
       ],
       "effects": [
         {
-          "kind": "pierce",
-          "value": 100,
+          "kind": "projectileModifier",
           "statId": "base_chance_to_pierce_%",
-          "label": "+100 Pierce"
+          "value": 100,
+          "label": "100% chance to Pierce"
         }
       ],
       "drawbacks": [],
@@ -27009,10 +27017,10 @@
       ],
       "effects": [
         {
-          "kind": "chain",
-          "value": 100,
+          "kind": "projectileModifier",
           "statId": "support_dominus_grasp_chain_count_+%_final",
-          "label": "+100 Chains"
+          "value": 100,
+          "label": "100% more Chains"
         }
       ],
       "drawbacks": [],
@@ -27060,12 +27068,6 @@
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 50,
-          "statId": "support_pinned_pin_duration_+%_final",
-          "label": "+50% Ailment/Control effect"
-        },
         {
           "kind": "duration",
           "value": 50,
@@ -27129,10 +27131,17 @@
           "kind": "crit",
           "value": 60,
           "statId": "support_pinpoint_critical_strike_chance_+%_final",
-          "label": "+60% Critical bonus"
+          "label": "+60% Critical Hit Chance"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "statId": "support_pinpoint_critical_strike_multiplier_+%_final",
+          "value": -30,
+          "label": "30% less Critical Damage Bonus"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -27176,16 +27185,10 @@
         "support_pin_buildup_pin_instead_of_stun"
       ],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "damage"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 1,
-          "statId": "support_pin_spell_pinned_art_variation",
-          "label": "+1% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
       "addsProduces": [
         "Pin"
@@ -27245,25 +27248,20 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 1,
-          "statId": "support_pin_spell_pinned_art_variation",
-          "label": "+1% Ailment/Control effect"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 30,
-          "statId": "support_pin_pin_duration_+%_final",
-          "label": "+30% Ailment/Control effect"
-        },
-        {
           "kind": "duration",
           "value": 30,
           "statId": "support_pin_pin_duration_+%_final",
           "label": "+30% Duration"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "statId": "support_pin_pin_buildup_+%_final",
+          "value": -60,
+          "label": "-60% less Pin Buildup"
+        }
+      ],
       "addsProduces": [
         "Pin"
       ],
@@ -27318,16 +27316,10 @@
       ],
       "effects": [
         {
-          "kind": "ailmentBuildup",
-          "value": 1,
-          "statId": "support_pin_spell_pinned_art_variation",
-          "label": "+1% Ailment/Control effect"
-        },
-        {
           "kind": "crit",
           "value": 30,
           "statId": "pinned_enemies_have_enemy_critical_strike_chance_+%_against_self",
-          "label": "+30% Critical bonus"
+          "label": "+30% Critical Hit Chance"
         }
       ],
       "drawbacks": [
@@ -27453,7 +27445,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "trigger_poison_spore_pustule",
+          "label": "Trigger Poison Spore Pustule"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -27502,7 +27500,7 @@
           "kind": "ailmentBuildup",
           "value": 40,
           "statId": "base_chance_to_poison_on_hit_%",
-          "label": "+40% Ailment/Control effect"
+          "label": "40% chance to inflict Poison"
         }
       ],
       "drawbacks": [
@@ -27565,13 +27563,13 @@
           "kind": "ailmentBuildup",
           "value": 60,
           "statId": "base_chance_to_poison_on_hit_%",
-          "label": "+60% Ailment/Control effect"
+          "label": "60% chance to inflict Poison"
         },
         {
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "mixed_maladies_poison_effect_+%_final_vs_bleeding",
-          "label": "+20% Ailment/Control effect"
+          "label": "+20% more Poison Effect"
         }
       ],
       "drawbacks": [
@@ -27633,7 +27631,7 @@
           "kind": "ailmentBuildup",
           "value": 60,
           "statId": "base_chance_to_poison_on_hit_%",
-          "label": "+60% Ailment/Control effect"
+          "label": "60% chance to inflict Poison"
         }
       ],
       "drawbacks": [
@@ -27695,7 +27693,7 @@
           "kind": "ailmentBuildup",
           "value": 30,
           "statId": "exposure_effect_+%",
-          "label": "+30% Ailment/Control effect"
+          "label": "+30% increased Exposure Effect"
         }
       ],
       "drawbacks": [],
@@ -27919,7 +27917,7 @@
       ],
       "effects": [
         {
-          "kind": "increasedDamage",
+          "kind": "accuracy",
           "value": 30,
           "statId": "support_precision_accuracy_rating_+%",
           "label": "+30% Accuracy"
@@ -27974,7 +27972,7 @@
       ],
       "effects": [
         {
-          "kind": "increasedDamage",
+          "kind": "accuracy",
           "value": 50,
           "statId": "support_precision_accuracy_rating_+%",
           "label": "+50% Accuracy"
@@ -28173,8 +28171,17 @@
         }
       ],
       "stats": [],
-      "intents": [],
-      "effects": [],
+      "intents": [
+        "clearAoe"
+      ],
+      "effects": [
+        {
+          "kind": "projectileModifier",
+          "value": 40,
+          "statId": "base_projectile_speed_+%",
+          "label": "+40% Projectile Speed"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -28227,9 +28234,16 @@
         "projectile_speed_additive_modifiers_also_apply_to_projectile_damage"
       ],
       "intents": [
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "projectileModifier",
+          "value": 40,
+          "statId": "base_projectile_speed_+%",
+          "label": "+40% Projectile Speed"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -28283,8 +28297,17 @@
         }
       ],
       "stats": [],
-      "intents": [],
-      "effects": [],
+      "intents": [
+        "clearAoe"
+      ],
+      "effects": [
+        {
+          "kind": "projectileModifier",
+          "value": 40,
+          "statId": "base_projectile_speed_+%",
+          "label": "+40% Projectile Speed"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -28349,7 +28372,14 @@
           "label": "+10% more Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -25,
+          "statId": "support_slower_projectiles_projectile_speed_+%_final",
+          "label": "-25% Projectile Speed"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -28407,7 +28437,14 @@
           "label": "+15% more Damage"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_slower_projectiles_projectile_speed_+%_final",
+          "label": "-30% Projectile Speed"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -28569,20 +28606,21 @@
       ],
       "intents": [
         "controlSynergy",
+        "damage",
         "utilityDefense"
       ],
       "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 25,
-          "statId": "active_skill_electrocute_duration_+%_final",
-          "label": "+25% Ailment/Control effect"
-        },
         {
           "kind": "duration",
           "value": 25,
           "statId": "active_skill_electrocute_duration_+%_final",
           "label": "+25% Duration"
+        },
+        {
+          "kind": "enemyDamageTaken",
+          "value": 5,
+          "statId": "jolt_lightning_damage_taken_+%_per_stack",
+          "label": "Enemies take 5% increased Lightning Damage per stack"
         }
       ],
       "drawbacks": [
@@ -28590,12 +28628,6 @@
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
-        },
-        {
-          "kind": "other",
-          "value": 5,
-          "statId": "jolt_lightning_damage_taken_+%_per_stack",
-          "label": "+5% increased Damage taken"
         }
       ],
       "addsProduces": [],
@@ -28654,16 +28686,17 @@
           "kind": "crit",
           "value": 20,
           "statId": "critical_strike_chance_+%_per_5_rage",
-          "label": "+20% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 100,
-          "statId": "lose_%_of_maximum_rage_on_dealing_critical_strike",
-          "label": "+100% Critical bonus"
+          "label": "+20% Critical Hit Chance"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 100,
+          "statId": "lose_%_of_maximum_rage_on_dealing_critical_strike",
+          "label": "Lose 100% Of Maximum Rage On Dealing Critical Strike"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -28766,7 +28799,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -28811,7 +28846,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -29100,13 +29137,13 @@
           "kind": "ailmentBuildup",
           "value": 14,
           "statId": "support_chilly_blades_chilled_ground_radius",
-          "label": "+14% Ailment/Control effect"
+          "label": "Chilly Blades Chilled Ground Radius: 14"
         },
         {
           "kind": "ailmentBuildup",
           "value": 6000,
           "statId": "support_chilly_blades_chilled_ground_duration_ms",
-          "label": "+6000% Ailment/Control effect"
+          "label": "Chilled Ground for 6s"
         },
         {
           "kind": "areaOfEffect",
@@ -29115,16 +29152,10 @@
           "label": "+50% Area of Effect"
         },
         {
-          "kind": "areaOfEffect",
-          "value": 200,
-          "statId": "support_chilly_blade_ground_effect_radius_+%_max",
-          "label": "+200% Area of Effect"
-        },
-        {
           "kind": "ailmentBuildup",
           "value": 1,
           "statId": "support_consume_X_frenzy_charge_to_create_chilled_ground_around_buried_blades",
-          "label": "+1% Ailment/Control effect"
+          "label": "Consume X Frenzy Charge To Create Chilled Ground Around Buried Blades"
         },
         {
           "kind": "addedDamage",
@@ -29619,7 +29650,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "damage"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -30214,8 +30247,7 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
         {
@@ -30223,12 +30255,6 @@
           "value": 2,
           "statId": "support_tempered_valour_banner_applies_%_elemental_exposure_per_1000_armour",
           "label": "+2% Ailment/Control effect"
-        },
-        {
-          "kind": "defense",
-          "value": 2,
-          "statId": "support_tempered_valour_banner_applies_%_elemental_exposure_per_1000_armour",
-          "label": "Tempered Valour Banner Applies % Elemental Exposure Per 1000 Armour"
         }
       ],
       "drawbacks": [],
@@ -30952,6 +30978,7 @@
       ],
       "stats": [],
       "intents": [
+        "controlSynergy",
         "damage"
       ],
       "effects": [
@@ -30962,10 +30989,10 @@
           "label": "+40% more Damage"
         },
         {
-          "kind": "moreDamage",
-          "value": 100,
+          "kind": "stunBuildup",
           "statId": "support_hit_damage_stun_multiplier_+%_final_from_current_poise",
-          "label": "+100% more Damage"
+          "value": 100,
+          "label": "+100% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -31576,11 +31603,15 @@
         "consume_armour_break_to_trigger_rune_forged_blades"
       ],
       "intents": [
-        "clearAoe",
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "consume_armour_break_to_trigger_rune_forged_blades",
+          "label": "Consume Armour Break To Trigger Rune Forged Blades"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -31853,14 +31884,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 500,
+          "kind": "stunBuildup",
           "statId": "support_ruthless_big_hit_stun_damage_+%_final",
-          "label": "+500% more Damage"
+          "value": 500,
+          "label": "+500% more Stun Buildup"
         }
       ],
       "drawbacks": [],
@@ -31905,7 +31936,9 @@
       "stats": [
         "support_sacrificial_lamb"
       ],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -31950,7 +31983,9 @@
         "support_sacrificial_lamb",
         "sacrificial_lamb_minion_always_detonatable"
       ],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -31999,8 +32034,7 @@
       ],
       "stats": [],
       "intents": [
-        "damage",
-        "utilityDefense"
+        "damage"
       ],
       "effects": [
         {
@@ -32008,15 +32042,16 @@
           "value": 30,
           "statId": "support_ablation_offering_skill_damage_+%_final",
           "label": "+30% more Damage"
-        },
-        {
-          "kind": "leechRecovery",
-          "value": 15,
-          "statId": "sacrifice_%_life_on_skill_use",
-          "label": "+15% Recovery / Leech"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 15,
+          "statId": "sacrifice_%_life_on_skill_use",
+          "label": "Sacrifice 15% Life On Skill Use"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -32269,7 +32304,7 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "support_scouring_flame_ignite_effect_+%_final",
-          "label": "+50% Ailment/Control effect"
+          "label": "+50% more Ignite Effect"
         }
       ],
       "drawbacks": [],
@@ -32326,6 +32361,12 @@
           "kind": "manaMultiplier",
           "value": 50,
           "label": "+50% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "statId": "base_cooldown_speed_+%_final",
+          "value": -50,
+          "label": "-50% Cooldown Recovery"
         }
       ],
       "addsProduces": [],
@@ -32392,6 +32433,12 @@
           "kind": "manaMultiplier",
           "value": 50,
           "label": "+50% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "statId": "base_cooldown_speed_+%_final",
+          "value": -40,
+          "label": "-40% Cooldown Recovery"
         }
       ],
       "addsProduces": [],
@@ -32447,6 +32494,12 @@
           "kind": "manaMultiplier",
           "value": 50,
           "label": "+50% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "statId": "base_cooldown_speed_+%_final",
+          "value": -40,
+          "label": "-40% Cooldown Recovery"
         }
       ],
       "addsProduces": [],
@@ -32535,7 +32588,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -32589,25 +32644,18 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [
-        {
-          "kind": "leechRecovery",
-          "value": 10,
-          "statId": "gain_corrupted_blood_%_maximum_life_on_hit",
-          "label": "+10% Recovery / Leech"
-        },
-        {
-          "kind": "defense",
-          "value": 10,
-          "statId": "gain_corrupted_blood_%_maximum_life_on_hit",
-          "label": "Gain Corrupted Blood % Maximum Life On Hit"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "value": 10,
+          "statId": "gain_corrupted_blood_%_maximum_life_on_hit",
+          "label": "Gain Corrupted Blood 10% Maximum Life On Hit"
         }
       ],
       "addsProduces": [],
@@ -32664,14 +32712,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 60,
-          "statId": "consume_freeze_on_hit_to_inflict_corrupted_blood_%_damage_dealt",
-          "label": "+60% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "consumesResource",
@@ -32797,7 +32838,14 @@
       "intents": [
         "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 10,
+          "statId": "sharpened_blades_gain_%_of_damage_as_physical_on_slicing",
+          "label": "+10% extra/added Damage"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -32851,13 +32899,13 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "support_%_chance_to_shock_nearby_enemy_on_shock",
-          "label": "+50% Ailment/Control effect"
+          "label": "50% chance to Shock a nearby enemy on Shock"
         },
         {
           "kind": "ailmentBuildup",
           "value": 25,
           "statId": "shock_nearby_enemy_base_area_of_effect_radius",
-          "label": "+25% Ailment/Control effect"
+          "label": "Shock Nearby Enemy Base Area Of Effect Radius: 25"
         }
       ],
       "drawbacks": [
@@ -32924,13 +32972,13 @@
           "kind": "ailmentBuildup",
           "value": 50,
           "statId": "support_%_chance_to_shock_nearby_enemy_on_shock",
-          "label": "+50% Ailment/Control effect"
+          "label": "50% chance to Shock a nearby enemy on Shock"
         },
         {
           "kind": "ailmentBuildup",
           "value": 25,
           "statId": "shock_nearby_enemy_base_area_of_effect_radius",
-          "label": "+25% Ailment/Control effect"
+          "label": "Shock Nearby Enemy Base Area Of Effect Radius: 25"
         }
       ],
       "drawbacks": [
@@ -33007,13 +33055,13 @@
           "kind": "ailmentBuildup",
           "value": 4000,
           "statId": "support_shocking_leap_shocked_ground_duration_ms",
-          "label": "+4000% Ailment/Control effect"
+          "label": "Shocked Ground for 4s"
         },
         {
           "kind": "ailmentBuildup",
           "value": 20,
           "statId": "support_shocking_leap_shocked_ground_radius",
-          "label": "+20% Ailment/Control effect"
+          "label": "Shocking Leap Shocked Ground Radius: 20"
         }
       ],
       "drawbacks": [],
@@ -33071,20 +33119,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 40,
-          "statId": "try_consuming_shock_or_electrocute_to_trigger_shocking_rift_in_radius_on_hit",
-          "label": "+40% Ailment/Control effect"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 3,
-          "statId": "consume_shock_or_electrocute_of_X_enemies_to_trigger_shocking_rift",
-          "label": "+3% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [
         {
           "kind": "consumesResource",
@@ -33141,7 +33176,7 @@
           "kind": "ailmentBuildup",
           "value": 100,
           "statId": "support_conduction_chance_to_shock_+%_final",
-          "label": "+100% Ailment/Control effect"
+          "label": "100% more chance to inflict Shock"
         }
       ],
       "drawbacks": [
@@ -33188,7 +33223,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -33297,18 +33334,19 @@
       "intents": [
         "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "enemyDamageTaken",
+          "value": 20,
+          "statId": "pinned_enemies_have_physical_damage_taken_+%",
+          "label": "Enemies take 20% increased Physical Damage"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
           "value": 20,
           "label": "+20% Mana Cost"
-        },
-        {
-          "kind": "other",
-          "value": 20,
-          "statId": "pinned_enemies_have_physical_damage_taken_+%",
-          "label": "+20% increased Damage taken"
         }
       ],
       "addsProduces": [],
@@ -33360,7 +33398,9 @@
       "stats": [
         "traps_have_legs"
       ],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -33536,7 +33576,7 @@
           "kind": "aftershock",
           "value": 1,
           "statId": "number_of_dual_cascade_aftershocks",
-          "label": "1% Aftershock / AoE proc"
+          "label": "Number Of Dual Cascade Aftershocks"
         }
       ],
       "drawbacks": [
@@ -33606,7 +33646,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -33667,7 +33709,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "trigger_solerais_spite_orb_on_hit_vs_ignited_enemies",
+          "label": "Trigger Solerais Spite Orb On Hit Vs Ignited Enemies"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -33721,14 +33769,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 100,
+          "kind": "stunBuildup",
           "statId": "support_hit_damage_stun_multiplier_+%_final_from_current_poise",
-          "label": "+100% more Damage"
+          "value": 100,
+          "label": "+100% more Stun Buildup"
         }
       ],
       "drawbacks": [],
@@ -34059,7 +34107,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "clearAoe"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -34824,14 +34874,7 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [
-        {
-          "kind": "ailmentBuildup",
-          "value": 25,
-          "statId": "support_stormfire_targets_shocked_by_this_take_%_of_damage_from_ignite_as_lightning_damage",
-          "label": "+25% Ailment/Control effect"
-        }
-      ],
+      "effects": [],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -34922,6 +34965,12 @@
           "value": -50,
           "statId": "support_auto_shotgun_damage_+%_final",
           "label": "-50% less Damage"
+        },
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_auto_shotgun_reload_speed_+%_final",
+          "label": "-30% Reload Speed"
         }
       ],
       "addsProduces": [],
@@ -35027,7 +35076,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -35068,14 +35119,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 50,
+          "kind": "stunBuildup",
           "statId": "support_overpower_hit_damage_stun_multiplier_+%_final",
-          "label": "+50% more Damage"
+          "value": 50,
+          "label": "+50% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -35127,14 +35178,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 300,
+          "kind": "stunBuildup",
           "statId": "support_overpower_hit_damage_stun_multiplier_+%_final",
-          "label": "+300% more Damage"
+          "value": 300,
+          "label": "+300% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -35188,14 +35239,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "moreDamage",
-          "value": 70,
+          "kind": "stunBuildup",
           "statId": "support_overpower_hit_damage_stun_multiplier_+%_final",
-          "label": "+70% more Damage"
+          "value": 70,
+          "label": "+70% more Stun Buildup"
         }
       ],
       "drawbacks": [
@@ -35448,19 +35499,26 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 30,
           "statId": "support_rapid_decay_damage_over_time_+%_final",
-          "label": "+30% more Damage"
+          "label": "+30% more Damage over Time"
         },
         {
           "kind": "ailmentBuildup",
           "value": 30,
           "statId": "support_swift_affliction_damaging_ailment_effect_+%_final",
-          "label": "+30% Ailment/Control effect"
+          "label": "+30% more Damaging Ailment Effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -20,
+          "statId": "support_swift_affliction_skill_effect_and_damaging_ailment_duration_+%_final",
+          "label": "20% less Skill Effect and Ailment Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -35510,13 +35568,20 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 50,
           "statId": "support_swift_affliction_non_ailment_damage_over_time_+%_final_if_duration_below_1_second",
-          "label": "+50% more Damage"
+          "label": "+50% more non-Ailment Damage over Time"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -30,
+          "statId": "support_swift_affliction_skill_effect_and_damaging_ailment_duration_+%_final",
+          "label": "30% less Skill Effect and Ailment Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -35571,19 +35636,26 @@
       ],
       "effects": [
         {
-          "kind": "moreDamage",
+          "kind": "damageOverTime",
           "value": 30,
           "statId": "support_rapid_decay_damage_over_time_+%_final",
-          "label": "+30% more Damage"
+          "label": "+30% more Damage over Time"
         },
         {
           "kind": "ailmentBuildup",
           "value": 30,
           "statId": "support_swift_affliction_damaging_ailment_effect_+%_final",
-          "label": "+30% Ailment/Control effect"
+          "label": "+30% more Damaging Ailment Effect"
         }
       ],
-      "drawbacks": [],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": -10,
+          "statId": "support_swift_affliction_skill_effect_and_damaging_ailment_duration_+%_final",
+          "label": "10% less Skill Effect and Ailment Duration"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -36028,10 +36100,10 @@
       ],
       "effects": [
         {
-          "kind": "chain",
-          "value": 75,
+          "kind": "projectileModifier",
           "statId": "projectile_chance_to_chain_1_extra_time_from_terrain_%",
-          "label": "+75 Chains"
+          "value": 75,
+          "label": "75% chance to Chain once from terrain"
         }
       ],
       "drawbacks": [
@@ -36088,10 +36160,10 @@
       ],
       "effects": [
         {
-          "kind": "chain",
-          "value": 100,
+          "kind": "projectileModifier",
           "statId": "projectile_chance_to_chain_1_extra_time_from_terrain_%",
-          "label": "+100 Chains"
+          "value": 100,
+          "label": "100% chance to Chain once from terrain"
         }
       ],
       "drawbacks": [
@@ -36152,12 +36224,6 @@
           "value": 40,
           "statId": "support_thorns_spirit_cost_thorns_damage_+%",
           "label": "+40% increased Damage"
-        },
-        {
-          "kind": "addedDamage",
-          "value": 40,
-          "statId": "support_thorns_spirit_cost_thorns_damage_+%",
-          "label": "Thorns Spirit Cost Thorns Damage +%"
         }
       ],
       "drawbacks": [],
@@ -36212,12 +36278,6 @@
           "value": 70,
           "statId": "support_thorns_spirit_cost_thorns_damage_+%",
           "label": "+70% increased Damage"
-        },
-        {
-          "kind": "addedDamage",
-          "value": 70,
-          "statId": "support_thorns_spirit_cost_thorns_damage_+%",
-          "label": "Thorns Spirit Cost Thorns Damage +%"
         }
       ],
       "drawbacks": [],
@@ -36395,7 +36455,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -36535,16 +36597,9 @@
         "base_skill_is_sealed_skill"
       ],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
-        {
-          "kind": "defense",
-          "value": 2,
-          "statId": "skill_gain_seal_every_x_hits_blocked",
-          "label": "Skill Gain Seal Every X Hits Blocked"
-        },
         {
           "kind": "trigger",
           "statId": "base_skill_is_sealed_skill",
@@ -36835,6 +36890,12 @@
           "kind": "manaMultiplier",
           "value": 50,
           "label": "+50% Mana Cost"
+        },
+        {
+          "kind": "other",
+          "statId": "base_cooldown_speed_+%_final",
+          "value": -50,
+          "label": "-50% Cooldown Recovery"
         }
       ],
       "addsProduces": [],
@@ -36944,8 +37005,7 @@
         "cannot_inflict_maim"
       ],
       "intents": [
-        "controlSynergy",
-        "utilityDefense"
+        "controlSynergy"
       ],
       "effects": [
         {
@@ -36953,18 +37013,6 @@
           "value": 35,
           "statId": "consume_maim_on_hit_to_break_%_armour",
           "label": "+35% Armour Break"
-        },
-        {
-          "kind": "ailmentBuildup",
-          "value": 35,
-          "statId": "consume_maim_on_hit_to_break_%_armour",
-          "label": "+35% Ailment/Control effect"
-        },
-        {
-          "kind": "defense",
-          "value": 35,
-          "statId": "consume_maim_on_hit_to_break_%_armour",
-          "label": "Consume Maim On Hit To Break % Armour"
         }
       ],
       "drawbacks": [
@@ -37042,7 +37090,7 @@
           "label": "-30% Skill Cost"
         },
         {
-          "kind": "increasedDamage",
+          "kind": "accuracy",
           "value": 30,
           "statId": "support_discount_accuracy_rating_+%_final_if_empowered",
           "label": "+30% Accuracy"
@@ -37659,9 +37707,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "controlSynergy",
+        "damage"
       ],
       "effects": [
+        {
+          "kind": "enemyDamageTaken",
+          "value": 5,
+          "statId": "support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%",
+          "label": "Enemies take 5% increased Physical Damage"
+        },
         {
           "kind": "armourBreak",
           "value": 70,
@@ -37669,14 +37724,7 @@
           "label": "+70% Armour Break"
         }
       ],
-      "drawbacks": [
-        {
-          "kind": "other",
-          "value": 5,
-          "statId": "support_demolisher_physical_damage_taken_+%_on_fully_armour_breaking_up_to_20%",
-          "label": "+5% increased Damage taken"
-        }
-      ],
+      "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
       "triggerMechanics": [
@@ -37797,7 +37845,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "damage"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -38037,8 +38087,17 @@
         }
       ],
       "stats": [],
-      "intents": [],
-      "effects": [],
+      "intents": [
+        "damage"
+      ],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 1,
+          "statId": "support_crystalshatter_buff_damage_%_gained_as_extra_cold_per_2000_crystal_life",
+          "label": "+1% Gain as Cold Damage"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -38155,25 +38214,13 @@
           "kind": "crit",
           "value": 10,
           "statId": "minion_critical_strike_chance_+%_per_recent_attack_crit_up_to_cap",
-          "label": "+10% Critical bonus"
+          "label": "+10% Critical Hit Chance"
         },
         {
           "kind": "crit",
-          "value": 100,
-          "statId": "minion_critical_strike_chance_+%_per_recent_attack_crit_cap",
-          "label": "+100% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 5,
           "statId": "minion_critical_strike_multiplier_+_per_recent_attack_crit_up_to_cap",
-          "label": "+5% Critical bonus"
-        },
-        {
-          "kind": "crit",
-          "value": 50,
-          "statId": "minion_critical_strike_multiplier_+_per_recent_attack_crit_cap",
-          "label": "+50% Critical bonus"
+          "value": 5,
+          "label": "5% Critical Damage Bonus"
         }
       ],
       "drawbacks": [],
@@ -38227,7 +38274,7 @@
           "kind": "leechRecovery",
           "value": 60,
           "statId": "support_vitality_life_regeneration_rate_per_minute_%",
-          "label": "+60% Recovery / Leech"
+          "label": "+60% Recovery / Leech per minute"
         }
       ],
       "drawbacks": [],
@@ -38281,7 +38328,7 @@
           "kind": "leechRecovery",
           "value": 120,
           "statId": "support_vitality_life_regeneration_rate_per_minute_%",
-          "label": "+120% Recovery / Leech"
+          "label": "+120% Recovery / Leech per minute"
         }
       ],
       "drawbacks": [],
@@ -38386,14 +38433,14 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "controlSynergy"
       ],
       "effects": [
         {
-          "kind": "crit",
+          "kind": "trigger",
           "value": 100,
           "statId": "instability_on_critical_%_chance",
-          "label": "+100% Critical bonus"
+          "label": "Instability On Critical % Chance"
         }
       ],
       "drawbacks": [],
@@ -38522,10 +38569,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy",
         "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "addedDamage",
+          "value": 10,
+          "statId": "support_static_charge_%_damage_gained_as_lightning_per_10_charge",
+          "label": "+10% Gain as Lightning Damage"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -38645,7 +38698,10 @@
         "support_warcries_explode_ice_crystals",
         "support_warcries_detonate_your_ice_fragments"
       ],
-      "intents": [],
+      "intents": [
+        "clearAoe",
+        "utilityDefense"
+      ],
       "effects": [],
       "drawbacks": [],
       "addsProduces": [],
@@ -38764,7 +38820,9 @@
       "stats": [
         "wall_is_created_in_a_circle_instead"
       ],
-      "intents": [],
+      "intents": [
+        "clearAoe"
+      ],
       "effects": [],
       "drawbacks": [
         {
@@ -38923,7 +38981,13 @@
       "intents": [
         "controlSynergy"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "trigger",
+          "statId": "curse_triggers_wasting_hex",
+          "label": "Curse Triggers Wasting Hex"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -39037,7 +39101,7 @@
           "kind": "ailmentBuildup",
           "value": 15,
           "statId": "support_ignite_proliferation_radius",
-          "label": "+15% Ailment/Control effect"
+          "label": "Ignite Proliferation Radius: 15"
         }
       ],
       "drawbacks": [
@@ -39096,10 +39160,10 @@
       ],
       "effects": [
         {
-          "kind": "additionalProjectiles",
-          "value": 20,
+          "kind": "projectileModifier",
           "statId": "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova",
-          "label": "+20 Projectiles"
+          "value": 20,
+          "label": "20% chance to fire 8 additional Projectiles"
         }
       ],
       "drawbacks": [
@@ -39163,10 +39227,10 @@
       ],
       "effects": [
         {
-          "kind": "additionalProjectiles",
-          "value": 20,
+          "kind": "projectileModifier",
           "statId": "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova_per_wildshard_stack",
-          "label": "+20 Projectiles"
+          "value": 20,
+          "label": "20% chance to fire 8 additional Projectiles per Wildshard stack"
         }
       ],
       "drawbacks": [],
@@ -39219,10 +39283,10 @@
       ],
       "effects": [
         {
-          "kind": "additionalProjectiles",
-          "value": 25,
+          "kind": "projectileModifier",
           "statId": "spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova",
-          "label": "+25 Projectiles"
+          "value": 25,
+          "label": "25% chance to fire 8 additional Projectiles"
         }
       ],
       "drawbacks": [
@@ -39275,7 +39339,9 @@
         }
       ],
       "stats": [],
-      "intents": [],
+      "intents": [
+        "controlSynergy"
+      ],
       "effects": [],
       "drawbacks": [
         {

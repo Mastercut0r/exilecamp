@@ -470,3 +470,43 @@ entries:
     ruleOfThumb:
       en: "Check the support description so the drawback doesn't surprise you mid-combat."
       de: "Kurz die Support-Beschreibung lesen, damit dich die EinschrÃ¤nkung im Kampf nicht Ã¼berrascht."
+
+  damageOverTime:
+    category: multiplicative
+    title: { en: "Damage over Time", de: "Schaden Ã¼ber Zeit" }
+    summary:
+      en: "Scales damage over time separately from the damage of the initial hit."
+      de: "Skaliert den Schaden Ã¼ber Zeit getrennt vom Schaden des ersten Treffers."
+    ruleOfThumb:
+      en: "Check what fraction of your damage comes from ongoing effects."
+      de: "Prüfe, wie viel Schaden deine anhaltenden Effekte verursachen."
+
+  enemyDamageTaken:
+    category: mechanic
+    title: { en: "Damage taken by enemies", de: "Von Gegnern erlittener Schaden" }
+    summary:
+      en: "Affects the target under the specified conditions. The hit multiplier excludes this effect."
+      de: "Wirkt unter den angegebenen Bedingungen auf das Ziel. Der Treffermultiplikator enthÃ¤lt diesen Effekt nicht."
+    ruleOfThumb:
+      en: "Check how often the target meets the condition."
+      de: "Prüfe, wie oft das Ziel die Bedingung erfüllt."
+
+  projectileModifier:
+    category: mechanic
+    title: { en: "Projectile behaviour", de: "Projektilverhalten" }
+    summary:
+      en: "Chances and percentage modifiers do not grant a fixed number of projectiles, chains or pierces."
+      de: "Chancen und prozentuale Ã„nderungen gewÃ¤hren keine feste Anzahl zusÃ¤tzlicher Projektile, Verkettungen oder Durchbohrungen."
+    ruleOfThumb:
+      en: "A chance to fire extra projectiles can vary from hit to hit."
+      de: "Bei einer Chance auf zusätzliche Projektile kann die Anzahl pro Einsatz schwanken."
+
+  reloadSpeed:
+    category: mechanic
+    title: { en: "Reload Speed", de: "Nachladegeschwindigkeit" }
+    summary:
+      en: "Changes the time needed to reload a crossbow independently of attack speed."
+      de: "Verändert die Nachladezeit der Armbrust unabhängig von der Angriffsgeschwindigkeit."
+    ruleOfThumb:
+      en: "Faster reloads help most when you reload frequently."
+      de: "Je häufiger du nachladen musst, desto mehr bringt dir dieser Bonus."

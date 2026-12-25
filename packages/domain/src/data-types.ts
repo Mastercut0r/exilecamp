@@ -42,6 +42,11 @@ export type MechanicTag = (typeof MECHANIC_TAGS)[number];
 
 export const SUPPORT_EFFECT_KINDS = [
   "moreDamage",
+  "accuracy",
+  "damageOverTime",
+  "enemyDamageTaken",
+  "projectileModifier",
+  "reloadSpeed",
   "increasedDamage",
   "addedDamage",
   "gemLevel",
@@ -113,7 +118,6 @@ export const SCALING_GLOSSARY_KEYS = [
   ...SUPPORT_DRAWBACK_KINDS,
   "reducedDamage",
   "reducedSpeed",
-  "accuracy",
 ] as const;
 export type ScalingGlossaryKey = (typeof SCALING_GLOSSARY_KEYS)[number];
 

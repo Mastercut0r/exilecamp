@@ -80,44 +80,27 @@ export function classifySkillMechanics(input: {
     ...input.stats,
   ].join(" ");
 
-  // Rage production/consumption
-  if (
-    /\b(generat\w*|gain\w*|grant\w*)\s+[^.;]*\brage\b/i.test(desc) ||
-    /gain_.*rage|rage_on_hit/i.test(statIds)
-  ) {
+  // Keep the verb next to its resource. "Consume a corpse to gain a Power
+  // Charge" spends the corpse only. Never match across separate stat IDs.
+  const resources = [
+    ["rage", "Rage"],
+    ["power charge", "PowerCharge"],
+    ["frenzy charge", "FrenzyCharge"],
+    ["endurance charge", "EnduranceCharge"],
+  ] as const;
+  const qualifiers = String.raw`(?:(?:you|an?|all|your|current|up to|maximum|additional|extra|one|two|three|\d+)\s+)*`;
+  for (const [name, mechanic] of resources) {
+    const target = `${qualifiers}${name}s?\\b`;
+    if (new RegExp(`\\b(?:generat|gain|grant)\\w*\\s+${target}`, "i").test(desc)) {
+      produces.add(mechanic);
+    }
+    if (new RegExp(`\\b(?:consum|spend|expend)\\w*\\s+${target}`, "i").test(desc)) {
+      consumes.add(mechanic);
+    }
+  }
+  if (/(?:^|[ _])(?:gain_(?:x_)?(?:centi)?rage|rage_on_hit|rage_gain_per_pickup|rage_regeneration_per_minute)(?:[ _]|$)/i.test(statIds)
+      && !/cannot_gain_rage/i.test(statIds)) {
     produces.add("Rage");
-  }
-  if (/\b(consum\w*|spend\w*)\s+[^.;]*\brage\b/i.test(desc)) {
-    consumes.add("Rage");
-  }
-
-  // Specific Charge production & consumption
-  if (/\b(generat\w*|gain\w*|grant\w*)\s+[^.;]*\bpower charge/i.test(desc)) {
-    produces.add("PowerCharge");
-  }
-  if (/\b(generat\w*|gain\w*|grant\w*)\s+[^.;]*\bfrenzy charge/i.test(desc)) {
-    produces.add("FrenzyCharge");
-  }
-  if (/\b(generat\w*|gain\w*|grant\w*)\s+[^.;]*\bendurance charge/i.test(desc)) {
-    produces.add("EnduranceCharge");
-  }
-  if (
-    /\b(consum\w*|spend\w*)\s+[^.;]*\bpower charge/i.test(desc) ||
-    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?power charge/i.test(desc)
-  ) {
-    consumes.add("PowerCharge");
-  }
-  if (
-    /\b(consum\w*|spend\w*)\s+[^.;]*\bfrenzy charge/i.test(desc) ||
-    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?frenzy charge/i.test(desc)
-  ) {
-    consumes.add("FrenzyCharge");
-  }
-  if (
-    /\b(consum\w*|spend\w*)\s+[^.;]*\bendurance charge/i.test(desc) ||
-    /\bexpend\w*\s+(?:an?\s+|all\s+|\d+\s+)?endurance charge/i.test(desc)
-  ) {
-    consumes.add("EnduranceCharge");
   }
 
   // Non-Mark skills that explicitly activate or trigger off Marked enemies
@@ -224,6 +207,22 @@ export function classifySkillMechanics(input: {
   }
   if (/\bdaze\b/i.test(desc) && !/\bconsum\w*\s+daze/i.test(desc)) {
     produces.add("Daze");
+  }
+
+  // An ailment mentioned as an input or explicitly forbidden is not evidence
+  // of production. Preserve explicit skill-type producers.
+  for (const [name, mechanic] of [
+    ["freeze", "Freeze"], ["ignite", "Ignite"], ["shock", "Shock"],
+    ["bleed(?:ing)?", "Bleed"], ["poison", "Poison"], ["chill", "Chill"],
+    ["blind", "Blind"], ["pin", "Pin"], ["daze", "Daze"],
+  ] as const) {
+    const forbidden = new RegExp(`\\b(?:cannot|never)\\s+(?:(?:inflict|cause)\\s+)?${name}\\b`, "i");
+    const flag = new RegExp(`(?:^|[ _])(?:cannot|never)_(?:(?:inflict|cause)_)?${name}(?:[ _]|$)`, "i");
+    if (forbidden.test(desc) || flag.test(statIds) ||
+        (consumes.has(mechanic) && !input.skillTypes.some((type) => SKILL_TYPE_TO_PRODUCES[type] === mechanic)
+          && !new RegExp(`\\b(?:inflicts?|causes?)\\s+${name}\\b`, "i").test(desc))) {
+      produces.delete(mechanic);
+    }
   }
 
   return {
@@ -357,7 +356,11 @@ function formatLessDamageLabel(
 function formatAddedDamageLabel(statId: string, value: number): string {
   const lower = statId.toLowerCase();
 
-  const gainMatch = lower.match(/gain_as_(cold|fire|lightning|chaos|physical)/);
+  const flat = lower.match(/(minimum|maximum)_added_(fire|cold)_damage/);
+  if (flat?.[1] && flat[2]) {
+    return `+${value} ${flat[1]} added ${capitalizeWord(flat[2])} Damage`;
+  }
+  const gainMatch = lower.match(/(?:gain|gained)_as_(?:extra_)?(cold|fire|lightning|chaos|physical)/);
   if (gainMatch?.[1]) {
     return `+${value}% Gain as ${capitalizeWord(gainMatch[1])} Damage`;
   }
@@ -372,6 +375,23 @@ function formatAddedDamageLabel(statId: string, value: number): string {
   }
 
   return `+${value}% extra/added Damage`;
+}
+
+function formatControlLabel(id: string, value: number): string {
+  const subject = id.match(/(damaging_ailment|ailment|bleeding|bleed|ignite|shock|poison|blind|exposure)_effect_\+%/)?.[1];
+  const mod = id.includes("_+%_final") ? "more" : "increased";
+  if (subject) return `+${value}% ${mod} ${formatFlagLabel(subject)} Effect`;
+  if (id.includes("exposure") && id.includes("_ms")) return `Applies Exposure for ${value / 1000}s`;
+  if (id.includes("ground") && id.endsWith("_ms")) {
+    return `${id.includes("shocked") ? "Shocked" : "Chilled"} Ground for ${value / 1000}s`;
+  }
+  if (id.includes("additional_poison_stacks")) return `+${value} maximum Poison stacks`;
+  if (id.includes("refresh_ignite")) return `${value}% chance to refresh Ignite on Critical Strike`;
+  if (id.includes("chance_to_shock_nearby")) return `${value}% chance to Shock a nearby enemy on Shock`;
+  const chance = id.match(/chance_to_(?:inflict_)?(ignite|shock|poison|bleeding)/)?.[1];
+  if (chance) return `${value}% ${id.includes("_+%") ? mod + " " : ""}chance to inflict ${capitalizeWord(chance)}`;
+  if (id.endsWith("_radius")) return `${formatFlagLabel(id)}: ${value}`;
+  return id.includes("%") ? `+${value}% Ailment/Control effect` : formatFlagLabel(id);
 }
 
 function extractTriggerMechanicsFromStatId(
@@ -687,6 +707,11 @@ export function classifySupport(input: {
       triggerMechanics.add(trigger);
     }
 
+    // Limits and display selectors are metadata, not a second bonus.
+    if (/(?:_cap|_max|_art_variation)$/.test(lower) && !lower.endsWith("_up_to_cap")) {
+      continue;
+    }
+
     // Cooldown time added
     if (/cooldown_time_ms|interval_duration|interval_ms/.test(lower) && value > 0) {
       addDrawbackIfNew(drawbacks, {
@@ -779,14 +804,51 @@ export function classifySupport(input: {
       continue;
     }
 
-    // Self-inflicted debuffs (drawback, NOT enemy ailment production)
-    if (/_self(?:_|$)/.test(lower) && /\bdaze\b/.test(lower)) {
+    // Match the modified quantity, not the gem name or the source of the buildup.
+    const buildup = lower.match(
+      /(?:^|_)(freeze|stun|pin|daze|electrocute|chill|shock|ignite)_(?:multiplier|buildup|damage)_\+%/,
+    )?.[1];
+    if (buildup && value !== 0) {
+      const final = lower.includes("_+%_final");
+      const mod = value > 0 ? (final ? "more" : "increased") : (final ? "less" : "reduced");
+      const label = `${value > 0 ? "+" : ""}${value}% ${mod} ${capitalizeWord(buildup)} Buildup`;
+      if (value > 0) {
+        intents.add("controlSynergy");
+        addEffectIfNew(effects, {
+          kind: buildup === "stun" ? "stunBuildup" : "ailmentBuildup",
+          statId: id, value, label,
+        });
+      } else {
+        addDrawbackIfNew(drawbacks, { kind: "other", statId: id, value, label });
+      }
+      continue;
+    }
+
+    // Costs and self-inflicted debuffs must not grant recovery, defense or crit.
+    if (/daze_self_|gain_corrupted_blood_|sacrifice_%_life_|lose_%_of_maximum_rage|consume_%_of_maximum_life_flask|minion_fire_damage_%_of_maximum_life_taken/.test(lower)) {
       addDrawbackIfNew(drawbacks, {
-        kind: "other",
-        value,
-        statId: id,
-        label: formatFlagLabel(id),
+        kind: "other", value, statId: id,
+        label: lower.includes("daze_self")
+          ? `Dazed for ${value / 1000}s on Critical Hit`
+          : formatFlagLabel(id).replace("%", `${value}%`),
       });
+      continue;
+    }
+
+    // Projectile travel and reload do not change the attack/cast speed factor.
+    if (/(?:projectile|reload)_speed_[+-]%/.test(lower) && value !== 0) {
+      const projectile = lower.includes("projectile_speed");
+      const delta = lower.includes("_-%") ? -value : value;
+      const label = `${delta > 0 ? "+" : ""}${delta}% ${projectile ? "Projectile" : "Reload"} Speed`;
+      if (delta < 0) {
+        addDrawbackIfNew(drawbacks, { kind: "other", value: delta, statId: id, label });
+      } else if (projectile) {
+        intents.add("clearAoe");
+        addEffectIfNew(effects, { kind: "projectileModifier", value: delta, statId: id, label });
+      } else {
+        intents.add("utilityDefense");
+        addEffectIfNew(effects, { kind: "reloadSpeed", value: delta, statId: id, label });
+      }
       continue;
     }
 
@@ -855,7 +917,16 @@ export function classifySupport(input: {
     // Damage taken modifiers - check BEFORE generic damage regex so defensive
     // reductions (e.g. Meat Shield "Minions take 35% less Damage") are not
     // misclassified as lessDamage dealt.
-    if (/damage_taken_\+%/.test(lower)) {
+    if (/damage_taken(?:_while_bleeding)?_\+%/.test(lower)) {
+      if (/enemy_|enemies_|jolt_|demolisher_|while_bleeding/.test(lower)) {
+        const type = lower.includes("physical_damage") ? "Physical " : lower.includes("lightning_damage") ? "Lightning " : "";
+        intents.add("damage");
+        addEffectIfNew(effects, {
+          kind: "enemyDamageTaken", value, statId: id,
+          label: `Enemies take ${value}% increased ${type}Damage${lower.includes("per_stack") ? " per stack" : ""}`,
+        });
+        continue;
+      }
       const isFinal = /_final\b/.test(lower);
       const mod = isFinal ? "less" : "reduced";
       const incMod = isFinal ? "more" : "increased";
@@ -896,21 +967,29 @@ export function classifySupport(input: {
       continue;
     }
 
-    // Stun multiplier penalty - check BEFORE generic damage regex
-    // (e.g. "support_fury_hit_damage_stun_multiplier_+%_final").
-    if (/stun_multiplier_\+%/.test(lower) && value < 0) {
-      const mod = /_final\b/.test(lower) ? "less" : "reduced";
-      addDrawbackIfNew(drawbacks, {
-        kind: "other",
-        value,
-        statId: id,
-        label: `${value}% ${mod} Stun Buildup`,
+    if (/critical_(?:strike|damage)_multiplier_/.test(lower) && value !== 0) {
+      const mod = lower.includes("_+%_final") ? (value > 0 ? "more " : "less ") : "";
+      const label = `${Math.abs(value)}% ${mod}Critical Damage Bonus${lower.includes("_per_second") ? " per second" : ""}`;
+      if (value > 0) {
+        intents.add("damage");
+        addEffectIfNew(effects, { kind: "crit", statId: id, value, label });
+      } else {
+        addDrawbackIfNew(drawbacks, { kind: "other", statId: id, value, label });
+      }
+      continue;
+    }
+
+    if (/damage_over_time_\+%_final/.test(lower) && value > 0) {
+      intents.add("damage");
+      addEffectIfNew(effects, {
+        kind: "damageOverTime", value, statId: id,
+        label: `+${value}% more ${lower.includes("non_ailment") ? "non-Ailment " : ""}Damage over Time`,
       });
       continue;
     }
 
-    // More / Less Damage
-    if (/damage.*_\+%_final/.test(lower) || /_damage_final/.test(lower)) {
+    // Only the damage operand itself may contribute to the hit multiplier.
+    if (/(?:^|_)damage_(?:(?:vs_enemies_on_low_life|with_non_command_skills)_)?(?:\+%_)?final(?:_|$)/.test(lower)) {
       if (value > 0) {
         intents.add("damage");
         addEffectIfNew(effects, {
@@ -948,7 +1027,8 @@ export function classifySupport(input: {
           label: formatLessDamageLabel(id, value, "reduced"),
         });
       }
-    } else if (/gain_as_|added_.*damage/.test(lower) && value > 0) {
+      continue;
+    } else if (/gain_as_|added_.*damage|damage_(?:%_)?gained_as_|gain_%_(?:of_)?damage_as_|gain_%_fire_damage_with_attacks/.test(lower) && value > 0) {
       intents.add("damage");
       addEffectIfNew(effects, {
         kind: "addedDamage",
@@ -956,6 +1036,7 @@ export function classifySupport(input: {
         statId: id,
         label: formatAddedDamageLabel(id, value),
       });
+      continue;
     }
 
     // Penetration / Exposure
@@ -967,6 +1048,7 @@ export function classifySupport(input: {
         statId: id,
         label: `${Math.abs(value)}% Penetration / Res reduction`,
       });
+      continue;
     }
 
     // Gem level (+1/+2 skill level = base scaling boost, separated cleanly from moreDamage)
@@ -985,7 +1067,7 @@ export function classifySupport(input: {
       intents.add("damage");
       intents.add("utilityDefense");
       addEffectIfNew(effects, {
-        kind: "increasedDamage",
+        kind: "accuracy",
         value,
         statId: id,
         label: `+${value}% Accuracy`,
@@ -1016,14 +1098,33 @@ export function classifySupport(input: {
     }
 
     // Crit
-    if (/critical/.test(lower) && value > 0) {
+    if (/critical_strike_chance_\+%|critical_weakness_on_hit|maximum_critical_strike_chance_is/.test(lower) && value > 0) {
       intents.add("damage");
       addEffectIfNew(effects, {
         kind: "crit",
         value,
         statId: id,
-        label: `+${value}% Critical bonus`,
+        label: lower.includes("critical_weakness")
+          ? `Applies ${value} stacks of Critical Weakness`
+          : lower.includes("maximum_critical")
+            ? `Maximum Critical Hit Chance: ${value}%`
+            : `+${value}% Critical Hit Chance`,
       });
+    }
+
+    // Chances and relative modifiers must never be summed as projectile counts.
+    const extra = lower.match(/chance_to_fire_(\d+)_additional_projectiles/)?.[1];
+    if (extra || /chance_to_chain|chance_to_pierce|chain_count_\+%/.test(lower)) {
+      intents.add("clearAoe");
+      const label = extra
+        ? `${value}% chance to fire ${extra} additional Projectiles${lower.includes("per_wildshard") ? " per Wildshard stack" : ""}`
+        : lower.includes("chance_to_chain")
+          ? `${value}% chance to Chain once from terrain`
+          : lower.includes("chance_to_pierce")
+            ? `${value}% chance to Pierce`
+            : `${value}% more Chains`;
+      addEffectIfNew(effects, { kind: "projectileModifier", statId: id, value, label });
+      continue;
     }
 
     // Projectiles / Chain / Fork / Pierce / Aftershock
@@ -1036,7 +1137,7 @@ export function classifySupport(input: {
         label: `+${value} Projectiles`,
       });
     }
-    if (/number_of_chains|chain_/.test(lower) && value > 0) {
+    if (/number_of_chains|additional_chains/.test(effectClause) && value > 0) {
       intents.add("clearAoe");
       addEffectIfNew(effects, {
         kind: "chain",
@@ -1045,7 +1146,7 @@ export function classifySupport(input: {
         label: `+${value} Chains`,
       });
     }
-    if (/fork/.test(lower)) {
+    if (/(?:^|_)fork(?:_|$)/.test(effectClause)) {
       intents.add("clearAoe");
       addEffectIfNew(effects, {
         kind: "fork",
@@ -1053,7 +1154,7 @@ export function classifySupport(input: {
         label: "Projectiles Fork",
       });
     }
-    if (/pierce/.test(lower) && value > 0) {
+    if (/(?:^|_)pierce(?:_|$)/.test(effectClause) && value > 0) {
       intents.add("clearAoe");
       addEffectIfNew(effects, {
         kind: "pierce",
@@ -1062,13 +1163,13 @@ export function classifySupport(input: {
         label: `+${value} Pierce`,
       });
     }
-    if (/aftershock|shockwave|explosion|splash/.test(lower) && value > 0) {
+    if (/aftershock|shockwave|explosion|splash/.test(effectClause) && !/cooldown|delay|impale/.test(lower) && value > 0) {
       intents.add("clearAoe");
       addEffectIfNew(effects, {
         kind: "aftershock",
         value,
         statId: id,
-        label: `${value}% Aftershock / AoE proc`,
+        label: lower.includes("chance") ? `${value}% Aftershock / AoE proc` : formatFlagLabel(id),
       });
     }
 
@@ -1091,19 +1192,6 @@ export function classifySupport(input: {
         value,
         statId: id,
         label: `+${value}% Armour Break`,
-      });
-    }
-    if (
-      /\bstun\b/.test(effectClause) &&
-      !/_threshold_/.test(effectClause) &&
-      value > 0
-    ) {
-      intents.add("controlSynergy");
-      addEffectIfNew(effects, {
-        kind: "stunBuildup",
-        value,
-        statId: id,
-        label: `+${value}% Stun buildup`,
       });
     }
     const effectTokens = new Set(
@@ -1134,13 +1222,17 @@ export function classifySupport(input: {
       effectTokens.has("daze") ||
       effectTokens.has("dazed");
 
-    if (hasAilmentToken && value > 0) {
+    if (hasAilmentToken && /duration_\+%/.test(lower) && value > 0) {
+      intents.add("controlSynergy");
+    }
+    if (hasAilmentToken && value > 0 &&
+        !/duration_\+%|consume_(?:maim|freeze|shock|ignite)|remove_ailments|try_consuming|_on_consuming|stormfire_targets/.test(lower)) {
       intents.add("controlSynergy");
       addEffectIfNew(effects, {
         kind: "ailmentBuildup",
         value,
         statId: id,
-        label: `+${value}% Ailment/Control effect`,
+        label: formatControlLabel(lower, value),
       });
     }
 
@@ -1161,8 +1253,17 @@ export function classifySupport(input: {
       });
     }
 
+    if (/hazards_cant_trigger/.test(lower)) {
+      addDrawbackIfNew(drawbacks, {
+        kind: "limitRestriction", statId: id, value,
+        label: `Hazards cannot trigger for ${value}s after creation`,
+      });
+      intents.add("utilityDefense");
+      continue;
+    }
+
     // Energy / Knockback / Intimidate / Hex spread / Rare mod steal / Consecrated Ground
-    if (/energy_generated|refund.*energy|removing_charges|intimidate|transfer_hex|rare_monster_mod|knockback|consecrated_ground|corpse|hazard|flesh_chunks/.test(lower)) {
+    if (/energy_generated|refund.*energy|removing_charges|intimidate|transfer_hex|rare_monster_mod|knockback|consecrated_ground|consume_(?:up_to_x_)?corpses?|hazards_trigger|hazard_rearm|instability_on_critical|flesh_chunks/.test(lower)) {
       intents.add("controlSynergy");
       if (/transfer_hex/.test(lower)) {
         intents.add("clearAoe");
@@ -1186,6 +1287,19 @@ export function classifySupport(input: {
       });
     }
 
+    if (/duration_\+%|chance_to_shock_\+%/.test(lower) && value < 0) {
+      const subject = lower.includes("chance_to_shock") ? "Shock Chance"
+        : lower.includes("poison_duration") ? "Poison Duration"
+        : lower.includes("curse_duration") ? "Curse Duration"
+        : lower.includes("ailment_duration") ? "Skill Effect and Ailment Duration"
+        : "Skill Effect Duration";
+      addDrawbackIfNew(drawbacks, {
+        kind: "other", value, statId: id,
+        label: `${Math.abs(value)}% ${lower.includes("_final") ? "less" : "reduced"} ${subject}`,
+      });
+      continue;
+    }
+
     // Utility & Defense
     if (/duration_\+%/.test(lower) && value > 0) {
       intents.add("utilityDefense");
@@ -1196,6 +1310,10 @@ export function classifySupport(input: {
         label: `+${value}% Duration`,
       });
     }
+    if (/cooldown_recovery|cooldown_speed/.test(lower) && value < 0) {
+      addDrawbackIfNew(drawbacks, { kind: "other", statId: id, value, label: `${value}% Cooldown Recovery` });
+      continue;
+    }
     if (/cooldown_recovery|cooldown_speed/.test(lower) && value > 0) {
       intents.add("utilityDefense");
       addEffectIfNew(effects, {
@@ -1204,6 +1322,7 @@ export function classifySupport(input: {
         statId: id,
         label: `+${value}% Cooldown Recovery`,
       });
+      continue;
     }
     if (/(mana_cost|skill_cost|cost_\+%)/.test(lower) && value < 0) {
       intents.add("utilityDefense");
@@ -1214,16 +1333,18 @@ export function classifySupport(input: {
         label: `${value}% Skill Cost`,
       });
     }
-    if (/(leech|life_on|mana_on|recover|regen)/.test(lower) && value > 0) {
+    if (/(leech|restore_%|recover|regen|heal_nearby_minions)/.test(lower) && value > 0) {
+      const percent = lower.includes("permyriad") ? value / 100 : value;
       intents.add("utilityDefense");
       addEffectIfNew(effects, {
         kind: "leechRecovery",
-        value,
+        value: percent,
         statId: id,
-        label: `+${value}% Recovery / Leech`,
+        label: `+${percent}% Recovery / Leech${lower.includes("per_minute") ? " per minute" : ""}`,
       });
+      continue;
     }
-    if (/(armour|evasion|energy_shield|block|guard|movement_speed|maximum_life|resist)/.test(lower) && !/enemy|armour_break|ignore/.test(lower) && value > 0) {
+    if (/(armour|evasion|energy_shield|block|guard|movement_speed|maximum_life|resist)/.test(lower) && !/enemy|armour_break|break_%_armour|ignore|exposure|explode_on_low_life|required_count|hits_blocked|movement_speed_penalty/.test(lower) && value > 0) {
       intents.add("utilityDefense");
       addEffectIfNew(effects, {
         kind: "defense",
@@ -1244,7 +1365,7 @@ export function classifySupport(input: {
     }
 
     if (
-      /^(?:never_|cannot_(?:break_armour|cause_bleeding|cause_stun|poison|chill|freeze|ignite|shock|stun|inflict_)|active_skill_never_freeze_shock_ignite|base_cannot_apply_parried|skill_cannot_generate_)/.test(
+      /^(?:never_|cannot_(?:pin|break_armour|cause_bleeding|cause_stun|poison|chill|freeze|ignite|shock|stun|inflict_)|active_skill_never_freeze_shock_ignite|base_cannot_apply_parried|skill_cannot_generate_)/.test(
         lower,
       )
     ) {
@@ -1265,7 +1386,7 @@ export function classifySupport(input: {
       continue;
     }
 
-    if (/allowed_is_1|cannot_be_used/.test(lower)) {
+    if (/allowed_is_1|cannot_be_used|cannot_trigger|cannot_be_triggered/.test(lower)) {
       addDrawbackIfNew(drawbacks, {
         kind: "limitRestriction",
         statId,
@@ -1286,7 +1407,10 @@ export function classifySupport(input: {
       intents.add("controlSynergy");
     }
 
-    if (/ignore_enemy_.*resistance/.test(lower)) {
+    if (/(?:^|_)triggers?_/.test(lower)) {
+      intents.add("controlSynergy");
+      addEffectIfNew(effects, { kind: "trigger", statId, label: formatFlagLabel(statId) });
+    } else if (/ignore_enemy_.*resistance/.test(lower)) {
       intents.add("damage");
       addEffectIfNew(effects, {
         kind: "penetration",
@@ -1350,6 +1474,25 @@ export function classifySupport(input: {
     intents.add("controlSynergy");
   }
 
+  // Some mechanics only have flags, timers or trigger probabilities. Use those
+  // to identify the purpose without inventing a numeric bonus from their value.
+  if (intents.size === 0) {
+    for (const stat of allStatsLower) {
+      if (/grant_(?:minimum|maximum)_added_|treat_enemy_resistances_as_negated|vampiric_strikes/.test(stat)) {
+        intents.add("damage");
+      }
+      if (/create_jagged_ground|cascadeable_spells|number_of_cascades|chance_to_explode_twice|wall_is_created_in_a_circle|explode_ice_crystals/.test(stat)) {
+        intents.add("clearAoe");
+      }
+      if (/chance_to_trigger_|gain_archon_|knockback_wave|gain_x_perfection|puppeteer_stack|slow_magnitude|forged_in_flame|wind_blade_stacks/.test(stat)) {
+        intents.add("controlSynergy");
+      }
+      if (/last_gasp_duration|empowers?_x_additional|exerted_attacks_to_not_reduce|sacrificial_lamb|chance_to_treat_all_resistances|fast_forward_detonation_time|traps_have_legs/.test(stat)) {
+        intents.add("utilityDefense");
+      }
+    }
+  }
+
   // 6. Description fallback so uniquely coded supports still get accurate intent classification
   if (intents.size === 0 || effects.length === 0) {
     if (/\b(more damage|increased damage|extra .* damage|damage gained|lucky|critical|penetrates?|ignores? .* resistance|ancestral boost|ancestrally boosted|additional level|culls?|execution|culling strike|impale|thorns|accuracy|attack damage|spell damage|elemental damage|chaos damage|physical damage)\b/i.test(desc)) {
@@ -1390,6 +1533,9 @@ export function classifySupport(input: {
   }
   if (input.stats.some((s) => /cannot_inflict_blind/i.test(s))) {
     addsProduces.delete("Blind");
+  }
+  if (input.stats.some((s) => /cannot_pin/i.test(s))) {
+    addsProduces.delete("Pin");
   }
   if (input.stats.some((s) => /cannot_poison/i.test(s))) {
     addsProduces.delete("Poison");

@@ -263,6 +263,22 @@
       }
     },
     {
+      "key": "damageOverTime",
+      "category": "multiplicative",
+      "title": {
+        "en": "Damage over Time",
+        "de": "Schaden über Zeit"
+      },
+      "summary": {
+        "en": "Scales damage over time separately from the damage of the initial hit.",
+        "de": "Skaliert den Schaden über Zeit getrennt vom Schaden des ersten Treffers."
+      },
+      "ruleOfThumb": {
+        "en": "Check what fraction of your damage comes from ongoing effects.",
+        "de": "Pr�fe, wie viel Schaden deine anhaltenden Effekte verursachen."
+      }
+    },
+    {
       "key": "defense",
       "category": "mechanic",
       "title": {
@@ -292,6 +308,22 @@
       "ruleOfThumb": {
         "en": "Saves casts on utility/setup skills and extends damage windows on DoT or ground-effect builds.",
         "de": "Spart erneutes Wirken bei Utility-/Setup-Skills und verlängert Schadensfenster bei DoTs oder Bodeneffekten."
+      }
+    },
+    {
+      "key": "enemyDamageTaken",
+      "category": "mechanic",
+      "title": {
+        "en": "Damage taken by enemies",
+        "de": "Von Gegnern erlittener Schaden"
+      },
+      "summary": {
+        "en": "Affects the target under the specified conditions. The hit multiplier excludes this effect.",
+        "de": "Wirkt unter den angegebenen Bedingungen auf das Ziel. Der Treffermultiplikator enthält diesen Effekt nicht."
+      },
+      "ruleOfThumb": {
+        "en": "Check how often the target meets the condition.",
+        "de": "Pr�fe, wie oft das Ziel die Bedingung erf�llt."
       }
     },
     {
@@ -551,6 +583,22 @@
       }
     },
     {
+      "key": "projectileModifier",
+      "category": "mechanic",
+      "title": {
+        "en": "Projectile behaviour",
+        "de": "Projektilverhalten"
+      },
+      "summary": {
+        "en": "Chances and percentage modifiers do not grant a fixed number of projectiles, chains or pierces.",
+        "de": "Chancen und prozentuale Änderungen gewähren keine feste Anzahl zusätzlicher Projektile, Verkettungen oder Durchbohrungen."
+      },
+      "ruleOfThumb": {
+        "en": "A chance to fire extra projectiles can vary from hit to hit.",
+        "de": "Bei einer Chance auf zus�tzliche Projektile kann die Anzahl pro Einsatz schwanken."
+      }
+    },
+    {
       "key": "reducedDamage",
       "category": "tradeoff",
       "title": {
@@ -580,6 +628,22 @@
       "ruleOfThumb": {
         "en": "Easier to offset with attack/cast speed from gear or passive nodes than a multiplicative 'Less Speed' penalty.",
         "de": "Leichter über Tempo auf Ausrüstung oder im Skillbaum auszugleichen als ein multiplikativer „Less Speed“-Malus."
+      }
+    },
+    {
+      "key": "reloadSpeed",
+      "category": "mechanic",
+      "title": {
+        "en": "Reload Speed",
+        "de": "Nachladegeschwindigkeit"
+      },
+      "summary": {
+        "en": "Changes the time needed to reload a crossbow independently of attack speed.",
+        "de": "Ver�ndert die Nachladezeit der Armbrust unabh�ngig von der Angriffsgeschwindigkeit."
+      },
+      "ruleOfThumb": {
+        "en": "Faster reloads help most when you reload frequently.",
+        "de": "Je h�ufiger du nachladen musst, desto mehr bringt dir dieser Bonus."
       }
     },
     {

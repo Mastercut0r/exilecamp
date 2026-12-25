@@ -601,3 +601,25 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     );
   });
 });
+
+it("keeps auxiliary stats out of hit damage and fixed projectile counts across the catalog", async () => {
+  const { supports } = await readGeneratedJson<GeneratedSupportsDataset>("supports.json");
+  for (const support of supports) {
+    for (const entry of [...support.effects, ...support.drawbacks]) {
+      const id = entry.statId ?? "";
+      if (entry.kind === "moreDamage" || entry.kind === "lessDamage") {
+        expect(id, support.name).not.toMatch(
+          /(?:stun|pin|freeze)_(?:damage|multiplier)|damage_(?:taken|over_time)|critical_|(?<!_up_to)_(?:max|cap)$/,
+        );
+      }
+      if (["additionalProjectiles", "pierce", "chain"].includes(entry.kind)) {
+        expect(id, support.name).not.toMatch(/chance|%|_if_/);
+      }
+    }
+  }
+  expect(supports.find((s) => s.id === "FreezeSupport")).toMatchObject({
+    intents: ["controlSynergy"],
+    effects: [{ kind: "ailmentBuildup", value: 50, label: "+50% more Freeze Buildup" }],
+    manaMultiplier: 20,
+  });
+});

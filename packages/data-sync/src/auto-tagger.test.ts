@@ -506,3 +506,61 @@ describe("classifySupport", () => {
     expect(steadfast.effects.some((e) => e.kind === "defense")).toBe(true);
   });
 });
+
+describe("stat operands and units", () => {
+  function tag(id: string, value: number) {
+    return classifySupport({
+      manaMultiplier: 0, addSkillTypes: [], tags: [], description: "",
+      constantStats: [{ id, value }], stats: [],
+    });
+  }
+
+  it.each([
+    ["support_hypothermia_hit_damage_freeze_multiplier_+%_final", "ailmentBuildup", "+50% more Freeze Buildup"],
+    ["support_overpower_hit_damage_stun_multiplier_+%_final", "stunBuildup", "+50% more Stun Buildup"],
+    ["support_ruthless_big_hit_stun_damage_+%_final", "stunBuildup", "+50% more Stun Buildup"],
+    ["support_lockdown_distance_based_pin_damage_+%_final", "ailmentBuildup", "+50% more Pin Buildup"],
+  ])("separates %s from damage and production", (id, kind, label) => {
+    expect(tag(id, 50)).toMatchObject({
+      intents: ["controlSynergy"], effects: [{ kind, value: 50, label }],
+      addsProduces: [], drawbacks: [],
+    });
+  });
+
+  it.each([
+    ["support_unseen_critical_damage_multiplier_+%_final_vs_blinded_enemies", "crit"],
+    ["support_acrimony_damage_over_time_+%_final", "damageOverTime"],
+    ["jagged_ground_enemy_damage_taken_+%", "enemyDamageTaken"],
+    ["base_penetrate_elemental_resistances_%", "penetration"],
+    ["support_cooldown_reduction_cooldown_recovery_+%", "cooldownRecovery"],
+    ["support_additional_accurary_rating_+%_final", "accuracy"],
+    ["freeze_duration_+%", "duration"],
+    ["freezefork_minimum_added_cold_damage_if_forked_from_frozen_enemy", "addedDamage"],
+    ["spell_skill_%_chance_to_fire_8_additional_projectiles_in_nova", "projectileModifier"],
+    ["base_chance_to_pierce_%", "projectileModifier"],
+    ["projectile_chance_to_chain_1_extra_time_from_terrain_%", "projectileModifier"],
+    ["support_executioner_damage_vs_enemies_on_low_life_+%_final", "moreDamage"],
+  ])("assigns one effect to %s", (id, kind) => {
+    expect(tag(id, 20).effects.map((e) => e.kind)).toEqual([kind]);
+  });
+
+  it("keeps costs, timers and caps out of positive percentage bonuses", () => {
+    expect(tag("daze_self_on_critical_hit_for_X_ms", 5000)).toMatchObject({
+      effects: [], drawbacks: [{ label: "Dazed for 5s on Critical Hit" }],
+    });
+    expect(tag("sacrifice_%_life_on_skill_use", 10).effects).toEqual([]);
+    expect(tag("support_debilitate_hit_damage_+%_final_max", 40).effects).toEqual([]);
+    expect(tag("base_life_leech_from_physical_attack_damage_permyriad", 1200).effects[0]?.value).toBe(12);
+    expect(tag("support_pin_pin_buildup_+%_final", -60).drawbacks[0]?.kind).toBe("other");
+    expect(tag("support_unknown_damage_new_stat_+%_final", 50).effects).toEqual([]);
+  });
+
+  it("separates resources, conditions and forbidden ailments on skills", () => {
+    const result = classifySkillMechanics({
+      skillTypes: [], constantStats: [],
+      stats: ["gain_stage", "base_skill_show_average_damage_instead_of_dps", "cannot_cause_bleeding"],
+      description: "Consume all your current Rage to gain Frenzy Charges. Hit Bleeding targets.",
+    });
+    expect(result).toEqual({ produces: ["FrenzyCharge"], consumes: ["Rage"] });
+  });
+});

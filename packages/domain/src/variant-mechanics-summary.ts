@@ -21,6 +21,10 @@ export type MechanicSummaryBucketId =
   | "addedDamage"
   | "penetration"
   | "crit"
+  | "damageOverTime"
+  | "enemyDamageTaken"
+  | "projectileModifier"
+  | "reloadSpeed"
   | "increasedDamage"
   | "speed"
   | "area"
@@ -107,6 +111,10 @@ const BUCKET_PRIORITY: Readonly<Record<MechanicSummaryBucketId, number>> = {
   addedDamage: 30,
   penetration: 40,
   crit: 50,
+  damageOverTime: 51,
+  enemyDamageTaken: 52,
+  projectileModifier: 91,
+  reloadSpeed: 281,
   increasedDamage: 60,
   speed: 70,
   area: 80,
@@ -394,7 +402,7 @@ export function summarizeVariantEvaluationMechanics(
           CRIT_MULTIPLIER_STAT_RE.test(effect.statId))
       ) {
         critEntries.push({ support, effect });
-      } else if (effect.kind === "increasedDamage") {
+      } else if (effect.kind === "increasedDamage" || effect.kind === "accuracy") {
         if (resolveEffectGlossaryKey(effect) === "accuracy") {
           accuracyEntries.push({ support, effect });
         } else {
@@ -548,6 +556,25 @@ export function summarizeVariantEvaluationMechanics(
         ),
       }),
     );
+  }
+
+  // Keep conditional damage and projectile behaviour visible without adding
+  // percentages to the hit multiplier or to fixed projectile counts.
+  for (const kind of ["damageOverTime", "enemyDamageTaken", "projectileModifier", "reloadSpeed"] as const) {
+    const contributors = evaluation.resolvedSupports.flatMap((support) =>
+      support.effects
+        .filter((effect) => effect.kind === kind)
+        .map((effect) => fromSupportEffect(support, effect, "qualitative")),
+    );
+    if (contributors.length > 0) {
+      buckets.push(buildBucket({
+        id: kind,
+        glossaryKey: kind,
+        tone: "positive",
+        valueKind: "qualitative",
+        contributors,
+      }));
+    }
   }
 
   // Increased Damage (excluding Accuracy)
@@ -1025,6 +1052,10 @@ const BUCKET_SHORT_LABELS: Readonly<
   addedDamage: { en: "Extra", de: "Extra" },
   penetration: { en: "Pen", de: "Pen." },
   crit: { en: "Crit", de: "Krit" },
+  damageOverTime: { en: "DoT", de: "DoT" },
+  enemyDamageTaken: { en: "Enemy damage taken", de: "Schaden am Ziel" },
+  projectileModifier: { en: "Projectile", de: "Projektil" },
+  reloadSpeed: { en: "Reload", de: "Nachladen" },
   increasedDamage: { en: "Inc. Dmg", de: "Erh. Dmg" },
   speed: { en: "Speed", de: "Tempo" },
   area: { en: "AoE", de: "AoE" },
