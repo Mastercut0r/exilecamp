@@ -28,6 +28,50 @@ die [fachlichen Erwartungen](BUILD_SAMPLES.md#fachliche-erwartungen) und die
 Fokusregeln im [Konzept](CONCEPT.md). Die CLI zählt unter `expectations` nur
 per `--expect` übergebene Felder. Die Vitest-Prüfungen laufen separat.
 
+## M4 – Vom leeren Profil bis zur gespeicherten Variante
+
+Die [beiden Planungsverläufe](../apps/web/src/planning-flow.test.tsx) starten
+mit leerem lokalem Speicher und bedienen die App in Vitest mit jsdom. Sie laufen
+mit `pnpm test` oder gezielt mit `pnpm --filter @poe2-planner/web test planning-flow`.
+Die Kataloge sind eingecheckt, die IDs im Test reproduzierbar. Es braucht weder
+private Exporte noch einen Abruf der 34 historischen Fälle. Deren rekonstruierte
+Ziele und Statusverteilungen liefern keine Sollwerte für diese zwei Spielideen.
+
+Für die Browserprüfung `pnpm dev` starten, die ausgegebene URL öffnen und EN
+wählen. Pro Spalte einen neuen Build anlegen. Auf dem Board jeweils **Goal
+coverage** und **Mechanical consistency** aufklappen. In der Skillsuche den
+exakten Namen wählen, da auch Beschreibungstreffer erscheinen.
+
+| Schritt | Wolf und Kälte | Zauber und Blitz |
+| --- | --- | --- |
+| 1. Klasse und erste Idee | Druid anlegen und Wolf wählen. | Sorceress anlegen und Spell wählen. |
+| 2. Ziele ergänzen | Melee ergänzen, Wolf ausdrücklich als Primary identity wählen. Unter Damage Cold und unter Synergies Rage wählen. | Ranged ergänzen, Spell ausdrücklich priorisieren. Lightning und Shock wählen. Ranged bleibt ein separates Ziel. |
+| 3. Go to Macro Board | Alle vier Ziele sind offen. Die App lädt zur Skillwahl ein. | Ebenfalls vier offene Ziele ohne mechanisches Urteil. Den optionalen Profilvorschlag unverändert lassen. |
+| 4. Add Skill | Lunar Assault belegt Wolf, Melee und Cold. Rage bleibt offen. Noch kein Zusammenspiel prüfbar. | Arc belegt Spell und Lightning. Ranged und Shock bleiben offen. Die optionale Infusion hat noch keine bekannte Quelle. |
+| 5. Setup hinzufügen | Frost Bomb ergänzt Cold. Exposure kann Lunar Assault helfen. Manuelles Wirken kann einen Waffen- oder Formwechsel erfordern. | Orb of Storms liefert eine mögliche Infusion für Arc. Der Hinweis auf die fehlende Quelle entfällt. Shock bleibt offen. |
+| 6. Leeren Support-Sockel im ersten Slot öffnen, Support suchen und mit **+ Socket** einsetzen, zum Board wechseln | Rage I belegt Rage unter Vorbehalt. Der Wechselhinweis bleibt. | Shock Conduction suchen und Stufe II wählen. Die Übertragung setzt einen Schock voraus. Die Infusion bleibt ein eigener Befund. |
+
+Für beide Pläne anschließend dieselben Schritte prüfen.
+
+1. Im Support Lab des Hauptskills **+ New Variant → Smooth Clear → Create**
+   wählen und die leere Variante aktivieren. Auf dem Board wird Rage bzw. Shock
+   wieder offen. Der Support bleibt in Default gespeichert.
+2. Unter **Build Profile → Defense** Life ergänzen, zum Board zurückkehren
+   und die Seite neu laden. Life ist mangels Modell nicht beurteilbar. Beide
+   Slots samt Rollen, die explizite Hauptidentität und die aktive zweite
+   Variante bleiben erhalten.
+3. Default aktivieren und den erneuten Beleg auf dem Board prüfen. Den Support
+   aus Default entfernen. Das Ziel ist wieder offen, die Setup-Beziehung bleibt.
+4. Nur beim Wolf über **Change** Lunar Assault durch Lightning Arrow ersetzen.
+   Der Bogen schließt Wolf als Form für diesen Hauptangriff aus. Das Board
+   nennt genau einen Konflikt. Life bleibt nicht beurteilbar und Frost Bomb
+   belegt weiterhin Cold.
+
+Die Speicherprüfung lädt Schema v1 beim erneuten Einhängen der App aus
+`localStorage`. Sie prüft keine Migration und keinen PoB-Import. Ein Beleg
+garantiert weder Auslösung noch Verfügbarkeit im Kampf. Ausrüstung,
+Wechselablauf, DPS und Spielbarkeit bleiben ungeprüft.
+
 ## Vom lokalen Abruf zum Einzelbefund
 
 1. Nur freigegebene lokale Exporte nach [BUILD_FETCH.md](BUILD_FETCH.md) verwenden.
