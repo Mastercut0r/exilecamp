@@ -9,6 +9,7 @@ export * from "./meta-skill-sockets.js";
 export * from "./support-explorer.js";
 export * from "./mechanic-taxonomy.js";
 export * from "./combo-graph.js";
+export * from "./board-mechanics.js";
 export * from "./variant-comparison.js";
 export * from "./variant-radar.js";
 export * from "./gem-attributes.js";
