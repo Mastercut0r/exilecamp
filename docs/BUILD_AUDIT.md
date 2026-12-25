@@ -1,0 +1,60 @@
+# Build-Stichproben lokal prüfen
+
+Die Entwicklungs-CLI in `packages/data-sync/src/build-audit/` prüft bereits anonymisierte
+JSON-Stichproben offline. Sie liest die eingecheckten Spielkataloge aus `data/generated/`.
+Weder der reguläre Daten-Sync noch die Web-App rufen sie auf.
+
+## Reproduzieren
+
+Nach `pnpm install --frozen-lockfile` im Projektstamm ausführen.
+
+```sh
+pnpm --filter @poe2-planner/data-sync exec tsx src/build-audit/cli.ts src/build-audit/fixtures/sample.json
+pnpm --filter @poe2-planner/data-sync test build-audit
+```
+
+Der erste Aufruf schreibt das vollständige geprüfte Manifest auf stdout. Die Ausgabe
+entspricht bytegenau der [synthetischen Stichprobe](../packages/data-sync/src/build-audit/fixtures/sample.json).
+Die Tests prüfen auch die Wiederholung und die Fehlerpfade.
+
+| Fall | Beobachtung | Offene Zuordnungen |
+| --- | --- | --- |
+| `case-000001` | Ranger, Rapid Attacks I unterstützt Lightning Arrow | 0 |
+| `case-000002` | Sorceress, Cast on Critical löst Arc aus, zweite Gruppe deaktiviert | 1 |
+
+## Datenfluss und Datenschutz
+
+1. Lokale Quellen bleiben unter `packages/data-sync/.cache/build-audit/`. Für die CLI nur bereits bereinigte Manifeste mit neutralen Dateinamen verwenden. Die CLI nimmt keine Rohprofile entgegen.
+2. Pro Stichprobe fortlaufende Nummern ab `case-000001` einmalig vergeben und bei Änderungen beibehalten. Neue Fälle erhalten die nächste freie Nummer. Niemals Spielernamen, Profil-IDs oder daraus abgeleitete Hashes verwenden.
+3. Die CLI liest genau eine UTF-8-Datei, prüft Manifest und Fälle und serialisiert ausschließlich die validierten Felder. Für lokale Arbeitsberichte ist `packages/data-sync/reports/` vorgesehen. Beide Arbeitsverzeichnisse ignoriert Git. Die CLI selbst schreibt keine Dateien.
+4. Nur synthetische, geprüfte Beispiele in `src/build-audit/fixtures/` ablegen. Account- und Charakternamen, Profil-URLs, Freitexte, Items und Exportcodes gehören weder in Fixtures noch in Logs oder PRs. Bei Fehlern gibt die CLI nur feste Meldungen auf stderr aus.
+
+## Format v1
+
+Die [Zod-Schemas](../packages/data-sync/src/build-audit/schema.ts) lehnen zusätzliche Felder auf jeder Ebene ab.
+Manifest und eingebettete Fälle haben jeweils eine eigene `schemaVersion` mit dem Wert `1`.
+Das Manifest enthält mindestens einen Fall in `cases`. Die Ausgabe sortiert eindeutige
+Fall-IDs aufsteigend, verwendet die Feldreihenfolge des Schemas, zwei Leerzeichen
+Einrückung und ein abschließendes LF. Alle übrigen Listen behalten ihre Reihenfolge.
+
+- Herkunft pro Fall umfasst `caseId`, `source` (`synthetic`, `local` oder `poe.ninja`), `league` (`Standard`, `Hardcore` oder `unknown`), `patch` (etwa `1.0` oder explizit `unknown`) und `snapshot` (fester ISO-8601-Zeitpunkt in UTC). Weitere bekannte Ligen vor der Aufnahme in der Positivliste ergänzen.
+- `observed` enthält Klasse, zugehörige Ascendancy oder `null`, Level 1–100, optional eindeutige `treeNodeIds` und geordnete `groups`. Gruppen-IDs sind pro Fall eindeutig, Sockelnummern pro Gruppe. Gruppe und Gem haben jeweils einen eigenen Aktivstatus `enabled`. Gerichtete Links verbinden Sockel derselben Gruppe vom Support zum Skill oder vom Trigger zum ausgelösten Skill. Wiederholt eingesetzte Gems dürfen dieselbe Katalog-ID haben.
+- Gem-ID und englischer Name dürfen nur aus dem eingecheckten Katalog stammen. Ungeprüfte Bezeichnungen weglassen. Ohne ID bleibt der Sockel erhalten und benötigt einen Eintrag in `derived.unresolved` mit `groupId`, `socket` und `reason` (`unknown`, `ambiguous` oder `unsupported`). Pro Sockel ist höchstens ein solcher Eintrag erlaubt.
+- `editorial.purpose` kennzeichnet optional den redaktionellen Testzweck. Die Prüfung kontrolliert das Format und die Referenzen. Sie bewertet keine Spielmechaniken.
+
+| Exitcode | Bedeutung |
+| --- | --- |
+| 0 | Manifest gültig, JSON auf stdout |
+| 2 | Genau ein Dateipfad erforderlich |
+| 3 | Datei nicht lesbar |
+| 4 | Ungültiges JSON oder Schema einschließlich doppelter IDs und ungültiger Verweise |
+
+## Geplante Root-Befehle
+
+Diese Befehle werden erst mit ihrer jeweiligen Implementierung freigeschaltet.
+
+| Befehl | Geplanter Schritt |
+| --- | --- |
+| `pnpm builds:fetch` | Quellen abrufen und Snapshots lokal zwischenspeichern |
+| `pnpm builds:convert` | Exporte dekodieren, anonymisierte Gruppen zuordnen und BuildPlans ableiten |
+| `pnpm builds:audit` | BuildPlans offline auswerten und einen kompakten Prüfbericht erstellen |

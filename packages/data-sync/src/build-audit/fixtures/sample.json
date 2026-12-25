@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "cases": [
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000001",
+      "source": "synthetic",
+      "league": "Standard",
+      "patch": "1.0",
+      "snapshot": "2026-01-01T00:00:00Z",
+      "observed": {
+        "class": "Ranger",
+        "ascendancy": "Deadeye",
+        "level": 76,
+        "treeNodeIds": [
+          50459
+        ],
+        "groups": [
+          {
+            "groupId": 1,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "LightningArrow",
+                "name": "Lightning Arrow"
+              },
+              {
+                "socket": 2,
+                "enabled": true,
+                "id": "RapidAttacksSupport",
+                "name": "Rapid Attacks I"
+              }
+            ],
+            "links": [
+              {
+                "from": 2,
+                "to": 1,
+                "kind": "supports"
+              }
+            ]
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": []
+      },
+      "editorial": {
+        "purpose": "baseline"
+      }
+    },
+    {
+      "schemaVersion": 1,
+      "caseId": "case-000002",
+      "source": "synthetic",
+      "league": "Standard",
+      "patch": "unknown",
+      "snapshot": "2026-01-01T00:00:00Z",
+      "observed": {
+        "class": "Sorceress",
+        "ascendancy": "Stormweaver",
+        "level": 85,
+        "groups": [
+          {
+            "groupId": 2,
+            "enabled": true,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": true,
+                "id": "CastOnCriticalStrike",
+                "name": "Cast on Critical"
+              },
+              {
+                "socket": 2,
+                "enabled": true,
+                "id": "Arc",
+                "name": "Arc"
+              }
+            ],
+            "links": [
+              {
+                "from": 1,
+                "to": 2,
+                "kind": "triggers"
+              }
+            ]
+          },
+          {
+            "groupId": 1,
+            "enabled": false,
+            "gems": [
+              {
+                "socket": 1,
+                "enabled": false
+              }
+            ],
+            "links": []
+          }
+        ]
+      },
+      "derived": {
+        "unresolved": [
+          {
+            "groupId": 1,
+            "socket": 1,
+            "reason": "unknown"
+          }
+        ]
+      },
+      "editorial": {
+        "purpose": "trigger"
+      }
+    }
+  ]
+}
