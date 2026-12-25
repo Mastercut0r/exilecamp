@@ -1,0 +1,12 @@
+[
+  {"caseId": "case-000001", "focusTags": ["Shapeshift", "Wolf", "Melee", "Cold"], "roles": [{"groupId": 1, "role": "clear"}, {"groupId": 2, "role": "payoff"}, {"groupId": 3, "role": "utility"}]},
+  {"caseId": "case-000002", "focusTags": ["Ranged", "Lightning"], "roles": [{"groupId": 1, "role": "clear"}]},
+  {"caseId": "case-000003", "focusTags": ["Melee", "Stun"], "roles": [{"groupId": 1, "role": "payoff"}]},
+  {"caseId": "case-000004", "focusTags": ["Spell", "Lightning"], "roles": [{"groupId": 1, "role": "setup"}, {"groupId": 2, "role": "clear"}]},
+  {"caseId": "case-000005", "focusTags": ["Spell", "Chaos", "DoT"], "roles": [{"groupId": 1, "role": "clear"}]},
+  {"caseId": "case-000006", "focusTags": ["Minion", "Fire"], "roles": [{"groupId": 1, "role": "clear"}]},
+  {"caseId": "case-000007", "focusTags": ["Spell", "Lightning", "Crit"], "roles": [{"groupId": 1, "role": "clear"}, {"groupId": 2, "role": "payoff"}]},
+  {"caseId": "case-000008", "focusTags": ["Totem", "Slam"], "roles": [{"groupId": 1, "role": "clear"}]},
+  {"caseId": "case-000009", "focusTags": ["Shapeshift", "Wolf", "Ranged", "Fire", "Shock"], "roles": [{"groupId": 1, "role": "clear"}]},
+  {"caseId": "case-000010", "focusTags": [], "roles": [{"groupId": 1, "role": "utility"}]}
+]
