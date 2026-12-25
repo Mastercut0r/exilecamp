@@ -236,7 +236,6 @@ export function BuildProfileCard({
       />
 
       <ProfileCoach
-        key={JSON.stringify([build.id, build.skillSlots])}
         input={input}
         assessment={assessment}
         locale={locale}

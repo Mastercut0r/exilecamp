@@ -8,6 +8,7 @@ import {
   resolveLocalizedText,
   SKILL_BOARD_CATEGORIES,
   type BuildPlan,
+  type BuildProfileUpdate,
   type BuildSkillSlot,
   type ComboLink,
   type MacroComboAnalysis,
@@ -28,6 +29,8 @@ import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
 import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
 
 interface MacroBoardProps {
+  readonly onUpdateProfile?: (patch: BuildProfileUpdate) => void;
+  readonly onGoToProfile?: () => void;
   readonly catalog?: ProfilePlausibilityCatalogIndex;
   readonly build: BuildPlan;
   readonly skills: readonly SkillDefinition[];
@@ -61,6 +64,8 @@ const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
 
 export function MacroBoard({
   build,
+  onUpdateProfile,
+  onGoToProfile,
   catalog: suppliedCatalog,
   skills,
   supports,
@@ -247,6 +252,9 @@ export function MacroBoard({
         padding="md"
       >
         <BoardAssessment
+          onUpdateProfile={onUpdateProfile}
+          onGoToProfile={onGoToProfile}
+          onPickSkill={() => setPickerTarget({ mode: "newSkill" })}
           key={build.id}
           build={build}
           catalog={catalog}
