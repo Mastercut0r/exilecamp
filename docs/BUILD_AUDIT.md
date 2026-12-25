@@ -101,10 +101,65 @@ Auch abgelehnte Links bleiben unter `input.observed.groups` prüfbar.
 stdout enthält nur Zähler. Exit 0 erlaubt teilweise zugeordnete Pläne, 5 meldet
 Fälle ohne Plan, 2 falsche Argumente und 1 einen Eingabe- oder Ausgabefehler.
 
-## Geplante Root-Befehle
+## Coach, Board und Links offline prüfen
 
-Diese Befehle werden erst mit ihrer jeweiligen Implementierung freigeschaltet.
+Im Projektstamm dasselbe Manifest oder dieselbe private `snapshot.json` wie bei
+`builds:convert` angeben. Der Audit ruft die Konvertierung im Speicher auf. So stehen
+auch die Links zur Verfügung, die im exportierten Einzelplan fehlen. Für jeden Lauf
+eine neue Berichtsdatei wählen. Ein bestehender Bericht bleibt unverändert.
 
-| Befehl | Geplanter Schritt |
-| --- | --- |
-| `pnpm builds:audit` | BuildPlans offline auswerten und einen kompakten Prüfbericht erstellen |
+```sh
+pnpm builds:audit packages/data-sync/src/build-audit/fixtures/sample.json packages/data-sync/reports/audit.json
+pnpm builds:audit packages/data-sync/src/build-audit/fixtures/sample.json packages/data-sync/reports/next.json --previous packages/data-sync/reports/audit.json --case case-000002
+```
+
+Die Stichprobe ergibt zwei Pläne, zwei aktive Gruppen ohne Slotverlust, einen
+geprüften Support und einen geprüften Trigger. Einer von fünf Sockeln ist ungeklärt.
+Beide Profile bleiben ohne Schadensvorgabe offen.
+
+- Die Konsole zeigt die Zusammenfassung und höchstens zehn Hinweise.
+  `--previous` zeigt stattdessen geänderte Fall-IDs und Bereiche. Im JSON enthält
+  `changes` auch hinzugekommene und entfernte Fälle. `--case` zeigt die Details
+  eines Falls. Beide Optionen lassen die Gesamtauswertung bestehen.
+- `--overrides datei.json` übernimmt dieselben Profil- und Rollenvorgaben wie die
+  Konvertierung. Ohne Vorgaben bleiben die Zuordnungen heuristisch.
+- `--expect datei.json` prüft ausschließlich explizite Erwartungen. Eine Zeile pro
+  Fall, nur geprüfte Felder angeben. Beispiel für die Stichprobe
+
+```json
+[
+  {"caseId":"case-000001","active":1,"rejectedSupports":0},
+  {"caseId":"case-000002","spirit":1,"reserved":100,"triggerSockets":1}
+]
+```
+
+Weitere optionale Felder sind `profileFocus`, `boardFocus`, `profilePlausibility`,
+`boardPlausibility` (jeweils Domain-Status) und etwa
+`"combo":{"setup":1,"payoff":2,"mechanic":"ArmourBreak"}` mit Gruppennummern.
+Fehlende Kombo-Belege, niedrige Plausibilität und abgelehnte Links sind für sich
+keine Erwartungsverletzungen. `violations` enthält Soll und Ist je geprüftem Feld.
+
+### Nenner und Interpretation
+
+- `total` umfasst auch Decoderfehler. Zuordnung und Patch beziehen sich auf
+  dekodierte Fälle. Fokus und Plausibilität werden je Plan einmal mit Profil allein
+  und einmal mit Board bewertet. Nur bei exakter Übereinstimmung mit der
+  Baumversion, bekannten Knoten und passenden Klassen- und Ascendancy-Verweisen
+  fließen importierte Knoten in die Board-Bewertung ein. Die Regel ist konservativ,
+  auch bei Unterversionen. Sie prüft keine vollständigen Pfade.
+- `gems` zählt alle Sockel einschließlich deaktivierter. `groups` zählt aktivierte
+  Gruppen und deren Slotverluste. `macro` enthält Aktiv- und Spirit-Slots,
+  Basisreservierung, übernommene Trigger-Sockel, gerichtete Beziehungen und
+  fehlende Kernmechaniken.
+- `supports` und `triggers` zählen beobachtete Links in aktiven Gruppen mit beiden
+  Enden aktiviert. Ungeklärte Enden bleiben im Nenner, haben `compatible: null`
+  und zählen nicht als Ablehnung. Jeder Support wird gegen die übrige beobachtete
+  Belegung geprüft. Ein Konflikt kann daher beide Links betreffen. Ein Link kann
+  mehrere Ablehnungsgründe haben. Auslassungen bei der Konvertierung stehen
+  gesondert unter `omissions`.
+
+Exit 0 bedeutet alle Fälle mit Plan und alle gesetzten Erwartungen erfüllt.
+Exit 5 meldet mindestens einen Fall ohne Plan (einschließlich Decoderfehler),
+Exit 6 verletzte Erwartungen bei vollständiger Planabdeckung. Beide erzeugen einen
+Bericht. Exit 2 meldet fehlende oder überzählige Positionsargumente, Exit 1 sonstige
+Argument-, Eingabe- oder Dateifehler. Eingabedateien sind auf je 64 MiB begrenzt.
