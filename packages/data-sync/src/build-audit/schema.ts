@@ -56,7 +56,7 @@ export const normalizedCaseSchema = z.strictObject({
   schemaVersion: z.literal(1),
   caseId: z.string().regex(/^case-[0-9]{6}$/),
   source: z.enum(["synthetic", "local", "poe.ninja"]),
-  league: z.enum(["Standard", "Hardcore", "unknown"]),
+  league: z.enum(["Standard", "Hardcore", "Runes of Aldur", "Conquerors of Wraeclast", "unknown"]),
   patch: z.union([z.literal("unknown"), z.string().regex(/^\d{1,2}\.\d{1,2}(?:\.\d{1,2})?[a-z]?$/)]),
   snapshot: z.iso.datetime(),
   observed: observation,
