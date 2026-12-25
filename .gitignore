@@ -8,3 +8,4 @@ dist/
 packages/data-sync/.cache/
 .DS_Store
 Thumbs.db
+packages/data-sync/reports/
