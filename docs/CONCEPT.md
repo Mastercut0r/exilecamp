@@ -44,6 +44,80 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
 - **Einstieg B (Import):** PoB2-Import-Code einfügen → übernimmt Klasse, Level, geskillten Baum und ggf. vorhandene Skills.
 - **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
 - **Vier Profilbereiche & explizite Prioritäten:** Alle 38 Katalog-Tags sind eindeutig den vier Bereichen **Identität** (Archetyp/Form + `Melee`/`Ranged`/`Spell`), **Schaden** (5 Schadenstypen), **Synergien** (Ailments/Synergien + ergänzende Spielstil-Eigenschaften) und **Defensive** (6 Defensiv-Tags) zugeordnet. Über das optionale Schema-v1-Feld `profilePriorities` (`primaryIdentity`, `primaryDamage`) lassen sich Hauptziele explizit speichern, ohne `focusTags` umzusortieren; fehlende Prioritäten werden deterministisch abgeleitet (konkrete Form vor Oberbegriff, dann feste Katalogreihenfolge).
+
+**Planungsablauf für M4** Im frei editierbaren Profil beschreibe ich, was ich spielen möchte. Klasse und Wolf reichen für den Einstieg. Schaden, Synergien, Defensive und Prioritäten kann ich später ergänzen oder ganz offenlassen. Wer möchte, prüft hier die Breite der offensiven Ziele. Der Fokus sagt nichts über die Umsetzung aus. Es gibt keinen Pflichtassistenten und keine Mindestzahl an Zielen. Auch mit leerem Profil kann ich direkt auf dem Board planen.
+
+Vom Board kann ich jederzeit ins Profil zurückkehren. Erst wenn ich die Änderung bestätige, gelten neue Ziele und Prioritäten. Beim Abbrechen bleibt die bisherige Auswahl erhalten. In beiden Fällen bleiben Slots, Rollen, Varianten und Supports unverändert. Weder ein Vorschlag noch die Auswertung einer Belegung setzt automatisch Ziele. Bestehende Pläne bleiben clientseitig im Schema v1 erhalten.
+
+### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
+Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orientiert an realen PoE-2-Builds (typischerweise **7–12 Skills**, z. B. Werwolf: *Shred*, *Lunar Assault*, *Cross Slash*, *Arctic Howl*, *Pounce*, *Frost Bomb*, *Herald of Ice*, *Overwhelming Presence*):
+- **Zwei natürliche PoE-2-Bereiche statt starrer Rollen-Schubladen:**
+  - **Aktive Skills (`active`):** Frei hinzufügbare Hotbar-Skills (Angriffe, Zauber, Kriegsschreie, Male, Flüche, Totems, Utility) ohne starre Obergrenze.
+  - **Spirit & Dauerhafte Buffs (`spirit`):** Automatisch aus den Spieldaten erkannt (`spiritReservation > 0`, `Persistent`, `Aura`, `Herald`, `Meta`), inkl. **Spirit-Budget-Summe** aller belegten Spirit-Skills im Build.
+- **Automatisch vorgeschlagener, frei änderbarer Support-Fokus pro Skill:**
+  - Jeder Skill (in **beiden** Bereichen) erhält beim Hinzufügen deterministisch genau **1 primären Support-Fokus** (`clear`, `setup`, `payoff`, `utility`), der das Support-Ranking steuert und jederzeit manuell geändert werden kann (z. B. *Herald of Ice* als Spirit-Skill mit Fokus `payoff` oder `clear`, *Overwhelming Presence* mit `utility`).
+  - Perspektivisch erweiterbar für spätere kombinierbare Multi-Fokus-Tags pro Skill.
+- **Top-Down-Skill-Auswahl:** Geführter Trichter über Archetyp/Form (z. B. *Druid → Shapeshift → Bear / Wolf / Wyvern*), Schadenstyp und optionalen Bereichs-Hinweis (`active` / `spirit`) – ohne Pflicht-Rolle.
+- **Producer → Consumer Kombo-Beziehungen:**
+  - Jeder Skill trägt Mechanik-Schnittstellen (`Produces`, z. B. `Freeze`, `Armour Break`, `Rage`, `Charges` und `Consumes / ScalesWith`, z. B. `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `Payoff`).
+  - Die App erkennt offene Bedingungen (*„Dein Payoff-Skill braucht `Freeze` – passende Setup-Skills oder Supports anzeigen“*).
+
+#### Zwei unabhängige Fragen auf dem Board (M4)
+
+1. **Zielerfüllung – Welche meiner Ziele kommen im Plan vor?** [#119](https://github.com/Mastercut0r/path-of-exile-2/issues/119) betrachtet jedes gewählte Ziel einzeln. Ein **Katalogtreffer** wie Lunar Assault ist eine Möglichkeit. Erst der eingeplante Skill belegt Wolf und Kälte. Auch ein Support der aktiven Variante kann ein Ziel belegen. Die Erklärung nennt Slot und Quelle sowie etwaige Bedingungen. Mehrere Quellen für dasselbe Ziel zählen einmal. Primärziele bleiben erkennbar.
+2. **Mechanische Stimmigkeit – Wie greifen die eingeplanten Teile ineinander?** [#120](https://github.com/Mastercut0r/path-of-exile-2/issues/120) prüft nur belastbare Zusammenhänge der Belegung. Ein Payoff ohne bekannte Quelle lässt eine **Planungsaufgabe** offen. Ein manueller Setup-Zauber in Wolfsgestalt liefert einen **bedingten Hinweis**, wenn der nötige Setwechsel ungeklärt ist. Ein **konkreter Widerspruch** liegt etwa vor, wenn der eingeplante Hauptangriff die ausdrücklich dafür gewählte Form ausschließt. Der Angriff kann trotzdem das Schadensziel belegen.
+
+**Offen** bedeutet, dass für ein prüfbares Ziel noch eine Quelle fehlt, etwa Kälte vor der Skillwahl. **Nicht beurteilbar** bedeutet, dass Daten oder Regeln fehlen, etwa bei einer unbekannten Skill-ID, eigenen Tags oder unmodellierter Defensive. Beides ist kein Widerspruch. Eine typische Quelle aus den [Profilregeln](PROFILE_RULES.md) allein belegt keine Anwendung. Es gibt keine Gesamtpunktzahl, DPS-Prognose oder Spielbarkeitsgarantie.
+
+#### Entscheidungstabelle für die Vorwärtsplanung
+
+| Planstand | Sichtbare Aussage | Mögliche Aktion | Zurückzuhaltendes Urteil |
+| --- | --- | --- | --- |
+| Leeres Profil und leeres Board | Noch keine Ziele oder Belege | Spielidee formulieren oder direkt Skills wählen | Keine Quote wie 0/0 oder 100 %, keine Mechaniknote |
+| Nur Klasse und Wolf | Wolf ist gewünscht, der Hauptangriff bleibt offen | Wolf-Skills ansehen oder frei weitersuchen | Keine unterstellte Schadensart oder Warnung wegen fehlender Skills |
+| Ziele ohne belegte Slots | Wolf und Kälte sind offen. Lunar Assault ist eine Option. | Skill einplanen oder Ziele überarbeiten | Leere Slots und Katalogtreffer zählen nicht. Keine mechanische Bewertung oder Warnung |
+| Erster belegter Slot | Lunar Assault belegt Wolf und Kälte. Nur Beziehungen mit Bezug zum Slot sind prüfbar. | Setup ergänzen oder den Skill im Mikro öffnen | Kein Gesamturteil über übrige Ziele oder den ganzen Loop |
+| Aktive Support-Variante | Ein passender Support kann Schock bedingt belegen. Beim Wechsel entfällt sein Beitrag. | Varianten vergleichen, aktivieren oder die Quelle entfernen | Keine Anrechnung inaktiver Varianten oder garantierte Auslösung |
+| Fehlende Katalogdaten | Der Beitrag des unbekannten Skills ist nicht beurteilbar. Andere Belege bleiben sichtbar. | Zuordnung prüfen oder weiterplanen | Kein Konflikt aus der Datenlücke |
+| Optionaler Baum | Ohne bekannte Wutquelle bleibt die Versorgung offen. Ein validierter importierter Knoten kann sie unter passender Bedingung belegen. | Skill, Support oder freiwillig Baum als Quelle prüfen | Keine Importpflicht, keine Aussage über unbekannte Ausrüstung oder Häufigkeit |
+| Spätere Zieländerung | Nach Bestätigung wird dieselbe Belegung gegen die neuen Ziele geprüft. | Zum Profil zurückkehren, Änderung bestätigen oder verwerfen | Keine automatische Anpassung der Belegung oder Umdeutung der Absicht |
+
+#### Zwei Nutzerwege
+
+- **Wolf und Kälte.** Ich starte als Druide mit Wolf, ergänze Kälte und plane Lunar Assault als Hauptangriff ein. Beide Ziele sind belegt. Für Frost Bomb als Setup erklärt das Board den möglichen Nutzen von Exposure und lässt den manuellen Wechsel bei aktivem Talisman offen. Im Mikro vergleiche ich Supports für Lunar Assault. Zurück im Profil bestätige ich Einfrieren als weiteres Ziel. Beide Slots und ihre Varianten bleiben erhalten. Das Board kann Lunar Assault als Quelle nennen, die tatsächliche Auslösung bleibt offen.
+- **Zauber und Blitz.** Ich wähle Zauber und Blitz und finde Arc im Katalog. Erst im Slot belegt Arc beide Ziele. Ich ergänze Schock im Profil und bestätige. Blitz allein garantiert keinen Schock. Im Mikro vergleiche ich Arc mit und ohne Shock Conduction II. Der Support kann Schock auf nahe Gegner übertragen, wenn ich bereits ein Ziel schocke. Nur solange die Variante mit Shock Conduction II aktiv ist, zählt ihr Support als Beleg. Zurück im Profil erwäge ich Feuer statt Blitz und verwerfe die Änderung. Blitz bleibt Ziel. Auch bei einer späteren Bestätigung bliebe Arc samt Varianten erhalten und Feuer ohne passende Quelle offen.
+
+### Phase 3: Mikro-Workbench (Skill & Support-Gem Labor)
+Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit dem Makro-Kontext**:
+- **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), Filter nach `Tier` / `isLineage` sowie direkter Zugriff auf den **Support-Fokus** (`clear`, `setup`, `payoff`, `utility`) für aktive **und** Spirit-Skills.
+- **Kompatible Supports nach Absicht gruppiert:**
+  - *Schaden / Skalierung* (More Damage, Speed, Crit, Penetration)
+  - *Fläche & Clear* (AoE, Splash, Chain/Fork, Projektile)
+  - *Kontrolle & Synergien* (Freeze/Stun/Shock-Buildup, Exposure, Armour Break)
+  - *Komfort & Defensive* (Mana, Leech, schnellerer Wind-up, Movement)
+  - Gruppierung nach `gemFamily` (z. B. *Rapid Attacks I / II* zusammengefasst, um Duplikat-Rauschen zu vermeiden).
+  - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren – unabhängig davon, ob es ein aktiver Skill oder ein offensiver Spirit-Skill (z. B. *Herald of Ice*) ist.
+- **Side-by-Side Varianten-Vergleich (2–3 Varianten):**
+  - Vergleich über mehrere Dimensionen: *relativer Schadens-Faktor (Orientierungswert)*, *Speed/Spielgefühl*, *AoE/Clear*, *Kontrolle/Synergie*, *Mana-Kosten & Trade-offs*.
+- **Rückkopplung ins Makro-Board:**
+  - Aktive Variante fließt direkt ins Makro-Board zurück.
+  - Supports, die neue Mechaniken hinzufügen (z. B. `Armour Break` oder `Exposure`), aktualisieren den Makro-Kombo-Loop automatisch.
+  - Build-weite Übersicht bereits vergebener Supports.
+
+### Phase 4: Passive Skill Tree – Notable-Advisor (Stufe 2)
+- Der Baum ist eine optionale Quelle für die Board-Prüfung. Alle Planungsphasen bleiben ohne Baumimport zugänglich.
+- Der Advisor arbeitet auf den gesammelten Skalierungs-Tags des Makro-Builds (optional auf 1 Skill filterbar).
+- **Ziel-Filter:** `Schaden`, `Synergie/Ailments`, `Defensive`, `Komfort/AoE/Speed`, `Keystones`.
+- **Multi-Source BFS** ab dem aktuellen Baum (oder Klassen-Startknoten) berechnet für jedes relevante Notable:
+  - Minimale Punktkosten inkl. Travel-Nodes
+  - Effizienz (Relevanz pro investiertem Punkt)
+  - Konkreter Pfad als kompakte Baum-Ausschnitt-Vorschau
+- **Interaktives Einplanen:** Vorgemerkte Notables werden temporär dem Baum zugeschlagen, sodass sich die Distanzen zu den nächsten Zielen live aktualisieren.
+
+### Fachliche Referenz aus M3
+
+Die folgenden Regeln, Schwellenwerte und Profilinteraktionen beschreiben den bisherigen Stand. M4 trennt die Darstellung nach Planungsphase. Die rohe Auswertung bleibt unverändert prüfbar. Eine intern berechnete Plausibilitätsstufe aus Katalogoptionen reicht für ein Urteil auf dem Board nicht aus. Die [Stichproben aus dem Build-Audit](BUILD_AUDIT.md) rekonstruieren Profile ohne bestätigte Spielabsicht. Ihre Statusverteilungen sind keine Sollwerte für die Vorwärtsplanung.
+
 - **Offensiver Fokus (anpassbare UX-Heuristik, unabhängig von mechanischer Plausibilität):**
   Der Fokusbalken misst ausschließlich, wie breit die offensiven Ziele gestreut sind – keine Spielregel, kein DPS-/Stärkeurteil und unabhängig von der mechanischen Plausibilitätsprüfung (Tacho). Die zentralen Startwerte (`PROFILE_FOCUS_FREE_ALLOWANCES` und `PROFILE_FOCUS_THRESHOLDS` in `packages/domain/src/profile-focus.ts`) sind bewusst als **anpassbare UX-Heuristik** für erste Einsteigertests angelegt:
   - **Freimengen pro offensiver Gruppe (nur Überschüsse werden summiert)** Je eine Form bzw. ein Archetyp und ein Kampfstil sowie bis zu drei Spielstil-Eigenschaften passen zu einer Ausrichtung. Gestaltwandeln zählt mit der konkreten Form zusammen. Defensive und eigene Tags tragen stets null bei.
@@ -51,7 +125,7 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
   - **Funktionen der Mechaniken** Pro Funktion ist ein Ziel frei. Kontrolle (Einfrieren, Betäubung), Schaden über Zeit (Entzünden, Bluten, Gift), Schwächung (Schock, Rüstungsbruch) und Ressourcen (Wut, Ladungen) können einander ergänzen. Zwei Ziele derselben Funktion verbreitern den Fokus. Ob die einzelnen Effekte tatsächlich ausgelöst werden können, prüft der Tacho separat.
   - **Stufen-Schwellen:** Ab 10 zusätzlichen Zielen → `extreme` (doppelte Überlastungsschwelle, damit einzelne Hybridideen Abstand zum Extrem behalten). Sonst 5–9 zusätzliche Ziele oder alle `5` Schadenstypen → `overloaded`; `2–4` zusätzliche Ziele → `scattered`; sonst ohne Identität oder Schaden → `open`; `1` zusätzliches Ziel → `balanced`; `0` zusätzliche Ziele → `focused`.
 
-#### Build-Coach im Profil
+#### Bisheriger Build-Coach im Profil (M3)
 
 Der Coach beantwortet zwei unabhängige Fragen.
 
@@ -78,45 +152,6 @@ Der Coach beantwortet zwei unabhängige Fragen.
 Die Symbole neben den Tags erklären die Auswahl oder eine mögliche Ergänzung ohne Umschalten. Katalogoptionen sind keine aktiven Quellen. Fehlende Daten bleiben offen. Ausrüstung, Sonderregeln und Umwandlungen sind nur teilweise modelliert. Der Coach bewertet weder DPS noch Spielbarkeit.
 
 Mit Wolf als Priorität lässt sich Nahkampf, Kälte und Einfrieren vorab vergleichen. Erst die Bestätigung speichert die angezeigten Tag- und Prioritätsänderungen. Ein Prüfhinweis ändert nichts. Beibehalten klappt den Hinweis vorübergehend ein. Rückgängig stellt im aktuellen Profil die letzte Auswahl samt expliziten Prioritäten wieder her. Beim Verlassen des Profils oder Wechsel des Builds, der Slots oder der Auswahl verfällt dieser lokale Schritt. Es gibt keine dauerhafte Historie.
-
-### Phase 2: Makro-Board (Build-Architektur & Kombo-Loop)
-Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orientiert an realen PoE-2-Builds (typischerweise **7–12 Skills**, z. B. Werwolf: *Shred*, *Lunar Assault*, *Cross Slash*, *Arctic Howl*, *Pounce*, *Frost Bomb*, *Herald of Ice*, *Overwhelming Presence*):
-- **Zwei natürliche PoE-2-Bereiche statt starrer Rollen-Schubladen:**
-  - **Aktive Skills (`active`):** Frei hinzufügbare Hotbar-Skills (Angriffe, Zauber, Kriegsschreie, Male, Flüche, Totems, Utility) ohne starre Obergrenze.
-  - **Spirit & Dauerhafte Buffs (`spirit`):** Automatisch aus den Spieldaten erkannt (`spiritReservation > 0`, `Persistent`, `Aura`, `Herald`, `Meta`), inkl. **Spirit-Budget-Summe** aller belegten Spirit-Skills im Build.
-- **Automatisch vorgeschlagener, frei änderbarer Support-Fokus pro Skill:**
-  - Jeder Skill (in **beiden** Bereichen) erhält beim Hinzufügen deterministisch genau **1 primären Support-Fokus** (`clear`, `setup`, `payoff`, `utility`), der das Support-Ranking steuert und jederzeit manuell geändert werden kann (z. B. *Herald of Ice* als Spirit-Skill mit Fokus `payoff` oder `clear`, *Overwhelming Presence* mit `utility`).
-  - Perspektivisch erweiterbar für spätere kombinierbare Multi-Fokus-Tags pro Skill.
-- **Top-Down-Skill-Auswahl:** Geführter Trichter über Archetyp/Form (z. B. *Druid → Shapeshift → Bear / Wolf / Wyvern*), Schadenstyp und optionalen Bereichs-Hinweis (`active` / `spirit`) – ohne Pflicht-Rolle.
-- **Producer → Consumer Kombo-Beziehungen:**
-  - Jeder Skill trägt Mechanik-Schnittstellen (`Produces`, z. B. `Freeze`, `Armour Break`, `Rage`, `Charges` und `Consumes / ScalesWith`, z. B. `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `Payoff`).
-  - Die App erkennt offene Bedingungen (*„Dein Payoff-Skill braucht `Freeze` – passende Setup-Skills oder Supports anzeigen“*).
-
-### Phase 3: Mikro-Workbench (Skill & Support-Gem Labor)
-Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit dem Makro-Kontext**:
-- **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), Filter nach `Tier` / `isLineage` sowie direkter Zugriff auf den **Support-Fokus** (`clear`, `setup`, `payoff`, `utility`) für aktive **und** Spirit-Skills.
-- **Kompatible Supports nach Absicht gruppiert:**
-  - *Schaden / Skalierung* (More Damage, Speed, Crit, Penetration)
-  - *Fläche & Clear* (AoE, Splash, Chain/Fork, Projektile)
-  - *Kontrolle & Synergien* (Freeze/Stun/Shock-Buildup, Exposure, Armour Break)
-  - *Komfort & Defensive* (Mana, Leech, schnellerer Wind-up, Movement)
-  - Gruppierung nach `gemFamily` (z. B. *Rapid Attacks I / II* zusammengefasst, um Duplikat-Rauschen zu vermeiden).
-  - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren – unabhängig davon, ob es ein aktiver Skill oder ein offensiver Spirit-Skill (z. B. *Herald of Ice*) ist.
-- **Side-by-Side Varianten-Vergleich (2–3 Varianten):**
-  - Vergleich über mehrere Dimensionen: *relativer Schadens-Faktor (Orientierungswert)*, *Speed/Spielgefühl*, *AoE/Clear*, *Kontrolle/Synergie*, *Mana-Kosten & Trade-offs*.
-- **Rückkopplung ins Makro-Board:**
-  - Aktive Variante fließt direkt ins Makro-Board zurück.
-  - Supports, die neue Mechaniken hinzufügen (z. B. `Armour Break` oder `Exposure`), aktualisieren den Makro-Kombo-Loop automatisch.
-  - Build-weite Übersicht bereits vergebener Supports.
-
-### Phase 4: Passive Skill Tree – Notable-Advisor (Stufe 2)
-- Arbeitet auf den gesammelten Skalierungs-Tags des Makro-Builds (optional auf 1 Skill filterbar).
-- **Ziel-Filter:** `Schaden`, `Synergie/Ailments`, `Defensive`, `Komfort/AoE/Speed`, `Keystones`.
-- **Multi-Source BFS** ab dem aktuellen Baum (oder Klassen-Startknoten) berechnet für jedes relevante Notable:
-  - Minimale Punktkosten inkl. Travel-Nodes
-  - Effizienz (Relevanz pro investiertem Punkt)
-  - Konkreter Pfad als kompakte Baum-Ausschnitt-Vorschau
-- **Interaktives Einplanen:** Vorgemerkte Notables werden temporär dem Baum zugeschlagen, sodass sich die Distanzen zu den nächsten Zielen live aktualisieren.
 
 ---
 
