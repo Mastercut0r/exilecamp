@@ -4725,9 +4725,7 @@
         "display_charge_speed_is_move_speed",
         "base_skill_show_average_damage_instead_of_dps"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [
         "Rage"
       ],
@@ -6126,11 +6124,9 @@
         "base_deal_no_damage"
       ],
       "produces": [
-        "FrenzyCharge",
-        "Rage"
+        "FrenzyCharge"
       ],
       "consumes": [
-        "FrenzyCharge",
         "Rage"
       ],
       "isCurated": false
@@ -7396,8 +7392,7 @@
       ],
       "produces": [
         "Exposure",
-        "Ignite",
-        "Rage"
+        "Ignite"
       ],
       "consumes": [
         "Infusion"
@@ -11737,7 +11732,6 @@
         "FrenzyCharge"
       ],
       "consumes": [
-        "FrenzyCharge",
         "Parried"
       ],
       "isCurated": false
@@ -12759,10 +12753,7 @@
         "base_skill_show_average_damage_instead_of_dps",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
-      "produces": [
-        "Ignite",
-        "Shock"
-      ],
+      "produces": [],
       "consumes": [
         "Freeze",
         "Ignite",
@@ -13346,11 +13337,9 @@
       ],
       "produces": [
         "FrenzyCharge",
-        "Rage",
         "Stun"
       ],
       "consumes": [
-        "FrenzyCharge",
         "Parried"
       ],
       "isCurated": false
@@ -13823,7 +13812,9 @@
         "base_deal_no_damage",
         "display_skill_reserves_in_all_weapon_sets"
       ],
-      "produces": [],
+      "produces": [
+        "Rage"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -18737,9 +18728,7 @@
         "visual_hit_effect_physical_is_blood",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
-      "produces": [
-        "Bleed"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -19220,9 +19209,7 @@
         "display_herald_of_blood_behaviour",
         "quality_display_herald_of_blood_is_gem"
       ],
-      "produces": [
-        "Bleed"
-      ],
+      "produces": [],
       "consumes": [
         "Bleed"
       ],
@@ -20688,9 +20675,7 @@
         "never_freeze",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
-      "produces": [
-        "Chill"
-      ],
+      "produces": [],
       "consumes": [
         "Freeze"
       ],
@@ -21135,8 +21120,7 @@
         "active_skill_compounding_ignites"
       ],
       "produces": [
-        "Ignite",
-        "Rage"
+        "Ignite"
       ],
       "consumes": [
         "Infusion"
@@ -21369,9 +21353,7 @@
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -22049,9 +22031,7 @@
         "cannot_break_armour",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [
         "ArmourBreak"
       ],
@@ -24764,7 +24744,6 @@
       ],
       "produces": [
         "Glory",
-        "Rage",
         "Stun"
       ],
       "consumes": [],
@@ -26635,9 +26614,7 @@
         "base_projectiles_cannot_chain",
         "display_projectiles_distributed_when_dual_wielding"
       ],
-      "produces": [
-        "Poison"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -28458,8 +28435,7 @@
         "PowerCharge"
       ],
       "consumes": [
-        "Corpse",
-        "PowerCharge"
+        "Corpse"
       ],
       "isCurated": false
     },
@@ -32483,9 +32459,7 @@
         "display_charge_speed_is_move_speed",
         "attack_speed_modifiers_apply_to_over_time_cost"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -33886,11 +33860,9 @@
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
       "produces": [
-        "PowerCharge",
-        "Shock"
+        "PowerCharge"
       ],
       "consumes": [
-        "PowerCharge",
         "Shock"
       ],
       "isCurated": false
@@ -34228,9 +34200,7 @@
         "is_resummoning_minion",
         "display_statset_no_hit_damage"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -35039,9 +35009,7 @@
         "FrenzyCharge",
         "Mark"
       ],
-      "consumes": [
-        "FrenzyCharge"
-      ],
+      "consumes": [],
       "isCurated": false
     },
     {
@@ -36467,9 +36435,7 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "attack_speed_cannot_be_modified"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -37212,9 +37178,7 @@
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -39739,9 +39703,7 @@
         "damage_+%_final_from_lich_apparition_cloned_skill",
         "skill_is_not_considered_a_skill"
       ],
-      "produces": [
-        "PowerCharge"
-      ],
+      "produces": [],
       "consumes": [
         "PowerCharge"
       ],
@@ -39828,9 +39790,7 @@
         "ballistic_projectiles_always_bounce",
         "is_area_damage"
       ],
-      "produces": [
-        "Bleed"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -42089,9 +42049,7 @@
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "can_perform_skill_while_moving"
       ],
-      "produces": [
-        "Rage"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -44743,8 +44701,7 @@
         "attack_is_not_melee_override"
       ],
       "produces": [
-        "Detonate",
-        "Rage"
+        "Detonate"
       ],
       "consumes": [
         "PowerCharge",

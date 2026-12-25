@@ -282,6 +282,7 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
   clear: new Set<SupportEffectKind>([
     "areaOfEffect",
     "additionalProjectiles",
+    "projectileModifier",
     "chain",
     "fork",
     "pierce",
@@ -305,6 +306,8 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
     "moreDamage",
     "gemLevel",
     "comboPayoff",
+    "damageOverTime",
+    "enemyDamageTaken",
     "penetration",
     "crit",
     "addedDamage",
@@ -312,6 +315,7 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
   utility: new Set<SupportEffectKind>([
     "duration",
     "cooldownRecovery",
+    "reloadSpeed",
     "manaEfficiency",
     "defense",
     "leechRecovery",
@@ -662,7 +666,7 @@ function analyzeSupportAffinitySignals(
   for (const effect of support.effects) {
     if (effect.kind === "crit") playstyleTokens.add("crit");
     if (effect.kind === "areaOfEffect") playstyleTokens.add("area");
-    if (effect.kind === "additionalProjectiles" || effect.kind === "fork" || effect.kind === "pierce") {
+    if (effect.kind === "additionalProjectiles" || effect.kind === "projectileModifier" || effect.kind === "fork" || effect.kind === "pierce") {
       playstyleTokens.add("projectile");
     }
     if (effect.kind === "manaEfficiency") playstyleTokens.add("mana");
@@ -811,6 +815,8 @@ function isPureForeignAilmentSupportForDamageType(
       effect.kind === "moreDamage" ||
       effect.kind === "gemLevel" ||
       effect.kind === "increasedDamage" ||
+      effect.kind === "damageOverTime" ||
+      effect.kind === "enemyDamageTaken" ||
       effect.kind === "addedDamage" ||
       effect.kind === "penetration" ||
       effect.kind === "crit",

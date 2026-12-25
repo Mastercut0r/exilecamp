@@ -284,6 +284,9 @@ export interface CompareSupportVariantsOptions
 
 const QUALITATIVE_DAMAGE_KINDS = new Set<SupportEffectKind>([
   "increasedDamage",
+  "accuracy",
+  "damageOverTime",
+  "enemyDamageTaken",
   "addedDamage",
   "penetration",
   "crit",
@@ -293,6 +296,7 @@ const QUALITATIVE_DAMAGE_KINDS = new Set<SupportEffectKind>([
 const COMFORT_EFFECT_KINDS = new Set<SupportEffectKind>([
   "duration",
   "cooldownRecovery",
+  "reloadSpeed",
   "manaEfficiency",
   "leechRecovery",
   "defense",
@@ -839,6 +843,18 @@ export function evaluateSupportVariant(
           category: "area",
           mode: delta !== 0 ? "additive" : "qualitative",
           ...(delta !== 0 ? { percentDelta: delta } : {}),
+          label: effect.label,
+          ...(effect.statId ? { statId: effect.statId } : {}),
+        });
+        continue;
+      }
+
+      if (effect.kind === "projectileModifier") {
+        aoeBreakdown.push({
+          supportId: support.id,
+          supportName: support.name,
+          category: "clear",
+          mode: "qualitative",
           label: effect.label,
           ...(effect.statId ? { statId: effect.statId } : {}),
         });

@@ -439,7 +439,9 @@ describe("coherent goals and resource planning", () => {
     expect(
       resource(["Spell", "Fire", "Rage"], [2]).resourcePlans[0]?.passive,
     ).toBeUndefined();
-    expect(resource(tags, [], "BearRampage").resourcePlans).toEqual([]);
+    // Rampage explicitly cannot gain Rage during use. Maul generates it.
+    expect(resource(tags, [], "BearRampage").resourcePlans[0]?.tag).toBe("Rage");
+    expect(resource(tags, [], "BearMaul").resourcePlans).toEqual([]);
   });
   it("does not treat an Endurance passive as a Power Charge producer", () => {
     const tags = ["Spell", "Physical", "Stun", "Charges"];

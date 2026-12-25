@@ -897,3 +897,16 @@ describe("variant comparison with real PoE 2 generated dataset", () => {
     ).toBe(true);
   });
 });
+
+it("keeps real buildup, DoT and projectile chances out of hit and count totals", () => {
+  const names = ["Freeze", "Ruthless", "Lockdown", "Acrimony", "Wildshards I", "Pierce II", "Ricochet I"];
+  const supports = names.map((name) => supportsDataset.supports.find((s) => s.name === name)!);
+  const result = evaluateSupportVariant(
+    { id: "units", name: "Units", supportIds: supports.map((s) => s.id) },
+    supports,
+  );
+  expect(result.damage.combinedMultiplier).toBe(1);
+  expect(result.controlSynergy.score).toBeGreaterThan(0);
+  expect(result.aoeClear).toMatchObject({ additionalProjectiles: 0, chains: 0, pierces: 0 });
+  expect(result.damage.qualitativeNotes.map((e) => e.kind)).toContain("damageOverTime");
+});
