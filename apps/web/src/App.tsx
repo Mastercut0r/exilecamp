@@ -23,7 +23,6 @@ import {
   type BuildProfileUpdate,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
-import { assessProfile } from "./state/assess-profile";
 import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
@@ -142,11 +141,6 @@ function PlannerApp() {
     store.builds.find((build) => build.id === store.activeBuildId) ??
     store.builds[0] ??
     null;
-
-  const assessment = useMemo(
-    () => activeBuild && assessProfile(activeBuild, catalog),
-    [activeBuild, catalog],
-  );
 
   const resolvedSupportSlotId = useMemo(
     () =>
@@ -482,10 +476,10 @@ function PlannerApp() {
             id={`workspace-tabpanel-${activeTab}`}
             aria-labelledby={`workspace-tab-${activeTab}`}
           >
-            {activeTab === "profile" && assessment && (
+            {activeTab === "profile" && (
               <BuildProfileCard
                 catalog={catalog}
-                assessment={assessment}
+                onGoToBoard={() => selectWorkspaceTab("macro")}
                 build={activeBuild}
                 classes={POE2_CLASSES}
                 locale={locale}

@@ -1,15 +1,11 @@
 import {
-  evaluateBuildProfileTagHints,
   type ProfilePlausibilityCatalogIndex,
-  type ProfileAssessment,
   type BuildProfileUpdate,
   type BuildPlan,
   type PassiveClassDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
-import { ProfileCoach } from "./ProfileCoach";
-import { useMemo, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { Button, SectionPanel, Select, StatusBadge, TextInput } from "./ui";
 
@@ -18,7 +14,7 @@ import { ProfileEditor } from "./ProfileEditor";
 
 interface BuildProfileCardProps {
   readonly catalog: ProfilePlausibilityCatalogIndex;
-  readonly assessment: ProfileAssessment;
+  readonly onGoToBoard: () => void;
   readonly build: BuildPlan;
   readonly classes: readonly PassiveClassDefinition[];
   readonly locale: SupportedLocale;
@@ -36,7 +32,7 @@ interface BuildProfileCardProps {
 
 export function BuildProfileCard({
   build,
-  assessment,
+  onGoToBoard,
   catalog,
   classes,
   locale,
@@ -47,11 +43,6 @@ export function BuildProfileCard({
   onExportBuild,
   onDeleteBuild,
 }: BuildProfileCardProps) {
-  const input = useMemo(
-    () => ({ buildPlan: build, catalog, profileRules: POE2_PROFILE_RULES }),
-    [build, catalog],
-  );
-  const hints = useMemo(() => evaluateBuildProfileTagHints(input), [input]);
   const [nameDraft, setNameDraft] = useState(build.meta.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -229,22 +220,15 @@ export function BuildProfileCard({
       </div>
 
       <ProfileOverview
-        assessment={assessment}
         tags={build.focusTags}
+        priorities={build.profilePriorities}
+        catalog={catalog}
         locale={locale}
-        messages={messages.profile.overview}
+        messages={messages}
+        onGoToBoard={onGoToBoard}
       />
 
-      <ProfileCoach
-        input={input}
-        assessment={assessment}
-        locale={locale}
-        messages={messages.profile}
-        onUpdate={onUpdateProfile}
-      />
       <ProfileEditor
-        hints={hints}
-        catalog={catalog}
         build={build}
         locale={locale}
         messages={messages.profile}
