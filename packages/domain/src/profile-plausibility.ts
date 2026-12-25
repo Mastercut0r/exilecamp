@@ -1,4 +1,5 @@
 import { mechanicRole } from "./profile-focus.js";
+import { MECHANIC_TAGS } from "./data-types.js";
 import { findPassiveSource, type ResourcePlan, type ProfilePassive } from "./profile-resources.js";
 import type { BuildPlan } from "./build-plan.js";
 import {
@@ -426,11 +427,11 @@ function skillMatchesNonMechanicFocusTag(
   }
 }
 
-function getMechanicTagsForFocusTag(focusTagId: string): readonly MechanicTag[] {
+export function getMechanicTagsForFocusTag(focusTagId: string): readonly MechanicTag[] {
   if (focusTagId === "Charges") {
     return CHARGE_MECHANIC_TAGS;
   }
-  return [focusTagId as MechanicTag];
+  return MECHANIC_TAGS.filter(tag => tag === focusTagId);
 }
 
 function isCatalogIndex(
