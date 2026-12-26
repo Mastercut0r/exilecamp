@@ -1,0 +1,303 @@
+import type { SkillRole } from "./build-plan.js";
+import type {
+  MechanicTag,
+  SkillDefinition,
+  SupportDefinition,
+} from "./data-types.js";
+import type { LocalizedText } from "./i18n.js";
+import type { MechanicRole } from "./mechanic-taxonomy.js";
+import type { SkillFocus } from "./skill-categorization.js";
+import type { SupportFilterOptions } from "./support-compatibility.js";
+
+export interface ComboCatalog {
+  readonly skills: readonly SkillDefinition[];
+  readonly supports: readonly SupportDefinition[];
+}
+
+export type ComboMechanicSource =
+  | { readonly kind: "skill"; readonly skillId: string }
+  | { readonly kind: "socketedSkill"; readonly skillId: string }
+  | { readonly kind: "support"; readonly supportId: string };
+
+export interface SlotMechanicEntry {
+  readonly mechanic: MechanicTag;
+  /** All sources in this slot (skill and/or active supports) contributing this mechanic. */
+  readonly sources: readonly ComboMechanicSource[];
+}
+
+export interface ResolvedBuildSlotMechanics {
+  readonly slotId: string;
+  readonly role: SkillRole;
+  readonly skillId: string;
+  readonly skill: SkillDefinition;
+  readonly activeVariantId?: string;
+  readonly activeSupports: readonly SupportDefinition[];
+  readonly activeSocketedSkills: readonly SkillDefinition[];
+  readonly produces: readonly SlotMechanicEntry[];
+  readonly consumes: readonly SlotMechanicEntry[];
+}
+
+export const COMBO_DEPENDENCY_SEVERITIES = ["core", "optional"] as const;
+export type ComboDependencySeverity =
+  (typeof COMBO_DEPENDENCY_SEVERITIES)[number];
+
+export interface ComboConsumerExplanation {
+  readonly severity: ComboDependencySeverity;
+  readonly usageSummary: LocalizedText;
+}
+
+export interface ComboLink {
+  readonly mechanic: MechanicTag;
+  readonly producerSlotId: string;
+  readonly producerSkillId: string;
+  readonly producerSources: readonly ComboMechanicSource[];
+  readonly consumerSlotId: string;
+  readonly consumerSkillId: string;
+  readonly consumerSources: readonly ComboMechanicSource[];
+  /** Severity of the consumer's dependency on `mechanic` (`core` vs. `optional`). */
+  readonly consumerSeverity: ComboDependencySeverity;
+  /** Short localized explanation of why/how the consumer uses `mechanic`. */
+  readonly consumerUsageSummary: LocalizedText;
+  /** True when the same build slot both produces and consumes this mechanic. */
+  readonly isSelfLink: boolean;
+}
+
+export interface ComboSlotReference {
+  readonly slotId: string;
+  readonly skillId: string;
+  readonly sources: readonly ComboMechanicSource[];
+}
+
+export interface ComboConsumerReference extends ComboSlotReference {
+  /** Severity of this slot's dependency on the consumed mechanic. */
+  readonly severity: ComboDependencySeverity;
+  /** Short localized explanation of why/how this slot consumes the mechanic. */
+  readonly usageSummary: LocalizedText;
+}
+
+export const SKILL_WEAPON_COMPATIBILITIES = [
+  "matched",
+  "generic",
+  "swap",
+] as const;
+export type SkillWeaponCompatibility =
+  (typeof SKILL_WEAPON_COMPATIBILITIES)[number];
+
+export interface SuggestedProducerSkill {
+  readonly skill: SkillDefinition;
+  /** Active `BuildPlan.focusTags` matched by this skill (in focusTags order). */
+  readonly matchedFocusTags: readonly string[];
+  /** Transparent profile match score (`matchedFocusTags.length`). */
+  readonly profileScore: number;
+  /** True when at least one active `focusTag` matched this skill. */
+  readonly matchesProfile: boolean;
+  /**
+   * Weapon compatibility relative to the build's active weapon requirements:
+   * - `"matched"`: explicitly matches an active weapon in the build
+   * - `"generic"`: no weapon requirement, satisfied generic martial weapon requirement,
+   *   or the build has not established a specific weapon yet
+   * - `"swap"`: requires a different weapon/offhand than the build's active weapon(s)
+   */
+  readonly weaponCompatibility: SkillWeaponCompatibility;
+  /** True when using this skill would require swapping weapons (e.g. Mace/Shield in a Talisman build). */
+  readonly requiresWeaponSwap: boolean;
+  /** Compact localized weapon label when the skill has a weapon requirement (e.g. "Mace", "Shield"). */
+  readonly weaponLabel?: LocalizedText;
+}
+
+export interface SuggestedProducerSupport {
+  readonly support: SupportDefinition;
+  /**
+   * Build slot IDs where this support is RPN-compatible alongside the slot's
+   * skill and active supports (respecting `gemFamily` and `addSkillTypes`).
+   */
+  readonly compatibleSlotIds: readonly string[];
+  /**
+   * True if this support (or another support in the same `gemFamily`) is
+   * already socketed in an active slot of the build.
+   */
+  readonly alreadyUsedInBuild: boolean;
+}
+
+export interface RecommendedSupportSlot {
+  readonly slotId: string;
+  /** Transparent deterministic ranking score (active > spirit, trigger match, focus, free sockets). */
+  readonly score: number;
+  readonly isSpirit: boolean;
+  readonly focus: SkillFocus;
+  readonly freeSockets: number;
+  readonly matchesTrigger: boolean;
+  readonly matchedTriggerMechanics: readonly MechanicTag[];
+  /** Concise localized explanation of why this slot fits (e.g. "Recommended for Setup"). */
+  readonly reason: LocalizedText;
+}
+
+export interface SuggestedSupportVariantInfo {
+  readonly support: SupportDefinition;
+  /** Compact stage/variant label (e.g. "I", "II", "III", or variant name). */
+  readonly stageLabel: string;
+  readonly compatibleSlotIds: readonly string[];
+}
+
+export interface SuggestedProducerSupportFamily {
+  readonly gemFamily: string;
+  /**
+   * Display name for the grouped family:
+   * - Multi-variant families use the family name (e.g. "Enduring Impact", "Break Endurance").
+   * - Single-variant families use the support's localized name (e.g. "Cold Exposure", "Raging Cry").
+   */
+  readonly displayName: LocalizedText;
+  /**
+   * Optional common gem base name when it differs from `gemFamily`
+   * (e.g. `"Armour Break"` for family `"Break Endurance"`).
+   */
+  readonly representativeBaseName?: string;
+  /** Best default support representing this family (prefers non-Lineage, met triggers, lowest tier). */
+  readonly representative: SupportDefinition;
+  /** All compatible variants in this family, deterministically ordered (I -> II -> III -> Lineage). */
+  readonly variants: readonly SuggestedSupportVariantInfo[];
+  /** Compact deduplicated stage labels (e.g. `["I", "II"]` or `["I", "II", "III"]`). */
+  readonly stageLabels: readonly string[];
+  /** Sorted unique non-zero tiers available in this family (e.g. `[1, 4]`). */
+  readonly tiers: readonly number[];
+  readonly hasLineage: boolean;
+  readonly isLineageOnly: boolean;
+  readonly alreadyUsedInBuild: boolean;
+  /** Mechanic prerequisites required by the representative support to trigger (from `SupportDefinition.triggerMechanics`). */
+  readonly triggerMechanics: readonly MechanicTag[];
+  /** Concise 1-line localized explanation of the trigger condition / mechanism. */
+  readonly conditionSummary: LocalizedText;
+  /** All build slot IDs where at least one variant in this family is RPN-compatible (in ranked order). */
+  readonly compatibleSlotIds: readonly string[];
+  /** Top 1–2 best-fit target slot IDs recommended directly as primary action buttons. */
+  readonly recommendedSlotIds: readonly string[];
+  /** Remaining compatible slot IDs placed behind the "+ N more skills" collapsible. */
+  readonly otherCompatibleSlotIds: readonly string[];
+  /** Full ranked slot metadata for all `compatibleSlotIds` (recommended first, then others). */
+  readonly rankedSlots: readonly RecommendedSupportSlot[];
+  /** Ranked slot metadata for `recommendedSlotIds` only. */
+  readonly recommendedSlots: readonly RecommendedSupportSlot[];
+}
+
+export interface ComboGapSuggestions {
+  /** All ranked producer skill suggestions (weapon-compatible first, then weapon-swap). */
+  readonly skills: readonly SuggestedProducerSkill[];
+  /** Weapon-compatible producer skills (no weapon swap required). */
+  readonly compatibleSkills: readonly SuggestedProducerSkill[];
+  /** Off-weapon producer skills that require a weapon/offhand swap. */
+  readonly weaponSwapSkills: readonly SuggestedProducerSkill[];
+  /** Flat list of individual producer supports (kept for backwards compatibility). */
+  readonly supports: readonly SuggestedProducerSupport[];
+  /** Grouped producer support families with trigger conditions and best-fit slot rankings. */
+  readonly supportFamilies: readonly SuggestedProducerSupportFamily[];
+}
+
+export interface MissingComboMechanic {
+  readonly mechanic: MechanicTag;
+  /**
+   * Overall severity for this missing mechanic across all consuming slots:
+   * `"core"` if at least one consumer has a core dependency, otherwise `"optional"`.
+   */
+  readonly severity: ComboDependencySeverity;
+  /** Taxonomy role of this mechanic (`comboPayoff`, `hybridResource`, or `standaloneEffect`). */
+  readonly role: MechanicRole;
+  /** Short localized summary of what this mechanic does. */
+  readonly mechanicSummary: LocalizedText;
+  /** Slot IDs in the build that consume this mechanic without an active producer. */
+  readonly consumerSlotIds: readonly string[];
+  /** Detailed consumer references per slot (including skill vs. support source, severity, and why-summary). */
+  readonly consumers: readonly ComboConsumerReference[];
+  readonly suggestions: ComboGapSuggestions;
+}
+
+export interface UnconsumedComboMechanic {
+  readonly mechanic: MechanicTag;
+  /** Taxonomy role of this produced mechanic (`comboPayoff`, `hybridResource`, or `standaloneEffect`). */
+  readonly role: MechanicRole;
+  /** Short localized explanation of this mechanic's standalone effect or combo purpose. */
+  readonly summary: LocalizedText;
+  /** Slot IDs in the build that produce this mechanic without an active consumer. */
+  readonly producerSlotIds: readonly string[];
+  /** Detailed producer references per slot (including skill vs. support source). */
+  readonly producers: readonly ComboSlotReference[];
+}
+
+export interface MacroComboAnalysis {
+  /** Resolved mechanics for every build slot with a known `skillId` (in slot order). */
+  readonly slots: readonly ResolvedBuildSlotMechanics[];
+  /** All fulfilled Producer -> Consumer links (including self-links marked `isSelfLink: true`). */
+  readonly links: readonly ComboLink[];
+  /** Deterministically sorted unique mechanics with at least one active Producer -> Consumer link. */
+  readonly activeSynergies: readonly MechanicTag[];
+  /** Number of distinct active mechanic synergies (`activeSynergies.length`). */
+  readonly activeSynergyCount: number;
+  /** Number of individual Producer x Consumer link pairs (`links.length`). */
+  readonly activeLinkCount: number;
+  /**
+   * All consumed mechanics without a producer in the build (both `core` and `optional`,
+   * kept intact for backwards compatibility). Prefer `coreGaps` / `optionalSynergies`
+   * when distinguishing real setup gaps from optional bonuses.
+   */
+  readonly missingMechanics: readonly MissingComboMechanic[];
+  /** True setup gaps where at least one consumer has a `core` dependency on the missing mechanic. */
+  readonly coreGaps: readonly MissingComboMechanic[];
+  /** Optional bonus synergies where every consumer only uses the missing mechanic optionally. */
+  readonly optionalSynergies: readonly MissingComboMechanic[];
+  /**
+   * All produced mechanics without a consumer in the build (both standalone/hybrid
+   * active effects and unused combo resources, kept intact for backwards compatibility).
+   */
+  readonly unconsumedMechanics: readonly UnconsumedComboMechanic[];
+  /**
+   * Unconsumed produced mechanics with immediate standalone value
+   * (`standaloneEffect` and `hybridResource`, e.g. Chill, Exposure, Empower, Rage).
+   */
+  readonly activeEffects: readonly UnconsumedComboMechanic[];
+  /**
+   * Unconsumed produced mechanics that primarily exist to be consumed by a payoff
+   * (`comboPayoff`, e.g. Power/Frenzy/Endurance Charges, Infusions, Corpses, Marks).
+   */
+  readonly unusedResources: readonly UnconsumedComboMechanic[];
+  /** Deterministically sorted unique mechanics produced across all resolved slots. */
+  readonly producedMechanics: readonly MechanicTag[];
+  /** Deterministically sorted unique mechanics consumed across all resolved slots. */
+  readonly consumedMechanics: readonly MechanicTag[];
+  /** Slot IDs skipped because `skillId` was empty or not found in the catalog. */
+  readonly unresolvedSlotIds: readonly string[];
+}
+
+export interface SuggestProducerSkillsOptions {
+  readonly focusTags?: readonly string[];
+  readonly excludedSkillIds?: ReadonlySet<string>;
+  readonly preferredWeaponRequirements?: ReadonlySet<string>;
+  readonly limit?: number;
+}
+
+export interface SuggestProducerSupportsOptions {
+  readonly supportFilter?: SupportFilterOptions;
+  /**
+   * When `true` (default), only returns supports that are RPN-compatible with
+   * at least one resolved slot in the current build.
+   */
+  readonly requireCompatibleSlot?: boolean;
+  readonly limit?: number;
+}
+
+export interface ComboSuggestionOptions {
+  /** Maximum number of producer skill suggestions per missing mechanic. */
+  readonly maxSkillSuggestions?: number;
+  /** Maximum number of producer support suggestions per missing mechanic. */
+  readonly maxSupportSuggestions?: number;
+  /** Optional Lineage / Tier filter forwarded to support suggestions. */
+  readonly supportFilter?: SupportFilterOptions;
+  /**
+   * When `true` (default), only suggest supports that are RPN-compatible with
+   * at least one resolved slot in the current build.
+   */
+  readonly requireCompatibleSlot?: boolean;
+  /**
+   * When `true` (default), excludes skills already placed in the build from
+   * producer skill suggestions.
+   */
+  readonly excludeBuildSkills?: boolean;
+}

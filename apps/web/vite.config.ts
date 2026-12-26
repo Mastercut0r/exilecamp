@@ -107,4 +107,19 @@ function poe2DataVirtualModulesPlugin(): Plugin {
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), poe2DataVirtualModulesPlugin()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("virtual:poe2-")) {
+            return "poe2-data";
+          }
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return "react-vendor";
+          }
+          return undefined;
+        },
+      },
+    },
+  },
 });
