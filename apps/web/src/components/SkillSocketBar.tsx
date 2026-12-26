@@ -9,7 +9,7 @@ import {
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useId, useState, type ReactNode } from "react";
-import type { UiMessages } from "../i18n/messages";
+import { getUiMessages, type UiMessages } from "../i18n/messages";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
 import { StatusBadge } from "./ui";
 
@@ -227,6 +227,24 @@ export function FilledSupportSocket({
               </span>
             )}
           </div>
+
+          {support && support.effects.length > 0 && (
+            <div className="mt-2">
+              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-secondary">
+                {getUiMessages(locale).supportExplorer.coreEffectsHeading}
+              </div>
+              <ul className="mt-1 flex flex-wrap gap-1">
+                {support.effects.map((effect, index) => (
+                  <li
+                    key={`${effect.kind}-${effect.statId ?? index}`}
+                    className="rounded-chip bg-surface-inset px-1.5 py-0.5 text-xs font-medium text-accent-brass-bright wrap-anywhere"
+                  >
+                    {effect.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {support?.description ? (
             <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
