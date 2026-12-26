@@ -1,24 +1,23 @@
 import { mechanicRole } from "./profile-focus.js";
-import { MECHANIC_TAGS } from "./data-types.js";
+import {
+  MECHANIC_TAGS,
+  type GeneratedProfileRulesDataset,
+  type MechanicTag,
+  type ProfileRule,
+  type SkillDefinition,
+  type SupportDefinition,
+} from "./data-types.js";
 import { findPassiveSource, type ResourcePlan, type ProfilePassive } from "./profile-resources.js";
 import type { BuildPlan } from "./build-plan.js";
 import {
   assessActiveSkills,
   readSkillConversions,
   type ProfileDamageConversion,
-  type ProfileSkillInteraction,
 } from "./profile-skill-evidence.js";
 import {
   resolveSlotMechanics,
   type ResolvedBuildSlotMechanics,
 } from "./combo-graph.js";
-import type {
-  GeneratedProfileRulesDataset,
-  MechanicTag,
-  ProfileRule,
-  SkillDefinition,
-  SupportDefinition,
-} from "./data-types.js";
 import {
   FOCUS_TAG_CATALOG,
   getSubsumedUmbrellaTagIds,
@@ -31,10 +30,7 @@ import {
   type RangedAttackClassification,
 } from "./skill-discovery.js";
 
-export type {
-  ProfileDamageConversion,
-  ProfileSkillInteraction,
-} from "./profile-skill-evidence.js";
+export type { ProfileDamageConversion } from "./profile-skill-evidence.js";
 
 // Count only concrete failed pairs and unresolved mechanics. Combined
 // checks run only for successful pairs and can at most be conditional.
@@ -248,7 +244,6 @@ export interface BuildProfilePlausibilityInput {
 
 export interface BuildProfilePlausibilityResult {
   readonly resourcePlans: readonly ResourcePlan[];
-  readonly skillInteractions: readonly ProfileSkillInteraction[];
   readonly status: ProfilePlausibilityStatus;
   /** Full deterministically sorted and deduplicated list of all findings. */
   readonly findings: readonly ProfilePlausibilityFinding[];
@@ -1629,7 +1624,6 @@ export function evaluateBuildProfilePlausibility(
   return {
     status,
     resourcePlans,
-    skillInteractions: activeSkills.notes,
     findings,
     issues,
     supportedConnections,

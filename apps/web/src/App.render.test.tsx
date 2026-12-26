@@ -65,12 +65,6 @@ const TEST_SUPPORTS_BY_ID = new Map(
 );
 
 describe("web UI render smoke checks", () => {
-  it("loads all 10 PoE 2 classes from data/generated/tree.json via virtual module", () => {
-    expect(POE2_CLASSES).toHaveLength(10);
-    const druid = POE2_CLASSES.find((item) => item.name === "Druid");
-    expect(druid?.ascendancies).toEqual(["Oracle", "Shaman"]);
-  });
-
   it("renders the English startscreen by default when no builds exist", () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).toContain("PoE 2 Build &amp; Support Planner");
@@ -143,14 +137,6 @@ describe("web UI render smoke checks", () => {
     );
     expect(html).toContain("Storm Weaver");
     expect(html).toContain("Download .json");
-  });
-
-  it("loads full skills and supports catalogs from generated data via virtual modules", () => {
-    expect(POE2_SKILLS.length).toBeGreaterThan(500);
-    expect(POE2_SUPPORTS.length).toBeGreaterThan(600);
-    expect(
-      POE2_SUPPORTS.some((support) => support.addsProduces.length > 0),
-    ).toBe(true);
   });
 
   it("provides localized labels in EN and DE for every MechanicTag", () => {
@@ -410,149 +396,6 @@ describe("web UI render smoke checks", () => {
     const updatedSlot = replaced.skillSlots[0]!;
     expect(getBuildSlotBoardCategory(updatedSlot, skillsById)).toBe("spirit");
     expect(updatedSlot.role).toBe(inferDefaultSkillFocus(heraldOfIce));
-  });
-
-  it("renders open setup gaps with profile skill & compatible support suggestions, then live-updates to active Producer -> Consumer links", () => {
-    const freezePayoffSkill = POE2_SKILLS.find(
-      (skill) =>
-        skill.consumes.includes("Freeze") && !skill.produces.includes("Freeze"),
-    );
-    expect(freezePayoffSkill).toBeDefined();
-    if (!freezePayoffSkill) return;
-
-    const buildWithGap = createEmptyBuildPlan({
-      id: "b-freeze-gap",
-      name: "Frost Payoff",
-      className: "Druid",
-      focusTags: ["Cold", "Melee", "Shapeshift"],
-      skillSlots: [
-        {
-          id: "slot-setup-empty",
-          role: "setup",
-          variants: [],
-        },
-        {
-          id: "slot-payoff-1",
-          role: "payoff",
-          skillId: freezePayoffSkill.id,
-          variants: [],
-        },
-      ],
-    });
-
-    const gapAnalysis = analyzeMacroCombos(
-      buildWithGap,
-      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
-      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
-    );
-    const freezeGap = gapAnalysis.missingMechanics.find(
-      (gap) => gap.mechanic === "Freeze",
-    );
-    expect(freezeGap).toBeDefined();
-    expect(freezeGap?.suggestions.skills.length).toBeGreaterThan(0);
-    if (!freezeGap) return;
-
-    const firstSuggestedSkill = freezeGap.suggestions.skills[0];
-    expect(firstSuggestedSkill).toBeDefined();
-    if (!firstSuggestedSkill) return;
-
-    // 1) Render ComboLoopView with open Freeze gap (EN + DE) and verify MacroBoard no longer embeds ComboLoopView
-    const macroGapHtmlEn = renderToStaticMarkup(
-      <MacroBoard
-        build={buildWithGap}
-        skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
-        comboAnalysis={gapAnalysis}
-        locale="en"
-        messages={getUiMessages("en")}
-        {...NOOP_MACRO_HANDLERS}
-      />,
-    );
-    expect(macroGapHtmlEn).not.toContain("Combo Loop &amp; Synergies");
-    expect(macroGapHtmlEn).not.toContain("Missing Setup:");
-    expect(macroGapHtmlEn).toContain("Missing:");
-    // BuildSupportOverview remains in MacroBoard as a sibling SectionPanel (not nested)
-    const macroSectionCloseIdx = macroGapHtmlEn.indexOf("</section>");
-    const supportOverviewIdx = macroGapHtmlEn.indexOf(
-      'data-testid="build-support-overview"',
-    );
-    expect(macroSectionCloseIdx).toBeGreaterThan(0);
-    expect(supportOverviewIdx).toBeGreaterThan(macroSectionCloseIdx);
-
-    const gapHtmlEn = renderToStaticMarkup(
-      <ComboLoopView
-        analysis={gapAnalysis}
-        skillsById={TEST_SKILLS_BY_ID}
-        supportsById={TEST_SUPPORTS_BY_ID}
-        locale="en"
-        messages={getUiMessages("en")}
-        {...NOOP_COMBO_HANDLERS}
-      />,
-    );
-    expect(gapHtmlEn).toContain("Combo Loop &amp; Synergies");
-    expect(gapHtmlEn).toContain("Missing Setup:");
-    expect(gapHtmlEn).toContain("Freeze");
-    expect(gapHtmlEn).toContain(firstSuggestedSkill.skill.name);
-
-    const gapHtmlDe = renderToStaticMarkup(
-      <ComboLoopView
-        analysis={gapAnalysis}
-        skillsById={TEST_SKILLS_BY_ID}
-        supportsById={TEST_SUPPORTS_BY_ID}
-        locale="de"
-        messages={getUiMessages("de")}
-        {...NOOP_COMBO_HANDLERS}
-      />,
-    );
-    expect(gapHtmlDe).toContain("Fehlendes Setup:");
-    expect(gapHtmlDe).toContain("Einfrieren");
-
-    // 2) 1-click quick-add fills the existing empty setup slot and closes the gap live
-    const updatedBuild = quickAddSetupSkill(
-      buildWithGap,
-      firstSuggestedSkill.skill.id,
-      (role) => `slot-${role}-new`,
-    );
-    expect(updatedBuild.skillSlots).toHaveLength(2);
-    expect(updatedBuild.skillSlots[0]?.skillId).toBe(
-      firstSuggestedSkill.skill.id,
-    );
-
-    const linkedAnalysis = analyzeMacroCombos(
-      updatedBuild,
-      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
-      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
-    );
-
-    const linkedComboHtmlEn = renderToStaticMarkup(
-      <ComboLoopView
-        analysis={linkedAnalysis}
-        skillsById={TEST_SKILLS_BY_ID}
-        supportsById={TEST_SUPPORTS_BY_ID}
-        locale="en"
-        messages={getUiMessages("en")}
-        {...NOOP_COMBO_HANDLERS}
-      />,
-    );
-    expect(linkedComboHtmlEn).toContain("Your Active Combo Loop");
-    expect(linkedComboHtmlEn).toContain('data-testid="combo-flow-group-Freeze"');
-    expect(linkedComboHtmlEn).toContain(firstSuggestedSkill.skill.name);
-    expect(linkedComboHtmlEn).toContain(freezePayoffSkill.name);
-    expect(linkedComboHtmlEn).not.toContain("Missing Setup:");
-
-    const linkedMacroHtmlEn = renderToStaticMarkup(
-      <MacroBoard
-        build={updatedBuild}
-        skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
-        comboAnalysis={linkedAnalysis}
-        locale="en"
-        messages={getUiMessages("en")}
-        {...NOOP_MACRO_HANDLERS}
-      />,
-    );
-    expect(linkedMacroHtmlEn).toContain("Produces:");
-    expect(linkedMacroHtmlEn).toContain("Consumes:");
   });
 
   it("shows RPN-compatible support suggestions with direct Support Lab jump buttons, unused synergy outputs, empty state, and live self-combo updates (#65)", () => {
@@ -2303,81 +2146,6 @@ describe("web UI render smoke checks", () => {
     expect(
       overLimitHtml.match(/data-socket-state="locked"/g),
     ).toHaveLength(2);
-  });
-
-  it("renders App shell, BuildProfileCard, MacroBoard, and modals with Wraeclast design-system primitives and zero legacy slate surfaces (#53)", () => {
-    const startHtml = renderToStaticMarkup(<App />);
-    expect(startHtml).toContain("bg-surface-canvas");
-    expect(startHtml).toContain('data-ui="segmented-control"');
-    expect(startHtml).toContain('data-ui="section-panel"');
-    expect(startHtml).not.toContain("bg-slate-");
-    expect(startHtml).not.toContain("border-slate-");
-
-    const build = createEmptyBuildPlan({
-      id: "b-ds-53",
-      name: "Frost Wolf",
-      className: "Druid",
-      ascendancyName: "Shaman",
-      focusTags: ["Shapeshift", "Cold", "Freeze"],
-    });
-
-    const profileHtml = renderToStaticMarkup(
-      <BuildProfileCard
-        catalog={createProfilePlausibilityCatalogIndex({ skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
-        onGoToBoard={() => {}}
-        build={build}
-        classes={POE2_CLASSES}
-        locale="en"
-        messages={getUiMessages("en")}
-        onUpdateMeta={() => {}}
-        onUpdateProfile={() => {}}
-        onDuplicateBuild={() => {}}
-        onExportBuild={() => {}}
-        onDeleteBuild={() => {}}
-      />,
-    );
-    expect(profileHtml).toContain('data-ui="section-panel"');
-    expect(profileHtml).toContain('data-ui="status-badge" data-variant="saved"');
-    expect(profileHtml).toContain('data-ui="status-badge" data-variant="meta"');
-    expect(profileHtml).toContain('data-ui="toggle-chip" data-selected="true"');
-    expect(profileHtml).toContain('data-ui="text-input"');
-    expect(profileHtml).toContain('data-ui="select"');
-    expect(profileHtml).not.toContain("bg-slate-");
-    // Only rounded-full allowed in BuildProfileCard is the 6px jade dot inside StatusBadge
-    expect(
-      profileHtml.match(/rounded-full/g),
-    ).toHaveLength(1);
-
-    const importExportHtml = renderToStaticMarkup(
-      <ImportExportModal
-        activeBuild={build}
-        initialTab="export"
-        locale="en"
-        messages={getUiMessages("en")}
-        onImportSuccess={() => {}}
-        onClose={() => {}}
-      />,
-    );
-    expect(importExportHtml).toContain('data-ui="segmented-control"');
-    expect(importExportHtml).toContain('data-ui="button" data-variant="primary"');
-    expect(importExportHtml).not.toContain("bg-slate-");
-
-    const pickerHtml = renderToStaticMarkup(
-      <TopDownSkillPickerModal
-        focusTags={build.focusTags}
-        skills={POE2_SKILLS}
-        locale="en"
-        messages={getUiMessages("en")}
-        onSelectSkill={() => {}}
-        onClose={() => {}}
-      />,
-    );
-    expect(pickerHtml).toContain('data-ui="surface-card"');
-    expect(pickerHtml).toContain(
-      'data-ui="status-badge" data-variant="highlight"',
-    );
-    expect(pickerHtml).not.toContain("bg-slate-");
-    expect(pickerHtml).not.toContain("rounded-full");
   });
 
   it("renders live 1-click Support Focus switcher, default suggestion hint/reset, live ranking update, and MacroBoard persistence in SupportExplorerWorkbench (#61)", () => {

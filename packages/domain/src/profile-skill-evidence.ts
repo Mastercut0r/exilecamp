@@ -59,17 +59,6 @@ export function readSkillConversions(
   return conversions;
 }
 
-/** Skill-specific conditions that the generic producer/consumer tags omit.
- * These explain active slots only and never contribute to the compass score. */
-export type ProfileSkillInteraction =
-  | "lunarFreeze"
-  | "howlFreeze"
-  | "shredFragments"
-  | "shredCrossSlash"
-  | "pounceCrossSlash"
-  | "heraldShatter"
-  | "heraldNeedsAttack";
-
 export function assessActiveSkills(
   slots: readonly ResolvedBuildSlotMechanics[],
 ) {
@@ -77,38 +66,12 @@ export function assessActiveSkills(
     slot.skill,
     ...slot.activeSocketedSkills,
   ]);
-  const active = new Map(skills.map((skill) => [skill.id, skill]));
   const hasNonHeraldAttackHit = skills.some(
     ({ skillTypes }) =>
       skillTypes.includes("Attack") &&
       skillTypes.includes("Hit") &&
       !skillTypes.includes("Herald"),
   );
-  const notes: ProfileSkillInteraction[] = [];
-  if (active.get("LunarAssault")?.produces.includes("Freeze")) {
-    notes.push("lunarFreeze");
-  }
-  if (active.get("WolfArcticHowl")?.produces.includes("Freeze")) {
-    notes.push("howlFreeze");
-  }
-  const crossSlash = active.get("WolfCrossSlash");
-  const shred = active.get("WolfShred");
-  if (shred?.consumes.includes("Freeze") && shred.tags.includes("fragment")) {
-    const hasFreeze = slots.some((slot) =>
-      slot.produces.some(({ mechanic }) => mechanic === "Freeze"),
-    );
-    notes.push(hasFreeze && crossSlash ? "shredCrossSlash" : "shredFragments");
-  }
-  if (
-    active.get("WolfPounce")?.produces.includes("Mark") &&
-    crossSlash?.consumes.includes("Mark")
-  ) {
-    notes.push("pounceCrossSlash");
-  }
-  // Freeze alone never proves a shatter. Describe the prerequisite only.
-  if (active.get("HeraldOfIce")?.consumes.includes("Freeze")) {
-    notes.push(hasNonHeraldAttackHit ? "heraldShatter" : "heraldNeedsAttack");
-  }
   // An unmet requirement is still a consumer. Only count a synergy if
   // at least one source in the slot can use the provided mechanic.
   function canUseMechanic({ mechanic, sources }: SlotMechanicEntry) {
@@ -117,5 +80,5 @@ export function assessActiveSkills(
       (src) => src.kind === "support" || src.skillId !== "HeraldOfIce",
     );
   }
-  return { notes, canUseMechanic };
+  return { canUseMechanic };
 }

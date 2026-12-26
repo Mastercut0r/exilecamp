@@ -1,7 +1,8 @@
 import {
+  SKILL_ROLES,
+  addSkillSlot,
   assignSkillToSlot,
   createEmptyBuildPlan,
-  ensureDefaultRoleSlots,
   parseBuildPlanJson,
   removeSkillSlot,
   serializeBuildPlanJson,
@@ -37,15 +38,15 @@ function createMemoryStorage(): StorageLike & {
 describe("build-storage", () => {
   it("round-trips explicit priorities and keeps legacy imports independent (#83)", () => {
     const storage = createMemoryStorage();
-    const legacy = ensureDefaultRoleSlots(
-      createEmptyBuildPlan({
-        id: "legacy",
-        name: "Wolf",
-        className: "Druid",
-        focusTags: ["Shapeshift", "Wolf", "Physical", "Cold", "Custom83"],
-      }),
-      (role) => `slot-${role}`,
-    );
+    let legacy = createEmptyBuildPlan({
+      id: "legacy",
+      name: "Wolf",
+      className: "Druid",
+      focusTags: ["Shapeshift", "Wolf", "Physical", "Cold", "Custom83"],
+    });
+    for (const role of SKILL_ROLES) {
+      legacy = addSkillSlot(legacy, { id: `slot-${role}`, role });
+    }
     const parsed = parseBuildPlanJson(serializeBuildPlanJson(legacy));
     if (!parsed.ok) throw new Error("Expected a valid v1 build");
     expect(parsed.buildPlan.profilePriorities).toBeUndefined();
@@ -203,7 +204,9 @@ describe("build-storage", () => {
       focusTags: ["Shapeshift", "Wolf", "Cold"],
     });
 
-    plan = ensureDefaultRoleSlots(plan, (role) => generateSlotId(role));
+    for (const role of SKILL_ROLES) {
+      plan = addSkillSlot(plan, { id: generateSlotId(role), role });
+    }
     expect(plan.skillSlots).toHaveLength(5);
 
     const clearSlot = plan.skillSlots.find((slot) => slot.role === "clear");

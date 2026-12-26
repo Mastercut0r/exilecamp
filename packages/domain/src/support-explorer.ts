@@ -56,7 +56,7 @@ export interface SkillRoleSupportFocus {
  * (`clear`, `setup`, `payoff`, `utility`) across both active and spirit board
  * sections, plus the legacy `"spirit"` fallback for older v1 plans.
  */
-export const ROLE_SUPPORT_FOCUS: Readonly<
+const ROLE_SUPPORT_FOCUS: Readonly<
   Record<SkillRole, SkillRoleSupportFocus>
 > = {
   clear: {

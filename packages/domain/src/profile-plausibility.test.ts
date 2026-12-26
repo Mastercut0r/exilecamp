@@ -14,7 +14,6 @@ import {
   createProfilePlausibilityCatalogIndex,
   evaluateBuildProfileFocus,
   evaluateBuildProfilePlausibility,
-  evaluateBuildProfileTagHints,
   suggestBuildProfile,
   type BuildPlan,
   type BuildSkillSlot,
@@ -211,13 +210,6 @@ describe("skill conversion and active interactions (#93)", () => {
     const result = evaluateBuildProfilePlausibility(input);
     expect(result.status).toBe("strong");
     expect(result.issues).toEqual([]);
-    expect(result.skillInteractions).toEqual([
-      "lunarFreeze",
-      "howlFreeze",
-      "shredCrossSlash",
-      "pounceCrossSlash",
-      "heraldShatter",
-    ]);
     const physical = result.findings.filter((f) =>
       f.tagIds.includes("Physical"),
     );
@@ -259,13 +251,6 @@ describe("skill conversion and active interactions (#93)", () => {
     expect(evaluateBuildProfilePlausibility(withoutPhysical).status).toBe(
       "strong",
     );
-    expect(
-      evaluateBuildProfileTagHints(input).get("Physical")?.mechanics,
-    ).toEqual(physical);
-    expect(
-      evaluateBuildProfileTagHints(withoutPhysical).get("Physical")?.preview
-        .plausibility.status,
-    ).toBe("strong");
   });
 
   it("keeps catalog conversions separate from active skills and independent conflicts", () => {
@@ -277,7 +262,6 @@ describe("skill conversion and active interactions (#93)", () => {
         ),
       ).toEqual(result);
       expect(result.status).toBe("supported");
-      expect(result.skillInteractions).not.toContain("lunarFreeze");
       expect(
         result.findings.filter((f) => f.tagIds.includes("Physical")),
       ).toMatchObject(
@@ -290,9 +274,6 @@ describe("skill conversion and active interactions (#93)", () => {
         }),
       );
     }
-    expect(
-      evaluateBuildProfilePlausibility(reference([])).skillInteractions,
-    ).toEqual([]);
     const conflict = evaluateBuildProfilePlausibility(
       reference(ids, [...tags, "Ranged"]),
     );
@@ -329,8 +310,6 @@ describe("skill conversion and active interactions (#93)", () => {
         },
       });
     }
-    expect(evaluate("a").skillInteractions).toEqual([]);
-    expect(evaluate("b").skillInteractions).toEqual(["lunarFreeze"]);
     for (const variant of ["a", "b"]) {
       const finding = evaluate(variant).findings.find((f) =>
         f.tagIds.includes("Physical"),
@@ -341,24 +320,10 @@ describe("skill conversion and active interactions (#93)", () => {
     }
   });
 
-  it("requires the participants and an active Freeze source for the fragment chain", () => {
-    const notes = (...skillIds: string[]) =>
-      evaluateBuildProfilePlausibility(reference(skillIds)).skillInteractions;
-    expect(notes("WolfShred", "WolfCrossSlash")).toEqual(["shredFragments"]);
-    expect(notes("WolfShred", "LunarAssault", "WolfPounce")).toEqual([
-      "lunarFreeze",
-      "shredFragments",
-    ]);
-    expect(notes("WolfCrossSlash", "WolfPounce")).toEqual(["pounceCrossSlash"]);
-    expect(notes("WolfArcticHowl", "WolfCrossSlash")).toEqual(["howlFreeze"]);
-    expect(notes("HeraldOfIce")).toEqual(["heraldNeedsAttack"]);
+  it("requires a non-Herald attack hit for HeraldOfIce Freeze synergy", () => {
     const howlOnly = evaluateBuildProfilePlausibility(
       reference(["WolfArcticHowl", "HeraldOfIce"]),
     );
-    expect(howlOnly.skillInteractions).toEqual([
-      "howlFreeze",
-      "heraldNeedsAttack",
-    ]);
     expect(howlOnly.findings.map((f) => f.code)).not.toContain(
       "MULTI_SLOT_SYNERGY_SUPPORTED",
     );

@@ -6,7 +6,7 @@ import rawTreeData from "../../../data/generated/tree.json";
 import {
   addSkillSlot,
   createEmptyBuildPlan,
-  setSlotActiveSupports,
+  setSlotVariantSupports,
 } from "./build-plan.js";
 import type { ComboCatalog } from "./combo-graph.js";
 import type {
@@ -547,7 +547,9 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
       role: "payoff",
       skillId: "MoltenCrash",
     });
-    plan = setSlotActiveSupports(plan, "slot-clear", ["BitingFrostSupport"]);
+    plan = setSlotVariantSupports(plan, "slot-clear", undefined, [
+      "BitingFrostSupport",
+    ]);
 
     const buildWideTags = resolveNotableAdvisorTags({
       buildPlan: plan,

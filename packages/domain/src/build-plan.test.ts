@@ -7,51 +7,54 @@ import {
   SKILL_ROLES,
   addSkillSlot,
   assignSkillToSlot,
-  clearSkillSlot,
   createEmptyBuildPlan,
   createSlotVariant,
   deleteSlotVariant,
   duplicateSlotVariant,
-  ensureDefaultRoleSlots,
   getActiveSupportVariant,
   getFocusTagDefinition,
   getFocusTagLabel,
   getFocusTagsByCategory,
   getResolvedBuildProfilePriorities,
   getSkillRoleLabel,
-  getSkillRoleMeta,
   parseBuildPlanJson,
   removeSkillSlot,
   renameSlotVariant,
   serializeBuildPlanJson,
-  setSlotActiveSupports,
   setSlotActiveVariant,
   setSlotVariantSupports,
-  toggleFocusTag,
   updateBuildPlanMeta,
   updateBuildProfile,
   updateSkillSlotRole,
   validateBuildPlan,
 } from "./index.js";
 
-describe("toggleFocusTag & updateBuildPlanMeta", () => {
-  it("adds and removes focus tags immutably", () => {
+describe("updateBuildProfile & updateBuildPlanMeta", () => {
+  it("adds and removes focus tags immutably via toggleTags", () => {
     const initial = createEmptyBuildPlan({
       id: "b1",
       name: "Frost Wolf",
       className: "Druid",
     });
 
-    const withShapeshift = toggleFocusTag(initial, "Shapeshift");
-    const withCold = toggleFocusTag(withShapeshift, "Cold");
+    const withShapeshift = updateBuildProfile(initial, {
+      toggleTags: ["Shapeshift"],
+    });
+    const withCold = updateBuildProfile(withShapeshift, {
+      toggleTags: ["Cold"],
+    });
     expect(withCold.focusTags).toEqual(["Shapeshift", "Cold"]);
     expect(initial.focusTags).toEqual([]);
 
-    const withoutShapeshift = toggleFocusTag(withCold, "Shapeshift");
+    const withoutShapeshift = updateBuildProfile(withCold, {
+      toggleTags: ["Shapeshift"],
+    });
     expect(withoutShapeshift.focusTags).toEqual(["Cold"]);
 
     // Blank tags are ignored
-    expect(toggleFocusTag(withoutShapeshift, "   ")).toBe(withoutShapeshift);
+    expect(
+      updateBuildProfile(withoutShapeshift, { toggleTags: ["   "] }),
+    ).toBe(withoutShapeshift);
   });
 
   it("updates metadata and supports clearing optional ascendancy", () => {
@@ -405,7 +408,7 @@ describe("updateBuildProfile (atomic profile & priority updates)", () => {
     ).toBe(updated);
   });
 
-  it("cleans only affected priorities on tag removal, toggleFocusTag, section reset, and full clear", () => {
+  it("cleans only affected priorities on tag removal, toggleTags, section reset, and full clear", () => {
     const initial = createEmptyBuildPlan({
       id: "atomic-cleanup",
       name: "Frost Wolf",
@@ -426,8 +429,10 @@ describe("updateBuildProfile (atomic profile & priority updates)", () => {
       },
     });
 
-    // Removing Cold via toggleFocusTag cleans only primaryDamage, keeping primaryIdentity
-    const toggledColdOff = toggleFocusTag(initial, "Cold");
+    // Removing Cold via toggleTags cleans only primaryDamage, keeping primaryIdentity
+    const toggledColdOff = updateBuildProfile(initial, {
+      toggleTags: ["Cold"],
+    });
     expect(toggledColdOff.focusTags).not.toContain("Cold");
     expect(toggledColdOff.profilePriorities).toEqual({
       primaryIdentity: "Wolf",
@@ -543,8 +548,8 @@ describe("FOCUS_TAG_CATALOG", () => {
   });
 });
 
-describe("Macro skill slot operations & role metadata", () => {
-  it("provides localized metadata for all 5 standard roles", () => {
+describe("Macro skill slot operations & role labels", () => {
+  it("provides localized labels for all 5 standard roles", () => {
     expect(SKILL_ROLES).toEqual([
       "clear",
       "setup",
@@ -553,41 +558,14 @@ describe("Macro skill slot operations & role metadata", () => {
       "spirit",
     ]);
     for (const role of SKILL_ROLES) {
-      const meta = getSkillRoleMeta(role);
-      expect(meta.label.en).toBeTruthy();
-      expect(meta.description.en).toBeTruthy();
-      expect(meta.description.de).toBeTruthy();
+      expect(getSkillRoleLabel(role, "en")).toBeTruthy();
+      expect(getSkillRoleLabel(role, "de")).toBeTruthy();
     }
     expect(getSkillRoleLabel("clear", "de")).toBe("Clear / Allrounder");
     expect(getSkillRoleLabel("payoff", "en")).toBe("Boss / Payoff");
   });
 
-  it("creates standard role slots idempotently via ensureDefaultRoleSlots", () => {
-    const empty = createEmptyBuildPlan({
-      id: "b1",
-      name: "Frost Wolf",
-      className: "Druid",
-    });
-
-    const withDefaults = ensureDefaultRoleSlots(empty, (role) => `slot-${role}`);
-    expect(withDefaults.skillSlots).toHaveLength(5);
-    expect(withDefaults.skillSlots.map((slot) => slot.role)).toEqual([
-      "clear",
-      "setup",
-      "payoff",
-      "utility",
-      "spirit",
-    ]);
-
-    // Running again does not duplicate already present roles
-    const secondPass = ensureDefaultRoleSlots(
-      withDefaults,
-      (role) => `slot-dup-${role}`,
-    );
-    expect(secondPass).toBe(withDefaults);
-  });
-
-  it("adds, assigns, re-roles, clears, and removes skill slots immutably", () => {
+  it("adds, assigns, re-roles, and removes skill slots immutably", () => {
     const initial = createEmptyBuildPlan({
       id: "b1",
       name: "Frost Wolf",
@@ -629,13 +607,8 @@ describe("Macro skill slot operations & role metadata", () => {
     expect(swapped.skillSlots[0]?.variants).toEqual([]);
     expect(swapped.skillSlots[0]?.activeVariantId).toBeUndefined();
 
-    // Clearing slot keeps the slot in place without skill/variants
-    const cleared = clearSkillSlot(swapped, "s1");
-    expect(cleared.skillSlots).toHaveLength(1);
-    expect(cleared.skillSlots[0]?.skillId).toBeUndefined();
-
     // Removing slot deletes it completely
-    const removed = removeSkillSlot(cleared, "s1");
+    const removed = removeSkillSlot(swapped, "s1");
     expect(removed.skillSlots).toHaveLength(0);
   });
 });
@@ -738,10 +711,13 @@ describe("Support variant management (max 3 variants per slot)", () => {
     expect(deletedActive.skillSlots[0]?.variants).toHaveLength(2);
     expect(deletedActive.skillSlots[0]?.activeVariantId).toBe("v-clear");
 
-    // setSlotActiveSupports remains backwards-compatible and updates active variant
-    const updatedActive = setSlotActiveSupports(deletedActive, "slot-clear", [
-      "SupX",
-    ]);
+    // setSlotVariantSupports with undefined variantId updates the active variant
+    const updatedActive = setSlotVariantSupports(
+      deletedActive,
+      "slot-clear",
+      undefined,
+      ["SupX"],
+    );
     expect(
       getActiveSupportVariant(updatedActive.skillSlots[0]!)?.supportIds,
     ).toEqual(["SupX"]);

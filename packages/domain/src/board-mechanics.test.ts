@@ -49,7 +49,6 @@ describe("board mechanics", () => {
       findings: [],
       links: [],
       explanations: [],
-      skillInteractions: [],
     });
     expect(
       evaluateBoardMechanics(

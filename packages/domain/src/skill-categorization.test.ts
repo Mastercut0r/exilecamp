@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import rawSkillsData from "../../../data/generated/skills.json";
 import rawSupportsData from "../../../data/generated/supports.json";
 import {
-  ROLE_SUPPORT_FOCUS,
   SKILL_BOARD_CATEGORIES,
   SKILL_BOARD_CATEGORY_META,
   SKILL_FOCUSES,
@@ -25,7 +24,6 @@ import {
   inferDefaultSkillFocus,
   isSkillFocus,
   isSpiritBoardSkill,
-  normalizeLegacyBuildPlanFocuses,
   parseBuildPlanJson,
   resolveSkillFocus,
   serializeBuildPlanJson,
@@ -477,27 +475,6 @@ describe("BuildPlan slot helpers & Schema v1 legacy role:'spirit' compatibility 
     expect(resolveSkillFocus("spirit", overwhelmingPresence)).toBe("utility");
     expect(resolveSkillFocus("spirit")).toBe("utility");
     expect(resolveSkillFocus("clear", heraldOfIce)).toBe("clear");
-
-    // normalizeLegacyBuildPlanFocuses upgrades only legacy "spirit" slots while preserving variants
-    const normalized = normalizeLegacyBuildPlanFocuses(
-      parsed.buildPlan,
-      skillsById,
-    );
-    expect(normalized.skillSlots.map((slot) => slot.role)).toEqual([
-      "clear",
-      "payoff",
-      "utility",
-      "utility",
-    ]);
-    expect(normalized.skillSlots[1]?.variants).toEqual(
-      legacyPlan.skillSlots[1]?.variants,
-    );
-    expect(normalized.skillSlots[1]?.activeVariantId).toBe("v1");
-
-    // Idempotent when already normalized
-    expect(normalizeLegacyBuildPlanFocuses(normalized, skillsById)).toBe(
-      normalized,
-    );
   });
 });
 
@@ -508,9 +485,10 @@ describe("Support Explorer & Skill Discovery integration (#59)", () => {
 
   it("ranks damage/Freeze-payoff supports at the top for Herald of Ice with payoff focus and utility supports for Overwhelming Presence", () => {
     for (const focus of SKILL_FOCUSES) {
-      expect(ROLE_SUPPORT_FOCUS[focus]).toEqual(getSkillRoleSupportFocus(focus));
-      expect(ROLE_SUPPORT_FOCUS[focus].summary.en).toBeTruthy();
-      expect(ROLE_SUPPORT_FOCUS[focus].summary.de).toBeTruthy();
+      const supportFocus = getSkillRoleSupportFocus(focus);
+      expect(supportFocus.role).toBe(focus);
+      expect(supportFocus.summary.en).toBeTruthy();
+      expect(supportFocus.summary.de).toBeTruthy();
     }
 
     const heraldPayoff = exploreCompatibleSupports(

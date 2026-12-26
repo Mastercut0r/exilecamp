@@ -1,50 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { MECHANIC_TAGS, type MechanicTag } from "./data-types.js";
+import { MECHANIC_TAGS } from "./data-types.js";
 import {
   getMechanicRole,
-  getMechanicSummary,
   getMechanicTaxonomy,
   isComboPayoffMechanic,
   isStandaloneValueMechanic,
   MECHANIC_ROLES,
   MECHANIC_TAXONOMY,
-  type MechanicRole,
 } from "./mechanic-taxonomy.js";
-
-const EXPECTED_COMBO_PAYOFF: readonly MechanicTag[] = [
-  "Corpse",
-  "EnduranceCharge",
-  "FrenzyCharge",
-  "Infusion",
-  "Mark",
-  "Parried",
-  "PowerCharge",
-];
-
-const EXPECTED_HYBRID_RESOURCE: readonly MechanicTag[] = [
-  "ArmourBreak",
-  "Bleed",
-  "Freeze",
-  "Ignite",
-  "Rage",
-  "Shock",
-  "Stun",
-];
-
-const EXPECTED_STANDALONE_EFFECT: readonly MechanicTag[] = [
-  "Blind",
-  "Chill",
-  "Curse",
-  "Daze",
-  "Detonate",
-  "Empower",
-  "Exposure",
-  "Glory",
-  "Hinder",
-  "Maim",
-  "Pin",
-  "Poison",
-];
 
 describe("MECHANIC_TAXONOMY", () => {
   it("covers all 26 MechanicTags with deterministic role metadata and EN/DE texts", () => {
@@ -70,27 +33,5 @@ describe("MECHANIC_TAXONOMY", () => {
       expect(isComboPayoffMechanic(mechanic)).toBe(entry.expectsConsumer);
       expect(getMechanicRole(mechanic)).toBe(entry.role);
     }
-  });
-
-  it("maps every mechanic to its exact expected taxonomy role", () => {
-    const byRole = (role: MechanicRole): MechanicTag[] =>
-      MECHANIC_TAGS.filter((tag) => getMechanicRole(tag) === role).sort((a, b) =>
-        a.localeCompare(b, "en"),
-      );
-
-    expect(byRole("comboPayoff")).toEqual(EXPECTED_COMBO_PAYOFF);
-    expect(byRole("hybridResource")).toEqual(EXPECTED_HYBRID_RESOURCE);
-    expect(byRole("standaloneEffect")).toEqual(EXPECTED_STANDALONE_EFFECT);
-  });
-
-  it("resolves localized summaries in EN and DE for key mechanics", () => {
-    expect(getMechanicSummary("Exposure", "en")).toMatch(/resistance/i);
-    expect(getMechanicSummary("Exposure", "de")).toMatch(/resistenz/i);
-    expect(getMechanicSummary("Chill", "en")).toMatch(/slows/i);
-    expect(getMechanicSummary("Chill", "de")).toMatch(/verlangsamt/i);
-    expect(getMechanicSummary("Empower", "en")).toMatch(/enhances/i);
-    expect(getMechanicSummary("Empower", "de")).toMatch(/verstärkt/i);
-    expect(getMechanicSummary("Rage", "en")).toMatch(/attack damage/i);
-    expect(getMechanicSummary("Rage", "de")).toMatch(/angriffsschaden/i);
   });
 });

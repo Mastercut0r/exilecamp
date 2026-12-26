@@ -9,7 +9,6 @@ import {
   createProfilePlausibilityCatalogIndex,
   assessBuildProfile,
   evaluateBuildProfilePlausibility,
-  evaluateBuildProfileTagHints,
   suggestBuildProfile,
   updateBuildProfile,
   type BuildPlan,
@@ -253,35 +252,6 @@ describe("suggestBuildProfile", () => {
   });
 });
 
-describe("evaluateBuildProfileTagHints", () => {
-  it("uses the actual profile operation and both analyses for every catalog tag", () => {
-    const input = setup(["Wolf", "Cold", "Shapeshift"]);
-    const hints = evaluateBuildProfileTagHints({ ...input, catalog: raw });
-    expect(hints.size).toBe(FOCUS_TAG_CATALOG.length);
-    for (const { id } of FOCUS_TAG_CATALOG) {
-      const buildPlan = updateBuildProfile(input.buildPlan, { addTags: [id] });
-      expect(hints.get(id)?.preview).toEqual({
-        focus: assessBuildProfile({ ...input, buildPlan }).focus,
-        plausibility: evaluateBuildProfilePlausibility({ ...input, buildPlan }),
-      });
-    }
-    expect(hints.get("Wolf")).toMatchObject({
-      active: true,
-      focus: { role: "withinAllowance" },
-    });
-    expect(hints.get("Shapeshift")?.focus.role).toBe("subsumed");
-    expect(
-      hints.get("Freeze")?.mechanics[0]?.evidence.catalogSkillIds,
-    ).toContain("LunarAssault");
-    expect(hints.get("Ranged")?.mechanics[0]?.code).toBe(
-      "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED",
-    );
-    expect(hints.get("Armour")?.preview).toEqual(hints.get("Wolf")?.preview);
-    expect(hints.get("Armour")?.focus.role).toBe("neutral");
-    expect(hints.get("Fire")?.focus.excessDelta).toBe(1);
-  });
-});
-
 describe("coach rating boundaries", () => {
   it("counts independent conflicts once and keeps the two axes independent", () => {
     const two = original.filter((tag) => tag !== "Shock");
@@ -310,7 +280,6 @@ describe("coach rating boundaries", () => {
       expect(result.plausibility.issues).toContainEqual(
         expect.objectContaining({ tagIds: ["Wolf", "Ranged"] }),
       );
-      expect(evaluateBuildProfileTagHints(input).get("Wolf")?.preview).toEqual(result);
     }
   });
 
@@ -379,9 +348,6 @@ describe("coherent goals and resource planning", () => {
     ]);
     const focus = assessBuildProfile(input).focus;
     expect(focus.reasons[0]?.tagIds).toEqual(["Freeze", "Stun"]);
-    expect(evaluateBuildProfileTagHints(input).get("Rage")?.focus.role).toBe(
-      "withinAllowance",
-    );
   });
   const passives = [
     { id: 1, name: "Maximum", stats: ["+3 to Maximum Rage"] },
