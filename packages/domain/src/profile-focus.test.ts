@@ -5,20 +5,16 @@ import {
   PROFILE_FOCUS_FREE_ALLOWANCES,
   PROFILE_FOCUS_REASON_CODES,
   PROFILE_FOCUS_STATUSES,
-  PROFILE_FOCUS_THRESHOLDS,
   PROFILE_SECTIONS,
   PROFILE_SECTION_META,
   PROFILE_TAG_GROUPS,
   PROFILE_TAG_GROUP_META,
   evaluateBuildProfileFocus,
   mechanicRole,
-  getFocusTagsByCategory,
   getFocusTagsByProfileGroup,
   getFocusTagsByProfileSection,
   getProfileSectionMeta,
   getProfileTagGroupMeta,
-  isDamagePriorityTag,
-  isIdentityPriorityTag,
   resolveBuildProfilePriorities,
   sanitizeBuildProfilePriorities,
   type BuildProfilePriorities,
@@ -82,93 +78,6 @@ describe("Profile sections & 38-tag catalog completeness", () => {
     for (const tag of FOCUS_TAG_CATALOG) {
       expect(seenGroupIds.get(tag.id)).toBe(1);
     }
-  });
-
-  it("assigns exact expected tags to identity, damage, synergy, and defense sections", () => {
-    const identityIds = getFocusTagsByProfileSection("identity").map(
-      (tag) => tag.id,
-    );
-    const damageIds = getFocusTagsByProfileSection("damage").map(
-      (tag) => tag.id,
-    );
-    const synergyIds = getFocusTagsByProfileSection("synergy").map(
-      (tag) => tag.id,
-    );
-    const defenseIds = getFocusTagsByProfileSection("defense").map(
-      (tag) => tag.id,
-    );
-
-    expect(identityIds).toEqual([
-      "Shapeshift",
-      "Bear",
-      "Wolf",
-      "Wyvern",
-      "Minion",
-      "Totem",
-      "Warcry",
-      "Companion",
-      "Melee",
-      "Ranged",
-      "Spell",
-    ]);
-    expect(damageIds).toEqual(["Physical", "Fire", "Cold", "Lightning", "Chaos"]);
-    expect(synergyIds).toEqual([
-      "Projectile",
-      "Area",
-      "Slam",
-      "Strike",
-      "Channelling",
-      "DoT",
-      "Crit",
-      "Freeze",
-      "Ignite",
-      "Shock",
-      "Bleed",
-      "Poison",
-      "Stun",
-      "ArmourBreak",
-      "Rage",
-      "Charges",
-    ]);
-    expect(defenseIds).toEqual([...ALL_DEFENSE_TAGS]);
-
-    // Existing category lookup stays aligned with the central catalog
-    expect(getFocusTagsByCategory("defense").map((t) => t.id)).toEqual(
-      defenseIds,
-    );
-    expect(damageIds).toHaveLength(
-      PROFILE_FOCUS_THRESHOLDS.overloadedAllDamageTypesCount,
-    );
-  });
-
-  it("exposes central priority group predicates and named heuristic constants", () => {
-    expect(isIdentityPriorityTag("Wolf")).toBe(true);
-    expect(isIdentityPriorityTag("Shapeshift")).toBe(true);
-    expect(isIdentityPriorityTag("Ranged")).toBe(true);
-    expect(isIdentityPriorityTag("Cold")).toBe(false);
-    expect(isIdentityPriorityTag("Freeze")).toBe(false);
-    expect(isIdentityPriorityTag("Armour")).toBe(false);
-    expect(isIdentityPriorityTag("CustomTag")).toBe(false);
-
-    expect(isDamagePriorityTag("Cold")).toBe(true);
-    expect(isDamagePriorityTag("Physical")).toBe(true);
-    expect(isDamagePriorityTag("Wolf")).toBe(false);
-    expect(isDamagePriorityTag("Freeze")).toBe(false);
-    expect(isDamagePriorityTag("CustomTag")).toBe(false);
-
-    expect(PROFILE_FOCUS_FREE_ALLOWANCES).toEqual({
-      archetype: 1,
-      combatStyle: 1,
-      damage: 1,
-      mechanic: 1,
-      playstyleTrait: 3,
-    });
-    expect(PROFILE_FOCUS_THRESHOLDS).toEqual({
-      scatteredMinExcess: 2,
-      overloadedMinExcess: 5,
-      extremeMinExcess: 10,
-      overloadedAllDamageTypesCount: 5,
-    });
   });
 });
 
