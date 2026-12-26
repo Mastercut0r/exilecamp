@@ -12,7 +12,6 @@ import {
   type BuildProfilePlausibilityInput,
   type ProfilePlausibilityCatalogIndex,
   type ProfilePlausibilityFinding,
-  type ProfileSkillInteraction,
 } from "./profile-plausibility.js";
 import { findPassiveSource, type ResourcePlan } from "./profile-resources.js";
 import { isSpiritBoardSkill } from "./skill-categorization.js";
@@ -81,7 +80,6 @@ export interface BoardMechanics {
   readonly findings: readonly BoardMechanicFinding[];
   /** Potential links, including self-links. Neither trigger nor uptime is guaranteed. */
   readonly links: readonly ComboLink[];
-  readonly skillInteractions: readonly ProfileSkillInteraction[];
   /** Supporting explanations only. Never display raw M3 issues as board warnings. */
   readonly explanations: readonly ProfilePlausibilityFinding[];
 }
@@ -202,7 +200,6 @@ export function evaluateBoardMechanics(
       assessedSlotIds: [],
       findings,
       links: [],
-      skillInteractions: [],
       explanations: [],
     };
 
@@ -309,7 +306,6 @@ export function evaluateBoardMechanics(
     assessedSlotIds: combos.slots.map((slot) => slot.slotId),
     findings,
     links: combos.links,
-    skillInteractions: raw.skillInteractions,
     explanations: raw.findings.filter(
       (f) =>
         f.source === "activeBuild" &&

@@ -6,7 +6,7 @@ import {
   type SupportedLocale,
 } from "@poe2-planner/domain";
 
-export const MECHANIC_LABELS: Readonly<Record<MechanicTag, LocalizedText>> = {
+const MECHANIC_LABELS: Readonly<Record<MechanicTag, LocalizedText>> = {
   ArmourBreak: { en: "Armour Break", de: "Rüstungsbruch" },
   Bleed: { en: "Bleed", de: "Blutung" },
   Blind: { en: "Blind", de: "Blenden" },

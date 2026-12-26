@@ -18,13 +18,6 @@ const SCALING_GLOSSARY_INDEX: ReadonlyMap<
   ScalingGlossaryEntry
 > = buildScalingGlossaryIndex(POE2_SCALING_GLOSSARY);
 
-export function getScalingGlossaryIndex(): ReadonlyMap<
-  ScalingGlossaryKey,
-  ScalingGlossaryEntry
-> {
-  return SCALING_GLOSSARY_INDEX;
-}
-
 const CATEGORY_TAG_CLASS: Readonly<Record<ScalingGlossaryCategory, string>> = {
   multiplicative: "bg-accent-brass/[0.15] text-accent-brass-bright",
   additive: "bg-accent-frost/[0.14] text-[#9bd0f0]",
@@ -44,7 +37,7 @@ const INLINE_TONE_CLASS: Readonly<Record<InfoTriggerTone, string>> = {
   frost: "text-[#9bd0f0] border-accent-frost/65 hover:bg-accent-frost/[0.14]",
 };
 
-export interface ScalingGlossaryTooltipCardProps {
+interface ScalingGlossaryTooltipCardProps {
   readonly entry: ResolvedScalingGlossaryEntry;
   readonly ruleOfThumbLabel: string;
   /** Optional extra section (e.g. per-support breakdown in #43 socket summary tooltips). */
@@ -55,7 +48,7 @@ export interface ScalingGlossaryTooltipCardProps {
  * Presentational tooltip card for a resolved scaling glossary entry.
  * Uses Wraeclast Brass & Smoked Umber elevated popover typography and flat category tags.
  */
-export function ScalingGlossaryTooltipCard({
+function ScalingGlossaryTooltipCard({
   entry,
   ruleOfThumbLabel,
   extraContent,

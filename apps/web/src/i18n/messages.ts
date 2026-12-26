@@ -17,7 +17,6 @@ export interface UiMessages {
     readonly importExport: string;
     readonly importOnly: string;
     readonly languageLabel: string;
-    readonly noBuildsYet: string;
   };
   readonly navigation: {
     readonly ariaLabel: string;
@@ -237,59 +236,26 @@ export interface UiMessages {
     readonly macroActiveShortBadge: string;
     readonly macroUseShortButton: string;
     readonly editingBadge: string;
-    readonly baselineBadge: string;
-    readonly setAsBaselineButton: string;
-    readonly editVariantButton: string;
     readonly selectVariantToEditAriaPrefix: string;
     readonly adoptAsActiveButton: string;
-    readonly activeAlreadyButton: string;
     readonly emptyVariantsHint: string;
     readonly singleVariantCompareHint: string;
     readonly limitReachedHint: string;
     readonly noSupportsInVariant: string;
-    readonly dimDamageTitle: string;
-    readonly dimDamageApproxBadge: string;
     readonly dimDamageConditionalHint: string;
     readonly dimDamageWhyToggleOpen: string;
-    readonly dimDamageWhyToggleClose: string;
     readonly detailsToggleOpen: string;
     readonly detailsToggleClose: string;
     readonly detailsFeelNotesHeading: string;
     readonly detailsTradeoffsHeading: string;
     readonly dimDamageHitLabel: string;
     readonly dimDamageSpeedLabel: string;
-    readonly dimDamageBreakdownEmpty: string;
     readonly dimDamageQualitativeHeading: string;
-    readonly dimSpeedFeelTitle: string;
-    readonly dimSpeedRatingSlower: string;
-    readonly dimSpeedRatingNeutral: string;
-    readonly dimSpeedRatingFaster: string;
-    readonly dimSpeedRatingSnappy: string;
-    readonly dimAoeClearTitle: string;
-    readonly dimAoeRatingReduced: string;
-    readonly dimAoeRatingNeutral: string;
-    readonly dimAoeRatingImproved: string;
-    readonly dimAoeRatingStrong: string;
-    readonly dimAoeAreaSuffix: string;
-    readonly dimAoeProjSuffix: string;
-    readonly dimAoeChainSuffix: string;
-    readonly dimAoePierceSuffix: string;
-    readonly dimAoeForkBadge: string;
-    readonly dimAoeAftershockBadge: string;
-    readonly dimAoeNone: string;
-    readonly dimControlSynergyTitle: string;
-    readonly dimControlProducesLabel: string;
     readonly dimControlClosesGapBadge: string;
-    readonly dimControlNone: string;
-    readonly dimCostsTradeoffsTitle: string;
-    readonly dimCostsManaLabel: string;
-    readonly dimCostsNoDrawbacks: string;
     readonly dimCostsCooldownPrefix: string;
     readonly dimCostsBuildConflictHeading: string;
     readonly dimCostsBuildConflictExact: string;
     readonly dimCostsBuildConflictFamily: string;
-    readonly deltaVsBaselineSuffix: string;
-    readonly deltaSameAsBaseline: string;
     readonly presetNames: readonly [string, string, string];
   };
   readonly supportExplorer: {
@@ -306,7 +272,6 @@ export interface UiMessages {
     readonly switchSlotLabel: string;
     readonly defaultVariantName: string;
     readonly editingVariantContextLabel: string;
-    readonly editingVariantQuickSwitchAria: string;
     readonly editingVariantEmptyHint: string;
     readonly openGapsBannerPrefix: string;
     readonly openGapsBannerSuffix: string;
@@ -315,7 +280,6 @@ export interface UiMessages {
     readonly socketsUsedSuffix: string;
     readonly clearAllSocketsButton: string;
     readonly emptySocketSlotLabel: string;
-    readonly removeSocketedAriaPrefix: string;
     readonly overSocketLimitWarning: string;
     readonly combinedManaLabel: string;
     readonly searchPlaceholder: string;
@@ -345,8 +309,6 @@ export interface UiMessages {
     readonly manaNoPenalty: string;
     readonly tierUntieredBadge: string;
     readonly lineageBadge: string;
-    readonly curatedBadge: string;
-    readonly curatedBadgeTitle: string;
     readonly matchesProfileBadgePrefix: string;
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
@@ -402,8 +364,6 @@ export interface UiMessages {
     readonly activeEffectsBadgePlural: string;
     readonly unusedResourcesBadgeSingular: string;
     readonly unusedResourcesBadgePlural: string;
-    readonly unconsumedBadgeSingular: string;
-    readonly unconsumedBadgePlural: string;
     readonly allSetupsCoveredBadge: string;
     readonly quietStateHint: string;
     readonly activeLinksHeading: string;
@@ -431,14 +391,12 @@ export interface UiMessages {
     readonly showWeaponSwapToggle: string;
     readonly weaponSwapHeading: string;
     readonly suggestedSupportsHeading: string;
-    readonly fitsSlotsPrefix: string;
     readonly recommendedSlotsPrefix: string;
     readonly moreSlotsSingular: string;
     readonly moreSlotsPlural: string;
     readonly hideMoreSlots: string;
     readonly otherCompatibleSlotsLabel: string;
     readonly spiritSlotTag: string;
-    readonly openSupportLabShort: string;
     readonly openSupportLabAction: string;
     readonly alreadyUsedBadge: string;
     readonly lineageBadge: string;
@@ -450,8 +408,6 @@ export interface UiMessages {
     readonly appliedByLabel: string;
     readonly unusedResourcesHeading: string;
     readonly unusedResourcesSubtitle: string;
-    readonly unconsumedHeading: string;
-    readonly unconsumedSubtitle: string;
     readonly producedByLabel: string;
     readonly slotMechanicsHeading: string;
     readonly slotProducesPrefix: string;
@@ -477,7 +433,6 @@ export interface UiMessages {
     readonly allSubforms: string;
     readonly damageTypeLabel: string;
     readonly allDamageTypes: string;
-    readonly resultsHeading: string;
     readonly noResultsTitle: string;
     readonly noResultsHint: string;
     readonly searchAllSkillsButton: string;
@@ -563,7 +518,6 @@ export interface UiMessages {
     readonly buildCreatedToast: string;
     readonly buildDuplicatedToast: string;
     readonly buildDeletedToast: string;
-    readonly defaultSlotsCreatedToast: string;
     readonly setupSkillAddedToastPrefix: string;
     readonly setupSkillAddedToastSuffix: string;
     readonly variantActivatedToastPrefix: string;
@@ -580,7 +534,6 @@ const EN_MESSAGES: UiMessages = {
     importExport: "Import / Export",
     importOnly: "Import JSON",
     languageLabel: "Language",
-    noBuildsYet: "No builds yet",
   },
   navigation: {
     ariaLabel: "Build workspace navigation",
@@ -874,62 +827,28 @@ const EN_MESSAGES: UiMessages = {
     macroActiveShortBadge: "Macro Active",
     macroUseShortButton: "Use on Macro",
     editingBadge: "Editing",
-    baselineBadge: "Baseline",
-    setAsBaselineButton: "Set as Baseline",
-    editVariantButton: "Edit Supports",
     selectVariantToEditAriaPrefix: "Edit supports for variant",
     adoptAsActiveButton: "Set as Active",
-    activeAlreadyButton: "✓ Active on Macro Board",
     emptyVariantsHint:
       "Socket supports below or create your first named variant (e.g. Smooth Clear) to start comparing setups.",
     singleVariantCompareHint:
       "Duplicate this variant or create a second one to compare deltas side by side.",
     limitReachedHint: "Maximum of 3 comparison variants reached for this skill.",
     noSupportsInVariant: "No supports socketed yet",
-    dimDamageTitle: "Damage Orientation",
-    dimDamageApproxBadge: "Orientation",
     dimDamageConditionalHint: "Includes conditional modifiers",
     dimDamageWhyToggleOpen: "Why this factor?",
-    dimDamageWhyToggleClose: "Hide breakdown",
     detailsToggleOpen: "Details & breakdown",
     detailsToggleClose: "Hide details",
     detailsFeelNotesHeading: "Playstyle & feel notes",
     detailsTradeoffsHeading: "Trade-offs & restrictions",
     dimDamageHitLabel: "Hit Damage",
     dimDamageSpeedLabel: "Speed",
-    dimDamageBreakdownEmpty:
-      "No direct multiplicative hit or speed damage modifiers in this setup.",
     dimDamageQualitativeHeading: "Qualitative scaling (unweighted)",
-    dimSpeedFeelTitle: "Speed & Feel",
-    dimSpeedRatingSlower: "Slower",
-    dimSpeedRatingNeutral: "Neutral",
-    dimSpeedRatingFaster: "Faster",
-    dimSpeedRatingSnappy: "Snappy",
-    dimAoeClearTitle: "AoE & Clear",
-    dimAoeRatingReduced: "Reduced",
-    dimAoeRatingNeutral: "Neutral",
-    dimAoeRatingImproved: "Improved",
-    dimAoeRatingStrong: "Strong",
-    dimAoeAreaSuffix: "Area",
-    dimAoeProjSuffix: "Proj",
-    dimAoeChainSuffix: "Chain",
-    dimAoePierceSuffix: "Pierce",
-    dimAoeForkBadge: "Fork",
-    dimAoeAftershockBadge: "Aftershock / Splash",
-    dimAoeNone: "Baseline AoE & coverage",
-    dimControlSynergyTitle: "Control & Synergy",
-    dimControlProducesLabel: "New Produces:",
     dimControlClosesGapBadge: "Closes Gap",
-    dimControlNone: "No added control or combo mechanics",
-    dimCostsTradeoffsTitle: "Mana & Trade-offs",
-    dimCostsManaLabel: "Mana Cost",
-    dimCostsNoDrawbacks: "No extra trade-offs beyond mana cost",
     dimCostsCooldownPrefix: "Cooldown:",
     dimCostsBuildConflictHeading: "Already active in another slot:",
     dimCostsBuildConflictExact: "exact duplicate",
     dimCostsBuildConflictFamily: "same family",
-    deltaVsBaselineSuffix: "vs. base",
-    deltaSameAsBaseline: "Same as base",
     presetNames: ["Smooth Clear", "Boss Burst", "Control / Setup"],
   },
   supportExplorer: {
@@ -946,7 +865,6 @@ const EN_MESSAGES: UiMessages = {
     switchSlotLabel: "Skill Slot",
     defaultVariantName: "Default",
     editingVariantContextLabel: "Socketing into",
-    editingVariantQuickSwitchAria: "Quick-switch variant being edited",
     editingVariantEmptyHint:
       "Socketing your first support automatically creates the Default variant.",
     openGapsBannerPrefix: "Open build combo gaps:",
@@ -957,7 +875,6 @@ const EN_MESSAGES: UiMessages = {
     socketsUsedSuffix: "sockets used",
     clearAllSocketsButton: "Clear all",
     emptySocketSlotLabel: "Open Support Socket",
-    removeSocketedAriaPrefix: "Remove support",
     overSocketLimitWarning:
       "More supports are currently socketed than your selected socket limit. Remove a support or raise the limit to socket additional gems.",
     combinedManaLabel: "Combined Mana Multiplier",
@@ -991,8 +908,6 @@ const EN_MESSAGES: UiMessages = {
     manaNoPenalty: "100% Mana (No penalty)",
     tierUntieredBadge: "No Tier",
     lineageBadge: "Lineage",
-    curatedBadge: "Feel Note",
-    curatedBadgeTitle: "Contains a hand-written playstyle & feel note",
     matchesProfileBadgePrefix: "Matches Profile:",
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
@@ -1053,8 +968,6 @@ const EN_MESSAGES: UiMessages = {
     activeEffectsBadgePlural: "active effects",
     unusedResourcesBadgeSingular: "unused combo resource",
     unusedResourcesBadgePlural: "unused combo resources",
-    unconsumedBadgeSingular: "unused output",
-    unconsumedBadgePlural: "unused outputs",
     allSetupsCoveredBadge: "All core setups covered",
     quietStateHint:
       "No active combo synergies, open setup gaps, or automatic effects detected yet. Add setup/payoff skills or mechanic-adding supports to see live synergies.",
@@ -1086,14 +999,12 @@ const EN_MESSAGES: UiMessages = {
     showWeaponSwapToggle: "Show weapon-swap skills",
     weaponSwapHeading: "Requires weapon swap",
     suggestedSupportsHeading: "Or solve via Compatible Support",
-    fitsSlotsPrefix: "Fits:",
     recommendedSlotsPrefix: "Best fit:",
     moreSlotsSingular: "more skill",
     moreSlotsPlural: "more skills",
     hideMoreSlots: "Show fewer",
     otherCompatibleSlotsLabel: "Other compatible skills:",
     spiritSlotTag: "Spirit",
-    openSupportLabShort: "Support Lab",
     openSupportLabAction: "Open in Support Lab",
     alreadyUsedBadge: "In Build",
     lineageBadge: "Lineage",
@@ -1108,9 +1019,6 @@ const EN_MESSAGES: UiMessages = {
     unusedResourcesHeading: "Unused Combo Resources",
     unusedResourcesSubtitle:
       "Your build generates these combo resources, but no skill spends or triggers them yet.",
-    unconsumedHeading: "Unused Synergy Potential",
-    unconsumedSubtitle:
-      "Your build already produces these mechanics, but no skill consumes them yet.",
     producedByLabel: "Produced by:",
     slotMechanicsHeading: "Combo Mechanics",
     slotProducesPrefix: "Produces",
@@ -1137,7 +1045,6 @@ const EN_MESSAGES: UiMessages = {
     allSubforms: "All",
     damageTypeLabel: "Damage Type",
     allDamageTypes: "All",
-    resultsHeading: "Matching Skills",
     noResultsTitle: "No skills match the current filter combination.",
     noResultsHint:
       "Try clearing the damage type filter or searching across all skills.",
@@ -1226,7 +1133,6 @@ const EN_MESSAGES: UiMessages = {
     buildCreatedToast: "Build created.",
     buildDuplicatedToast: "Build duplicated.",
     buildDeletedToast: "Build deleted.",
-    defaultSlotsCreatedToast: "Standard role slots added.",
     setupSkillAddedToastPrefix: "Added",
     setupSkillAddedToastSuffix: "with Setup / Generator focus.",
     variantActivatedToastPrefix: "Active variant set to",
@@ -1243,7 +1149,6 @@ const DE_MESSAGES: UiMessages = {
     importExport: "Import / Export",
     importOnly: "JSON importieren",
     languageLabel: "Sprache",
-    noBuildsYet: "Noch keine Builds",
   },
   navigation: {
     ariaLabel: "Build-Workspace-Navigation",
@@ -1537,12 +1442,8 @@ const DE_MESSAGES: UiMessages = {
     macroActiveShortBadge: "Makro aktiv",
     macroUseShortButton: "Für Makro",
     editingBadge: "In Bearbeitung",
-    baselineBadge: "Basis",
-    setAsBaselineButton: "Als Basis",
-    editVariantButton: "Supports bearbeiten",
     selectVariantToEditAriaPrefix: "Supports bearbeiten für Variante",
     adoptAsActiveButton: "Als aktiv übernehmen",
-    activeAlreadyButton: "✓ Aktiv im Makro-Board",
     emptyVariantsHint:
       "Sockle unten Supports ein oder lege deine erste benannte Variante (z. B. Smooth Clear) an, um Varianten zu vergleichen.",
     singleVariantCompareHint:
@@ -1550,50 +1451,20 @@ const DE_MESSAGES: UiMessages = {
     limitReachedHint:
       "Maximal 3 Vergleichs-Varianten pro Skill erreicht.",
     noSupportsInVariant: "Noch keine Supports gesockelt",
-    dimDamageTitle: "Relativer Schadens-Faktor",
-    dimDamageApproxBadge: "Orientierungswert",
     dimDamageConditionalHint: "Enthält bedingte Boni",
     dimDamageWhyToggleOpen: "Warum dieser Faktor?",
-    dimDamageWhyToggleClose: "Erklärung ausblenden",
     detailsToggleOpen: "Details & Aufschlüsselung",
     detailsToggleClose: "Details ausblenden",
     detailsFeelNotesHeading: "Spielgefühl & Hinweise",
     detailsTradeoffsHeading: "Trade-offs & Einschränkungen",
     dimDamageHitLabel: "Treffer-Schaden",
     dimDamageSpeedLabel: "Tempo",
-    dimDamageBreakdownEmpty:
-      "Keine direkten multiplikativen Schadens- oder Tempo-Modifikatoren enthalten.",
     dimDamageQualitativeHeading: "Qualitative Skalierung (ungewichtet)",
-    dimSpeedFeelTitle: "Speed & Spielgefühl",
-    dimSpeedRatingSlower: "Langsamer",
-    dimSpeedRatingNeutral: "Neutral",
-    dimSpeedRatingFaster: "Schneller",
-    dimSpeedRatingSnappy: "Sehr direkt",
-    dimAoeClearTitle: "AoE & Clear",
-    dimAoeRatingReduced: "Kleiner",
-    dimAoeRatingNeutral: "Neutral",
-    dimAoeRatingImproved: "Verbessert",
-    dimAoeRatingStrong: "Stark",
-    dimAoeAreaSuffix: "Fläche",
-    dimAoeProjSuffix: "Proj.",
-    dimAoeChainSuffix: "Chain",
-    dimAoePierceSuffix: "Pierce",
-    dimAoeForkBadge: "Fork",
-    dimAoeAftershockBadge: "Aftershock / Splash",
-    dimAoeNone: "Standard-AoE & Abdeckung",
-    dimControlSynergyTitle: "Kontrolle & Synergie",
-    dimControlProducesLabel: "Neue Produces:",
     dimControlClosesGapBadge: "Schließt Lücke",
-    dimControlNone: "Keine zusätzlichen Kontroll- oder Kombo-Effekte",
-    dimCostsTradeoffsTitle: "Mana-Kosten & Trade-offs",
-    dimCostsManaLabel: "Mana-Kosten",
-    dimCostsNoDrawbacks: "Keine weiteren Trade-offs außer Mana-Kosten",
     dimCostsCooldownPrefix: "Cooldown:",
     dimCostsBuildConflictHeading: "Bereits in anderem Slot aktiv:",
     dimCostsBuildConflictExact: "exakt doppelt",
     dimCostsBuildConflictFamily: "gleiche Familie",
-    deltaVsBaselineSuffix: "vs. Basis",
-    deltaSameAsBaseline: "Wie Basis",
     presetNames: ["Smooth Clear", "Boss Burst", "Kontrolle / Setup"],
   },
   supportExplorer: {
@@ -1610,7 +1481,6 @@ const DE_MESSAGES: UiMessages = {
     switchSlotLabel: "Skill-Slot",
     defaultVariantName: "Standard",
     editingVariantContextLabel: "Bestücke Variante",
-    editingVariantQuickSwitchAria: "Schnellwechsel der bearbeiteten Variante",
     editingVariantEmptyHint:
       "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
     openGapsBannerPrefix: "Offene Kombo-Lücken im Build:",
@@ -1621,7 +1491,6 @@ const DE_MESSAGES: UiMessages = {
     socketsUsedSuffix: "Sockets belegt",
     clearAllSocketsButton: "Alle entfernen",
     emptySocketSlotLabel: "Freier Support-Socket",
-    removeSocketedAriaPrefix: "Support entfernen",
     overSocketLimitWarning:
       "Es sind aktuell mehr Supports gesockelt als dein gewähltes Socket-Limit erlaubt. Entferne Supports oder erhöhe das Limit, um weitere zu sockeln.",
     combinedManaLabel: "Mana-Multiplikator gesamt",
@@ -1655,8 +1524,6 @@ const DE_MESSAGES: UiMessages = {
     manaNoPenalty: "100 % Mana (kein Aufschlag)",
     tierUntieredBadge: "Ohne Tier",
     lineageBadge: "Lineage",
-    curatedBadge: "Spielgefühl-Notiz",
-    curatedBadgeTitle: "Enthält eine manuell gepflegte Spielgefühl-Notiz",
     matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
@@ -1717,8 +1584,6 @@ const DE_MESSAGES: UiMessages = {
     activeEffectsBadgePlural: "aktive Effekte",
     unusedResourcesBadgeSingular: "ungenutzte Kombo-Ressource",
     unusedResourcesBadgePlural: "ungenutzte Kombo-Ressourcen",
-    unconsumedBadgeSingular: "ungenutzte Mechanik",
-    unconsumedBadgePlural: "ungenutzte Mechaniken",
     allSetupsCoveredBadge: "Alle Kern-Setups abgedeckt",
     quietStateHint:
       "Noch keine aktiven Synergien, offenen Setup-Lücken oder automatischen Effekte erkannt. Ergänze Setup-/Payoff-Skills oder passende Supports für Live-Synergien.",
@@ -1750,14 +1615,12 @@ const DE_MESSAGES: UiMessages = {
     showWeaponSwapToggle: "Auch Waffenwechsel-Skills anzeigen",
     weaponSwapHeading: "Erfordert Waffenwechsel",
     suggestedSupportsHeading: "Oder per kompatiblem Support lösen",
-    fitsSlotsPrefix: "Passt in:",
     recommendedSlotsPrefix: "Empfohlen:",
     moreSlotsSingular: "weiterer Skill",
     moreSlotsPlural: "weitere Skills",
     hideMoreSlots: "Weniger anzeigen",
     otherCompatibleSlotsLabel: "Weitere kompatible Skills:",
     spiritSlotTag: "Spirit",
-    openSupportLabShort: "Support-Labor",
     openSupportLabAction: "Im Support-Labor öffnen",
     alreadyUsedBadge: "Im Build",
     lineageBadge: "Lineage",
@@ -1772,9 +1635,6 @@ const DE_MESSAGES: UiMessages = {
     unusedResourcesHeading: "Ungenutzte Kombo-Ressourcen",
     unusedResourcesSubtitle:
       "Dein Build erzeugt diese Kombo-Ressourcen, aber noch kein Skill verbraucht oder löst sie aus.",
-    unconsumedHeading: "Ungenutztes Synergie-Potenzial",
-    unconsumedSubtitle:
-      "Dein Build erzeugt diese Mechaniken bereits, aber noch kein Skill nutzt sie als Payoff.",
     producedByLabel: "Erzeugt von:",
     slotMechanicsHeading: "Kombo-Mechaniken",
     slotProducesPrefix: "Erzeugt",
@@ -1802,7 +1662,6 @@ const DE_MESSAGES: UiMessages = {
     allSubforms: "Alle",
     damageTypeLabel: "Schadenstyp",
     allDamageTypes: "Alle",
-    resultsHeading: "Passende Skills",
     noResultsTitle: "Keine Skills für diese Filterkombination gefunden.",
     noResultsHint:
       "Setze den Schadenstyp-Filter zurück oder suche über alle Skills.",
@@ -1891,7 +1750,6 @@ const DE_MESSAGES: UiMessages = {
     buildCreatedToast: "Build angelegt.",
     buildDuplicatedToast: "Build dupliziert.",
     buildDeletedToast: "Build gelöscht.",
-    defaultSlotsCreatedToast: "Standard-Rollen-Slots angelegt.",
     setupSkillAddedToastPrefix: "Übernommen:",
     setupSkillAddedToastSuffix: "mit Fokus Setup / Generator.",
     variantActivatedToastPrefix: "Aktive Variante übernommen:",

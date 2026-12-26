@@ -20,8 +20,8 @@ import {
   isMetaSocketSkill,
   parseBuildPlanJson,
   serializeBuildPlanJson,
-  setSlotActiveSocketedSkills,
-  setSlotActiveSupports,
+  setSlotVariantSocketedSkills,
+  setSlotVariantSupports,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
   type SkillDefinition,
@@ -297,8 +297,10 @@ describe("meta-skill-sockets against PoE 2 generated datasets", () => {
       focusTags: ["Cold", "Freeze", "Wolf"],
     });
     plan = addSkillSlot(plan, { id: "slot-pounce", skill: pounce });
-    plan = setSlotActiveSupports(plan, "slot-pounce", [rapid1.id]);
-    plan = setSlotActiveSocketedSkills(plan, "slot-pounce", [freezingMark.id]);
+    plan = setSlotVariantSupports(plan, "slot-pounce", undefined, [rapid1.id]);
+    plan = setSlotVariantSocketedSkills(plan, "slot-pounce", undefined, [
+      freezingMark.id,
+    ]);
 
     const slot = plan.skillSlots[0]!;
     const variant = slot.variants[0]!;
@@ -324,7 +326,12 @@ describe("meta-skill-sockets against PoE 2 generated datasets", () => {
     }
 
     // Legacy Schema v1 JSON without socketedSkillIds remains valid
-    const legacyPlan = setSlotActiveSocketedSkills(plan, "slot-pounce", []);
+    const legacyPlan = setSlotVariantSocketedSkills(
+      plan,
+      "slot-pounce",
+      undefined,
+      [],
+    );
     const legacyJson = serializeBuildPlanJson(legacyPlan);
     expect(legacyJson).not.toContain("socketedSkillIds");
     expect(parseBuildPlanJson(legacyJson).ok).toBe(true);

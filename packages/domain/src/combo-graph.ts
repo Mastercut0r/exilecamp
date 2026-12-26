@@ -2470,26 +2470,6 @@ function buildSuggestionsForMechanic(
 }
 
 /**
- * Standalone helper to fetch prioritized producer skill & RPN-compatible support
- * suggestions for a single mechanic in the context of a `BuildPlan`.
- */
-export function suggestComboFillers(
-  mechanic: MechanicTag,
-  plan: Pick<BuildPlan, "focusTags" | "skillSlots">,
-  catalog: ComboCatalog,
-  options: ComboSuggestionOptions = {},
-): ComboGapSuggestions {
-  const { resolvedSlots } = resolveBuildSlots(plan.skillSlots, catalog);
-  return buildSuggestionsForMechanic(
-    mechanic,
-    plan.focusTags,
-    resolvedSlots,
-    catalog,
-    options,
-  );
-}
-
-/**
  * Analyzes a `BuildPlan`'s skill slots (including active support variants) to:
  * 1. Identify all fulfilled `Producer -> Consumer` links (including self-links
  *    marked with `isSelfLink: true`),

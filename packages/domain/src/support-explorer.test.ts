@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   createEmptyBuildPlan,
-  setSlotActiveSupports,
+  setSlotVariantSupports,
   SKILL_ROLES,
 } from "./build-plan.js";
 import type {
@@ -326,7 +326,7 @@ describe("support-explorer domain engine (S4.1)", () => {
     ).toBe(true);
   });
 
-  it("setSlotActiveSupports creates a default variant when empty and updates existing active variant immutably", () => {
+  it("setSlotVariantSupports creates a default variant when empty and updates existing active variant immutably", () => {
     const basePlan = createEmptyBuildPlan({
       id: "build-slot-edit",
       name: "Test",
@@ -341,9 +341,10 @@ describe("support-explorer domain engine (S4.1)", () => {
       ],
     });
 
-    const withFirstSupport = setSlotActiveSupports(
+    const withFirstSupport = setSlotVariantSupports(
       basePlan,
       "slot-1",
+      undefined,
       ["RapidAttacksSupport", "MagnifiedAreaSupport"],
       { defaultVariantId: "var-default", defaultVariantName: "Standard" },
     );
@@ -356,9 +357,12 @@ describe("support-explorer domain engine (S4.1)", () => {
       supportIds: ["RapidAttacksSupport", "MagnifiedAreaSupport"],
     });
 
-    const updated = setSlotActiveSupports(withFirstSupport, "slot-1", [
-      "RapidAttacksSupportTwo",
-    ]);
+    const updated = setSlotVariantSupports(
+      withFirstSupport,
+      "slot-1",
+      undefined,
+      ["RapidAttacksSupportTwo"],
+    );
     expect(updated.skillSlots[0]?.variants).toHaveLength(1);
     expect(updated.skillSlots[0]?.variants[0]?.name).toBe("Standard");
     expect(updated.skillSlots[0]?.variants[0]?.supportIds).toEqual([

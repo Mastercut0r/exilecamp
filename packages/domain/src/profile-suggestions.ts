@@ -8,7 +8,6 @@ import {
   getFocusTagDefinition,
   getFocusTagProfileGroup,
   getFocusTagsByProfileGroup,
-  type ProfileTagGroup,
 } from "./focus-tags.js";
 import {
   evaluateBuildProfileFocus,
@@ -50,64 +49,6 @@ function prepare(input: Input) {
     return assessBuildProfile({ ...input, catalog, buildPlan });
   }
   return { catalog, assess, before: assess(input.buildPlan) };
-}
-
-export interface ProfileTagHint {
-  readonly active: boolean;
-  readonly focus: {
-    readonly group: ProfileTagGroup;
-    readonly role: "neutral" | "subsumed" | "withinAllowance" | "sharedExcess";
-    readonly excessDelta: number;
-  };
-  /** Includes indirect links, e.g. adding Lightning resolves an existing Shock gap. */
-  readonly mechanics: readonly ProfilePlausibilityFinding[];
-  readonly mechanicalRole: "neutral" | "unassessed" | "linked";
-  readonly preview: ProfileAssessment;
-}
-
-/** Active tags describe the current profile. Inactive ones preview exactly one addition. */
-export function evaluateBuildProfileTagHints(
-  input: Input,
-): ReadonlyMap<string, ProfileTagHint> {
-  const { assess, before } = prepare(input);
-  const selected = new Set(input.buildPlan.focusTags.map((tag) => tag.trim()));
-  const hints = new Map<string, ProfileTagHint>();
-  for (const { id, profileGroup: group } of FOCUS_TAG_CATALOG) {
-    const active = selected.has(id);
-    const preview = active
-      ? before
-      : assess(updateBuildProfile(input.buildPlan, { addTags: [id] }));
-    const summary =
-      group === "defense" ? undefined : preview.focus.groups[group];
-    const mechanics = preview.plausibility.findings.filter(
-      (f) =>
-        f.tagIds.includes(id) || f.evidence.expectedSourceTagIds.includes(id),
-    );
-    hints.set(id, {
-      active,
-      preview,
-      focus: {
-        group,
-        role: !summary
-          ? "neutral"
-          : summary.subsumedTagIds.includes(id)
-            ? "subsumed"
-            : preview.focus.reasons.some(
-                  (r) => r.group === group && r.tagIds.includes(id) && r.excess,
-                )
-              ? "sharedExcess"
-              : "withinAllowance",
-        excessDelta: preview.focus.totalExcess - before.focus.totalExcess,
-      },
-      mechanics,
-      mechanicalRole: mechanics.length
-        ? "linked"
-        : !summary || group === "playstyleTrait"
-          ? "neutral"
-          : "unassessed",
-    });
-  }
-  return hints;
 }
 
 interface SuggestionBase {

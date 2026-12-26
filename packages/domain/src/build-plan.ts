@@ -30,48 +30,19 @@ export const MAX_SUPPORT_VARIANTS = 3 as const;
 export const SKILL_ROLES = [...SKILL_FOCUSES, "spirit"] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
 
-export interface SkillRoleMeta {
-  readonly id: SkillRole;
-  readonly label: LocalizedText;
-  readonly description: LocalizedText;
-}
-
-export const SKILL_ROLE_META: readonly SkillRoleMeta[] = [
+const SKILL_ROLE_LABELS: ReadonlyMap<SkillRole, LocalizedText> = new Map([
   ...SKILL_FOCUS_META.map(
-    (meta): SkillRoleMeta => ({
-      id: meta.id,
-      label: meta.label,
-      description: meta.description,
-    }),
+    (meta): readonly [SkillRole, LocalizedText] => [meta.id, meta.label],
   ),
-  {
-    id: "spirit",
-    label: { en: "Spirit / Buffs", de: "Spirit / Buffs" },
-    description: {
-      en: "Persistent spirit reservations, heralds, auras, and triggers.",
-      de: "Dauerhafte Spirit-Reservierungen, Herolde, Auren und Trigger.",
-    },
-  },
-] as const;
-
-const SKILL_ROLE_META_BY_ID: ReadonlyMap<SkillRole, SkillRoleMeta> = new Map(
-  SKILL_ROLE_META.map((meta) => [meta.id, meta]),
-);
-
-export function getSkillRoleMeta(role: SkillRole): SkillRoleMeta {
-  const meta = SKILL_ROLE_META_BY_ID.get(role);
-  if (!meta) {
-    throw new Error(`Unknown skill role: ${String(role)}`);
-  }
-  return meta;
-}
+  ["spirit", { en: "Spirit / Buffs", de: "Spirit / Buffs" }],
+]);
 
 export function getSkillRoleLabel(
   role: SkillRole,
   locale: SupportedLocale = DEFAULT_LOCALE,
 ): string {
-  const meta = getSkillRoleMeta(role);
-  return resolveLocalizedText(meta.label, locale) ?? meta.id;
+  const label = SKILL_ROLE_LABELS.get(role);
+  return (label ? resolveLocalizedText(label, locale) : undefined) ?? role;
 }
 
 const SKILL_ROLE_SET: ReadonlySet<string> = new Set(SKILL_ROLES);
@@ -470,12 +441,6 @@ export function updateBuildProfile(
 
 type ProfilePlan = Pick<BuildPlan, "focusTags" | "profilePriorities" | "skillSlots">;
 
-export function toggleFocusTag(plan: BuildPlan, rawTag: string): BuildPlan {
-  const tag = rawTag.trim();
-  if (tag.length === 0) return plan;
-  return updateBuildProfile(plan, { toggleTags: [tag] });
-}
-
 export function updateBuildPlanMeta(
   plan: BuildPlan,
   patch: {
@@ -541,35 +506,6 @@ export function addSkillSlot(
   return {
     ...plan,
     skillSlots: [...plan.skillSlots, nextSlot],
-  };
-}
-
-/**
- * Adds one empty slot for each standard `SKILL_ROLES` role that does not yet have a slot.
- */
-export function ensureDefaultRoleSlots(
-  plan: BuildPlan,
-  createSlotId: (role: SkillRole) => string,
-): BuildPlan {
-  const existingRoles = new Set(plan.skillSlots.map((slot) => slot.role));
-  const additions: BuildSkillSlot[] = [];
-
-  for (const role of SKILL_ROLES) {
-    if (existingRoles.has(role)) continue;
-    additions.push({
-      id: createSlotId(role),
-      role,
-      variants: [],
-    });
-  }
-
-  if (additions.length === 0) {
-    return plan;
-  }
-
-  return {
-    ...plan,
-    skillSlots: [...plan.skillSlots, ...additions],
   };
 }
 
@@ -733,55 +669,6 @@ export function calculateBuildSpiritSummary(
     reservingSkillCount,
     slots,
   };
-}
-
-/**
- * Normalizes any legacy `role: "spirit"` slots in a Schema v1 `BuildPlan` into one of
- * the 4 primary `SkillFocus` values (`clear`, `setup`, `payoff`, `utility`), inferring
- * the focus from `skills` when available (or falling back to `"utility"`).
- *
- * Non-legacy slots are preserved unchanged; returns the original `plan` reference if no
- * legacy slots required normalization.
- */
-export function normalizeLegacyBuildPlanFocuses(
-  plan: BuildPlan,
-  skills?: readonly SkillDefinition[] | ReadonlyMap<string, SkillDefinition>,
-): BuildPlan {
-  const skillsById = skills ? toSkillsMap(skills) : undefined;
-  let changed = false;
-
-  const nextSlots = plan.skillSlots.map((slot) => {
-    if (slot.role !== "spirit") return slot;
-    const resolvedSkill =
-      slot.skillId && skillsById ? skillsById.get(slot.skillId) : undefined;
-    const nextFocus = resolveSkillFocus(slot.role, resolvedSkill);
-    changed = true;
-    return {
-      ...slot,
-      role: nextFocus,
-    };
-  });
-
-  return changed ? { ...plan, skillSlots: nextSlots } : plan;
-}
-
-/**
- * Clears the assigned skill and support variants from a slot while keeping the empty slot on the board.
- */
-export function clearSkillSlot(plan: BuildPlan, slotId: string): BuildPlan {
-  let changed = false;
-  const nextSlots = plan.skillSlots.map((slot) => {
-    if (slot.id !== slotId) return slot;
-    if (slot.skillId === undefined && slot.variants.length === 0) return slot;
-    changed = true;
-    return {
-      id: slot.id,
-      role: slot.role,
-      variants: [],
-    };
-  });
-
-  return changed ? { ...plan, skillSlots: nextSlots } : plan;
 }
 
 export interface SetSlotActiveSupportsOptions {
@@ -1164,48 +1051,6 @@ export function setSlotVariantSocketedSkills(
   });
 
   return changed ? { ...plan, skillSlots: nextSlots } : plan;
-}
-
-/**
- * Updates the active skill IDs socketed inside the active variant of a Meta skill slot.
- */
-export function setSlotActiveSocketedSkills(
-  plan: BuildPlan,
-  slotId: string,
-  socketedSkillIds: readonly string[],
-  options: SetSlotActiveSupportsOptions = {},
-): BuildPlan {
-  const slot = plan.skillSlots.find((candidate) => candidate.id === slotId);
-  const activeVariant = slot ? getActiveSupportVariant(slot) : undefined;
-  return setSlotVariantSocketedSkills(
-    plan,
-    slotId,
-    activeVariant?.id,
-    socketedSkillIds,
-    options,
-  );
-}
-
-/**
- * Updates the support list of the active variant for a skill slot.
- * If the slot has no variants yet and `supportIds` is non-empty, creates an
- * initial default variant and marks it active.
- */
-export function setSlotActiveSupports(
-  plan: BuildPlan,
-  slotId: string,
-  supportIds: readonly string[],
-  options: SetSlotActiveSupportsOptions = {},
-): BuildPlan {
-  const slot = plan.skillSlots.find((candidate) => candidate.id === slotId);
-  const activeVariant = slot ? getActiveSupportVariant(slot) : undefined;
-  return setSlotVariantSupports(
-    plan,
-    slotId,
-    activeVariant?.id,
-    supportIds,
-    options,
-  );
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

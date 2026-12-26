@@ -9,7 +9,6 @@ import {
   describeSupportMechanicProduction,
   formatWeaponRequirementSummary,
   rankCompatibleSlotsForSupportFamily,
-  suggestComboFillers,
   suggestProducerSkillsForMechanic,
   suggestProducerSupportFamiliesForMechanic,
   type ComboCatalog,
@@ -507,23 +506,23 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     ]);
     expect(shockSuggestions?.[0]?.compatibleSlotIds).toEqual(["slot-spell"]);
 
-    // Excluding lineage supports via standalone helper:
-    const nonLineage = suggestComboFillers("Shock", plan, catalog, {
+    // Excluding lineage supports:
+    const nonLineage = analyzeMacroCombos(plan, catalog, {
       supportFilter: { lineage: "exclude" },
-    });
-    expect(nonLineage.supports.map((s) => s.support.id)).toEqual([
+    }).missingMechanics[0]?.suggestions;
+    expect(nonLineage?.supports.map((s) => s.support.id)).toEqual([
       "ArcaneShockSup",
     ]);
 
     // Disabling requireCompatibleSlot surfaces incompatible supports with empty compatibleSlotIds
-    const allSupports = suggestComboFillers("Shock", plan, catalog, {
+    const allSupports = analyzeMacroCombos(plan, catalog, {
       requireCompatibleSlot: false,
-    });
-    const warcrySuggestion = allSupports.supports.find(
+    }).missingMechanics[0]?.suggestions;
+    const warcrySuggestion = allSupports?.supports.find(
       (s) => s.support.id === "WarcryShockSup",
     );
     expect(warcrySuggestion?.compatibleSlotIds).toEqual([]);
-    const usedFamilySuggestion = allSupports.supports.find(
+    const usedFamilySuggestion = allSupports?.supports.find(
       (s) => s.support.id === "ShockGenII",
     );
     expect(usedFamilySuggestion?.alreadyUsedInBuild).toBe(true);

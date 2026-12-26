@@ -450,27 +450,6 @@ export function checkMetaSocketSkillCompatibility(
 }
 
 /**
- * Convenience boolean wrapper around `checkMetaSocketSkillCompatibility`.
- */
-export function isMetaSocketSkillCompatible(
-  metaSkill: Pick<
-    SkillDefinition,
-    "id" | "metaSocketRules" | "weaponRequirements"
-  >,
-  candidate: Pick<
-    SkillDefinition,
-    "id" | "skillTypes" | "weaponRequirements"
-  >,
-  socketedSkills: readonly Pick<SkillDefinition, "id">[] = [],
-): boolean {
-  return checkMetaSocketSkillCompatibility(
-    metaSkill,
-    candidate,
-    socketedSkills,
-  ).compatible;
-}
-
-/**
  * Computes the effective `skillTypes` of an active skill when socketed inside
  * `metaSkill`, merging any `addSkillTypes` granted by `metaSkill.metaSocketRules`
  * (e.g. `Triggered`, `Aura`, `UsedByTotem`).
