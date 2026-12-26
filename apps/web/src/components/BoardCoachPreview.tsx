@@ -1,8 +1,8 @@
 import {
   applyBuildProfileSuggestion,
-  updateBuildProfile,
   getFocusTagLabel,
   resolveLocalizedText,
+  updateBuildProfile,
   type BuildPlan,
   type BuildProfileUpdate,
   type ProfileChange,
@@ -10,15 +10,12 @@ import {
   type ProfilePlausibilityFinding,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useRef, useState } from "react";
-import { flushSync } from "react-dom";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { findingReason, type UiMessages } from "../i18n/messages";
-import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { Button } from "./ui";
 
-type Messages = UiMessages["profile"];
 type Context = {
-  messages: Messages;
+  messages: UiMessages;
   locale: SupportedLocale;
   catalog: ProfilePlausibilityCatalogIndex;
 };
@@ -27,38 +24,58 @@ function explain(
   f: ProfilePlausibilityFinding,
   { messages, locale, catalog }: Context,
 ) {
-  const { overview: m, coach: c } = messages;
+  const { overview: m, coach: c } = messages.profile;
   const { code, tagIds, evidence: e } = f;
   const labels = (ids: readonly string[]) =>
     ids.map((id) => getFocusTagLabel(id, locale)).join(" · ");
+  const skillDisplayName = (id: string) => {
+    const item = catalog.skillsById.get(id);
+    return (
+      item && (resolveLocalizedText(item.localizedName, locale) || item.name)
+    );
+  };
   const names = (skills: readonly string[], supports: readonly string[]) =>
     [
-      ...skills.slice(0, 2).map((id) => catalog.skillsById.get(id)),
-      ...supports.slice(0, 1).map((id) => catalog.supportsById.get(id)),
+      ...skills.slice(0, 2).map(skillDisplayName),
+      ...supports.slice(0, 1).map((id) => {
+        const item = catalog.supportsById.get(id);
+        return (
+          item && (resolveLocalizedText(item.localizedName, locale) || item.name)
+        );
+      }),
     ]
-      .map(
-        (item) =>
-          item &&
-          (resolveLocalizedText(item.localizedName, locale) || item.name),
-      )
       .filter(Boolean)
       .join(", ");
   const active = names(e.activeSkillIds, e.activeSupportIds);
   const options = names(e.catalogSkillIds, e.catalogSupportIds);
   let reason = findingReason(f, locale);
+
   if (
-    tagIds.includes("Wolf") &&
     code === "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED" &&
-    tagIds.includes("Ranged") &&
-    catalog.skillsById.has("WolfShred")
-  )
-    reason = m.option + " · " + c.shred;
-  if (
-    tagIds.includes("Wolf") &&
+    e.secondaryProjectileSkillIds?.length
+  ) {
+    const primarySecondaryId = e.secondaryProjectileSkillIds[0]!;
+    const skill = catalog.skillsById.get(primarySecondaryId);
+    const displayName = skillDisplayName(primarySecondaryId);
+    if (skill && displayName) {
+      const hasFrozenFragments =
+        skill.tags.includes("fragment") && skill.consumes.includes("Freeze");
+      reason =
+        m.option +
+        " · " +
+        c.secondaryProjectileMelee(displayName, hasFrozenFragments);
+    }
+  } else if (
     code === "ARCHETYPE_DAMAGE_UNSUPPORTED" &&
-    tagIds.includes("Fire")
-  )
-    reason = c.fire;
+    f.openExplanations.includes("damageConversion") &&
+    tagIds.length >= 2
+  ) {
+    reason = c.noDirectCatalogDamage(
+      getFocusTagLabel(tagIds[0]!, locale),
+      getFocusTagLabel(tagIds[1]!, locale),
+    );
+  }
+
   return [
     labels(tagIds),
     reason,
@@ -78,10 +95,11 @@ export function Preview({
   ...ctx
 }: Context & { build: BuildPlan; change: ProfileChange; apply: () => void }) {
   const { messages, locale } = ctx;
-  const { overview: m, coach: c } = messages;
+  const profileMessages = messages.profile;
+  const { overview: m, coach: c } = profileMessages;
   const { update, before, after } = change;
   const label = (id: string) => getFocusTagLabel(id, locale);
-  const copy = boardAssessmentCopy[locale];
+  const copy = messages.boardAssessment;
   const next = updateBuildProfile(build, update);
   const proof = after.plausibility.supportedConnections;
   const skill =
@@ -137,13 +155,15 @@ export function Preview({
             v.value
               ? label(v.value) +
                 " (" +
-                (v.explicit ? messages.explicit : messages.derived) +
+                (v.explicit
+                  ? profileMessages.explicit
+                  : profileMessages.derived) +
                 ")"
               : "—";
           return (
             (a.explicit || b.explicit || describe(a) !== describe(b)) && (
               <p key={key}>
-                {messages[key]} · {describe(a)} → {describe(b)}
+                {profileMessages[key]} · {describe(a)} → {describe(b)}
               </p>
             )
           );
@@ -174,13 +194,19 @@ export function Preview({
   );
 }
 
-type Props = Omit<Context, "catalog"> & {
-  input: Parameters<typeof applyBuildProfileSuggestion>[0] & {
-    catalog: ProfilePlausibilityCatalogIndex;
-  };
-  onUpdate: (patch: BuildProfileUpdate) => void;
+type CoachInput = Parameters<typeof applyBuildProfileSuggestion>[0] & {
+  catalog: ProfilePlausibilityCatalogIndex;
 };
-function profile(build: BuildPlan) {
+
+type FocusTarget = "toggle" | "open" | "undo";
+
+interface CoachState {
+  readonly key: string;
+  readonly mode?: "hidden" | "preview";
+  readonly undo?: BuildProfileUpdate;
+}
+
+function profileSnapshot(build: BuildPlan): BuildProfileUpdate {
   return {
     focusTags: build.focusTags,
     priorities: {
@@ -189,48 +215,115 @@ function profile(build: BuildPlan) {
     },
   };
 }
+
+function buildContextKey(
+  build: BuildPlan,
+  selection: BuildProfileUpdate,
+): string {
+  return JSON.stringify([
+    build.id,
+    build.skillSlots,
+    build.meta.importedNodeIds,
+    selection,
+  ]);
+}
+
 export function useCoachActions(
-  input: Props["input"],
-  onUpdate: Props["onUpdate"],
+  input: CoachInput,
+  onUpdate: (patch: BuildProfileUpdate) => void,
 ) {
   const build = input.buildPlan;
-  const anchor = useRef<HTMLDivElement>(null);
-  const keyFor = (selection: BuildProfileUpdate) =>
-    JSON.stringify([
+  const toggleButtonRef = useRef<HTMLButtonElement>(null);
+  const openButtonRef = useRef<HTMLButtonElement>(null);
+  const undoButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingFocusRef = useRef<FocusTarget | null>(null);
+
+  const current = useMemo(
+    () => buildContextKey(build, profileSnapshot(build)),
+    [
       build.id,
       build.skillSlots,
       build.meta.importedNodeIds,
-      selection,
-    ]);
-  const current = keyFor(profile(build));
-  const [state, setState] = useState<{
-    key: string;
-    mode?: "hidden" | "preview";
-    undo?: BuildProfileUpdate;
-  }>({ key: current });
-  // External edits discard both the preview and undo. An accepted change
-  // supplies the next key atomically, retaining only the previous profile.
-  if (state.key !== current) setState({ key: current });
-  const preview = state.mode === "preview";
-  function transition(next: typeof state, patch?: BuildProfileUpdate) {
-    flushSync(() => {
-      setState(next);
-      if (patch) onUpdate(patch);
-    });
-    const selector =
-      next.mode === "preview" ? "button[aria-expanded]" : "button";
-    anchor.current?.querySelector<HTMLButtonElement>(selector)?.focus();
+      build.focusTags,
+      build.profilePriorities?.primaryIdentity,
+      build.profilePriorities?.primaryDamage,
+    ],
+  );
+
+  const [state, setState] = useState<CoachState>({ key: current });
+
+  // Discard preview and undo permanently whenever build context changes externally.
+  useLayoutEffect(() => {
+    if (state.key !== current) {
+      setState({ key: current });
+    }
+  }, [current, state.key]);
+
+  // Restore keyboard focus cleanly after state commits, without flushSync or DOM queries.
+  useLayoutEffect(() => {
+    const target = pendingFocusRef.current;
+    if (!target) return;
+    pendingFocusRef.current = null;
+    const refs: Record<FocusTarget, typeof toggleButtonRef> = {
+      toggle: toggleButtonRef,
+      open: openButtonRef,
+      undo: undoButtonRef,
+    };
+    const element =
+      refs[target].current ??
+      undoButtonRef.current ??
+      openButtonRef.current ??
+      toggleButtonRef.current;
+    element?.focus();
+  }, [state]);
+
+  const activeState: CoachState =
+    state.key === current ? state : { key: current };
+  const preview = activeState.mode === "preview";
+
+  function transition(
+    next: CoachState,
+    focusTarget: FocusTarget,
+    patch?: BuildProfileUpdate,
+  ) {
+    pendingFocusRef.current = focusTarget;
+    setState(next);
+    if (patch) onUpdate(patch);
   }
+
   function apply(change: ProfileChange) {
     const next = applyBuildProfileSuggestion(input, change);
-    if (next !== build)
+    if (next !== build) {
+      const nextProfile = profileSnapshot(next);
       transition(
-        { key: keyFor(profile(next)), undo: profile(build) },
-        profile(next),
+        {
+          key: buildContextKey(build, nextProfile),
+          undo: profileSnapshot(build),
+        },
+        "undo",
+        nextProfile,
       );
+    }
   }
+
   function undo() {
-    if (state.undo) transition({ key: keyFor(state.undo) }, state.undo);
+    if (activeState.undo) {
+      transition(
+        { key: buildContextKey(build, activeState.undo) },
+        "toggle",
+        activeState.undo,
+      );
+    }
   }
-  return { anchor, current, state, setState, preview, transition, apply, undo };
+
+  return {
+    toggleButtonRef,
+    openButtonRef,
+    undoButtonRef,
+    state: activeState,
+    preview,
+    transition,
+    apply,
+    undo,
+  };
 }

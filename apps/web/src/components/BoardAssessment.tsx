@@ -14,10 +14,10 @@
 } from "@poe2-planner/domain";
 import { useMemo, type ReactNode } from "react";
 import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
-import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { BoardCoach } from "./BoardCoach";
+import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { Button, Callout, StatusBadge, SurfaceCard } from "./ui";
 
 function Breakdown({
@@ -91,7 +91,7 @@ export function BoardAssessment({
       }),
     [build, catalog],
   );
-  const m = boardAssessmentCopy[locale];
+  const m = messages.boardAssessment;
   const overview = messages.profile.overview;
   const tag = (id: string) => getFocusTagLabel(id, locale);
   const mechanic = (id: MechanicTag) => getMechanicLabel(id, locale);
@@ -117,12 +117,8 @@ export function BoardAssessment({
         onClick={() => {
           const card = document.getElementById("board-slot-" + id);
           if (!card) return;
-          // The sticky workspace header wraps on narrow screens.
-          const header = document.querySelector("header.sticky");
-          const inset = header?.getBoundingClientRect().height ?? 0;
-          card.style.scrollMarginTop = inset + 12 + "px";
           card.focus({ preventScroll: true });
-          card.scrollIntoView({ block: "start" });
+          scrollElementIntoViewBelowHeader(card, { block: "start", gapPx: 12 });
         }}
       >
         ↳ {label}
@@ -315,7 +311,7 @@ export function BoardAssessment({
                 build={build}
                 catalog={catalog}
                 locale={locale}
-                messages={messages.profile}
+                messages={messages}
                 unresolved={goals
                   .filter((g) => g.status === "open")
                   .map((g) => g.tagId)}

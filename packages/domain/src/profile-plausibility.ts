@@ -1,4 +1,10 @@
-import { mechanicRole } from "./profile-focus.js";
+import {
+  evaluateBuildProfileFocus,
+  mechanicRole,
+  type BuildProfileFocusInput,
+  type BuildProfileFocusResult,
+  type ProfileFocusEvidence,
+} from "./profile-focus.js";
 import {
   MECHANIC_TAGS,
   type GeneratedProfileRulesDataset,
@@ -196,6 +202,8 @@ export interface ProfilePlausibilityEvidence {
   readonly consumerSlotIds: readonly string[];
   /** Direct matching catalog skill IDs (planning options, never pretending to be active build slots). */
   readonly catalogSkillIds: readonly string[];
+  /** Archetype melee skills rejected for primary Ranged due to secondary projectiles only (e.g. Shred). */
+  readonly secondaryProjectileSkillIds?: readonly string[];
   /** Direct matching catalog support IDs (planning options, never healing a gap on their own). */
   readonly catalogSupportIds: readonly string[];
   /** Declarative `ProfileRule.id`s consulted for this finding. */
@@ -573,6 +581,11 @@ function normalizeEvidence(
     activeSupportIds: sortUniqueAscii(partial.activeSupportIds ?? []),
     consumerSlotIds: sortUniqueAscii(partial.consumerSlotIds ?? []),
     catalogSkillIds: sortUniqueAscii(partial.catalogSkillIds ?? []),
+    ...(partial.secondaryProjectileSkillIds?.length && {
+      secondaryProjectileSkillIds: sortUniqueAscii(
+        partial.secondaryProjectileSkillIds,
+      ),
+    }),
     catalogSupportIds: sortUniqueAscii(partial.catalogSupportIds ?? []),
     ruleIds: sortUniqueAscii(partial.ruleIds ?? []),
     expectedSourceTagIds: sortUniqueCatalogTags(
@@ -901,11 +914,24 @@ export function evaluateBuildProfilePlausibility(
           },
         });
       } else if (!complementaryStyle(archetype, combatStyle)) {
+        const secondaryProjectileSkillIds =
+          combatStyle === "Ranged"
+            ? sortUniqueAscii(
+                archetypeSkillIds.filter(
+                  (skillId) =>
+                    index.rangedClassificationBySkillId.get(skillId)?.reason ===
+                    "melee_with_secondary_projectile_tag",
+                ),
+              )
+            : [];
         addFinding({
           code: "ARCHETYPE_COMBAT_STYLE_UNSUPPORTED",
           severity: "mismatch",
           source: "catalogGap",
           tagIds: [archetype, combatStyle],
+          ...(secondaryProjectileSkillIds.length > 0 && {
+            evidence: { secondaryProjectileSkillIds },
+          }),
           openExplanations: [
             "alternativeSkillOrSupport",
             "gearOrSpecialMechanic",
@@ -1642,4 +1668,68 @@ export function evaluateBuildProfilePlausibility(
     unresolvedSlotIds: sortUniqueAscii(unresolvedSlotIds),
     ignoredCustomTagIds: sortUniqueAscii(ignoredCustomTags),
   };
+}
+
+/**
+ * Lightweight profile-idea focus evaluation using catalog damage conversions only
+ * (no M3 rules, no active slots, no passive tree nodes).
+ */
+export function evaluateBuildProfileOrientation(
+  input: BuildProfileFocusInput,
+  catalog: ProfilePlausibilityCatalog | ProfilePlausibilityCatalogIndex,
+): BuildProfileFocusResult {
+  const base = evaluateBuildProfileFocus(input);
+  const { archetype, combatStyle, damage } = base.groups;
+  if (
+    damage.countedTagIds.length <= 1 ||
+    (!archetype.count && !combatStyle.count)
+  ) {
+    return base;
+  }
+
+  const index =
+    "kind" in catalog ? catalog : createProfilePlausibilityCatalogIndex(catalog);
+  const supportedConnections: ProfileFocusEvidence["supportedConnections"][number][] =
+    [];
+
+  const addConnection = (tagIds: readonly string[], damageTag: string) => {
+    const lists = tagIds.map((tag) => index.skillIdsByFocusTag.get(tag) ?? []);
+    const skillIds = intersectSortedSkillIds(lists);
+    if (skillIds.length === 0) return;
+    const conversions = skillIds
+      .flatMap((skillId) => index.conversionsBySkillId.get(skillId) ?? [])
+      .filter(
+        (c) =>
+          c.from === damageTag || c.targets.some((t) => t.to === damageTag),
+      );
+    if (conversions.length > 0) {
+      supportedConnections.push({ tagIds, evidence: { conversions } });
+    }
+  };
+
+  if (archetype.count && combatStyle.count) {
+    for (const a of archetype.countedTagIds) {
+      for (const cs of combatStyle.countedTagIds) {
+        for (const d of damage.countedTagIds) {
+          addConnection([a, cs, d], d);
+        }
+      }
+    }
+  } else if (archetype.count) {
+    for (const a of archetype.countedTagIds) {
+      for (const d of damage.countedTagIds) {
+        addConnection([a, d], d);
+      }
+    }
+  } else {
+    for (const cs of combatStyle.countedTagIds) {
+      for (const d of damage.countedTagIds) {
+        addConnection([cs, d], d);
+      }
+    }
+  }
+
+  return supportedConnections.length > 0
+    ? evaluateBuildProfileFocus(input, { supportedConnections })
+    : base;
 }
