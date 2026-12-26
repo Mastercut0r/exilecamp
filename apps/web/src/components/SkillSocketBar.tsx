@@ -8,10 +8,88 @@ import {
   type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useId, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { createPortal } from "react-dom";
 import { getUiMessages, type UiMessages } from "../i18n/messages";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
+import {
+  computeTooltipViewportPosition,
+  type ComputedTooltipPosition,
+} from "./InfoTooltip";
+import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
 import { StatusBadge } from "./ui";
+
+const useIsomorphicLayoutEffect =
+  typeof window !== "undefined" ? useLayoutEffect : useEffect;
+
+function SkillTooltipPortal({
+  id,
+  triggerRef,
+  children,
+}: {
+  readonly id: string;
+  readonly triggerRef: RefObject<HTMLElement | null>;
+  readonly children: ReactNode;
+}) {
+  const tooltipRef = useRef<HTMLDivElement | null>(null);
+  const [position, setPosition] = useState<ComputedTooltipPosition | null>(null);
+
+  useIsomorphicLayoutEffect(() => {
+    const update = () => {
+      const triggerEl = triggerRef.current;
+      const tooltipEl = tooltipRef.current;
+      if (!triggerEl || !tooltipEl) return;
+      const triggerRect = triggerEl.getBoundingClientRect();
+      const tooltipRect = tooltipEl.getBoundingClientRect();
+      setPosition(
+        computeTooltipViewportPosition(
+          triggerRect,
+          { width: tooltipRect.width, height: tooltipRect.height },
+          { width: window.innerWidth, height: window.innerHeight },
+          "top",
+        ),
+      );
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [triggerRef]);
+
+  const popover = (
+    <div
+      ref={tooltipRef}
+      id={id}
+      role="tooltip"
+      style={
+        position
+          ? { top: `${position.top}px`, left: `${position.left}px` }
+          : undefined
+      }
+      className={`ui-popover-frame pointer-events-none fixed z-[70] w-[22rem] max-w-[90vw] p-3.5 text-left ${
+        position ? "opacity-100" : "opacity-0"
+      }`}
+    >
+      {children}
+    </div>
+  );
+
+  if (typeof document !== "undefined") {
+    return createPortal(popover, document.body);
+  }
+  return popover;
+}
 
 export type SkillSocketBarDensity = "macro" | "comparison" | "workbench";
 export type SkillSocketBarLayout = "stacked" | "inline";
@@ -318,9 +396,11 @@ function FilledMetaSkillSocket({
   const monogram = getGemSocketMonogram(skillName);
   const colorLabel = getGemSocketColorLabel(profile.color, locale);
   const isRemovable = Boolean(onRemoveSocketedSkill);
+  const triggerRef = useRef<HTMLDivElement | null>(null);
 
   return (
     <div
+      ref={triggerRef}
       className="relative flex shrink-0 items-center justify-center"
       onMouseEnter={onActivateTooltip}
       onMouseLeave={onDeactivateTooltip}
@@ -384,11 +464,7 @@ function FilledMetaSkillSocket({
       </button>
 
       {isTooltipOpen && (
-        <div
-          id={tooltipId}
-          role="tooltip"
-          className={`ui-popover-frame pointer-events-none absolute bottom-full z-40 mb-2.5 w-72 p-3.5 text-left ${alignmentClass}`}
-        >
+        <SkillTooltipPortal id={tooltipId} triggerRef={triggerRef}>
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span className="font-display text-sm font-semibold tracking-[0.02em] text-[#a9d8f5]">
               {skillName}
@@ -424,13 +500,21 @@ function FilledMetaSkillSocket({
             </p>
           )}
 
+          {skill && (
+            <SkillCoreEffectsSection
+              skill={skill}
+              locale={locale}
+              copy={copy}
+            />
+          )}
+
           {isRemovable && (
             <div className="mt-2 flex items-center gap-1.5 border-t border-accent-crimson/30 pt-1.5 text-xs font-medium text-accent-crimson">
               <span aria-hidden="true">✕</span>
               <span>{copy.removeSupportClickHint}</span>
             </div>
           )}
-        </div>
+        </SkillTooltipPortal>
       )}
     </div>
   );
@@ -458,6 +542,7 @@ export function SkillSocketBar({
 }: SkillSocketBarProps) {
   const patternId = useId();
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
+  const skillTriggerRef = useRef<HTMLDivElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const hasExternalHighlight = highlightedSupportIds !== undefined;
 
@@ -564,6 +649,7 @@ export function SkillSocketBar({
 
         {/* Left: Active Skill Socket with ornate antique-brass collar */}
         <div
+          ref={skillTriggerRef}
           className="relative z-10 shrink-0"
           onMouseEnter={() => setActiveTooltip("skill")}
           onMouseLeave={() =>
@@ -605,10 +691,9 @@ export function SkillSocketBar({
           </button>
 
           {activeTooltip === "skill" && (
-            <div
+            <SkillTooltipPortal
               id={`${patternId}-tip-skill`}
-              role="tooltip"
-              className="ui-popover-frame pointer-events-none absolute bottom-full left-0 z-40 mb-2.5 w-72 p-3.5 text-left"
+              triggerRef={skillTriggerRef}
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
@@ -633,9 +718,14 @@ export function SkillSocketBar({
                       {skill.description}
                     </p>
                   )}
+                  <SkillCoreEffectsSection
+                    skill={skill}
+                    locale={locale}
+                    copy={copy}
+                  />
                 </>
               )}
-            </div>
+            </SkillTooltipPortal>
           )}
         </div>
 

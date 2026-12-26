@@ -73,12 +73,27 @@ export function getPob2SourceFiles(treeVersion: string): readonly string[] {
   ] as const;
 }
 
+export const GENERIC_STAT_TRANSLATION_SCOPES = [
+  "skill_stat_descriptions",
+  "active_skill_gem_stat_descriptions",
+  "gem_stat_descriptions",
+  "meta_gem_stat_descriptions",
+  "stat_descriptions",
+] as const;
+
 export function getRepoeSourceFiles(): readonly string[] {
   return [
     "data/skill_gems.json",
     "data/base_items.json",
     "data/keywords.json",
+    "data/stat_value_handlers.json",
     "data/German/skill_gems.json",
     "data/German/passive_skill_trees/Default.json",
+    ...GENERIC_STAT_TRANSLATION_SCOPES.map(
+      (scope) => `data/stat_translations/${scope}.json`,
+    ),
+    ...GENERIC_STAT_TRANSLATION_SCOPES.map(
+      (scope) => `data/German/stat_translations/${scope}.json`,
+    ),
   ] as const;
 }
