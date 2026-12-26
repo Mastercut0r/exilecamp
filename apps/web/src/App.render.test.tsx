@@ -2016,10 +2016,14 @@ describe("web UI render smoke checks", () => {
     );
     expect(removableTooltipEn).toContain("Click to remove");
 
+    expect(removableTooltipEn).toContain("Core Effects");
+    expect(removableTooltipEn).toContain("+15% increased Speed");
+
+    const iceBiteII = POE2_SUPPORTS.find((s) => s.id === "IceBiteSupportTwo")!;
     const removableTooltipDe = renderToStaticMarkup(
       <FilledSupportSocket
-        supportId={rapidAttacks.id}
-        support={rapidAttacks}
+        supportId={iceBiteII.id}
+        support={iceBiteII}
         tooltipId="tip-de"
         alignmentClass="left-0"
         supportSizeClass="h-12 w-12"
@@ -2039,12 +2043,15 @@ describe("web UI render smoke checks", () => {
     expect(removableTooltipDe).toContain(
       'data-testid="support-socket-remove-hint"',
     );
+    expect(removableTooltipDe).toContain("Kernwirkung");
+    expect(removableTooltipDe).toContain("+30% added Cold Damage");
+    expect(removableTooltipDe).toContain("+50% Duration");
     expect(removableTooltipDe).toContain("Klicken zum Entfernen");
 
     // Read-only FilledSupportSocket has no onClick handler, no overlay, and no remove tooltip hint
     const readOnlySocketTree = FilledSupportSocket({
       supportId: rapidAttacks.id,
-      support: rapidAttacks,
+      support: { ...rapidAttacks, effects: [] },
       tooltipId: "tip-ro",
       alignmentClass: "left-0",
       supportSizeClass: "h-12 w-12",
@@ -2073,6 +2080,7 @@ describe("web UI render smoke checks", () => {
       'data-testid="support-socket-remove-hint"',
     );
     expect(readOnlyTooltipHtml).not.toContain("Click to remove");
+    expect(readOnlyTooltipHtml).not.toContain("Core Effects");
 
     // 3) VariantComparisonCard in SupportExplorerWorkbench renders removable sockets for all variants
     const build = createEmptyBuildPlan({
