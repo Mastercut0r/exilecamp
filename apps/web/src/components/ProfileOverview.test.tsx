@@ -50,6 +50,9 @@ it.each(["en", "de"] as const)("allows empty and wolf-only starts and a broad id
   const ui = getUiMessages(locale);
   const m = ui.profile;
   start(locale);
+  const meter = () => panel().querySelector('[role="meter"]')!;
+  expect(meter().getAttribute("aria-valuenow")).toBe("0");
+  expect(meter().getAttribute("aria-label")).toBe(m.overview.focus);
   expect(panel().textContent).toContain(m.orientation.open);
   click(ui.navigation.supportLabEmptyCta);
   expect(location.hash).toBe("#macro");
@@ -63,10 +66,13 @@ it.each(["en", "de"] as const)("allows empty and wolf-only starts and a broad id
   click("damage");
   click(getFocusTagLabel("Cold", locale));
   expect(panel().textContent).toContain(m.orientation.focused);
+  expect(meter().getAttribute("aria-valuenow")).toBe("5");
   for (const tag of ["Physical", "Fire", "Chaos", "Lightning"]) {
     click(getFocusTagLabel(tag, locale));
   }
   expect(panel().textContent).toContain(m.orientation.overloaded);
+  expect(meter().getAttribute("aria-valuenow")).toBe("2");
+  expect(meter().getAttribute("aria-valuetext")).toBe(m.orientation.overloaded);
   expect(panel().textContent).not.toContain(m.overview.spread.overloaded);
   expect(panel().textContent).not.toContain(m.overview.mechanics);
   expect(panel().textContent).not.toContain(m.coach.show);
