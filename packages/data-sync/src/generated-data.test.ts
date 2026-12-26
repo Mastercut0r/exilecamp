@@ -100,6 +100,62 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(lunarAssault?.iconPath).toBe(
       "Art/2DArt/SkillIcons/4k/DruidLunarAssault.webp",
     );
+    expect(lunarAssault?.coreEffects).toEqual([
+      {
+        label: "Base",
+        lines: [
+          {
+            en: "Converts 80% of Physical damage to Cold damage",
+            de: "Wandelt 80% des physischen Schadens in Kälteschaden um",
+          },
+          {
+            en: "240–506% more Freeze Buildup",
+            de: "240–506% mehr Einfrierungsaufbau",
+          },
+          {
+            en: "240–506% more Magnitude of Chill inflicted",
+            de: "240–506% mehr Magnitude von verursachtem Unterkühlen",
+          },
+        ],
+      },
+    ]);
+    expect(lunarAssault?.qualityEffects).toEqual([
+      {
+        en: "Gains 20% of Physical damage as Cold damage",
+        de: "Verursacht 20% des physischen Schadens als Kälteschaden",
+      },
+    ]);
+
+    // Core effect coverage & cleanliness gates across all active skills (#144)
+    const skillsWithCoreEffects = dataset.skills.filter(
+      (s) => (s.coreEffects?.length ?? 0) > 0,
+    );
+    expect(skillsWithCoreEffects.length / dataset.skills.length).toBeGreaterThanOrEqual(
+      0.9,
+    );
+    let totalCoreLines = 0;
+    let germanCoreLines = 0;
+    for (const skill of dataset.skills) {
+      for (const group of skill.coreEffects ?? []) {
+        for (const line of group.lines) {
+          totalCoreLines += 1;
+          if (line.de) germanCoreLines += 1;
+          expect(line.en).not.toMatch(/\{\d+\}|[\[\]<>@]/);
+          if (line.de) {
+            expect(line.de).not.toMatch(/\{\d+\}|[\[\]<>@]/);
+          }
+        }
+      }
+      for (const qLine of skill.qualityEffects ?? []) {
+        totalCoreLines += 1;
+        if (qLine.de) germanCoreLines += 1;
+        expect(qLine.en).not.toMatch(/\{\d+\}|[\[\]<>@]/);
+        if (qLine.de) {
+          expect(qLine.de).not.toMatch(/\{\d+\}|[\[\]<>@]/);
+        }
+      }
+    }
+    expect(germanCoreLines / totalCoreLines).toBeGreaterThanOrEqual(0.95);
 
     // Werewolf Freeze & Mark synergies + Warcry cooldown-bypass consistency (#71)
     const wolfShred = dataset.skills.find((s) => s.id === "WolfShred");

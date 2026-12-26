@@ -24,6 +24,23 @@ export interface RawGemEntry {
   readonly tier: number;
 }
 
+export interface RawQualityStat {
+  readonly id: string;
+  readonly perQuality: number;
+  readonly statSetIndices: readonly number[];
+}
+
+export interface RawSkillStatSet {
+  readonly label?: string;
+  readonly statDescriptionScope?: string;
+  readonly constantStats: readonly StatValue[];
+  readonly stats: readonly string[];
+  /** Values at Gem Level 1 aligned with `stats` (undefined for flag-only stats). */
+  readonly level1Values: readonly (number | undefined)[];
+  /** Values at Gem Level 20 (or highest level <= 20) aligned with `stats`. */
+  readonly level20Values: readonly (number | undefined)[];
+}
+
 export interface RawSkillEffect {
   readonly id: string;
   readonly name: string;
@@ -43,6 +60,8 @@ export interface RawSkillEffect {
   readonly ignoreMinionTypes: boolean;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  readonly qualityStats: readonly RawQualityStat[];
+  readonly statSets: readonly RawSkillStatSet[];
 }
 
 function decodeLuaString(node: luaparse.StringLiteral): string {
@@ -191,6 +210,190 @@ function readBooleanKeySet(expr: LuaExpression | undefined): string[] {
     }
   }
   return [...result];
+}
+
+function readNumberArray(expr: LuaExpression | undefined): number[] {
+  if (!expr || expr.type !== "TableConstructorExpression") return [];
+  const result: number[] = [];
+  for (const field of expr.fields) {
+    if (field.type === "TableValue") {
+      const val = evalScalar(field.value);
+      if (typeof val === "number") {
+        result.push(val);
+      }
+    }
+  }
+  return result;
+}
+
+function readQualityStats(expr: LuaExpression | undefined): RawQualityStat[] {
+  if (!expr || expr.type !== "TableConstructorExpression") return [];
+  const result: RawQualityStat[] = [];
+  for (const field of expr.fields) {
+    if (
+      field.type === "TableValue" &&
+      field.value.type === "TableConstructorExpression"
+    ) {
+      const idExpr = getNumericTableEntry(field.value, 1);
+      const valExpr = getNumericTableEntry(field.value, 2);
+      const setsExpr = getNumericTableEntry(field.value, 3);
+      const id = idExpr ? evalScalar(idExpr) : undefined;
+      const perQuality = valExpr ? evalScalar(valExpr) : undefined;
+      if (
+        typeof id === "string" &&
+        id !== "dummy_stat_display_nothing" &&
+        typeof perQuality === "number"
+      ) {
+        result.push({
+          id,
+          perQuality,
+          statSetIndices: readNumberArray(setsExpr),
+        });
+      }
+    }
+  }
+  return result;
+}
+
+function getSortedNumericTableEntries(
+  table: LuaTableConstructor,
+): Array<{ readonly index: number; readonly value: LuaExpression }> {
+  const entries: Array<{ readonly index: number; readonly value: LuaExpression }> = [];
+  let positional = 1;
+  for (const field of table.fields) {
+    if (field.type === "TableKey") {
+      const k = evalScalar(field.key);
+      if (typeof k === "number" && Number.isInteger(k)) {
+        entries.push({ index: k, value: field.value });
+      }
+    } else if (field.type === "TableValue") {
+      entries.push({ index: positional, value: field.value });
+      positional += 1;
+    }
+  }
+  entries.sort((a, b) => a.index - b.index);
+  return entries;
+}
+
+const POB2_SKILL_DAMAGE_BASE_EFFECTIVENESS = 6;
+
+function readStatSetLevelValues(
+  levelTable: LuaTableConstructor | undefined,
+  statCount: number,
+  effectiveness: {
+    readonly baseEffectiveness?: number;
+    readonly incrementalEffectiveness?: number;
+    readonly damageIncrementalEffectiveness?: number;
+  },
+): (number | undefined)[] {
+  if (!levelTable) {
+    return Array.from({ length: statCount }, () => undefined);
+  }
+  const interp = readNumberArray(getTableField(levelTable, "statInterpolation"));
+  const actorLevel = readNumberField(levelTable, "actorLevel") ?? 1;
+  const positionalValues = new Map<number, number>();
+  let positional = 1;
+  for (const field of levelTable.fields) {
+    if (field.type === "TableValue") {
+      const val = evalScalar(field.value);
+      if (typeof val === "number") {
+        positionalValues.set(positional, val);
+      }
+      positional += 1;
+    } else if (field.type === "TableKey") {
+      const k = evalScalar(field.key);
+      if (typeof k === "number" && Number.isInteger(k)) {
+        const val = evalScalar(field.value);
+        if (typeof val === "number") {
+          positionalValues.set(k, val);
+        }
+      }
+    }
+  }
+
+  let cachedEffectiveness: number | undefined;
+  const out: (number | undefined)[] = [];
+  for (let i = 0; i < statCount; i += 1) {
+    const raw = positionalValues.get(i + 1);
+    if (raw === undefined) {
+      out.push(undefined);
+      continue;
+    }
+    const mode = interp[i] ?? 1;
+    if (mode === 3) {
+      if (cachedEffectiveness === undefined) {
+        const baseEff = effectiveness.baseEffectiveness ?? 1;
+        const incEff = effectiveness.incrementalEffectiveness ?? 0;
+        const dmgIncEff = effectiveness.damageIncrementalEffectiveness ?? 0;
+        cachedEffectiveness =
+          POB2_SKILL_DAMAGE_BASE_EFFECTIVENESS *
+          baseEff *
+          (1 + incEff * (actorLevel - 1)) *
+          Math.pow(1 + dmgIncEff, actorLevel - 1);
+      }
+      out.push(Math.round(cachedEffectiveness * raw));
+    } else {
+      out.push(raw);
+    }
+  }
+  return out;
+}
+
+function readSkillStatSet(setTable: LuaTableConstructor): RawSkillStatSet {
+  const label = readStringField(setTable, "label");
+  const statDescriptionScope = readStringField(
+    setTable,
+    "statDescriptionScope",
+  );
+  const constantStats = readConstantStats(
+    getTableField(setTable, "constantStats"),
+  );
+  const stats = readStringArray(getTableField(setTable, "stats"));
+  const effectiveness = {
+    baseEffectiveness: readNumberField(setTable, "baseEffectiveness"),
+    incrementalEffectiveness: readNumberField(
+      setTable,
+      "incrementalEffectiveness",
+    ),
+    damageIncrementalEffectiveness: readNumberField(
+      setTable,
+      "damageIncrementalEffectiveness",
+    ),
+  };
+
+  let level1Table: LuaTableConstructor | undefined;
+  let level20Table: LuaTableConstructor | undefined;
+
+  const levelsExpr = getTableField(setTable, "levels");
+  if (levelsExpr?.type === "TableConstructorExpression") {
+    const levelEntries = getSortedNumericTableEntries(levelsExpr).filter(
+      (entry): entry is { readonly index: number; readonly value: LuaTableConstructor } =>
+        entry.value.type === "TableConstructorExpression",
+    );
+    level1Table =
+      levelEntries.find((e) => e.index === 1)?.value ?? levelEntries[0]?.value;
+    const upTo20 = levelEntries.filter((e) => e.index <= 20);
+    level20Table =
+      upTo20[upTo20.length - 1]?.value ??
+      levelEntries[levelEntries.length - 1]?.value;
+  }
+
+  return {
+    ...(label ? { label } : {}),
+    ...(statDescriptionScope ? { statDescriptionScope } : {}),
+    constantStats,
+    stats,
+    level1Values: readStatSetLevelValues(
+      level1Table,
+      stats.length,
+      effectiveness,
+    ),
+    level20Values: readStatSetLevelValues(
+      level20Table,
+      stats.length,
+      effectiveness,
+    ),
+  };
 }
 
 function readConstantStats(expr: LuaExpression | undefined): StatValue[] {
@@ -395,13 +598,21 @@ export function parseSkillsLua(luaSource: string): Map<string, RawSkillEffect> {
 
     let constantStats: StatValue[] = [];
     let stats: string[] = [];
+    const statSets: RawSkillStatSet[] = [];
+    const qualityStats = readQualityStats(getTableField(tbl, "qualityStats"));
 
     const statSetsExpr = getTableField(tbl, "statSets");
     if (statSetsExpr?.type === "TableConstructorExpression") {
-      const set1 = getNumericTableEntry(statSetsExpr, 1);
-      if (set1?.type === "TableConstructorExpression") {
-        constantStats = readConstantStats(getTableField(set1, "constantStats"));
-        stats = readStringArray(getTableField(set1, "stats"));
+      const entries = getSortedNumericTableEntries(statSetsExpr);
+      for (const entry of entries) {
+        if (entry.value.type === "TableConstructorExpression") {
+          statSets.push(readSkillStatSet(entry.value));
+        }
+      }
+      const firstSet = statSets[0];
+      if (firstSet) {
+        constantStats = [...firstSet.constantStats];
+        stats = [...firstSet.stats];
       }
     }
 
@@ -424,6 +635,8 @@ export function parseSkillsLua(luaSource: string): Map<string, RawSkillEffect> {
       ignoreMinionTypes,
       constantStats,
       stats,
+      qualityStats,
+      statSets,
     });
   }
 

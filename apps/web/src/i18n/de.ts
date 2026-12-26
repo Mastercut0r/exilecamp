@@ -570,6 +570,10 @@ export const DE_MESSAGES: UiMessages = {
   socketBar: {
     regionAriaPrefix: "Skill-Socket-Leiste für",
     activeSkillBadge: "Aktiver Skill",
+    coreEffectsHeading: "Kernwirkung",
+    coreEffectsLevelRange: "St. 1–20",
+    qualityEffectsHeading: "Qualitätsbonus (20 %)",
+    moreCoreEffectsSuffix: "weitere Effekte",
     emptySocketLabel: "Leerer Support-Socket",
     emptySocketClickHint: "Klicken, um Supports zu konfigurieren",
     emptySocketAria: "Leerer Support-Socket – klicken, um Supports zu konfigurieren",

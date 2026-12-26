@@ -81,3 +81,21 @@ export async function loadRepoeFile(
     refresh: config.refresh,
   });
 }
+
+export async function loadOptionalRepoeFile(
+  config: SyncConfig,
+  relativeRepoPath: string,
+): Promise<string | undefined> {
+  try {
+    return await loadRepoeFile(config, relativeRepoPath);
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      (error.message.includes("HTTP 404") ||
+        (config.offline && error.message.includes("cached file is missing")))
+    ) {
+      return undefined;
+    }
+    throw error;
+  }
+}

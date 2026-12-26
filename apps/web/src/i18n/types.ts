@@ -478,6 +478,10 @@ export interface UiMessages {
   readonly socketBar: {
     readonly regionAriaPrefix: string;
     readonly activeSkillBadge: string;
+    readonly coreEffectsHeading: string;
+    readonly coreEffectsLevelRange: string;
+    readonly qualityEffectsHeading: string;
+    readonly moreCoreEffectsSuffix: string;
     readonly emptySocketLabel: string;
     readonly emptySocketClickHint: string;
     readonly emptySocketAria: string;

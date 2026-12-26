@@ -150,6 +150,13 @@ export interface StatValue {
   readonly value: number;
 }
 
+export interface SkillCoreEffectGroup {
+  /** Optional statSet label (e.g. "Base", "Impact", "Explosion") for multi-phase skills. */
+  readonly label?: string;
+  /** Localized human-readable core effect lines (constant stats exact, scaling stats Lv. 1–20). */
+  readonly lines: readonly LocalizedText[];
+}
+
 export interface MetaSocketRules {
   /** PoB2 hidden support effect ID governing socketed active skills (e.g. "SupportWolfPouncePlayer"). */
   readonly supportEffectId: string;
@@ -184,6 +191,13 @@ export interface SkillDefinition {
   readonly spiritReservation?: number;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  /**
+   * Localized mechanical core effects extracted from PoB2 statSets and translated
+   * via official PoE 2 stat descriptions (constant stats + Lv. 1–20 scaling ranges).
+   */
+  readonly coreEffects?: readonly SkillCoreEffectGroup[];
+  /** Localized additional effects granted at 20% gem quality. */
+  readonly qualityEffects?: readonly LocalizedText[];
   /** Mechanics reliably produced/applied by this skill (auto + curated). */
   readonly produces: readonly MechanicTag[];
   /** Mechanics consumed or required as payoff by this skill (auto + curated). */

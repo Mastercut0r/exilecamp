@@ -13,6 +13,7 @@ import {
 } from "@poe2-planner/domain";
 import { classifySkillMechanics, classifySupport } from "./auto-tagger.js";
 import {
+  GENERIC_STAT_TRANSLATION_SCOPES,
   getPob2SourceFiles,
   getRepoeSourceFiles,
   type SyncConfig,
@@ -26,7 +27,7 @@ import {
   validateCuratedReferences,
   type LoadedCuratedData,
 } from "./curated.js";
-import { loadPob2File, loadRepoeFile } from "./fetcher.js";
+import { loadOptionalRepoeFile, loadPob2File, loadRepoeFile } from "./fetcher.js";
 import {
   parseGemsLua,
   parseGlobalSkillTypes,
@@ -42,12 +43,19 @@ import {
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import { parseGermanGemNames, parseGermanNotableNames } from "./parse-repoe-names.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
+import {
+  buildStatTranslationCatalog,
+  mapScopeToRepoePaths,
+  translateSkillCoreEffects,
+  type StatTranslationCatalog,
+} from "./stat-translator.js";
 
 export interface SyncSummary {
   readonly skillCount: number;
   readonly supportCount: number;
   readonly skillIconCount: number;
   readonly supportIconCount: number;
+  readonly skillCoreEffectCount: number;
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly scalingGlossaryCount: number;
@@ -70,6 +78,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   effectsById: ReadonlyMap<string, RawSkillEffect>;
   gemIcons?: GemIconLookup;
   germanGemNames?: ReadonlyMap<string, string>;
+  statCatalog?: StatTranslationCatalog;
   curated?: LoadedCuratedData;
 }): {
   skillsDataset: GeneratedSkillsDataset;
@@ -157,6 +166,15 @@ export function buildSkillsAndSupportsDatasets(params: {
         .map((id) => params.effectsById.get(id))
         .find((candidate): candidate is RawSkillEffect => Boolean(candidate?.support));
 
+      const translatedEffects =
+        params.statCatalog && effect
+          ? translateSkillCoreEffects({
+              statSets: effect.statSets,
+              qualityStats: effect.qualityStats,
+              catalog: params.statCatalog,
+            })
+          : undefined;
+
       skills.push({
         id: gem.variantId,
         name: gem.name,
@@ -183,6 +201,12 @@ export function buildSkillsAndSupportsDatasets(params: {
           : {}),
         constantStats,
         stats,
+        ...(translatedEffects && translatedEffects.coreEffects.length > 0
+          ? { coreEffects: translatedEffects.coreEffects }
+          : {}),
+        ...(translatedEffects && translatedEffects.qualityEffects.length > 0
+          ? { qualityEffects: translatedEffects.qualityEffects }
+          : {}),
         produces: mechanics.produces,
         consumes: mechanics.consumes,
         ...(metaSupportEffect
@@ -344,6 +368,52 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     }
   }
 
+  // Load generic + referenced skill-specific RePoE stat translations (EN & DE)
+  const scopeRawFiles = new Map<string, { en?: string; de?: string }>();
+  for (const scope of GENERIC_STAT_TRANSLATION_SCOPES) {
+    const paths = mapScopeToRepoePaths(scope);
+    scopeRawFiles.set(scope, {
+      en: loadedRepoe.get(paths.en),
+      de: loadedRepoe.get(paths.de),
+    });
+  }
+
+  const specificScopesSet = new Set<string>();
+  for (const gem of gems) {
+    if (!gem.isActive || gem.isSupport) continue;
+    const effect = effectsById.get(gem.grantedEffectId);
+    if (!effect || effect.support) continue;
+    for (const statSet of effect.statSets) {
+      const scope = statSet.statDescriptionScope;
+      if (scope && !scopeRawFiles.has(scope)) {
+        specificScopesSet.add(scope);
+      }
+    }
+  }
+
+  const specificScopes = [...specificScopesSet].sort();
+  const CONCURRENCY = 24;
+  for (let i = 0; i < specificScopes.length; i += CONCURRENCY) {
+    const batch = specificScopes.slice(i, i + CONCURRENCY);
+    await Promise.all(
+      batch.map(async (scope) => {
+        const paths = mapScopeToRepoePaths(scope);
+        const [en, de] = await Promise.all([
+          loadOptionalRepoeFile(config, paths.en),
+          loadOptionalRepoeFile(config, paths.de),
+        ]);
+        if (en || de) {
+          scopeRawFiles.set(scope, { en, de });
+        }
+      }),
+    );
+  }
+
+  const statCatalog = buildStatTranslationCatalog({
+    handlersJson: loadedRepoe.get("data/stat_value_handlers.json")!,
+    scopeRawFiles,
+  });
+
   const curated = await loadCuratedData(config.curatedDir);
 
   const { skillsDataset, supportsDataset, unresolvedGemEffects } =
@@ -357,6 +427,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
         loadedRepoe.get("data/German/skill_gems.json")!,
         gems,
       ),
+      statCatalog,
       curated,
     });
 
@@ -475,6 +546,9 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       .length,
     supportIconCount: supportsDataset.supports.filter((s) => Boolean(s.iconPath))
       .length,
+    skillCoreEffectCount: skillsDataset.skills.filter(
+      (s) => (s.coreEffects?.length ?? 0) > 0,
+    ).length,
     curatedSkillCount: skillsDataset.skills.filter((s) => s.isCurated).length,
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,

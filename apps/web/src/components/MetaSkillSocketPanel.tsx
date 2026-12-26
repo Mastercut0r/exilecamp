@@ -9,6 +9,7 @@ import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
 import {
   Button,
   Callout,
@@ -187,7 +188,10 @@ export function MetaSkillSocketPanel({
                 getFocusTagLabel(tagId, locale),
               );
               const hasTooltipBody =
-                Boolean(skill.description) || Boolean(curatedNote);
+                Boolean(skill.description) ||
+                Boolean(curatedNote) ||
+                (skill.coreEffects?.length ?? 0) > 0 ||
+                (skill.qualityEffects?.length ?? 0) > 0;
 
               return (
                 <SurfaceCard
@@ -297,6 +301,11 @@ export function MetaSkillSocketPanel({
                                 {skill.description}
                               </p>
                             )}
+                            <SkillCoreEffectsSection
+                              skill={skill}
+                              locale={locale}
+                              copy={messages.socketBar}
+                            />
                             {curatedNote && (
                               <p className="border-t border-border-hairline pt-1.5 text-xs leading-relaxed text-accent-jade">
                                 {curatedNote}

@@ -12,6 +12,7 @@ import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { getUiMessages } from "../i18n/messages";
 import { GemIconOrb } from "./GemIconOrb";
 import { MacroBoard } from "./MacroBoard";
+import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
 import { FilledSupportSocket, SkillSocketBar } from "./SkillSocketBar";
 import {
   removeSupportFromSlotVariant,
@@ -631,5 +632,71 @@ describe("SkillSocketBar", () => {
     expect(
       overLimitHtml.match(/data-socket-state="locked"/g),
     ).toHaveLength(2);
+  });
+
+  it("renders localized skill core effects, phase labels, and 20% quality bonus in tooltips (#144)", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const rollingSlam = POE2_SKILLS.find((s) => s.id === "RollingSlam")!;
+
+    const deHtml = renderToStaticMarkup(
+      <SkillCoreEffectsSection
+        skill={lunarAssault}
+        locale="de"
+        copy={getUiMessages("de").socketBar}
+      />,
+    );
+    expect(deHtml).toContain('data-testid="skill-core-effects"');
+    expect(deHtml).toContain("Kernwirkung");
+    expect(deHtml).toContain("St. 1–20");
+    expect(deHtml).toContain(
+      "Wandelt 80% des physischen Schadens in Kälteschaden um",
+    );
+    expect(deHtml).toContain("240–506% mehr Einfrierungsaufbau");
+    expect(deHtml).toContain(
+      "240–506% mehr Magnitude von verursachtem Unterkühlen",
+    );
+    expect(deHtml).toContain('data-testid="skill-quality-effects"');
+    expect(deHtml).toContain("Qualitätsbonus (20 %)");
+    expect(deHtml).toContain(
+      "Verursacht 20% des physischen Schadens als Kälteschaden",
+    );
+
+    const enHtml = renderToStaticMarkup(
+      <SkillCoreEffectsSection
+        skill={lunarAssault}
+        locale="en"
+        copy={getUiMessages("en").socketBar}
+      />,
+    );
+    expect(enHtml).toContain("Core Effects");
+    expect(enHtml).toContain("Lv. 1–20");
+    expect(enHtml).toContain("Converts 80% of Physical damage to Cold damage");
+    expect(enHtml).toContain("240–506% more Freeze Buildup");
+    expect(enHtml).toContain("Quality Bonus (20%)");
+    expect(enHtml).toContain("Gains 20% of Physical damage as Cold damage");
+
+    // Multi-phase skill displays phase headers cleanly
+    const multiPhaseHtml = renderToStaticMarkup(
+      <SkillCoreEffectsSection
+        skill={rollingSlam}
+        locale="en"
+        copy={getUiMessages("en").socketBar}
+      />,
+    );
+    expect(multiPhaseHtml).toContain("First Slam");
+    expect(multiPhaseHtml).toContain("Second Slam");
+    expect(multiPhaseHtml).toContain("50% more Stun buildup");
+
+    // Truncation keeps tooltips compact while preserving Quality Bonus
+    const truncatedHtml = renderToStaticMarkup(
+      <SkillCoreEffectsSection
+        skill={lunarAssault}
+        locale="de"
+        copy={getUiMessages("de").socketBar}
+        maxLines={2}
+      />,
+    );
+    expect(truncatedHtml).toContain("+1 weitere Effekte");
+    expect(truncatedHtml).toContain("Qualitätsbonus (20 %)");
   });
 });
