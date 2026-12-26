@@ -109,8 +109,14 @@ export interface UiMessages {
       readonly apply: string;
       readonly undo: string;
       readonly done: string;
-      readonly shred: string;
-      readonly fire: string;
+      readonly secondaryProjectileMelee: (
+        skillName: string,
+        hasFrozenFragments: boolean,
+      ) => string;
+      readonly noDirectCatalogDamage: (
+        archetypeLabel: string,
+        damageLabel: string,
+      ) => string;
       readonly source: string;
       readonly KEEP_IDENTITY: string;
       readonly SWITCH_IDENTITY: string;
@@ -513,6 +519,43 @@ export interface UiMessages {
     readonly conditionalBadge: string;
     readonly conditionalHint: string;
   };
+  readonly boardAssessment: {
+    readonly before: string;
+    readonly after: string;
+    readonly alternatives: string;
+    readonly checkSource: string;
+    readonly pick: string;
+    readonly goals: string;
+    readonly mechanics: string;
+    readonly empty: string;
+    readonly noGoals: string;
+    readonly quiet: string;
+    readonly evidenced: string;
+    readonly open: string;
+    readonly unknown: string;
+    readonly conditional: string;
+    readonly conflict: string;
+    readonly unassessable: string;
+    readonly primary: string;
+    readonly links: string;
+    readonly customTag: string;
+    readonly missingData: string;
+    readonly unmodeledDefense: string;
+    readonly noSource: string;
+    readonly application: string;
+    readonly trigger: string;
+    readonly requires: string;
+    readonly switch: string;
+    readonly excludes: string;
+    readonly optional: string;
+    readonly socketedSkill: string;
+    readonly support: string;
+    readonly skill: string;
+    readonly absent: string;
+    readonly slot: string;
+    readonly jump: string;
+    readonly possible: string;
+  };
   readonly storage: {
     readonly saveErrorBanner: string;
     readonly buildCreatedToast: string;
@@ -648,8 +691,12 @@ const EN_MESSAGES: UiMessages = {
       apply: "Apply recommendation",
       undo: "Undo",
       done: "Profile updated",
-      shred: "Shred is a melee attack. Its Ice Fragments against frozen enemies do not make it a primary ranged attack.",
-      fire: "No direct Wolf skill in the catalog deals Fire damage. Check your gear or conversion.",
+      secondaryProjectileMelee: (skillName, hasFrozenFragments) =>
+        hasFrozenFragments
+          ? `${skillName} is a melee attack. Its Ice Fragments against frozen enemies do not make it a primary ranged attack.`
+          : `${skillName} is a melee attack. Secondary projectiles do not make it a primary ranged attack.`,
+      noDirectCatalogDamage: (archetypeLabel, damageLabel) =>
+        `No direct ${archetypeLabel} skill in the catalog deals ${damageLabel} damage. Check your gear or conversion.`,
       source: "Check which skill or support actually applies the effect.",
       KEEP_IDENTITY: "Keep your identity and match your other goals to it",
       SWITCH_IDENTITY: "Switch identity for a matching skill",
@@ -1127,6 +1174,45 @@ const EN_MESSAGES: UiMessages = {
     conditionalBadge: "cond.",
     conditionalHint: "Includes conditional bonuses",
   },
+  boardAssessment: {
+    before: "Before",
+    after: "After",
+    alternatives: "Optional profile changes for",
+    checkSource:
+      "Check which skill, support or item supplies this effect before it is needed.",
+    pick: "Find a skill",
+    goals: "Goal coverage",
+    mechanics: "Mechanical consistency",
+    empty: "Add your first skill to check how the build works.",
+    noGoals: "No goals selected. You can still add skills.",
+    quiet: "No interactions to assess yet.",
+    evidenced: "Evidenced",
+    open: "Open",
+    unknown: "Cannot assess",
+    conditional: "Conditional",
+    conflict: "Conflict",
+    unassessable: "Cannot assess",
+    primary: "Primary",
+    links: "Potential links",
+    customTag: "No rule for this custom goal.",
+    missingData: "Required build data is missing.",
+    unmodeledDefense: "This defense is not modeled yet.",
+    noSource: "No source planned yet.",
+    application: "Check how the effect is applied.",
+    trigger: "Check the trigger.",
+    requires: "Requires",
+    switch:
+      "Casting this setup manually may require a weapon set or form change. Check the sequence.",
+    excludes: "This main attack excludes the selected form",
+    optional: "Optional effect without a known source",
+    socketedSkill: "Socketed skill",
+    support: "Support",
+    skill: "Skill",
+    absent: "Missing from the catalog",
+    slot: "Slot",
+    jump: "Go to slot",
+    possible: "Check trigger and uptime.",
+  },
   storage: {
     saveErrorBanner:
       "Could not save changes to browser storage (localStorage may be full or disabled).",
@@ -1263,8 +1349,12 @@ const DE_MESSAGES: UiMessages = {
       apply: "Empfehlung übernehmen",
       undo: "Rückgängig",
       done: "Profil geändert",
-      shred: "Shred ist ein Nahkampfangriff. Eisfragmente bei Treffern gegen eingefrorene Gegner machen ihn nicht zum primären Fernkampfangriff.",
-      fire: "Im Katalog fehlt ein direkter Wolf-Skill für Feuer. Prüfe Ausrüstung oder Umwandlung.",
+      secondaryProjectileMelee: (skillName, hasFrozenFragments) =>
+        hasFrozenFragments
+          ? `${skillName} ist ein Nahkampfangriff. Eisfragmente bei Treffern gegen eingefrorene Gegner machen ihn nicht zum primären Fernkampfangriff.`
+          : `${skillName} ist ein Nahkampfangriff. Sekundäre Projektile machen ihn nicht zum primären Fernkampfangriff.`,
+      noDirectCatalogDamage: (archetypeLabel, damageLabel) =>
+        `Im Katalog fehlt ein direkter ${archetypeLabel}-Skill für ${damageLabel}. Prüfe Ausrüstung oder Umwandlung.`,
       source: "Prüfe, welcher Skill oder Support den Effekt tatsächlich auslöst.",
       KEEP_IDENTITY: "Identität behalten und die übrigen Ziele darauf abstimmen",
       SWITCH_IDENTITY: "Identität für einen passenden Skill wechseln",
@@ -1743,6 +1833,45 @@ const DE_MESSAGES: UiMessages = {
     contributorsHeading: "Beitragende Supports",
     conditionalBadge: "bed.",
     conditionalHint: "Enthält bedingte Boni",
+  },
+  boardAssessment: {
+    before: "Vorher",
+    after: "Nachher",
+    alternatives: "Optionale Profiländerungen für",
+    checkSource:
+      "Prüfe, welcher Skill, Support oder Gegenstand den Effekt rechtzeitig auslöst.",
+    pick: "Skill suchen",
+    goals: "Zielerfüllung",
+    mechanics: "Mechanische Stimmigkeit",
+    empty: "Füge deinen ersten Skill hinzu, um das Zusammenspiel zu prüfen.",
+    noGoals: "Keine Ziele gewählt. Du kannst direkt Skills hinzufügen.",
+    quiet: "Noch kein Zusammenspiel prüfbar.",
+    evidenced: "Belegt",
+    open: "Offen",
+    unknown: "Nicht beurteilbar",
+    conditional: "Bedingt",
+    conflict: "Widerspruch",
+    unassessable: "Nicht beurteilbar",
+    primary: "Primär",
+    links: "Mögliche Verbindungen",
+    customTag: "Für dieses eigene Ziel fehlt eine Regel.",
+    missingData: "Benötigte Plandaten fehlen.",
+    unmodeledDefense: "Diese Defensive ist noch nicht modelliert.",
+    noSource: "Noch keine Quelle eingeplant.",
+    application: "Prüfe, wie der Effekt angewendet wird.",
+    trigger: "Prüfe die Auslösung.",
+    requires: "Benötigt",
+    switch:
+      "Der manuelle Setup-Zauber kann einen Waffen- oder Formwechsel erfordern. Prüfe die Reihenfolge.",
+    excludes: "Dieser Hauptangriff schließt die gewählte Form aus",
+    optional: "Optionaler Effekt ohne bekannte Quelle",
+    socketedSkill: "Gesockelter Skill",
+    support: "Support",
+    skill: "Skill",
+    absent: "Fehlt im Katalog",
+    slot: "Slot",
+    jump: "Zum Slot",
+    possible: "Prüfe Auslöser und Dauer.",
   },
   storage: {
     saveErrorBanner:

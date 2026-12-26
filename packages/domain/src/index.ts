@@ -20,4 +20,9 @@ export * from "./variant-mechanics-summary.js";
 export * from "./profile-focus.js";
 export * from "./profile-goal-evidence.js";
 export * from "./profile-plausibility.js";
+export {
+  isProfileResourcePassive,
+  type ProfilePassive,
+  type ResourcePlan,
+} from "./profile-resources.js";
 export * from "./profile-suggestions.js";

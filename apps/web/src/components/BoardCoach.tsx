@@ -8,9 +8,9 @@ import {
 } from "@poe2-planner/domain";
 import { useMemo } from "react";
 import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
-import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { findingReason, type UiMessages } from "../i18n/messages";
 import { Preview, useCoachActions } from "./BoardCoachPreview";
+import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { Button, Callout } from "./ui";
 
 export function BoardCoach({
@@ -25,7 +25,7 @@ export function BoardCoach({
   build: BuildPlan;
   catalog: ProfilePlausibilityCatalogIndex;
   locale: SupportedLocale;
-  messages: UiMessages["profile"];
+  messages: UiMessages;
   unresolved: string[];
   conflicts: string[];
   onUpdate: (patch: BuildProfileUpdate) => void;
@@ -34,10 +34,16 @@ export function BoardCoach({
     () => ({ buildPlan: build, catalog, profileRules: POE2_PROFILE_RULES }),
     [build, catalog],
   );
-  const { anchor, state, transition, preview, apply, undo } = useCoachActions(
-    input,
-    onUpdate,
-  );
+  const {
+    toggleButtonRef,
+    openButtonRef,
+    undoButtonRef,
+    state,
+    transition,
+    preview,
+    apply,
+    undo,
+  } = useCoachActions(input, onUpdate);
   const hasFinding = unresolved.length + conflicts.length > 0;
   const choices = useMemo(
     () => (hasFinding ? suggestBuildProfile(input) : []),
@@ -58,23 +64,21 @@ export function BoardCoach({
       ? option.findings.filter((f) => f.tagIds.some((id) => affected.has(id)))
       : [],
   );
-  const c = messages.coach;
-  const copy = boardAssessmentCopy[locale];
+  const profileMessages = messages.profile;
+  const c = profileMessages.coach;
+  const copy = messages.boardAssessment;
   if (!alternatives.length && !checks.length && !state.undo) return null;
-  const cancel = () => transition({ ...state, mode: undefined });
+  const cancel = () => transition({ ...state, mode: undefined }, "toggle");
   return (
     <li>
       <div
-        ref={anchor}
         onFocusCapture={({ target }) => {
-          // Native focus scrolling does not account for the wrapping workspace header.
-          const header = document.querySelector("header.sticky");
-          if (
-            header &&
-            target.getBoundingClientRect().top <
-              header.getBoundingClientRect().bottom + 8
-          ) {
-            target.scrollIntoView({ block: "center" });
+          if (target instanceof HTMLElement) {
+            scrollElementIntoViewBelowHeader(target, {
+              block: "center",
+              onlyIfObscured: true,
+              gapPx: 8,
+            });
           }
         }}
         onKeyDown={(event) => {
@@ -90,7 +94,7 @@ export function BoardCoach({
             role="status"
           >
             {c.done}
-            <Button size="sm" onClick={undo}>
+            <Button ref={undoButtonRef} size="sm" onClick={undo}>
               {c.undo}
             </Button>
           </div>
@@ -106,7 +110,7 @@ export function BoardCoach({
         ))}
         {alternatives.length > 0 &&
           (state.mode === "hidden" ? (
-            <Button size="sm" onClick={cancel}>
+            <Button ref={openButtonRef} size="sm" onClick={cancel}>
               {c.open}
             </Button>
           ) : (
@@ -119,16 +123,17 @@ export function BoardCoach({
               </strong>
               <div className="my-2 flex flex-wrap gap-2">
                 <Button
+                  ref={toggleButtonRef}
                   size="sm"
                   aria-expanded={preview}
                   onClick={() =>
                     preview
                       ? cancel()
-                      : transition({ ...state, mode: "preview" })
+                      : transition({ ...state, mode: "preview" }, "toggle")
                   }
                 >
                   {preview
-                    ? messages.cancel
+                    ? profileMessages.cancel
                     : alternatives.length === 1
                       ? c.one
                       : c.show}
@@ -136,7 +141,9 @@ export function BoardCoach({
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => transition({ ...state, mode: "hidden" })}
+                  onClick={() =>
+                    transition({ ...state, mode: "hidden" }, "open")
+                  }
                 >
                   {c.keep}
                 </Button>

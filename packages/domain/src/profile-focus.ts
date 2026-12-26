@@ -1,7 +1,4 @@
-import type {
-  BuildProfilePlausibilityResult,
-  ProfileDamageConversion,
-} from "./profile-plausibility.js";
+import type { ProfileDamageConversion } from "./profile-skill-evidence.js";
 import {
   FOCUS_TAG_CATALOG,
   OFFENSIVE_PROFILE_TAG_GROUPS,
@@ -68,6 +65,15 @@ export type ProfileFocusReasonCode =
 export interface BuildProfileFocusInput {
   readonly focusTags: readonly string[];
   readonly profilePriorities?: BuildProfilePriorities;
+}
+
+export interface ProfileFocusEvidence {
+  readonly supportedConnections: readonly {
+    readonly tagIds: readonly string[];
+    readonly evidence: {
+      readonly conversions: readonly ProfileDamageConversion[];
+    };
+  }[];
 }
 
 export interface ProfileFocusGroupSummary {
@@ -160,7 +166,7 @@ function normalizeInputTagSet(tags: readonly string[]): Set<string> {
  */
 export function evaluateBuildProfileFocus(
   input: BuildProfileFocusInput,
-  evidence?: BuildProfilePlausibilityResult,
+  evidence?: ProfileFocusEvidence,
 ): BuildProfileFocusResult {
   const selectedSet = normalizeInputTagSet(input.focusTags);
   const subsumedUmbrellas = getSubsumedUmbrellaTagIds(selectedSet);

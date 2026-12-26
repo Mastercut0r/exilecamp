@@ -64,6 +64,14 @@ export interface ResourcePlan {
   };
 }
 
+export function isProfileResourcePassive(
+  node: Pick<PassiveNode, "stats">,
+): boolean {
+  return node.stats.some((stat) =>
+    triggers.some(({ pattern }) => pattern.test(stat)),
+  );
+}
+
 export function findPassiveSource(
   nodes: readonly ProfilePassive[],
   targets: ReadonlySet<MechanicTag>,

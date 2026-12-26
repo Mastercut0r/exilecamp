@@ -12,7 +12,6 @@ import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
-import { boardAssessmentCopy } from "../i18n/board-assessment";
 import { getUiMessages } from "../i18n/messages";
 import { MacroBoard } from "./MacroBoard";
 
@@ -194,9 +193,10 @@ it.each(["en", "de"] as const)(
   (locale) => {
     const { current, update } = interactive(locale);
     const original = current();
-    const m = getUiMessages(locale).profile;
+    const ui = getUiMessages(locale);
+    const m = ui.profile;
     const c = m.coach;
-    const copy = boardAssessmentCopy[locale];
+    const copy = ui.boardAssessment;
     expect(button(c.apply)).toBeUndefined();
     click(c.show);
     expect(host.textContent).toContain(copy.before);
@@ -279,6 +279,6 @@ it("keeps check-only advice read-only and opens the existing picker or profile",
   expect(button(ui.profile.coach.show)).toBeUndefined();
   click(ui.passiveTreePreview.editProfileButton);
   expect(goToProfile).toHaveBeenCalledOnce();
-  click(boardAssessmentCopy.en.pick);
+  click(ui.boardAssessment.pick);
   expect(host.querySelector('[role="dialog"]')).toBeTruthy();
 });

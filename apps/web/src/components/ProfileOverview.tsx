@@ -1,4 +1,5 @@
 import {
+  evaluateBuildProfileOrientation,
   getFocusTagDefinition,
   getFocusTagLabel,
   type BuildProfilePriorities,
@@ -8,7 +9,6 @@ import {
 } from "@poe2-planner/domain";
 import { useMemo } from "react";
 import type { UiMessages } from "../i18n/messages";
-import { assessProfile } from "../state/assess-profile";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { Button } from "./ui";
 
@@ -40,10 +40,10 @@ export function ProfileOverview({
   // Keep catalog conversions, but never let slots or imported passives change the idea.
   const status = useMemo(
     () =>
-      assessProfile(
-        { focusTags: tags, profilePriorities: priorities, skillSlots: [] },
+      evaluateBuildProfileOrientation(
+        { focusTags: tags, profilePriorities: priorities },
         catalog,
-      ).focus.status,
+      ).status,
     [tags, priorities, catalog],
   );
   const copy = messages.profile;
