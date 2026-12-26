@@ -9,6 +9,9 @@ import {
 
 export const BUILD_PLAN_SCHEMA_VERSION = 1 as const;
 export const MAX_SUPPORT_VARIANTS = 3 as const;
+export const MIN_SUPPORT_SOCKETS = 2 as const;
+export const MAX_SUPPORT_SOCKETS = 5 as const;
+export const DEFAULT_SUPPORT_SOCKETS = 5 as const;
 
 export const SKILL_ROLES = [...SKILL_FOCUSES, "spirit"] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
@@ -37,6 +40,11 @@ export interface BuildSkillSlot {
   readonly role: SkillRole;
   /** Active skill ID (`SkillDefinition.id`), or omitted if the slot is empty. */
   readonly skillId?: string;
+  /**
+   * Configured support socket limit for this skill gem (2–5, PoE 2 Jeweller's Orb progression).
+   * Omitted when unset (defaults to `DEFAULT_SUPPORT_SOCKETS` = 5 for Schema v1 backwards compatibility).
+   */
+  readonly socketLimit?: number;
   /** ID of the active variant in `variants`. If omitted, the first variant is treated as active. */
   readonly activeVariantId?: string;
   /** Support variants (typically 0..3) configured for this skill slot. */
@@ -214,6 +222,25 @@ export function getActiveSupportVariant(
     return slot.variants.find((variant) => variant.id === slot.activeVariantId);
   }
   return slot.variants[0];
+}
+
+/**
+ * Resolves the effective support socket limit (2–5) for a skill slot,
+ * falling back to `DEFAULT_SUPPORT_SOCKETS` (5) when unset or out of range.
+ */
+export function resolveSlotSocketLimit(
+  slot: Pick<BuildSkillSlot, "socketLimit">,
+): number {
+  const value = slot.socketLimit;
+  if (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= MIN_SUPPORT_SOCKETS &&
+    value <= MAX_SUPPORT_SOCKETS
+  ) {
+    return value;
+  }
+  return DEFAULT_SUPPORT_SOCKETS;
 }
 
 export function normalizeFocusTags(tags: readonly string[]): string[] {

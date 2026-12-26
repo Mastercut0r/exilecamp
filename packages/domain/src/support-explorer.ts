@@ -1,4 +1,7 @@
 import {
+  DEFAULT_SUPPORT_SOCKETS,
+  MAX_SUPPORT_SOCKETS,
+  MIN_SUPPORT_SOCKETS,
   getActiveSupportVariant,
   type BuildPlan,
   type SkillRole,
@@ -30,9 +33,11 @@ import {
   type SupportFilterOptions,
 } from "./support-compatibility.js";
 
-export const MIN_SUPPORT_SOCKETS = 2 as const;
-export const MAX_SUPPORT_SOCKETS = 5 as const;
-export const DEFAULT_SUPPORT_SOCKETS = 5 as const;
+export {
+  DEFAULT_SUPPORT_SOCKETS,
+  MAX_SUPPORT_SOCKETS,
+  MIN_SUPPORT_SOCKETS,
+};
 
 export const SUPPORT_EXPLORER_CATEGORIES = [
   "recommended",

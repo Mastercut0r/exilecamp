@@ -1,9 +1,13 @@
 import {
   BUILD_PLAN_SCHEMA_VERSION,
+  DEFAULT_SUPPORT_SOCKETS,
+  MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  MIN_SUPPORT_SOCKETS,
   SKILL_ROLES,
   getActiveSupportVariant,
   normalizeFocusTags,
+  resolveSlotSocketLimit,
   type AddSkillSlotParams,
   type AssignSkillToSlotOptions,
   type BuildPlan,
@@ -47,9 +51,13 @@ import {
 
 export {
   BUILD_PLAN_SCHEMA_VERSION,
+  DEFAULT_SUPPORT_SOCKETS,
+  MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  MIN_SUPPORT_SOCKETS,
   SKILL_ROLES,
   getActiveSupportVariant,
+  resolveSlotSocketLimit,
   type AddSkillSlotParams,
   type AssignSkillToSlotOptions,
   type BuildPlan,
@@ -390,6 +398,33 @@ export function updateSkillSlotRole(
     return {
       ...slot,
       role,
+    };
+  });
+
+  return changed ? { ...plan, skillSlots: nextSlots } : plan;
+}
+
+/**
+ * Updates the persisted support socket limit (2–5) for a skill slot.
+ */
+export function updateSkillSlotSocketLimit(
+  plan: BuildPlan,
+  slotId: string,
+  socketLimit: number,
+): BuildPlan {
+  if (!Number.isFinite(socketLimit)) return plan;
+  const clampedLimit = Math.min(
+    MAX_SUPPORT_SOCKETS,
+    Math.max(MIN_SUPPORT_SOCKETS, Math.round(socketLimit)),
+  );
+
+  let changed = false;
+  const nextSlots = plan.skillSlots.map((slot) => {
+    if (slot.id !== slotId || slot.socketLimit === clampedLimit) return slot;
+    changed = true;
+    return {
+      ...slot,
+      socketLimit: clampedLimit,
     };
   });
 

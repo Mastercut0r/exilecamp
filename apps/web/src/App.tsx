@@ -19,6 +19,7 @@ import {
   updateBuildProfile,
   updateBuildPlanMeta,
   updateSkillSlotRole,
+  updateSkillSlotSocketLimit,
   type BuildPlan,
   type BuildProfileUpdate,
 } from "@poe2-planner/domain";
@@ -577,6 +578,11 @@ function PlannerApp() {
                   onChangeSlotFocus={(slotId, focus) =>
                     updateActiveBuild((current) =>
                       updateSkillSlotRole(current, slotId, focus),
+                    )
+                  }
+                  onChangeSlotSocketLimit={(slotId, socketLimit) =>
+                    updateActiveBuild((current) =>
+                      updateSkillSlotSocketLimit(current, slotId, socketLimit),
                     )
                   }
                   onUpdateSlotSupports={(slotId, variantId, supportIds) =>

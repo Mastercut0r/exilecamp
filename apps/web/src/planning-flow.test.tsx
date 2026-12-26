@@ -252,3 +252,48 @@ it.each(journeys)(
     }
   },
 );
+
+it("persists the micro workbench Socket Limit toggle across page reloads", () => {
+  mount();
+  fill("input", "Socket Persistence Build");
+  fill("#create-build-class", "Druid");
+  click("Create Build");
+  click("Go to Macro Board");
+  pick("Lunar Assault");
+
+  // Open Micro Workbench via an empty socket
+  click("support-socket-empty");
+
+  const socketLimitGroup = host.querySelector(
+    '[role="group"][aria-label="Socket Limit"]',
+  );
+  expect(socketLimitGroup).toBeTruthy();
+
+  // Default is 5; switch to 3
+  const btn3 = [...socketLimitGroup!.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === "3",
+  );
+  expect(btn3).toBeDefined();
+  flushSync(() => btn3!.click());
+
+  expect(btn3!.getAttribute("aria-pressed")).toBe("true");
+  expect(saved().skillSlots[0]?.socketLimit).toBe(3);
+
+  // Simulate full browser refresh
+  root.unmount();
+  mount();
+
+  const reloadedGroup = host.querySelector(
+    '[role="group"][aria-label="Socket Limit"]',
+  );
+  expect(reloadedGroup).toBeTruthy();
+  const reloadedBtn3 = [...reloadedGroup!.querySelectorAll("button")].find(
+    (b) => b.textContent?.trim() === "3",
+  );
+  expect(reloadedBtn3?.getAttribute("aria-pressed")).toBe("true");
+  expect(host.textContent).toContain("0 / 3 sockets used");
+
+  // Macro Board also reflects the persisted socket limit
+  click("workspace-tab-macro");
+  expect(host.textContent).toContain("0 / 3 Supports");
+});

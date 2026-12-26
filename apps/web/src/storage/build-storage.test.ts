@@ -7,6 +7,7 @@ import {
   removeSkillSlot,
   serializeBuildPlanJson,
   updateSkillSlotRole,
+  updateSkillSlotSocketLimit,
   updateBuildProfile,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
@@ -217,6 +218,7 @@ describe("build-storage", () => {
 
     plan = assignSkillToSlot(plan, clearSlot.id, "LunarAssault");
     plan = updateSkillSlotRole(plan, clearSlot.id, "payoff");
+    plan = updateSkillSlotSocketLimit(plan, clearSlot.id, 3);
     plan = removeSkillSlot(plan, utilitySlot.id);
 
     expect(
@@ -232,6 +234,7 @@ describe("build-storage", () => {
       id: clearSlot.id,
       role: "payoff",
       skillId: "LunarAssault",
+      socketLimit: 3,
       variants: [],
     });
 

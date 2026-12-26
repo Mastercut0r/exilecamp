@@ -1,5 +1,7 @@
 import {
   BUILD_PLAN_SCHEMA_VERSION,
+  MAX_SUPPORT_SOCKETS,
+  MIN_SUPPORT_SOCKETS,
   SKILL_ROLE_SET,
   normalizeFocusTags,
   normalizeSupportIds,
@@ -112,6 +114,24 @@ function validateSkillSlots(
       continue;
     }
 
+    if (
+      rawSlot.socketLimit !== undefined &&
+      (typeof rawSlot.socketLimit !== "number" ||
+        !Number.isInteger(rawSlot.socketLimit) ||
+        rawSlot.socketLimit < MIN_SUPPORT_SOCKETS ||
+        rawSlot.socketLimit > MAX_SUPPORT_SOCKETS)
+    ) {
+      issues.push({
+        code: "INVALID_SKILL_SLOTS",
+        path: `${slotPath}.socketLimit`,
+        message: {
+          en: `Skill slot #${i + 1} has an invalid 'socketLimit' (expected integer ${MIN_SUPPORT_SOCKETS}–${MAX_SUPPORT_SOCKETS}).`,
+          de: `Skill-Slot #${i + 1} hat ein ungültiges 'socketLimit' (erwartet Ganzzahl ${MIN_SUPPORT_SOCKETS}–${MAX_SUPPORT_SOCKETS}).`,
+        },
+      });
+      continue;
+    }
+
     if (!Array.isArray(rawSlot.variants)) {
       issues.push({
         code: "INVALID_SKILL_SLOTS",
@@ -181,6 +201,9 @@ function validateSkillSlots(
       id: rawSlot.id.trim(),
       role: rawSlot.role as SkillRole,
       ...(trimmedSkillId ? { skillId: trimmedSkillId } : {}),
+      ...(typeof rawSlot.socketLimit === "number"
+        ? { socketLimit: rawSlot.socketLimit }
+        : {}),
       ...(trimmedActiveVariantId
         ? { activeVariantId: trimmedActiveVariantId }
         : {}),

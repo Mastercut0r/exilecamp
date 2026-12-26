@@ -20,12 +20,14 @@ import {
   parseBuildPlanJson,
   removeSkillSlot,
   renameSlotVariant,
+  resolveSlotSocketLimit,
   serializeBuildPlanJson,
   setSlotActiveVariant,
   setSlotVariantSupports,
   updateBuildPlanMeta,
   updateBuildProfile,
   updateSkillSlotRole,
+  updateSkillSlotSocketLimit,
   validateBuildPlan,
 } from "./index.js";
 
@@ -721,5 +723,59 @@ describe("Support variant management (max 3 variants per slot)", () => {
     expect(
       getActiveSupportVariant(updatedActive.skillSlots[0]!)?.supportIds,
     ).toEqual(["SupX"]);
+  });
+
+  it("updates, resolves, validates, and round-trips per-slot socketLimit (2–5)", () => {
+    const initial = addSkillSlot(
+      createEmptyBuildPlan({
+        id: "b-sockets",
+        name: "Socket Limit Plan",
+        className: "Druid",
+      }),
+      { id: "slot-1", role: "clear", skillId: "LunarAssault" },
+    );
+
+    expect(resolveSlotSocketLimit(initial.skillSlots[0]!)).toBe(5);
+
+    const limitedTo3 = updateSkillSlotSocketLimit(initial, "slot-1", 3);
+    expect(limitedTo3.skillSlots[0]?.socketLimit).toBe(3);
+    expect(resolveSlotSocketLimit(limitedTo3.skillSlots[0]!)).toBe(3);
+
+    // No-op when setting the same value or non-finite input
+    expect(updateSkillSlotSocketLimit(limitedTo3, "slot-1", 3)).toBe(limitedTo3);
+    expect(updateSkillSlotSocketLimit(limitedTo3, "slot-1", Number.NaN)).toBe(
+      limitedTo3,
+    );
+
+    // Clamps values outside 2–5
+    expect(
+      updateSkillSlotSocketLimit(limitedTo3, "slot-1", 1).skillSlots[0]
+        ?.socketLimit,
+    ).toBe(2);
+    expect(
+      updateSkillSlotSocketLimit(limitedTo3, "slot-1", 9).skillSlots[0]
+        ?.socketLimit,
+    ).toBe(5);
+
+    // Round-trips cleanly through JSON serialization/parsing
+    const parsed = parseBuildPlanJson(serializeBuildPlanJson(limitedTo3));
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      expect(parsed.buildPlan.skillSlots[0]?.socketLimit).toBe(3);
+    }
+
+    // Rejects invalid socketLimit values during validation
+    for (const invalidLimit of [1, 6, 3.5, "3"]) {
+      const invalidResult = validateBuildPlan({
+        ...limitedTo3,
+        skillSlots: [
+          {
+            ...limitedTo3.skillSlots[0],
+            socketLimit: invalidLimit,
+          },
+        ],
+      });
+      expect(invalidResult.ok).toBe(false);
+    }
   });
 });

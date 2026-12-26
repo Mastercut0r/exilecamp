@@ -4,10 +4,10 @@ import {
   getKeySkillTags,
   getSkillFocusLabel,
   getVariantSocketedSkillIds,
-  MAX_SUPPORT_SOCKETS,
   normalizeVariantToRadarProfile,
   resolveLocalizedText,
   resolveSkillFocus,
+  resolveSlotSocketLimit,
   SKILL_FOCUSES,
   type BuildSkillSlot,
   type ComboLink,
@@ -516,7 +516,7 @@ export function SkillSlotCard({
                         : messages.macroBoard.variantsCountPlural
                     }`
                   : null,
-                `${totalOccupiedSockets} / ${MAX_SUPPORT_SOCKETS} ${messages.macroBoard.supportsCountSuffix}`,
+                `${totalOccupiedSockets} / ${resolveSlotSocketLimit(slot)} ${messages.macroBoard.supportsCountSuffix}`,
               ]}
             />
           </div>
@@ -528,7 +528,7 @@ export function SkillSlotCard({
             supportsById={supportsById}
             socketedSkillIds={activeSocketedSkillIds}
             skillsById={skillsById}
-            socketCount={MAX_SUPPORT_SOCKETS}
+            socketCount={resolveSlotSocketLimit(slot)}
             density="macro"
             locale={locale}
             messages={messages}

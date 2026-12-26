@@ -16,6 +16,7 @@ import {
   MIN_SUPPORT_SOCKETS,
   resolveLocalizedText,
   resolveSkillFocus,
+  resolveSlotSocketLimit,
   SKILL_FOCUSES,
   summarizeVariantMechanics,
   SUPPORT_EXPLORER_CATEGORIES,
@@ -63,6 +64,7 @@ interface SupportExplorerWorkbenchProps {
   readonly onBackToMacroBoard: () => void;
   readonly onSelectSlot: (slotId: string) => void;
   readonly onChangeSlotFocus?: (slotId: string, focus: SkillFocus) => void;
+  readonly onChangeSlotSocketLimit?: (slotId: string, socketLimit: number) => void;
   readonly onUpdateSlotSupports: (
     slotId: string,
     variantId: string | undefined,
@@ -168,6 +170,7 @@ export function SupportExplorerWorkbench({
   onBackToMacroBoard,
   onSelectSlot,
   onChangeSlotFocus,
+  onChangeSlotSocketLimit,
   onUpdateSlotSupports,
   onUpdateSlotSocketedSkills,
   onCreateVariant,
@@ -202,15 +205,29 @@ export function SupportExplorerWorkbench({
   const totalOccupiedSockets =
     socketedSupportIds.length + socketedSkillIds.length;
 
-  const [socketLimit, setSocketLimit] = useState<number>(() =>
+  const persistedSocketLimit = resolveSlotSocketLimit(slot);
+  const [localSocketLimit, setLocalSocketLimit] = useState<number>(() =>
     Math.min(
       MAX_SUPPORT_SOCKETS,
       Math.max(
         MIN_SUPPORT_SOCKETS,
-        Math.max(DEFAULT_SUPPORT_SOCKETS, totalOccupiedSockets),
+        slot.socketLimit !== undefined
+          ? persistedSocketLimit
+          : Math.max(DEFAULT_SUPPORT_SOCKETS, totalOccupiedSockets),
       ),
     ),
   );
+  const socketLimit = onChangeSlotSocketLimit
+    ? persistedSocketLimit
+    : localSocketLimit;
+
+  const handleChangeSocketLimit = (nextLimit: number) => {
+    if (onChangeSlotSocketLimit) {
+      onChangeSlotSocketLimit(slot.id, nextLimit);
+    } else {
+      setLocalSocketLimit(nextLimit);
+    }
+  };
   const [activeCategory, setActiveCategory] =
     useState<SupportExplorerCategory>("recommended");
   const [searchQuery, setSearchQuery] = useState("");
@@ -228,6 +245,7 @@ export function SupportExplorerWorkbench({
     setMetaSearchQuery("");
     setTargetFilter("all");
     setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
+    setLocalSocketLimit(resolveSlotSocketLimit(slot));
   }, [slot.id]);
 
   // Reset targetFilter if all socketed active skills are removed
@@ -1139,7 +1157,7 @@ export function SupportExplorerWorkbench({
                   ariaLabel={copy.socketLimitLabel}
                   size="sm"
                   value={String(socketLimit)}
-                  onChange={(value) => setSocketLimit(Number(value))}
+                  onChange={(value) => handleChangeSocketLimit(Number(value))}
                   options={SOCKET_LIMIT_OPTIONS.map((limit) => ({
                     value: String(limit),
                     label: String(limit),
