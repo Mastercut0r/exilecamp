@@ -668,10 +668,13 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
       });
       expect(result.totalReachableTargets).toBe(1087);
     }
+    const avgBudgetMs = process.env.CI ? 25 : 10;
     const avgMs = (performance.now() - start) / iterations;
-    expect(avgMs).toBeLessThan(10);
+    expect(avgMs).toBeLessThan(avgBudgetMs);
 
-    // Also verify a completely fresh index build + query stays under 10 ms
+    // Also verify a completely fresh index build + query stays fast
+    // (shared CI runners have CPU contention jitter, so allow a wider budget there)
+    const freshBudgetMs = process.env.CI ? 50 : 10;
     const freshStart = performance.now();
     const freshIndex = buildPassiveTreeIndex(realTree);
     const freshResult = adviseNotables(freshIndex, {
@@ -680,6 +683,6 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
     });
     const freshElapsedMs = performance.now() - freshStart;
     expect(freshResult.totalReachableTargets).toBe(1087);
-    expect(freshElapsedMs).toBeLessThan(10);
+    expect(freshElapsedMs).toBeLessThan(freshBudgetMs);
   });
 });
