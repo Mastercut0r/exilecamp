@@ -122,6 +122,8 @@ function SearchIcon() {
   );
 }
 
+type SupportExplorerTab = "all" | SupportExplorerCategory;
+
 function getCategoryLabel(
   category: SupportExplorerCategory,
   copy: UiMessages["supportExplorer"],
@@ -138,6 +140,16 @@ function getCategoryLabel(
     case "utilityDefense":
       return copy.categoryUtilityDefense;
   }
+}
+
+function getTabLabel(
+  tab: SupportExplorerTab,
+  copy: UiMessages["supportExplorer"],
+): string {
+  if (tab === "all") {
+    return copy.categoryAllMatches;
+  }
+  return getCategoryLabel(tab, copy);
 }
 
 export function removeSupportFromSlotVariant(
@@ -229,6 +241,8 @@ export function SupportExplorerWorkbench({
     }
   };
   const [activeCategory, setActiveCategory] =
+    useState<SupportExplorerTab>("recommended");
+  const [categoryBeforeSearch, setCategoryBeforeSearch] =
     useState<SupportExplorerCategory>("recommended");
   const [searchQuery, setSearchQuery] = useState("");
   const [metaSearchQuery, setMetaSearchQuery] = useState("");
@@ -241,6 +255,7 @@ export function SupportExplorerWorkbench({
   // Reset search, category & editing variant when switching to a different skill slot
   useEffect(() => {
     setActiveCategory("recommended");
+    setCategoryBeforeSearch("recommended");
     setSearchQuery("");
     setMetaSearchQuery("");
     setTargetFilter("all");
@@ -409,11 +424,28 @@ export function SupportExplorerWorkbench({
       candidate.skillId !== undefined && skillsById.has(candidate.skillId),
   );
 
-  const visibleGroups = explorerResult.groupsByCategory[activeCategory];
-  const otherCategoriesWithMatches = SUPPORT_EXPLORER_CATEGORIES.filter(
-    (category) =>
-      category !== activeCategory && explorerResult.categoryCounts[category] > 0,
-  );
+  const hasActiveSearch = searchQuery.trim().length > 0;
+  const visibleTabs: readonly SupportExplorerTab[] = hasActiveSearch
+    ? ["all", ...SUPPORT_EXPLORER_CATEGORIES]
+    : SUPPORT_EXPLORER_CATEGORIES;
+  const effectiveActiveTab: SupportExplorerTab =
+    !hasActiveSearch && activeCategory === "all"
+      ? categoryBeforeSearch
+      : activeCategory;
+  const getTabCount = (tab: SupportExplorerTab): number =>
+    tab === "all"
+      ? explorerResult.totalCompatibleFamilies
+      : explorerResult.categoryCounts[tab];
+  const visibleGroups =
+    effectiveActiveTab === "all"
+      ? explorerResult.groups
+      : explorerResult.groupsByCategory[effectiveActiveTab];
+  const otherTabsWithMatches: readonly SupportExplorerTab[] =
+    effectiveActiveTab === "all"
+      ? []
+      : visibleTabs.filter(
+          (tab) => tab !== effectiveActiveTab && getTabCount(tab) > 0,
+        );
 
   const openGapsCoveredByCompatible = useMemo(() => {
     const covered = new Set<string>();
@@ -546,6 +578,21 @@ export function SupportExplorerWorkbench({
     );
   }
 
+  function handleSearchQueryChange(nextQuery: string) {
+    const wasSearching = searchQuery.trim().length > 0;
+    const willSearch = nextQuery.trim().length > 0;
+    setSearchQuery(nextQuery);
+
+    if (!wasSearching && willSearch) {
+      setCategoryBeforeSearch(
+        activeCategory === "all" ? "recommended" : activeCategory,
+      );
+      setActiveCategory("all");
+    } else if (wasSearching && !willSearch) {
+      setActiveCategory(categoryBeforeSearch);
+    }
+  }
+
   function handleResetFilters() {
     setSearchQuery("");
     setTargetFilter("all");
@@ -553,6 +600,7 @@ export function SupportExplorerWorkbench({
     setSelectedTiers([]);
     setIncludeUntiered(true);
     setActiveCategory("recommended");
+    setCategoryBeforeSearch("recommended");
   }
 
   const isOverSocketLimit = totalOccupiedSockets > socketLimit;
@@ -620,7 +668,7 @@ export function SupportExplorerWorkbench({
           type="search"
           size="md"
           value={searchQuery}
-          onChange={(event) => setSearchQuery(event.target.value)}
+          onChange={(event) => handleSearchQueryChange(event.target.value)}
           placeholder={copy.searchPlaceholder}
           aria-label={copy.searchPlaceholder}
           leadingIcon={<SearchIcon />}
@@ -630,7 +678,7 @@ export function SupportExplorerWorkbench({
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setSearchQuery("")}
+                onClick={() => handleSearchQueryChange("")}
                 className="!h-6 !px-1.5 text-[11px]"
               >
                 {copy.clearSearch}
@@ -804,19 +852,20 @@ export function SupportExplorerWorkbench({
         </div>
       )}
 
-      {/* 5 Category Segmented Switch */}
+      {/* Category Segmented Switch (+ "All matches" while search is active) */}
       <div className="border-b border-border-hairline pb-4 pt-1">
-        <SegmentedControl<SupportExplorerCategory>
+        <SegmentedControl<SupportExplorerTab>
           ariaLabel="Support Categories"
-          value={activeCategory}
+          dataTestId="support-category-tabs"
+          value={effectiveActiveTab}
           onChange={setActiveCategory}
-          options={SUPPORT_EXPLORER_CATEGORIES.map((category) => ({
-            value: category,
+          options={visibleTabs.map((tab) => ({
+            value: tab,
             label: (
               <span className="inline-flex items-center gap-1.5">
-                <span>{getCategoryLabel(category, copy)}</span>
+                <span>{getTabLabel(tab, copy)}</span>
                 <span className="font-mono text-[11px] opacity-75">
-                  {explorerResult.categoryCounts[category]}
+                  {getTabCount(tab)}
                 </span>
               </span>
             ),
@@ -832,20 +881,19 @@ export function SupportExplorerWorkbench({
           </p>
           <p className="mt-1 text-xs text-ink-muted">{copy.noResultsHint}</p>
 
-          {otherCategoriesWithMatches.length > 0 && (
+          {otherTabsWithMatches.length > 0 && (
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs text-ink-muted">
                 {copy.matchesInOtherCategoriesPrefix}
               </span>
-              {otherCategoriesWithMatches.map((category) => (
+              {otherTabsWithMatches.map((tab) => (
                 <Button
-                  key={category}
+                  key={tab}
                   variant="secondary"
                   size="sm"
-                  onClick={() => setActiveCategory(category)}
+                  onClick={() => setActiveCategory(tab)}
                 >
-                  {getCategoryLabel(category, copy)} (
-                  {explorerResult.categoryCounts[category]})
+                  {getTabLabel(tab, copy)} ({getTabCount(tab)})
                 </Button>
               ))}
             </div>

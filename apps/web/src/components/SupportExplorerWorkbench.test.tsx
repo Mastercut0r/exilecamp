@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import {
   addSkillSlot,
   createEmptyBuildPlan,
@@ -6,9 +7,15 @@ import {
   inferDefaultSkillFocus,
   resolveLocalizedText,
   updateSkillSlotRole,
+  type BuildPlan,
+  type BuildSkillSlot,
+  type SkillDefinition,
+  type SupportedLocale,
 } from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { getUiMessages } from "../i18n/messages";
@@ -610,5 +617,372 @@ describe("SupportExplorerWorkbench", () => {
     expect(lunarWorkbenchDe).not.toContain('data-testid="meta-skill-socket-panel"');
     expect(lunarWorkbenchDe).not.toContain('data-testid="workbench-meta-badge"');
     expect(lunarWorkbenchDe).not.toContain('data-testid="support-target-filter-bar"');
+  });
+});
+
+describe("SupportExplorerWorkbench cross-category search & stage preview (#146)", () => {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  let root: ReturnType<typeof createRoot> | undefined;
+
+  afterEach(() => {
+    if (root) {
+      act(() => {
+        root?.unmount();
+      });
+      root = undefined;
+    }
+    host.remove();
+  });
+
+  function setInputValue(input: HTMLInputElement, value: string) {
+    const valueSetter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    act(() => {
+      valueSetter?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  function clickButton(button: HTMLButtonElement | null | undefined) {
+    expect(button).toBeTruthy();
+    act(() => {
+      button?.click();
+    });
+  }
+
+  function mountWorkbench(params: {
+    readonly build: BuildPlan;
+    readonly slot: BuildSkillSlot;
+    readonly skill: SkillDefinition;
+    readonly locale: SupportedLocale;
+    readonly onUpdateSlotSupports?: ReturnType<typeof vi.fn>;
+    readonly onChangeSlotFocus?: ReturnType<typeof vi.fn>;
+    readonly onUpdateSlotSocketedSkills?: ReturnType<typeof vi.fn>;
+  }) {
+    if (!host.isConnected) {
+      document.body.append(host);
+    }
+    if (!root) {
+      root = createRoot(host);
+    }
+    act(() => {
+      root!.render(
+        <SupportExplorerWorkbench
+          build={params.build}
+          slot={params.slot}
+          skill={params.skill}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
+          locale={params.locale}
+          messages={getUiMessages(params.locale)}
+          onBackToMacroBoard={() => {}}
+          onSelectSlot={() => {}}
+          onChangeSlotFocus={params.onChangeSlotFocus ?? (() => {})}
+          onUpdateSlotSupports={params.onUpdateSlotSupports ?? (() => {})}
+          onUpdateSlotSocketedSkills={params.onUpdateSlotSocketedSkills}
+        />,
+      );
+    });
+  }
+
+  function getCategoryTab(value: string): HTMLButtonElement | null {
+    return host.querySelector<HTMLButtonElement>(
+      `[data-testid="support-category-tabs"] button[data-option-value="${value}"]`,
+    );
+  }
+
+  function getSupportSearchInput(): HTMLInputElement {
+    const input = host.querySelector<HTMLInputElement>('input[type="search"]');
+    expect(input).toBeTruthy();
+    return input!;
+  }
+
+  function getSupportCards(): HTMLElement[] {
+    return [
+      ...host.querySelectorAll<HTMLElement>('article[data-ui="surface-card"]'),
+    ];
+  }
+
+  function getRenderedCardHeadings(): string[] {
+    return getSupportCards().map(
+      (card) => card.querySelector<HTMLElement>("h4")?.textContent?.trim() ?? "",
+    );
+  }
+
+  it("shows All matches tab when searching, narrows by chosen category, restores pre-search tab on clear/whitespace, and resets on slot switch", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const lunarAssault = POE2_SKILLS.find(
+      (skill) => skill.id === "LunarAssault",
+    )!;
+    const onUpdateSlotSupports = vi.fn();
+    const onChangeSlotFocus = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-search-tabs-146",
+      name: "Shred Test",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [{ id: "v-1", name: "Standard", supportIds: [] }],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "v-2",
+          variants: [{ id: "v-2", name: "Standard", supportIds: [] }],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+
+    // Initially no "Alle Treffer" tab; select "Schaden" before starting search
+    expect(getCategoryTab("all")).toBeNull();
+    clickButton(getCategoryTab("damage"));
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Activate Tier 1, 2, 3 (matching repro)
+    const toggleChips = [...host.querySelectorAll<HTMLButtonElement>("button")];
+    for (const tierLabel of ["Tier 1", "Tier 2", "Tier 3"]) {
+      const chip = toggleChips.find(
+        (button) => button.textContent?.trim() === tierLabel,
+      );
+      clickButton(chip);
+    }
+
+    // Pure whitespace does not activate "Alle Treffer"
+    const searchInput = getSupportSearchInput();
+    setInputValue(searchInput, "   ");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Searching "Rage I" shows & activates "Alle Treffer" with unique family count and puts Rausch I first
+    setInputValue(searchInput, "Rage I");
+    const allTab = getCategoryTab("all");
+    expect(allTab).toBeTruthy();
+    expect(allTab?.getAttribute("aria-pressed")).toBe("true");
+    expect(allTab?.textContent).toContain("Alle Treffer");
+    const expectedCount = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      POE2_SUPPORTS,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        searchQuery: "Rage I",
+        locale: "de",
+      },
+    ).totalCompatibleFamilies;
+    expect(allTab?.textContent).toContain(String(expectedCount));
+    expect(getRenderedCardHeadings()[0]).toBe("Rausch I");
+
+    // Deliberately choosing a category narrows the active search
+    clickButton(getCategoryTab("recommended"));
+    expect(getCategoryTab("recommended")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    const recommendedCount = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      POE2_SUPPORTS,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        searchQuery: "Rage I",
+        locale: "de",
+      },
+    ).categoryCounts.recommended;
+    expect(recommendedCount).toBeLessThan(expectedCount);
+    expect(getRenderedCardHeadings()).toHaveLength(recommendedCount);
+    expect(getRenderedCardHeadings()).not.toContain("Rausch I");
+
+    // Choosing a category with zero hits shows empty state with quick jump back to "Alle Treffer"
+    clickButton(getCategoryTab("clearAoe"));
+    expect(getRenderedCardHeadings()).toEqual([]);
+    expect(host.textContent).toContain(`Alle Treffer (${expectedCount})`);
+
+    // Whitespace-only query restores pre-search tab ("damage") and hides "Alle Treffer"
+    setInputValue(searchInput, "   ");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Search again, then clear via empty string -> restores "damage"
+    setInputValue(searchInput, "Wut");
+    expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
+    expect(getRenderedCardHeadings()).toContain("Rausch I");
+    setInputValue(searchInput, "");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Switching to another slot while searching resets to normal initial state ("recommended")
+    setInputValue(searchInput, "Rage I");
+    expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[1]!,
+      skill: lunarAssault,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("recommended")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(getSupportSearchInput().value).toBe("");
+
+    // None of the search/tab interactions mutated sockets or focus
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+    expect(onChangeSlotFocus).not.toHaveBeenCalled();
+  });
+
+  it("updates an already-rendered card preview to Rage III / Rausch III while keeping the socketed stage visible and untouched", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const onUpdateSlotSupports = vi.fn();
+    const onChangeSlotFocus = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-stage-preview-146",
+      name: "Stage Preview",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Standard",
+              supportIds: ["RageSupport"],
+            },
+          ],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+
+    const searchInput = getSupportSearchInput();
+
+    // First render the Rage card via "Rage" showing already-socketed stage I
+    setInputValue(searchInput, "Rage");
+    expect(getRenderedCardHeadings()[0]).toBe("Rausch I");
+    const rageCard = getSupportCards()[0];
+    expect(rageCard?.getAttribute("data-variant")).toBe("socketed");
+
+    // Now narrow the search to "Rausch III" on the ALREADY-RENDERED card -> previews stage III
+    setInputValue(searchInput, "Rausch III");
+    expect(getRenderedCardHeadings()[0]).toBe("Rausch III");
+    const updatedRageCard = getSupportCards()[0];
+    expect(updatedRageCard?.getAttribute("data-variant")).toBe("socketed");
+
+    const stageThreeButton = updatedRageCard?.querySelector<HTMLButtonElement>(
+      'button[data-option-value="RageSupportThree"]',
+    );
+    const stageOneButton = updatedRageCard?.querySelector<HTMLButtonElement>(
+      'button[data-option-value="RageSupport"]',
+    );
+    expect(stageThreeButton?.getAttribute("aria-pressed")).toBe("true");
+    expect(stageOneButton?.querySelector('[data-indicator="jade"]')).toBeTruthy();
+    expect(updatedRageCard?.textContent).toContain("Wechseln auf III");
+
+    // Also verify English "Rage III" in EN locale updates preview cleanly
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "en",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+    setInputValue(getSupportSearchInput(), "Rage");
+    expect(getRenderedCardHeadings()[0]).toBe("Rage I");
+    setInputValue(getSupportSearchInput(), "Rage III");
+    expect(getRenderedCardHeadings()[0]).toBe("Rage III");
+    expect(
+      getSupportCards()[0]?.querySelector(
+        'button[data-option-value="RageSupport"] [data-indicator="jade"]',
+      ),
+    ).toBeTruthy();
+
+    // Clearing restores the card to socketed stage I without any mutations
+    setInputValue(getSupportSearchInput(), "");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+    expect(onChangeSlotFocus).not.toHaveBeenCalled();
+  });
+
+  it("keeps Meta active-skill search independent from support search (#146)", () => {
+    const pounce = POE2_SKILLS.find((skill) => skill.id === "WolfPounce")!;
+    const build = createEmptyBuildPlan({
+      id: "b-meta-search-146",
+      name: "Meta Search",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-pounce",
+          role: "utility",
+          skillId: pounce.id,
+          activeVariantId: "v-1",
+          variants: [{ id: "v-1", name: "Standard", supportIds: [] }],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: pounce,
+      locale: "en",
+      onUpdateSlotSocketedSkills: vi.fn(),
+    });
+
+    const searchInputs = [
+      ...host.querySelectorAll<HTMLInputElement>('input[type="search"]'),
+    ];
+    expect(searchInputs.length).toBe(2);
+    const metaSearchInput = searchInputs[0]!;
+    const supportSearchInput = searchInputs[1]!;
+
+    // Searching in Meta active-skill panel does NOT trigger "All matches" on support tabs
+    setInputValue(metaSearchInput, "Freezing Mark");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(supportSearchInput.value).toBe("");
+
+    // Searching in Support Explorer triggers "All matches" without touching Meta search
+    setInputValue(supportSearchInput, "Close Combat");
+    expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
+    expect(metaSearchInput.value).toBe("Freezing Mark");
   });
 });
