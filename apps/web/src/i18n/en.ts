@@ -399,6 +399,14 @@ export const EN_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Matches Profile:",
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
+    freezeCondition: {
+      selfBlocked: (skill, value) =>
+        `${skill} cannot trigger the +${value}% cold damage buff even if the target is already frozen.`,
+      selfRequired: (skill, value) =>
+        `You gain the +${value}% cold damage buff only if ${skill} freezes the target itself. Freeze buildup alone is not enough.`,
+      consumeFrozen: (skill, value) =>
+        `${skill} deals ${value}% more damage when the hit consumes Freeze. With this support, ${skill} cannot freeze targets itself.`,
+    },
     coreEffectsHeading: "Core Effects",
     tradeoffsHeading: "Trade-offs & Restrictions",
     curatedNoteHeading: "Playstyle & Feel Note",

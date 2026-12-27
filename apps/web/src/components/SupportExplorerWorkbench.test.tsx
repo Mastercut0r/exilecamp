@@ -660,6 +660,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     readonly slot: BuildSkillSlot;
     readonly skill: SkillDefinition;
     readonly locale: SupportedLocale;
+    readonly catalog?: typeof POE2_SUPPORTS;
     readonly onUpdateSlotSupports?: ReturnType<typeof vi.fn>;
     readonly onChangeSlotFocus?: ReturnType<typeof vi.fn>;
     readonly onUpdateSlotSocketedSkills?: ReturnType<typeof vi.fn>;
@@ -677,7 +678,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
           slot={params.slot}
           skill={params.skill}
           skills={POE2_SKILLS}
-          supports={POE2_SUPPORTS}
+          supports={params.catalog ?? POE2_SUPPORTS}
           locale={params.locale}
           messages={getUiMessages(params.locale)}
           onBackToMacroBoard={() => {}}
@@ -1478,6 +1479,9 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       iceBiteDe?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
     ).toBe("Zerfetzen kann selbst nicht einfrieren.");
+    expect(iceBiteDe?.textContent).toContain(
+      "Zerfetzen kann den Buff für +25 % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.",
+    );
     // Still socketable (not locked by compatibility)
     const iceBiteSocketBtn = Array.from(
       iceBiteDe?.querySelectorAll("button") ?? [],
@@ -1537,6 +1541,65 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       iceBiteEn?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
     ).toBe("Shred cannot freeze on its own.");
+    expect(iceBiteEn?.textContent).toContain("Shred cannot trigger the +25% cold damage buff");
+    clickButton(iceBiteEn?.querySelector<HTMLButtonElement>(
+      'button[data-option-value="IceBiteSupportTwo"]',
+    ));
+    expect(host.textContent).toContain("Shred cannot trigger the +30% cold damage buff");
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+
+    const lunarProps = { build, slot: build.skillSlots[1]!, skill: lunarAssault, locale: "de" } as const;
+    mountWorkbench(lunarProps);
+    setInputValue(getSupportSearchInput(), "Ice Bite I");
+    expect(host.textContent).toContain("Nur wenn Mondangriff selbst einfriert");
+    expect(host.textContent).toContain("Einfrierungsaufbau allein reicht nicht");
+    expect(host.textContent).not.toContain("Zerfetzen kann den Buff");
+    setInputValue(getSupportSearchInput(), "Biting Frost");
+    expect(host.textContent).toContain("Mondangriff verursacht 40 % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht");
+
+    mountWorkbench({
+      ...lunarProps,
+      catalog: POE2_SUPPORTS.map((support) =>
+        support.gemFamily === "Biting Frost" ? { ...support, effects: [] } : support,
+      ),
+    });
+    expect(findCardByHeading("Beißender Frost I")).toBeDefined();
+    expect(host.textContent).not.toContain("Mondangriff verursacht 40 %");
+  });
+
+  it("keeps the Freeze explanation on the visible stage across variant and target changes (#158)", () => {
+    const skill = POE2_SKILLS.find((s) => s.id === "WolfPounce")!;
+    const build = createEmptyBuildPlan({
+      id: "freeze-preview",
+      name: "Freeze preview",
+      className: "Druid",
+      skillSlots: [{
+        id: "pounce",
+        role: "setup",
+        skillId: skill.id,
+        activeVariantId: "first",
+        variants: [
+          { id: "first", name: "I", supportIds: ["IceBiteSupport"] },
+          { id: "second", name: "II", supportIds: ["IceBiteSupportTwo"],
+            socketedSkillIds: ["FreezingMark"] },
+        ],
+      }],
+    });
+    const slot = build.skillSlots[0]!;
+    mountWorkbench({ build, slot, skill, locale: "en" });
+    setInputValue(getSupportSearchInput(), "Ice Bite");
+    expect(host.textContent).toContain("+25% cold damage buff only if Pounce");
+    clickButton(host.querySelector<HTMLButtonElement>('button[data-option-value="IceBiteSupportTwo"]'));
+    expect(host.textContent).toContain("+30% cold damage buff only if Pounce");
+    expect(slot.variants[0]?.supportIds).toEqual(["IceBiteSupport"]);
+
+    act(() => {
+      host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click();
+    });
+    setInputValue(getSupportSearchInput(), "Ice Bite");
+    expect(host.textContent).toContain("+30% cold damage buff only if Pounce");
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
+    expect(host.textContent).not.toContain("cold damage buff only if Pounce");
   });
 
   it("updates ranking reasons on desired-effect filter, socketed stage preview, slot/focus/variant switches, and attributes Meta-skill targets (#149)", () => {

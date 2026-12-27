@@ -236,7 +236,14 @@ export interface SupportExplorerQueryOptions {
   readonly buildContext?: SupportExplorerBuildContext;
 }
 
+interface FreezeCondition {
+  readonly kind: "selfBlocked" | "selfRequired" | "consumeFrozen";
+  readonly target: SkillDefinition;
+  readonly value: number;
+}
+
 export interface ExploredSupportVariant {
+  readonly freezeCondition?: FreezeCondition;
   readonly support: SupportDefinition;
   /** Compact stage label for family switcher buttons (e.g. "I", "II", "III", "Lineage", "T2"). */
   readonly stageLabel: string;
@@ -1202,7 +1209,38 @@ function createEmptyDesiredEffectCounts(): Record<SupportDesiredEffect, number> 
   };
 }
 
+// Bind the prerequisite to its specific effect, never to the entire family
+// (lineage supports can consume Freeze for a different benefit).
+function getFreezeCondition(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+): FreezeCondition | undefined {
+  const self = signals.selfTriggerMechanics.has("Freeze");
+  const frozen = signals.targetStateMechanics.has("Freeze");
+  if (self === frozen) return;
+  if (frozen && (!signals.explicitConsumes.has("Freeze") ||
+      !signals.blockedMechanics.has("Freeze"))) return;
+
+  const effect = support.effects.find((entry) =>
+    self
+      ? entry.kind === "addedDamage" &&
+        entry.statId === "support_ice_bite_buff_grant_%_added_cold_attack_damage"
+      : entry.kind === "moreDamage" &&
+        entry.statId === "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
+  );
+  const value = effect?.value;
+  if (value === undefined || !Number.isFinite(value) || value <= 0) return;
+  return {
+    target: target.skill,
+    value,
+    kind: frozen ? "consumeFrozen"
+      : target.blockedMechanics.has("Freeze") ? "selfBlocked" : "selfRequired",
+  };
+}
+
 interface SupportTargetScoreResult {
+  readonly freezeCondition?: FreezeCondition;
   readonly score: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
   readonly matchedFocusTags: readonly string[];
@@ -1937,9 +1975,6 @@ function resolveEligibleTargetsForSupport(
       }
     }
   }
-  if (targets.length === 0) {
-    return [ctx.mainTarget];
-  }
   return targets;
 }
 
@@ -1967,10 +2002,11 @@ function scoreSupportForContext(
     }
   }
 
-  return (
-    bestResult ??
-    scoreSupportForTarget(support, signals, ctx.mainTarget, ctx)
-  );
+  // A ranking fallback or the highest score cannot identify a unique target.
+  const result = bestResult ?? scoreSupportForTarget(support, signals, ctx.mainTarget, ctx);
+  const target = eligibleTargets.length === 1 ? eligibleTargets[0] : undefined;
+  const freezeCondition = target && getFreezeCondition(support, signals, target);
+  return freezeCondition ? { ...result, freezeCondition } : result;
 }
 
 function compareExploredGroups(
@@ -2256,6 +2292,7 @@ export function exploreCompatibleSupports(
         fillsMissingMechanics,
         matchedFocusTags,
         rankingReasons,
+        freezeCondition,
         hasBlockingConflict,
       } = scoreSupportForContext(
         support,
@@ -2294,6 +2331,7 @@ export function exploreCompatibleSupports(
           usedInOtherSlots,
           matchedFocusTags,
           desiredEffects: variantDesiredEffects,
+          ...(freezeCondition ? { freezeCondition } : {}),
           recommendationScore: score,
           rankingReasons,
           ...(primaryRankingReason ? { primaryRankingReason } : {}),
