@@ -88,6 +88,9 @@ Auf der oberen Ebene wird der **Gameplay-Loop** des Builds entworfen – orienti
 - **Zauber und Blitz.** Ich wähle Zauber und Blitz und finde Arc im Katalog. Erst im Slot belegt Arc beide Ziele. Ich ergänze Schock im Profil und bestätige. Blitz allein garantiert keinen Schock. Im Mikro vergleiche ich Arc mit und ohne Shock Conduction II. Der Support kann Schock auf nahe Gegner übertragen, wenn ich bereits ein Ziel schocke. Nur solange die Variante mit Shock Conduction II aktiv ist, zählt ihr Support als Beleg. Zurück im Profil erwäge ich Feuer statt Blitz und verwerfe die Änderung. Blitz bleibt Ziel. Auch bei einer späteren Bestätigung bliebe Arc samt Varianten erhalten und Feuer ohne passende Quelle offen.
 
 ### Phase 3: Mikro-Workbench (Skill & Support-Gem Labor)
+
+Der [Konzeptentwurf zu #154](SUPPORT_EFFECTS.md) untersucht, wie Spieler am gewählten Skill erkennen können, welcher Teil von einem Support profitiert, welche Bedingung gilt und was offenbleibt. Die Entscheidung über einen Prototyp steht aus.
+
 Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit dem Makro-Kontext**:
 - **Rahmenbedingungen:** Anzahl Support-Sockets (2–5), Filter nach `Tier` / `isLineage` sowie direkter Zugriff auf den **Support-Fokus** (`clear`, `setup`, `payoff`, `utility`) für aktive **und** Spirit-Skills.
 - **Kompatible Supports nach Absicht gruppiert:**
