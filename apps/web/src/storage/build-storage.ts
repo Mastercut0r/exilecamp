@@ -5,6 +5,10 @@ import {
 } from "@poe2-planner/domain";
 
 export const BUILDS_STORAGE_KEY = "poe2-planner:builds:v1";
+export const SUPPORT_LAB_SLOTS_STORAGE_KEY =
+  "poe2-planner:support-lab-slots:v1";
+
+export type RememberedSupportSlotsByBuildId = Readonly<Record<string, string>>;
 
 export interface StorageLike {
   getItem(key: string): string | null;
@@ -137,6 +141,72 @@ export function savePersistedBuilds(
 
   try {
     storage.setItem(BUILDS_STORAGE_KEY, JSON.stringify(envelope));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Loads the last selected Support Lab skill slot ID per build from localStorage safely.
+ * Corrupt JSON or invalid entries are skipped rather than crashing the app.
+ */
+export function loadRememberedSupportSlots(
+  storage: StorageLike | null = getDefaultStorage(),
+): RememberedSupportSlotsByBuildId {
+  if (!storage) {
+    return {};
+  }
+
+  let raw: string | null = null;
+  try {
+    raw = storage.getItem(SUPPORT_LAB_SLOTS_STORAGE_KEY);
+  } catch {
+    return {};
+  }
+
+  if (!raw) {
+    return {};
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return {};
+  }
+
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+    return {};
+  }
+
+  const result: Record<string, string> = {};
+  for (const [buildId, slotId] of Object.entries(
+    parsed as Record<string, unknown>,
+  )) {
+    if (
+      buildId.trim().length > 0 &&
+      typeof slotId === "string" &&
+      slotId.trim().length > 0
+    ) {
+      result[buildId] = slotId;
+    }
+  }
+
+  return result;
+}
+
+export function saveRememberedSupportSlots(
+  slotsByBuildId: RememberedSupportSlotsByBuildId,
+  storage: StorageLike | null = getDefaultStorage(),
+): boolean {
+  if (!storage) return false;
+
+  try {
+    storage.setItem(
+      SUPPORT_LAB_SLOTS_STORAGE_KEY,
+      JSON.stringify(slotsByBuildId),
+    );
     return true;
   } catch {
     return false;

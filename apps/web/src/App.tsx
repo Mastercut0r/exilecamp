@@ -58,8 +58,11 @@ import {
   generateBuildId,
   generateSlotId,
   loadPersistedBuilds,
+  loadRememberedSupportSlots,
   savePersistedBuilds,
+  saveRememberedSupportSlots,
   type PersistedBuildsState,
+  type RememberedSupportSlotsByBuildId,
 } from "./storage/build-storage";
 
 const DevUiKitShowcase = import.meta.env.DEV
@@ -107,9 +110,10 @@ function PlannerApp() {
       store.builds.length > 0,
     ),
   );
-  const [rememberedSupportSlotId, setRememberedSupportSlotId] = useState<
-    string | null
-  >(null);
+  const [rememberedSupportSlots, setRememberedSupportSlots] =
+    useState<RememberedSupportSlotsByBuildId>(() =>
+      loadRememberedSupportSlots(),
+    );
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const catalog = useMemo(
@@ -133,6 +137,10 @@ function PlannerApp() {
   }, [store]);
 
   useEffect(() => {
+    saveRememberedSupportSlots(rememberedSupportSlots);
+  }, [rememberedSupportSlots]);
+
+  useEffect(() => {
     if (!toastMessage) return;
     const timeoutId = window.setTimeout(() => setToastMessage(null), 3600);
     return () => window.clearTimeout(timeoutId);
@@ -142,6 +150,11 @@ function PlannerApp() {
     store.builds.find((build) => build.id === store.activeBuildId) ??
     store.builds[0] ??
     null;
+
+  const rememberedSupportSlotId =
+    activeBuild !== null
+      ? (rememberedSupportSlots[activeBuild.id] ?? null)
+      : null;
 
   const resolvedSupportSlotId = useMemo(
     () =>
@@ -252,9 +265,16 @@ function PlannerApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [activeBuild, createModalOpen, importExportTab, selectWorkspaceTab]);
 
-  useEffect(() => {
-    setRememberedSupportSlotId(null);
-  }, [activeBuild?.id]);
+  const rememberSupportSlot = useCallback(
+    (slotId: string) => {
+      if (!activeBuild) return;
+      const buildId = activeBuild.id;
+      setRememberedSupportSlots((prev) =>
+        prev[buildId] === slotId ? prev : { ...prev, [buildId]: slotId },
+      );
+    },
+    [activeBuild],
+  );
 
   function showToast(text: string) {
     setToastMessage(text);
@@ -289,7 +309,6 @@ function PlannerApp() {
       activeBuildId: created.id,
     }));
     setCreateModalOpen(false);
-    setRememberedSupportSlotId(null);
     selectWorkspaceTab("profile");
     showToast(messages.storage.buildCreatedToast);
   }
@@ -299,7 +318,6 @@ function PlannerApp() {
       ...prev,
       activeBuildId: buildId,
     }));
-    setRememberedSupportSlotId(null);
     selectWorkspaceTab("macro");
   }
 
@@ -335,14 +353,21 @@ function PlannerApp() {
 
   function handleDeleteActiveBuild() {
     if (!activeBuild) return;
+    const deletedBuildId = activeBuild.id;
     setStore((prev) => {
       const remaining = prev.builds.filter(
-        (build) => build.id !== activeBuild.id,
+        (build) => build.id !== deletedBuildId,
       );
       return {
         builds: remaining,
         activeBuildId: remaining[0]?.id ?? null,
       };
+    });
+    setRememberedSupportSlots((prev) => {
+      if (!(deletedBuildId in prev)) return prev;
+      const next = { ...prev };
+      delete next[deletedBuildId];
+      return next;
     });
     showToast(messages.storage.buildDeletedToast);
   }
@@ -359,7 +384,6 @@ function PlannerApp() {
       };
     });
     setImportExportTab(null);
-    setRememberedSupportSlotId(null);
     selectWorkspaceTab("macro");
     showToast(messages.importExport.importSuccessToast);
   }
@@ -369,7 +393,7 @@ function PlannerApp() {
   }
 
   function handleOpenSupportLabForSlot(slotId: string) {
-    setRememberedSupportSlotId(slotId);
+    rememberSupportSlot(slotId);
     selectWorkspaceTab("supports");
   }
 
@@ -537,11 +561,18 @@ function PlannerApp() {
                     updateSkillSlotRole(current, slotId, focus),
                   )
                 }
-                onRemoveSlot={(slotId) =>
+                onRemoveSlot={(slotId) => {
                   updateActiveBuild((current) =>
                     removeSkillSlot(current, slotId),
-                  )
-                }
+                  );
+                  const buildId = activeBuild.id;
+                  setRememberedSupportSlots((prev) => {
+                    if (prev[buildId] !== slotId) return prev;
+                    const next = { ...prev };
+                    delete next[buildId];
+                    return next;
+                  });
+                }}
                 onOptimizeSupports={(slot) => {
                   if (slot.skillId && skillsById.has(slot.skillId)) {
                     handleOpenSupportLabForSlot(slot.id);
@@ -574,7 +605,7 @@ function PlannerApp() {
                   locale={locale}
                   messages={messages}
                   onBackToMacroBoard={() => selectWorkspaceTab("macro")}
-                  onSelectSlot={(slotId) => setRememberedSupportSlotId(slotId)}
+                  onSelectSlot={rememberSupportSlot}
                   onChangeSlotFocus={(slotId, focus) =>
                     updateActiveBuild((current) =>
                       updateSkillSlotRole(current, slotId, focus),

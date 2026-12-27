@@ -297,3 +297,49 @@ it("persists the micro workbench Socket Limit toggle across page reloads", () =>
   click("workspace-tab-macro");
   expect(host.textContent).toContain("0 / 3 Supports");
 });
+
+it("persists the selected skill in the Micro Workbench across page reloads", () => {
+  mount();
+  fill("input", "Frost Wolf Reload Test");
+  fill("#create-build-class", "Druid");
+  click("Create Build");
+  click("Go to Macro Board");
+  pick("Lunar Assault");
+  pick("Frost Bomb");
+
+  const slots = saved().skillSlots;
+  expect(slots).toHaveLength(2);
+  const frostBombSlotId = slots[1]!.id;
+
+  // Open Micro Workbench (initially shows first skill: Lunar Assault)
+  click("workspace-tab-supports");
+  expect(host.querySelector("#support-explorer-heading")?.textContent).toBe(
+    "Lunar Assault",
+  );
+
+  // Switch selected skill to Frost Bomb via the Micro Workbench switcher
+  fill("#workbench-slot-switcher", frostBombSlotId);
+  expect(host.querySelector("#support-explorer-heading")?.textContent).toBe(
+    "Frost Bomb",
+  );
+  expect(
+    host.querySelector<HTMLSelectElement>("#workbench-slot-switcher")?.value,
+  ).toBe(frostBombSlotId);
+  expect(
+    host.querySelector('[data-testid="workspace-tab-supports"]')?.textContent,
+  ).toContain("Frost Bomb");
+
+  // Simulate full browser refresh on #supports
+  root.unmount();
+  mount();
+
+  expect(host.querySelector("#support-explorer-heading")?.textContent).toBe(
+    "Frost Bomb",
+  );
+  expect(
+    host.querySelector<HTMLSelectElement>("#workbench-slot-switcher")?.value,
+  ).toBe(frostBombSlotId);
+  expect(
+    host.querySelector('[data-testid="workspace-tab-supports"]')?.textContent,
+  ).toContain("Frost Bomb");
+});

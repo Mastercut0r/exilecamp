@@ -13,11 +13,14 @@ import {
 import { describe, expect, it } from "vitest";
 import {
   BUILDS_STORAGE_KEY,
+  SUPPORT_LAB_SLOTS_STORAGE_KEY,
   appendImportedBuild,
   buildExportFilename,
   generateSlotId,
   loadPersistedBuilds,
+  loadRememberedSupportSlots,
   savePersistedBuilds,
+  saveRememberedSupportSlots,
   type StorageLike,
 } from "./build-storage";
 
@@ -244,5 +247,41 @@ describe("build-storage", () => {
     if (reimported.ok) {
       expect(reimported.buildPlan).toEqual(reloaded.builds[0]);
     }
+  });
+
+  it("persists and reloads remembered Support Lab skill slots per build and recovers from corrupt storage", () => {
+    const storage = createMemoryStorage();
+    expect(loadRememberedSupportSlots(storage)).toEqual({});
+
+    const saved = saveRememberedSupportSlots(
+      { "build-1": "slot-2", "build-2": "slot-5" },
+      storage,
+    );
+    expect(saved).toBe(true);
+    expect(loadRememberedSupportSlots(storage)).toEqual({
+      "build-1": "slot-2",
+      "build-2": "slot-5",
+    });
+
+    // Corrupt JSON
+    storage.setItem(SUPPORT_LAB_SLOTS_STORAGE_KEY, "{ not valid json");
+    expect(loadRememberedSupportSlots(storage)).toEqual({});
+
+    // Non-object JSON or invalid values are ignored cleanly
+    storage.setItem(SUPPORT_LAB_SLOTS_STORAGE_KEY, JSON.stringify(["slot-1"]));
+    expect(loadRememberedSupportSlots(storage)).toEqual({});
+
+    storage.setItem(
+      SUPPORT_LAB_SLOTS_STORAGE_KEY,
+      JSON.stringify({
+        "build-1": "slot-valid",
+        "build-2": 42,
+        "build-3": "",
+        "": "slot-empty-key",
+      }),
+    );
+    expect(loadRememberedSupportSlots(storage)).toEqual({
+      "build-1": "slot-valid",
+    });
   });
 });
