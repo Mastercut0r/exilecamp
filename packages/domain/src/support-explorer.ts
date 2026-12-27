@@ -38,11 +38,39 @@ import {
   getSupportDesiredEffects,
   type SupportDesiredEffect,
 } from "./support-effects.js";
+import {
+  ELEMENTAL_DAMAGE_TYPES,
+  FOCUS_TAG_TO_DAMAGE_TYPE,
+  FOCUS_TAG_TO_MECHANICS,
+  SUPPORT_RANKING_REASON_CODES,
+  SUPPORT_RANKING_REASON_KINDS,
+  SYNERGY_MECHANICS_BY_DAMAGE_TYPE,
+  addDamageTypeFromStatRestriction,
+  analyzeSupportRankingSignals,
+  buildTargetSkillProfile,
+  createSupportRankingReason,
+  sortAndDeduplicateRankingReasons,
+  type DamageElementTag,
+  type SupportConditionScope,
+  type SupportRankingReason,
+  type SupportRankingReasonCode,
+  type SupportRankingReasonKind,
+  type SupportRankingReasonTarget,
+  type SupportRankingSignals,
+  type TargetSkillProfile,
+} from "./support-ranking.js";
 
 export {
   DEFAULT_SUPPORT_SOCKETS,
   MAX_SUPPORT_SOCKETS,
   MIN_SUPPORT_SOCKETS,
+  SUPPORT_RANKING_REASON_CODES,
+  SUPPORT_RANKING_REASON_KINDS,
+  type SupportConditionScope,
+  type SupportRankingReason,
+  type SupportRankingReasonCode,
+  type SupportRankingReasonKind,
+  type SupportRankingReasonTarget,
 };
 
 export const SUPPORT_EXPLORER_CATEGORIES = [
@@ -225,6 +253,12 @@ export interface ExploredSupportVariant {
   readonly matchedFocusTags: readonly string[];
   /** Reusable desired-effect signals detected on this support variant. */
   readonly desiredEffects: readonly SupportDesiredEffect[];
+  /** Transparent role- and context-aware recommendation score for this specific variant. */
+  readonly recommendationScore: number;
+  /** Deterministically prioritized, typed ranking reasons derived from the scoring rules for this variant. */
+  readonly rankingReasons: readonly SupportRankingReason[];
+  /** Highest-priority ranking reason for this variant, if any. */
+  readonly primaryRankingReason?: SupportRankingReason;
   /** Describes which skill(s) in this slot (main skill, socketed active skill(s), or both) this support affects. */
   readonly supportTargets: SupportTargetAttribution;
 }
@@ -246,8 +280,14 @@ export interface ExploredSupportGroup {
   readonly previewSupportId?: string;
   readonly isLineageOnly: boolean;
   readonly hasLineage: boolean;
-  /** Transparent role- and context-aware recommendation score used to rank supports. */
+  /** Transparent role- and context-aware recommendation score derived from qualifying variants. */
   readonly recommendationScore: number;
+  /** Qualifying variant ID that determined `recommendationScore` for this family view. */
+  readonly rankingSupportId: string;
+  /** Deterministically prioritized ranking reasons of the variant that determined this family's rank. */
+  readonly rankingReasons: readonly SupportRankingReason[];
+  /** Highest-priority ranking reason of the variant that determined this family's rank, if any. */
+  readonly primaryRankingReason?: SupportRankingReason;
   /** Categories this family belongs to (always includes at least one intent category). */
   readonly categories: readonly SupportExplorerCategory[];
   /** Open build combo gaps that at least one variant in this family helps close via `addsProduces`. */
@@ -397,378 +437,29 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
 
 const RECOMMENDED_SCORE_THRESHOLD = 30;
 
-type DamageElementTag = "physical" | "fire" | "cold" | "lightning" | "chaos";
-
-const ALL_DAMAGE_TYPES: readonly DamageElementTag[] = [
-  "physical",
-  "fire",
-  "cold",
-  "lightning",
-  "chaos",
+const CHARGE_MECHANICS: readonly MechanicTag[] = [
+  "PowerCharge",
+  "FrenzyCharge",
+  "EnduranceCharge",
 ];
-
-const ELEMENTAL_DAMAGE_TYPES: readonly DamageElementTag[] = [
-  "fire",
-  "cold",
-  "lightning",
-];
-
-const ELEMENTAL_AILMENT_MECHANICS: readonly MechanicTag[] = [
-  "Freeze",
-  "Chill",
-  "Ignite",
-  "Shock",
-];
-
-const FOCUS_TAG_TO_DAMAGE_TYPE: Readonly<Record<string, DamageElementTag>> = {
-  physical: "physical",
-  fire: "fire",
-  cold: "cold",
-  lightning: "lightning",
-  chaos: "chaos",
-};
-
-const FOCUS_TAG_TO_MECHANICS: Readonly<Record<string, readonly MechanicTag[]>> =
-  {
-    freeze: ["Freeze", "Chill"],
-    ignite: ["Ignite"],
-    shock: ["Shock"],
-    bleed: ["Bleed"],
-    poison: ["Poison"],
-    stun: ["Stun"],
-    armourbreak: ["ArmourBreak"],
-    rage: ["Rage"],
-    charges: ["PowerCharge", "FrenzyCharge", "EnduranceCharge"],
-  };
-
-const SYNERGY_MECHANICS_BY_DAMAGE_TYPE: Readonly<
-  Record<DamageElementTag, readonly MechanicTag[]>
-> = {
-  physical: ["Bleed", "Pin", "ArmourBreak", "Stun", "Maim"],
-  fire: ["Ignite"],
-  cold: ["Freeze", "Chill"],
-  lightning: ["Shock"],
-  chaos: ["Poison"],
-};
-
-interface SupportAffinitySignals {
-  readonly damageTypes: ReadonlySet<DamageElementTag>;
-  readonly isElementalUniversal: boolean;
-  readonly mechanics: ReadonlySet<MechanicTag>;
-  readonly explicitConsumes: ReadonlySet<MechanicTag>;
-  readonly implicitTriggerMechanics: ReadonlySet<MechanicTag>;
-  readonly blockedDamageTypes: ReadonlySet<DamageElementTag>;
-  readonly blockedMechanics: ReadonlySet<MechanicTag>;
-  readonly playstyleTokens: ReadonlySet<string>;
-}
 
 interface ScoringContext {
-  readonly skill: SkillDefinition;
+  readonly mainTarget: TargetSkillProfile;
+  readonly socketedTargets: readonly TargetSkillProfile[];
   readonly role: SkillRole;
   readonly missingMechanicsSet: ReadonlySet<MechanicTag>;
   readonly focusTags: readonly string[];
   readonly focusTagSetLower: ReadonlySet<string>;
   readonly focusDamageTypes: ReadonlySet<DamageElementTag>;
   readonly focusMechanics: ReadonlySet<MechanicTag>;
-  readonly skillDamageTypes: ReadonlySet<DamageElementTag>;
-  readonly skillHasElementalDamage: boolean;
   readonly buildHasElementalFocus: boolean;
-  readonly skillMechanics: ReadonlySet<MechanicTag>;
-  readonly activeBuildMechanics: ReadonlySet<MechanicTag>;
-}
-
-function addDamageTypeFromStatRestriction(
-  statId: string,
-  target: Set<DamageElementTag>,
-): void {
-  const lower = statId.toLowerCase();
-  if (/elemental_damage/.test(lower)) {
-    target.add("fire");
-    target.add("cold");
-    target.add("lightning");
-    return;
-  }
-  if (/physical_damage/.test(lower)) target.add("physical");
-  if (/chaos_damage/.test(lower)) target.add("chaos");
-  if (/fire/.test(lower) && /damage/.test(lower)) target.add("fire");
-  if (/cold/.test(lower) && /damage/.test(lower)) target.add("cold");
-  if (/lightning/.test(lower) && /damage/.test(lower)) target.add("lightning");
-}
-
-function addBlockedMechanicsFromStat(
-  statId: string,
-  target: Set<MechanicTag>,
-): void {
-  const lower = statId.toLowerCase();
-  if (/cannot_inflict_elemental_ailments|never_inflict_elemental_ailments/.test(lower)) {
-    for (const mechanic of ELEMENTAL_AILMENT_MECHANICS) {
-      target.add(mechanic);
-    }
-    return;
-  }
-  if (/(never|cannot)_freeze/.test(lower)) target.add("Freeze");
-  if (/(never|cannot)_chill/.test(lower)) target.add("Chill");
-  if (/(never|cannot)_ignite/.test(lower)) target.add("Ignite");
-  if (/(never|cannot)_shock/.test(lower)) target.add("Shock");
-  if (/(never|cannot)_(cause_)?bleed/.test(lower)) target.add("Bleed");
-  if (/(never|cannot)_poison/.test(lower)) target.add("Poison");
-  if (/(never|cannot)_stun|pin_instead_of_stun/.test(lower)) target.add("Stun");
-  if (/(never|cannot)_break_armour/.test(lower)) target.add("ArmourBreak");
-}
-
-function analyzeSupportAffinitySignals(
-  support: SupportDefinition,
-): SupportAffinitySignals {
-  const damageTypes = new Set<DamageElementTag>();
-  const mechanics = new Set<MechanicTag>();
-  const explicitConsumes = new Set<MechanicTag>(support.addsConsumes);
-  const implicitTriggerMechanics = new Set<MechanicTag>();
-  const blockedDamageTypes = new Set<DamageElementTag>();
-  const blockedMechanics = new Set<MechanicTag>();
-  const playstyleTokens = new Set<string>();
-
-  const tagSetLower = new Set(support.tags.map((tag) => tag.toLowerCase()));
-  for (const tag of tagSetLower) {
-    playstyleTokens.add(tag);
-  }
-
-  for (const dmgType of ALL_DAMAGE_TYPES) {
-    if (tagSetLower.has(dmgType)) {
-      damageTypes.add(dmgType);
-    }
-  }
-
-  for (const mechanic of support.addsProduces) {
-    mechanics.add(mechanic);
-  }
-  for (const mechanic of support.addsConsumes) {
-    mechanics.add(mechanic);
-  }
-
-  // Extract blocked damage types & blocked ailments from stats and drawbacks
-  for (const statId of support.stats) {
-    const lower = statId.toLowerCase();
-    if (/deal_no_.*damage/.test(lower)) {
-      addDamageTypeFromStatRestriction(lower, blockedDamageTypes);
-    }
-    addBlockedMechanicsFromStat(lower, blockedMechanics);
-  }
-  for (const { id, value } of support.constantStats) {
-    if (value < 0 && /damage/.test(id.toLowerCase())) {
-      addDamageTypeFromStatRestriction(id, blockedDamageTypes);
-    }
-  }
-  for (const drawback of support.drawbacks) {
-    if (drawback.statId) {
-      if (
-        drawback.kind === "cannotDealDamageType" ||
-        drawback.kind === "lessDamage"
-      ) {
-        addDamageTypeFromStatRestriction(drawback.statId, blockedDamageTypes);
-      }
-      if (drawback.kind === "cannotInflictAilment") {
-        addBlockedMechanicsFromStat(drawback.statId, blockedMechanics);
-      }
-    }
-  }
-
-  // Detect elemental universal scaling (e.g., Elemental Armament, Elemental Penetration, Elemental Focus)
-  const hasAllThreeElements =
-    damageTypes.has("cold") &&
-    damageTypes.has("fire") &&
-    damageTypes.has("lightning");
-  const blocksAllElemental =
-    blockedDamageTypes.has("cold") &&
-    blockedDamageTypes.has("fire") &&
-    blockedDamageTypes.has("lightning");
-
-  let positiveElementalStat = false;
-  for (const { id, value } of support.constantStats) {
-    const lower = id.toLowerCase();
-    if (
-      value > 0 &&
-      /(elemental_damage|penetrate_elemental_resistances|elemental_penetration|elemental_ailment)/.test(
-        lower,
-      )
-    ) {
-      positiveElementalStat = true;
-    }
-  }
-  for (const statId of support.stats) {
-    const lower = statId.toLowerCase();
-    if (
-      /ignore_enemy_elemental_resistance|elemental_damage/.test(lower) &&
-      !/deal_no_|cannot_|never_/.test(lower)
-    ) {
-      positiveElementalStat = true;
-    }
-  }
-
-  const desc = support.description;
-  const nameLower = support.name.toLowerCase();
-  const isElementalUniversal =
-    !blocksAllElemental &&
-    (hasAllThreeElements ||
-      positiveElementalStat ||
-      (/\belemental\b/.test(nameLower) &&
-        /\belemental (damage|resistances?|ailments?)\b/i.test(desc)));
-
-  // Extract positive mechanic signals from constantStats, stats, name, and description
-  const positiveStatIds = [
-    ...support.constantStats
-      .filter((entry) => entry.value > 0)
-      .map((entry) => entry.id.toLowerCase()),
-    ...support.stats
-      .map((entry) => entry.toLowerCase())
-      .filter((entry) => !/^(never|cannot)_/.test(entry)),
-  ].join(" ");
-
-  if (/\bfreeze|frozen\b/.test(positiveStatIds) || /\bfreez(e|es|ing)|frozen\b/i.test(desc)) {
-    if (!blockedMechanics.has("Freeze") || explicitConsumes.has("Freeze")) {
-      mechanics.add("Freeze");
-    }
-  }
-  if (/\bchill(ing|ed)?\b/.test(positiveStatIds) || /\bchill(s|ed|ing)?\b/i.test(desc)) {
-    if (!blockedMechanics.has("Chill")) {
-      mechanics.add("Chill");
-    }
-  }
-  if (/\bignite(s|d)?\b/.test(positiveStatIds) || /\bignit(e|es|ed|ing)\b/i.test(desc)) {
-    if (!blockedMechanics.has("Ignite") || explicitConsumes.has("Ignite")) {
-      mechanics.add("Ignite");
-    }
-  }
-  if (/\bshock(s|ed|ing)?\b/.test(positiveStatIds) || /\bshock(s|ed|ing)?\b/i.test(desc)) {
-    if (!blockedMechanics.has("Shock") || explicitConsumes.has("Shock")) {
-      mechanics.add("Shock");
-    }
-  }
-  if (/\bbleed(s|ing)?\b/.test(positiveStatIds) || /\bbleed(s|ing)?\b/i.test(desc)) {
-    if (!blockedMechanics.has("Bleed") || explicitConsumes.has("Bleed")) {
-      mechanics.add("Bleed");
-    }
-  }
-  if (/\bpoison(s|ed|ing)?\b/.test(positiveStatIds) || /\bpoison(s|ed|ing)?\b/i.test(desc)) {
-    if (!blockedMechanics.has("Poison") || explicitConsumes.has("Poison")) {
-      mechanics.add("Poison");
-    }
-  }
-  if (/\bstun\b/.test(positiveStatIds) || /\bheavy stun|stun buildup\b/i.test(desc)) {
-    if (!blockedMechanics.has("Stun") || explicitConsumes.has("Stun")) {
-      mechanics.add("Stun");
-    }
-  }
-  if (/armour_break/.test(positiveStatIds) || /\barmour break|break(s|ing)? (enemy )?armour|fully broken armour\b/i.test(desc)) {
-    if (!blockedMechanics.has("ArmourBreak") || explicitConsumes.has("ArmourBreak")) {
-      mechanics.add("ArmourBreak");
-    }
-  }
-  if (/\brage\b/.test(positiveStatIds) || /\brage\b/i.test(desc)) {
-    mechanics.add("Rage");
-  }
-  if (/power_charge/.test(positiveStatIds) || /\bpower charge/i.test(desc)) {
-    mechanics.add("PowerCharge");
-  }
-  if (/frenzy_charge/.test(positiveStatIds) || /\bfrenzy charge/i.test(desc)) {
-    mechanics.add("FrenzyCharge");
-  }
-  if (/endurance_charge/.test(positiveStatIds) || /\bendurance charge/i.test(desc)) {
-    mechanics.add("EnduranceCharge");
-  }
-  if (/\bpin(ning|ned)?\b/.test(positiveStatIds) || /\bpin(s|ned|ning)?\b/i.test(desc)) {
-    mechanics.add("Pin");
-  }
-
-  // Detect implicit trigger/conditional prerequisites where a support does nothing
-  // unless the skill/build triggers that specific mechanic (e.g. Heavy Stun, Ignite, Armour Break).
-  if (
-    /\bwhen (they|it|you) heavy stun\b|\bon heavy stun\b/i.test(desc) ||
-    /on_heavy_stun/.test(positiveStatIds)
-  ) {
-    implicitTriggerMechanics.add("Stun");
-  }
-  if (
-    /\b(targets? it ignites|when (they|it|you) ignite|ignited enem(y|ies)|ignited targets?)\b/i.test(
-      desc,
-    ) ||
-    /on_ignited_enemy|on_ignite/.test(positiveStatIds)
-  ) {
-    implicitTriggerMechanics.add("Ignite");
-  }
-  if (
-    /\b(when (they|it|you) shock|shocking or electrocuting|shocked targets?|shocked enem(y|ies))\b/i.test(
-      desc,
-    ) ||
-    /on_shock/.test(positiveStatIds)
-  ) {
-    implicitTriggerMechanics.add("Shock");
-  }
-  if (
-    /\b(when (they|it|you) (inflicts? )?freeze|freezing a target|around frozen targets?|to frozen targets?|against frozen (targets?|enem(y|ies)))\b/i.test(
-      desc,
-    ) ||
-    /on_freeze/.test(positiveStatIds)
-  ) {
-    implicitTriggerMechanics.add("Freeze");
-  }
-  if (
-    /\bwhen (they|it|you) fully break an enemy's armour\b|\bfully broken armour\b/i.test(
-      desc,
-    )
-  ) {
-    implicitTriggerMechanics.add("ArmourBreak");
-  }
-  if (/\btargets? pinned by\b|\bpinned enem(y|ies)\b|\bpinned targets?\b/i.test(desc)) {
-    implicitTriggerMechanics.add("Pin");
-  }
-  if (/\b(to|against) bleeding (targets?|enem(y|ies))\b|\bbleeding enem(y|ies)\b/i.test(desc)) {
-    implicitTriggerMechanics.add("Bleed");
-  }
-  if (/\b(to|against) poisoned (targets?|enem(y|ies))\b|\bpoisoned targets?\b|\bpoisoned enem(y|ies)\b/i.test(desc)) {
-    implicitTriggerMechanics.add("Poison");
-  }
-
-  // Enrich playstyle/defense tokens from effects and stats
-  for (const effect of support.effects) {
-    if (effect.kind === "crit") playstyleTokens.add("crit");
-    if (effect.kind === "areaOfEffect") playstyleTokens.add("area");
-    if (effect.kind === "additionalProjectiles" || effect.kind === "projectileModifier" || effect.kind === "fork" || effect.kind === "pierce") {
-      playstyleTokens.add("projectile");
-    }
-    if (effect.kind === "manaEfficiency") playstyleTokens.add("mana");
-  }
-  if (/energy_shield/.test(positiveStatIds) || /\benergy shield\b/i.test(desc)) {
-    playstyleTokens.add("energyshield");
-  }
-  if (/\blife\b/.test(positiveStatIds) || /\bleech.*life|recover.*life\b/i.test(desc)) {
-    playstyleTokens.add("life");
-  }
-  if (/\bmana\b/.test(positiveStatIds) || /\bmana cost|recover.*mana|leech.*mana\b/i.test(desc)) {
-    playstyleTokens.add("mana");
-  }
-  if (/\barmour\b/.test(positiveStatIds) && !/armour_break|armour_explosion/.test(positiveStatIds)) {
-    playstyleTokens.add("armour");
-  }
-  if (/\bevasion\b/.test(positiveStatIds)) {
-    playstyleTokens.add("evasion");
-  }
-  if (/\bblock\b/.test(positiveStatIds)) {
-    playstyleTokens.add("block");
-  }
-  if (/damage_over_time/.test(positiveStatIds) || /\bdamage over time\b/i.test(desc)) {
-    playstyleTokens.add("dot");
-  }
-
-  return {
-    damageTypes,
-    isElementalUniversal,
-    mechanics,
-    explicitConsumes,
-    implicitTriggerMechanics,
-    blockedDamageTypes,
-    blockedMechanics,
-    playstyleTokens,
-  };
+  readonly buildHasMinionFocus: boolean;
+  /**
+   * Mechanics actively produced in the build (slot skills, `buildProducedMechanics`,
+   * and active supports). Intentionally excludes bare `focusTags` so profile goals
+   * are evaluated separately from proven build sources.
+   */
+  readonly buildActiveProducers: ReadonlySet<MechanicTag>;
 }
 
 function buildScoringContext(
@@ -801,41 +492,55 @@ function buildScoringContext(
     }
   }
 
-  const allSlotSkills = [skill, ...socketedActiveSkills];
-  const skillTagSetLower = new Set(
-    allSlotSkills.flatMap((slotSkill) =>
-      slotSkill.tags.map((tag) => tag.toLowerCase()),
-    ),
-  );
-  const skillDamageTypes = new Set<DamageElementTag>();
-  for (const dmgType of ALL_DAMAGE_TYPES) {
-    if (skillTagSetLower.has(dmgType)) {
-      skillDamageTypes.add(dmgType);
-    }
-  }
-
-  const skillHasElementalDamage = ELEMENTAL_DAMAGE_TYPES.some((dmgType) =>
-    skillDamageTypes.has(dmgType),
-  );
   const buildHasElementalFocus = ELEMENTAL_DAMAGE_TYPES.some((dmgType) =>
     focusDamageTypes.has(dmgType),
   );
+  const buildHasMinionFocus =
+    focusTagSetLower.has("minion") || focusTagSetLower.has("companion");
 
-  const skillMechanics = new Set<MechanicTag>(
-    allSlotSkills.flatMap((slotSkill) => [
-      ...slotSkill.produces,
-      ...slotSkill.consumes,
-    ]),
+  // Attribute currently socketed supports only to the target skill(s) they
+  // actually support so Meta slots never cross-pollinate unrelated skills.
+  const mainSocketedSupports: SupportDefinition[] = [];
+  const socketedSupportsBySkillId = new Map<string, SupportDefinition[]>();
+  for (const activeSkill of socketedActiveSkills) {
+    socketedSupportsBySkillId.set(activeSkill.id, []);
+  }
+  for (const support of resolvedSocketedSupports) {
+    const { attribution } = evaluateSupportTargets(
+      skill,
+      support,
+      socketedActiveSkills,
+      [],
+    );
+    if (attribution.supportsMainSkill) {
+      mainSocketedSupports.push(support);
+    }
+    for (const targetSkillId of attribution.supportedSocketedSkillIds) {
+      socketedSupportsBySkillId.get(targetSkillId)?.push(support);
+    }
+  }
+
+  const mainTarget = buildTargetSkillProfile(
+    skill,
+    "main",
+    mainSocketedSupports,
+  );
+  const socketedTargets = socketedActiveSkills.map((socketedSkill) =>
+    buildTargetSkillProfile(
+      socketedSkill,
+      "socketed",
+      socketedSupportsBySkillId.get(socketedSkill.id) ?? [],
+    ),
   );
 
-  const activeBuildMechanics = new Set<MechanicTag>([
-    ...allSlotSkills.flatMap((slotSkill) => slotSkill.produces),
-    ...focusMechanics,
+  const buildActiveProducers = new Set<MechanicTag>([
+    ...mainTarget.selfProduces,
+    ...socketedTargets.flatMap((target) => [...target.selfProduces]),
     ...(buildProducedMechanics ?? []),
   ]);
   for (const socketed of resolvedSocketedSupports) {
     for (const produced of socketed.addsProduces) {
-      activeBuildMechanics.add(produced);
+      buildActiveProducers.add(produced);
     }
   }
   if (buildContext) {
@@ -846,32 +551,32 @@ function buildScoringContext(
         const resolved = supportsById.get(supportId);
         if (!resolved) continue;
         for (const produced of resolved.addsProduces) {
-          activeBuildMechanics.add(produced);
+          buildActiveProducers.add(produced);
         }
       }
     }
   }
 
   return {
-    skill,
+    mainTarget,
+    socketedTargets,
     role,
     missingMechanicsSet,
     focusTags,
     focusTagSetLower,
     focusDamageTypes,
     focusMechanics,
-    skillDamageTypes,
-    skillHasElementalDamage,
     buildHasElementalFocus,
-    skillMechanics,
-    activeBuildMechanics,
+    buildHasMinionFocus,
+    buildActiveProducers,
   };
 }
 
 function isPureForeignAilmentSupportForDamageType(
   support: SupportDefinition,
-  signals: SupportAffinitySignals,
+  signals: SupportRankingSignals,
   dmgType: DamageElementTag,
+  target: TargetSkillProfile,
   ctx: ScoringContext,
 ): boolean {
   // E.g. Bleed/Pin supports carry the "physical" tag, but in a Physical+Cold+Freeze build
@@ -902,14 +607,15 @@ function isPureForeignAilmentSupportForDamageType(
   return supportAssociatedAilments.every(
     (mechanic) =>
       !ctx.focusMechanics.has(mechanic) &&
-      !ctx.skillMechanics.has(mechanic) &&
+      !target.skillMechanics.has(mechanic) &&
       !ctx.missingMechanicsSet.has(mechanic),
   );
 }
 
 function hasRelevantLessDamageDrawback(
   support: SupportDefinition,
-  signals: SupportAffinitySignals,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
   ctx: ScoringContext,
 ): boolean {
   for (const drawback of support.drawbacks) {
@@ -924,10 +630,10 @@ function hasRelevantLessDamageDrawback(
     }
 
     // Only treat element-scoped "less damage" as a payoff penalty when it hits
-    // a damage type the skill or build actually uses.
+    // a damage type the target skill or build actually uses.
     for (const dmgType of restricted) {
       if (
-        ctx.skillDamageTypes.has(dmgType) ||
+        target.primaryDamageTypes.has(dmgType) ||
         ctx.focusDamageTypes.has(dmgType)
       ) {
         return true;
@@ -937,7 +643,7 @@ function hasRelevantLessDamageDrawback(
   return (
     signals.blockedDamageTypes.size > 0 &&
     [...signals.blockedDamageTypes].some((dmgType) =>
-      ctx.skillDamageTypes.has(dmgType),
+      target.primaryDamageTypes.has(dmgType),
     )
   );
 }
@@ -1496,18 +1202,26 @@ function createEmptyDesiredEffectCounts(): Record<SupportDesiredEffect, number> 
   };
 }
 
-function scoreSupportForContext(
-  support: SupportDefinition,
-  ctx: ScoringContext,
-): {
+interface SupportTargetScoreResult {
   readonly score: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
   readonly matchedFocusTags: readonly string[];
-} {
-  let score = 0;
-  const signals = analyzeSupportAffinitySignals(support);
+  readonly rankingReasons: readonly SupportRankingReason[];
+  readonly hasBlockingConflict: boolean;
+}
 
-  // 1. Role intent & effect alignment
+function scoreSupportForTarget(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+  ctx: ScoringContext,
+): SupportTargetScoreResult {
+  let score = 0;
+  const reasons: SupportRankingReason[] = [];
+  let hasBlockingConflict = false;
+  const conflictedMechanics = new Set<MechanicTag>();
+
+  // 1. Role intent & effect alignment (#38 baseline)
   const intentWeights = ROLE_INTENT_WEIGHTS[ctx.role];
   let bestIntentWeight = 0;
   let secondaryIntentBonus = 0;
@@ -1531,39 +1245,66 @@ function scoreSupportForContext(
   }
   score += Math.min(matchedBonusKinds, 2) * 6;
 
-  // 2. Open macro combo gaps
+  // 2. Open macro combo gaps (#38 baseline)
   if (ctx.role === "setup" && support.addsProduces.length > 0) {
     score += 10;
   }
 
-  const fillsMissingMechanics = support.addsProduces.filter((mechanic) =>
-    ctx.missingMechanicsSet.has(mechanic),
+  const fillsMissingMechanics = support.addsProduces.filter(
+    (mechanic) =>
+      ctx.missingMechanicsSet.has(mechanic) &&
+      !target.blockedMechanics.has(mechanic),
   );
   if (fillsMissingMechanics.length > 0) {
     score += 50 + (fillsMissingMechanics.length - 1) * 15;
+    for (const mechanic of fillsMissingMechanics) {
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenSynergy",
+          code: "fillsMissingComboMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "targetState",
+        }),
+      );
+    }
   }
 
-  // 3. Damage-type & ailment conflicts (penalize before counting positive focus matches)
+  // 3. Damage-type & ailment conflicts
   let hasDamageTypeConflict = false;
   for (const blocked of signals.blockedDamageTypes) {
-    if (ctx.skillDamageTypes.has(blocked)) {
+    if (target.primaryDamageTypes.has(blocked)) {
       hasDamageTypeConflict = true;
       break;
     }
   }
   if (hasDamageTypeConflict) {
     score -= 28;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "provenConflict",
+        code: "supportBlocksTargetDamageType",
+        target: target.targetRef,
+        conditionScope: "damageType",
+      }),
+    );
   } else {
-    // Also penalize if a support blocks a damage type explicitly chosen in focusTags
     for (const blocked of signals.blockedDamageTypes) {
       if (ctx.focusDamageTypes.has(blocked)) {
         score -= 16;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "provenConflict",
+            code: "supportBlocksTargetDamageType",
+            target: target.targetRef,
+            conditionScope: "damageType",
+          }),
+        );
         break;
       }
     }
   }
 
-  // Check if support blocks an ailment actively produced by this skill or focused by the build
   let blocksFocusedOrSkillAilment = false;
   for (const blocked of signals.blockedMechanics) {
     const isConsumedPayoff =
@@ -1571,8 +1312,20 @@ function scoreSupportForContext(
     if (isConsumedPayoff) {
       continue;
     }
-    if (ctx.focusMechanics.has(blocked) || ctx.skill.produces.includes(blocked)) {
+    if (
+      ctx.focusMechanics.has(blocked) ||
+      target.selfProduces.has(blocked)
+    ) {
       blocksFocusedOrSkillAilment = true;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "supportBlocksTargetOrFocusAilment",
+          target: target.targetRef,
+          mechanic: blocked,
+          conditionScope: "selfTrigger",
+        }),
+      );
       break;
     }
   }
@@ -1580,47 +1333,414 @@ function scoreSupportForContext(
     score -= ctx.role === "setup" ? 24 : 16;
   }
 
-  // 4. Unmet foreign payoff/trigger prerequisites
-  let unmetExplicitConsumes = 0;
-  for (const consumed of signals.explicitConsumes) {
-    if (!ctx.activeBuildMechanics.has(consumed)) {
-      unmetExplicitConsumes += 1;
+  // 4. Three-way trigger & prerequisite evaluation:
+  //    (a) selfTriggerMechanics / selfScalingMechanics -> must be inflicted by THIS target skill
+  //    (b) targetStateMechanics -> existing target state / external build producer vs bare profile goal
+  //    (c) unknown/runtime conditions & primary execution mismatches
+  for (const mechanic of signals.selfTriggerMechanics) {
+    if (target.blockedMechanics.has(mechanic)) {
+      score -= 45;
+      hasBlockingConflict = true;
+      conflictedMechanics.add(mechanic);
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "targetBlocksSelfTriggerMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "selfTrigger",
+        }),
+      );
+    } else if (target.selfProduces.has(mechanic)) {
+      score += 8;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenSynergy",
+          code: "provenSelfTriggerMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "selfTrigger",
+        }),
+      );
+    } else {
+      // External build producers or bare profile goals do NOT prove that THIS
+      // target skill itself triggers the mechanic.
+      const hasProfileGoal = ctx.focusMechanics.has(mechanic);
+      const isExplicitConsume = signals.explicitConsumes.has(mechanic);
+      score -= hasProfileGoal
+        ? isExplicitConsume
+          ? 12
+          : 10
+        : isExplicitConsume
+          ? 26
+          : 18;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "openCondition",
+          code: "unprovenSelfTriggerMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: hasProfileGoal ? "profileGoal" : "selfTrigger",
+        }),
+      );
     }
-  }
-  if (unmetExplicitConsumes > 0) {
-    score -= 26 + (unmetExplicitConsumes - 1) * 10;
   }
 
-  let unmetImplicitTriggers = 0;
-  for (const triggered of signals.implicitTriggerMechanics) {
-    if (
-      !signals.explicitConsumes.has(triggered) &&
-      !ctx.activeBuildMechanics.has(triggered)
-    ) {
-      unmetImplicitTriggers += 1;
+  for (const mechanic of signals.selfScalingMechanics) {
+    if (signals.selfTriggerMechanics.has(mechanic)) continue;
+    if (target.blockedMechanics.has(mechanic)) {
+      score -= 45;
+      hasBlockingConflict = true;
+      conflictedMechanics.add(mechanic);
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "targetBlocksSelfTriggerMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "selfTrigger",
+        }),
+      );
     }
   }
-  if (unmetImplicitTriggers > 0) {
-    score -= 18 + (unmetImplicitTriggers - 1) * 8;
+
+  let unmetExplicitTargetState = 0;
+  let unmetImplicitTargetState = 0;
+  for (const mechanic of signals.targetStateMechanics) {
+    if (signals.selfTriggerMechanics.has(mechanic)) continue;
+    const isExplicit = signals.explicitConsumes.has(mechanic);
+    if (ctx.buildActiveProducers.has(mechanic)) {
+      score += isExplicit ? 10 : 6;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenSynergy",
+          code: "provenTargetStateMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "targetState",
+        }),
+      );
+    } else if (ctx.focusMechanics.has(mechanic)) {
+      // Bare profile goal is separated from an active producer in the build
+      score -= isExplicit ? 14 : 10;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "openCondition",
+          code: "targetStateProfileGoalOnly",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "profileGoal",
+        }),
+      );
+    } else {
+      if (isExplicit) {
+        unmetExplicitTargetState += 1;
+      } else {
+        unmetImplicitTargetState += 1;
+      }
+      reasons.push(
+        createSupportRankingReason({
+          kind: "openCondition",
+          code: "unmetTargetStateMechanic",
+          target: target.targetRef,
+          mechanic,
+          conditionScope: "targetState",
+        }),
+      );
+    }
+  }
+  if (unmetExplicitTargetState > 0) {
+    score -= 26 + (unmetExplicitTargetState - 1) * 10;
+  }
+  if (unmetImplicitTargetState > 0) {
+    score -= 18 + (unmetImplicitTargetState - 1) * 8;
+  }
+
+  // 5. Direct primary-skill effect signals (reusing #147 signals & #79 ranged classification)
+  const hasPayoffLessDamage =
+    ctx.role === "payoff" &&
+    hasRelevantLessDamageDrawback(support, signals, target, ctx);
+
+  // 5a. Speed (attack speed strictly for primary Attacks, cast speed strictly for primary Spells)
+  const { speedProfile } = signals;
+  if (speedProfile.hasPositiveSpeed) {
+    const attackSpeedApplies =
+      target.isPrimaryAttack && speedProfile.appliesToAttack;
+    const castSpeedApplies =
+      target.isPrimarySpell &&
+      !target.isPrimaryAttack &&
+      speedProfile.appliesToCast;
+
+    if (attackSpeedApplies && target.blocksAttackSpeedMod) {
+      score -= 30;
+      hasBlockingConflict = true;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "targetBlocksSpeedModification",
+          target: target.targetRef,
+          conditionScope: "runtimeState",
+        }),
+      );
+    } else if (castSpeedApplies && target.blocksCastSpeedMod) {
+      score -= 30;
+      hasBlockingConflict = true;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "targetBlocksSpeedModification",
+          target: target.targetRef,
+          conditionScope: "runtimeState",
+        }),
+      );
+    } else if (attackSpeedApplies) {
+      if (!speedProfile.isConditional && !hasPayoffLessDamage) {
+        score += 14;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "directBenefit",
+            code: "directAttackSpeedForAttack",
+            target: target.targetRef,
+          }),
+        );
+      } else if (speedProfile.conditionKind === "whileNotAtMaxRage") {
+        score += 4;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "openCondition",
+            code: "conditionalSpeedWhileNotAtMaxRage",
+            target: target.targetRef,
+            mechanic: "Rage",
+            conditionScope: "runtimeState",
+          }),
+        );
+      } else if (speedProfile.isConditional && !signals.hasUsageConditionDrawback) {
+        score += 4;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "openCondition",
+            code: "unknownRuntimeCondition",
+            target: target.targetRef,
+            conditionScope: "runtimeState",
+          }),
+        );
+      }
+    } else if (castSpeedApplies) {
+      if (!speedProfile.isConditional && !hasPayoffLessDamage) {
+        score += 12;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "directBenefit",
+            code: "directCastSpeedForSpell",
+            target: target.targetRef,
+          }),
+        );
+      } else if (speedProfile.isConditional && !signals.hasUsageConditionDrawback) {
+        score += 4;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "openCondition",
+            code: "unknownRuntimeCondition",
+            target: target.targetRef,
+            conditionScope: "runtimeState",
+          }),
+        );
+      }
+    }
+  }
+
+  // 5b. Distance damage scaling (Close Combat vs Longshot separated via primary execution)
+  if (signals.hasCloseRangeDamage) {
+    if (target.isPurePrimaryMelee) {
+      score += 14;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "directBenefit",
+          code: "closeRangeDamageForMelee",
+          target: target.targetRef,
+          conditionScope: "range",
+        }),
+      );
+    } else if (target.isPrimaryRanged) {
+      score -= 8;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "openCondition",
+          code: "closeRangeOnRangedTarget",
+          target: target.targetRef,
+          conditionScope: "range",
+        }),
+      );
+    } else if (target.isHybridMeleeRanged) {
+      score += 4;
+    }
+  }
+  if (signals.hasFarRangeDamage) {
+    if (target.isPrimaryRanged) {
+      score += 14;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "directBenefit",
+          code: "farRangeDamageForRanged",
+          target: target.targetRef,
+          conditionScope: "range",
+        }),
+      );
+    } else if (target.isPurePrimaryMelee) {
+      score -= 10;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "openCondition",
+          code: "farRangeOnMeleeTarget",
+          target: target.targetRef,
+          conditionScope: "range",
+        }),
+      );
+    } else if (target.isHybridMeleeRanged) {
+      score += 4;
+    }
+  }
+
+  // 5c. Unconditional Rage generation on melee hits counts as a directly usable
+  //     resource (pure Rage consumers and conditional Darkness/Bleed Rage
+  //     sources do NOT receive this direct melee-hit resource bonus).
+  const hasUnmetRageTrigger =
+    unmetExplicitTargetState > 0 || unmetImplicitTargetState > 0;
+  if (
+    signals.hasDirectMeleeHitRageGeneration &&
+    target.isPrimaryMelee &&
+    target.isPrimaryAttack
+  ) {
+    if (target.blockedMechanics.has("Rage")) {
+      score -= 35;
+      hasBlockingConflict = true;
+      conflictedMechanics.add("Rage");
+      reasons.push(
+        createSupportRankingReason({
+          kind: "provenConflict",
+          code: "targetBlocksSelfTriggerMechanic",
+          target: target.targetRef,
+          mechanic: "Rage",
+          conditionScope: "selfTrigger",
+        }),
+      );
+    } else if (!hasUnmetRageTrigger) {
+      score += 14;
+      reasons.push(
+        createSupportRankingReason({
+          kind: "directBenefit",
+          code: "rageGenerationOnMeleeHit",
+          target: target.targetRef,
+          mechanic: "Rage",
+        }),
+      );
+      if (ctx.focusMechanics.has("Rage")) {
+        score += 10;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "provenSynergy",
+            code: "focusRageGenerationMatch",
+            target: target.targetRef,
+            mechanic: "Rage",
+            focusTag: "Rage",
+          }),
+        );
+      }
+    }
+  }
+
+  // 5d. Unknown / runtime conditions & DoT-only mismatch on primary hit skills
+  if (signals.isDoTOnlySupport && !target.isPrimaryDoT && target.isPrimaryHit) {
+    score -= 16;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "dotSupportOnNonDotTarget",
+        target: target.targetRef,
+        conditionScope: "damageType",
+      }),
+    );
+  }
+  if (signals.hasUsageConditionDrawback) {
+    score -= 10;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "usageOrCooldownCondition",
+        target: target.targetRef,
+        conditionScope: "runtimeState",
+      }),
+    );
+  }
+  if (signals.hasAddedCooldownDrawback && !target.hasOwnCooldown) {
+    score -= 10;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "usageOrCooldownCondition",
+        target: target.targetRef,
+        conditionScope: "runtimeState",
+      }),
+    );
+  }
+  if (
+    signals.requiresMinionCondition &&
+    !target.isMinionOrTotem &&
+    !ctx.buildHasMinionFocus
+  ) {
+    score -= 14;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "unknownRuntimeCondition",
+        target: target.targetRef,
+        conditionScope: "runtimeState",
+      }),
+    );
+  }
+  if (
+    signals.requiresChargeHeldCondition &&
+    !CHARGE_MECHANICS.some((charge) => ctx.buildActiveProducers.has(charge))
+  ) {
+    score -= 12;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "unknownRuntimeCondition",
+        target: target.targetRef,
+        conditionScope: "runtimeState",
+      }),
+    );
+  }
+  if (signals.hasUnknownRuntimeCondition) {
+    score -= 10;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "unknownRuntimeCondition",
+        target: target.targetRef,
+        conditionScope: "runtimeState",
+      }),
+    );
   }
 
   // Off-element penalty: support is strictly scoped to a single foreign element
-  // (e.g., Fire/Lightning/Chaos) that neither the skill nor the build focuses on.
+  // that neither the target skill nor the build focuses on.
   if (
     !signals.isElementalUniversal &&
     signals.damageTypes.size > 0 &&
-    ctx.skillDamageTypes.size > 0
+    target.allDamageTypes.size > 0
   ) {
     const hasOverlapWithSkillOrBuild = [...signals.damageTypes].some(
       (dmgType) =>
-        ctx.skillDamageTypes.has(dmgType) || ctx.focusDamageTypes.has(dmgType),
+        target.allDamageTypes.has(dmgType) || ctx.focusDamageTypes.has(dmgType),
     );
     if (!hasOverlapWithSkillOrBuild) {
       score -= 12;
     }
   }
 
-  // 5. Build Focus-Tag matching (transparent & reflected in UI badges)
+  // 6. Build Focus-Tag matching (transparent & reflected in UI badges)
   const matchedFocusTags: string[] = [];
   let focusBonus = 0;
   let matchedSynergyFocusCount = 0;
@@ -1632,10 +1752,16 @@ function scoreSupportForContext(
       const lower = rawTag.trim().toLowerCase();
       if (!lower) continue;
 
-      // 5a. Ailment & synergy focus tags (e.g. Freeze, Ignite, Shock, Rage, ArmourBreak, Stun)
+      // 6a. Ailment & synergy focus tags
       const mappedMechanics = FOCUS_TAG_TO_MECHANICS[lower];
       if (mappedMechanics) {
         const primaryMechanic = mappedMechanics[0];
+        const hasConflictedPrimary =
+          primaryMechanic !== undefined &&
+          conflictedMechanics.has(primaryMechanic);
+        if (hasConflictedPrimary) {
+          continue;
+        }
         const blocksPrimaryWithoutPayoffRole =
           primaryMechanic !== undefined &&
           signals.blockedMechanics.has(primaryMechanic) &&
@@ -1644,6 +1770,7 @@ function scoreSupportForContext(
           !blocksPrimaryWithoutPayoffRole &&
           mappedMechanics.some(
             (mechanic) =>
+              !conflictedMechanics.has(mechanic) &&
               signals.mechanics.has(mechanic) &&
               (!signals.blockedMechanics.has(mechanic) ||
                 (signals.explicitConsumes.has(mechanic) &&
@@ -1657,7 +1784,7 @@ function scoreSupportForContext(
         continue;
       }
 
-      // 5b. Damage type focus tags (Cold, Fire, Lightning, Physical, Chaos)
+      // 6b. Damage type focus tags
       const mappedDamageType = FOCUS_TAG_TO_DAMAGE_TYPE[lower];
       if (mappedDamageType) {
         if (signals.blockedDamageTypes.has(mappedDamageType)) {
@@ -1672,22 +1799,22 @@ function scoreSupportForContext(
             support,
             signals,
             mappedDamageType,
+            target,
             ctx,
           );
         if (isElementalMatch || isDirectMatch) {
           matchedFocusTags.push(rawTag);
           matchedDamageFocusCount += 1;
-          // Prioritize element/damage matches that also align with the active skill's damage type
           const matchesSkillElement =
-            ctx.skillDamageTypes.has(mappedDamageType) ||
-            (isElementalMatch && ctx.skillHasElementalDamage);
+            target.primaryDamageTypes.has(mappedDamageType) ||
+            (isElementalMatch && target.hasPrimaryElementalDamage);
           const weight = matchesSkillElement ? 14 : 9;
           focusBonus += matchedDamageFocusCount === 1 ? weight : 5;
         }
         continue;
       }
 
-      // 5c. Playstyle / archetype / defense focus tags
+      // 6c. Playstyle / archetype / defense focus tags
       if (signals.playstyleTokens.has(lower)) {
         matchedFocusTags.push(rawTag);
         matchedPlaystyleFocusCount += 1;
@@ -1699,24 +1826,62 @@ function scoreSupportForContext(
   }
   score += Math.min(focusBonus, 34);
 
-  // 6. Active Skill affinity (works even when the user has not selected focus tags yet)
+  // 7. Target Skill affinity (separates primary damage types from secondary sub-effects)
   let skillAffinityBonus = 0;
   if (!hasDamageTypeConflict) {
-    const matchesSkillElementDirect = [...ctx.skillDamageTypes].some(
+    const matchesPrimaryElementDirect = [...target.primaryDamageTypes].some(
       (dmgType) =>
         signals.damageTypes.has(dmgType) &&
-        !isPureForeignAilmentSupportForDamageType(support, signals, dmgType, ctx),
+        !isPureForeignAilmentSupportForDamageType(
+          support,
+          signals,
+          dmgType,
+          target,
+          ctx,
+        ),
     );
-    const matchesSkillElementUniversal =
-      ctx.skillHasElementalDamage && signals.isElementalUniversal;
-    if (matchesSkillElementDirect || matchesSkillElementUniversal) {
+    const matchesPrimaryElementUniversal =
+      target.hasPrimaryElementalDamage && signals.isElementalUniversal;
+    if (matchesPrimaryElementDirect || matchesPrimaryElementUniversal) {
       skillAffinityBonus += 10;
+      if (!hasBlockingConflict) {
+        reasons.push(
+          createSupportRankingReason({
+            kind: "directBenefit",
+            code: "directPrimaryDamageMatch",
+            target: target.targetRef,
+            conditionScope: "damageType",
+          }),
+        );
+      }
+    } else {
+      // Secondary-only damage types (e.g. Shred's triggered Ice Fragments)
+      // provide a minor secondary bonus without overriding primary attack scaling.
+      const matchesSecondaryElementDirect = [...target.secondaryDamageTypes].some(
+        (dmgType) =>
+          signals.damageTypes.has(dmgType) &&
+          !isPureForeignAilmentSupportForDamageType(
+            support,
+            signals,
+            dmgType,
+            target,
+            ctx,
+          ),
+      );
+      const matchesSecondaryElementUniversal =
+        target.hasAnyElementalDamage &&
+        !target.hasPrimaryElementalDamage &&
+        signals.isElementalUniversal;
+      if (matchesSecondaryElementDirect || matchesSecondaryElementUniversal) {
+        skillAffinityBonus += 2;
+      }
     }
 
     const matchesSkillMechanic =
       !blocksFocusedOrSkillAilment &&
-      [...ctx.skillMechanics].some(
+      [...target.skillMechanics].some(
         (mechanic) =>
+          !conflictedMechanics.has(mechanic) &&
           signals.mechanics.has(mechanic) &&
           (!signals.blockedMechanics.has(mechanic) ||
             (signals.explicitConsumes.has(mechanic) && ctx.role === "payoff")),
@@ -1727,11 +1892,8 @@ function scoreSupportForContext(
   }
   score += Math.min(skillAffinityBonus, 20);
 
-  // 7. Role-specific trade-off sensitivity
-  if (
-    ctx.role === "payoff" &&
-    hasRelevantLessDamageDrawback(support, signals, ctx)
-  ) {
+  // 8. Role-specific trade-off sensitivity
+  if (hasPayoffLessDamage) {
     score -= 18;
   }
   if (
@@ -1750,7 +1912,65 @@ function scoreSupportForContext(
     score,
     fillsMissingMechanics,
     matchedFocusTags,
+    rankingReasons: sortAndDeduplicateRankingReasons(reasons),
+    hasBlockingConflict,
   };
+}
+
+function resolveEligibleTargetsForSupport(
+  ctx: ScoringContext,
+  supportTargets: SupportTargetAttribution,
+  targetFilter: SupportExplorerTargetFilter,
+): readonly TargetSkillProfile[] {
+  const targets: TargetSkillProfile[] = [];
+  if (targetFilter !== "socketed" && supportTargets.supportsMainSkill) {
+    targets.push(ctx.mainTarget);
+  }
+  if (
+    targetFilter !== "main" &&
+    supportTargets.supportedSocketedSkillIds.length > 0
+  ) {
+    const supportedIdSet = new Set(supportTargets.supportedSocketedSkillIds);
+    for (const socketedTarget of ctx.socketedTargets) {
+      if (supportedIdSet.has(socketedTarget.skill.id)) {
+        targets.push(socketedTarget);
+      }
+    }
+  }
+  if (targets.length === 0) {
+    return [ctx.mainTarget];
+  }
+  return targets;
+}
+
+function scoreSupportForContext(
+  support: SupportDefinition,
+  ctx: ScoringContext,
+  supportTargets: SupportTargetAttribution,
+  targetFilter: SupportExplorerTargetFilter,
+): SupportTargetScoreResult {
+  const signals = analyzeSupportRankingSignals(support);
+  const eligibleTargets = resolveEligibleTargetsForSupport(
+    ctx,
+    supportTargets,
+    targetFilter,
+  );
+
+  let bestResult: SupportTargetScoreResult | undefined;
+  for (const target of eligibleTargets) {
+    const candidate = scoreSupportForTarget(support, signals, target, ctx);
+    if (
+      bestResult === undefined ||
+      candidate.score > bestResult.score
+    ) {
+      bestResult = candidate;
+    }
+  }
+
+  return (
+    bestResult ??
+    scoreSupportForTarget(support, signals, ctx.mainTarget, ctx)
+  );
 }
 
 function compareExploredGroups(
@@ -1982,15 +2202,13 @@ export function exploreCompatibleSupports(
 
     const groupUsedInOtherSlots: SupportBuildUsageRef[] = [];
     const seenGroupUsageKeys = new Set<string>();
-    const groupMissingMechanics = new Set<MechanicTag>();
-    const groupMatchedFocusTagSet = new Set<string>();
     const groupIntentSet = new Set<SupportIntent>();
-
-    let bestVariantScore = Number.NEGATIVE_INFINITY;
 
     interface EvaluatedVariant {
       readonly explored: ExploredSupportVariant;
       readonly supportId: string;
+      readonly score: number;
+      readonly fillsMissingMechanics: readonly MechanicTag[];
       readonly categories: readonly SupportExplorerCategory[];
       readonly searchEvaluation?: VariantSearchEvaluation;
       readonly matchesSearch: boolean;
@@ -2002,6 +2220,7 @@ export function exploreCompatibleSupports(
       readonly explored: ExploredSupportVariant;
       readonly supportId: string;
       readonly score: number;
+      readonly hasBlockingConflict: boolean;
       readonly fillsMissingMechanics: readonly MechanicTag[];
       readonly searchEvaluation?: VariantSearchEvaluation;
       readonly matchesSearch: boolean;
@@ -2032,17 +2251,19 @@ export function exploreCompatibleSupports(
         groupIntentSet.add(intent);
       }
 
-      const { score, fillsMissingMechanics, matchedFocusTags } =
-        scoreSupportForContext(support, scoringContext);
-      if (score > bestVariantScore) {
-        bestVariantScore = score;
-      }
-      for (const mechanic of fillsMissingMechanics) {
-        groupMissingMechanics.add(mechanic);
-      }
-      for (const tag of matchedFocusTags) {
-        groupMatchedFocusTagSet.add(tag);
-      }
+      const {
+        score,
+        fillsMissingMechanics,
+        matchedFocusTags,
+        rankingReasons,
+        hasBlockingConflict,
+      } = scoreSupportForContext(
+        support,
+        scoringContext,
+        supportTargets,
+        targetFilter,
+      );
+      const primaryRankingReason = rankingReasons[0];
 
       const variantDesiredEffects = getSupportDesiredEffects(support);
       const searchEvaluation = hasActiveSearch
@@ -2073,10 +2294,14 @@ export function exploreCompatibleSupports(
           usedInOtherSlots,
           matchedFocusTags,
           desiredEffects: variantDesiredEffects,
+          recommendationScore: score,
+          rankingReasons,
+          ...(primaryRankingReason ? { primaryRankingReason } : {}),
           supportTargets,
         },
         supportId: support.id,
         score,
+        hasBlockingConflict,
         fillsMissingMechanics,
         ...(searchEvaluation ? { searchEvaluation } : {}),
         matchesSearch,
@@ -2092,8 +2317,9 @@ export function exploreCompatibleSupports(
     const evaluatedVariants: EvaluatedVariant[] = rawEvaluated.map((item) => {
       const variantCategories: SupportExplorerCategory[] = [];
       if (
-        item.score >= RECOMMENDED_SCORE_THRESHOLD ||
-        item.fillsMissingMechanics.length > 0
+        !item.hasBlockingConflict &&
+        (item.score >= RECOMMENDED_SCORE_THRESHOLD ||
+          item.fillsMissingMechanics.length > 0)
       ) {
         variantCategories.push("recommended");
       }
@@ -2117,6 +2343,8 @@ export function exploreCompatibleSupports(
       return {
         explored: item.explored,
         supportId: item.supportId,
+        score: item.score,
+        fillsMissingMechanics: item.fillsMissingMechanics,
         categories: variantCategories,
         ...(item.searchEvaluation
           ? { searchEvaluation: item.searchEvaluation }
@@ -2191,10 +2419,6 @@ export function exploreCompatibleSupports(
     }
 
     const exploredVariants = evaluatedVariants.map((item) => item.explored);
-    const fillsMissingMechanics = [...groupMissingMechanics];
-    const matchedFocusTags = activeFocusTags.filter((tag) =>
-      groupMatchedFocusTagSet.has(tag),
-    );
     const defaultSelectedSupportId =
       group.socketedSupportId ?? exploredVariants[0]!.support.id;
     const defaultVariant =
@@ -2206,6 +2430,27 @@ export function exploreCompatibleSupports(
       scopedMatchingVariants: readonly EvaluatedVariant[],
       restrictToCategories?: readonly SupportExplorerCategory[],
     ): ExploredSupportGroup => {
+      // Only qualifying variants contribute to family rank, reasons, focus matches,
+      // and combo gap coverage; filtered-out stages never leak into the family summary.
+      let rankingVariant = scopedMatchingVariants[0]!;
+      const scopedMissingMechanics = new Set<MechanicTag>();
+      const scopedMatchedFocusTagSet = new Set<string>();
+      for (const variant of scopedMatchingVariants) {
+        if (variant.score > rankingVariant.score) {
+          rankingVariant = variant;
+        }
+        for (const mechanic of variant.fillsMissingMechanics) {
+          scopedMissingMechanics.add(mechanic);
+        }
+        for (const tag of variant.explored.matchedFocusTags) {
+          scopedMatchedFocusTagSet.add(tag);
+        }
+      }
+      const fillsMissingMechanics = [...scopedMissingMechanics];
+      const matchedFocusTags = activeFocusTags.filter((tag) =>
+        scopedMatchedFocusTagSet.has(tag),
+      );
+
       const scopedCategories =
         restrictToCategories ??
         SUPPORT_EXPLORER_CATEGORIES.filter((category) =>
@@ -2263,7 +2508,12 @@ export function exploreCompatibleSupports(
         ...(previewSupportId ? { previewSupportId } : {}),
         isLineageOnly: group.isLineageOnly,
         hasLineage: group.hasLineage,
-        recommendationScore: bestVariantScore,
+        recommendationScore: rankingVariant.score,
+        rankingSupportId: rankingVariant.supportId,
+        rankingReasons: rankingVariant.explored.rankingReasons,
+        ...(rankingVariant.explored.primaryRankingReason
+          ? { primaryRankingReason: rankingVariant.explored.primaryRankingReason }
+          : {}),
         categories: scopedCategories,
         fillsMissingMechanics,
         matchedFocusTags,
