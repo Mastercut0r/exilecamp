@@ -401,6 +401,12 @@ export const DE_MESSAGES: UiMessages = {
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
     effectCondition: {
+      rageGain: (skill, gain, attackSpeed) =>
+        `${skill} gewährt pro Nahkampftreffer bis zu ${gain} Wut. Am Maximum gibt es keine weitere Wut.` +
+        (attackSpeed ? ` Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um ${attackSpeed} % erhöht.` : ""),
+      rageSpend: (skill, damage, cost, skipChance) =>
+        `Unter ${cost} Wut kein Bonus. Ab ${cost} Wut verursacht ${skill} ${damage} % mehr Schaden und verbraucht ${cost} Wut.` +
+        (skipChance ? ` Mit ${skipChance} % Chance entfällt der Verbrauch und der Bonus bleibt.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} verursacht nur gegen blutende Ziele ${value} % mehr physischen Nahkampfschaden. Eine bestehende Blutung genügt. Mit Blutlust kann ${skill} selbst keine Blutung verursachen.`,
       coldExposure: (skill, seconds) =>

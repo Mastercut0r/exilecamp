@@ -400,6 +400,12 @@ export const EN_MESSAGES: UiMessages = {
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
     effectCondition: {
+      rageGain: (skill, gain, attackSpeed) =>
+        `${skill} grants up to ${gain} Rage per melee hit. At maximum Rage you gain no more.` +
+        (attackSpeed ? ` Attack speed is increased by ${attackSpeed}% only below maximum Rage.` : ""),
+      rageSpend: (skill, damage, cost, skipChance) =>
+        `No bonus below ${cost} Rage. At ${cost} Rage or more, ${skill} deals ${damage}% more damage and spends ${cost} Rage.` +
+        (skipChance ? ` You have a ${skipChance}% chance to skip spending Rage and keep the bonus.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} deals ${value}% more physical melee damage only against bleeding targets. An existing bleed is enough. With Bloodlust, ${skill} cannot inflict Bleeding itself.`,
       coldExposure: (skill, seconds) =>

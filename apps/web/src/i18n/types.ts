@@ -326,9 +326,12 @@ export interface UiMessages {
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
     readonly effectCondition: Readonly<Record<
-      EffectCondition["kind"],
+      Exclude<EffectCondition["kind"], "rageGain" | "rageSpend">,
       (skill: string, value: number) => string
-    >>;
+    >> & {
+      readonly rageGain: (skill: string, gain: number, attackSpeed?: number) => string;
+      readonly rageSpend: (skill: string, damage: number, cost: number, skipChance?: number) => string;
+    };
     readonly coreEffectsHeading: string;
     readonly tradeoffsHeading: string;
     readonly curatedNoteHeading: string;

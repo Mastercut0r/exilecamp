@@ -152,10 +152,12 @@ export function formatSupportRankingReason(
         }
         return `Offen, ob ${skillName} die Bedingung selbst auslöst.`;
       case "targetStateProfileGoalOnly":
+        if (reason.mechanic === "Rage") return "Wut ist bisher nur Profilziel. Im Build fehlt eine bekannte Quelle.";
         return mechanicLabel
           ? `Benötigt ${mechanicLabel} am Ziel – bisher nur Profilziel ohne aktive Build-Quelle.`
           : "Benötigt einen Zielzustand – bisher nur Profilziel ohne aktive Build-Quelle.";
       case "unmetTargetStateMechanic":
+        if (reason.mechanic === "Rage") return "Du brauchst Wut. Im Build fehlt eine bekannte Quelle.";
         return mechanicLabel
           ? `Benötigt ${mechanicLabel} am Ziel – derzeit ohne bekannte Quelle im Build.`
           : "Benötigt einen Zielzustand – derzeit ohne bekannte Quelle im Build.";
@@ -180,6 +182,7 @@ export function formatSupportRankingReason(
           ? `${skillName} kann ${mechanicLabel} selbst auslösen.`
           : `${skillName} erfüllt die Auslösebedingung selbst.`;
       case "provenTargetStateMechanic":
+        if (reason.mechanic === "Rage") return "Der Build enthält eine Wutquelle. Deine aktuelle Wut bleibt offen.";
         return mechanicLabel
           ? `Nutzt ${mechanicLabel} aus einer aktiven Quelle im Build.`
           : "Nutzt einen aktiv erzeugten Zielzustand aus dem Build.";
@@ -226,10 +229,12 @@ export function formatSupportRankingReason(
       }
       return `Open whether ${skillName} triggers this condition on its own.`;
     case "targetStateProfileGoalOnly":
+      if (reason.mechanic === "Rage") return "Rage is a profile goal only. The build has no known source.";
       return mechanicLabel
         ? `Requires ${mechanicLabel} on the target — profile goal only with no active build source.`
         : "Requires a target state — profile goal only with no active build source.";
     case "unmetTargetStateMechanic":
+      if (reason.mechanic === "Rage") return "You need Rage. The build has no known source.";
       return mechanicLabel
         ? `Requires ${mechanicLabel} on the target — no known source in the build yet.`
         : "Requires a target state — no known source in the build yet.";
@@ -254,6 +259,7 @@ export function formatSupportRankingReason(
         ? `${skillName} can trigger ${mechanicLabel} on its own.`
         : `${skillName} satisfies the trigger condition on its own.`;
     case "provenTargetStateMechanic":
+      if (reason.mechanic === "Rage") return "The build has a Rage source. Your current Rage is unknown.";
       return mechanicLabel
         ? `Uses ${mechanicLabel} supplied by an active build source.`
         : "Uses a target state supplied by an active build source.";
