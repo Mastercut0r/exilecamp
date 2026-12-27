@@ -1420,6 +1420,42 @@ describe("support-explorer domain engine (S4.1)", () => {
     expect(rageRankT13).toBeLessThan(5);
   });
 
+  it("binds duration and projectile counts to verified parts of one target (#165)", () => {
+    const skill = (id: string) => requireSkill((s) => s.id === id);
+    const byName = (name: string) => SUPPORTS_DATA.supports.find((s) => s.name === name)!;
+    const condition = (
+      target: SkillDefinition, support: SupportDefinition,
+      options: Parameters<typeof exploreCompatibleSupports>[3] = {},
+    ) => exploreCompatibleSupports(target, "payoff", [support], options)
+      .groups[0]!.variants[0]!.effectCondition;
+    const fire = skill("Fireball");
+    const spark = skill("Spark");
+    const drain = skill("EssenceDrain");
+    for (const [stage, lessDuration] of [["I", 20], ["II", 10]] as const) {
+      const swift = byName(`Swift Affliction ${stage}`);
+      const multi = byName(`Multishot ${stage}`);
+      for (const target of [drain, skill("Contagion")]) {
+        expect(condition(target, swift)).toEqual({
+          kind: "timedChaos", value: 30, lessDuration, target, projectileHit: target === drain,
+        });
+      }
+      expect(condition(fire, multi)).toEqual({
+        kind: "fireInfusionRing", value: 2, fixedFirebolts: 12, target: fire,
+      });
+      expect(condition(spark, multi)).toEqual({ kind: "coldInfusionNova", value: 2, target: spark });
+      expect(condition(drain, multi)).toBeUndefined();
+      expect(condition(fire, swift)).toBeUndefined();
+      expect(condition(drain, { ...swift, drawbacks: [] })).toBeUndefined();
+      expect(condition(fire, { ...multi, constantStats: [] })).toBeUndefined();
+      const { projectileLaunch, ...unknown } = fire;
+      expect(condition(unknown, multi)).toBeUndefined();
+      const meta = { socketedActiveSkills: [spark] };
+      expect(condition(fire, multi, meta)).toBeUndefined();
+      expect(condition(fire, multi, { ...meta, targetFilter: "socketed" })?.target).toBe(spark);
+    }
+    expect(condition(fire, byName("Burst Nova"))).toBeUndefined();
+  });
+
   it("binds Rage gain, speed and spending to the selected target and catalog stage (#164)", () => {
     const shred = requireSkill((s) => s.id === "WolfShred");
     const lunar = requireSkill((s) => s.id === "LunarAssault");

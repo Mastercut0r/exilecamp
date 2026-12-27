@@ -71,6 +71,29 @@ export interface SyncSummary {
   readonly outputFiles: readonly string[];
 }
 
+// Keep only launch patterns with a verified mapping of every part. A repeated
+// base_is_projectile on the explosion does not imply a second launch.
+export function classifyProjectileLaunch(sets: RawSkillEffect["statSets"]): SkillDefinition["projectileLaunch"] {
+  const [base, next, bolts] = sets;
+  const fixed = "number_of_projectiles_cannot_be_modified";
+  if (!base || !next || !sets.every((set) => set.stats.includes("base_is_projectile")) ||
+      base.stats.includes(fixed) || next.stats.includes(fixed)) return;
+
+  if (sets.length === 2 && base.label === "Base" && next.label === "Cold-Infused" &&
+      sets.every((set) => set.stats.includes("base_number_of_projectiles")) &&
+      next.stats.includes("projectiles_nova")) {
+    return { kind: "coldInfusionNova" };
+  }
+  if (sets.length !== 3 || base.label !== "Projectile" || next.label !== "Explosion" ||
+      bolts?.label !== "Firebolts" || !base.stats.includes("active_skill_consumes_a_fire_infusion") ||
+      !bolts.stats.includes(fixed)) return;
+  const counts = bolts.constantStats.filter((stat) => stat.id === "base_number_of_projectiles");
+  const count = counts[0]?.value;
+  if (counts.length === 1 && count && Number.isInteger(count) && count > 0) {
+    return { kind: "fireInfusionRing", fixedFirebolts: count };
+  }
+}
+
 export function buildSkillsAndSupportsDatasets(params: {
   meta: GeneratedDatasetMeta;
   skillTypes: readonly string[];
@@ -175,6 +198,12 @@ export function buildSkillsAndSupportsDatasets(params: {
             })
           : undefined;
 
+      const projectileLaunch = classifyProjectileLaunch(effect?.statSets ?? []);
+      const timedChaosDoT = effect?.statSets.some((set) =>
+        set.stats.includes("base_chaos_damage_to_deal_per_minute") &&
+        set.stats.includes("base_decay_to_inflict_per_minute") &&
+        set.constantStats.some(({ id, value }) => id === "base_skill_effect_duration" && value > 0),
+      );
       skills.push({
         id: gem.variantId,
         name: gem.name,
@@ -201,6 +230,8 @@ export function buildSkillsAndSupportsDatasets(params: {
           : {}),
         constantStats,
         stats,
+        ...(projectileLaunch ? { projectileLaunch } : {}),
+        ...(timedChaosDoT ? { timedChaosDoT: true } : {}),
         ...(translatedEffects && translatedEffects.coreEffects.length > 0
           ? { coreEffects: translatedEffects.coreEffects }
           : {}),

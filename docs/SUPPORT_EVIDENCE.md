@@ -48,6 +48,30 @@ Den vorhandenen [Rankinggrund aus #148](../packages/domain/src/support-ranking.t
 
 Für beide Skills genügt dieselbe Regel ohne Namensabfrage. Bei unklarer Reichweite nur die belegte Voraussetzung nennen. Fehlt auch die Zuordnung zum Effekt, bleibt der bisherige Grund ohne Zusatz, Zahl oder Sperre. Keine zweite Stat-Auswertung in React. Beim Wechsel von Ziel, Variante oder Stufe neu zuordnen. Kein Eingriff in Ranking oder Belegung. Die Gegenfrage „Was ändert sich, wenn ein anderer Skill vorher einfriert?“ mit Mondangriff als Transfer im eigenen Labor prüfen. Diese Abnahme steht aus.
 
+## Welche Skillteile ändern sich? [#165](https://github.com/Mastercut0r/path-of-exile-2/issues/165)
+
+Die lokalen Dateien stimmen per Git-Blob-ID mit [act_int.lua][parts] und [sup_dex.lua][multi] aus PoB2 `b5948e2` überein. Vor dem Import enthielt der Katalog die Supportwerte als `effects`, `drawbacks` und `constantStats`. Bei Skills stammen die flachen Stats nur aus dem ersten Set. Die übersetzten Gruppen in `coreEffects` lassen wiederholte Zeilen aus. So war bei Feuerball zwar „+12“ sichtbar, die feste Anzahl aber nicht strukturiert zugeordnet.
+
+| Skill | Befund je Stat-Set | Reichweite der Karte |
+| --- | --- | --- |
+| [Essence Drain][drain] | „Projectile“ enthält den direkten Chaostreffer. Erst „Damage over Time“ enthält Chaosschaden pro Minute, Verfall und 4 s Basisdauer. | 30 % mehr Schaden über Zeit. Der anfängliche Projektiltreffer erhält diesen Bonus nicht. |
+| [Contagion][contagion] | Ein Set mit Chaosschaden pro Minute, Verfall und 5 s Basisdauer. | Derselbe Zeitbonus. Keine Aussage zu weiteren übertragenen Effekten. |
+| [Feuerball][fireball] | „Projectile“ und „Explosion“ ohne Mengensperre. Nur „Firebolts“ enthält sowohl `base_number_of_projectiles = 12` als auch `number_of_projectiles_cannot_be_modified`. Die Beschreibung verknüpft den Ring mit Feuerinfusion. | Zwei zusätzliche Projektile beim Abschuss. Entsteht ein Ring, bleiben es zwölf Feuerblitze je Ring. Die Explosion ist kein weiterer Abschuss. |
+| [Spark][spark] | „Base“ und „Cold-Infused“ enthalten eine stufenabhängige Projektilzahl, beide ohne Mengensperre. Das zweite Set hat zusätzlich `projectiles_nova`. | Zwei zusätzliche Projektile auch bei Kälteinfusion. Keine feste Ringgröße aus Feuerball übernehmen. |
+
+[Schneller Verfall I und II][swift] haben jeweils ein Set mit 30 % mehr Schaden über Zeit und separat 30 % mehr Wirkung schädigender Beeinträchtigungen. Die Dauer von Fertigkeitseffekten und schädigenden Beeinträchtigungen sinkt um 20 bzw. 10 %. Die beiden Boni werden nicht addiert. [Mehrfachschuss I und II][multi] haben jeweils ein Set mit +2 Projektilen, 35 bzw. 25 % weniger Schaden und jeweils 20 % weniger Tempo. Daraus folgen weder Ring- oder Trefferzahlen noch ein Gesamtschadensgewinn.
+
+Der [Import](../packages/data-sync/src/sync.ts) hält vor der Textübersetzung nur zwei optionale Belege fest. `timedChaosDoT` verlangt Chaosschaden über Zeit, Verfall und Basisdauer im selben Set. Auch [Profane Ritual][ritual] erfüllt dies mit 2 s. `projectileLaunch` erkennt ausschließlich die beiden geprüften Set-Folgen anhand der Teilbezeichnungen und Stats. Es gibt keinen allgemeinen Ablaufgraphen. Bei geänderten Set-Folgen, fehlenden Werten oder mehreren möglichen Zielen entfällt der jeweilige Zusatz. Bei einer Aktualisierung die Bedeutung der Teilbezeichnungen und Infusionen erneut gegen die Beschreibungen prüfen.
+
+[parts]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua
+[drain]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L7037
+[contagion]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L3949
+[fireball]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L7917-L8206
+[spark]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L20449
+[ritual]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L16561
+[swift]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/sup_dex.lua#L5391-L5470
+[multi]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/sup_dex.lua#L3174-L3261
+
 ## Offline nachzählen
 
 Nach `pnpm install --frozen-lockfile` im Projektstamm in PowerShell ausführen (geprüft mit Node 24 und pnpm 10). Die Ausgabe nennt Paare, verschiedene Skills und verschiedene Support-Einträge. Die sieben Skill-IDs führen zur obigen Rohdatenprüfung. Fehlende Zeilen wie `Filter` und `unklar` bedeuten null.

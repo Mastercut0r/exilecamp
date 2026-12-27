@@ -191,6 +191,12 @@ export interface SkillDefinition {
   readonly spiritReservation?: number;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  /** A timed Chaos DoT and Decay in the same stat set. */
+  readonly timedChaosDoT?: true;
+  /** Verified launch pattern from complete PoB stat sets, before display deduplication. */
+  readonly projectileLaunch?:
+    | { readonly kind: "fireInfusionRing"; readonly fixedFirebolts: number }
+    | { readonly kind: "coldInfusionNova" };
   /**
    * Localized mechanical core effects extracted from PoB2 statSets and translated
    * via official PoE 2 stat descriptions (constant stats + Lv. 1–20 scaling ranges).
