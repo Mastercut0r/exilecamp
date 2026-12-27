@@ -10,9 +10,12 @@ import {
   SUPPORT_DESIRED_EFFECTS,
   getSupportDesiredEffectLabel,
   getSupportDesiredEffects,
+  getSupportSpeedEffectProfile,
   hasCloseRangeDamageEffect,
+  hasFarRangeDamageEffect,
   hasPositiveSpeedEffect,
   hasRageGenerationEffect,
+  hasUnconditionalMeleeHitRageGeneration,
   matchesAnyDesiredEffect,
   supportHasDesiredEffect,
 } from "./support-effects.js";
@@ -177,5 +180,59 @@ describe("support-effects reusable desired-effect signals (#147)", () => {
     expect(matchesAnyDesiredEffect(rageI, ["speed", "rageGeneration"])).toBe(
       true,
     );
+  });
+
+  it("distinguishes attack vs cast speed, conditional speed, far-range damage, and unconditional melee-hit Rage generation (#148)", () => {
+    const rapidAttacksI = requireSupportByName("Rapid Attacks I");
+    const rapidCastingI = requireSupportByName("Rapid Casting I");
+    const rageI = requireSupportByName("Rage I");
+    const rageIII = requireSupportByName("Rage III");
+    const bloodthirst = requireSupportByName("Bloodthirst");
+    const innerRage = requireSupportByName("Inner Rage");
+    const relentlessRage = requireSupportByName("Relentless Rage");
+    const rageforgedI = requireSupportByName("Rageforged I");
+    const closeCombatI = requireSupportByName("Close Combat I");
+    const longshotI = requireSupportByName("Longshot I");
+    const longshotII = requireSupportByName("Longshot II");
+
+    expect(getSupportSpeedEffectProfile(rapidAttacksI)).toEqual({
+      hasPositiveSpeed: true,
+      appliesToAttack: true,
+      appliesToCast: false,
+      isConditional: false,
+      conditionKind: "none",
+    });
+    expect(getSupportSpeedEffectProfile(rapidCastingI)).toEqual({
+      hasPositiveSpeed: true,
+      appliesToAttack: false,
+      appliesToCast: true,
+      isConditional: false,
+      conditionKind: "none",
+    });
+    expect(getSupportSpeedEffectProfile(rageI)).toEqual({
+      hasPositiveSpeed: false,
+      appliesToAttack: false,
+      appliesToCast: false,
+      isConditional: false,
+      conditionKind: "none",
+    });
+    expect(getSupportSpeedEffectProfile(rageIII)).toEqual({
+      hasPositiveSpeed: true,
+      appliesToAttack: true,
+      appliesToCast: false,
+      isConditional: true,
+      conditionKind: "whileNotAtMaxRage",
+    });
+
+    expect(hasUnconditionalMeleeHitRageGeneration(rageI)).toBe(true);
+    expect(hasUnconditionalMeleeHitRageGeneration(rageIII)).toBe(true);
+    expect(hasUnconditionalMeleeHitRageGeneration(bloodthirst)).toBe(false);
+    expect(hasUnconditionalMeleeHitRageGeneration(innerRage)).toBe(false);
+    expect(hasUnconditionalMeleeHitRageGeneration(relentlessRage)).toBe(false);
+    expect(hasUnconditionalMeleeHitRageGeneration(rageforgedI)).toBe(false);
+
+    expect(hasFarRangeDamageEffect(longshotI)).toBe(true);
+    expect(hasFarRangeDamageEffect(longshotII)).toBe(true);
+    expect(hasFarRangeDamageEffect(closeCombatI)).toBe(false);
   });
 });

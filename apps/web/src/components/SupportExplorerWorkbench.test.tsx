@@ -819,7 +819,9 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     ).categoryCounts.recommended;
     expect(recommendedCount).toBeLessThan(expectedCount);
     expect(getRenderedCardHeadings()).toHaveLength(recommendedCount);
-    expect(getRenderedCardHeadings()).not.toContain("Rausch I");
+    // Since #148, Rage I is a directly usable melee Rage source and qualifies for Recommended,
+    // while non-recommended full-text hits (e.g. Enduring Impact) are filtered out.
+    expect(getRenderedCardHeadings()).toContain("Rausch I");
 
     // Choosing a category with zero hits shows empty state with quick jump back to "Alle Treffer"
     clickButton(getCategoryTab("clearAoe"));

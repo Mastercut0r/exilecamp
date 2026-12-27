@@ -1,0 +1,1046 @@
+import type {
+  MechanicTag,
+  SkillDefinition,
+  SupportDefinition,
+} from "./data-types.js";
+import type { LocalizedText } from "./i18n.js";
+import {
+  classifyRangedAttackSkill,
+  type RangedAttackClassification,
+} from "./skill-discovery.js";
+import {
+  getSupportSpeedEffectProfile,
+  hasCloseRangeDamageEffect,
+  hasFarRangeDamageEffect,
+  hasRageGenerationEffect,
+  hasUnconditionalMeleeHitRageGeneration,
+  type SupportSpeedEffectProfile,
+} from "./support-effects.js";
+
+export type DamageElementTag =
+  | "physical"
+  | "fire"
+  | "cold"
+  | "lightning"
+  | "chaos";
+
+export const ALL_DAMAGE_TYPES: readonly DamageElementTag[] = [
+  "physical",
+  "fire",
+  "cold",
+  "lightning",
+  "chaos",
+];
+
+export const ELEMENTAL_DAMAGE_TYPES: readonly DamageElementTag[] = [
+  "fire",
+  "cold",
+  "lightning",
+];
+
+export const ELEMENTAL_AILMENT_MECHANICS: readonly MechanicTag[] = [
+  "Freeze",
+  "Chill",
+  "Ignite",
+  "Shock",
+];
+
+export const FOCUS_TAG_TO_DAMAGE_TYPE: Readonly<
+  Record<string, DamageElementTag>
+> = {
+  physical: "physical",
+  fire: "fire",
+  cold: "cold",
+  lightning: "lightning",
+  chaos: "chaos",
+};
+
+export const FOCUS_TAG_TO_MECHANICS: Readonly<
+  Record<string, readonly MechanicTag[]>
+> = {
+  freeze: ["Freeze", "Chill"],
+  ignite: ["Ignite"],
+  shock: ["Shock"],
+  bleed: ["Bleed"],
+  poison: ["Poison"],
+  stun: ["Stun"],
+  armourbreak: ["ArmourBreak"],
+  rage: ["Rage"],
+  charges: ["PowerCharge", "FrenzyCharge", "EnduranceCharge"],
+};
+
+export const SYNERGY_MECHANICS_BY_DAMAGE_TYPE: Readonly<
+  Record<DamageElementTag, readonly MechanicTag[]>
+> = {
+  physical: ["Bleed", "Pin", "ArmourBreak", "Stun", "Maim"],
+  fire: ["Ignite"],
+  cold: ["Freeze", "Chill"],
+  lightning: ["Shock"],
+  chaos: ["Poison"],
+};
+
+export const SUPPORT_RANKING_REASON_KINDS = [
+  "provenConflict",
+  "openCondition",
+  "provenSynergy",
+  "directBenefit",
+] as const;
+export type SupportRankingReasonKind =
+  (typeof SUPPORT_RANKING_REASON_KINDS)[number];
+
+export const SUPPORT_RANKING_REASON_CODES = [
+  // provenConflict
+  "targetBlocksSelfTriggerMechanic",
+  "supportBlocksTargetDamageType",
+  "supportBlocksTargetOrFocusAilment",
+  "targetBlocksSpeedModification",
+  // openCondition
+  "conditionalSpeedWhileNotAtMaxRage",
+  "unprovenSelfTriggerMechanic",
+  "targetStateProfileGoalOnly",
+  "unmetTargetStateMechanic",
+  "farRangeOnMeleeTarget",
+  "closeRangeOnRangedTarget",
+  "dotSupportOnNonDotTarget",
+  "usageOrCooldownCondition",
+  "unknownRuntimeCondition",
+  // provenSynergy
+  "fillsMissingComboMechanic",
+  "provenSelfTriggerMechanic",
+  "provenTargetStateMechanic",
+  "focusRageGenerationMatch",
+  // directBenefit
+  "directAttackSpeedForAttack",
+  "directCastSpeedForSpell",
+  "closeRangeDamageForMelee",
+  "farRangeDamageForRanged",
+  "rageGenerationOnMeleeHit",
+  "directPrimaryDamageMatch",
+] as const;
+export type SupportRankingReasonCode =
+  (typeof SUPPORT_RANKING_REASON_CODES)[number];
+
+export type SupportConditionScope =
+  | "selfTrigger"
+  | "targetState"
+  | "profileGoal"
+  | "runtimeState"
+  | "range"
+  | "damageType";
+
+export interface SupportRankingReasonTarget {
+  readonly skillId: string;
+  readonly skillName: LocalizedText;
+  readonly targetKind: "main" | "socketed";
+}
+
+export interface SupportRankingReason {
+  readonly kind: SupportRankingReasonKind;
+  readonly code: SupportRankingReasonCode;
+  /** Deterministic priority (lower value = higher priority). */
+  readonly priority: number;
+  /** Specific skill in this slot (main or Meta-socketed) this reason refers to. */
+  readonly target: SupportRankingReasonTarget;
+  readonly mechanic?: MechanicTag;
+  readonly conditionScope?: SupportConditionScope;
+  readonly focusTag?: string;
+}
+
+const REASON_PRIORITY_BY_CODE: Readonly<
+  Record<SupportRankingReasonCode, number>
+> = {
+  // 0xx: provenConflict
+  targetBlocksSelfTriggerMechanic: 10,
+  supportBlocksTargetDamageType: 20,
+  supportBlocksTargetOrFocusAilment: 30,
+  targetBlocksSpeedModification: 40,
+  // 1xx: openCondition
+  conditionalSpeedWhileNotAtMaxRage: 110,
+  unprovenSelfTriggerMechanic: 120,
+  targetStateProfileGoalOnly: 130,
+  unmetTargetStateMechanic: 140,
+  farRangeOnMeleeTarget: 150,
+  closeRangeOnRangedTarget: 155,
+  dotSupportOnNonDotTarget: 160,
+  usageOrCooldownCondition: 170,
+  unknownRuntimeCondition: 180,
+  // 2xx: provenSynergy
+  fillsMissingComboMechanic: 210,
+  provenSelfTriggerMechanic: 220,
+  provenTargetStateMechanic: 230,
+  focusRageGenerationMatch: 240,
+  // 3xx: directBenefit
+  directAttackSpeedForAttack: 310,
+  directCastSpeedForSpell: 315,
+  closeRangeDamageForMelee: 320,
+  farRangeDamageForRanged: 325,
+  rageGenerationOnMeleeHit: 330,
+  directPrimaryDamageMatch: 350,
+};
+
+export function createSupportRankingReason(params: {
+  readonly kind: SupportRankingReasonKind;
+  readonly code: SupportRankingReasonCode;
+  readonly target: SupportRankingReasonTarget;
+  readonly mechanic?: MechanicTag;
+  readonly conditionScope?: SupportConditionScope;
+  readonly focusTag?: string;
+}): SupportRankingReason {
+  return {
+    kind: params.kind,
+    code: params.code,
+    priority: REASON_PRIORITY_BY_CODE[params.code],
+    target: params.target,
+    ...(params.mechanic !== undefined ? { mechanic: params.mechanic } : {}),
+    ...(params.conditionScope !== undefined
+      ? { conditionScope: params.conditionScope }
+      : {}),
+    ...(params.focusTag !== undefined ? { focusTag: params.focusTag } : {}),
+  };
+}
+
+export function sortAndDeduplicateRankingReasons(
+  reasons: readonly SupportRankingReason[],
+): readonly SupportRankingReason[] {
+  const seen = new Set<string>();
+  const unique: SupportRankingReason[] = [];
+  for (const reason of reasons) {
+    const key = [
+      reason.kind,
+      reason.code,
+      reason.target.skillId,
+      reason.target.targetKind,
+      reason.mechanic ?? "",
+      reason.conditionScope ?? "",
+      reason.focusTag ?? "",
+    ].join("|");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    unique.push(reason);
+  }
+
+  return unique.sort((a, b) => {
+    if (a.priority !== b.priority) {
+      return a.priority - b.priority;
+    }
+    const codeCmp = a.code.localeCompare(b.code, "en");
+    if (codeCmp !== 0) return codeCmp;
+    const mechCmp = (a.mechanic ?? "").localeCompare(b.mechanic ?? "", "en");
+    if (mechCmp !== 0) return mechCmp;
+    return a.target.skillId.localeCompare(b.target.skillId, "en");
+  });
+}
+
+export interface TargetSkillProfile {
+  readonly skill: SkillDefinition;
+  readonly targetKind: "main" | "socketed";
+  readonly targetRef: SupportRankingReasonTarget;
+  readonly rangedClassification: RangedAttackClassification;
+  readonly isPrimaryAttack: boolean;
+  readonly isPrimaryMelee: boolean;
+  readonly isPurePrimaryMelee: boolean;
+  readonly isPrimaryRanged: boolean;
+  readonly isHybridMeleeRanged: boolean;
+  readonly isPrimarySpell: boolean;
+  readonly isPurePrimarySpell: boolean;
+  readonly isPrimaryStrike: boolean;
+  readonly isPrimaryHit: boolean;
+  readonly isPrimaryDoT: boolean;
+  readonly isMinionOrTotem: boolean;
+  readonly hasOwnCooldown: boolean;
+  readonly primaryDamageTypes: ReadonlySet<DamageElementTag>;
+  readonly secondaryDamageTypes: ReadonlySet<DamageElementTag>;
+  readonly allDamageTypes: ReadonlySet<DamageElementTag>;
+  readonly hasPrimaryElementalDamage: boolean;
+  readonly hasAnyElementalDamage: boolean;
+  readonly blockedMechanics: ReadonlySet<MechanicTag>;
+  readonly blocksAttackSpeedMod: boolean;
+  readonly blocksCastSpeedMod: boolean;
+  readonly selfProduces: ReadonlySet<MechanicTag>;
+  readonly skillMechanics: ReadonlySet<MechanicTag>;
+}
+
+export function addDamageTypeFromStatRestriction(
+  statId: string,
+  target: Set<DamageElementTag>,
+): void {
+  const lower = statId.toLowerCase();
+  if (/elemental_damage/.test(lower)) {
+    target.add("fire");
+    target.add("cold");
+    target.add("lightning");
+    return;
+  }
+  if (/physical_damage/.test(lower)) target.add("physical");
+  if (/chaos_damage/.test(lower)) target.add("chaos");
+  if (/fire/.test(lower) && /damage/.test(lower)) target.add("fire");
+  if (/cold/.test(lower) && /damage/.test(lower)) target.add("cold");
+  if (/lightning/.test(lower) && /damage/.test(lower)) target.add("lightning");
+}
+
+export function addBlockedMechanicsFromStat(
+  statId: string,
+  target: Set<MechanicTag>,
+): void {
+  const lower = statId.toLowerCase();
+  if (
+    /cannot_inflict_elemental_ailments|never_inflict_elemental_ailments/.test(
+      lower,
+    )
+  ) {
+    for (const mechanic of ELEMENTAL_AILMENT_MECHANICS) {
+      target.add(mechanic);
+    }
+    return;
+  }
+  if (/never_freeze_or_chill/.test(lower)) {
+    target.add("Freeze");
+    target.add("Chill");
+    return;
+  }
+  if (/(never|cannot)_freeze/.test(lower)) target.add("Freeze");
+  if (/(never|cannot)_chill/.test(lower)) target.add("Chill");
+  if (/(never|cannot)_ignite/.test(lower)) target.add("Ignite");
+  if (/(never|cannot)_shock/.test(lower)) target.add("Shock");
+  if (/(never|cannot)_(cause_)?bleed/.test(lower)) target.add("Bleed");
+  if (/(never|cannot)_poison/.test(lower)) target.add("Poison");
+  if (/(never|cannot)_(heavy_)?stun|pin_instead_of_stun/.test(lower)) {
+    target.add("Stun");
+  }
+  if (/(never|cannot)_break_armour/.test(lower)) target.add("ArmourBreak");
+  if (/(never|cannot)_inflict_blind/.test(lower)) target.add("Blind");
+  if (/(never|cannot)_gain_rage/.test(lower)) target.add("Rage");
+}
+
+const DAMAGE_SKILL_TYPE_TO_TAG: Readonly<Record<string, DamageElementTag>> = {
+  Physical: "physical",
+  Fire: "fire",
+  Cold: "cold",
+  Lightning: "lightning",
+  Chaos: "chaos",
+};
+
+/**
+ * Derives an objective primary execution & damage profile for a single target
+ * skill (never mixing unrelated skills from a Meta slot and never inspecting
+ * gem names, IDs, or curated text).
+ */
+export function buildTargetSkillProfile(
+  skill: SkillDefinition,
+  targetKind: "main" | "socketed",
+  socketedSupportsForTarget: readonly SupportDefinition[] = [],
+): TargetSkillProfile {
+  const rangedClassification = classifyRangedAttackSkill(skill);
+  const skillTypeSet = new Set(skill.skillTypes);
+  const tagSetLower = new Set(skill.tags.map((tag) => tag.toLowerCase()));
+  const hasPrimarySkillTypes = skill.skillTypes.length > 0;
+
+  const isPrimaryAttack =
+    skillTypeSet.has("Attack") ||
+    (!hasPrimarySkillTypes && skill.gemType === "Attack");
+  const isPrimaryMelee =
+    skillTypeSet.has("Melee") ||
+    (!hasPrimarySkillTypes &&
+      tagSetLower.has("melee") &&
+      !rangedClassification.isRangedAttack);
+  const isPurePrimaryMelee =
+    isPrimaryMelee && !rangedClassification.isRangedAttack;
+  const isPrimaryRanged = rangedClassification.kind === "primary";
+  const isHybridMeleeRanged = rangedClassification.kind === "hybrid";
+  const isPrimarySpell =
+    skillTypeSet.has("Spell") ||
+    (!hasPrimarySkillTypes && skill.gemType === "Spell");
+  const isPurePrimarySpell = isPrimarySpell && !isPrimaryAttack;
+  const isPrimaryStrike = skillTypeSet.has("Strike");
+  const isPrimaryHit = skillTypeSet.has("Hit") || isPrimaryAttack;
+  const isPrimaryDoT =
+    skillTypeSet.has("DamageOverTime") ||
+    skillTypeSet.has("DegenerationOnlySpellDamage");
+  const isMinionOrTotem =
+    skillTypeSet.has("CreatesMinion") ||
+    skillTypeSet.has("SummonsTotem") ||
+    skill.gemType === "Minion" ||
+    skill.gemType === "Totem" ||
+    tagSetLower.has("minion") ||
+    tagSetLower.has("totem");
+  const hasOwnCooldown = skillTypeSet.has("Cooldown");
+
+  const primaryDamageTypes = new Set<DamageElementTag>();
+  const secondaryDamageTypes = new Set<DamageElementTag>();
+
+  for (const [skillType, dmgTag] of Object.entries(DAMAGE_SKILL_TYPE_TO_TAG)) {
+    if (skillTypeSet.has(skillType)) {
+      primaryDamageTypes.add(dmgTag);
+    }
+  }
+
+  for (const stat of skill.constantStats) {
+    if (stat.value <= 0) continue;
+    const lower = stat.id.toLowerCase();
+    for (const dmgTag of ALL_DAMAGE_TYPES) {
+      if (
+        lower.includes(`_to_convert_to_${dmgTag}`) ||
+        (!lower.includes("_to_convert_to_") &&
+          lower.includes(`base_${dmgTag}_damage`))
+      ) {
+        primaryDamageTypes.add(dmgTag);
+      }
+    }
+  }
+
+  const isCrossbowAmmo =
+    skillTypeSet.has("CrossbowAmmoSkill") || skillTypeSet.has("CrossbowSkill");
+  // When a primary Attack+Hit skill has NO elemental/damage skillType in its
+  // primary `skillTypes`, no conversion in `constantStats`, is not a Crossbow
+  // ammo wrapper, and carries the `trigger` tag, damage tags appearing solely in
+  // aggregated `tags` belong to secondary triggered sub-effects (e.g. Shred's
+  // Cold Ice Fragments) rather than the primary melee strike.
+  const hasSecondaryTriggeredSubEffectTags =
+    hasPrimarySkillTypes &&
+    isPrimaryAttack &&
+    isPrimaryHit &&
+    !isCrossbowAmmo &&
+    primaryDamageTypes.size === 0 &&
+    tagSetLower.has("trigger");
+
+  for (const dmgTag of ALL_DAMAGE_TYPES) {
+    if (!tagSetLower.has(dmgTag) || primaryDamageTypes.has(dmgTag)) {
+      continue;
+    }
+    if (hasSecondaryTriggeredSubEffectTags) {
+      secondaryDamageTypes.add(dmgTag);
+    } else {
+      primaryDamageTypes.add(dmgTag);
+    }
+  }
+
+  const allDamageTypes = new Set<DamageElementTag>([
+    ...primaryDamageTypes,
+    ...secondaryDamageTypes,
+  ]);
+  const hasPrimaryElementalDamage = ELEMENTAL_DAMAGE_TYPES.some((dmg) =>
+    primaryDamageTypes.has(dmg),
+  );
+  const hasAnyElementalDamage = ELEMENTAL_DAMAGE_TYPES.some((dmg) =>
+    allDamageTypes.has(dmg),
+  );
+
+  const blockedMechanics = new Set<MechanicTag>();
+  let blocksAttackSpeedMod = false;
+  let blocksCastSpeedMod = false;
+  for (const statId of skill.stats) {
+    addBlockedMechanicsFromStat(statId, blockedMechanics);
+    const lower = statId.toLowerCase();
+    if (/attack_speed_cannot_be_modified/.test(lower)) {
+      blocksAttackSpeedMod = true;
+    }
+    if (/spell_cast_time_cannot_be_modified/.test(lower)) {
+      blocksCastSpeedMod = true;
+    }
+  }
+
+  const selfProduces = new Set<MechanicTag>();
+  for (const mechanic of skill.produces) {
+    if (!blockedMechanics.has(mechanic)) {
+      selfProduces.add(mechanic);
+    }
+  }
+  for (const support of socketedSupportsForTarget) {
+    for (const mechanic of support.addsProduces) {
+      if (!blockedMechanics.has(mechanic)) {
+        selfProduces.add(mechanic);
+      }
+    }
+  }
+
+  const skillMechanics = new Set<MechanicTag>([
+    ...selfProduces,
+    ...skill.consumes,
+  ]);
+
+  return {
+    skill,
+    targetKind,
+    targetRef: {
+      skillId: skill.id,
+      skillName: skill.localizedName,
+      targetKind,
+    },
+    rangedClassification,
+    isPrimaryAttack,
+    isPrimaryMelee,
+    isPurePrimaryMelee,
+    isPrimaryRanged,
+    isHybridMeleeRanged,
+    isPrimarySpell,
+    isPurePrimarySpell,
+    isPrimaryStrike,
+    isPrimaryHit,
+    isPrimaryDoT,
+    isMinionOrTotem,
+    hasOwnCooldown,
+    primaryDamageTypes,
+    secondaryDamageTypes,
+    allDamageTypes,
+    hasPrimaryElementalDamage,
+    hasAnyElementalDamage,
+    blockedMechanics,
+    blocksAttackSpeedMod,
+    blocksCastSpeedMod,
+    selfProduces,
+    skillMechanics,
+  };
+}
+
+export interface SupportRankingSignals {
+  readonly damageTypes: ReadonlySet<DamageElementTag>;
+  readonly isElementalUniversal: boolean;
+  readonly mechanics: ReadonlySet<MechanicTag>;
+  readonly explicitConsumes: ReadonlySet<MechanicTag>;
+  /**
+   * Mechanics the supported skill ITSELF must inflict/trigger for the support
+   * effect to activate (e.g. Ice Bite's "Freezing a target with Supported Skills").
+   */
+  readonly selfTriggerMechanics: ReadonlySet<MechanicTag>;
+  /**
+   * Mechanics whose buildup/duration on the supported skill is enhanced
+   * (conflicts if the skill explicitly blocks that mechanic, e.g. `never_freeze`).
+   */
+  readonly selfScalingMechanics: ReadonlySet<MechanicTag>;
+  /**
+   * Target-state or external-resource prerequisites (e.g. Biting Frost consuming
+   * Freeze on Frozen targets, Blindside against Blinded targets, Rageforged
+   * consuming Rage). Can be satisfied by an external producer in the build.
+   */
+  readonly targetStateMechanics: ReadonlySet<MechanicTag>;
+  readonly blockedDamageTypes: ReadonlySet<DamageElementTag>;
+  readonly blockedMechanics: ReadonlySet<MechanicTag>;
+  readonly playstyleTokens: ReadonlySet<string>;
+  readonly speedProfile: SupportSpeedEffectProfile;
+  readonly hasRageGeneration: boolean;
+  readonly hasDirectMeleeHitRageGeneration: boolean;
+  readonly hasCloseRangeDamage: boolean;
+  readonly hasFarRangeDamage: boolean;
+  readonly isDoTOnlySupport: boolean;
+  readonly hasUsageConditionDrawback: boolean;
+  readonly hasAddedCooldownDrawback: boolean;
+  readonly hasUnknownRuntimeCondition: boolean;
+  readonly requiresMinionCondition: boolean;
+  readonly requiresChargeHeldCondition: boolean;
+}
+
+const UNKNOWN_RUNTIME_STAT_RE =
+  /(?:vs_enemies_on_low_life|while_on_low_life|vs_enemies_on_full_life|crystalshatter|per_mana_flask_charge_consumed|if_current_poise_is_nonzero|after_thorns_trigger|per_different_elemental_skill_used|with_momentum|per_second_up_to|if_surrounded|if_empowered|darkness_consumed)/i;
+
+const UNKNOWN_RUNTIME_DESC_RE =
+  /\b(?:on low life|on full life|when you destroy ice crystals|mana flask charge|while you have heavy stun buildup|after you retaliate with thorns|if you are surrounded|if you move a sufficient distance|reset if you dodge roll|for each elemental type of skills used|when supported attacks are empowered|when consuming darkness)\b/i;
+
+export function analyzeSupportRankingSignals(
+  support: SupportDefinition,
+): SupportRankingSignals {
+  const damageTypes = new Set<DamageElementTag>();
+  const mechanics = new Set<MechanicTag>();
+  const explicitConsumes = new Set<MechanicTag>(support.addsConsumes);
+  const selfTriggerMechanics = new Set<MechanicTag>();
+  const selfScalingMechanics = new Set<MechanicTag>();
+  const targetStateMechanics = new Set<MechanicTag>();
+  const blockedDamageTypes = new Set<DamageElementTag>();
+  const blockedMechanics = new Set<MechanicTag>();
+  const playstyleTokens = new Set<string>();
+
+  const tagSetLower = new Set(support.tags.map((tag) => tag.toLowerCase()));
+  for (const tag of tagSetLower) {
+    playstyleTokens.add(tag);
+  }
+
+  for (const dmgType of ALL_DAMAGE_TYPES) {
+    if (tagSetLower.has(dmgType)) {
+      damageTypes.add(dmgType);
+    }
+  }
+
+  for (const mechanic of support.addsProduces) {
+    mechanics.add(mechanic);
+  }
+  for (const mechanic of support.addsConsumes) {
+    mechanics.add(mechanic);
+  }
+  for (const mechanic of support.triggerMechanics ?? []) {
+    mechanics.add(mechanic);
+  }
+
+  for (const statId of support.stats) {
+    const lower = statId.toLowerCase();
+    if (/deal_no_.*damage/.test(lower)) {
+      addDamageTypeFromStatRestriction(lower, blockedDamageTypes);
+    }
+    addBlockedMechanicsFromStat(lower, blockedMechanics);
+  }
+  for (const { id, value } of support.constantStats) {
+    if (value < 0 && /damage/.test(id.toLowerCase())) {
+      addDamageTypeFromStatRestriction(id, blockedDamageTypes);
+    }
+  }
+  for (const drawback of support.drawbacks) {
+    if (drawback.statId) {
+      if (
+        drawback.kind === "cannotDealDamageType" ||
+        drawback.kind === "lessDamage"
+      ) {
+        addDamageTypeFromStatRestriction(drawback.statId, blockedDamageTypes);
+      }
+      if (drawback.kind === "cannotInflictAilment") {
+        addBlockedMechanicsFromStat(drawback.statId, blockedMechanics);
+      }
+    }
+  }
+
+  const hasAllThreeElements =
+    damageTypes.has("cold") &&
+    damageTypes.has("fire") &&
+    damageTypes.has("lightning");
+  const blocksAllElemental =
+    blockedDamageTypes.has("cold") &&
+    blockedDamageTypes.has("fire") &&
+    blockedDamageTypes.has("lightning");
+
+  let positiveElementalStat = false;
+  for (const { id, value } of support.constantStats) {
+    const lower = id.toLowerCase();
+    if (
+      value > 0 &&
+      /(elemental_damage|penetrate_elemental_resistances|elemental_penetration|elemental_ailment)/.test(
+        lower,
+      )
+    ) {
+      positiveElementalStat = true;
+    }
+  }
+  for (const statId of support.stats) {
+    const lower = statId.toLowerCase();
+    if (
+      /ignore_enemy_elemental_resistance|elemental_damage/.test(lower) &&
+      !/deal_no_|cannot_|never_/.test(lower)
+    ) {
+      positiveElementalStat = true;
+    }
+  }
+
+  const desc = support.description;
+  const allStatIds = [
+    ...support.constantStats.map((entry) => entry.id.toLowerCase()),
+    ...support.stats.map((entry) => entry.toLowerCase()),
+  ];
+  const positiveStatIds = [
+    ...support.constantStats
+      .filter((entry) => entry.value > 0)
+      .map((entry) => entry.id.toLowerCase()),
+    ...support.stats
+      .map((entry) => entry.toLowerCase())
+      .filter((entry) => !/^(never|cannot)_/.test(entry)),
+  ].join(" ");
+  const allStatIdsJoined = allStatIds.join(" ");
+
+  const isElementalUniversal =
+    !blocksAllElemental &&
+    (hasAllThreeElements ||
+      positiveElementalStat ||
+      (/\belemental (damage|resistances?|ailments?)\b/i.test(desc) &&
+        !blockedDamageTypes.has("cold") &&
+        !blockedDamageTypes.has("fire") &&
+        !blockedDamageTypes.has("lightning")));
+
+  // Extract positive mechanic associations
+  if (
+    /\bfreeze|frozen\b/.test(positiveStatIds) ||
+    /\bfreez(e|es|ing)|frozen\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Freeze") || explicitConsumes.has("Freeze")) {
+      mechanics.add("Freeze");
+    }
+  }
+  if (
+    /\bchill(ing|ed)?\b/.test(positiveStatIds) ||
+    /\bchill(s|ed|ing)?\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Chill")) {
+      mechanics.add("Chill");
+    }
+  }
+  if (
+    /\bignite(s|d)?\b/.test(positiveStatIds) ||
+    /\bignit(e|es|ed|ing)\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Ignite") || explicitConsumes.has("Ignite")) {
+      mechanics.add("Ignite");
+    }
+  }
+  if (
+    /\bshock(s|ed|ing)?\b/.test(positiveStatIds) ||
+    /\bshock(s|ed|ing)?\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Shock") || explicitConsumes.has("Shock")) {
+      mechanics.add("Shock");
+    }
+  }
+  if (
+    /\bbleed(s|ing)?\b/.test(positiveStatIds) ||
+    /\bbleed(s|ing)?\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Bleed") || explicitConsumes.has("Bleed")) {
+      mechanics.add("Bleed");
+    }
+  }
+  if (
+    /\bpoison(s|ed|ing)?\b/.test(positiveStatIds) ||
+    /\bpoison(s|ed|ing)?\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Poison") || explicitConsumes.has("Poison")) {
+      mechanics.add("Poison");
+    }
+  }
+  if (
+    /\bstun\b/.test(positiveStatIds) ||
+    /\bheavy stun|stun buildup\b/i.test(desc)
+  ) {
+    if (!blockedMechanics.has("Stun") || explicitConsumes.has("Stun")) {
+      mechanics.add("Stun");
+    }
+  }
+  if (
+    /armour_break/.test(positiveStatIds) ||
+    /\barmour break|break(s|ing)? (enemy )?armour|fully broken armour\b/i.test(
+      desc,
+    )
+  ) {
+    if (
+      !blockedMechanics.has("ArmourBreak") ||
+      explicitConsumes.has("ArmourBreak")
+    ) {
+      mechanics.add("ArmourBreak");
+    }
+  }
+  if (/\brage\b/.test(positiveStatIds) || /\brage\b/i.test(desc)) {
+    mechanics.add("Rage");
+  }
+  if (/power_charge/.test(positiveStatIds) || /\bpower charge/i.test(desc)) {
+    mechanics.add("PowerCharge");
+  }
+  if (/frenzy_charge/.test(positiveStatIds) || /\bfrenzy charge/i.test(desc)) {
+    mechanics.add("FrenzyCharge");
+  }
+  if (
+    /endurance_charge/.test(positiveStatIds) ||
+    /\bendurance charge/i.test(desc)
+  ) {
+    mechanics.add("EnduranceCharge");
+  }
+  if (/\bpin(ning|ned)?\b/.test(positiveStatIds) || /\bpin(s|ned|ning)?\b/i.test(desc)) {
+    mechanics.add("Pin");
+  }
+
+  // Classify self-trigger vs self-scaling vs target-state prerequisites strictly
+  // from stats, structured fields, and objective mechanic clauses.
+  // --- Freeze ---
+  const hasSelfFreezeTrigger =
+    /\b(?:freezing a target with supported skills?|when (?:supported skills?|they|it|you) (?:inflicts? )?freeze|on freezing a target|targets? frozen by supported skills?)\b/i.test(
+      desc,
+    ) ||
+    (/_on_freeze\b/.test(positiveStatIds) &&
+      !explicitConsumes.has("Freeze") &&
+      !/vs_frozen_enemies/.test(positiveStatIds));
+  if (hasSelfFreezeTrigger) {
+    selfTriggerMechanics.add("Freeze");
+  }
+  const hasSelfFreezeScaling =
+    !explicitConsumes.has("Freeze") &&
+    !blockedMechanics.has("Freeze") &&
+    (/freeze_multiplier_\+%_final|freeze_duration_\+%/.test(positiveStatIds) ||
+      /\bmore effective at freezing|freeze (?:it|they) inflicts?\b/i.test(desc));
+  if (hasSelfFreezeScaling) {
+    selfScalingMechanics.add("Freeze");
+  }
+  if (
+    explicitConsumes.has("Freeze") ||
+    (!hasSelfFreezeTrigger &&
+      (/\b(?:to|against|around) frozen (?:targets?|enem(?:y|ies))\b/i.test(
+        desc,
+      ) ||
+        /vs_frozen_enemies|consume_enemy_freeze/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("Freeze");
+  }
+
+  // --- Ignite ---
+  const hasSelfIgniteTrigger =
+    /\b(?:igniting a target with supported skills?|when (?:supported skills?|they|it|you) (?:inflicts? )?ignite|targets? (?:it|they|supported skills?) ignites?|targets? ignited by supported skills?)\b/i.test(
+      desc,
+    ) ||
+    (/_on_ignite\b/.test(positiveStatIds) &&
+      !explicitConsumes.has("Ignite") &&
+      !/vs_ignited_enemies|on_ignited_enemy/.test(positiveStatIds));
+  if (hasSelfIgniteTrigger) {
+    selfTriggerMechanics.add("Ignite");
+  }
+  if (
+    !explicitConsumes.has("Ignite") &&
+    !blockedMechanics.has("Ignite") &&
+    (/ignite_chance_\+%|ignite_duration_\+%/.test(positiveStatIds) ||
+      /\bmore effective at igniting|ignite (?:it|they) inflicts?\b/i.test(desc))
+  ) {
+    selfScalingMechanics.add("Ignite");
+  }
+  if (
+    explicitConsumes.has("Ignite") ||
+    (!hasSelfIgniteTrigger &&
+      (/\b(?:to|against|on) ignited (?:targets?|enem(?:y|ies))\b|\bignited enem(?:y|ies)\b/i.test(
+        desc,
+      ) ||
+        /vs_ignited_enemies|on_ignited_enemy/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("Ignite");
+  }
+
+  // --- Shock ---
+  const hasSelfShockTrigger =
+    /\b(?:shocking a target with supported skills?|when (?:supported skills?|they|it|you) (?:inflicts? )?shock|shocking or electrocuting|targets? shocked by supported skills?)\b/i.test(
+      desc,
+    ) ||
+    (/_on_shock\b/.test(positiveStatIds) &&
+      !explicitConsumes.has("Shock") &&
+      !/vs_shocked_enemies/.test(positiveStatIds));
+  if (hasSelfShockTrigger) {
+    selfTriggerMechanics.add("Shock");
+  }
+  if (
+    !explicitConsumes.has("Shock") &&
+    !blockedMechanics.has("Shock") &&
+    (/shock_chance_\+%|shock_duration_\+%/.test(positiveStatIds) ||
+      /\bmore effective at shocking|shock (?:it|they) inflicts?\b/i.test(desc))
+  ) {
+    selfScalingMechanics.add("Shock");
+  }
+  if (
+    explicitConsumes.has("Shock") ||
+    (!hasSelfShockTrigger &&
+      (/\b(?:to|against|near) shocked (?:targets?|enem(?:y|ies))\b|\bshocked (?:targets?|enem(?:y|ies))\b/i.test(
+        desc,
+      ) ||
+        /vs_shocked_enemies/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("Shock");
+  }
+
+  // --- Stun ---
+  const hasSelfStunTrigger =
+    /\b(?:when (?:supported skills?|they|it|you) heavy stun|on (?:heavy )?stunning|heavy stun a target)\b/i.test(
+      desc,
+    ) || /_on_heavy_stun\b/.test(positiveStatIds);
+  if (hasSelfStunTrigger) {
+    selfTriggerMechanics.add("Stun");
+  }
+  if (
+    !explicitConsumes.has("Stun") &&
+    !blockedMechanics.has("Stun") &&
+    /stun_buildup_\+%/.test(positiveStatIds)
+  ) {
+    selfScalingMechanics.add("Stun");
+  }
+  if (
+    explicitConsumes.has("Stun") ||
+    (!hasSelfStunTrigger &&
+      (/\bheavily stunned (?:targets?|enem(?:y|ies))\b/i.test(desc) ||
+        /vs_heavy_stunned/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("Stun");
+  }
+
+  // --- ArmourBreak ---
+  const hasSelfArmourBreakTrigger =
+    /\b(?:when (?:supported skills?|they|it|you) fully break an enemy's armour|fully breaking armour with supported skills?)\b/i.test(
+      desc,
+    ) || /_on_full_armour_break\b/.test(positiveStatIds);
+  if (hasSelfArmourBreakTrigger) {
+    selfTriggerMechanics.add("ArmourBreak");
+  }
+  if (
+    (explicitConsumes.has("ArmourBreak") && !hasSelfArmourBreakTrigger) ||
+    (!hasSelfArmourBreakTrigger &&
+      (/\bfully broken armour\b/i.test(desc) ||
+        /consume_enemy_fully_broken_armour/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("ArmourBreak");
+  }
+
+  // --- Pin ---
+  const hasSelfPinTrigger =
+    /\b(?:when (?:supported skills?|they|it|you) pin|targets? pinned by supported skills?)\b/i.test(
+      desc,
+    );
+  if (hasSelfPinTrigger) {
+    selfTriggerMechanics.add("Pin");
+  }
+  if (
+    explicitConsumes.has("Pin") ||
+    (!hasSelfPinTrigger &&
+      /\bpinned (?:targets?|enem(?:y|ies))\b/i.test(desc))
+  ) {
+    targetStateMechanics.add("Pin");
+  }
+
+  // --- Bleed ---
+  const hasSelfBleedTrigger =
+    /\b(?:when (?:supported skills?|they|it|you) (?:inflicts?|cause) bleed|targets? bled by supported skills?)\b/i.test(
+      desc,
+    );
+  if (hasSelfBleedTrigger) {
+    selfTriggerMechanics.add("Bleed");
+  }
+  if (
+    explicitConsumes.has("Bleed") ||
+    (!hasSelfBleedTrigger &&
+      (/\bbleeding (?:targets?|enem(?:y|ies))\b/i.test(desc) ||
+        /bleeding_enemy/.test(positiveStatIds)))
+  ) {
+    targetStateMechanics.add("Bleed");
+  }
+
+  // --- Poison ---
+  const hasSelfPoisonTrigger =
+    /\b(?:when (?:supported skills?|they|it|you) poison|targets? poisoned by supported skills?)\b/i.test(
+      desc,
+    );
+  if (hasSelfPoisonTrigger) {
+    selfTriggerMechanics.add("Poison");
+  }
+  if (
+    explicitConsumes.has("Poison") ||
+    (!hasSelfPoisonTrigger &&
+      /\bpoisoned (?:targets?|enem(?:y|ies))\b/i.test(desc))
+  ) {
+    targetStateMechanics.add("Poison");
+  }
+
+  // Any remaining structured triggerMechanics or addsConsumes default to targetState
+  for (const mechanic of support.triggerMechanics ?? []) {
+    if (!selfTriggerMechanics.has(mechanic)) {
+      targetStateMechanics.add(mechanic);
+    }
+  }
+  for (const mechanic of explicitConsumes) {
+    if (!selfTriggerMechanics.has(mechanic)) {
+      targetStateMechanics.add(mechanic);
+    }
+  }
+
+  // Enrich playstyle/defense tokens from effects and stats
+  for (const effect of support.effects) {
+    if (effect.kind === "crit") playstyleTokens.add("crit");
+    if (effect.kind === "areaOfEffect") playstyleTokens.add("area");
+    if (
+      effect.kind === "additionalProjectiles" ||
+      effect.kind === "projectileModifier" ||
+      effect.kind === "fork" ||
+      effect.kind === "pierce"
+    ) {
+      playstyleTokens.add("projectile");
+    }
+    if (effect.kind === "manaEfficiency") playstyleTokens.add("mana");
+  }
+  if (/energy_shield/.test(positiveStatIds) || /\benergy shield\b/i.test(desc)) {
+    playstyleTokens.add("energyshield");
+  }
+  if (
+    /\blife\b/.test(positiveStatIds) ||
+    /\bleech.*life|recover.*life\b/i.test(desc)
+  ) {
+    playstyleTokens.add("life");
+  }
+  if (
+    /\bmana\b/.test(positiveStatIds) ||
+    /\bmana cost|recover.*mana|leech.*mana\b/i.test(desc)
+  ) {
+    playstyleTokens.add("mana");
+  }
+  if (
+    /\barmour\b/.test(positiveStatIds) &&
+    !/armour_break|armour_explosion/.test(positiveStatIds)
+  ) {
+    playstyleTokens.add("armour");
+  }
+  if (/\bevasion\b/.test(positiveStatIds)) {
+    playstyleTokens.add("evasion");
+  }
+  if (/\bblock\b/.test(positiveStatIds)) {
+    playstyleTokens.add("block");
+  }
+  if (
+    /damage_over_time/.test(positiveStatIds) ||
+    /\bdamage over time\b/i.test(desc)
+  ) {
+    playstyleTokens.add("dot");
+  }
+
+  const speedProfile = getSupportSpeedEffectProfile(support);
+  const hasRageGeneration = hasRageGenerationEffect(support);
+  const hasDirectMeleeHitRageGeneration =
+    hasUnconditionalMeleeHitRageGeneration(support);
+  const hasCloseRangeDamage = hasCloseRangeDamageEffect(support);
+  const hasFarRangeDamage = hasFarRangeDamageEffect(support);
+
+  const hasDoTEffect = support.effects.some(
+    (effect) => effect.kind === "damageOverTime",
+  );
+  const hasDirectHitDamageEffect = support.effects.some(
+    (effect) =>
+      effect.kind === "moreDamage" ||
+      effect.kind === "increasedDamage" ||
+      effect.kind === "addedDamage" ||
+      effect.kind === "penetration" ||
+      effect.kind === "crit" ||
+      effect.kind === "gemLevel" ||
+      effect.kind === "enemyDamageTaken",
+  );
+  const isDoTOnlySupport = hasDoTEffect && !hasDirectHitDamageEffect;
+
+  const hasUsageConditionDrawback = support.drawbacks.some(
+    (drawback) => drawback.kind === "usageCondition",
+  );
+  const hasAddedCooldownDrawback = support.drawbacks.some(
+    (drawback) => drawback.kind === "addedCooldown",
+  );
+  const requiresMinionCondition =
+    /\bif you have a minion\b|\bdraining the life from one of your minions\b/i.test(
+      desc,
+    ) || /minion_pact/.test(allStatIdsJoined);
+  const requiresChargeHeldCondition =
+    /if_you_have_charge/.test(allStatIdsJoined) ||
+    /\bif you have a charge\b/i.test(desc);
+  const hasUnknownRuntimeCondition =
+    UNKNOWN_RUNTIME_STAT_RE.test(allStatIdsJoined) ||
+    UNKNOWN_RUNTIME_DESC_RE.test(desc);
+
+  return {
+    damageTypes,
+    isElementalUniversal,
+    mechanics,
+    explicitConsumes,
+    selfTriggerMechanics,
+    selfScalingMechanics,
+    targetStateMechanics,
+    blockedDamageTypes,
+    blockedMechanics,
+    playstyleTokens,
+    speedProfile,
+    hasRageGeneration,
+    hasDirectMeleeHitRageGeneration,
+    hasCloseRangeDamage,
+    hasFarRangeDamage,
+    isDoTOnlySupport,
+    hasUsageConditionDrawback,
+    hasAddedCooldownDrawback,
+    hasUnknownRuntimeCondition,
+    requiresMinionCondition,
+    requiresChargeHeldCondition,
+  };
+}

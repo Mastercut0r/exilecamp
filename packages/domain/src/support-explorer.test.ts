@@ -7,6 +7,7 @@ import {
   setSlotVariantSupports,
   SKILL_ROLES,
 } from "./build-plan.js";
+import { analyzeMacroCombos } from "./combo-graph.js";
 import type {
   GeneratedSkillsDataset,
   GeneratedSupportsDataset,
@@ -1238,5 +1239,577 @@ describe("support-explorer domain engine (S4.1)", () => {
       (group) => group.gemFamily === "Rapid Attacks",
     );
     expect(rapidInControl?.previewSupportId).toBe("RapidAttacksSupportThree");
+  });
+
+  it("ranks direct primary attack supports (Rapid Attacks, Close Combat, Rage) high for Shred while separating Close Combat from Longshot (#148)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+
+    const shredOnlyPlan = createEmptyBuildPlan({
+      id: "shred-ref-alone",
+      name: "Shred Reference",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          variants: [],
+        },
+      ],
+    });
+    const comboAlone = analyzeMacroCombos(shredOnlyPlan, {
+      skills: SKILLS_DATA.skills,
+      supports: SUPPORTS_DATA.supports,
+    });
+
+    const aloneResult = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        missingMechanics: comboAlone.missingMechanics.map((gap) => gap.mechanic),
+        focusTags: shredOnlyPlan.focusTags,
+        buildProducedMechanics: comboAlone.producedMechanics,
+        buildContext: { plan: shredOnlyPlan, currentSlotId: "slot-shred" },
+      },
+    );
+
+    const recommended = aloneResult.groupsByCategory.recommended;
+    const rapidIdx = recommended.findIndex(
+      (group) => group.gemFamily === "Rapid Attacks",
+    );
+    const closeCombatIdx = recommended.findIndex(
+      (group) => group.gemFamily === "Close Combat",
+    );
+    const rageGroup = aloneResult.groups.find(
+      (group) => group.gemFamily === "Rage",
+    );
+    const closeCombatGroup = aloneResult.groups.find(
+      (group) => group.gemFamily === "Close Combat",
+    );
+    const longshotGroup = aloneResult.groups.find(
+      (group) => group.gemFamily === "Longshot",
+    );
+    const rageforgedGroup = aloneResult.groups.find(
+      (group) => group.gemFamily === "Rageforged",
+    );
+    const innerRageGroup = aloneResult.groups.find(
+      (group) => group.gemFamily === "Inner Rage",
+    );
+
+    // Rapid Attacks & Close Combat land in top 12 recommended
+    expect(rapidIdx).toBeGreaterThanOrEqual(0);
+    expect(rapidIdx).toBeLessThan(12);
+    expect(closeCombatIdx).toBeGreaterThanOrEqual(0);
+    expect(closeCombatIdx).toBeLessThan(12);
+
+    // Pairwise domain score: Close Combat beats Longshot before any tie-breaker
+    expect(closeCombatGroup).toBeDefined();
+    expect(longshotGroup).toBeDefined();
+    expect(closeCombatGroup!.recommendationScore).toBeGreaterThan(
+      longshotGroup!.recommendationScore,
+    );
+    expect(closeCombatGroup!.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "closeRangeDamageForMelee",
+      target: { skillId: "WolfShred", targetKind: "main" },
+    });
+    expect(longshotGroup!.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "farRangeOnMeleeTarget",
+      target: { skillId: "WolfShred", targetKind: "main" },
+    });
+
+    // Without Rage focus: melee-hit Rage generation is a usable resource,
+    // while pure Rage consumption (Rageforged) and conditional Darkness Rage (Inner Rage) are not.
+    expect(rageGroup).toBeDefined();
+    expect(rageGroup!.categories).toContain("recommended");
+    expect(rageforgedGroup).toBeDefined();
+    expect(rageforgedGroup!.categories).not.toContain("recommended");
+    const rageI = rageGroup!.variants.find(
+      (variant) => variant.support.id === "RageSupport",
+    );
+    expect(rageI?.recommendationScore).toBeGreaterThan(
+      rageforgedGroup!.recommendationScore,
+    );
+    expect(rageI?.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "rageGenerationOnMeleeHit",
+      mechanic: "Rage",
+      target: { skillId: "WolfShred", targetKind: "main" },
+    });
+    expect(
+      innerRageGroup?.rankingReasons.some(
+        (reason) => reason.code === "rageGenerationOnMeleeHit",
+      ),
+    ).toBe(false);
+
+    // Explicit Rage goal puts Rage in top 5 (both all tiers and Tier 1-3)
+    const shredRagePlan = createEmptyBuildPlan({
+      id: "shred-ref-rage",
+      name: "Shred Rage",
+      className: "Druid",
+      focusTags: ["Rage"],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          variants: [],
+        },
+      ],
+    });
+    const comboRage = analyzeMacroCombos(shredRagePlan, {
+      skills: SKILLS_DATA.skills,
+      supports: SUPPORTS_DATA.supports,
+    });
+    const rageGoalAllTiers = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        missingMechanics: comboRage.missingMechanics.map((gap) => gap.mechanic),
+        focusTags: shredRagePlan.focusTags,
+        buildProducedMechanics: comboRage.producedMechanics,
+        buildContext: { plan: shredRagePlan, currentSlotId: "slot-shred" },
+      },
+    );
+    const rageRankAll = rageGoalAllTiers.groupsByCategory.recommended.findIndex(
+      (group) => group.gemFamily === "Rage",
+    );
+    expect(rageRankAll).toBeGreaterThanOrEqual(0);
+    expect(rageRankAll).toBeLessThan(5);
+    const rageGoalAllRage = rageGoalAllTiers.groups.find(
+      (group) => group.gemFamily === "Rage",
+    );
+    const rageGoalAllRageforged = rageGoalAllTiers.groups.find(
+      (group) => group.gemFamily === "Rageforged",
+    );
+    expect(rageGoalAllRage!.recommendationScore).toBeGreaterThan(
+      rageGoalAllRageforged!.recommendationScore,
+    );
+    expect(rageGoalAllRageforged!.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "targetStateProfileGoalOnly",
+      mechanic: "Rage",
+      conditionScope: "profileGoal",
+    });
+
+    const rageGoalT13 = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        missingMechanics: comboRage.missingMechanics.map((gap) => gap.mechanic),
+        focusTags: shredRagePlan.focusTags,
+        buildProducedMechanics: comboRage.producedMechanics,
+        buildContext: { plan: shredRagePlan, currentSlotId: "slot-shred" },
+      },
+    );
+    const rageRankT13 = rageGoalT13.groupsByCategory.recommended.findIndex(
+      (group) => group.gemFamily === "Rage",
+    );
+    expect(rageRankT13).toBeGreaterThanOrEqual(0);
+    expect(rageRankT13).toBeLessThan(5);
+  });
+
+  it("separates self-triggering (Ice Bite on Shred never_freeze) from external target states (Biting Frost) and bare profile goals (#148)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+    const lunarAssault = requireSkill((skill) => skill.id === "LunarAssault");
+
+    // 1. Shred + Lunar Assault in build (and even with Cold + Freeze profile goals):
+    //    Ice Bite requires the supported skill itself to freeze -> provenConflict on Shred,
+    //    stays OUT of Recommended, yet remains compatible and discoverable in search & categories.
+    const shredWithLunarPlan = createEmptyBuildPlan({
+      id: "shred-plus-lunar",
+      name: "Wolf Combo",
+      className: "Druid",
+      focusTags: ["Cold", "Freeze"],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          variants: [],
+        },
+        {
+          id: "slot-lunar",
+          role: "setup",
+          skillId: lunarAssault.id,
+          variants: [],
+        },
+      ],
+    });
+    const comboWithLunar = analyzeMacroCombos(shredWithLunarPlan, {
+      skills: SKILLS_DATA.skills,
+      supports: SUPPORTS_DATA.supports,
+    });
+    expect(comboWithLunar.producedMechanics).toContain("Freeze");
+
+    const shredWithLunarResult = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        missingMechanics: comboWithLunar.missingMechanics.map(
+          (gap) => gap.mechanic,
+        ),
+        focusTags: shredWithLunarPlan.focusTags,
+        buildProducedMechanics: comboWithLunar.producedMechanics,
+        buildContext: { plan: shredWithLunarPlan, currentSlotId: "slot-shred" },
+      },
+    );
+
+    const iceBiteOnShred = shredWithLunarResult.groups.find(
+      (group) => group.gemFamily === "Ice Bite",
+    );
+    expect(iceBiteOnShred).toBeDefined();
+    expect(iceBiteOnShred!.categories).not.toContain("recommended");
+    expect(iceBiteOnShred!.categories).toContain("damage");
+    expect(iceBiteOnShred!.primaryRankingReason).toMatchObject({
+      kind: "provenConflict",
+      code: "targetBlocksSelfTriggerMechanic",
+      mechanic: "Freeze",
+      conditionScope: "selfTrigger",
+      target: { skillId: "WolfShred", targetKind: "main" },
+    });
+
+    // Discoverable via search even when excluded from Recommended
+    const iceBiteSearch = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        searchQuery: "Ice Bite",
+        focusTags: shredWithLunarPlan.focusTags,
+        buildProducedMechanics: comboWithLunar.producedMechanics,
+        buildContext: { plan: shredWithLunarPlan, currentSlotId: "slot-shred" },
+      },
+    );
+    expect(iceBiteSearch.groups[0]?.gemFamily).toBe("Ice Bite");
+    expect(iceBiteSearch.groups[0]?.categories).not.toContain("recommended");
+
+    // 2. External Freeze source (Lunar Assault) vs bare Freeze profile goal vs no source for Biting Frost
+    const nonFreezingMelee = requireSkill(
+      (skill) =>
+        skill.skillTypes.includes("Attack") &&
+        skill.skillTypes.includes("Melee") &&
+        !skill.produces.includes("Freeze") &&
+        !skill.consumes.includes("Freeze") &&
+        !skill.skillTypes.includes("SkillConsumesFreeze"),
+    );
+
+    const bitingNoSource = exploreCompatibleSupports(
+      nonFreezingMelee,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    ).groups.find((group) => group.gemFamily === "Biting Frost");
+
+    const bitingProfileOnly = exploreCompatibleSupports(
+      nonFreezingMelee,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        focusTags: ["Freeze"],
+      },
+    ).groups.find((group) => group.gemFamily === "Biting Frost");
+
+    const bitingExternalProducer = exploreCompatibleSupports(
+      nonFreezingMelee,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        focusTags: ["Freeze"],
+        buildProducedMechanics: ["Freeze"],
+      },
+    ).groups.find((group) => group.gemFamily === "Biting Frost");
+
+    expect(bitingNoSource).toBeDefined();
+    expect(bitingProfileOnly).toBeDefined();
+    expect(bitingExternalProducer).toBeDefined();
+    expect(bitingExternalProducer!.recommendationScore).toBeGreaterThan(
+      bitingProfileOnly!.recommendationScore,
+    );
+    expect(bitingProfileOnly!.recommendationScore).toBeGreaterThan(
+      bitingNoSource!.recommendationScore,
+    );
+    expect(bitingExternalProducer!.primaryRankingReason).toMatchObject({
+      kind: "provenSynergy",
+      code: "provenTargetStateMechanic",
+      mechanic: "Freeze",
+      conditionScope: "targetState",
+    });
+    expect(bitingProfileOnly!.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "targetStateProfileGoalOnly",
+      mechanic: "Freeze",
+      conditionScope: "profileGoal",
+    });
+    expect(bitingNoSource!.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "unmetTargetStateMechanic",
+      mechanic: "Freeze",
+      conditionScope: "targetState",
+    });
+
+    // External Freeze also helps Biting Frost on Shred (which itself cannot freeze)
+    const bitingFrostShredWithLunar = shredWithLunarResult.groups.find(
+      (group) => group.gemFamily === "Biting Frost",
+    );
+    const bitingFrostShredAlone = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    ).groups.find((group) => group.gemFamily === "Biting Frost");
+    expect(bitingFrostShredWithLunar!.recommendationScore).toBeGreaterThan(
+      bitingFrostShredAlone!.recommendationScore,
+    );
+    expect(bitingFrostShredWithLunar!.primaryRankingReason).toMatchObject({
+      kind: "provenSynergy",
+      code: "provenTargetStateMechanic",
+      mechanic: "Freeze",
+    });
+  });
+
+  it("isolates per-variant scores and reasons, excludes filtered-out stages, and enforces Arc, Ranged, and Meta counterexamples (#148)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+    const arc = requireSkill((skill) => skill.id === "Arc");
+    const lightningArrow = requireSkill(
+      (skill) => skill.id === "LightningArrow",
+    );
+    const pounce = requireSkill((skill) => skill.id === "WolfPounce");
+    const freezingMark = requireSkill((skill) => skill.id === "FreezingMark");
+
+    // 1. Stage isolation: Rage I must NEVER inherit speed score or speed reason from Rage III
+    const shredAllTiers = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    );
+    const rageAll = shredAllTiers.groups.find(
+      (group) => group.gemFamily === "Rage",
+    )!;
+    const rageI = rageAll.variants.find(
+      (variant) => variant.support.id === "RageSupport",
+    )!;
+    const rageIII = rageAll.variants.find(
+      (variant) => variant.support.id === "RageSupportThree",
+    )!;
+    expect(rageAll.rankingSupportId).toBe("RageSupportThree");
+    expect(
+      rageI.rankingReasons.some(
+        (reason) =>
+          reason.code === "conditionalSpeedWhileNotAtMaxRage" ||
+          reason.code === "directAttackSpeedForAttack",
+      ),
+    ).toBe(false);
+    expect(rageI.primaryRankingReason?.code).toBe("rageGenerationOnMeleeHit");
+    expect(rageIII.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "conditionalSpeedWhileNotAtMaxRage",
+      mechanic: "Rage",
+    });
+
+    // Under Tier 1-3 (Rage III filtered out), Rage III contributes neither score nor reason
+    const shredT13 = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", tiers: [1, 2, 3], includeUntiered: true },
+    );
+    const rageT13 = shredT13.groups.find(
+      (group) => group.gemFamily === "Rage",
+    )!;
+    expect(rageT13.rankingSupportId).toBe("RageSupport");
+    expect(rageT13.recommendationScore).toBe(rageI.recommendationScore);
+    expect(rageT13.recommendationScore).toBeLessThan(
+      rageAll.recommendationScore,
+    );
+    expect(
+      rageT13.rankingReasons.some(
+        (reason) => reason.code === "conditionalSpeedWhileNotAtMaxRage",
+      ),
+    ).toBe(false);
+
+    // Even across all tiers, narrowing via search "Rage I" uses Rage I's rank & reasons only
+    const shredSearchRageI = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true, searchQuery: "Rage I" },
+    );
+    const rageSearchI = shredSearchRageI.groups.find(
+      (group) => group.gemFamily === "Rage",
+    )!;
+    expect(rageSearchI.rankingSupportId).toBe("RageSupport");
+    expect(rageSearchI.recommendationScore).toBe(rageI.recommendationScore);
+
+    // 2. Counterexample: Arc (pure Spell) gets NO attack-speed bonus, gets cast-speed bonus
+    const arcResult = exploreCompatibleSupports(
+      arc,
+      "clear",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    );
+    const rapidCasting = arcResult.groups.find(
+      (group) => group.gemFamily === "Rapid Casting",
+    );
+    expect(rapidCasting).toBeDefined();
+    expect(rapidCasting!.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "directCastSpeedForSpell",
+      target: { skillId: "Arc", targetKind: "main" },
+    });
+
+    // Synthetic attack-speed support forced compatible with Arc must NOT receive attack-speed bonus
+    const rapidAttacksI = SUPPORTS_DATA.supports.find(
+      (support) => support.id === "RapidAttacksSupport",
+    )!;
+    const syntheticSpellCompatAttackSpeed: SupportDefinition = {
+      ...rapidAttacksI,
+      id: "SyntheticAttackSpeedForSpellTest",
+      requireSkillTypes: ["Spell"],
+      excludeSkillTypes: [],
+    };
+    const syntheticNoSpeed: SupportDefinition = {
+      ...syntheticSpellCompatAttackSpeed,
+      id: "SyntheticNoSpeedForSpellTest",
+      gemFamily: "Synthetic No Speed",
+      constantStats: [],
+      effects: [],
+    };
+    const arcSynthResult = exploreCompatibleSupports(
+      arc,
+      "payoff",
+      [syntheticSpellCompatAttackSpeed, syntheticNoSpeed],
+    );
+    const arcAttackSpeedGroup = arcSynthResult.groups.find(
+      (group) => group.gemFamily === "Rapid Attacks",
+    )!;
+    const arcNoSpeedGroup = arcSynthResult.groups.find(
+      (group) => group.gemFamily === "Synthetic No Speed",
+    )!;
+    expect(arcAttackSpeedGroup.recommendationScore).toBe(
+      arcNoSpeedGroup.recommendationScore,
+    );
+    expect(
+      arcAttackSpeedGroup.rankingReasons.some(
+        (reason) => reason.code === "directAttackSpeedForAttack",
+      ),
+    ).toBe(false);
+
+    // 3. Counterexample: Primary Ranged Attack (Lightning Arrow) gets NO blanket close-range bonus;
+    //    Longshot clearly beats Close Combat.
+    const laResult = exploreCompatibleSupports(
+      lightningArrow,
+      "clear",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    );
+    const laLongshot = laResult.groups.find(
+      (group) => group.gemFamily === "Longshot",
+    )!;
+    const laCloseCombat = laResult.groups.find(
+      (group) => group.gemFamily === "Close Combat",
+    )!;
+    expect(laLongshot.recommendationScore).toBeGreaterThan(
+      laCloseCombat.recommendationScore,
+    );
+    expect(laLongshot.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "farRangeDamageForRanged",
+      target: { skillId: "LightningArrow", targetKind: "main" },
+    });
+    expect(laCloseCombat.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "closeRangeOnRangedTarget",
+      target: { skillId: "LightningArrow", targetKind: "main" },
+    });
+    expect(
+      laCloseCombat.rankingReasons.some(
+        (reason) => reason.code === "closeRangeDamageForMelee",
+      ),
+    ).toBe(false);
+
+    // 4. Counterexample: Meta-Slot (Pounce + Freezing Mark) must never bleed properties
+    //    between main skill and unrelated socketed skill.
+    const pounceAlone = exploreCompatibleSupports(
+      pounce,
+      "setup",
+      SUPPORTS_DATA.supports,
+      { lineage: "exclude", includeUntiered: true },
+    );
+    const pounceWithMark = exploreCompatibleSupports(
+      pounce,
+      "setup",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        socketedActiveSkills: [freezingMark],
+      },
+    );
+
+    // Main-only melee supports (Rapid Attacks, Close Combat) keep the exact same score
+    // and target WolfPounce (never inheriting Freezing Mark's Cold/Mark properties).
+    for (const familyName of ["Rapid Attacks", "Close Combat"]) {
+      const aloneGroup = pounceAlone.groups.find(
+        (group) => group.gemFamily === familyName,
+      )!;
+      const metaGroup = pounceWithMark.groups.find(
+        (group) => group.gemFamily === familyName,
+      )!;
+      expect(metaGroup.supportTargets.scope).toBe("mainOnly");
+      expect(metaGroup.recommendationScore).toBe(aloneGroup.recommendationScore);
+      expect(metaGroup.primaryRankingReason?.target).toEqual({
+        skillId: "WolfPounce",
+        skillName: pounce.localizedName,
+        targetKind: "main",
+      });
+    }
+
+    // Socketed-only support (Charged Mark) targets FreezingMark strictly and never inherits
+    // Pounce's melee/attack properties.
+    const chargedMark = pounceWithMark.groups.find(
+      (group) => group.gemFamily === "Charged Mark",
+    )!;
+    expect(chargedMark).toBeDefined();
+    expect(chargedMark.supportTargets.scope).toBe("socketedOnly");
+    expect(chargedMark.primaryRankingReason?.target).toEqual({
+      skillId: "FreezingMark",
+      skillName: freezingMark.localizedName,
+      targetKind: "socketed",
+    });
+
+    // Main-only Cold support (e.g. Cold Attunement if it supports only Pounce via Hit)
+    // must NOT gain primary Cold affinity from socketed Freezing Mark!
+    const coldAttunementAlone = pounceAlone.groups.find(
+      (group) => group.gemFamily === "Cold Attunement",
+    )!;
+    const coldAttunementMeta = pounceWithMark.groups.find(
+      (group) => group.gemFamily === "Cold Attunement",
+    )!;
+    expect(coldAttunementMeta.supportTargets.scope).toBe("mainOnly");
+    expect(coldAttunementMeta.recommendationScore).toBe(
+      coldAttunementAlone.recommendationScore,
+    );
   });
 });
