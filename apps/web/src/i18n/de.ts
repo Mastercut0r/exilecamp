@@ -400,6 +400,14 @@ export const DE_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
+    freezeCondition: {
+      selfBlocked: (skill, value) =>
+        `${skill} kann den Buff für +${value} % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.`,
+      selfRequired: (skill, value) =>
+        `Nur wenn ${skill} selbst einfriert, erhältst du den Buff für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
+      consumeFrozen: (skill, value) =>
+        `${skill} verursacht ${value} % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht. Mit diesem Support kann ${skill} selbst nicht einfrieren.`,
+    },
     coreEffectsHeading: "Kernwirkung",
     tradeoffsHeading: "Trade-offs & Nachteile",
     curatedNoteHeading: "Spielgefühl & Hinweis",

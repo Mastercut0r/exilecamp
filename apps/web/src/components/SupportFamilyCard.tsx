@@ -158,7 +158,7 @@ export function SupportFamilyCard({
     group.variants.find((variant) => variant.support.id === selectedSupportId) ??
     group.variants[0]!;
 
-  const { support } = activeVariant;
+  const { support, freezeCondition } = activeVariant;
   const displayName =
     resolveLocalizedText(support.localizedName, locale) ?? support.name;
   const feelSummary = resolveLocalizedText(support.feelSummary, locale);
@@ -518,6 +518,15 @@ export function SupportFamilyCard({
                   </ScalingGlossaryBadge>
                 ))}
               </div>
+              {freezeCondition && (
+                <p className="mt-1.5 text-[13px] leading-relaxed text-accent-frost">
+                  {copy.freezeCondition[freezeCondition.kind](
+                    resolveLocalizedText(freezeCondition.target.localizedName, locale) ??
+                      freezeCondition.target.name,
+                    freezeCondition.value,
+                  )}
+                </p>
+              )}
             </div>
           )}
 

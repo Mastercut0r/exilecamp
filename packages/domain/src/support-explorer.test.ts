@@ -1420,6 +1420,39 @@ describe("support-explorer domain engine (S4.1)", () => {
     expect(rageRankT13).toBeLessThan(5);
   });
 
+  it("binds Freeze prerequisites to one target and the exact effect (#158)", () => {
+    const shred = requireSkill((s) => s.id === "WolfShred");
+    const lunar = requireSkill((s) => s.id === "LunarAssault");
+    const ice = SUPPORTS_DATA.supports.find((s) => s.name === "Ice Bite I")!;
+    const bite = SUPPORTS_DATA.supports.find((s) => s.name === "Biting Frost I")!;
+    const variant = (
+      skill: SkillDefinition,
+      support: SupportDefinition,
+      options: Parameters<typeof exploreCompatibleSupports>[3] = {},
+    ) => exploreCompatibleSupports(skill, "payoff", [support], options)
+      .groups[0]!.variants[0]!;
+
+    expect(variant(shred, ice).freezeCondition).toMatchObject({
+      kind: "selfBlocked", value: 25, target: { id: shred.id },
+    });
+    expect(variant(lunar, ice).freezeCondition?.kind).toBe("selfRequired");
+    for (const skill of [shred, lunar]) {
+      expect(variant(skill, bite).freezeCondition).toMatchObject({
+        kind: "consumeFrozen", value: 40, target: { id: skill.id },
+      });
+    }
+    expect(variant(shred, { ...ice, effects: [] }).freezeCondition).toBeUndefined();
+    expect(variant(shred, { ...ice, description: "" }).freezeCondition).toBeUndefined();
+    expect(variant(lunar, { ...bite, effects: ice.effects }).freezeCondition).toBeUndefined();
+
+    const meta = { socketedActiveSkills: [lunar] };
+    expect(variant(shred, ice, meta).freezeCondition).toBeUndefined();
+    expect(variant(shred, ice, { ...meta, targetFilter: "main" })
+      .freezeCondition?.kind).toBe("selfBlocked");
+    expect(variant(shred, ice, { ...meta, targetFilter: "socketed" })
+      .freezeCondition?.kind).toBe("selfRequired");
+  });
+
   it("separates self-triggering (Ice Bite on Shred never_freeze) from external target states (Biting Frost) and bare profile goals (#148)", () => {
     const shred = requireSkill((skill) => skill.id === "WolfShred");
     const lunarAssault = requireSkill((skill) => skill.id === "LunarAssault");
