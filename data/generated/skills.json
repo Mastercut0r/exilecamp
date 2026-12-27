@@ -13638,6 +13638,7 @@
         "quality_display_contagion_is_gem",
         "inflict_decay_as_dot_child_buff"
       ],
+      "timedChaosDoT": true,
       "coreEffects": [
         {
           "label": "Contagion",
@@ -19386,6 +19387,7 @@
         "quality_display_base_skill_effect_duration_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "timedChaosDoT": true,
       "coreEffects": [
         {
           "label": "Projectile",
@@ -21568,6 +21570,10 @@
         "active_skill_consumes_a_fire_infusion",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "projectileLaunch": {
+        "kind": "fireInfusionRing",
+        "fixedFirebolts": 12
+      },
       "coreEffects": [
         {
           "label": "Projectile",
@@ -40698,6 +40704,7 @@
         "spell_damage_modifiers_apply_to_skill_dot",
         "inflict_decay_as_dot_child_buff"
       ],
+      "timedChaosDoT": true,
       "coreEffects": [
         {
           "label": "Profane Ritual",
@@ -50675,6 +50682,9 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving"
       ],
+      "projectileLaunch": {
+        "kind": "coldInfusionNova"
+      },
       "coreEffects": [
         {
           "label": "Base",

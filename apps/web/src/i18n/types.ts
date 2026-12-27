@@ -326,9 +326,11 @@ export interface UiMessages {
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
     readonly effectCondition: Readonly<Record<
-      Exclude<EffectCondition["kind"], "rageGain" | "rageSpend">,
+      Exclude<EffectCondition["kind"], "rageGain" | "rageSpend" | "timedChaos" | "fireInfusionRing">,
       (skill: string, value: number) => string
     >> & {
+      readonly timedChaos: (skill: string, value: number, lessDuration: number, projectileHit: boolean) => string;
+      readonly fireInfusionRing: (skill: string, value: number, fixedFirebolts: number) => string;
       readonly rageGain: (skill: string, gain: number, attackSpeed?: number) => string;
       readonly rageSpend: (skill: string, damage: number, cost: number, skipChance?: number) => string;
     };

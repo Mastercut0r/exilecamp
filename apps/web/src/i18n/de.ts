@@ -401,6 +401,13 @@ export const DE_MESSAGES: UiMessages = {
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
     effectCondition: {
+      timedChaos: (skill, value, lessDuration, projectileHit) =>
+        `${skill} verursacht ${value} % mehr Chaosschaden über Zeit. Der Effekt dauert ${lessDuration} % kürzer.` +
+        (projectileHit ? " Der erste Projektiltreffer erhält diesen Bonus nicht." : ""),
+      fireInfusionRing: (skill, value, fixedFirebolts) =>
+        `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile. Entsteht beim Einschlag durch Feuerinfusion ein Ring, bleibt es bei ${fixedFirebolts} Feuerblitzen pro Ring.`,
+      coldInfusionNova: (skill, value) =>
+        `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile, auch mit Kälteinfusion.`,
       rageGain: (skill, gain, attackSpeed) =>
         `${skill} gewährt pro Nahkampftreffer bis zu ${gain} Wut. Am Maximum gibt es keine weitere Wut.` +
         (attackSpeed ? ` Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um ${attackSpeed} % erhöht.` : ""),

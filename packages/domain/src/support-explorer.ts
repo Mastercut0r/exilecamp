@@ -245,6 +245,9 @@ export type EffectCondition = {
   readonly value: number;
 } & (
   | { readonly kind: SingleValueCondition }
+  | { readonly kind: "timedChaos"; readonly lessDuration: number; readonly projectileHit: boolean }
+  | { readonly kind: "fireInfusionRing"; readonly fixedFirebolts: number }
+  | { readonly kind: "coldInfusionNova" }
   | { readonly kind: "rageGain"; readonly attackSpeed?: number }
   | { readonly kind: "rageSpend"; readonly cost: number; readonly skipChance?: number }
 );
@@ -1257,6 +1260,52 @@ const RAGE_DAMAGE = "support_rageforged_enraged_damage_+%_final";
 const RAGE_COST = "support_rageforged_consumes_X_rage_to_enrage_skill_use";
 const RAGE_SKIP = "rage_skip_consume_chance_%";
 
+function getPartCondition(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  const skill = target.skill;
+  const dot = "support_rapid_decay_damage_over_time_+%_final";
+  const duration = "support_swift_affliction_skill_effect_and_damaging_ailment_duration_+%_final";
+  const extra = "number_of_additional_projectiles";
+  const effects = support.effects.filter(({ statId }) => statId === dot || statId === extra);
+  const effect = effects[0];
+  if (effects.length !== 1 || !effect?.value || !Number.isFinite(effect.value) || effect.value <= 0) return;
+  const { value, statId } = effect;
+  function agrees(id: string, expected: number) {
+    const stats = support.constantStats.filter((stat) => stat.id === id);
+    return stats.length === 1 && stats[0]?.value === expected;
+  }
+
+  function less(id: string) {
+    const costs = support.drawbacks.filter((entry) => entry.statId === id);
+    const penalty = costs[0]?.value;
+    if (costs.length === 1 && penalty !== undefined && Number.isFinite(penalty) &&
+        penalty < 0 && agrees(id, penalty)) return -penalty;
+  }
+
+  if (statId === dot && effect.kind === "damageOverTime" && agrees(dot, value) &&
+      signals.isDoTOnlySupport && target.isPrimaryDoT && skill.timedChaosDoT &&
+      skill.skillTypes.includes("Duration")) {
+    const lessDuration = less(duration);
+    if (!lessDuration) return;
+    const projectileHit = target.isPrimaryHit && skill.skillTypes.includes("ProjectilesFromUser") &&
+      skill.stats.includes("base_is_projectile") && skill.stats.includes("spell_minimum_base_chaos_damage");
+    return { kind: "timedChaos", target: skill, value, lessDuration, projectileHit };
+  }
+
+  const launch = skill.projectileLaunch;
+  if (!launch || !less("support_multiple_damage_+%_final") ||
+      !less("support_scattershot_skill_speed_+%_final")) return;
+  if (statId !== extra || effect.kind !== "additionalProjectiles" || !agrees(extra, value) ||
+      !Number.isInteger(value) || !skill.skillTypes.includes("ProjectilesFromUser") ||
+      !skill.stats.includes("base_is_projectile") || skill.stats.includes("number_of_projectiles_cannot_be_modified")) return;
+  if (launch.kind === "fireInfusionRing" &&
+      (!Number.isInteger(launch.fixedFirebolts) || launch.fixedFirebolts <= 0)) return;
+  return { ...launch, target: skill, value };
+}
+
 function getRageCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -1307,7 +1356,10 @@ function getEffectCondition(
   signals: SupportRankingSignals,
   target: TargetSkillProfile,
 ): EffectCondition | undefined {
-  let result = getRageCondition(support, signals, target);
+  const rage = getRageCondition(support, signals, target);
+  const part = getPartCondition(support, signals, target);
+  if (rage && part) return;
+  let result = rage ?? part;
   for (const effect of support.effects) {
     const rule = CONDITION_RULES.find((entry) => entry.statId === effect.statId);
     if (!rule) continue;

@@ -70,6 +70,10 @@ function formatEffectCondition(
 ) {
   const skill = resolveLocalizedText(condition.target.localizedName, locale) ?? condition.target.name;
   switch (condition.kind) {
+    case "timedChaos":
+      return copy.timedChaos(skill, condition.value, condition.lessDuration, condition.projectileHit);
+    case "fireInfusionRing":
+      return copy.fireInfusionRing(skill, condition.value, condition.fixedFirebolts);
     case "rageGain":
       return copy.rageGain(skill, condition.value, condition.attackSpeed);
     case "rageSpend":

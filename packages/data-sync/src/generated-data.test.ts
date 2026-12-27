@@ -19,7 +19,7 @@ import {
   type GeneratedTreeDataset,
 } from "@poe2-planner/domain";
 import { REPO_ROOT, resolveSyncConfig } from "./config.js";
-import { runValidateCurated } from "./sync.js";
+import { classifyProjectileLaunch, runValidateCurated } from "./sync.js";
 
 async function readGeneratedJson<T>(fileName: string): Promise<T> {
   const fullPath = path.join(REPO_ROOT, "data", "generated", fileName);
@@ -28,6 +28,29 @@ async function readGeneratedJson<T>(fileName: string): Promise<T> {
 }
 
 describe("generated PoB2 datasets (data/generated/*.json)", () => {
+  it("requires a fixed count on the firebolts themselves, never on launch (#165)", () => {
+    const fixed = "number_of_projectiles_cannot_be_modified";
+    const base = {
+      label: "Projectile", stats: ["base_is_projectile", "active_skill_consumes_a_fire_infusion"],
+      constantStats: [], level1Values: [], level20Values: [],
+    };
+    const explosion = { ...base, label: "Explosion" };
+    const bolts = {
+      ...base, label: "Firebolts", stats: [...base.stats, fixed],
+      constantStats: [{ id: "base_number_of_projectiles", value: 7 }],
+    };
+    expect(classifyProjectileLaunch([base, explosion, bolts]))
+      .toEqual({ kind: "fireInfusionRing", fixedFirebolts: 7 });
+    expect(classifyProjectileLaunch([base, explosion, { ...bolts, stats: base.stats }])).toBeUndefined();
+    expect(classifyProjectileLaunch([base, explosion, { ...bolts, constantStats: [] }])).toBeUndefined();
+    expect(classifyProjectileLaunch([{ ...base, stats: bolts.stats }, explosion, bolts])).toBeUndefined();
+    expect(classifyProjectileLaunch([base, explosion, bolts, bolts])).toBeUndefined();
+    const spark = { ...base, label: "Base", stats: ["base_is_projectile", "base_number_of_projectiles"] };
+    const nova = { ...spark, label: "Cold-Infused", stats: [...spark.stats, "projectiles_nova"] };
+    expect(classifyProjectileLaunch([spark, nova])).toEqual({ kind: "coldInfusionNova" });
+    expect(classifyProjectileLaunch([spark, { ...nova, stats: [...nova.stats, fixed] }])).toBeUndefined();
+  });
+
   it("covers at least 95% of each catalog with German names", async () => {
     const { skills } = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
     const { supports } = await readGeneratedJson<GeneratedSupportsDataset>("supports.json");

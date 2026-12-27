@@ -400,6 +400,13 @@ export const EN_MESSAGES: UiMessages = {
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
     effectCondition: {
+      timedChaos: (skill, value, lessDuration, projectileHit) =>
+        `${skill} deals ${value}% more Chaos damage over time. The effect lasts ${lessDuration}% less time.` +
+        (projectileHit ? " The initial projectile hit gets no such bonus." : ""),
+      fireInfusionRing: (skill, value, fixedFirebolts) =>
+        `${skill} launches ${value} additional projectiles. If a Fire Infusion creates a ring on impact, each ring still fires ${fixedFirebolts} firebolts.`,
+      coldInfusionNova: (skill, value) =>
+        `${skill} launches ${value} additional projectiles, even with a Cold Infusion.`,
       rageGain: (skill, gain, attackSpeed) =>
         `${skill} grants up to ${gain} Rage per melee hit. At maximum Rage you gain no more.` +
         (attackSpeed ? ` Attack speed is increased by ${attackSpeed}% only below maximum Rage.` : ""),

@@ -1567,6 +1567,76 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("Mondangriff verursacht 40 %");
   });
 
+  it("explains the visible stage on the current skill without changing sockets (#165)", () => {
+    const build = createEmptyBuildPlan({
+      id: "parts", name: "Parts", className: "Witch",
+      skillSlots: ["EssenceDrain", "Contagion", "Fireball", "Spark"].map((skillId, i) => ({
+        id: skillId, skillId, role: "payoff", activeVariantId: "first",
+        variants: [
+          { id: "first", name: "A", supportIds: [i < 2 ? "SwiftAfflictionSupport" : "MultishotSupport"] },
+          { id: "second", name: "B", supportIds: [] },
+        ],
+      })),
+    });
+    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+      const slot = build.skillSlots[index]!;
+      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
+      setInputValue(getSupportSearchInput(), index < 2 ? "Swift Affliction" : "Multishot");
+    };
+    const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
+      `button[data-option-value="${id}"]`,
+    ));
+    show(0, "de");
+    stage("SwiftAfflictionSupport");
+    expect(host.textContent).toContain("30 % mehr Chaosschaden über Zeit. Der Effekt dauert 20 % kürzer.");
+    stage("SwiftAfflictionSupportTwo");
+    expect(host.textContent).toContain("10 % kürzer. Der erste Projektiltreffer erhält diesen Bonus nicht.");
+    expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
+    act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+    stage("SwiftAfflictionSupport");
+    expect(host.textContent).toContain("20 % kürzer");
+    show(1, "en");
+    stage("SwiftAfflictionSupportTwo");
+    expect(host.textContent).toContain("Contagion deals 30% more Chaos damage over time. The effect lasts 10% less time.");
+    expect(host.textContent).not.toContain("initial projectile hit");
+    show(2, "de");
+    for (const [id, loss] of [["MultishotSupport", 35], ["MultishotSupportTwo", 25]] as const) {
+      stage(id);
+      expect(host.textContent).toContain("Beim Abschuss von Feuerball entstehen 2 zusätzliche Projektile");
+      expect(host.textContent).toContain("12 Feuerblitzen pro Ring");
+      expect(host.textContent).toContain(`-${loss}% less Damage`);
+      expect(host.textContent).toContain("-20% less Speed");
+    }
+    show(3, "en");
+    stage("MultishotSupportTwo");
+    expect(host.textContent).toContain("Spark launches 2 additional projectiles, even with a Cold Infusion.");
+    expect(host.textContent).not.toContain("firebolts");
+    show(2, "en", POE2_SUPPORTS.map((s) => s.id.startsWith("Multishot") ? { ...s, effects: [] } : s));
+    expect(host.textContent).toContain("Multishot");
+    expect(host.textContent).not.toContain("each ring");
+  });
+
+  it("rebinds the projectile explanation to the socketed spell on variant changes (#165)", () => {
+    const skill = POE2_SKILLS.find((s) => s.id === "CastOnCriticalStrike")!;
+    const build = createEmptyBuildPlan({
+      id: "meta-parts", name: "Trigger", className: "Witch",
+      skillSlots: [{
+        id: "trigger", skillId: skill.id, role: "payoff", activeVariantId: "first",
+        variants: [
+          { id: "first", name: "A", supportIds: [], socketedSkillIds: ["Fireball"] },
+          { id: "second", name: "B", supportIds: [], socketedSkillIds: ["Spark"] },
+        ],
+      }],
+    });
+    mountWorkbench({ build, slot: build.skillSlots[0]!, skill, locale: "en" });
+    setInputValue(getSupportSearchInput(), "Multishot");
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
+    expect(host.textContent).toContain("each ring still fires 12 firebolts");
+    act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+    expect(host.textContent).toContain("Spark launches 2 additional projectiles");
+    expect(host.textContent).not.toContain("each ring");
+  });
+
   it("keeps Rage conditions on the preview stage across slots, variants and meta targets (#164)", () => {
     const build = createEmptyBuildPlan({
       id: "rage", name: "Wolf", className: "Druid",
