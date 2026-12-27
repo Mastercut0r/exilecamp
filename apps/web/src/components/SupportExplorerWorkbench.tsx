@@ -1135,7 +1135,7 @@ export function SupportExplorerWorkbench({
         <div className="grid gap-4 pt-1 md:grid-cols-2 2xl:grid-cols-3">
           {visibleGroups.map((group) => (
             <SupportFamilyCard
-              key={group.gemFamily}
+              key={`${slot.id}:${editingVariant?.id ?? "default"}:${group.gemFamily}`}
               group={group}
               mainSkillName={resolvedSkillName}
               socketLimit={socketLimit}

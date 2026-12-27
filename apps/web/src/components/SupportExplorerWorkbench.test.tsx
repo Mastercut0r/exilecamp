@@ -1346,4 +1346,384 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
 
     expect(onUpdateSlotSupports).not.toHaveBeenCalled();
   });
+
+  it("explains Shred reference supports (Rapid Attacks, Close Combat, Rage I/III, Ice Bite with Lunar Assault) in DE and EN without altering order or socketing (#149)", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const lunarAssault = POE2_SKILLS.find((skill) => skill.id === "LunarAssault")!;
+    const onUpdateSlotSupports = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-shred-reasons-149",
+      name: "Frost Wolf",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          variants: [],
+        },
+        {
+          id: "slot-lunar",
+          role: "setup",
+          skillId: lunarAssault.id,
+          variants: [],
+        },
+      ],
+    });
+
+    const findCardByHeading = (heading: string) =>
+      getSupportCards().find(
+        (card) => card.querySelector<HTMLElement>("h4")?.textContent?.trim() === heading,
+      );
+
+    // --- German reference checks ---
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+    });
+
+    // Verify rendered order matches exploreCompatibleSupports exactly
+    const domainRecommended = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      POE2_SUPPORTS,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        focusTags: [],
+        buildProducedMechanics: ["Freeze", "Chill"],
+        locale: "de",
+      },
+    ).groupsByCategory.recommended;
+    expect(getRenderedCardHeadings()).toHaveLength(domainRecommended.length);
+
+    const rapidAttacksDe = findCardByHeading("Schnelle Angriffe I");
+    expect(rapidAttacksDe).toBeDefined();
+    expect(
+      rapidAttacksDe?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Beschleunigt die Schlagfolge.");
+
+    const closeCombatDe = findCardByHeading("Gefecht I");
+    expect(closeCombatDe).toBeDefined();
+    expect(
+      closeCombatDe?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Erhöht den Schaden auf kurze Distanz.");
+
+    // Rage I shows melee-hit Rage generation and attributes family rank to Stage III
+    // without leaking Rage III's conditional speed note onto Rage I
+    const rageIDe = findCardByHeading("Rausch I");
+    expect(rageIDe).toBeDefined();
+    expect(
+      rageIDe?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+    expect(
+      rageIDe?.querySelector('[data-testid="support-ranking-stage-note"]')
+        ?.textContent,
+    ).toContain("Familienrang über Stufe III");
+    expect(rageIDe?.textContent).not.toContain("Wut unter dem Maximum");
+
+    // Switching Rage I -> III updates the reason live to the open speed condition
+    clickButton(
+      rageIDe?.querySelector<HTMLButtonElement>(
+        'button[data-option-value="RageSupportThree"]',
+      ) ?? null,
+    );
+    const rageIIIDe = findCardByHeading("Rausch III");
+    expect(rageIIIDe).toBeDefined();
+    expect(
+      rageIIIDe?.querySelector('[data-testid="support-ranking-reason-kind"]')
+        ?.textContent,
+    ).toContain("Offene Bedingung");
+    expect(
+      rageIIIDe?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+    expect(
+      rageIIIDe?.querySelector('[data-testid="support-ranking-stage-note"]'),
+    ).toBeNull();
+
+    // Switching Rage III -> I restores Rage I's reason cleanly
+    clickButton(
+      rageIIIDe?.querySelector<HTMLButtonElement>(
+        'button[data-option-value="RageSupport"]',
+      ) ?? null,
+    );
+    expect(
+      findCardByHeading("Rausch I")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+
+    // Ice Bite via search (even with Lunar Assault in the build) explains why Shred cannot freeze
+    setInputValue(getSupportSearchInput(), "Ice Bite");
+    const iceBiteDe = findCardByHeading("Erfrierung I");
+    expect(iceBiteDe).toBeDefined();
+    expect(
+      iceBiteDe?.querySelector('[data-testid="support-ranking-reason"]')
+        ?.getAttribute("data-tone"),
+    ).toBe("crimson");
+    expect(
+      iceBiteDe?.querySelector('[data-testid="support-ranking-reason-kind"]')
+        ?.textContent,
+    ).toContain("Bedingung unerfüllbar");
+    expect(
+      iceBiteDe?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Zerfetzen kann selbst nicht einfrieren.");
+    // Still socketable (not locked by compatibility)
+    const iceBiteSocketBtn = Array.from(
+      iceBiteDe?.querySelectorAll("button") ?? [],
+    ).find((btn) => btn.textContent?.includes("+ Sockeln"));
+    expect(iceBiteSocketBtn).toBeTruthy();
+    expect(iceBiteSocketBtn?.disabled).toBe(false);
+
+    // --- English reference checks ---
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "en",
+      onUpdateSlotSupports,
+    });
+    setInputValue(getSupportSearchInput(), "");
+
+    expect(
+      findCardByHeading("Rapid Attacks I")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Speeds up the attack sequence.");
+    expect(
+      findCardByHeading("Close Combat I")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Increases damage at close range.");
+
+    const rageIEn = findCardByHeading("Rage I");
+    expect(
+      rageIEn?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Generates Rage on melee hits.");
+    expect(
+      rageIEn?.querySelector('[data-testid="support-ranking-stage-note"]')
+        ?.textContent,
+    ).toContain("Family rank from Stage III");
+
+    clickButton(
+      rageIEn?.querySelector<HTMLButtonElement>(
+        'button[data-option-value="RageSupportThree"]',
+      ) ?? null,
+    );
+    expect(
+      findCardByHeading("Rage III")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Extra speed while Rage is below maximum.");
+
+    setInputValue(getSupportSearchInput(), "Ice Bite");
+    const iceBiteEn = findCardByHeading("Ice Bite I");
+    expect(
+      iceBiteEn?.querySelector('[data-testid="support-ranking-reason-kind"]')
+        ?.textContent,
+    ).toContain("Cannot apply");
+    expect(
+      iceBiteEn?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Shred cannot freeze on its own.");
+  });
+
+  it("updates ranking reasons on desired-effect filter, socketed stage preview, slot/focus/variant switches, and attributes Meta-skill targets (#149)", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const arc = POE2_SKILLS.find((skill) => skill.id === "Arc")!;
+    const pounce = POE2_SKILLS.find((skill) => skill.id === "WolfPounce")!;
+    const freezingMark = POE2_SKILLS.find((skill) => skill.id === "FreezingMark")!;
+
+    const build = createEmptyBuildPlan({
+      id: "b-dynamic-reasons-149",
+      name: "Dynamic Reasons",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Rage I Setup",
+              supportIds: ["RageSupport"],
+            },
+            {
+              id: "v-2",
+              name: "Rage III Setup",
+              supportIds: ["RageSupportThree"],
+            },
+          ],
+        },
+        {
+          id: "slot-arc",
+          role: "clear",
+          skillId: arc.id,
+          variants: [],
+        },
+        {
+          id: "slot-pounce",
+          role: "setup",
+          skillId: pounce.id,
+          activeVariantId: "v-pounce",
+          variants: [
+            {
+              id: "v-pounce",
+              name: "Freezing Mark Setup",
+              supportIds: [],
+              socketedSkillIds: [freezingMark.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const findCardByHeading = (heading: string) =>
+      getSupportCards().find(
+        (card) => card.querySelector<HTMLElement>("h4")?.textContent?.trim() === heading,
+      );
+
+    // 1. Socketed Rage I + Tempo filter -> previews Rage III with its open condition while keeping socketed I distinct
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+    });
+
+    const rageIInitial = findCardByHeading("Rausch I");
+    expect(
+      rageIInitial?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+
+    clickButton(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="desired-effect-chip-speed"]',
+      ),
+    );
+    const rageIIIFiltered = findCardByHeading("Rausch III");
+    expect(
+      rageIIIFiltered?.querySelector(
+        '[data-testid="support-card-socketed-stage-badge"]',
+      )?.textContent,
+    ).toContain("Gesockelt: I");
+    expect(
+      rageIIIFiltered?.querySelector(
+        '[data-testid="support-card-preview-stage-badge"]',
+      )?.textContent,
+    ).toContain("Vorschau");
+    expect(
+      rageIIIFiltered?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+
+    // Clear Tempo filter before variant switch
+    clickButton(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="desired-effect-chip-speed"]',
+      ),
+    );
+    expect(
+      findCardByHeading("Rausch I")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+
+    // 2. Variant switch (Variant 1 with Rage I -> Variant 2 with Rage III) updates card & reason
+    const variantTwoCard = host.querySelector<HTMLElement>(
+      '[data-testid="variant-card-v-2"]',
+    );
+    expect(variantTwoCard).toBeTruthy();
+    act(() => {
+      variantTwoCard!.click();
+    });
+
+    const rageIIIFromVariantTwo = findCardByHeading("Rausch III");
+    expect(rageIIIFromVariantTwo).toBeDefined();
+    expect(
+      rageIIIFromVariantTwo?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+
+    // 3. Focus switch (payoff -> setup) keeps live ranking reasons updated
+    const updatedFocusBuild = updateSkillSlotRole(build, "slot-shred", "setup");
+    mountWorkbench({
+      build: updatedFocusBuild,
+      slot: updatedFocusBuild.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+    });
+    expect(
+      findCardByHeading("Schnelle Angriffe I")?.querySelector(
+        '[data-testid="support-ranking-reason-text"]',
+      )?.textContent,
+    ).toBe("Beschleunigt die Schlagfolge.");
+
+    // 4. Slot switch (Shred -> Arc) updates reasons to spell casting
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[1]!,
+      skill: arc,
+      locale: "de",
+    });
+    const rapidCasting = findCardByHeading("Schnelles Zaubern I");
+    expect(rapidCasting).toBeDefined();
+    expect(
+      rapidCasting?.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Beschleunigt das Wirken des Zaubers.");
+
+    // 5. Meta-skill slot (Pounce + Freezing Mark) attributes reasons to main vs socketed skill
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[2]!,
+      skill: pounce,
+      locale: "de",
+    });
+
+    const pounceRapidAttacks = findCardByHeading("Schnelle Angriffe I");
+    expect(pounceRapidAttacks).toBeDefined();
+    expect(
+      pounceRapidAttacks
+        ?.querySelector('[data-testid="support-ranking-reason-target"]')
+        ?.textContent,
+    ).toContain("Hauptskill: Sprung");
+    expect(
+      pounceRapidAttacks
+        ?.querySelector('[data-ranking-reason-target-kind]')
+        ?.getAttribute("data-ranking-reason-target-kind"),
+    ).toBe("main");
+
+    setInputValue(getSupportSearchInput(), "Charged Mark");
+    const chargedMarkCard = getSupportCards().find((card) =>
+      card.querySelector('[data-ranking-reason-target-skill="FreezingMark"]'),
+    );
+    expect(chargedMarkCard).toBeDefined();
+    expect(
+      chargedMarkCard
+        ?.querySelector('[data-testid="support-ranking-reason-target"]')
+        ?.textContent,
+    ).toContain("Eingebettet: Einfrierendes Mal");
+    expect(
+      chargedMarkCard
+        ?.querySelector('[data-ranking-reason-target-kind]')
+        ?.getAttribute("data-ranking-reason-target-kind"),
+    ).toBe("socketed");
+  });
 });

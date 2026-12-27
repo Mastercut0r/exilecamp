@@ -1,0 +1,428 @@
+// @vitest-environment jsdom
+import {
+  SUPPORT_RANKING_REASON_CODES,
+  type ExploredSupportGroup,
+  type ExploredSupportVariant,
+  type SupportDefinition,
+  type SupportRankingReason,
+  type SupportRankingReasonCode,
+  type SupportRankingReasonKind,
+} from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getUiMessages } from "../i18n/messages";
+import {
+  formatSupportRankingReason,
+  formatSupportRankingReasonTarget,
+  formatSupportRankingStageAttribution,
+  getSupportRankingReasonKindLabel,
+} from "../i18n/support-ranking-reasons";
+import { SupportFamilyCard } from "./SupportFamilyCard";
+
+const REASON_KIND_BY_CODE: Readonly<
+  Record<SupportRankingReasonCode, SupportRankingReasonKind>
+> = {
+  targetBlocksSelfTriggerMechanic: "provenConflict",
+  supportBlocksTargetDamageType: "provenConflict",
+  supportBlocksTargetOrFocusAilment: "provenConflict",
+  targetBlocksSpeedModification: "provenConflict",
+  conditionalSpeedWhileNotAtMaxRage: "openCondition",
+  unprovenSelfTriggerMechanic: "openCondition",
+  targetStateProfileGoalOnly: "openCondition",
+  unmetTargetStateMechanic: "openCondition",
+  farRangeOnMeleeTarget: "openCondition",
+  closeRangeOnRangedTarget: "openCondition",
+  dotSupportOnNonDotTarget: "openCondition",
+  usageOrCooldownCondition: "openCondition",
+  unknownRuntimeCondition: "openCondition",
+  fillsMissingComboMechanic: "provenSynergy",
+  provenSelfTriggerMechanic: "provenSynergy",
+  provenTargetStateMechanic: "provenSynergy",
+  focusRageGenerationMatch: "provenSynergy",
+  directAttackSpeedForAttack: "directBenefit",
+  directCastSpeedForSpell: "directBenefit",
+  closeRangeDamageForMelee: "directBenefit",
+  farRangeDamageForRanged: "directBenefit",
+  rageGenerationOnMeleeHit: "directBenefit",
+  directPrimaryDamageMatch: "directBenefit",
+};
+
+function makeReason(
+  params: Omit<SupportRankingReason, "priority"> & { priority?: number },
+): SupportRankingReason {
+  return {
+    priority: params.priority ?? 100,
+    ...params,
+  };
+}
+
+function makeSupport(overrides: Partial<SupportDefinition> = {}): SupportDefinition {
+  return {
+    id: "TestSupportOne",
+    name: "Test Support I",
+    localizedName: { en: "Test Support I", de: "Test-Unterstützung I" },
+    gemId: "Metadata/Items/Gems/SupportGemTest",
+    grantedEffectId: "TestSupportOne",
+    gemFamily: "Test Support",
+    tier: 1,
+    isLineage: false,
+    reqStr: 0,
+    reqDex: 0,
+    reqInt: 0,
+    tagString: "Attack",
+    tags: ["attack"],
+    description: "Supports attack skills.",
+    manaMultiplier: 10,
+    requireSkillTypes: ["Attack"],
+    excludeSkillTypes: [],
+    addSkillTypes: [],
+    ignoreMinionTypes: false,
+    constantStats: [],
+    stats: [],
+    intents: ["damage"],
+    effects: [{ kind: "moreDamage", label: "20% more Damage" }],
+    drawbacks: [],
+    addsProduces: [],
+    addsConsumes: [],
+    isCurated: false,
+    ...overrides,
+  };
+}
+
+function makeVariant(
+  support: SupportDefinition,
+  overrides: Partial<ExploredSupportVariant> = {},
+): ExploredSupportVariant {
+  return {
+    support,
+    stageLabel: "I",
+    isSocketed: false,
+    compatibilityWithOtherSocketed: {
+      compatible: true,
+      reasons: [],
+      conflictingSupportIds: [],
+    },
+    usedInOtherSlots: [],
+    matchedFocusTags: [],
+    desiredEffects: [],
+    recommendationScore: 40,
+    rankingReasons: [],
+    supportTargets: {
+      supportsMainSkill: true,
+      supportedSocketedSkillIds: [],
+      totalSocketedSkillCount: 0,
+      scope: "mainOnly",
+    },
+    ...overrides,
+  };
+}
+
+function makeGroup(
+  variants: readonly ExploredSupportVariant[],
+  overrides: Partial<ExploredSupportGroup> = {},
+): ExploredSupportGroup {
+  const first = variants[0]!;
+  return {
+    gemFamily: first.support.gemFamily,
+    variants,
+    matchedSupportIds: variants.map((v) => v.support.id),
+    defaultSelectedSupportId: first.support.id,
+    isLineageOnly: false,
+    hasLineage: false,
+    recommendationScore: first.recommendationScore,
+    rankingSupportId: first.support.id,
+    rankingReasons: first.rankingReasons,
+    ...(first.primaryRankingReason
+      ? { primaryRankingReason: first.primaryRankingReason }
+      : {}),
+    categories: ["damage"],
+    fillsMissingMechanics: [],
+    matchedFocusTags: [],
+    matchedDesiredEffects: [],
+    usedInOtherSlots: [],
+    supportTargets: first.supportTargets,
+    ...overrides,
+  };
+}
+
+describe("support-ranking-reasons formatter (#149)", () => {
+  it("formats every SupportRankingReasonCode cleanly in both DE and EN without numeric DPS claims", () => {
+    const target = {
+      skillId: "WolfShred",
+      skillName: { en: "Shred", de: "Zerfetzen" },
+      targetKind: "main" as const,
+    };
+
+    for (const code of SUPPORT_RANKING_REASON_CODES) {
+      const reason = makeReason({
+        kind: REASON_KIND_BY_CODE[code],
+        code,
+        target,
+        mechanic: "Freeze",
+      });
+
+      const deText = formatSupportRankingReason(reason, "de");
+      const enText = formatSupportRankingReason(reason, "en");
+
+      expect(deText.trim().length).toBeGreaterThan(8);
+      expect(enText.trim().length).toBeGreaterThan(8);
+      expect(deText).not.toMatch(/\bDPS\b/i);
+      expect(enText).not.toMatch(/\bDPS\b/i);
+      expect(deText).not.toMatch(/\d+\s*%/);
+      expect(enText).not.toMatch(/\d+\s*%/);
+    }
+
+    // Verify all kind labels & helper formatters in DE and EN
+    for (const locale of ["de", "en"] as const) {
+      const messages = getUiMessages(locale);
+      expect(getSupportRankingReasonKindLabel("provenConflict", messages)).toBeTruthy();
+      expect(getSupportRankingReasonKindLabel("openCondition", messages)).toBeTruthy();
+      expect(getSupportRankingReasonKindLabel("provenSynergy", messages)).toBeTruthy();
+      expect(getSupportRankingReasonKindLabel("directBenefit", messages)).toBeTruthy();
+      expect(
+        formatSupportRankingStageAttribution("III", false, messages),
+      ).toBe(
+        locale === "de"
+          ? "Familienrang über Stufe III"
+          : "Family rank from Stage III",
+      );
+      expect(
+        formatSupportRankingStageAttribution("Elemental Confluence", false, messages),
+      ).toBe(
+        locale === "de"
+          ? "Familienrang über Elemental Confluence"
+          : "Family rank from Elemental Confluence",
+      );
+      expect(
+        formatSupportRankingStageAttribution("Lineage", true, messages),
+      ).toContain("Lineage");
+      expect(
+        formatSupportRankingReasonTarget(
+          makeReason({
+            kind: "directBenefit",
+            code: "directAttackSpeedForAttack",
+            target: {
+              skillId: "FreezingMark",
+              skillName: { en: "Freezing Mark", de: "Einfrierendes Mal" },
+              targetKind: "socketed",
+            },
+          }),
+          locale,
+          messages,
+        ),
+      ).toContain(locale === "de" ? "Eingebettet" : "Socketed");
+    }
+  });
+});
+
+describe("SupportFamilyCard ranking reason presentation (#149)", () => {
+  let host: HTMLDivElement | null = null;
+  let root: Root | null = null;
+
+  afterEach(() => {
+    if (root) {
+      act(() => {
+        root?.unmount();
+      });
+      root = null;
+    }
+    host?.remove();
+    host = null;
+  });
+
+  function mountCard(group: ExploredSupportGroup, locale: "de" | "en" = "de") {
+    host = document.createElement("div");
+    document.body.appendChild(host);
+    root = createRoot(host);
+    const onSocketSupport = vi.fn();
+    const onUnsocketSupport = vi.fn();
+    const supportsById = new Map<string, SupportDefinition>(
+      group.variants.map((variant) => [variant.support.id, variant.support]),
+    );
+    supportsById.set(
+      "ConflictingGem",
+      makeSupport({
+        id: "ConflictingGem",
+        name: "Conflicting Gem",
+        localizedName: { en: "Conflicting Gem", de: "Konflikt-Gem" },
+      }),
+    );
+
+    act(() => {
+      root!.render(
+        <SupportFamilyCard
+          group={group}
+          mainSkillName={locale === "de" ? "Zerfetzen" : "Shred"}
+          socketLimit={5}
+          socketedCount={0}
+          skillsById={new Map()}
+          supportsById={supportsById}
+          locale={locale}
+          messages={getUiMessages(locale)}
+          onSocketSupport={onSocketSupport}
+          onUnsocketSupport={onUnsocketSupport}
+        />,
+      );
+    });
+
+    return { container: host, onSocketSupport, onUnsocketSupport };
+  }
+
+  it("omits the ranking reason row completely when the active variant has no reason and no other stage lifts the family rank", () => {
+    const support = makeSupport();
+    const variant = makeVariant(support, {
+      rankingReasons: [],
+      primaryRankingReason: undefined,
+    });
+    mountCard(makeGroup([variant]), "de");
+
+    expect(host?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+    expect(host?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
+  });
+
+  it("attributes a higher-ranked stage without assigning that stage's reason to a reason-less preview stage", () => {
+    const stageOne = makeSupport({ id: "StageOne", name: "Crescendo I" });
+    const stageTwo = makeSupport({ id: "StageTwo", name: "Crescendo II", tier: 3 });
+    const stageTwoReason = makeReason({
+      kind: "directBenefit",
+      code: "directAttackSpeedForAttack",
+      target: {
+        skillId: "WolfShred",
+        skillName: { en: "Shred", de: "Zerfetzen" },
+        targetKind: "main",
+      },
+    });
+    const v1 = makeVariant(stageOne, {
+      stageLabel: "I",
+      recommendationScore: 35,
+      rankingReasons: [],
+      primaryRankingReason: undefined,
+    });
+    const v2 = makeVariant(stageTwo, {
+      stageLabel: "II",
+      recommendationScore: 49,
+      rankingReasons: [stageTwoReason],
+      primaryRankingReason: stageTwoReason,
+    });
+
+    mountCard(
+      makeGroup([v1, v2], {
+        defaultSelectedSupportId: stageOne.id,
+        recommendationScore: 49,
+        rankingSupportId: stageTwo.id,
+        rankingReasons: [stageTwoReason],
+        primaryRankingReason: stageTwoReason,
+      }),
+      "de",
+    );
+
+    // Stage I itself has no reason -> no active reason callout, only explicit Stage II rank attribution
+    expect(host?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+    expect(
+      host?.querySelector('[data-testid="support-ranking-stage-note"]')?.textContent,
+    ).toContain("Familienrang über Stufe II");
+    expect(host?.textContent).not.toContain("Beschleunigt die Schlagfolge.");
+
+    // Switching to Stage II shows Stage II's own reason and hides the other-stage attribution
+    const stageTwoBtn = host?.querySelector<HTMLButtonElement>(
+      'button[data-option-value="StageTwo"]',
+    );
+    expect(stageTwoBtn).toBeTruthy();
+    act(() => {
+      stageTwoBtn!.click();
+    });
+
+    expect(
+      host?.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+    ).toBe("Beschleunigt die Schlagfolge.");
+    expect(host?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
+  });
+
+  it("keeps an unsatisfiable condition visually and functionally distinct from a compatibility-locked socket action and preserves tooltips", () => {
+    const conflictReason = makeReason({
+      kind: "provenConflict",
+      code: "targetBlocksSelfTriggerMechanic",
+      target: {
+        skillId: "WolfShred",
+        skillName: { en: "Shred", de: "Zerfetzen" },
+        targetKind: "main",
+      },
+      mechanic: "Freeze",
+      conditionScope: "selfTrigger",
+    });
+
+    // Case 1: Proven trigger conflict on compatible support -> socket button stays enabled
+    const compatibleSupport = makeSupport({
+      id: "IceBiteMock",
+      name: "Ice Bite I",
+      localizedName: { en: "Ice Bite I", de: "Eisbiss I" },
+    });
+    const compatibleVariant = makeVariant(compatibleSupport, {
+      primaryRankingReason: conflictReason,
+      rankingReasons: [conflictReason],
+    });
+    const { onSocketSupport } = mountCard(makeGroup([compatibleVariant]), "de");
+
+    const reasonEl = host?.querySelector('[data-testid="support-ranking-reason"]');
+    expect(reasonEl?.getAttribute("data-tone")).toBe("crimson");
+    expect(
+      host?.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+    ).toContain("Bedingung unerfüllbar");
+    expect(
+      host?.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+    ).toBe("Zerfetzen kann selbst nicht einfrieren.");
+
+    const socketButton = Array.from(host?.querySelectorAll("button") ?? []).find(
+      (btn) => btn.textContent?.includes("+ Sockeln"),
+    );
+    expect(socketButton).toBeTruthy();
+    expect(socketButton?.disabled).toBe(false);
+    act(() => {
+      socketButton!.click();
+    });
+    expect(onSocketSupport).toHaveBeenCalledWith("IceBiteMock");
+
+    // Existing glossary tooltips remain rendered and interactive (Mana & Core Effect triggers)
+    const glossaryTrigger = host?.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Erklärung zu"]',
+    );
+    expect(glossaryTrigger).toBeTruthy();
+    act(() => {
+      glossaryTrigger!.click();
+    });
+    expect(document.body.querySelector('[role="tooltip"]')).toBeTruthy();
+
+    // Case 2: Actual socket compatibility conflict -> footer notice + disabled action remain separate
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    host?.remove();
+    host = null;
+
+    const lockedVariant = makeVariant(compatibleSupport, {
+      primaryRankingReason: conflictReason,
+      rankingReasons: [conflictReason],
+      compatibilityWithOtherSocketed: {
+        compatible: false,
+        reasons: ["duplicateGemFamily"],
+        conflictingSupportIds: ["ConflictingGem"],
+      },
+    });
+    const { container: lockedContainer } = mountCard(
+      makeGroup([lockedVariant]),
+      "de",
+    );
+
+    expect(
+      lockedContainer.querySelector('[data-testid="support-ranking-reason-text"]')
+        ?.textContent,
+    ).toBe("Zerfetzen kann selbst nicht einfrieren.");
+    expect(lockedContainer.textContent).toContain("Konflikt mit: Konflikt-Gem");
+    const lockedSocketButton = Array.from(
+      lockedContainer.querySelectorAll("button"),
+    ).find((btn) => btn.textContent?.includes("+ Sockeln"));
+    expect(lockedSocketButton?.disabled).toBe(true);
+  });
+});
