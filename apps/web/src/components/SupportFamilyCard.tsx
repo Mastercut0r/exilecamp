@@ -85,11 +85,24 @@ export function SupportFamilyCard({
   onUnsocketSupport,
 }: SupportFamilyCardProps) {
   const copy = messages.supportExplorer;
+  const searchMatchedSupportId = group.searchMatch?.matchedSupportId;
   const [selectedSupportId, setSelectedSupportId] = useState<string>(
-    group.defaultSelectedSupportId,
+    () => searchMatchedSupportId ?? group.defaultSelectedSupportId,
   );
+  const [prevSearchMatchedSupportId, setPrevSearchMatchedSupportId] = useState<
+    string | undefined
+  >(searchMatchedSupportId);
 
-  // Sync selection if the socketed variant changes or if active filters hide the previous selection
+  // Synchronously align preview stage whenever search targets a specific variant
+  // (even on already-rendered cards) and restore default/socketed when cleared.
+  if (searchMatchedSupportId !== prevSearchMatchedSupportId) {
+    setPrevSearchMatchedSupportId(searchMatchedSupportId);
+    setSelectedSupportId(
+      searchMatchedSupportId ?? group.defaultSelectedSupportId,
+    );
+  }
+
+  // Sync selection if active filters hide the previous selection
   useEffect(() => {
     const stillPresent = group.variants.some(
       (variant) => variant.support.id === selectedSupportId,
@@ -289,6 +302,9 @@ export function SupportFamilyCard({
                 value: variant.support.id,
                 label: variant.stageLabel,
                 indicator: variant.isSocketed ? "jade" : undefined,
+                title: variant.isSocketed
+                  ? `${variant.stageLabel} · ${copy.socketedBadge}`
+                  : undefined,
               }))}
             />
           </div>

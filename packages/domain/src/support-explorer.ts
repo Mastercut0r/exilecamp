@@ -19,6 +19,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import { MECHANIC_TAXONOMY } from "./mechanic-taxonomy.js";
 import {
   evaluateSupportTargets,
   getEffectiveMetaSocketedSkillTypes,
@@ -48,6 +49,26 @@ export const SUPPORT_EXPLORER_CATEGORIES = [
 ] as const;
 export type SupportExplorerCategory =
   (typeof SUPPORT_EXPLORER_CATEGORIES)[number];
+
+export const SUPPORT_SEARCH_MATCH_KINDS = [
+  "exactName",
+  "namePrefix",
+  "nameContains",
+  "mechanic",
+  "fullText",
+] as const;
+export type SupportSearchMatchKind =
+  (typeof SUPPORT_SEARCH_MATCH_KINDS)[number];
+
+export interface SupportSearchMatch {
+  readonly kind: SupportSearchMatchKind;
+  /**
+   * Filtered variant ID within this family that best matched the active search
+   * query (e.g. searching `"Rage III"` or `"Rausch III"` selects `Rage III`
+   * for preview without mutating sockets).
+   */
+  readonly matchedSupportId?: string;
+}
 
 export interface SkillRoleSupportFocus {
   readonly role: SkillRole;
@@ -216,6 +237,8 @@ export interface ExploredSupportGroup {
   readonly usedInOtherSlots: readonly SupportBuildUsageRef[];
   /** Target attribution summary for this family (based on the default selected variant). */
   readonly supportTargets: SupportTargetAttribution;
+  /** Structured match metadata when an active non-empty `searchQuery` matched this family. */
+  readonly searchMatch?: SupportSearchMatch;
 }
 
 export interface SupportExplorerResult {
@@ -1002,62 +1025,323 @@ function resolveUsageRefsForSupport(
   return result;
 }
 
+const SEARCH_MATCH_KIND_RANK: Readonly<Record<SupportSearchMatchKind, number>> = {
+  exactName: 0,
+  namePrefix: 1,
+  nameContains: 2,
+  mechanic: 3,
+  fullText: 4,
+};
+
+function normalizeSearchText(value: string): string {
+  return value.trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+function stripTrailingRomanStage(normalizedName: string): string | undefined {
+  const stripped = normalizedName.replace(/\s+(?:i|ii|iii|iv|v)$/, "").trim();
+  return stripped.length > 0 && stripped !== normalizedName
+    ? stripped
+    : undefined;
+}
+
+function collectVariantNameCandidates(variant: SupportDefinition): {
+  readonly fullNames: readonly string[];
+  readonly allNames: readonly string[];
+} {
+  const fullSet = new Set<string>();
+  const allSet = new Set<string>();
+
+  const rawNames = [
+    variant.name,
+    variant.localizedName.en,
+    variant.localizedName.de,
+  ];
+  for (const raw of rawNames) {
+    if (!raw) continue;
+    const normalized = normalizeSearchText(raw);
+    if (!normalized) continue;
+    fullSet.add(normalized);
+    allSet.add(normalized);
+    const base = stripTrailingRomanStage(normalized);
+    if (base) {
+      allSet.add(base);
+    }
+  }
+
+  return {
+    fullNames: [...fullSet],
+    allNames: [...allSet],
+  };
+}
+
+function matchesNameTokens(candidate: string, tokens: readonly string[]): boolean {
+  if (tokens.length <= 1) {
+    return false;
+  }
+  const words = candidate.split(/[^a-z0-9äöüß]+/).filter(Boolean);
+  if (words.length === 0) {
+    return false;
+  }
+  return tokens.every((token) =>
+    token.length === 1
+      ? words.includes(token)
+      : words.some((word) => word.startsWith(token)),
+  );
+}
+
+function matchNameCandidates(
+  candidates: readonly string[],
+  normalizedQuery: string,
+  tokens: readonly string[],
+): "exactName" | "namePrefix" | "nameContains" | undefined {
+  for (const candidate of candidates) {
+    if (candidate === normalizedQuery) {
+      return "exactName";
+    }
+  }
+  for (const candidate of candidates) {
+    if (candidate.startsWith(normalizedQuery)) {
+      return "namePrefix";
+    }
+  }
+  for (const candidate of candidates) {
+    if (
+      candidate.includes(normalizedQuery) ||
+      matchesNameTokens(candidate, tokens)
+    ) {
+      return "nameContains";
+    }
+  }
+  return undefined;
+}
+
+function collectVariantMechanicStrings(
+  variant: SupportDefinition,
+): readonly string[] {
+  const values = new Set<string>();
+  for (const mechanic of [...variant.addsProduces, ...variant.addsConsumes]) {
+    values.add(normalizeSearchText(mechanic));
+    const entry = MECHANIC_TAXONOMY[mechanic];
+    if (entry) {
+      const enLabel = normalizeSearchText(entry.label.en);
+      if (enLabel) values.add(enLabel);
+      if (entry.label.de) {
+        const deLabel = normalizeSearchText(entry.label.de);
+        if (deLabel) values.add(deLabel);
+      }
+    }
+  }
+  return [...values];
+}
+
+function collectVariantFullTextParts(
+  variant: SupportDefinition,
+  locale: SupportedLocale,
+  mechanicStrings: readonly string[],
+): string[] {
+  const parts: string[] = [normalizeSearchText(variant.name)];
+  const enName = normalizeSearchText(variant.localizedName.en);
+  if (enName) {
+    parts.push(enName);
+  }
+  const localizedName = resolveLocalizedText(variant.localizedName, locale);
+  if (localizedName) {
+    parts.push(normalizeSearchText(localizedName));
+  }
+  if (variant.localizedName.de) {
+    parts.push(normalizeSearchText(variant.localizedName.de));
+  }
+  parts.push(normalizeSearchText(variant.description));
+  parts.push(normalizeSearchText(variant.tagString));
+  for (const tag of variant.tags) {
+    parts.push(normalizeSearchText(tag));
+  }
+  for (const effect of variant.effects) {
+    parts.push(normalizeSearchText(effect.label));
+  }
+  for (const drawback of variant.drawbacks) {
+    parts.push(normalizeSearchText(drawback.label));
+  }
+  for (const mechanicText of mechanicStrings) {
+    parts.push(mechanicText);
+  }
+  if (variant.feelSummary) {
+    parts.push(normalizeSearchText(variant.feelSummary.en));
+    if (variant.feelSummary.de) {
+      parts.push(normalizeSearchText(variant.feelSummary.de));
+    }
+  }
+  if (variant.curatedNotes) {
+    parts.push(normalizeSearchText(variant.curatedNotes.en));
+    if (variant.curatedNotes.de) {
+      parts.push(normalizeSearchText(variant.curatedNotes.de));
+    }
+  }
+  return parts;
+}
+
+function evaluateVariantSearchMatch(
+  variant: SupportDefinition,
+  normalizedQuery: string,
+  tokens: readonly string[],
+  locale: SupportedLocale,
+): {
+  readonly kind?: SupportSearchMatchKind;
+  readonly fullNameKind?: "exactName" | "namePrefix" | "nameContains";
+  readonly fullTextParts: readonly string[];
+} {
+  const { fullNames, allNames } = collectVariantNameCandidates(variant);
+  const fullNameKind = matchNameCandidates(fullNames, normalizedQuery, tokens);
+  const anyNameKind = matchNameCandidates(allNames, normalizedQuery, tokens);
+  const mechanicStrings = collectVariantMechanicStrings(variant);
+  const fullTextParts = collectVariantFullTextParts(
+    variant,
+    locale,
+    mechanicStrings,
+  );
+
+  if (anyNameKind) {
+    return {
+      kind: anyNameKind,
+      ...(fullNameKind ? { fullNameKind } : {}),
+      fullTextParts,
+    };
+  }
+
+  const mechanicJoined = mechanicStrings.join(" ");
+  const matchesMechanic =
+    mechanicStrings.some((candidate) => candidate.includes(normalizedQuery)) ||
+    (tokens.length > 1 &&
+      mechanicJoined.length > 0 &&
+      tokens.every((token) => mechanicJoined.includes(token)));
+  if (matchesMechanic) {
+    return {
+      kind: "mechanic",
+      fullTextParts,
+    };
+  }
+
+  const variantHaystack = fullTextParts.join(" ");
+  if (tokens.every((token) => variantHaystack.includes(token))) {
+    return {
+      kind: "fullText",
+      fullTextParts,
+    };
+  }
+
+  return { fullTextParts };
+}
+
 function matchesSearchQuery(
   gemFamily: string,
   variants: readonly SupportDefinition[],
   rawQuery: string,
   locale: SupportedLocale,
-): boolean {
-  const trimmed = rawQuery.trim().toLowerCase();
-  if (trimmed.length === 0) {
-    return true;
+  socketedSupportId?: string,
+): SupportSearchMatch | undefined {
+  const normalizedQuery = normalizeSearchText(rawQuery);
+  if (normalizedQuery.length === 0) {
+    return undefined;
   }
 
-  const tokens = trimmed.split(/\s+/).filter((token) => token.length > 0);
+  const tokens = normalizedQuery.split(" ").filter((token) => token.length > 0);
   if (tokens.length === 0) {
-    return true;
+    return undefined;
   }
 
-  const parts: string[] = [gemFamily.toLowerCase()];
+  const normalizedFamily = normalizeSearchText(gemFamily);
+  const familyNameKind = normalizedFamily
+    ? matchNameCandidates([normalizedFamily], normalizedQuery, tokens)
+    : undefined;
+
+  const familyFullTextParts: string[] = normalizedFamily
+    ? [normalizedFamily]
+    : [];
+
+  interface VariantMatchEntry {
+    readonly supportId: string;
+    readonly kind: SupportSearchMatchKind;
+    readonly rank: number;
+    readonly fullNameRank: number;
+  }
+
+  const variantMatches: VariantMatchEntry[] = [];
+
   for (const variant of variants) {
-    parts.push(variant.name.toLowerCase());
-    const localizedName = resolveLocalizedText(variant.localizedName, locale);
-    if (localizedName) {
-      parts.push(localizedName.toLowerCase());
-    }
-    if (variant.localizedName.de) {
-      parts.push(variant.localizedName.de.toLowerCase());
-    }
-    parts.push(variant.description.toLowerCase());
-    parts.push(variant.tagString.toLowerCase());
-    for (const tag of variant.tags) {
-      parts.push(tag.toLowerCase());
-    }
-    for (const effect of variant.effects) {
-      parts.push(effect.label.toLowerCase());
-    }
-    for (const drawback of variant.drawbacks) {
-      parts.push(drawback.label.toLowerCase());
-    }
-    for (const mechanic of variant.addsProduces) {
-      parts.push(mechanic.toLowerCase());
-    }
-    if (variant.feelSummary) {
-      parts.push(variant.feelSummary.en.toLowerCase());
-      if (variant.feelSummary.de) {
-        parts.push(variant.feelSummary.de.toLowerCase());
-      }
-    }
-    if (variant.curatedNotes) {
-      parts.push(variant.curatedNotes.en.toLowerCase());
-      if (variant.curatedNotes.de) {
-        parts.push(variant.curatedNotes.de.toLowerCase());
-      }
+    const evaluation = evaluateVariantSearchMatch(
+      variant,
+      normalizedQuery,
+      tokens,
+      locale,
+    );
+    familyFullTextParts.push(...evaluation.fullTextParts);
+    if (evaluation.kind) {
+      variantMatches.push({
+        supportId: variant.id,
+        kind: evaluation.kind,
+        rank: SEARCH_MATCH_KIND_RANK[evaluation.kind],
+        fullNameRank: evaluation.fullNameKind
+          ? SEARCH_MATCH_KIND_RANK[evaluation.fullNameKind]
+          : Number.POSITIVE_INFINITY,
+      });
     }
   }
 
-  const haystack = parts.join(" ");
-  return tokens.every((token) => haystack.includes(token));
+  let bestRank = familyNameKind
+    ? SEARCH_MATCH_KIND_RANK[familyNameKind]
+    : Number.POSITIVE_INFINITY;
+  let bestKind: SupportSearchMatchKind | undefined = familyNameKind;
+
+  for (const entry of variantMatches) {
+    if (entry.rank < bestRank) {
+      bestRank = entry.rank;
+      bestKind = entry.kind;
+    }
+  }
+
+  if (bestKind === undefined) {
+    const familyHaystack = familyFullTextParts.join(" ");
+    if (!tokens.every((token) => familyHaystack.includes(token))) {
+      return undefined;
+    }
+    return { kind: "fullText" };
+  }
+
+  // Pick a specific matched variant for preview when variants differentiate the query
+  // (e.g. "Rage III" / "Rausch III" / "Rage I" / "Bloodthirst"), while keeping a
+  // tied socketed variant selected when all tied variants match equally well.
+  let matchedSupportId: string | undefined;
+  if (variantMatches.length > 0) {
+    let bestVariantRank = Number.POSITIVE_INFINITY;
+    let bestFullNameRank = Number.POSITIVE_INFINITY;
+    for (const entry of variantMatches) {
+      if (
+        entry.rank < bestVariantRank ||
+        (entry.rank === bestVariantRank && entry.fullNameRank < bestFullNameRank)
+      ) {
+        bestVariantRank = entry.rank;
+        bestFullNameRank = entry.fullNameRank;
+      }
+    }
+
+    const bestVariants = variantMatches.filter(
+      (entry) =>
+        entry.rank === bestVariantRank &&
+        entry.fullNameRank === bestFullNameRank,
+    );
+
+    if (bestVariants.length > 0 && bestVariants.length < variants.length) {
+      const socketedTie = socketedSupportId
+        ? bestVariants.find((entry) => entry.supportId === socketedSupportId)
+        : undefined;
+      matchedSupportId = socketedTie?.supportId ?? bestVariants[0]!.supportId;
+    }
+  }
+
+  return {
+    kind: bestKind,
+    ...(matchedSupportId ? { matchedSupportId } : {}),
+  };
 }
 
 function scoreSupportForContext(
@@ -1321,6 +1605,15 @@ function compareExploredGroups(
   a: ExploredSupportGroup,
   b: ExploredSupportGroup,
 ): number {
+  if (a.searchMatch && b.searchMatch) {
+    const rankDiff =
+      SEARCH_MATCH_KIND_RANK[a.searchMatch.kind] -
+      SEARCH_MATCH_KIND_RANK[b.searchMatch.kind];
+    if (rankDiff !== 0) {
+      return rankDiff;
+    }
+  }
+
   if (a.recommendationScore !== b.recommendationScore) {
     return b.recommendationScore - a.recommendationScore;
   }
@@ -1460,18 +1753,23 @@ export function exploreCompatibleSupports(
     socketedActiveSkills,
   );
 
+  const hasActiveSearch =
+    options.searchQuery !== undefined &&
+    normalizeSearchText(options.searchQuery).length > 0;
+
   const allUnfilteredTargetGroups: ExploredSupportGroup[] = [];
 
   for (const group of rawFamilyGroups) {
-    if (
-      options.searchQuery &&
-      !matchesSearchQuery(
-        group.gemFamily,
-        group.supports,
-        options.searchQuery,
-        locale,
-      )
-    ) {
+    const searchMatch = hasActiveSearch
+      ? matchesSearchQuery(
+          group.gemFamily,
+          group.supports,
+          options.searchQuery!,
+          locale,
+          group.socketedSupportId,
+        )
+      : undefined;
+    if (hasActiveSearch && !searchMatch) {
       continue;
     }
 
@@ -1598,6 +1896,7 @@ export function exploreCompatibleSupports(
       matchedFocusTags,
       usedInOtherSlots: groupUsedInOtherSlots,
       supportTargets: defaultVariant.supportTargets,
+      ...(searchMatch ? { searchMatch } : {}),
     });
   }
 

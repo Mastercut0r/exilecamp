@@ -377,6 +377,7 @@ export const EN_MESSAGES: UiMessages = {
     untieredBeginnerHintTitle: "Untiered Supports:",
     untieredBeginnerHint:
       "Some regular supports (e.g. Armour Break, Ruthless) have no explicit tier in PoB2 data. Use this switch to include or exclude them when filtering by tier.",
+    categoryAllMatches: "All matches",
     categoryRecommended: "Recommended for Focus",
     categoryDamage: "Damage",
     categoryClearAoe: "Clear / AoE",

@@ -656,4 +656,265 @@ describe("support-explorer domain engine (S4.1)", () => {
       "AAAA Generic Tie",
     );
   });
+
+  it("ranks search matches by quality (exact > prefix > contains > mechanic > fullText), preserves existing order within a class and without search (#146)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+
+    const baseline = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+      },
+    );
+    const whitespaceOnly = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        searchQuery: "   \t  ",
+      },
+    );
+    expect(whitespaceOnly.groups.map((group) => group.gemFamily)).toEqual(
+      baseline.groups.map((group) => group.gemFamily),
+    );
+    expect(whitespaceOnly.groups.every((group) => group.searchMatch === undefined)).toBe(
+      true,
+    );
+
+    const rageSearch = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        searchQuery: "Rage",
+      },
+    );
+    const familyOrder = rageSearch.groups.map((group) => group.gemFamily);
+    const rageIndex = familyOrder.indexOf("Rage");
+    const rageforgedIndex = familyOrder.indexOf("Rageforged");
+    const innerRageIndex = familyOrder.indexOf("Inner Rage");
+    const firstFullTextIndex = rageSearch.groups.findIndex(
+      (group) => group.searchMatch?.kind === "fullText",
+    );
+
+    expect(rageIndex).toBe(0);
+    expect(rageSearch.groups[rageIndex]?.searchMatch?.kind).toBe("exactName");
+    expect(rageforgedIndex).toBeGreaterThan(rageIndex);
+    expect(rageSearch.groups[rageforgedIndex]?.searchMatch?.kind).toBe(
+      "namePrefix",
+    );
+    expect(innerRageIndex).toBeGreaterThan(rageforgedIndex);
+    expect(rageSearch.groups[innerRageIndex]?.searchMatch?.kind).toBe(
+      "nameContains",
+    );
+    if (firstFullTextIndex >= 0) {
+      expect(firstFullTextIndex).toBeGreaterThan(innerRageIndex);
+    }
+
+    // Within the same match class, existing recommendationScore ranking is preserved
+    const baseSupport = SUPPORTS_DATA.supports.find(
+      (support) => support.id === "RapidAttacksSupport",
+    )!;
+    const highScoreContains: SupportDefinition = {
+      ...baseSupport,
+      id: "HighScoreRageTest",
+      name: "Zeta Rage Test",
+      localizedName: { en: "Zeta Rage Test", de: "Zeta Rausch Test" },
+      gemFamily: "Zeta Rage Test",
+      intents: ["damage"],
+      effects: [
+        { kind: "moreDamage", label: "+40% More Damage", value: 40 },
+        { kind: "crit", label: "+50% Crit", value: 50 },
+      ],
+      drawbacks: [],
+      addsProduces: [],
+      addsConsumes: [],
+    };
+    const lowScoreContains: SupportDefinition = {
+      ...baseSupport,
+      id: "LowScoreRageTest",
+      name: "Alpha Rage Test",
+      localizedName: { en: "Alpha Rage Test", de: "Alpha Rausch Test" },
+      gemFamily: "Alpha Rage Test",
+      intents: ["utilityDefense"],
+      effects: [],
+      drawbacks: [],
+      addsProduces: [],
+      addsConsumes: [],
+    };
+    const sameClassResult = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      [lowScoreContains, highScoreContains],
+      { searchQuery: "Rage" },
+    );
+    expect(sameClassResult.groups.map((group) => group.gemFamily)).toEqual([
+      "Zeta Rage Test",
+      "Alpha Rage Test",
+    ]);
+    expect(sameClassResult.groups[0]?.searchMatch?.kind).toBe("nameContains");
+    expect(sameClassResult.groups[1]?.searchMatch?.kind).toBe("nameContains");
+  });
+
+  it("matches EN and DE gem names and localized mechanics in both locales regardless of case (#146)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+
+    for (const locale of ["en", "de"] as const) {
+      const wutResult = exploreCompatibleSupports(
+        shred,
+        "payoff",
+        SUPPORTS_DATA.supports,
+        {
+          lineage: "exclude",
+          locale,
+          searchQuery: "wUt",
+        },
+      );
+      const rageViaWut = wutResult.groups.find(
+        (group) => group.gemFamily === "Rage",
+      );
+      expect(rageViaWut).toBeDefined();
+      expect(rageViaWut?.searchMatch?.kind).toBe("mechanic");
+
+      const rapidDeResult = exploreCompatibleSupports(
+        shred,
+        "payoff",
+        SUPPORTS_DATA.supports,
+        {
+          lineage: "exclude",
+          locale,
+          searchQuery: "SCHNELLE ANGRIFFE",
+        },
+      );
+      expect(rapidDeResult.groups[0]?.gemFamily).toBe("Rapid Attacks");
+      expect(rapidDeResult.groups[0]?.searchMatch?.kind).toBe("exactName");
+
+      const closeCombatEnResult = exploreCompatibleSupports(
+        shred,
+        "payoff",
+        SUPPORTS_DATA.supports,
+        {
+          lineage: "exclude",
+          locale,
+          searchQuery: "close combat",
+        },
+      );
+      expect(closeCombatEnResult.groups[0]?.gemFamily).toBe("Close Combat");
+      expect(closeCombatEnResult.groups[0]?.searchMatch?.kind).toBe(
+        "exactName",
+      );
+
+      const rauschResult = exploreCompatibleSupports(
+        shred,
+        "payoff",
+        SUPPORTS_DATA.supports,
+        {
+          lineage: "exclude",
+          locale,
+          searchQuery: "RAUSCH",
+        },
+      );
+      expect(rauschResult.groups[0]?.gemFamily).toBe("Rage");
+      expect(rauschResult.groups[0]?.searchMatch?.kind).toBe("exactName");
+    }
+  });
+
+  it("resolves stage previews for Rage III / Rausch III and respects active tier/lineage/untiered filters (#146)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+
+    // Without tier filter: both "Rage III" and "Rausch III" target RageSupportThree
+    // even when Rage I is already socketed
+    for (const [query, locale] of [
+      ["Rage III", "en"],
+      ["Rausch III", "de"],
+      ["rAuScH iIi", "en"],
+    ] as const) {
+      const result = exploreCompatibleSupports(
+        shred,
+        "payoff",
+        SUPPORTS_DATA.supports,
+        {
+          lineage: "exclude",
+          locale,
+          socketedSupportIds: ["RageSupport"],
+          searchQuery: query,
+        },
+      );
+      expect(result.groups[0]?.gemFamily).toBe("Rage");
+      expect(result.groups[0]?.searchMatch).toEqual({
+        kind: "exactName",
+        matchedSupportId: "RageSupportThree",
+      });
+      expect(result.groups[0]?.socketedSupportId).toBe("RageSupport");
+    }
+
+    // Searching the family name keeps the already-socketed stage selected
+    const familyWhileSocketed = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        socketedSupportIds: ["RageSupportTwo"],
+        searchQuery: "Rage",
+      },
+    );
+    expect(familyWhileSocketed.groups[0]?.gemFamily).toBe("Rage");
+    expect(familyWhileSocketed.groups[0]?.searchMatch?.matchedSupportId).toBe(
+      "RageSupportTwo",
+    );
+
+    // Repro scenario: Shred + Payoff + empty profile + Lineage off + Tier 1-3 + "Rage I"
+    const tier1To3Rage1 = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        searchQuery: "Rage I",
+      },
+    );
+    expect(tier1To3Rage1.groups.length).toBeGreaterThanOrEqual(1);
+    expect(tier1To3Rage1.groups[0]?.gemFamily).toBe("Rage");
+    expect(tier1To3Rage1.groups[0]?.searchMatch).toEqual({
+      kind: "exactName",
+      matchedSupportId: "RageSupport",
+    });
+    // Filtered-out Tier 4 / Tier 5 variants must never appear in variants or preview
+    expect(
+      tier1To3Rage1.groups[0]?.variants.some(
+        (variant) =>
+          variant.support.id === "RageSupportTwo" ||
+          variant.support.id === "RageSupportThree",
+      ),
+    ).toBe(false);
+
+    // Searching for a filtered-out stage ("Rage III" under Tier 1-3) never yields Rage III
+    const tier1To3Rage3 = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        searchQuery: "Rage III",
+      },
+    );
+    expect(
+      tier1To3Rage3.groups.some(
+        (group) =>
+          group.searchMatch?.matchedSupportId === "RageSupportThree" ||
+          group.variants.some(
+            (variant) => variant.support.id === "RageSupportThree",
+          ),
+      ),
+    ).toBe(false);
+  });
 });

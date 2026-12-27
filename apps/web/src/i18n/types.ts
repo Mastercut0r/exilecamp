@@ -302,6 +302,7 @@ export interface UiMessages {
     readonly includeUntieredLabel: string;
     readonly untieredBeginnerHintTitle: string;
     readonly untieredBeginnerHint: string;
+    readonly categoryAllMatches: string;
     readonly categoryRecommended: string;
     readonly categoryDamage: string;
     readonly categoryClearAoe: string;

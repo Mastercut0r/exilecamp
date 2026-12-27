@@ -378,6 +378,7 @@ export const DE_MESSAGES: UiMessages = {
     untieredBeginnerHintTitle: "Ohne Tier (Tier 0):",
     untieredBeginnerHint:
       "Einzelne reguläre Supports (z. B. Armour Break, Ruthless) besitzen in den PoB2-Daten kein explizites Tier und lassen sich bei aktivem Tier-Filter hier gezielt ein- oder ausschließen.",
+    categoryAllMatches: "Alle Treffer",
     categoryRecommended: "Empfohlen für Fokus",
     categoryDamage: "Schaden",
     categoryClearAoe: "Clear / AoE",
