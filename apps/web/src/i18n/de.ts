@@ -400,7 +400,21 @@ export const DE_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
-    freezeCondition: {
+    effectCondition: {
+      bleedingTarget: (skill, value) =>
+        `${skill} verursacht nur gegen blutende Ziele ${value} % mehr physischen Nahkampfschaden. Eine bestehende Blutung genügt. Mit Blutlust kann ${skill} selbst keine Blutung verursachen.`,
+      coldExposure: (skill, seconds) =>
+        `Nur wenn ${skill} selbst einfriert, wirkt Kälte-Anfälligkeit für ${seconds} s. Einfrierungsaufbau oder ein bereits eingefrorenes Ziel allein reichen nicht.`,
+      fireExposure: (skill, seconds) =>
+        `Nur wenn ${skill} selbst entzündet, wirkt Feuer-Anfälligkeit für ${seconds} s. Ein bereits entzündetes Ziel allein reicht nicht.`,
+      lightningExposure: (skill, seconds) =>
+        `Nur wenn ${skill} selbst schockt, wirkt Blitz-Anfälligkeit für ${seconds} s. Ein bereits geschocktes Ziel allein reicht nicht.`,
+      coldBlocked: (skill, seconds) =>
+        `${skill} kann selbst nicht einfrieren und daher auch an bereits eingefrorenen Zielen keine Kälte-Anfälligkeit für ${seconds} s auslösen.`,
+      fireBlocked: (skill, seconds) =>
+        `${skill} kann selbst nicht entzünden und daher auch an bereits entzündeten Zielen keine Feuer-Anfälligkeit für ${seconds} s auslösen.`,
+      lightningBlocked: (skill, seconds) =>
+        `${skill} kann selbst nicht schocken und daher auch an bereits geschockten Zielen keine Blitz-Anfälligkeit für ${seconds} s auslösen.`,
       selfBlocked: (skill, value) =>
         `${skill} kann den Buff für +${value} % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.`,
       selfRequired: (skill, value) =>

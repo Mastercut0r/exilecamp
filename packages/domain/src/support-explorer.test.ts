@@ -1420,6 +1420,39 @@ describe("support-explorer domain engine (S4.1)", () => {
     expect(rageRankT13).toBeLessThan(5);
   });
 
+  it("distinguishes existing Bleeding from self-triggered Exposure (#163)", () => {
+    const shred = requireSkill((s) => s.id === "WolfShred");
+    const lunar = requireSkill((s) => s.id === "LunarAssault");
+    const byName = (name: string) => SUPPORTS_DATA.supports.find((s) => s.name === name)!;
+    const condition = (skill: SkillDefinition, support: SupportDefinition) =>
+      exploreCompatibleSupports(skill, "payoff", [support]).groups[0]!.variants[0]!.effectCondition;
+    const blood = byName("Bloodlust");
+    const cold = byName("Cold Exposure");
+    for (const skill of [shred, lunar]) {
+      expect(condition(skill, blood)).toMatchObject({
+        kind: "bleedingTarget", value: 30, target: { id: skill.id },
+      });
+      expect(condition(skill, byName("Fire Exposure"))).toMatchObject({ kind: "fireExposure", value: 8 });
+      expect(condition(skill, byName("Lightning Exposure"))).toMatchObject({ kind: "lightningExposure", value: 8 });
+    }
+    expect(condition(shred, cold)).toMatchObject({ kind: "coldBlocked", value: 8 });
+    expect(condition(lunar, cold)).toMatchObject({ kind: "coldExposure", value: 8 });
+    const blocked = { ...lunar, stats: ["never_ignite", "never_shock"] };
+    expect(condition(blocked, byName("Fire Exposure"))?.kind).toBe("fireBlocked");
+    expect(condition(blocked, byName("Lightning Exposure"))?.kind).toBe("lightningBlocked");
+    expect(condition(blocked, cold)?.kind).toBe("coldExposure");
+    expect(condition(lunar, { ...blood, addsConsumes: ["Bleed"] })).toBeUndefined();
+    const potent = byName("Potent Exposure");
+    expect(condition(lunar, { ...cold, effects: potent.effects })).toBeUndefined();
+    expect(condition(lunar, { ...cold, effects: [...potent.effects, { ...cold.effects[0]!, value: 4500 }] }))
+      .toMatchObject({ kind: "coldExposure", value: 4.5 });
+    expect(condition(lunar, { ...cold, effects: [...cold.effects, ...cold.effects] })).toBeUndefined();
+    expect(condition(lunar, { ...blood, stats: [], drawbacks: [] })).toBeUndefined();
+    expect(condition(shred, potent)).toBeUndefined();
+    expect(condition(shred, { ...blood, effects: [] })).toBeUndefined();
+    expect(condition(lunar, { ...blood, effects: [{ ...blood.effects[0]!, value: 0 }] })).toBeUndefined();
+  });
+
   it("binds Freeze prerequisites to one target and the exact effect (#158)", () => {
     const shred = requireSkill((s) => s.id === "WolfShred");
     const lunar = requireSkill((s) => s.id === "LunarAssault");
@@ -1432,25 +1465,25 @@ describe("support-explorer domain engine (S4.1)", () => {
     ) => exploreCompatibleSupports(skill, "payoff", [support], options)
       .groups[0]!.variants[0]!;
 
-    expect(variant(shred, ice).freezeCondition).toMatchObject({
+    expect(variant(shred, ice).effectCondition).toMatchObject({
       kind: "selfBlocked", value: 25, target: { id: shred.id },
     });
-    expect(variant(lunar, ice).freezeCondition?.kind).toBe("selfRequired");
+    expect(variant(lunar, ice).effectCondition?.kind).toBe("selfRequired");
     for (const skill of [shred, lunar]) {
-      expect(variant(skill, bite).freezeCondition).toMatchObject({
+      expect(variant(skill, bite).effectCondition).toMatchObject({
         kind: "consumeFrozen", value: 40, target: { id: skill.id },
       });
     }
-    expect(variant(shred, { ...ice, effects: [] }).freezeCondition).toBeUndefined();
-    expect(variant(shred, { ...ice, description: "" }).freezeCondition).toBeUndefined();
-    expect(variant(lunar, { ...bite, effects: ice.effects }).freezeCondition).toBeUndefined();
+    expect(variant(shred, { ...ice, effects: [] }).effectCondition).toBeUndefined();
+    expect(variant(shred, { ...ice, description: "" }).effectCondition).toBeUndefined();
+    expect(variant(lunar, { ...bite, effects: ice.effects }).effectCondition).toBeUndefined();
 
     const meta = { socketedActiveSkills: [lunar] };
-    expect(variant(shred, ice, meta).freezeCondition).toBeUndefined();
+    expect(variant(shred, ice, meta).effectCondition).toBeUndefined();
     expect(variant(shred, ice, { ...meta, targetFilter: "main" })
-      .freezeCondition?.kind).toBe("selfBlocked");
+      .effectCondition?.kind).toBe("selfBlocked");
     expect(variant(shred, ice, { ...meta, targetFilter: "socketed" })
-      .freezeCondition?.kind).toBe("selfRequired");
+      .effectCondition?.kind).toBe("selfRequired");
   });
 
   it("separates self-triggering (Ice Bite on Shred never_freeze) from external target states (Biting Frost) and bare profile goals (#148)", () => {

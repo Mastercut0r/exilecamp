@@ -399,7 +399,21 @@ export const EN_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Matches Profile:",
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
-    freezeCondition: {
+    effectCondition: {
+      bleedingTarget: (skill, value) =>
+        `${skill} deals ${value}% more physical melee damage only against bleeding targets. An existing bleed is enough. With Bloodlust, ${skill} cannot inflict Bleeding itself.`,
+      coldExposure: (skill, seconds) =>
+        `Cold Exposure lasts ${seconds}s and requires ${skill} itself to freeze the target. Freeze buildup or an already frozen target alone is not enough.`,
+      fireExposure: (skill, seconds) =>
+        `Fire Exposure lasts ${seconds}s and requires ${skill} itself to ignite the target. An already ignited target alone is not enough.`,
+      lightningExposure: (skill, seconds) =>
+        `Lightning Exposure lasts ${seconds}s and requires ${skill} itself to shock the target. An already shocked target alone is not enough.`,
+      coldBlocked: (skill, seconds) =>
+        `${skill} cannot freeze targets itself, so it cannot trigger ${seconds}s of Cold Exposure even if the target is already frozen.`,
+      fireBlocked: (skill, seconds) =>
+        `${skill} cannot ignite targets itself, so it cannot trigger ${seconds}s of Fire Exposure even if the target is already ignited.`,
+      lightningBlocked: (skill, seconds) =>
+        `${skill} cannot shock targets itself, so it cannot trigger ${seconds}s of Lightning Exposure even if the target is already shocked.`,
       selfBlocked: (skill, value) =>
         `${skill} cannot trigger the +${value}% cold damage buff even if the target is already frozen.`,
       selfRequired: (skill, value) =>

@@ -1567,6 +1567,42 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("Mondangriff verursacht 40 %");
   });
 
+  it("explains Bleeding and each Exposure on the visible skill in both locales (#163)", () => {
+    const build = createEmptyBuildPlan({
+      id: "conditions", name: "Wolf", className: "Druid",
+      skillSlots: ["WolfShred", "LunarAssault"].map((skillId) => ({
+        id: skillId, skillId, role: "payoff", activeVariantId: "first",
+        variants: [{ id: "first", name: "I", supportIds: [] }],
+      })),
+    });
+    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+      const slot = build.skillSlots[index]!;
+      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
+    };
+    for (const [index, name] of ["Zerfetzen", "Mondangriff"].entries()) {
+      show(index, "de");
+      setInputValue(getSupportSearchInput(), "Bloodlust");
+      const blood = host.textContent;
+      expect(blood).toContain(`${name} verursacht nur gegen blutende Ziele 30 % mehr physischen Nahkampfschaden`);
+      expect(blood).toContain(`Eine bestehende Blutung genügt. Mit Blutlust kann ${name} selbst keine Blutung verursachen`);
+      setInputValue(getSupportSearchInput(), "Exposure");
+      expect(host.textContent).toContain(`Nur wenn ${name} selbst entzündet, wirkt Feuer-Anfälligkeit für 8 s`);
+      expect(host.textContent).toContain(`Nur wenn ${name} selbst schockt, wirkt Blitz-Anfälligkeit für 8 s`);
+      expect(host.textContent).toContain(index === 0
+        ? "Zerfetzen kann selbst nicht einfrieren und daher auch an bereits eingefrorenen Zielen keine Kälte-Anfälligkeit für 8 s auslösen"
+        : "Nur wenn Mondangriff selbst einfriert, wirkt Kälte-Anfälligkeit für 8 s. Einfrierungsaufbau");
+    }
+    show(1, "en");
+    expect(host.textContent).toContain("Cold Exposure lasts 8s and requires Lunar Assault itself to freeze");
+    expect(host.textContent).toContain("An already ignited target alone is not enough");
+    expect(host.textContent).toContain("An already shocked target alone is not enough");
+    setInputValue(getSupportSearchInput(), "Bloodlust");
+    expect(host.textContent).toContain("An existing bleed is enough");
+    show(1, "en", POE2_SUPPORTS.map((s) => s.name === "Bloodlust" ? { ...s, effects: [] } : s));
+    expect(host.textContent).toContain("Bloodlust");
+    expect(host.textContent).not.toContain("An existing bleed is enough");
+  });
+
   it("keeps the Freeze explanation on the visible stage across variant and target changes (#158)", () => {
     const skill = POE2_SKILLS.find((s) => s.id === "WolfPounce")!;
     const build = createEmptyBuildPlan({
@@ -1592,13 +1628,19 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     clickButton(host.querySelector<HTMLButtonElement>('button[data-option-value="IceBiteSupportTwo"]'));
     expect(host.textContent).toContain("+30% cold damage buff only if Pounce");
     expect(slot.variants[0]?.supportIds).toEqual(["IceBiteSupport"]);
+    setInputValue(getSupportSearchInput(), "Exposure");
+    expect(host.textContent).toContain("Cold Exposure lasts 8s and requires Pounce");
 
     act(() => {
       host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click();
     });
     setInputValue(getSupportSearchInput(), "Ice Bite");
     expect(host.textContent).toContain("+30% cold damage buff only if Pounce");
+    setInputValue(getSupportSearchInput(), "Exposure");
+    expect(host.textContent).toContain("Cold Exposure lasts 8s and requires Pounce");
     clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
+    expect(host.textContent).not.toContain("Cold Exposure lasts 8s and requires Pounce");
+    setInputValue(getSupportSearchInput(), "Ice Bite");
     expect(host.textContent).not.toContain("cold damage buff only if Pounce");
   });
 
