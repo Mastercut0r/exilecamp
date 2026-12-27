@@ -1,4 +1,5 @@
 import type {
+  EffectCondition,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
@@ -324,11 +325,10 @@ export interface UiMessages {
     readonly matchesProfileBadgePrefix: string;
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
-    readonly freezeCondition: {
-      readonly selfBlocked: (skill: string, value: number) => string;
-      readonly selfRequired: (skill: string, value: number) => string;
-      readonly consumeFrozen: (skill: string, value: number) => string;
-    };
+    readonly effectCondition: Readonly<Record<
+      EffectCondition["kind"],
+      (skill: string, value: number) => string
+    >>;
     readonly coreEffectsHeading: string;
     readonly tradeoffsHeading: string;
     readonly curatedNoteHeading: string;

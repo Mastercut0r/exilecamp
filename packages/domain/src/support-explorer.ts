@@ -236,14 +236,16 @@ export interface SupportExplorerQueryOptions {
   readonly buildContext?: SupportExplorerBuildContext;
 }
 
-interface FreezeCondition {
-  readonly kind: "selfBlocked" | "selfRequired" | "consumeFrozen";
+type ConditionRule = (typeof CONDITION_RULES)[number];
+
+export interface EffectCondition {
+  readonly kind: ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
   readonly target: SkillDefinition;
   readonly value: number;
 }
 
 export interface ExploredSupportVariant {
-  readonly freezeCondition?: FreezeCondition;
+  readonly effectCondition?: EffectCondition;
   readonly support: SupportDefinition;
   /** Compact stage label for family switcher buttons (e.g. "I", "II", "III", "Lineage", "T2"). */
   readonly stageLabel: string;
@@ -1209,38 +1211,75 @@ function createEmptyDesiredEffectCounts(): Record<SupportDesiredEffect, number> 
   };
 }
 
-// Bind the prerequisite to its specific effect, never to the entire family
-// (lineage supports can consume Freeze for a different benefit).
-function getFreezeCondition(
+// Match the exact effect of the visible stage. Family membership alone is
+// insufficient: lineage supports can consume Freeze for a different benefit.
+const CONDITION_RULES = [
+  {
+    statId: "support_bloodlust_melee_physical_damage_+%_final_vs_bleeding_enemies",
+    kind: "moreDamage", mechanic: "Bleed", consumes: false,
+    condition: "bleedingTarget",
+  },
+  {
+    statId: "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
+    kind: "moreDamage", mechanic: "Freeze", consumes: true,
+    condition: "consumeFrozen",
+  },
+  {
+    statId: "support_ice_bite_buff_grant_%_added_cold_attack_damage",
+    kind: "addedDamage", unit: "%", mechanic: "Freeze",
+    condition: "selfRequired", blocked: "selfBlocked",
+  },
+  {
+    statId: "support_apply_exposure_for_X_ms_on_freeze",
+    kind: "ailmentBuildup", unit: "ms", mechanic: "Freeze",
+    condition: "coldExposure", blocked: "coldBlocked",
+  },
+  {
+    statId: "inflict_exposure_for_x_ms_on_ignite",
+    kind: "ailmentBuildup", unit: "ms", mechanic: "Ignite",
+    condition: "fireExposure", blocked: "fireBlocked",
+  },
+  {
+    statId: "inflict_exposure_for_x_ms_on_shock",
+    kind: "ailmentBuildup", unit: "ms", mechanic: "Shock",
+    condition: "lightningExposure", blocked: "lightningBlocked",
+  },
+] as const;
+
+function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
   target: TargetSkillProfile,
-): FreezeCondition | undefined {
-  const self = signals.selfTriggerMechanics.has("Freeze");
-  const frozen = signals.targetStateMechanics.has("Freeze");
-  if (self === frozen) return;
-  if (frozen && (!signals.explicitConsumes.has("Freeze") ||
-      !signals.blockedMechanics.has("Freeze"))) return;
+): EffectCondition | undefined {
+  let result: EffectCondition | undefined;
+  for (const effect of support.effects) {
+    const rule = CONDITION_RULES.find((entry) => entry.statId === effect.statId);
+    if (!rule) continue;
+    const { value } = effect;
+    if (result || effect.kind !== rule.kind || value === undefined ||
+        !Number.isFinite(value) || value <= 0) return;
 
-  const effect = support.effects.find((entry) =>
-    self
-      ? entry.kind === "addedDamage" &&
-        entry.statId === "support_ice_bite_buff_grant_%_added_cold_attack_damage"
-      : entry.kind === "moreDamage" &&
-        entry.statId === "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
-  );
-  const value = effect?.value;
-  if (value === undefined || !Number.isFinite(value) || value <= 0) return;
-  return {
-    target: target.skill,
-    value,
-    kind: frozen ? "consumeFrozen"
-      : target.blockedMechanics.has("Freeze") ? "selfBlocked" : "selfRequired",
-  };
+    const { mechanic } = rule;
+    const self = signals.selfTriggerMechanics.has(mechanic);
+    const state = signals.targetStateMechanics.has(mechanic);
+    if ("consumes" in rule) {
+      if (!state || self || !signals.blockedMechanics.has(mechanic) ||
+          signals.explicitConsumes.has(mechanic) !== rule.consumes) return;
+      result = { target: target.skill, value, kind: rule.condition };
+    } else {
+      if (!self || state) return;
+      result = {
+        target: target.skill,
+        value: rule.unit === "ms" ? value / 1000 : value,
+        kind: target.blockedMechanics.has(mechanic) ? rule.blocked : rule.condition,
+      };
+    }
+  }
+  return result;
 }
 
 interface SupportTargetScoreResult {
-  readonly freezeCondition?: FreezeCondition;
+  readonly effectCondition?: EffectCondition;
   readonly score: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
   readonly matchedFocusTags: readonly string[];
@@ -2005,8 +2044,8 @@ function scoreSupportForContext(
   // A ranking fallback or the highest score cannot identify a unique target.
   const result = bestResult ?? scoreSupportForTarget(support, signals, ctx.mainTarget, ctx);
   const target = eligibleTargets.length === 1 ? eligibleTargets[0] : undefined;
-  const freezeCondition = target && getFreezeCondition(support, signals, target);
-  return freezeCondition ? { ...result, freezeCondition } : result;
+  const effectCondition = target && getEffectCondition(support, signals, target);
+  return effectCondition ? { ...result, effectCondition } : result;
 }
 
 function compareExploredGroups(
@@ -2292,7 +2331,7 @@ export function exploreCompatibleSupports(
         fillsMissingMechanics,
         matchedFocusTags,
         rankingReasons,
-        freezeCondition,
+        effectCondition,
         hasBlockingConflict,
       } = scoreSupportForContext(
         support,
@@ -2331,7 +2370,7 @@ export function exploreCompatibleSupports(
           usedInOtherSlots,
           matchedFocusTags,
           desiredEffects: variantDesiredEffects,
-          ...(freezeCondition ? { freezeCondition } : {}),
+          ...(effectCondition ? { effectCondition } : {}),
           recommendationScore: score,
           rankingReasons,
           ...(primaryRankingReason ? { primaryRankingReason } : {}),
