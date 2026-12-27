@@ -10,11 +10,18 @@ import {
   type ExploredSupportVariant,
   type SkillDefinition,
   type SupportDefinition,
+  type SupportRankingReasonKind,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import {
+  formatSupportRankingReason,
+  formatSupportRankingReasonTarget,
+  formatSupportRankingStageAttribution,
+  getSupportRankingReasonKindLabel,
+} from "../i18n/support-ranking-reasons";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
@@ -24,8 +31,36 @@ import {
   SegmentedControl,
   StatusBadge,
   SurfaceCard,
+  type CalloutTone,
   type InfoTriggerTone,
 } from "./ui";
+
+const RANKING_REASON_TONE_BY_KIND: Readonly<
+  Record<SupportRankingReasonKind, CalloutTone>
+> = {
+  provenConflict: "crimson",
+  openCondition: "brass",
+  provenSynergy: "jade",
+  directBenefit: "frost",
+};
+
+const RANKING_REASON_LABEL_CLASSES: Readonly<
+  Record<SupportRankingReasonKind, string>
+> = {
+  provenConflict: "text-[#f09b95]",
+  openCondition: "text-accent-brass-bright",
+  provenSynergy: "text-[#8be0ac]",
+  directBenefit: "text-[#9bd0f0]",
+};
+
+const RANKING_REASON_ICON_BY_KIND: Readonly<
+  Record<SupportRankingReasonKind, string>
+> = {
+  provenConflict: "!",
+  openCondition: "○",
+  provenSynergy: "✦",
+  directBenefit: "✓",
+};
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
@@ -163,6 +198,22 @@ export function SupportFamilyCard({
   const matchedFocusLabels = activeVariant.matchedFocusTags.map((tagId) =>
     getFocusTagLabel(tagId, locale),
   );
+
+  const primaryRankingReason = activeVariant.primaryRankingReason;
+  const rankingVariant = group.variants.find(
+    (variant) => variant.support.id === group.rankingSupportId,
+  );
+  const showRankingStageAttribution =
+    rankingVariant !== undefined &&
+    rankingVariant.support.id !== activeVariant.support.id &&
+    rankingVariant.recommendationScore > activeVariant.recommendationScore;
+  const rankingStageAttributionText = showRankingStageAttribution
+    ? formatSupportRankingStageAttribution(
+        rankingVariant.stageLabel,
+        rankingVariant.support.isLineage,
+        messages,
+      )
+    : null;
 
   const tierMetaLabel = support.isLineage
     ? null
@@ -330,6 +381,79 @@ export function SupportFamilyCard({
             />
           </div>
         )}
+
+        {/* Domain-derived ranking explanation for the currently visible support stage */}
+        {primaryRankingReason ? (
+          <Callout
+            tone={RANKING_REASON_TONE_BY_KIND[primaryRankingReason.kind]}
+            dataTestId="support-ranking-reason"
+            className="!py-1.5"
+          >
+            <div
+              data-ranking-reason-kind={primaryRankingReason.kind}
+              data-ranking-reason-code={primaryRankingReason.code}
+              data-ranking-reason-target-kind={
+                primaryRankingReason.target.targetKind
+              }
+              data-ranking-reason-target-skill={
+                primaryRankingReason.target.skillId
+              }
+              className="space-y-0.5"
+            >
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                <span
+                  data-testid="support-ranking-reason-kind"
+                  className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] ${RANKING_REASON_LABEL_CLASSES[primaryRankingReason.kind]}`}
+                >
+                  <span aria-hidden="true">
+                    {RANKING_REASON_ICON_BY_KIND[primaryRankingReason.kind]}
+                  </span>
+                  <span>
+                    {getSupportRankingReasonKindLabel(
+                      primaryRankingReason.kind,
+                      messages,
+                    )}
+                  </span>
+                </span>
+                {showTargetScopeNotice && (
+                  <StatusBadge
+                    variant="meta"
+                    dataTestId="support-ranking-reason-target"
+                    items={[
+                      formatSupportRankingReasonTarget(
+                        primaryRankingReason,
+                        locale,
+                        messages,
+                      ),
+                    ]}
+                  />
+                )}
+              </div>
+              <p
+                data-testid="support-ranking-reason-text"
+                className="text-xs leading-snug text-ink-primary"
+              >
+                {formatSupportRankingReason(primaryRankingReason, locale)}
+              </p>
+              {rankingStageAttributionText && (
+                <p
+                  data-testid="support-ranking-stage-note"
+                  className="font-mono text-[11px] text-ink-muted"
+                >
+                  {rankingStageAttributionText}
+                </p>
+              )}
+            </div>
+          </Callout>
+        ) : rankingStageAttributionText ? (
+          <div className="px-0.5">
+            <StatusBadge
+              variant="meta"
+              dataTestId="support-ranking-stage-note"
+              items={[rankingStageAttributionText]}
+            />
+          </div>
+        ) : null}
 
         {/* Build profile match (flat StatusBadge), open combo gap & added mechanics (flat InfoTriggers) */}
         {(matchedFocusLabels.length > 0 ||
