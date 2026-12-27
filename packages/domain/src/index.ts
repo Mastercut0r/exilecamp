@@ -6,6 +6,7 @@ export * from "./focus-tags.js";
 export * from "./skill-discovery.js";
 export * from "./support-compatibility.js";
 export * from "./meta-skill-sockets.js";
+export * from "./support-effects.js";
 export * from "./support-explorer.js";
 export * from "./mechanic-taxonomy.js";
 export * from "./combo-graph.js";

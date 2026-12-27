@@ -917,4 +917,326 @@ describe("support-explorer domain engine (S4.1)", () => {
       ),
     ).toBe(false);
   });
+
+  it("matches the #147 Shred reference matrix for desired-effect filters, OR union, deduplication, and Tier 1-3 narrowing", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+
+    const baseline = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+      },
+    );
+    expect(baseline.totalCompatibleFamilies).toBe(170);
+    expect(baseline.availableDesiredEffects).toEqual([
+      "speed",
+      "rageGeneration",
+      "closeRangeDamage",
+    ]);
+    expect(baseline.desiredEffectCounts).toEqual({
+      speed: 6,
+      rageGeneration: 3,
+      closeRangeDamage: 1,
+    });
+
+    const speedOnly = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        desiredEffects: ["speed"],
+      },
+    );
+    expect(speedOnly.totalCompatibleFamilies).toBe(6);
+    expect(speedOnly.groups.map((group) => group.gemFamily)).toContain(
+      "Rapid Attacks",
+    );
+    expect(speedOnly.groups.map((group) => group.gemFamily)).not.toContain(
+      "Heavy Swing",
+    );
+    // Counts for each effect remain independent of other selected effect toggles
+    expect(speedOnly.desiredEffectCounts).toEqual({
+      speed: 6,
+      rageGeneration: 3,
+      closeRangeDamage: 1,
+    });
+
+    const rageOnly = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        desiredEffects: ["rageGeneration"],
+      },
+    );
+    expect(rageOnly.totalCompatibleFamilies).toBe(3);
+    expect(rageOnly.groups.map((group) => group.gemFamily)).toContain("Rage");
+    expect(rageOnly.groups.map((group) => group.gemFamily)).not.toContain(
+      "Rageforged",
+    );
+
+    const closeOnly = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        desiredEffects: ["closeRangeDamage"],
+      },
+    );
+    expect(closeOnly.totalCompatibleFamilies).toBe(1);
+    expect(closeOnly.groups.map((group) => group.gemFamily)).toEqual([
+      "Close Combat",
+    ]);
+    expect(closeOnly.groups.map((group) => group.gemFamily)).not.toContain(
+      "Longshot",
+    );
+
+    // All three effects combined with OR: 6 + 3 + 1 - 1 (Rage deduplicated) = 9
+    const allThree = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        desiredEffects: ["speed", "rageGeneration", "closeRangeDamage"],
+      },
+    );
+    expect(allThree.totalCompatibleFamilies).toBe(9);
+    expect(
+      allThree.groups.filter((group) => group.gemFamily === "Rage"),
+    ).toHaveLength(1);
+
+    // Recommendation scores are untouched by desired-effect filtering
+    const baselineScoreByFamily = new Map(
+      baseline.groups.map((group) => [
+        group.gemFamily,
+        group.recommendationScore,
+      ]),
+    );
+    for (const group of allThree.groups) {
+      expect(group.recommendationScore).toBe(
+        baselineScoreByFamily.get(group.gemFamily),
+      );
+    }
+
+    // Tier 1-3 with includeUntiered: true keeps tiered T1-3 + untiered T0 families
+    // while dropping Tier 4/5-only effect matches (Crescendo II, Hit and Run, Inner Rage, Rage III for speed)
+    const allThreeTier1To3WithUntiered = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        desiredEffects: ["speed", "rageGeneration", "closeRangeDamage"],
+      },
+    );
+    const allThreeTier1To3Families = allThreeTier1To3WithUntiered.groups.map(
+      (group) => group.gemFamily,
+    );
+    expect(allThreeTier1To3Families).toEqual(
+      expect.arrayContaining([
+        "Rapid Attacks",
+        "Cadence",
+        "Rage",
+        "Close Combat",
+      ]),
+    );
+    expect(allThreeTier1To3Families).not.toContain("Crescendo");
+    expect(allThreeTier1To3Families).not.toContain("Hit and Run");
+    expect(allThreeTier1To3Families).not.toContain("Inner Rage");
+
+    const speedTier1To3WithUntiered = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: true,
+        desiredEffects: ["speed"],
+      },
+    );
+    const speedTier1To3Families = speedTier1To3WithUntiered.groups.map(
+      (group) => group.gemFamily,
+    );
+    expect(speedTier1To3Families).toEqual(
+      expect.arrayContaining(["Rapid Attacks", "Cadence"]),
+    );
+    // Rage I (T1) and Crescendo I (T1) do NOT have speed, so both must be excluded
+    expect(speedTier1To3Families).not.toContain("Rage");
+    expect(speedTier1To3Families).not.toContain("Crescendo");
+    expect(speedTier1To3Families).not.toContain("Hit and Run");
+
+    // Strict Tier 1-3 (includeUntiered: false) leaves the exact tiered families
+    const allThreeTier1To3Strict = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: false,
+        desiredEffects: ["speed", "rageGeneration", "closeRangeDamage"],
+      },
+    );
+    expect(
+      [...allThreeTier1To3Strict.groups.map((group) => group.gemFamily)].sort(),
+    ).toEqual(["Cadence", "Close Combat", "Rage", "Rapid Attacks"]);
+
+    const speedTier1To3Strict = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        tiers: [1, 2, 3],
+        includeUntiered: false,
+        desiredEffects: ["speed"],
+      },
+    );
+    expect(
+      [...speedTier1To3Strict.groups.map((group) => group.gemFamily)].sort(),
+    ).toEqual(["Cadence", "Rapid Attacks"]);
+  });
+
+  it("omits skill-irrelevant desired effects and enforces same-variant AND across search, effects, stage previews, and categories (#147)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+    const arc = requireSkill((skill) => skill.name === "Arc");
+    const heraldOfIce = requireSkill(
+      (skill) => skill.name === "Herald of Ice",
+    );
+    const overwhelmingPresence = requireSkill(
+      (skill) => skill.name === "Overwhelming Presence",
+    );
+
+    // Irrelevant desired effects are omitted per skill
+    expect(
+      exploreCompatibleSupports(arc, "clear", SUPPORTS_DATA.supports)
+        .availableDesiredEffects,
+    ).not.toContain("closeRangeDamage");
+    expect(
+      exploreCompatibleSupports(heraldOfIce, "clear", SUPPORTS_DATA.supports)
+        .availableDesiredEffects,
+    ).not.toContain("speed");
+    expect(
+      exploreCompatibleSupports(
+        overwhelmingPresence,
+        "utility",
+        SUPPORTS_DATA.supports,
+      ).availableDesiredEffects,
+    ).toEqual([]);
+
+    // "Tempo" selects Rage III and Crescendo II as stage preview while preserving socketed Rage I
+    const speedWithSocketedRageI = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        socketedSupportIds: ["RageSupport"],
+        desiredEffects: ["speed"],
+      },
+    );
+    const rageGroup = speedWithSocketedRageI.groups.find(
+      (group) => group.gemFamily === "Rage",
+    );
+    expect(rageGroup).toBeDefined();
+    expect(rageGroup?.socketedSupportId).toBe("RageSupport");
+    expect(rageGroup?.previewSupportId).toBe("RageSupportThree");
+    expect(rageGroup?.matchedSupportIds).toEqual(["RageSupportThree"]);
+    expect(
+      rageGroup?.variants.some(
+        (variant) => variant.support.id === "RageSupport" && variant.isSocketed,
+      ),
+    ).toBe(true);
+
+    const crescendoGroup = speedWithSocketedRageI.groups.find(
+      (group) => group.gemFamily === "Crescendo",
+    );
+    expect(crescendoGroup).toBeDefined();
+    expect(crescendoGroup?.previewSupportId).toBe("CrescendoSupportTwo");
+    expect(crescendoGroup?.matchedSupportIds).toEqual(["CrescendoSupportTwo"]);
+
+    // "Rage I" combined with "Tempo" must NOT derive a match from Rage III
+    const rageOnePlusSpeed = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        searchQuery: "Rage I",
+        desiredEffects: ["speed"],
+      },
+    );
+    expect(
+      rageOnePlusSpeed.groups.some((group) => group.gemFamily === "Rage"),
+    ).toBe(false);
+    expect(rageOnePlusSpeed.desiredEffectCounts.speed).toBe(0);
+    expect(rageOnePlusSpeed.desiredEffectCounts.rageGeneration).toBe(1);
+
+    // "Rage" combined with "Tempo" ranks Rage first and previews Rage III specifically
+    const ragePlusSpeed = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        searchQuery: "Rage",
+        desiredEffects: ["speed"],
+      },
+    );
+    expect(ragePlusSpeed.groups[0]?.gemFamily).toBe("Rage");
+    expect(ragePlusSpeed.groups[0]?.searchMatch?.kind).toBe("exactName");
+    expect(ragePlusSpeed.groups[0]?.previewSupportId).toBe("RageSupportThree");
+
+    // Category + desired effect must match on the same variant:
+    // Rage III is the only Rage variant with damage intent, and Frantic Rapid Attacks
+    // is the only Rapid Attacks variant with controlSynergy intent.
+    const rageGenResult = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        desiredEffects: ["rageGeneration"],
+      },
+    );
+    expect(
+      rageGenResult.groupsByCategory.damage.map((group) => group.gemFamily),
+    ).toEqual(["Rage"]);
+    expect(rageGenResult.groupsByCategory.damage[0]?.previewSupportId).toBe(
+      "RageSupportThree",
+    );
+    expect(rageGenResult.desiredEffectCountsByCategory.damage).toEqual({
+      speed: 6,
+      rageGeneration: 1,
+      closeRangeDamage: 1,
+    });
+
+    const speedResult = exploreCompatibleSupports(
+      shred,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        desiredEffects: ["speed"],
+      },
+    );
+    const rapidInControl = speedResult.groupsByCategory.controlSynergy.find(
+      (group) => group.gemFamily === "Rapid Attacks",
+    );
+    expect(rapidInControl?.previewSupportId).toBe("RapidAttacksSupportThree");
+  });
 });

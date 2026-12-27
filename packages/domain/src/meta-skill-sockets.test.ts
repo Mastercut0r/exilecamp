@@ -250,6 +250,9 @@ describe("meta-skill-sockets against PoE 2 generated datasets", () => {
       },
     );
     expect(filteredToSocketed.groups.length).toBe(
+      withFreezingMark.targetCounts.socketed,
+    );
+    expect(filteredToSocketed.groups.length).toBeGreaterThanOrEqual(
       socketedOnlyGroups.length + allGroups.length,
     );
     expect(

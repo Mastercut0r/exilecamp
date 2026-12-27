@@ -85,21 +85,21 @@ export function SupportFamilyCard({
   onUnsocketSupport,
 }: SupportFamilyCardProps) {
   const copy = messages.supportExplorer;
-  const searchMatchedSupportId = group.searchMatch?.matchedSupportId;
+  const previewSupportId =
+    group.previewSupportId ?? group.searchMatch?.matchedSupportId;
   const [selectedSupportId, setSelectedSupportId] = useState<string>(
-    () => searchMatchedSupportId ?? group.defaultSelectedSupportId,
+    () => previewSupportId ?? group.defaultSelectedSupportId,
   );
-  const [prevSearchMatchedSupportId, setPrevSearchMatchedSupportId] = useState<
+  const [prevPreviewSupportId, setPrevPreviewSupportId] = useState<
     string | undefined
-  >(searchMatchedSupportId);
+  >(previewSupportId);
 
-  // Synchronously align preview stage whenever search targets a specific variant
-  // (even on already-rendered cards) and restore default/socketed when cleared.
-  if (searchMatchedSupportId !== prevSearchMatchedSupportId) {
-    setPrevSearchMatchedSupportId(searchMatchedSupportId);
-    setSelectedSupportId(
-      searchMatchedSupportId ?? group.defaultSelectedSupportId,
-    );
+  // Synchronously align preview stage whenever search, desired-effect filters,
+  // or category narrowing target a specific variant (even on already-rendered cards)
+  // and restore default/socketed when cleared.
+  if (previewSupportId !== prevPreviewSupportId) {
+    setPrevPreviewSupportId(previewSupportId);
+    setSelectedSupportId(previewSupportId ?? group.defaultSelectedSupportId);
   }
 
   // Sync selection if active filters hide the previous selection
@@ -134,6 +134,11 @@ export function SupportFamilyCard({
     (drawback) => drawback.kind !== "manaMultiplier",
   );
   const isFamilySocketed = group.socketedSupportId !== undefined;
+  const socketedVariant = group.socketedSupportId
+    ? group.variants.find(
+        (variant) => variant.support.id === group.socketedSupportId,
+      )
+    : undefined;
   const isSelectedVariantSocketed = activeVariant.isSocketed;
   const isReplacingStageInSameFamily =
     isFamilySocketed && !isSelectedVariantSocketed;
@@ -205,7 +210,7 @@ export function SupportFamilyCard({
       <div className="space-y-3">
         {/* Card header: Support icon, name, flat status/meta, and Mana Multiplier InfoTrigger */}
         <div className="flex flex-wrap items-start justify-between gap-2.5">
-          <div className="flex min-w-0 flex-1 items-start gap-2.5">
+          <div className="flex min-w-[180px] flex-1 items-start gap-2.5">
             <GemIconBadge
               gem={support}
               name={displayName}
@@ -217,11 +222,27 @@ export function SupportFamilyCard({
                 <h4 className="text-base font-semibold leading-snug text-ink-primary">
                   {displayName}
                 </h4>
-                {isSelectedVariantSocketed && (
+                {isSelectedVariantSocketed ? (
                   <StatusBadge variant="socketed">
                     {copy.socketedBadge}
                   </StatusBadge>
-                )}
+                ) : isReplacingStageInSameFamily ? (
+                  <>
+                    <StatusBadge
+                      variant="socketed"
+                      dataTestId="support-card-socketed-stage-badge"
+                    >
+                      {copy.socketedBadge}
+                      {socketedVariant ? `: ${socketedVariant.stageLabel}` : ""}
+                    </StatusBadge>
+                    <StatusBadge
+                      variant="highlight"
+                      dataTestId="support-card-preview-stage-badge"
+                    >
+                      {copy.previewStageBadge}
+                    </StatusBadge>
+                  </>
+                ) : null}
               </div>
 
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
