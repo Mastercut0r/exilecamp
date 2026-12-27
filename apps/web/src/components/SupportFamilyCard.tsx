@@ -6,6 +6,7 @@ import {
   resolveLocalizedText,
   resolveManaMultiplierGlossaryKey,
   resolveSkillFocus,
+  type EffectCondition,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
   type SkillDefinition,
@@ -61,6 +62,22 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
   provenSynergy: "✦",
   directBenefit: "✓",
 };
+
+function formatEffectCondition(
+  copy: UiMessages["supportExplorer"]["effectCondition"],
+  condition: EffectCondition,
+  locale: SupportedLocale,
+) {
+  const skill = resolveLocalizedText(condition.target.localizedName, locale) ?? condition.target.name;
+  switch (condition.kind) {
+    case "rageGain":
+      return copy.rageGain(skill, condition.value, condition.attackSpeed);
+    case "rageSpend":
+      return copy.rageSpend(skill, condition.value, condition.cost, condition.skipChance);
+    default:
+      return copy[condition.kind](skill, condition.value);
+  }
+}
 
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
@@ -520,11 +537,7 @@ export function SupportFamilyCard({
               </div>
               {effectCondition && (
                 <p className="mt-1.5 text-[13px] leading-relaxed text-accent-frost">
-                  {copy.effectCondition[effectCondition.kind](
-                    resolveLocalizedText(effectCondition.target.localizedName, locale) ??
-                      effectCondition.target.name,
-                    effectCondition.value,
-                  )}
+                  {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
                 </p>
               )}
             </div>

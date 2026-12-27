@@ -1420,6 +1420,49 @@ describe("support-explorer domain engine (S4.1)", () => {
     expect(rageRankT13).toBeLessThan(5);
   });
 
+  it("binds Rage gain, speed and spending to the selected target and catalog stage (#164)", () => {
+    const shred = requireSkill((s) => s.id === "WolfShred");
+    const lunar = requireSkill((s) => s.id === "LunarAssault");
+    const byName = (name: string) => SUPPORTS_DATA.supports.find((s) => s.name === name)!;
+    const condition = (
+      skill: SkillDefinition,
+      support: SupportDefinition,
+      options: Parameters<typeof exploreCompatibleSupports>[3] = {},
+    ) => exploreCompatibleSupports(skill, "payoff", [support], options)
+      .groups[0]!.variants[0]!.effectCondition;
+    const third = byName("Rage III");
+    const forged = byName("Rageforged II");
+    for (const target of [shred, lunar]) {
+      expect(condition(target, byName("Rage I"))).toEqual({ kind: "rageGain", target, value: 3 });
+      expect(condition(target, byName("Rage II"))).toEqual({ kind: "rageGain", target, value: 5 });
+      expect(condition(target, third)).toEqual({ kind: "rageGain", target, value: 5, attackSpeed: 10 });
+      expect(condition(target, byName("Rageforged I"))).toEqual({
+        kind: "rageSpend", target, value: 35, cost: 10,
+      });
+      expect(condition(target, forged)).toEqual({
+        kind: "rageSpend", target, value: 35, cost: 10, skipChance: 30,
+      });
+    }
+    expect(condition(shred, byName("Bloodthirst"))).toBeUndefined();
+    expect(condition({ ...shred, stats: ["cannot_gain_rage"] }, third)).toBeUndefined();
+    expect(condition({ ...shred, stats: ["attack_speed_cannot_be_modified"] }, third))
+      .not.toHaveProperty("attackSpeed");
+    expect(condition(shred, { ...third, effects: third.effects.slice(0, 1) }))
+      .toEqual({ kind: "rageGain", target: shred, value: 5 });
+    expect(condition(shred, { ...third, constantStats: [] })).toBeUndefined();
+    expect(condition(shred, { ...forged, drawbacks: [] })).toBeUndefined();
+    expect(condition(shred, { ...forged, effects: [...forged.effects, ...forged.effects] })).toBeUndefined();
+    const changed = (chance: number) => ({
+      ...forged, constantStats: forged.constantStats.map((stat) =>
+        stat.id === "rage_skip_consume_chance_%" ? { ...stat, value: chance } : stat),
+    });
+    expect(condition(shred, changed(45))).toMatchObject({ skipChance: 45 });
+    expect(condition(shred, changed(101))).not.toHaveProperty("skipChance");
+    const meta = { socketedActiveSkills: [lunar] };
+    expect(condition(shred, forged, meta)).toBeUndefined();
+    expect(condition(shred, forged, { ...meta, targetFilter: "socketed" })?.target).toBe(lunar);
+  });
+
   it("distinguishes existing Bleeding from self-triggered Exposure (#163)", () => {
     const shred = requireSkill((s) => s.id === "WolfShred");
     const lunar = requireSkill((s) => s.id === "LunarAssault");

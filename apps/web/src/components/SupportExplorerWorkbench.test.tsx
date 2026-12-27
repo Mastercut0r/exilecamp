@@ -1567,6 +1567,56 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("Mondangriff verursacht 40 %");
   });
 
+  it("keeps Rage conditions on the preview stage across slots, variants and meta targets (#164)", () => {
+    const build = createEmptyBuildPlan({
+      id: "rage", name: "Wolf", className: "Druid",
+      skillSlots: ["WolfShred", "LunarAssault", "WolfPounce"].map((skillId) => ({
+        id: skillId, skillId, role: "payoff", activeVariantId: "first",
+        variants: [
+          { id: "first", name: "A", supportIds: ["RageSupport"] },
+          { id: "second", name: "B", supportIds: ["RageSupportThree"], socketedSkillIds: ["FreezingMark"] },
+        ],
+      })),
+    });
+    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+      const slot = build.skillSlots[index]!;
+      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
+      setInputValue(getSupportSearchInput(), "Rage");
+    };
+    const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
+      `button[data-option-value="${id}"]`,
+    ));
+    for (const [index, name] of ["Zerfetzen", "Mondangriff"].entries()) {
+      show(index, "de");
+      stage("RageSupport");
+      expect(host.textContent).toContain(`${name} gewährt pro Nahkampftreffer bis zu 3 Wut`);
+      stage("RageSupportTwo");
+      expect(host.textContent).toContain("bis zu 5 Wut. Am Maximum gibt es keine weitere Wut.");
+      expect(host.textContent).not.toContain("Nur unter dem Wutmaximum");
+      stage("RageSupportThree");
+      expect(host.textContent).toContain("Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um 10 % erhöht");
+      expect(build.skillSlots[index]!.variants[0]!.supportIds).toEqual(["RageSupport"]);
+      stage("RageforgedSupport");
+      expect(host.textContent).toContain(`Unter 10 Wut kein Bonus. Ab 10 Wut verursacht ${name} 35 % mehr Schaden und verbraucht 10 Wut.`);
+      expect(host.textContent).not.toContain("Mit 30 % Chance");
+      expect(host.textContent).not.toContain("Wut am Ziel");
+      stage("RageforgedSupportTwo");
+      expect(host.textContent).toContain("Mit 30 % Chance entfällt der Verbrauch und der Bonus bleibt.");
+    }
+    show(2, "en");
+    stage("RageforgedSupportTwo");
+    expect(host.textContent).toContain("No bonus below 10 Rage. At 10 Rage or more, Pounce deals 35% more damage");
+    expect(host.textContent).toContain("30% chance to skip spending Rage and keep the bonus");
+    act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+    stage("RageSupportThree");
+    expect(host.textContent).toContain("Attack speed is increased by 10% only below maximum Rage");
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
+    expect(host.textContent).not.toContain("Pounce grants up to");
+    show(0, "en", POE2_SUPPORTS.map((s) => s.gemFamily === "Rageforged" ? { ...s, drawbacks: [] } : s));
+    expect(host.textContent).toContain("Rageforged");
+    expect(host.textContent).not.toContain("No bonus below");
+  });
+
   it("explains Bleeding and each Exposure on the visible skill in both locales (#163)", () => {
     const build = createEmptyBuildPlan({
       id: "conditions", name: "Wolf", className: "Druid",

@@ -238,11 +238,16 @@ export interface SupportExplorerQueryOptions {
 
 type ConditionRule = (typeof CONDITION_RULES)[number];
 
-export interface EffectCondition {
-  readonly kind: ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
+type SingleValueCondition = ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
+
+export type EffectCondition = {
   readonly target: SkillDefinition;
   readonly value: number;
-}
+} & (
+  | { readonly kind: SingleValueCondition }
+  | { readonly kind: "rageGain"; readonly attackSpeed?: number }
+  | { readonly kind: "rageSpend"; readonly cost: number; readonly skipChance?: number }
+);
 
 export interface ExploredSupportVariant {
   readonly effectCondition?: EffectCondition;
@@ -1246,12 +1251,63 @@ const CONDITION_RULES = [
   },
 ] as const;
 
+const RAGE_GAIN = "gain_x_rage_on_melee_hit";
+const RAGE_SPEED = "support_rage_attack_speed_+%_while_not_at_maximum_rage";
+const RAGE_DAMAGE = "support_rageforged_enraged_damage_+%_final";
+const RAGE_COST = "support_rageforged_consumes_X_rage_to_enrage_skill_use";
+const RAGE_SKIP = "rage_skip_consume_chance_%";
+
+function getRageCondition(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  // The card value and its underlying stat must agree for this exact stage.
+  function stat(id: string) {
+    const matches = support.constantStats.filter((entry) => entry.id === id);
+    const value = matches[0]?.value;
+    return matches.length === 1 && value !== undefined && Number.isFinite(value) && value > 0
+      ? value : undefined;
+  }
+  function cardValue(id: string, kind: SupportEffectKind) {
+    const matches = support.effects.filter((effect) => effect.statId === id);
+    const effect = matches[0];
+    if (matches.length === 1 && effect?.kind === kind && effect.value === stat(id)) {
+      return effect.value;
+    }
+  }
+
+  if (signals.hasDirectMeleeHitRageGeneration) {
+    if (!target.isPrimaryMelee || !target.isPrimaryAttack || target.blockedMechanics.has("Rage") ||
+        signals.explicitConsumes.has("Rage") || signals.blockedMechanics.has("Rage")) return;
+    const value = cardValue(RAGE_GAIN, "chargeGeneration");
+    if (!value) return;
+    const attackSpeed = !target.blocksAttackSpeedMod &&
+      signals.speedProfile.conditionKind === "whileNotAtMaxRage" &&
+      signals.speedProfile.appliesToAttack
+      ? cardValue(RAGE_SPEED, "increasedSpeed") : undefined;
+    return { kind: "rageGain", target: target.skill, value, ...(attackSpeed ? { attackSpeed } : {}) };
+  }
+
+  if (!signals.explicitConsumes.has("Rage") || !signals.targetStateMechanics.has("Rage")) return;
+  const value = cardValue(RAGE_DAMAGE, "moreDamage");
+  const cost = stat(RAGE_COST);
+  const costs = support.drawbacks.filter((entry) => entry.statId === RAGE_COST);
+  if (!value || !cost || !Number.isInteger(cost) || costs.length !== 1 ||
+      costs[0]?.kind !== "consumesResource" || costs[0].value !== cost) return;
+  const skipChance = stat(RAGE_SKIP);
+  return {
+    kind: "rageSpend", target: target.skill, value, cost,
+    ...(skipChance && skipChance <= 100 ? { skipChance } : {}),
+  };
+}
+
 function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
   target: TargetSkillProfile,
 ): EffectCondition | undefined {
-  let result: EffectCondition | undefined;
+  let result = getRageCondition(support, signals, target);
   for (const effect of support.effects) {
     const rule = CONDITION_RULES.find((entry) => entry.statId === effect.statId);
     if (!rule) continue;
