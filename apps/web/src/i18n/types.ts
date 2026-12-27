@@ -287,6 +287,14 @@ export interface UiMessages {
     readonly combinedManaLabel: string;
     readonly searchPlaceholder: string;
     readonly clearSearch: string;
+    readonly desiredEffectsLabel: string;
+    readonly clearDesiredEffectsButton: string;
+    readonly moreFiltersLabel: string;
+    readonly moreFiltersShowAria: string;
+    readonly moreFiltersHideAria: string;
+    readonly moreFiltersUntieredOffBadge: string;
+    readonly resetMoreFiltersButton: string;
+    readonly resetAllFiltersButton: string;
     readonly compatibleSummarySupports: string;
     readonly compatibleSummaryFamilies: string;
     readonly lineageFilterLabel: string;
@@ -322,6 +330,7 @@ export interface UiMessages {
     readonly usedInOtherSlotPrefix: string;
     readonly usedInOtherSlotFamilyNote: string;
     readonly socketedBadge: string;
+    readonly previewStageBadge: string;
     readonly socketButton: string;
     readonly unsocketButton: string;
     readonly switchStageButtonPrefix: string;

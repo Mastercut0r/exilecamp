@@ -33,6 +33,11 @@ import {
   type SupportCompatibilityResult,
   type SupportFilterOptions,
 } from "./support-compatibility.js";
+import {
+  SUPPORT_DESIRED_EFFECTS,
+  getSupportDesiredEffects,
+  type SupportDesiredEffect,
+} from "./support-effects.js";
 
 export {
   DEFAULT_SUPPORT_SOCKETS,
@@ -179,6 +184,12 @@ export interface SupportExplorerQueryOptions {
   readonly includeUntiered?: boolean;
   /** Free-text search query (matches EN/DE name, family, tags, description, effects, curated notes). */
   readonly searchQuery?: string;
+  /**
+   * Optional desired-effect quick filters (OR semantics within `desiredEffects`,
+   * AND semantics with search, tier, lineage, Meta target, and explicit category
+   * on the same variant).
+   */
+  readonly desiredEffects?: readonly SupportDesiredEffect[];
   /** Active UI locale for localized text search. */
   readonly locale?: SupportedLocale;
   /** Open missing combo mechanics in the build (boosts supports with matching `addsProduces`). */
@@ -212,6 +223,8 @@ export interface ExploredSupportVariant {
   readonly usedInOtherSlots: readonly SupportBuildUsageRef[];
   /** Active build focus tags matched by this support variant. */
   readonly matchedFocusTags: readonly string[];
+  /** Reusable desired-effect signals detected on this support variant. */
+  readonly desiredEffects: readonly SupportDesiredEffect[];
   /** Describes which skill(s) in this slot (main skill, socketed active skill(s), or both) this support affects. */
   readonly supportTargets: SupportTargetAttribution;
 }
@@ -219,10 +232,18 @@ export interface ExploredSupportVariant {
 export interface ExploredSupportGroup {
   readonly gemFamily: string;
   readonly variants: readonly ExploredSupportVariant[];
+  /** Variant IDs within `variants` that satisfy all active filters/search for this view. */
+  readonly matchedSupportIds: readonly string[];
   /** Currently socketed variant ID in this family, if any. */
   readonly socketedSupportId?: string;
   /** Initial variant ID to display on the card (socketed variant if present, else first variant). */
   readonly defaultSelectedSupportId: string;
+  /**
+   * Specific variant ID to preview on the card when active search, desired effects,
+   * or category narrowing selects a subset/stage (e.g. `Rage III` for `speed`,
+   * `Crescendo II` for `speed`, or `"Rage III"` search) without mutating sockets.
+   */
+  readonly previewSupportId?: string;
   readonly isLineageOnly: boolean;
   readonly hasLineage: boolean;
   /** Transparent role- and context-aware recommendation score used to rank supports. */
@@ -233,6 +254,8 @@ export interface ExploredSupportGroup {
   readonly fillsMissingMechanics: readonly MechanicTag[];
   /** Active build focus tags matched by at least one variant in this family. */
   readonly matchedFocusTags: readonly string[];
+  /** Active desired effects matched by at least one qualifying variant in this family. */
+  readonly matchedDesiredEffects: readonly SupportDesiredEffect[];
   /** Deduplicated cross-slot usages across other slots in the build. */
   readonly usedInOtherSlots: readonly SupportBuildUsageRef[];
   /** Target attribution summary for this family (based on the default selected variant). */
@@ -252,6 +275,21 @@ export interface SupportExplorerResult {
   readonly compatibleUntieredCount: number;
   /** Sorted non-zero tiers available among compatible supports for this skill (e.g. `[1, 2, 3, 4, 5]`). */
   readonly availableTiers: readonly number[];
+  /** Desired effects relevant to this skill (present on at least one base-compatible support). */
+  readonly availableDesiredEffects: readonly SupportDesiredEffect[];
+  /**
+   * Unique family counts per desired effect after all non-effect constraints
+   * (`lineage`, tier/untiered, `targetFilter`, `searchQuery`), independent of
+   * active `desiredEffects` toggles.
+   */
+  readonly desiredEffectCounts: Readonly<Record<SupportDesiredEffect, number>>;
+  /**
+   * Same as `desiredEffectCounts`, additionally narrowed per explicit explorer
+   * category (evaluated on the same variant).
+   */
+  readonly desiredEffectCountsByCategory: Readonly<
+    Record<SupportExplorerCategory, Readonly<Record<SupportDesiredEffect, number>>>
+  >;
   /** All matching family groups (sorted by recommendation score desc, then gemFamily asc). */
   readonly groups: readonly ExploredSupportGroup[];
   /** Matching family groups partitioned into the 5 explorer categories. */
@@ -1037,6 +1075,14 @@ function normalizeSearchText(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
+const TRAILING_ROMAN_STAGE_RE = /\s+(i|ii|iii|iv|v)$/;
+const WORD_CHAR_RE = /[a-z0-9äöüß]/;
+
+function extractTrailingRomanStage(normalizedText: string): string | undefined {
+  const match = TRAILING_ROMAN_STAGE_RE.exec(normalizedText);
+  return match?.[1];
+}
+
 function stripTrailingRomanStage(normalizedName: string): string | undefined {
   const stripped = normalizedName.replace(/\s+(?:i|ii|iii|iv|v)$/, "").trim();
   return stripped.length > 0 && stripped !== normalizedName
@@ -1044,12 +1090,47 @@ function stripTrailingRomanStage(normalizedName: string): string | undefined {
     : undefined;
 }
 
+function matchesSubstringWithBoundary(
+  candidate: string,
+  query: string,
+  requireEndWordBoundary: boolean,
+): { readonly prefix: boolean; readonly contains: boolean } {
+  if (!requireEndWordBoundary) {
+    return {
+      prefix: candidate.startsWith(query),
+      contains: candidate.includes(query),
+    };
+  }
+
+  let prefix = false;
+  let contains = false;
+  let searchFrom = 0;
+  while (searchFrom <= candidate.length - query.length) {
+    const idx = candidate.indexOf(query, searchFrom);
+    if (idx < 0) break;
+    const afterChar = candidate[idx + query.length];
+    const hasEndBoundary = !afterChar || !WORD_CHAR_RE.test(afterChar);
+    if (hasEndBoundary) {
+      contains = true;
+      if (idx === 0) {
+        prefix = true;
+      }
+      break;
+    }
+    searchFrom = idx + 1;
+  }
+
+  return { prefix, contains };
+}
+
 function collectVariantNameCandidates(variant: SupportDefinition): {
   readonly fullNames: readonly string[];
   readonly allNames: readonly string[];
+  readonly romanStages: ReadonlySet<string>;
 } {
   const fullSet = new Set<string>();
   const allSet = new Set<string>();
+  const romanStages = new Set<string>();
 
   const rawNames = [
     variant.name,
@@ -1062,6 +1143,10 @@ function collectVariantNameCandidates(variant: SupportDefinition): {
     if (!normalized) continue;
     fullSet.add(normalized);
     allSet.add(normalized);
+    const stage = extractTrailingRomanStage(normalized);
+    if (stage) {
+      romanStages.add(stage);
+    }
     const base = stripTrailingRomanStage(normalized);
     if (base) {
       allSet.add(base);
@@ -1071,10 +1156,15 @@ function collectVariantNameCandidates(variant: SupportDefinition): {
   return {
     fullNames: [...fullSet],
     allNames: [...allSet],
+    romanStages,
   };
 }
 
-function matchesNameTokens(candidate: string, tokens: readonly string[]): boolean {
+function matchesNameTokens(
+  candidate: string,
+  tokens: readonly string[],
+  explicitRomanStage: string | undefined,
+): boolean {
   if (tokens.length <= 1) {
     return false;
   }
@@ -1082,32 +1172,49 @@ function matchesNameTokens(candidate: string, tokens: readonly string[]): boolea
   if (words.length === 0) {
     return false;
   }
-  return tokens.every((token) =>
-    token.length === 1
+  return tokens.every((token, index) => {
+    const isRomanStageToken =
+      explicitRomanStage !== undefined &&
+      index === tokens.length - 1 &&
+      token === explicitRomanStage;
+    return token.length === 1 || isRomanStageToken
       ? words.includes(token)
-      : words.some((word) => word.startsWith(token)),
-  );
+      : words.some((word) => word.startsWith(token));
+  });
 }
 
 function matchNameCandidates(
   candidates: readonly string[],
   normalizedQuery: string,
   tokens: readonly string[],
+  explicitRomanStage: string | undefined,
 ): "exactName" | "namePrefix" | "nameContains" | undefined {
+  const requireEndBoundary = explicitRomanStage !== undefined;
+
   for (const candidate of candidates) {
     if (candidate === normalizedQuery) {
       return "exactName";
     }
   }
   for (const candidate of candidates) {
-    if (candidate.startsWith(normalizedQuery)) {
+    if (
+      matchesSubstringWithBoundary(
+        candidate,
+        normalizedQuery,
+        requireEndBoundary,
+      ).prefix
+    ) {
       return "namePrefix";
     }
   }
   for (const candidate of candidates) {
     if (
-      candidate.includes(normalizedQuery) ||
-      matchesNameTokens(candidate, tokens)
+      matchesSubstringWithBoundary(
+        candidate,
+        normalizedQuery,
+        requireEndBoundary,
+      ).contains ||
+      matchesNameTokens(candidate, tokens, explicitRomanStage)
     ) {
       return "nameContains";
     }
@@ -1138,8 +1245,12 @@ function collectVariantFullTextParts(
   variant: SupportDefinition,
   locale: SupportedLocale,
   mechanicStrings: readonly string[],
+  normalizedFamily: string,
 ): string[] {
   const parts: string[] = [normalizeSearchText(variant.name)];
+  if (normalizedFamily) {
+    parts.push(normalizedFamily);
+  }
   const enName = normalizeSearchText(variant.localizedName.en);
   if (enName) {
     parts.push(enName);
@@ -1180,167 +1291,208 @@ function collectVariantFullTextParts(
   return parts;
 }
 
+interface VariantSearchEvaluation {
+  readonly kind: SupportSearchMatchKind;
+  readonly rank: number;
+  readonly fullNameRank: number;
+  readonly isFamilyFallback: boolean;
+}
+
 function evaluateVariantSearchMatch(
   variant: SupportDefinition,
   normalizedQuery: string,
   tokens: readonly string[],
   locale: SupportedLocale,
-): {
-  readonly kind?: SupportSearchMatchKind;
-  readonly fullNameKind?: "exactName" | "namePrefix" | "nameContains";
-  readonly fullTextParts: readonly string[];
-} {
-  const { fullNames, allNames } = collectVariantNameCandidates(variant);
-  const fullNameKind = matchNameCandidates(fullNames, normalizedQuery, tokens);
-  const anyNameKind = matchNameCandidates(allNames, normalizedQuery, tokens);
-  const mechanicStrings = collectVariantMechanicStrings(variant);
-  const fullTextParts = collectVariantFullTextParts(
-    variant,
-    locale,
-    mechanicStrings,
+  normalizedFamily: string,
+  familyNameKind: "exactName" | "namePrefix" | "nameContains" | undefined,
+  explicitRomanStage: string | undefined,
+): VariantSearchEvaluation | undefined {
+  const { fullNames, allNames, romanStages } =
+    collectVariantNameCandidates(variant);
+
+  // If the query explicitly targets a Roman stage (e.g. "Rage I" / "Rausch III")
+  // and this variant carries a different Roman stage (e.g. "Rage III" vs "i"),
+  // never derive a match from prefix/full-text collision.
+  const hasConflictingRomanStage =
+    explicitRomanStage !== undefined &&
+    romanStages.size > 0 &&
+    !romanStages.has(explicitRomanStage);
+
+  const fullNameKind = matchNameCandidates(
+    fullNames,
+    normalizedQuery,
+    tokens,
+    explicitRomanStage,
+  );
+  const anyNameKind = matchNameCandidates(
+    allNames,
+    normalizedQuery,
+    tokens,
+    explicitRomanStage,
   );
 
   if (anyNameKind) {
     return {
       kind: anyNameKind,
-      ...(fullNameKind ? { fullNameKind } : {}),
-      fullTextParts,
+      rank: SEARCH_MATCH_KIND_RANK[anyNameKind],
+      fullNameRank: fullNameKind
+        ? SEARCH_MATCH_KIND_RANK[fullNameKind]
+        : Number.POSITIVE_INFINITY,
+      isFamilyFallback: false,
     };
   }
 
-  const mechanicJoined = mechanicStrings.join(" ");
-  const matchesMechanic =
-    mechanicStrings.some((candidate) => candidate.includes(normalizedQuery)) ||
-    (tokens.length > 1 &&
-      mechanicJoined.length > 0 &&
-      tokens.every((token) => mechanicJoined.includes(token)));
-  if (matchesMechanic) {
+  const mechanicStrings = collectVariantMechanicStrings(variant);
+  if (!hasConflictingRomanStage) {
+    const mechanicJoined = mechanicStrings.join(" ");
+    const matchesMechanic =
+      mechanicStrings.some((candidate) => candidate.includes(normalizedQuery)) ||
+      (tokens.length > 1 &&
+        mechanicJoined.length > 0 &&
+        tokens.every((token) => mechanicJoined.includes(token)));
+    if (matchesMechanic) {
+      return {
+        kind: "mechanic",
+        rank: SEARCH_MATCH_KIND_RANK.mechanic,
+        fullNameRank: Number.POSITIVE_INFINITY,
+        isFamilyFallback: false,
+      };
+    }
+  }
+
+  if (familyNameKind && !hasConflictingRomanStage && explicitRomanStage === undefined) {
     return {
-      kind: "mechanic",
-      fullTextParts,
+      kind: familyNameKind,
+      rank: SEARCH_MATCH_KIND_RANK[familyNameKind],
+      fullNameRank: Number.POSITIVE_INFINITY,
+      isFamilyFallback: true,
     };
   }
 
+  if (hasConflictingRomanStage) {
+    return undefined;
+  }
+
+  const fullTextParts = collectVariantFullTextParts(
+    variant,
+    locale,
+    mechanicStrings,
+    normalizedFamily,
+  );
   const variantHaystack = fullTextParts.join(" ");
-  if (tokens.every((token) => variantHaystack.includes(token))) {
+  const haystackWords = new Set(
+    variantHaystack.split(/[^a-z0-9äöüß]+/).filter(Boolean),
+  );
+  const matchesAllTokens = tokens.every((token, index) => {
+    const isRomanStageToken =
+      explicitRomanStage !== undefined &&
+      index === tokens.length - 1 &&
+      token === explicitRomanStage;
+    if (token.length === 1 || isRomanStageToken) {
+      return haystackWords.has(token);
+    }
+    return variantHaystack.includes(token);
+  });
+
+  if (matchesAllTokens) {
     return {
       kind: "fullText",
-      fullTextParts,
+      rank: SEARCH_MATCH_KIND_RANK.fullText,
+      fullNameRank: Number.POSITIVE_INFINITY,
+      isFamilyFallback: false,
     };
   }
 
-  return { fullTextParts };
+  return undefined;
 }
 
-function matchesSearchQuery(
-  gemFamily: string,
-  variants: readonly SupportDefinition[],
-  rawQuery: string,
-  locale: SupportedLocale,
+function summarizeSearchMatchForVariants(
+  matchingVariants: readonly {
+    readonly supportId: string;
+    readonly searchEvaluation?: VariantSearchEvaluation;
+  }[],
+  totalVariantsInFamily: number,
   socketedSupportId?: string,
 ): SupportSearchMatch | undefined {
-  const normalizedQuery = normalizeSearchText(rawQuery);
-  if (normalizedQuery.length === 0) {
+  const entries = matchingVariants.filter(
+    (
+      item,
+    ): item is {
+      readonly supportId: string;
+      readonly searchEvaluation: VariantSearchEvaluation;
+    } => item.searchEvaluation !== undefined,
+  );
+  if (entries.length === 0) {
     return undefined;
   }
 
-  const tokens = normalizedQuery.split(" ").filter((token) => token.length > 0);
-  if (tokens.length === 0) {
-    return undefined;
-  }
-
-  const normalizedFamily = normalizeSearchText(gemFamily);
-  const familyNameKind = normalizedFamily
-    ? matchNameCandidates([normalizedFamily], normalizedQuery, tokens)
-    : undefined;
-
-  const familyFullTextParts: string[] = normalizedFamily
-    ? [normalizedFamily]
-    : [];
-
-  interface VariantMatchEntry {
-    readonly supportId: string;
-    readonly kind: SupportSearchMatchKind;
-    readonly rank: number;
-    readonly fullNameRank: number;
-  }
-
-  const variantMatches: VariantMatchEntry[] = [];
-
-  for (const variant of variants) {
-    const evaluation = evaluateVariantSearchMatch(
-      variant,
-      normalizedQuery,
-      tokens,
-      locale,
-    );
-    familyFullTextParts.push(...evaluation.fullTextParts);
-    if (evaluation.kind) {
-      variantMatches.push({
-        supportId: variant.id,
-        kind: evaluation.kind,
-        rank: SEARCH_MATCH_KIND_RANK[evaluation.kind],
-        fullNameRank: evaluation.fullNameKind
-          ? SEARCH_MATCH_KIND_RANK[evaluation.fullNameKind]
-          : Number.POSITIVE_INFINITY,
-      });
+  let bestKindRank = Number.POSITIVE_INFINITY;
+  let bestKind: SupportSearchMatchKind = "fullText";
+  for (const entry of entries) {
+    if (entry.searchEvaluation.rank < bestKindRank) {
+      bestKindRank = entry.searchEvaluation.rank;
+      bestKind = entry.searchEvaluation.kind;
     }
   }
 
-  let bestRank = familyNameKind
-    ? SEARCH_MATCH_KIND_RANK[familyNameKind]
-    : Number.POSITIVE_INFINITY;
-  let bestKind: SupportSearchMatchKind | undefined = familyNameKind;
+  // Prefer direct variant matches over gemFamily-name fallbacks when picking a
+  // preview stage (e.g. searching "Rage" prefers Rage I/II/III over Bloodthirst).
+  const directEntries = entries.filter(
+    (entry) => !entry.searchEvaluation.isFamilyFallback,
+  );
+  const candidateEntries = directEntries.length > 0 ? directEntries : entries;
 
-  for (const entry of variantMatches) {
-    if (entry.rank < bestRank) {
-      bestRank = entry.rank;
-      bestKind = entry.kind;
+  let bestVariantRank = Number.POSITIVE_INFINITY;
+  let bestFullNameRank = Number.POSITIVE_INFINITY;
+  for (const entry of candidateEntries) {
+    const { rank, fullNameRank } = entry.searchEvaluation;
+    if (
+      rank < bestVariantRank ||
+      (rank === bestVariantRank && fullNameRank < bestFullNameRank)
+    ) {
+      bestVariantRank = rank;
+      bestFullNameRank = fullNameRank;
     }
   }
 
-  if (bestKind === undefined) {
-    const familyHaystack = familyFullTextParts.join(" ");
-    if (!tokens.every((token) => familyHaystack.includes(token))) {
-      return undefined;
-    }
-    return { kind: "fullText" };
-  }
+  const bestVariants = candidateEntries.filter(
+    (entry) =>
+      entry.searchEvaluation.rank === bestVariantRank &&
+      entry.searchEvaluation.fullNameRank === bestFullNameRank,
+  );
 
-  // Pick a specific matched variant for preview when variants differentiate the query
-  // (e.g. "Rage III" / "Rausch III" / "Rage I" / "Bloodthirst"), while keeping a
-  // tied socketed variant selected when all tied variants match equally well.
   let matchedSupportId: string | undefined;
-  if (variantMatches.length > 0) {
-    let bestVariantRank = Number.POSITIVE_INFINITY;
-    let bestFullNameRank = Number.POSITIVE_INFINITY;
-    for (const entry of variantMatches) {
-      if (
-        entry.rank < bestVariantRank ||
-        (entry.rank === bestVariantRank && entry.fullNameRank < bestFullNameRank)
-      ) {
-        bestVariantRank = entry.rank;
-        bestFullNameRank = entry.fullNameRank;
-      }
-    }
-
-    const bestVariants = variantMatches.filter(
-      (entry) =>
-        entry.rank === bestVariantRank &&
-        entry.fullNameRank === bestFullNameRank,
-    );
-
-    if (bestVariants.length > 0 && bestVariants.length < variants.length) {
-      const socketedTie = socketedSupportId
-        ? bestVariants.find((entry) => entry.supportId === socketedSupportId)
-        : undefined;
-      matchedSupportId = socketedTie?.supportId ?? bestVariants[0]!.supportId;
-    }
+  if (bestVariants.length > 0 && bestVariants.length < totalVariantsInFamily) {
+    const socketedTie = socketedSupportId
+      ? bestVariants.find((entry) => entry.supportId === socketedSupportId)
+      : undefined;
+    matchedSupportId = socketedTie?.supportId ?? bestVariants[0]!.supportId;
   }
 
   return {
     kind: bestKind,
     ...(matchedSupportId ? { matchedSupportId } : {}),
+  };
+}
+
+function matchesTargetFilter(
+  supportTargets: SupportTargetAttribution,
+  targetFilter: SupportExplorerTargetFilter,
+): boolean {
+  if (targetFilter === "main") {
+    return supportTargets.supportsMainSkill;
+  }
+  if (targetFilter === "socketed") {
+    return supportTargets.supportedSocketedSkillIds.length > 0;
+  }
+  return true;
+}
+
+function createEmptyDesiredEffectCounts(): Record<SupportDesiredEffect, number> {
+  return {
+    speed: 0,
+    rageGeneration: 0,
+    closeRangeDamage: 0,
   };
 }
 
@@ -1703,6 +1855,7 @@ export function exploreCompatibleSupports(
   let compatibleLineageCount = 0;
   let compatibleUntieredCount = 0;
   const tierSet = new Set<number>();
+  const availableDesiredEffectSet = new Set<SupportDesiredEffect>();
   for (const support of allBaseCompatible) {
     if (support.isLineage) {
       compatibleLineageCount += 1;
@@ -1711,8 +1864,14 @@ export function exploreCompatibleSupports(
     } else if (support.tier > 0) {
       tierSet.add(support.tier);
     }
+    for (const effect of getSupportDesiredEffects(support)) {
+      availableDesiredEffectSet.add(effect);
+    }
   }
   const availableTiers = [...tierSet].sort((a, b) => a - b);
+  const availableDesiredEffects = SUPPORT_DESIRED_EFFECTS.filter((effect) =>
+    availableDesiredEffectSet.has(effect),
+  );
 
   // Now apply the active Lineage & Tier filters strictly via S2.1
   const filterOptions: SupportFilterOptions = {
@@ -1753,25 +1912,66 @@ export function exploreCompatibleSupports(
     socketedActiveSkills,
   );
 
-  const hasActiveSearch =
-    options.searchQuery !== undefined &&
-    normalizeSearchText(options.searchQuery).length > 0;
+  const normalizedSearchQuery =
+    options.searchQuery !== undefined
+      ? normalizeSearchText(options.searchQuery)
+      : "";
+  const hasActiveSearch = normalizedSearchQuery.length > 0;
+  const searchTokens = hasActiveSearch
+    ? normalizedSearchQuery.split(" ").filter((token) => token.length > 0)
+    : [];
+  const explicitSearchRomanStage = hasActiveSearch
+    ? extractTrailingRomanStage(normalizedSearchQuery)
+    : undefined;
 
-  const allUnfilteredTargetGroups: ExploredSupportGroup[] = [];
+  const activeDesiredEffects = SUPPORT_DESIRED_EFFECTS.filter((effect) =>
+    options.desiredEffects?.includes(effect),
+  );
+  const activeDesiredEffectSet = new Set<SupportDesiredEffect>(
+    activeDesiredEffects,
+  );
+  const hasActiveDesiredEffects = activeDesiredEffectSet.size > 0;
+
+  const desiredEffectCounts = createEmptyDesiredEffectCounts();
+  const desiredEffectCountsByCategory: Record<
+    SupportExplorerCategory,
+    Record<SupportDesiredEffect, number>
+  > = {
+    recommended: createEmptyDesiredEffectCounts(),
+    damage: createEmptyDesiredEffectCounts(),
+    clearAoe: createEmptyDesiredEffectCounts(),
+    controlSynergy: createEmptyDesiredEffectCounts(),
+    utilityDefense: createEmptyDesiredEffectCounts(),
+  };
+
+  let targetAllCount = 0;
+  let targetMainCount = 0;
+  let targetSocketedCount = 0;
+  let targetSharedCount = 0;
+
+  const exploredGroups: ExploredSupportGroup[] = [];
+  const categoryGroupBuckets: Record<
+    SupportExplorerCategory,
+    ExploredSupportGroup[]
+  > = {
+    recommended: [],
+    damage: [],
+    clearAoe: [],
+    controlSynergy: [],
+    utilityDefense: [],
+  };
 
   for (const group of rawFamilyGroups) {
-    const searchMatch = hasActiveSearch
-      ? matchesSearchQuery(
-          group.gemFamily,
-          group.supports,
-          options.searchQuery!,
-          locale,
-          group.socketedSupportId,
-        )
-      : undefined;
-    if (hasActiveSearch && !searchMatch) {
-      continue;
-    }
+    const normalizedFamily = normalizeSearchText(group.gemFamily);
+    const familyNameKind =
+      hasActiveSearch && normalizedFamily
+        ? matchNameCandidates(
+            [normalizedFamily],
+            normalizedSearchQuery,
+            searchTokens,
+            explicitSearchRomanStage,
+          )
+        : undefined;
 
     // Socketed supports excluding any member of this same gemFamily so switching
     // I <-> II <-> III within the family checks compatibility cleanly.
@@ -1784,96 +1984,217 @@ export function exploreCompatibleSupports(
     const seenGroupUsageKeys = new Set<string>();
     const groupMissingMechanics = new Set<MechanicTag>();
     const groupMatchedFocusTagSet = new Set<string>();
-    const intentSet = new Set<SupportIntent>();
+    const groupIntentSet = new Set<SupportIntent>();
 
     let bestVariantScore = Number.NEGATIVE_INFINITY;
 
-    const exploredVariants: ExploredSupportVariant[] = group.supports.map(
-      (support) => {
-        const isSocketed = socketedIdSet.has(support.id);
-        const {
-          attribution: supportTargets,
-          compatibility: compatibilityWithOtherSocketed,
-        } = evaluateSupportTargets(
-          skill,
-          support,
-          socketedActiveSkills,
-          otherSocketedOutsideFamily,
+    interface EvaluatedVariant {
+      readonly explored: ExploredSupportVariant;
+      readonly supportId: string;
+      readonly categories: readonly SupportExplorerCategory[];
+      readonly searchEvaluation?: VariantSearchEvaluation;
+      readonly matchesSearch: boolean;
+      readonly matchesTarget: boolean;
+      readonly matchesDesiredEffects: boolean;
+    }
+
+    const rawEvaluated: {
+      readonly explored: ExploredSupportVariant;
+      readonly supportId: string;
+      readonly score: number;
+      readonly fillsMissingMechanics: readonly MechanicTag[];
+      readonly searchEvaluation?: VariantSearchEvaluation;
+      readonly matchesSearch: boolean;
+      readonly matchesTarget: boolean;
+      readonly matchesDesiredEffects: boolean;
+    }[] = group.supports.map((support) => {
+      const isSocketed = socketedIdSet.has(support.id);
+      const {
+        attribution: supportTargets,
+        compatibility: compatibilityWithOtherSocketed,
+      } = evaluateSupportTargets(
+        skill,
+        support,
+        socketedActiveSkills,
+        otherSocketedOutsideFamily,
+      );
+      const usedInOtherSlots = resolveUsageRefsForSupport(support, usageIndex);
+
+      for (const ref of usedInOtherSlots) {
+        const key = `${ref.slotId}:${ref.supportId}`;
+        if (!seenGroupUsageKeys.has(key)) {
+          seenGroupUsageKeys.add(key);
+          groupUsedInOtherSlots.push(ref);
+        }
+      }
+
+      for (const intent of support.intents) {
+        groupIntentSet.add(intent);
+      }
+
+      const { score, fillsMissingMechanics, matchedFocusTags } =
+        scoreSupportForContext(support, scoringContext);
+      if (score > bestVariantScore) {
+        bestVariantScore = score;
+      }
+      for (const mechanic of fillsMissingMechanics) {
+        groupMissingMechanics.add(mechanic);
+      }
+      for (const tag of matchedFocusTags) {
+        groupMatchedFocusTagSet.add(tag);
+      }
+
+      const variantDesiredEffects = getSupportDesiredEffects(support);
+      const searchEvaluation = hasActiveSearch
+        ? evaluateVariantSearchMatch(
+            support,
+            normalizedSearchQuery,
+            searchTokens,
+            locale,
+            normalizedFamily,
+            familyNameKind,
+            explicitSearchRomanStage,
+          )
+        : undefined;
+      const matchesSearch = !hasActiveSearch || searchEvaluation !== undefined;
+      const matchesTarget = matchesTargetFilter(supportTargets, targetFilter);
+      const matchesDesiredEffects =
+        !hasActiveDesiredEffects ||
+        variantDesiredEffects.some((effect) =>
+          activeDesiredEffectSet.has(effect),
         );
-        const usedInOtherSlots = resolveUsageRefsForSupport(
-          support,
-          usageIndex,
-        );
 
-        for (const ref of usedInOtherSlots) {
-          const key = `${ref.slotId}:${ref.supportId}`;
-          if (!seenGroupUsageKeys.has(key)) {
-            seenGroupUsageKeys.add(key);
-            groupUsedInOtherSlots.push(ref);
-          }
-        }
-
-        for (const intent of support.intents) {
-          intentSet.add(intent);
-        }
-
-        const { score, fillsMissingMechanics, matchedFocusTags } =
-          scoreSupportForContext(support, scoringContext);
-        if (score > bestVariantScore) {
-          bestVariantScore = score;
-        }
-        for (const mechanic of fillsMissingMechanics) {
-          groupMissingMechanics.add(mechanic);
-        }
-        for (const tag of matchedFocusTags) {
-          groupMatchedFocusTagSet.add(tag);
-        }
-
-        return {
+      return {
+        explored: {
           support,
           stageLabel: getSupportVariantStageLabel(support, group.gemFamily),
           isSocketed,
           compatibilityWithOtherSocketed,
           usedInOtherSlots,
           matchedFocusTags,
+          desiredEffects: variantDesiredEffects,
           supportTargets,
-        };
-      },
-    );
+        },
+        supportId: support.id,
+        score,
+        fillsMissingMechanics,
+        ...(searchEvaluation ? { searchEvaluation } : {}),
+        matchesSearch,
+        matchesTarget,
+        matchesDesiredEffects,
+      };
+    });
 
-    if (exploredVariants.length === 0) {
+    if (rawEvaluated.length === 0) {
       continue;
     }
 
-    const categories: SupportExplorerCategory[] = [];
-    const fillsMissingMechanics = [...groupMissingMechanics];
-    const matchedFocusTags = activeFocusTags.filter((tag) =>
-      groupMatchedFocusTagSet.has(tag),
+    const evaluatedVariants: EvaluatedVariant[] = rawEvaluated.map((item) => {
+      const variantCategories: SupportExplorerCategory[] = [];
+      if (
+        item.score >= RECOMMENDED_SCORE_THRESHOLD ||
+        item.fillsMissingMechanics.length > 0
+      ) {
+        variantCategories.push("recommended");
+      }
+      if (item.explored.support.intents.length === 0) {
+        if (groupIntentSet.size === 0) {
+          variantCategories.push("utilityDefense");
+        }
+      } else {
+        for (const intent of [
+          "damage",
+          "clearAoe",
+          "controlSynergy",
+          "utilityDefense",
+        ] as const) {
+          if (item.explored.support.intents.includes(intent)) {
+            variantCategories.push(intent);
+          }
+        }
+      }
+
+      return {
+        explored: item.explored,
+        supportId: item.supportId,
+        categories: variantCategories,
+        ...(item.searchEvaluation
+          ? { searchEvaluation: item.searchEvaluation }
+          : {}),
+        matchesSearch: item.matchesSearch,
+        matchesTarget: item.matchesTarget,
+        matchesDesiredEffects: item.matchesDesiredEffects,
+      };
+    });
+
+    // 1. Update desiredEffectCounts & desiredEffectCountsByCategory (deduplicated per family,
+    //    respecting lineage/tier/targetFilter/searchQuery, independent of active desiredEffects).
+    const variantsMatchingNonEffectConstraints = evaluatedVariants.filter(
+      (variant) => variant.matchesTarget && variant.matchesSearch,
     );
-
-    const isRecommended =
-      bestVariantScore >= RECOMMENDED_SCORE_THRESHOLD ||
-      fillsMissingMechanics.length > 0;
-    if (isRecommended) {
-      categories.push("recommended");
-    }
-
-    if (intentSet.size === 0) {
-      // Ensure the small number of unclassified supports remain discoverable in the 5 tabs.
-      categories.push("utilityDefense");
-    } else {
-      for (const intent of [
-        "damage",
-        "clearAoe",
-        "controlSynergy",
-        "utilityDefense",
-      ] as const) {
-        if (intentSet.has(intent)) {
-          categories.push(intent);
+    if (variantsMatchingNonEffectConstraints.length > 0) {
+      for (const effect of SUPPORT_DESIRED_EFFECTS) {
+        if (
+          variantsMatchingNonEffectConstraints.some((variant) =>
+            variant.explored.desiredEffects.includes(effect),
+          )
+        ) {
+          desiredEffectCounts[effect] += 1;
+        }
+        for (const category of SUPPORT_EXPLORER_CATEGORIES) {
+          if (
+            variantsMatchingNonEffectConstraints.some(
+              (variant) =>
+                variant.categories.includes(category) &&
+                variant.explored.desiredEffects.includes(effect),
+            )
+          ) {
+            desiredEffectCountsByCategory[category][effect] += 1;
+          }
         }
       }
     }
 
+    // 2. Update Meta targetCounts before `targetFilter` (after lineage/tier/search/desiredEffects).
+    const variantsMatchingBeforeTarget = evaluatedVariants.filter(
+      (variant) => variant.matchesSearch && variant.matchesDesiredEffects,
+    );
+    if (variantsMatchingBeforeTarget.length > 0) {
+      targetAllCount += 1;
+      const supportsMain = variantsMatchingBeforeTarget.some(
+        (variant) => variant.explored.supportTargets.supportsMainSkill,
+      );
+      const supportsSocketed = variantsMatchingBeforeTarget.some(
+        (variant) =>
+          variant.explored.supportTargets.supportedSocketedSkillIds.length > 0,
+      );
+      if (supportsMain) {
+        targetMainCount += 1;
+      }
+      if (supportsSocketed) {
+        targetSocketedCount += 1;
+      }
+      if (supportsMain && supportsSocketed) {
+        targetSharedCount += 1;
+      }
+    }
+
+    // 3. Variants matching ALL active non-category filters on the same variant.
+    const matchingVariants = evaluatedVariants.filter(
+      (variant) =>
+        variant.matchesTarget &&
+        variant.matchesSearch &&
+        variant.matchesDesiredEffects,
+    );
+    if (matchingVariants.length === 0) {
+      continue;
+    }
+
+    const exploredVariants = evaluatedVariants.map((item) => item.explored);
+    const fillsMissingMechanics = [...groupMissingMechanics];
+    const matchedFocusTags = activeFocusTags.filter((tag) =>
+      groupMatchedFocusTagSet.has(tag),
+    );
     const defaultSelectedSupportId =
       group.socketedSupportId ?? exploredVariants[0]!.support.id;
     const defaultVariant =
@@ -1881,74 +2202,116 @@ export function exploreCompatibleSupports(
         (variant) => variant.support.id === defaultSelectedSupportId,
       ) ?? exploredVariants[0]!;
 
-    allUnfilteredTargetGroups.push({
-      gemFamily: group.gemFamily,
-      variants: exploredVariants,
-      ...(group.socketedSupportId
-        ? { socketedSupportId: group.socketedSupportId }
-        : {}),
-      defaultSelectedSupportId,
-      isLineageOnly: group.isLineageOnly,
-      hasLineage: group.hasLineage,
-      recommendationScore: bestVariantScore,
-      categories,
-      fillsMissingMechanics,
-      matchedFocusTags,
-      usedInOtherSlots: groupUsedInOtherSlots,
-      supportTargets: defaultVariant.supportTargets,
-      ...(searchMatch ? { searchMatch } : {}),
-    });
-  }
+    const buildGroupForMatchingVariants = (
+      scopedMatchingVariants: readonly EvaluatedVariant[],
+      restrictToCategories?: readonly SupportExplorerCategory[],
+    ): ExploredSupportGroup => {
+      const scopedCategories =
+        restrictToCategories ??
+        SUPPORT_EXPLORER_CATEGORIES.filter((category) =>
+          scopedMatchingVariants.some((variant) =>
+            variant.categories.includes(category),
+          ),
+        );
+      const searchMatch = hasActiveSearch
+        ? summarizeSearchMatchForVariants(
+            scopedMatchingVariants,
+            exploredVariants.length,
+            group.socketedSupportId,
+          )
+        : undefined;
 
-  let targetMainCount = 0;
-  let targetSocketedCount = 0;
-  let targetSharedCount = 0;
-  for (const group of allUnfilteredTargetGroups) {
-    if (group.supportTargets.supportsMainSkill) {
-      targetMainCount += 1;
-    }
-    if (group.supportTargets.supportedSocketedSkillIds.length > 0) {
-      targetSocketedCount += 1;
-    }
-    if (
-      group.supportTargets.supportsMainSkill &&
-      group.supportTargets.supportedSocketedSkillIds.length > 0
-    ) {
-      targetSharedCount += 1;
+      const matchedSupportIds = scopedMatchingVariants.map(
+        (variant) => variant.supportId,
+      );
+      const matchedDesiredEffects = activeDesiredEffects.filter((effect) =>
+        scopedMatchingVariants.some((variant) =>
+          variant.explored.desiredEffects.includes(effect),
+        ),
+      );
+
+      let previewSupportId: string | undefined = searchMatch?.matchedSupportId;
+      if (
+        previewSupportId === undefined &&
+        (hasActiveDesiredEffects || hasActiveSearch || targetFilter !== "all") &&
+        scopedMatchingVariants.length < exploredVariants.length
+      ) {
+        const socketedMatch = group.socketedSupportId
+          ? scopedMatchingVariants.find(
+              (variant) => variant.supportId === group.socketedSupportId,
+            )
+          : undefined;
+        previewSupportId =
+          socketedMatch?.supportId ?? scopedMatchingVariants[0]!.supportId;
+      }
+
+      const representativeVariant =
+        (previewSupportId
+          ? exploredVariants.find(
+              (variant) => variant.support.id === previewSupportId,
+            )
+          : undefined) ?? defaultVariant;
+
+      return {
+        gemFamily: group.gemFamily,
+        variants: exploredVariants,
+        matchedSupportIds,
+        ...(group.socketedSupportId
+          ? { socketedSupportId: group.socketedSupportId }
+          : {}),
+        defaultSelectedSupportId,
+        ...(previewSupportId ? { previewSupportId } : {}),
+        isLineageOnly: group.isLineageOnly,
+        hasLineage: group.hasLineage,
+        recommendationScore: bestVariantScore,
+        categories: scopedCategories,
+        fillsMissingMechanics,
+        matchedFocusTags,
+        matchedDesiredEffects,
+        usedInOtherSlots: groupUsedInOtherSlots,
+        supportTargets: representativeVariant.supportTargets,
+        ...(searchMatch ? { searchMatch } : {}),
+      };
+    };
+
+    const allScopeGroup = buildGroupForMatchingVariants(matchingVariants);
+    exploredGroups.push(allScopeGroup);
+
+    for (const category of SUPPORT_EXPLORER_CATEGORIES) {
+      const categoryMatchingVariants = matchingVariants.filter((variant) =>
+        variant.categories.includes(category),
+      );
+      if (categoryMatchingVariants.length === 0) {
+        continue;
+      }
+      categoryGroupBuckets[category].push(
+        buildGroupForMatchingVariants(
+          categoryMatchingVariants,
+          allScopeGroup.categories,
+        ),
+      );
     }
   }
-
-  const exploredGroups = allUnfilteredTargetGroups.filter((group) => {
-    if (targetFilter === "main") {
-      return group.supportTargets.supportsMainSkill;
-    }
-    if (targetFilter === "socketed") {
-      return group.supportTargets.supportedSocketedSkillIds.length > 0;
-    }
-    return true;
-  });
 
   const totalCompatibleSupports = exploredGroups.reduce(
-    (sum, group) => sum + group.variants.length,
+    (sum, group) => sum + group.matchedSupportIds.length,
     0,
   );
 
   const sortedAllGroups = [...exploredGroups].sort(compareExploredGroups);
 
-  const recommended = sortedAllGroups.filter((group) =>
-    group.categories.includes("recommended"),
+  const recommended = [...categoryGroupBuckets.recommended].sort(
+    compareExploredGroups,
   );
-  const damage = sortedAllGroups.filter((group) =>
-    group.categories.includes("damage"),
+  const damage = [...categoryGroupBuckets.damage].sort(compareExploredGroups);
+  const clearAoe = [...categoryGroupBuckets.clearAoe].sort(
+    compareExploredGroups,
   );
-  const clearAoe = sortedAllGroups.filter((group) =>
-    group.categories.includes("clearAoe"),
+  const controlSynergy = [...categoryGroupBuckets.controlSynergy].sort(
+    compareExploredGroups,
   );
-  const controlSynergy = sortedAllGroups.filter((group) =>
-    group.categories.includes("controlSynergy"),
-  );
-  const utilityDefense = sortedAllGroups.filter((group) =>
-    group.categories.includes("utilityDefense"),
+  const utilityDefense = [...categoryGroupBuckets.utilityDefense].sort(
+    compareExploredGroups,
   );
 
   const groupsByCategory: Record<
@@ -1976,11 +2339,14 @@ export function exploreCompatibleSupports(
     compatibleLineageCount,
     compatibleUntieredCount,
     availableTiers,
+    availableDesiredEffects,
+    desiredEffectCounts,
+    desiredEffectCountsByCategory,
     groups: sortedAllGroups,
     groupsByCategory,
     categoryCounts,
     targetCounts: {
-      all: allUnfilteredTargetGroups.length,
+      all: targetAllCount,
       main: targetMainCount,
       socketed: targetSocketedCount,
       shared: targetSharedCount,

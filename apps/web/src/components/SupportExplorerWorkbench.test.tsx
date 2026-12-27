@@ -105,11 +105,10 @@ describe("SupportExplorerWorkbench", () => {
     expect(htmlDe).toContain("Socket-Limit");
     expect(htmlDe).toContain("0 / 5 Sockets belegt");
 
-    // Lineage & Untiered beginner explanations
-    expect(htmlDe).toContain("Was sind Lineage-Supports?");
-    expect(htmlDe).toContain("ausgeblendet");
-    expect(htmlDe).toContain("Ohne Tier (Tier 0):");
-    expect(htmlDe).toContain("Supports ohne Tier (Tier 0) einbeziehen");
+    // Desired-effect quick filters & collapsed "Weitere Filter" summary
+    expect(htmlDe).toContain("Gewünschte Wirkung");
+    expect(htmlDe).toContain("Weitere Filter");
+    expect(htmlDe).toContain("Lineage-Supports: Ausgeblendet");
 
     // All 5 required categories
     expect(htmlDe).toContain("Empfohlen für Fokus");
@@ -177,8 +176,9 @@ describe("SupportExplorerWorkbench", () => {
     expect(htmlEn).toContain("← Back to Macro Board");
     expect(htmlEn).toContain("Focus: Setup / Generator");
     expect(htmlEn).toContain("Recommended for Focus");
-    expect(htmlEn).toContain("What are Lineage Supports?");
-    expect(htmlEn).toContain("Untiered Supports:");
+    expect(htmlEn).toContain("Desired Effect");
+    expect(htmlEn).toContain("More Filters");
+    expect(htmlEn).toContain("Lineage Supports: Hidden");
     expect(htmlEn).toContain("Closes Build Gap:");
     expect(htmlEn).toContain("Armour Break");
   });
@@ -759,7 +759,12 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     clickButton(getCategoryTab("damage"));
     expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
 
-    // Activate Tier 1, 2, 3 (matching repro)
+    // Expand "Weitere Filter" and activate Tier 1, 2, 3 (matching repro)
+    clickButton(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="more-filters-toggle"]',
+      ),
+    );
     const toggleChips = [...host.querySelectorAll<HTMLButtonElement>("button")];
     for (const tierLabel of ["Tier 1", "Tier 2", "Tier 3"]) {
       const chip = toggleChips.find(
@@ -984,5 +989,359 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     setInputValue(supportSearchInput, "Close Combat");
     expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
     expect(metaSearchInput.value).toBe("Freezing Mark");
+  });
+
+  it("renders dynamic desired-effect filters with independent counts, OR union, 0-hit removable active chips, and strict search combination (#147)", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const arc = POE2_SKILLS.find((skill) => skill.name === "Arc")!;
+    const overwhelmingPresence = POE2_SKILLS.find(
+      (skill) => skill.name === "Overwhelming Presence",
+    )!;
+    const onUpdateSlotSupports = vi.fn();
+    const onChangeSlotFocus = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-effects-147",
+      name: "Shred Effects",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [{ id: "v-1", name: "Standard", supportIds: [] }],
+        },
+        {
+          id: "slot-arc",
+          role: "clear",
+          skillId: arc.id,
+          activeVariantId: "v-2",
+          variants: [{ id: "v-2", name: "Standard", supportIds: [] }],
+        },
+        {
+          id: "slot-presence",
+          role: "utility",
+          skillId: overwhelmingPresence.id,
+          activeVariantId: "v-3",
+          variants: [{ id: "v-3", name: "Standard", supportIds: [] }],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+
+    const getEffectChip = (effect: string) =>
+      host.querySelector<HTMLButtonElement>(
+        `[data-testid="desired-effect-chip-${effect}"]`,
+      );
+
+    // Shred shows all 3 desired-effect chips with baseline counts (6 / 3 / 1)
+    expect(getEffectChip("speed")?.textContent).toContain("Tempo");
+    expect(getEffectChip("speed")?.textContent).toContain("6");
+    expect(getEffectChip("rageGeneration")?.textContent).toContain(
+      "Wut erzeugen",
+    );
+    expect(getEffectChip("rageGeneration")?.textContent).toContain("3");
+    expect(getEffectChip("closeRangeDamage")?.textContent).toContain(
+      "Schaden aus nächster Nähe",
+    );
+    expect(getEffectChip("closeRangeDamage")?.textContent).toContain("1");
+
+    // Activating Tempo opens "Alle Treffer" with 6 families and keeps other effect counts independent
+    clickButton(getEffectChip("speed"));
+    expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
+    expect(getCategoryTab("all")?.textContent).toContain("6");
+    expect(getEffectChip("speed")?.textContent).toContain("6");
+    expect(getEffectChip("rageGeneration")?.textContent).toContain("3");
+    expect(getEffectChip("closeRangeDamage")?.textContent).toContain("1");
+
+    // Activating all three effects yields 9 deduplicated families (OR)
+    clickButton(getEffectChip("rageGeneration"));
+    clickButton(getEffectChip("closeRangeDamage"));
+    expect(getCategoryTab("all")?.textContent).toContain("9");
+
+    // Combining "Rage I" with only "Tempo" must yield 0 hits and keep the active Tempo chip removable
+    clickButton(getEffectChip("rageGeneration"));
+    clickButton(getEffectChip("closeRangeDamage"));
+    setInputValue(getSupportSearchInput(), "Rage I");
+    expect(getCategoryTab("all")?.textContent).toContain("0");
+    expect(getRenderedCardHeadings()).toEqual([]);
+    const speedChipAtZero = getEffectChip("speed");
+    expect(speedChipAtZero?.getAttribute("aria-pressed")).toBe("true");
+    expect(speedChipAtZero?.disabled).toBe(false);
+    expect(speedChipAtZero?.textContent).toContain("0");
+
+    // Removing the 0-hit Tempo chip reveals Rausch I first cleanly
+    clickButton(speedChipAtZero);
+    expect(getRenderedCardHeadings()[0]).toBe("Rausch I");
+
+    // Irrelevant effects are omitted for Arc (no Close-Range Damage) and Overwhelming Presence (none)
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[1]!,
+      skill: arc,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+    expect(getEffectChip("speed")).toBeTruthy();
+    expect(getEffectChip("closeRangeDamage")).toBeNull();
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[2]!,
+      skill: overwhelmingPresence,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+    expect(
+      host.querySelector('[data-testid="desired-effects-filter-bar"]'),
+    ).toBeNull();
+
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+    expect(onChangeSlotFocus).not.toHaveBeenCalled();
+  });
+
+  it("handles tab restoration across search & desired effects, collapsible More Filters summary, resets, and slot switches (#147)", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const lunarAssault = POE2_SKILLS.find(
+      (skill) => skill.id === "LunarAssault",
+    )!;
+    const onUpdateSlotSupports = vi.fn();
+    const onChangeSlotFocus = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-tabs-more-filters-147",
+      name: "Tabs & More Filters",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [{ id: "v-1", name: "Standard", supportIds: [] }],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "v-2",
+          variants: [{ id: "v-2", name: "Standard", supportIds: [] }],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+
+    const getEffectChip = (effect: string) =>
+      host.querySelector<HTMLButtonElement>(
+        `[data-testid="desired-effect-chip-${effect}"]`,
+      );
+
+    // Choose "Schaden" first
+    clickButton(getCategoryTab("damage"));
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // First active desired effect opens "Alle Treffer"
+    clickButton(getEffectChip("speed"));
+    expect(getCategoryTab("all")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Deliberately selecting "Kontrolle & Synergie" stays active even when adding/clearing search
+    clickButton(getCategoryTab("controlSynergy"));
+    expect(
+      getCategoryTab("controlSynergy")?.getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    setInputValue(getSupportSearchInput(), "Rage");
+    expect(
+      getCategoryTab("controlSynergy")?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    // Clearing search while Tempo is still active keeps "Kontrolle & Synergie"
+    setInputValue(getSupportSearchInput(), "");
+    expect(
+      getCategoryTab("controlSynergy")?.getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    // Clearing Tempo too restores the original "Schaden" tab and removes "Alle Treffer"
+    clickButton(getEffectChip("speed"));
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+
+    // Collapsible "Weitere Filter" exposes Lineage/Tier/Untiered controls and keeps active restrictions visible when collapsed
+    const moreToggle = host.querySelector<HTMLButtonElement>(
+      '[data-testid="more-filters-toggle"]',
+    );
+    expect(moreToggle?.getAttribute("aria-expanded")).toBe("false");
+    expect(host.querySelector('[data-testid="more-filters-panel"]')).toBeNull();
+
+    clickButton(moreToggle);
+    expect(moreToggle?.getAttribute("aria-expanded")).toBe("true");
+    expect(host.textContent).toContain("Was sind Lineage-Supports?");
+    expect(host.textContent).toContain("Ohne Tier (Tier 0):");
+
+    const panelButtons = [
+      ...host.querySelectorAll<HTMLButtonElement>(
+        '[data-testid="more-filters-panel"] button',
+      ),
+    ];
+    for (const label of [
+      "Tier 1",
+      "Tier 2",
+      "Tier 3",
+      "Supports ohne Tier (Tier 0) einbeziehen",
+    ]) {
+      clickButton(
+        panelButtons.find((button) => button.textContent?.trim() === label),
+      );
+    }
+
+    // Collapse again -> active constraints remain clearly visible in summary badge
+    clickButton(moreToggle);
+    expect(moreToggle?.getAttribute("aria-expanded")).toBe("false");
+    const activeSummary = host.querySelector(
+      '[data-testid="more-filters-active-summary"]',
+    );
+    expect(activeSummary?.textContent).toContain("Tier 1–3");
+    expect(activeSummary?.textContent).toContain("Ohne Tier aus");
+
+    // With strict Tier 1-3 + Tempo, only Rapid Attacks and Cadence remain (2 families)
+    clickButton(getEffectChip("speed"));
+    expect(getCategoryTab("all")?.textContent).toContain("2");
+
+    // Combined reset clears search, desired effects, and More Filters and restores original tab
+    clickButton(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="reset-all-filters-button"]',
+      ),
+    );
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("damage")?.getAttribute("aria-pressed")).toBe("true");
+    expect(
+      host.querySelector('[data-testid="more-filters-active-summary"]'),
+    ).toBeNull();
+    expect(getEffectChip("speed")?.textContent).toContain("6");
+
+    // Slot switch clears local desired-effect filters cleanly without mutating build state
+    clickButton(getEffectChip("speed"));
+    expect(getEffectChip("speed")?.getAttribute("aria-pressed")).toBe("true");
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[1]!,
+      skill: lunarAssault,
+      locale: "de",
+      onUpdateSlotSupports,
+      onChangeSlotFocus,
+    });
+    expect(getEffectChip("speed")?.getAttribute("aria-pressed")).toBe("false");
+    expect(getCategoryTab("all")).toBeNull();
+    expect(getCategoryTab("recommended")?.getAttribute("aria-pressed")).toBe(
+      "true",
+    );
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+    expect(onChangeSlotFocus).not.toHaveBeenCalled();
+  });
+
+  it("previews Rage III and Crescendo II under Tempo while keeping socketed Rage I clearly distinguishable (#147)", () => {
+    const shred = POE2_SKILLS.find((skill) => skill.id === "WolfShred")!;
+    const onUpdateSlotSupports = vi.fn();
+
+    const build = createEmptyBuildPlan({
+      id: "b-preview-distinction-147",
+      name: "Preview Distinction",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Standard",
+              supportIds: ["RageSupport"],
+            },
+          ],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: shred,
+      locale: "de",
+      onUpdateSlotSupports,
+    });
+
+    clickButton(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="desired-effect-chip-speed"]',
+      ),
+    );
+
+    const cards = getSupportCards();
+    const rageCard = cards.find(
+      (card) =>
+        card.querySelector<HTMLElement>("h4")?.textContent?.trim() ===
+        "Rausch III",
+    );
+    expect(rageCard).toBeDefined();
+    expect(rageCard?.getAttribute("data-variant")).toBe("socketed");
+    expect(
+      rageCard?.querySelector(
+        '[data-testid="support-card-socketed-stage-badge"]',
+      )?.textContent,
+    ).toContain("Gesockelt: I");
+    expect(
+      rageCard?.querySelector(
+        '[data-testid="support-card-preview-stage-badge"]',
+      )?.textContent,
+    ).toContain("Vorschau");
+    expect(
+      rageCard?.querySelector(
+        'button[data-option-value="RageSupport"] [data-indicator="jade"]',
+      ),
+    ).toBeTruthy();
+    expect(
+      rageCard
+        ?.querySelector('button[data-option-value="RageSupportThree"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
+    expect(rageCard?.textContent).toContain("Wechseln auf III");
+
+    const crescendoCard = cards.find(
+      (card) =>
+        card.querySelector<HTMLElement>("h4")?.textContent?.trim() ===
+        "Crescendo II",
+    );
+    expect(crescendoCard).toBeDefined();
+    expect(
+      crescendoCard
+        ?.querySelector('button[data-option-value="CrescendoSupportTwo"]')
+        ?.getAttribute("aria-pressed"),
+    ).toBe("true");
+
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
   });
 });

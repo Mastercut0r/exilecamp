@@ -7,6 +7,7 @@ import {
   getKeySkillTags,
   getSkillFocusLabel,
   getSkillRoleSupportFocus,
+  getSupportDesiredEffectLabel,
   getVariantSocketedSkillIds,
   inferDefaultSkillFocus,
   isMetaSocketSkill,
@@ -19,6 +20,7 @@ import {
   resolveSlotSocketLimit,
   SKILL_FOCUSES,
   summarizeVariantMechanics,
+  SUPPORT_DESIRED_EFFECTS,
   SUPPORT_EXPLORER_CATEGORIES,
   type BuildPlan,
   type BuildSkillSlot,
@@ -26,6 +28,7 @@ import {
   type SkillDefinition,
   type SkillFocus,
   type SupportDefinition,
+  type SupportDesiredEffect,
   type SupportedLocale,
   type SupportExplorerCategory,
   type SupportExplorerTargetFilter,
@@ -142,6 +145,22 @@ function getCategoryLabel(
   }
 }
 
+function formatSelectedTiersSummary(
+  tiers: readonly number[],
+  tierPrefix: string,
+): string {
+  const sorted = [...tiers].sort((a, b) => a - b);
+  if (sorted.length === 0) return "";
+  if (sorted.length === 1) return `${tierPrefix} ${sorted[0]}`;
+  const isContiguous = sorted.every(
+    (tier, idx) => idx === 0 || tier === sorted[idx - 1]! + 1,
+  );
+  if (isContiguous) {
+    return `${tierPrefix} ${sorted[0]}–${sorted[sorted.length - 1]}`;
+  }
+  return `${tierPrefix} ${sorted.join(", ")}`;
+}
+
 function getTabLabel(
   tab: SupportExplorerTab,
   copy: UiMessages["supportExplorer"],
@@ -242,9 +261,13 @@ export function SupportExplorerWorkbench({
   };
   const [activeCategory, setActiveCategory] =
     useState<SupportExplorerTab>("recommended");
-  const [categoryBeforeSearch, setCategoryBeforeSearch] =
+  const [categoryBeforeDiscovery, setCategoryBeforeDiscovery] =
     useState<SupportExplorerCategory>("recommended");
   const [searchQuery, setSearchQuery] = useState("");
+  const [selectedDesiredEffects, setSelectedDesiredEffects] = useState<
+    readonly SupportDesiredEffect[]
+  >([]);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   const [metaSearchQuery, setMetaSearchQuery] = useState("");
   const [targetFilter, setTargetFilter] =
     useState<SupportExplorerTargetFilter>("all");
@@ -252,11 +275,12 @@ export function SupportExplorerWorkbench({
   const [selectedTiers, setSelectedTiers] = useState<readonly number[]>([]);
   const [includeUntiered, setIncludeUntiered] = useState(true);
 
-  // Reset search, category & editing variant when switching to a different skill slot
+  // Reset search, desired effects, category & editing variant when switching to a different skill slot
   useEffect(() => {
     setActiveCategory("recommended");
-    setCategoryBeforeSearch("recommended");
+    setCategoryBeforeDiscovery("recommended");
     setSearchQuery("");
+    setSelectedDesiredEffects([]);
     setMetaSearchQuery("");
     setTargetFilter("all");
     setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
@@ -357,6 +381,9 @@ export function SupportExplorerWorkbench({
         ...(selectedTiers.length > 0 ? { tiers: selectedTiers } : {}),
         includeUntiered,
         searchQuery,
+        ...(selectedDesiredEffects.length > 0
+          ? { desiredEffects: selectedDesiredEffects }
+          : {}),
         locale,
         missingMechanics,
         focusTags: build.focusTags,
@@ -378,6 +405,7 @@ export function SupportExplorerWorkbench({
       selectedTiers,
       includeUntiered,
       searchQuery,
+      selectedDesiredEffects,
       locale,
       missingMechanics,
       comboAnalysis.producedMechanics,
@@ -425,12 +453,14 @@ export function SupportExplorerWorkbench({
   );
 
   const hasActiveSearch = searchQuery.trim().length > 0;
-  const visibleTabs: readonly SupportExplorerTab[] = hasActiveSearch
+  const hasActiveDesiredEffects = selectedDesiredEffects.length > 0;
+  const hasActiveDiscoveryFilter = hasActiveSearch || hasActiveDesiredEffects;
+  const visibleTabs: readonly SupportExplorerTab[] = hasActiveDiscoveryFilter
     ? ["all", ...SUPPORT_EXPLORER_CATEGORIES]
     : SUPPORT_EXPLORER_CATEGORIES;
   const effectiveActiveTab: SupportExplorerTab =
-    !hasActiveSearch && activeCategory === "all"
-      ? categoryBeforeSearch
+    !hasActiveDiscoveryFilter && activeCategory === "all"
+      ? categoryBeforeDiscovery
       : activeCategory;
   const getTabCount = (tab: SupportExplorerTab): number =>
     tab === "all"
@@ -446,6 +476,36 @@ export function SupportExplorerWorkbench({
       : visibleTabs.filter(
           (tab) => tab !== effectiveActiveTab && getTabCount(tab) > 0,
         );
+
+  const visibleDesiredEffects = SUPPORT_DESIRED_EFFECTS.filter(
+    (effect) =>
+      explorerResult.availableDesiredEffects.includes(effect) ||
+      selectedDesiredEffects.includes(effect),
+  );
+  const activeDesiredEffectCounts =
+    hasActiveDiscoveryFilter && effectiveActiveTab !== "all"
+      ? explorerResult.desiredEffectCountsByCategory[effectiveActiveTab]
+      : explorerResult.desiredEffectCounts;
+
+  const activeMoreFilterSummaries: string[] = [];
+  if (selectedTiers.length > 0) {
+    activeMoreFilterSummaries.push(
+      formatSelectedTiersSummary(selectedTiers, copy.tierPrefix),
+    );
+    if (!includeUntiered) {
+      activeMoreFilterSummaries.push(copy.moreFiltersUntieredOffBadge);
+    }
+  }
+  if (lineageMode === "include") {
+    activeMoreFilterSummaries.push(
+      `${copy.lineageBadge}: ${copy.lineageInclude}`,
+    );
+  } else if (lineageMode === "only") {
+    activeMoreFilterSummaries.push(copy.lineageOnly);
+  }
+  const hasActiveMoreFilters = activeMoreFilterSummaries.length > 0;
+  const hasAnyActiveFilter =
+    hasActiveDiscoveryFilter || hasActiveMoreFilters || targetFilter !== "all";
 
   const openGapsCoveredByCompatible = useMemo(() => {
     const covered = new Set<string>();
@@ -579,28 +639,68 @@ export function SupportExplorerWorkbench({
   }
 
   function handleSearchQueryChange(nextQuery: string) {
-    const wasSearching = searchQuery.trim().length > 0;
-    const willSearch = nextQuery.trim().length > 0;
+    const wasActive = hasActiveDiscoveryFilter;
+    const willBeActive =
+      nextQuery.trim().length > 0 || selectedDesiredEffects.length > 0;
     setSearchQuery(nextQuery);
 
-    if (!wasSearching && willSearch) {
-      setCategoryBeforeSearch(
+    if (!wasActive && willBeActive) {
+      setCategoryBeforeDiscovery(
         activeCategory === "all" ? "recommended" : activeCategory,
       );
       setActiveCategory("all");
-    } else if (wasSearching && !willSearch) {
-      setActiveCategory(categoryBeforeSearch);
+    } else if (wasActive && !willBeActive) {
+      setActiveCategory(categoryBeforeDiscovery);
     }
   }
 
+  function handleToggleDesiredEffect(effect: SupportDesiredEffect) {
+    const nextEffects = selectedDesiredEffects.includes(effect)
+      ? selectedDesiredEffects.filter((item) => item !== effect)
+      : SUPPORT_DESIRED_EFFECTS.filter(
+          (item) => item === effect || selectedDesiredEffects.includes(item),
+        );
+    const wasActive = hasActiveDiscoveryFilter;
+    const willBeActive = hasActiveSearch || nextEffects.length > 0;
+    setSelectedDesiredEffects(nextEffects);
+
+    if (!wasActive && willBeActive) {
+      setCategoryBeforeDiscovery(
+        activeCategory === "all" ? "recommended" : activeCategory,
+      );
+      setActiveCategory("all");
+    } else if (wasActive && !willBeActive) {
+      setActiveCategory(categoryBeforeDiscovery);
+    }
+  }
+
+  function handleClearDesiredEffects() {
+    const wasActive = hasActiveDiscoveryFilter;
+    const willBeActive = hasActiveSearch;
+    setSelectedDesiredEffects([]);
+    if (wasActive && !willBeActive) {
+      setActiveCategory(categoryBeforeDiscovery);
+    }
+  }
+
+  function handleResetMoreFilters() {
+    setLineageMode("exclude");
+    setSelectedTiers([]);
+    setIncludeUntiered(true);
+  }
+
   function handleResetFilters() {
+    const restoreCategory = hasActiveDiscoveryFilter
+      ? categoryBeforeDiscovery
+      : "recommended";
     setSearchQuery("");
+    setSelectedDesiredEffects([]);
     setTargetFilter("all");
     setLineageMode("exclude");
     setSelectedTiers([]);
     setIncludeUntiered(true);
-    setActiveCategory("recommended");
-    setCategoryBeforeSearch("recommended");
+    setActiveCategory(restoreCategory);
+    setCategoryBeforeDiscovery(restoreCategory);
   }
 
   const isOverSocketLimit = totalOccupiedSockets > socketLimit;
@@ -672,7 +772,7 @@ export function SupportExplorerWorkbench({
           placeholder={copy.searchPlaceholder}
           aria-label={copy.searchPlaceholder}
           leadingIcon={<SearchIcon />}
-          wrapperClassName="min-w-[260px] flex-1"
+          wrapperClassName="min-w-[220px] flex-1"
           trailingElement={
             searchQuery.length > 0 ? (
               <Button
@@ -687,107 +787,230 @@ export function SupportExplorerWorkbench({
           }
         />
 
-        <StatusBadge
-          variant="meta"
-          items={[
-            `${explorerResult.totalCompatibleFamilies} ${copy.compatibleSummaryFamilies}`,
-            `${explorerResult.totalCompatibleSupports} ${copy.compatibleSummarySupports}`,
-          ]}
-        />
-      </div>
-
-      {/* Lineage & Tier / Untiered Filter Panel with Beginner Explanations */}
-      <SurfaceCard padding="md" className="grid gap-4 lg:grid-cols-2">
-        {/* Lineage Filter */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink-primary">
-              {copy.lineageFilterLabel}
-            </span>
-            {lineageMode === "exclude" &&
-              explorerResult.compatibleLineageCount > 0 && (
-                <StatusBadge variant="lineage">
-                  {explorerResult.compatibleLineageCount}{" "}
-                  {copy.lineageHiddenCountSuffix}
-                </StatusBadge>
-              )}
-          </div>
-
-          <SegmentedControl<LineageFilterMode>
-            ariaLabel={copy.lineageFilterLabel}
-            size="sm"
-            value={lineageMode}
-            onChange={setLineageMode}
-            options={[
-              { value: "exclude", label: copy.lineageExclude },
-              { value: "include", label: copy.lineageInclude },
-              { value: "only", label: copy.lineageOnly },
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge
+            variant="meta"
+            items={[
+              `${explorerResult.totalCompatibleFamilies} ${copy.compatibleSummaryFamilies}`,
+              `${explorerResult.totalCompatibleSupports} ${copy.compatibleSummarySupports}`,
             ]}
           />
-
-          <p className="text-xs leading-relaxed text-ink-muted">
-            <strong className="text-ink-secondary">
-              {copy.lineageBeginnerHintTitle}
-            </strong>{" "}
-            {copy.lineageBeginnerHint}
-          </p>
+          {hasAnyActiveFilter && (
+            <Button
+              variant="ghost"
+              size="sm"
+              data-testid="reset-all-filters-button"
+              onClick={handleResetFilters}
+              className="!h-7 !px-2 text-xs"
+            >
+              {copy.resetAllFiltersButton}
+            </Button>
+          )}
         </div>
+      </div>
 
-        {/* Tier & Untiered Filter */}
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-ink-primary">
-              {copy.tierFilterLabel}
-            </span>
-            {explorerResult.compatibleUntieredCount > 0 && (
+      {/* Quick Desired-Effect Filters (only skill-relevant effects + active selections) */}
+      {visibleDesiredEffects.length > 0 && (
+        <div
+          data-testid="desired-effects-filter-bar"
+          className="flex flex-wrap items-center gap-x-2.5 gap-y-2"
+        >
+          <span className="text-xs font-semibold text-ink-primary">
+            {copy.desiredEffectsLabel}
+          </span>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {visibleDesiredEffects.map((effect) => {
+              const isSelected = selectedDesiredEffects.includes(effect);
+              const count = activeDesiredEffectCounts[effect];
+              return (
+                <ToggleChip
+                  key={effect}
+                  size="sm"
+                  selected={isSelected}
+                  count={count}
+                  dataTestId={`desired-effect-chip-${effect}`}
+                  onToggle={() => handleToggleDesiredEffect(effect)}
+                >
+                  {getSupportDesiredEffectLabel(effect, locale)}
+                </ToggleChip>
+              );
+            })}
+            {hasActiveDesiredEffects && (
+              <Button
+                variant="ghost"
+                size="sm"
+                data-testid="clear-desired-effects-button"
+                onClick={handleClearDesiredEffects}
+                className="!h-7 !px-2 text-xs"
+              >
+                {copy.clearDesiredEffectsButton}
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Collapsible Secondary Filters ("More Filters": Tier, Lineage & Untiered) */}
+      <SurfaceCard padding="sm" className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <Button
+              variant="secondary"
+              size="sm"
+              data-testid="more-filters-toggle"
+              aria-expanded={moreFiltersOpen}
+              aria-controls="support-more-filters-panel"
+              aria-label={
+                moreFiltersOpen
+                  ? copy.moreFiltersHideAria
+                  : copy.moreFiltersShowAria
+              }
+              onClick={() => setMoreFiltersOpen((prev) => !prev)}
+            >
+              <span aria-hidden="true" className="text-[10px] leading-none">
+                {moreFiltersOpen ? "▾" : "▸"}
+              </span>
+              <span>{copy.moreFiltersLabel}</span>
+              {hasActiveMoreFilters && (
+                <span className="font-mono text-[11px] text-accent-brass-bright">
+                  ({activeMoreFilterSummaries.length})
+                </span>
+              )}
+            </Button>
+
+            {hasActiveMoreFilters ? (
               <StatusBadge
-                variant="meta"
-                items={[
-                  `${explorerResult.compatibleUntieredCount} ${copy.tierUntieredBadge}`,
-                ]}
-              />
+                variant="highlight"
+                dataTestId="more-filters-active-summary"
+              >
+                {activeMoreFilterSummaries.join(" · ")}
+              </StatusBadge>
+            ) : (
+              !moreFiltersOpen &&
+              lineageMode === "exclude" &&
+              explorerResult.compatibleLineageCount > 0 && (
+                <StatusBadge
+                  variant="meta"
+                  dataTestId="more-filters-default-summary"
+                  items={[
+                    `${copy.lineageFilterLabel}: ${copy.lineageExclude} (${explorerResult.compatibleLineageCount})`,
+                  ]}
+                />
+              )
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
-            <ToggleChip
+          {hasActiveMoreFilters && (
+            <Button
+              variant="ghost"
               size="sm"
-              selected={selectedTiers.length === 0}
-              onToggle={() => setSelectedTiers([])}
+              data-testid="reset-more-filters-button"
+              onClick={handleResetMoreFilters}
+              className="!h-7 !px-2 text-xs"
             >
-              {copy.allTiersLabel}
-            </ToggleChip>
-            {explorerResult.availableTiers.map((tier) => (
-              <ToggleChip
-                key={tier}
-                size="sm"
-                selected={selectedTiers.includes(tier)}
-                onToggle={() => handleToggleTier(tier)}
-                className="font-mono"
-              >
-                {copy.tierPrefix} {tier}
-              </ToggleChip>
-            ))}
-          </div>
-
-          <div className="pt-0.5">
-            <ToggleChip
-              size="sm"
-              selected={includeUntiered}
-              disabled={selectedTiers.length === 0}
-              onToggle={() => setIncludeUntiered((prev) => !prev)}
-            >
-              {copy.includeUntieredLabel}
-            </ToggleChip>
-          </div>
-
-          <p className="text-xs leading-relaxed text-ink-muted">
-            <strong className="text-ink-secondary">
-              {copy.untieredBeginnerHintTitle}
-            </strong>{" "}
-            {copy.untieredBeginnerHint}
-          </p>
+              {copy.resetMoreFiltersButton}
+            </Button>
+          )}
         </div>
+
+        {moreFiltersOpen && (
+          <div
+            id="support-more-filters-panel"
+            data-testid="more-filters-panel"
+            className="grid gap-4 border-t border-border-hairline pt-3 lg:grid-cols-2"
+          >
+            {/* Lineage Filter */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink-primary">
+                  {copy.lineageFilterLabel}
+                </span>
+                {lineageMode === "exclude" &&
+                  explorerResult.compatibleLineageCount > 0 && (
+                    <StatusBadge variant="lineage">
+                      {explorerResult.compatibleLineageCount}{" "}
+                      {copy.lineageHiddenCountSuffix}
+                    </StatusBadge>
+                  )}
+              </div>
+
+              <SegmentedControl<LineageFilterMode>
+                ariaLabel={copy.lineageFilterLabel}
+                size="sm"
+                value={lineageMode}
+                onChange={setLineageMode}
+                options={[
+                  { value: "exclude", label: copy.lineageExclude },
+                  { value: "include", label: copy.lineageInclude },
+                  { value: "only", label: copy.lineageOnly },
+                ]}
+              />
+
+              <p className="text-xs leading-relaxed text-ink-muted">
+                <strong className="text-ink-secondary">
+                  {copy.lineageBeginnerHintTitle}
+                </strong>{" "}
+                {copy.lineageBeginnerHint}
+              </p>
+            </div>
+
+            {/* Tier & Untiered Filter */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-semibold text-ink-primary">
+                  {copy.tierFilterLabel}
+                </span>
+                {explorerResult.compatibleUntieredCount > 0 && (
+                  <StatusBadge
+                    variant="meta"
+                    items={[
+                      `${explorerResult.compatibleUntieredCount} ${copy.tierUntieredBadge}`,
+                    ]}
+                  />
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                <ToggleChip
+                  size="sm"
+                  selected={selectedTiers.length === 0}
+                  onToggle={() => setSelectedTiers([])}
+                >
+                  {copy.allTiersLabel}
+                </ToggleChip>
+                {explorerResult.availableTiers.map((tier) => (
+                  <ToggleChip
+                    key={tier}
+                    size="sm"
+                    selected={selectedTiers.includes(tier)}
+                    onToggle={() => handleToggleTier(tier)}
+                    className="font-mono"
+                  >
+                    {copy.tierPrefix} {tier}
+                  </ToggleChip>
+                ))}
+              </div>
+
+              <div className="pt-0.5">
+                <ToggleChip
+                  size="sm"
+                  selected={includeUntiered}
+                  disabled={selectedTiers.length === 0}
+                  onToggle={() => setIncludeUntiered((prev) => !prev)}
+                >
+                  {copy.includeUntieredLabel}
+                </ToggleChip>
+              </div>
+
+              <p className="text-xs leading-relaxed text-ink-muted">
+                <strong className="text-ink-secondary">
+                  {copy.untieredBeginnerHintTitle}
+                </strong>{" "}
+                {copy.untieredBeginnerHint}
+              </p>
+            </div>
+          </div>
+        )}
       </SurfaceCard>
 
       {/* Optional Target Scope Filter when Meta skill has socketed active skill(s) */}
