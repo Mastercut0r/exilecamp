@@ -240,12 +240,22 @@ type ConditionRule = (typeof CONDITION_RULES)[number];
 
 type SingleValueCondition = ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
 
+interface SwiftAfflictionExample {
+  readonly baseRate: number;
+  readonly baseSeconds: number;
+  readonly baseTotal: number;
+  readonly rate: number;
+  readonly seconds: number;
+  readonly total: number;
+  readonly changePercent: number;
+}
+
 export type EffectCondition = {
   readonly target: SkillDefinition;
   readonly value: number;
 } & (
   | { readonly kind: SingleValueCondition }
-  | { readonly kind: "timedChaos"; readonly lessDuration: number; readonly projectileHit: boolean }
+  | { readonly kind: "timedChaos"; readonly lessDuration: number; readonly projectileHit: boolean; readonly example?: SwiftAfflictionExample }
   | { readonly kind: "fireInfusionRing"; readonly fixedFirebolts: number }
   | { readonly kind: "coldInfusionNova" }
   | { readonly kind: "rageGain"; readonly attackSpeed?: number }
@@ -1260,6 +1270,16 @@ const RAGE_DAMAGE = "support_rageforged_enraged_damage_+%_final";
 const RAGE_COST = "support_rageforged_consumes_X_rage_to_enrage_skill_use";
 const RAGE_SKIP = "rage_skip_consume_chance_%";
 
+function swiftAfflictionExample(moreDamage: number, lessDuration: number): SwiftAfflictionExample {
+  const baseRate = 100;
+  const baseSeconds = 5;
+  const baseTotal = baseRate * baseSeconds;
+  const rate = baseRate * (100 + moreDamage) / 100;
+  const seconds = baseSeconds * (100 - lessDuration) / 100;
+  const total = rate * seconds;
+  return { baseRate, baseSeconds, baseTotal, rate, seconds, total, changePercent: (total - baseTotal) * 100 / baseTotal };
+}
+
 function getPartCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -1292,7 +1312,12 @@ function getPartCondition(
     if (!lessDuration) return;
     const projectileHit = target.isPrimaryHit && skill.skillTypes.includes("ProjectilesFromUser") &&
       skill.stats.includes("base_is_projectile") && skill.stats.includes("spell_minimum_base_chaos_damage");
-    return { kind: "timedChaos", target: skill, value, lessDuration, projectileHit };
+    const showExample = lessDuration < 100 &&
+      (support.id === "SwiftAfflictionSupport" || support.id === "SwiftAfflictionSupportTwo");
+    return {
+      kind: "timedChaos", target: skill, value, lessDuration, projectileHit,
+      ...(showExample ? { example: swiftAfflictionExample(value, lessDuration) } : {}),
+    };
   }
 
   const launch = skill.projectileLaunch;

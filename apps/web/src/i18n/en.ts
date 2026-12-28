@@ -399,6 +399,14 @@ export const EN_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Matches Profile:",
     fillsGapBadgePrefix: "Closes Build Gap:",
     addsProducesPrefix: "Adds:",
+    swiftExample: {
+      compactValue: (value) => `+${value}% more DoT`,
+      trigger: "Example",
+      title: "Worked example · Damage over time",
+      assumptions: "One application runs its full duration without a refresh. Direct hits and character stats are excluded.",
+      without: "Without support",
+      sustained: (bonus) => "With continuous uptime, " + bonus + " applies to damage over time per second. This does not predict total combat damage.",
+    },
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} deals ${value}% more Chaos damage over time. The effect lasts ${lessDuration}% less time.` +

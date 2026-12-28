@@ -400,6 +400,14 @@ export const DE_MESSAGES: UiMessages = {
     matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
+    swiftExample: {
+      compactValue: (value) => `+${value} % mehr DoT`,
+      trigger: "Beispiel",
+      title: "Beispielrechnung · Schaden über Zeit",
+      assumptions: "Eine Anwendung läuft vollständig ab, ohne Erneuerung. Direkte Treffer und Charakterwerte bleiben außen vor.",
+      without: "Ohne Support",
+      sustained: (bonus) => "Bei durchgehender Wirkung gelten " + bonus + " für den Zeitschaden pro Sekunde. Daraus lässt sich der Gesamtschaden im Kampf nicht vorhersagen.",
+    },
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} verursacht ${value} % mehr Chaosschaden über Zeit. Der Effekt dauert ${lessDuration} % kürzer.` +

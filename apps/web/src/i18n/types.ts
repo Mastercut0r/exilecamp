@@ -325,6 +325,14 @@ export interface UiMessages {
     readonly matchesProfileBadgePrefix: string;
     readonly fillsGapBadgePrefix: string;
     readonly addsProducesPrefix: string;
+    readonly swiftExample: {
+      readonly compactValue: (value: number) => string;
+      readonly trigger: string;
+      readonly title: string;
+      readonly assumptions: string;
+      readonly without: string;
+      readonly sustained: (bonus: string) => string;
+    };
     readonly effectCondition: Readonly<Record<
       Exclude<EffectCondition["kind"], "rageGain" | "rageSpend" | "timedChaos" | "fireInfusionRing">,
       (skill: string, value: number) => string

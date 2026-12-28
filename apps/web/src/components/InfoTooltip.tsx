@@ -352,7 +352,8 @@ export function InfoTooltip({
         }}
         onClick={(event) => {
           event.stopPropagation();
-          setPinned((prev) => !prev);
+          if (pinned) closeAll();
+          else setPinned(true);
         }}
         onKeyDown={(event) => {
           if (event.key === "Escape") {

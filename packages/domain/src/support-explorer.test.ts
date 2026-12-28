@@ -1437,8 +1437,26 @@ describe("support-explorer domain engine (S4.1)", () => {
       for (const target of [drain, skill("Contagion")]) {
         expect(condition(target, swift)).toEqual({
           kind: "timedChaos", value: 30, lessDuration, target, projectileHit: target === drain,
+          example: {
+            baseRate: 100, baseSeconds: 5, baseTotal: 500, rate: 130,
+            seconds: stage === "I" ? 4 : 4.5,
+            total: stage === "I" ? 520 : 585,
+            changePercent: stage === "I" ? 4 : 17,
+          },
         });
       }
+      expect(condition(drain, { ...swift, id: "Unknown" })).not.toHaveProperty("example");
+      expect(condition(drain, { ...swift, constantStats: [] })).toBeUndefined();
+      expect(condition(drain, { ...swift, effects: [] })).toBeUndefined();
+      expect(condition(drain, { ...swift, drawbacks: [...swift.drawbacks, ...swift.drawbacks] })).toBeUndefined();
+      const changed = {
+        ...swift,
+        constantStats: swift.constantStats.map(s => s.id === swift.effects[0]!.statId ? { ...s, value: 40 } : s),
+      };
+      expect(condition(drain, changed)).toBeUndefined();
+      expect(condition(drain, {
+        ...changed, effects: [{ ...swift.effects[0]!, value: 40 }],
+      })).toMatchObject({ example: { rate: 140, total: stage === "I" ? 560 : 630 } });
       expect(condition(fire, multi)).toEqual({
         kind: "fireInfusionRing", value: 2, fixedFirebolts: 12, target: fire,
       });
