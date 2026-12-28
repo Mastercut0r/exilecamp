@@ -117,9 +117,8 @@ describe("SupportExplorerWorkbench", () => {
     expect(htmlDe).toContain("Kontrolle &amp; Synergie");
     expect(htmlDe).toContain("Komfort &amp; Defensive");
 
-    // Cross-slot usage notice for Rapid Attacks used in Clear slot
-    expect(htmlDe).toContain("Bereits genutzt in:");
-    expect(htmlDe).toContain(resolveLocalizedText(otherSkill.localizedName, "de"));
+    // Regular supports (like Rapid Attacks) omit cross-slot usage notice (only Lineage supports have limit 1 per character)
+    expect(htmlDe).not.toContain("Bereits genutzt in:");
   });
 
   it("renders SupportExplorerWorkbench in English with curated feel notes and open build combo gap boost", () => {

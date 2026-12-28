@@ -430,4 +430,83 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     ).find((btn) => btn.textContent?.includes("+ Sockeln"));
     expect(lockedSocketButton?.disabled).toBe(true);
   });
+
+  it("shows the cross-slot usage notice only for exact Lineage support matches, never for regular supports", () => {
+    const regularSupport = makeSupport({
+      id: "IceBiteOne",
+      name: "Ice Bite I",
+      localizedName: { en: "Ice Bite I", de: "Eisbiss I" },
+      gemFamily: "Ice Bite",
+      isLineage: false,
+    });
+    const lineageSupport = makeSupport({
+      id: "BhatairsVengeanceSupport",
+      name: "Bhatair's Vengeance",
+      localizedName: { en: "Bhatair's Vengeance", de: "Bhatairs Rache" },
+      gemFamily: "Ice Bite",
+      isLineage: true,
+    });
+
+    // Regular support used in another slot -> notice stays hidden
+    const regularVariant = makeVariant(regularSupport, {
+      usedInOtherSlots: [
+        {
+          slotId: "slot-payoff",
+          role: "payoff",
+          skillId: "CrossSlash",
+          supportId: "IceBiteOne",
+          matchKind: "exact",
+        },
+      ],
+    });
+    const { container: regularContainer } = mountCard(
+      makeGroup([regularVariant]),
+      "de",
+    );
+    expect(
+      regularContainer.querySelector('[data-testid="lineage-used-in-other-slots"]'),
+    ).toBeNull();
+    expect(regularContainer.textContent).not.toContain("Bereits genutzt in:");
+
+    // Unmount before next mount
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    host?.remove();
+    host = null;
+
+    // Lineage support with both a gemFamily match (regular gem in slot A) and an exact match (same lineage gem in slot B)
+    // -> only the exact Lineage usage is displayed
+    const lineageVariant = makeVariant(lineageSupport, {
+      stageLabel: "Lineage",
+      usedInOtherSlots: [
+        {
+          slotId: "slot-clear",
+          role: "clear",
+          skillId: "LunarAssault",
+          supportId: "IceBiteOne",
+          matchKind: "gemFamily",
+        },
+        {
+          slotId: "slot-payoff",
+          role: "payoff",
+          skillId: "CrossSlash",
+          supportId: "BhatairsVengeanceSupport",
+          matchKind: "exact",
+        },
+      ],
+    });
+    const { container: lineageContainer } = mountCard(
+      makeGroup([lineageVariant], { hasLineage: true, isLineageOnly: true }),
+      "de",
+    );
+    const notice = lineageContainer.querySelector(
+      '[data-testid="lineage-used-in-other-slots"]',
+    );
+    expect(notice).not.toBeNull();
+    expect(notice?.textContent).toContain("Bereits genutzt in:");
+    expect(notice?.textContent).toContain("CrossSlash");
+    expect(notice?.textContent).not.toContain("LunarAssault");
+  });
 });
