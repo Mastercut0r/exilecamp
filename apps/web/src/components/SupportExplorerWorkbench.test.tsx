@@ -655,6 +655,11 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     });
   }
 
+  function supportsByFamilies(...families: readonly string[]) {
+    const allowed = new Set(families);
+    return POE2_SUPPORTS.filter((support) => allowed.has(support.gemFamily));
+  }
+
   function mountWorkbench(params: {
     readonly build: BuildPlan;
     readonly slot: BuildSkillSlot;
@@ -1568,7 +1573,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
   });
 
   it("explains Swift Affliction stages and example tooltip on the current skill without changing sockets (#165, #170)", () => {
-    const swiftCatalog = POE2_SUPPORTS.filter((s) => s.id.startsWith("SwiftAffliction"));
+    const swiftCatalog = supportsByFamilies("Swift Affliction");
     const build = createEmptyBuildPlan({
       id: "parts-swift", name: "Parts Swift", className: "Witch",
       skillSlots: ["EssenceDrain", "Contagion"].map((skillId) => ({
@@ -1704,7 +1709,13 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ],
       }],
     });
-    mountWorkbench({ build, slot: build.skillSlots[0]!, skill, locale: "en" });
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill,
+      locale: "en",
+      catalog: supportsByFamilies("Swift Affliction"),
+    });
     setInputValue(getSupportSearchInput(), "Swift Affliction");
     clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
     const selectTarget = (value: string) => clickButton(host.querySelector<HTMLButtonElement>(
@@ -1732,7 +1743,13 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ],
       }],
     });
-    mountWorkbench({ build, slot: build.skillSlots[0]!, skill, locale: "en" });
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill,
+      locale: "en",
+      catalog: POE2_SUPPORTS.filter((s) => s.id.startsWith("Multishot")),
+    });
     setInputValue(getSupportSearchInput(), "Multishot");
     clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
     expect(host.textContent).toContain("A ring of 12 firebolts");
@@ -1742,9 +1759,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
   });
 
   it("keeps Rage conditions on the preview stage across slots, variants and meta targets (#164)", () => {
-    const rageCatalog = POE2_SUPPORTS.filter(
-      (s) => s.gemFamily === "Rage" || s.gemFamily === "Rageforged",
-    );
+    const rageCatalog = supportsByFamilies("Rage", "Rageforged");
     const build = createEmptyBuildPlan({
       id: "rage", name: "Wolf", className: "Druid",
       skillSlots: ["WolfShred", "LunarAssault", "WolfPounce"].map((skillId) => ({
@@ -1798,6 +1813,12 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
   });
 
   it("explains Bleeding and each Exposure on the visible skill in both locales (#163)", () => {
+    const conditionCatalog = supportsByFamilies(
+      "Bloodlust",
+      "Cold Exposure",
+      "Fire Exposure",
+      "Lightning Exposure",
+    );
     const build = createEmptyBuildPlan({
       id: "conditions", name: "Wolf", className: "Druid",
       skillSlots: ["WolfShred", "LunarAssault"].map((skillId) => ({
@@ -1805,7 +1826,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         variants: [{ id: "first", name: "I", supportIds: [] }],
       })),
     });
-    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+    const show = (index: number, locale: SupportedLocale, catalog = conditionCatalog) => {
       const slot = build.skillSlots[index]!;
       mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
     };
@@ -1828,12 +1849,13 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).toContain("An already shocked target alone is not enough");
     setInputValue(getSupportSearchInput(), "Bloodlust");
     expect(host.textContent).toContain("An existing bleed is enough");
-    show(1, "en", POE2_SUPPORTS.map((s) => s.name === "Bloodlust" ? { ...s, effects: [] } : s));
+    show(1, "en", conditionCatalog.map((s) => s.name === "Bloodlust" ? { ...s, effects: [] } : s));
     expect(host.textContent).toContain("Bloodlust");
     expect(host.textContent).not.toContain("An existing bleed is enough");
   });
 
   it("updates priming, consumption and blocked freezes with the active skill and stage (#176)", () => {
+    const primingCatalog = supportsByFamilies("Cold Exposure", "Biting Frost");
     const build = createEmptyBuildPlan({
       id: "priming", name: "Wolf", className: "Druid",
       skillSlots: ["WolfArcticHowl", "LunarAssault", "WolfShred"].map((skillId) => ({
@@ -1844,7 +1866,13 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     function show(index: number, locale: SupportedLocale, missing = false) {
       const slot = build.skillSlots[index]!;
       const skill = POE2_SKILLS.find((s) => s.id === slot.skillId)!;
-      mountWorkbench({ build, slot, locale, skill: missing ? { ...skill, stats: [] } : skill });
+      mountWorkbench({
+        build,
+        slot,
+        locale,
+        skill: missing ? { ...skill, stats: [] } : skill,
+        catalog: primingCatalog,
+      });
       setInputValue(getSupportSearchInput(), "Cold Exposure");
       return getSupportCards()[0]!.textContent;
     }
@@ -1886,7 +1914,13 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       }],
     });
     const slot = build.skillSlots[0]!;
-    mountWorkbench({ build, slot, skill, locale: "en" });
+    mountWorkbench({
+      build,
+      slot,
+      skill,
+      locale: "en",
+      catalog: supportsByFamilies("Ice Bite", "Cold Exposure"),
+    });
     setInputValue(getSupportSearchInput(), "Ice Bite");
     expect(host.textContent).toContain("+25% cold damage buff only if Pounce");
     clickButton(host.querySelector<HTMLButtonElement>('button[data-option-value="IceBiteSupportTwo"]'));
@@ -2131,6 +2165,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       ],
     });
 
+    const eternalCatalog = supportsByFamilies("Eternal Mark");
     const findCardByHeading = (heading: string) =>
       getSupportCards().find(
         (card) => card.querySelector<HTMLElement>("h4")?.textContent?.trim() === heading,
@@ -2142,6 +2177,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       slot: build.skillSlots[0]!,
       skill: pounce,
       locale: "de",
+      catalog: eternalCatalog,
     });
     setInputValue(getSupportSearchInput(), "Ewiges Mal");
     const eternalDe = findCardByHeading("Ewiges Mal");
@@ -2165,6 +2201,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       slot: build.skillSlots[0]!,
       skill: pounce,
       locale: "en",
+      catalog: eternalCatalog,
     });
     setInputValue(getSupportSearchInput(), "Eternal Mark");
     const eternalEn = findCardByHeading("Eternal Mark");
@@ -2186,6 +2223,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       slot: build.skillSlots[1]!,
       skill: snipersMark,
       locale: "de",
+      catalog: eternalCatalog,
     });
     setInputValue(getSupportSearchInput(), "Ewiges Mal");
     const snipersEternal = findCardByHeading("Ewiges Mal");
