@@ -444,6 +444,54 @@ export const EN_MESSAGES: UiMessages = {
         `You gain the +${value}% cold damage buff only if ${skill} freezes the target itself. Freeze buildup alone is not enough.`,
       consumeFrozen: (skill, value) =>
         `${skill} deals ${value}% more damage when the hit consumes Freeze. With this support, ${skill} cannot freeze targets itself.`,
+      heavyStunEnduranceCharge: (skill, hasKnockback, state) => {
+        if (state === "blocked") {
+          return `${skill} cannot inflict a Heavy Stun itself, so it cannot trigger the chance for an Endurance Charge.`;
+        }
+        if (state === "proven") {
+          return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun.`;
+        }
+        const insufficient = hasKnockback
+          ? "Knockback or an ordinary hit is not enough."
+          : "An ordinary hit is not enough.";
+        return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun itself. ${insufficient} Missing details in the skill text do not rule this out, but they cannot confirm it.`;
+      },
+      fullArmourBreakEnduranceCharge: (
+        skill,
+        breaksArmourFromPhysicalDamage,
+        targetHasPhysicalHit,
+        targetNonPhysicalDamageTypes,
+        state,
+      ) => {
+        if (state === "blocked") {
+          return `${skill} cannot break armour itself, so it cannot trigger the chance for an Endurance Charge.`;
+        }
+        if (!breaksArmourFromPhysicalDamage) {
+          if (state === "proven") {
+            return `You only have a chance to gain an Endurance Charge when ${skill} fully breaks an enemy's armour. This stage adds no armour break of its own.`;
+          }
+          return `For the Endurance Charge chance, ${skill} must fully break enemy armour itself. This stage adds no armour break of its own; external sources are not assumed.`;
+        }
+        if (targetHasPhysicalHit) {
+          return `This stage breaks armour based on a portion of ${skill}'s physical hit damage. The Endurance Charge chance only triggers when that hit fully breaks the enemy's armour.`;
+        }
+        const enDamageNames: Readonly<Record<string, string>> = {
+          cold: "Cold damage",
+          fire: "Fire damage",
+          lightning: "Lightning damage",
+          chaos: "Chaos damage",
+        };
+        const listed = targetNonPhysicalDamageTypes
+          .map((dmg) => enDamageNames[dmg])
+          .filter((name): name is string => Boolean(name));
+        const listedPhrase =
+          listed.length === 1
+            ? `${skill}'s listed ${listed[0]} does not prove a physical portion.`
+            : listed.length > 1
+              ? `${skill}'s listed non-physical damage does not prove a physical portion.`
+              : `No physical hit damage is proven for ${skill}.`;
+        return `This stage only breaks armour from physical hit damage. ${listedPhrase} For the Endurance Charge chance, ${skill} must also fully break armour itself; external sources are not assumed.`;
+      },
       eternalMark: (skill, markKind, durationSeconds) => {
         const rest = durationSeconds ? ` (${durationSeconds}s)` : "";
         switch (markKind) {
@@ -504,8 +552,8 @@ export const EN_MESSAGES: UiMessages = {
     targetScopeSocketedOnlyPrefix: "Only",
     targetScopeMixedPrefix: "Supports",
     rankingReasonKindProvenConflict: "Cannot apply",
-    rankingReasonKindOpenCondition: "Open condition",
-    rankingReasonKindConditionalSynergy: "Conditional synergy",
+    rankingReasonKindOpenCondition: "Uncertain effect",
+    rankingReasonKindConditionalSynergy: "Known prerequisite",
     rankingReasonKindProvenSynergy: "Proven synergy",
     rankingReasonKindDirectBenefit: "Direct fit",
     rankingReasonTargetMainPrefix: "Main skill",

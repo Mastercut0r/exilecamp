@@ -1,4 +1,5 @@
 import type {
+  DamageElementTag,
   EffectCondition,
   EternalMarkKind,
   ProfileFocusStatus,
@@ -337,7 +338,13 @@ export interface UiMessages {
     readonly effectCondition: Readonly<Record<
       Exclude<
         EffectCondition["kind"],
-        "rageGain" | "rageSpend" | "timedChaos" | "fireInfusionRing" | "eternalMark"
+        | "rageGain"
+        | "rageSpend"
+        | "timedChaos"
+        | "fireInfusionRing"
+        | "eternalMark"
+        | "heavyStunEnduranceCharge"
+        | "fullArmourBreakEnduranceCharge"
       >,
       (skill: string, value: number) => string
     >> & {
@@ -346,6 +353,18 @@ export interface UiMessages {
       readonly rageGain: (skill: string, gain: number, attackSpeed?: number) => string;
       readonly rageSpend: (skill: string, damage: number, cost: number, skipChance?: number) => string;
       readonly eternalMark: (skill: string, markKind: EternalMarkKind, durationSeconds?: number) => string;
+      readonly heavyStunEnduranceCharge: (
+        skill: string,
+        hasKnockback: boolean,
+        state: "proven" | "uncertain" | "blocked",
+      ) => string;
+      readonly fullArmourBreakEnduranceCharge: (
+        skill: string,
+        breaksArmourFromPhysicalDamage: boolean,
+        targetHasPhysicalHit: boolean,
+        targetNonPhysicalDamageTypes: readonly DamageElementTag[],
+        state: "proven" | "uncertain" | "blocked",
+      ) => string;
     };
     readonly eternalMarkCoreEffectLabel: string;
     readonly coreEffectsHeading: string;

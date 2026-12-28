@@ -176,14 +176,27 @@ describe("support-ranking-reasons formatter (#149)", () => {
       expect(enText).not.toMatch(/\bDPS\b/i);
       expect(deText).not.toMatch(/\d+\s*%/);
       expect(enText).not.toMatch(/\d+\s*%/);
+      expect(deText).not.toContain("?");
+      expect(enText).not.toContain("?");
+      expect(deText).not.toMatch(/^Offen, ob\b/i);
+      expect(enText).not.toMatch(/^Open whether\b/i);
     }
 
     // Verify all kind labels & helper formatters in DE and EN
     for (const locale of ["de", "en"] as const) {
       const messages = getUiMessages(locale);
-      expect(getSupportRankingReasonKindLabel("provenConflict", messages)).toBeTruthy();
-      expect(getSupportRankingReasonKindLabel("openCondition", messages)).toBeTruthy();
-      expect(getSupportRankingReasonKindLabel("provenSynergy", messages)).toBeTruthy();
+      expect(getSupportRankingReasonKindLabel("provenConflict", messages)).toBe(
+        locale === "de" ? "Bedingung unerfüllbar" : "Cannot apply",
+      );
+      expect(getSupportRankingReasonKindLabel("openCondition", messages)).toBe(
+        locale === "de" ? "Ungeklärte Wirkung" : "Uncertain effect",
+      );
+      expect(getSupportRankingReasonKindLabel("conditionalSynergy", messages)).toBe(
+        locale === "de" ? "Bekannte Voraussetzung" : "Known prerequisite",
+      );
+      expect(getSupportRankingReasonKindLabel("provenSynergy", messages)).toBe(
+        locale === "de" ? "Belegte Synergie" : "Proven synergy",
+      );
       expect(getSupportRankingReasonKindLabel("directBenefit", messages)).toBeTruthy();
       expect(
         formatSupportRankingStageAttribution("III", false, messages),
