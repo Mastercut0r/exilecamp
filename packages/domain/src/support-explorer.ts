@@ -1526,11 +1526,34 @@ function scoreSupportForTarget(
     score += 10;
   }
 
-  const fillsMissingMechanics = support.addsProduces.filter(
-    (mechanic) =>
-      ctx.missingMechanicsSet.has(mechanic) &&
-      !target.blockedMechanics.has(mechanic),
-  );
+  // Use the same evidence for the gap bonus and the trigger reason below.
+  function provesSelfTrigger(mechanic: MechanicTag): boolean {
+    if (!target.selfProduces.has(mechanic) || signals.blockedMechanics.has(mechanic)) {
+      return false;
+    }
+    // Stun also covers buildup, light stuns and stuns on the player.
+    return mechanic !== "Stun" || target.skill.stats.includes("crushing_blow");
+  }
+
+  const fillsMissingMechanics = support.addsProduces.filter((mechanic) => {
+    if (
+      !ctx.missingMechanicsSet.has(mechanic) ||
+      target.blockedMechanics.has(mechanic) ||
+      signals.blockedMechanics.has(mechanic)
+    ) {
+      return false;
+    }
+    for (const trigger of signals.selfTriggerMechanics) {
+      // Full break gates the follow-up effect, not the initial break.
+      // Stages that add break on physical hit still need physical damage.
+      if (mechanic === "ArmourBreak" && trigger === mechanic) {
+        if (support.triggerMechanics?.includes(trigger) && !target.hasPhysicalHit) return false;
+      } else if (!provesSelfTrigger(trigger)) {
+        return false;
+      }
+    }
+    return true;
+  });
   if (fillsMissingMechanics.length > 0) {
     score += 50 + (fillsMissingMechanics.length - 1) * 15;
     for (const mechanic of fillsMissingMechanics) {
@@ -1627,7 +1650,7 @@ function scoreSupportForTarget(
           conditionScope: "selfTrigger",
         }),
       );
-    } else if (target.selfProduces.has(mechanic)) {
+    } else if (provesSelfTrigger(mechanic)) {
       score += 8;
       reasons.push(
         createSupportRankingReason({

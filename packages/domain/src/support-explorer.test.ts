@@ -19,6 +19,7 @@ import {
   exploreCompatibleSupports,
   getSkillRoleSupportFocus,
   getSupportVariantStageLabel,
+  type SupportExplorerQueryOptions,
 } from "./support-explorer.js";
 
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -2038,5 +2039,110 @@ describe("support-explorer domain engine (S4.1)", () => {
       markKind: "freezingMark",
       durationSeconds: 8,
     });
+  });
+});
+
+describe("target-specific combo gap ranking (#175)", () => {
+  const skill = (id: string) => requireSkill((s) => s.id === id);
+  const howl = skill("WolfArcticHowl");
+  const stages = ["ArmourBreakSupport", "ArmourBreakSupportTwo", "ArmourBreakSupportThree"];
+  const impacts = ["HeavyStunEnduranceSupportOne", "HeavyStunEnduranceSupportTwo"];
+  function rank(target: SkillDefinition, options: SupportExplorerQueryOptions = {}) {
+    const { groups } = exploreCompatibleSupports(target, "setup", SUPPORTS_DATA.supports, {
+      lineage: "exclude",
+      missingMechanics: ["EnduranceCharge"],
+      ...options,
+    });
+    function variant(id: string) {
+      const match = groups.flatMap((g) => g.variants).find((v) => v.support.id === id);
+      if (!match) throw new Error("Missing compatible variant " + id);
+      return match;
+    }
+    function gaps(id: string) {
+      return variant(id).rankingReasons
+        .filter((r) => r.code === "fillsMissingComboMechanic")
+        .map((r) => r.mechanic);
+    }
+    return { groups, variant, gaps };
+  }
+
+  it("keeps Cold Exposure ahead of both open sources with and without the charge gap", () => {
+    const baseline = rank(howl, { missingMechanics: [] });
+    const missing = rank(howl);
+    for (const result of [baseline, missing]) {
+      const cold = result.groups.findIndex((g) => g.gemFamily === "Cold Exposure");
+      expect(cold).toBeGreaterThanOrEqual(0);
+      for (const family of ["Enduring Impact", "Break Endurance"]) {
+        const index = result.groups.findIndex((g) => g.gemFamily === family);
+        expect(index).toBeGreaterThan(cold);
+        const group = result.groups[index]!;
+        expect(group.fillsMissingMechanics).toEqual([]);
+        expect(group.primaryRankingReason?.code).toBe("unprovenSelfTriggerMechanic");
+        expect(group.rankingReasons).toEqual(result.variant(group.rankingSupportId).rankingReasons);
+      }
+    }
+    for (const id of [...stages, ...impacts]) {
+      expect(missing.variant(id).recommendationScore).toBe(baseline.variant(id).recommendationScore);
+      expect(missing.gaps(id)).toEqual([]);
+    }
+  });
+
+  it("does not turn a profile goal, another producer or a socketed partial break into proof", () => {
+    const result = rank(howl, {
+      focusTags: ["Stun", "ArmourBreak", "Physical"],
+      buildProducedMechanics: ["Stun", "ArmourBreak"],
+      socketedSupportIds: ["ArmourBreakSupportTwo"],
+      missingMechanics: ["ArmourBreak", "EnduranceCharge"],
+    });
+    for (const id of [...impacts, ...stages]) expect(result.gaps(id)).toEqual([]);
+  });
+
+  it("credits only the physical break contribution of stages II and III, including partial conversion", () => {
+    const options = { missingMechanics: ["ArmourBreak", "EnduranceCharge"] } as const;
+    const partial = rank(skill("LunarAssault"), options);
+    const converted = rank(skill("LightningRod"), options);
+    expect(partial.gaps(stages[0]!)).toEqual([]);
+    for (const id of stages.slice(1)) {
+      expect(partial.gaps(id)).toEqual(["ArmourBreak"]);
+      expect(partial.variant(id).rankingReasons).toContainEqual(
+        expect.objectContaining({ code: "unprovenSelfTriggerMechanic", mechanic: "ArmourBreak" }),
+      );
+      expect(converted.gaps(id)).toEqual([]);
+    }
+  });
+
+  it("uses only the selected target's own break and respects socketed blockers", () => {
+    const breaker = skill("ArmourBreaker");
+    const meta = { socketedActiveSkills: [breaker] };
+    const main = rank(howl, { ...meta, targetFilter: "main" });
+    const nested = rank(howl, { ...meta, targetFilter: "socketed" });
+    const blocked = rank(breaker, { socketedSupportIds: ["ExploitWeaknessSupport"] });
+    for (const id of stages) {
+      expect(main.gaps(id)).toEqual([]);
+      expect(nested.gaps(id)).toEqual(["EnduranceCharge"]);
+      expect(blocked.gaps(id)).toEqual([]);
+      expect(blocked.variant(id).rankingReasons).toContainEqual(
+        expect.objectContaining({ code: "targetBlocksSelfTriggerMechanic", mechanic: "ArmourBreak" }),
+      );
+    }
+  });
+
+  it("distinguishes heavy stun from buildup and explicit cannot-heavy-stun", () => {
+    const source = skill("GladiatorsProwess");
+    const proven = rank(source);
+    const baseline = rank(source, { missingMechanics: [] });
+    const buildup = rank(skill("Engage"));
+    const blocked = rank(skill("WingBlast"));
+    for (const id of impacts) {
+      expect(proven.gaps(id)).toEqual(["EnduranceCharge"]);
+      expect(proven.variant(id).recommendationScore).toBeGreaterThan(
+        baseline.variant(id).recommendationScore,
+      );
+      expect(buildup.gaps(id)).toEqual([]);
+      expect(blocked.gaps(id)).toEqual([]);
+      expect(blocked.variant(id).rankingReasons).toContainEqual(
+        expect.objectContaining({ code: "targetBlocksSelfTriggerMechanic", mechanic: "Stun" }),
+      );
+    }
   });
 });

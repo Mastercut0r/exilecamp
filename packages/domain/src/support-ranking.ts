@@ -4,6 +4,7 @@ import type {
   SupportDefinition,
 } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
+import { readSkillConversions } from "./profile-skill-evidence.js";
 import {
   classifyRangedAttackSkill,
   type RangedAttackClassification,
@@ -245,6 +246,7 @@ export interface TargetSkillProfile {
   readonly isPurePrimarySpell: boolean;
   readonly isPrimaryStrike: boolean;
   readonly isPrimaryHit: boolean;
+  readonly hasPhysicalHit: boolean;
   readonly isPrimaryDoT: boolean;
   readonly isMinionOrTotem: boolean;
   readonly hasOwnCooldown: boolean;
@@ -439,6 +441,16 @@ export function buildTargetSkillProfile(
     }
   }
 
+  const physicalConversion = readSkillConversions(skill).find(
+    (conversion) => conversion.from === "Physical",
+  );
+  const hasPhysicalHit = isPrimaryHit && (physicalConversion
+    ? physicalConversion.remainingPercent > 0
+    : primaryDamageTypes.has("physical"));
+
+  for (const support of socketedSupportsForTarget) {
+    for (const stat of support.stats) addBlockedMechanicsFromStat(stat, blockedMechanics);
+  }
   const selfProduces = new Set<MechanicTag>();
   for (const mechanic of skill.produces) {
     if (!blockedMechanics.has(mechanic)) {
@@ -447,6 +459,8 @@ export function buildTargetSkillProfile(
   }
   for (const support of socketedSupportsForTarget) {
     for (const mechanic of support.addsProduces) {
+      // A stage's own partial break cannot prove its full-break trigger.
+      if (mechanic === "ArmourBreak" && support.triggerMechanics?.includes(mechanic)) continue;
       if (!blockedMechanics.has(mechanic)) {
         selfProduces.add(mechanic);
       }
@@ -476,6 +490,7 @@ export function buildTargetSkillProfile(
     isPurePrimarySpell,
     isPrimaryStrike,
     isPrimaryHit,
+    hasPhysicalHit,
     isPrimaryDoT,
     isMinionOrTotem,
     hasOwnCooldown,
