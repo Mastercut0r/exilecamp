@@ -1969,6 +1969,23 @@
         "added_attack_time_applies_to_channel_loop_as_well",
         "channel_start_lock_cancelling_scales_with_attack_speed"
       ],
+      "skillParts": [
+        {
+          "label": "Arctic Cyclone",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Sand-Enhanced",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood-Enhanced",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Arctic Cyclone",
@@ -3395,6 +3412,24 @@
       "stats": [
         "base_deal_no_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Elemental Expression",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Fiery Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Icy Wave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Arcing Bolt",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Elemental Expression",
@@ -3534,6 +3569,24 @@
         "tornado_hinder",
         "is_triggered_elemental_storm",
         "global_cannot_crit"
+      ],
+      "skillParts": [
+        {
+          "label": "Elemental Storm",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fire",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Lightning",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Cold",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -4384,6 +4437,23 @@
         "is_area_damage",
         "poisons_you_inflict_can_stack_infintely"
       ],
+      "skillParts": [
+        {
+          "label": "Flask",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Flask",
@@ -5096,6 +5166,20 @@
         "cannot_consume_power_frenzy_endurance_charges",
         "base_skill_show_average_damage_instead_of_dps"
       ],
+      "skillParts": [
+        {
+          "label": "Cold Surge",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fire Surge",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Lightning Surge",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Cold Surge",
@@ -5715,6 +5799,23 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_fire_infusion",
         "is_source_of_chaining_lightning_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Ball Lightning",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Fire-Infused",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ignited Ground",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -6888,6 +6989,24 @@
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Bitter Dead",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Core",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Rune",
+          "dealsHitDamage": false
+        }
+      ],
       "coreEffects": [
         {
           "label": "Bitter Dead",
@@ -7199,6 +7318,16 @@
       "stats": [
         "is_area_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ambushing",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Normal Strikes",
@@ -7340,6 +7469,31 @@
         "base_skill_show_average_damage_instead_of_dps",
         "triggered_buried_blades_use_both_hands_while_dual_wielding",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Blade Plunge",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Lightning Bolts",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Ground",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Sand Disks",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -7575,6 +7729,26 @@
         "channel_end_ignores_dual_wielding_attack_speed_modifiers",
         "base_skill_show_average_damage_instead_of_dps",
         "attack_is_not_melee_override"
+      ],
+      "skillParts": [
+        {
+          "label": "Extraction",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blades",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Enhanced Blades",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -7971,6 +8145,16 @@
         "can_perform_skill_while_moving",
         "is_area_damage",
         "quality_display_tornado_shot_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Tornado",
+          "dealsHitDamage": false
+        }
       ],
       "coreEffects": [
         {
@@ -8588,6 +8772,22 @@
         "skill_track_enemy_blood_loss",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Dash",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Dash",
@@ -8696,6 +8896,25 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "action_allows_dynamic_namelock_update",
         "base_cannot_apply_parried"
+      ],
+      "skillParts": [
+        {
+          "label": "Strikes",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ],
+          "produces": [
+            "Bleed"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -9446,6 +9665,22 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "skill_can_add_multiple_charges_per_action"
       ],
+      "skillParts": [
+        {
+          "label": "Initial Strike",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Stun"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Initial Strike",
@@ -9581,6 +9816,16 @@
         "is_area_damage",
         "global_maim_on_hit",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Bonespear Field",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -9742,6 +9987,16 @@
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "projectiles_fire_at_ground",
         "cast_speed_modifiers_apply_to_over_time_cost"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -10013,6 +10268,16 @@
         "can_perform_skill_while_moving",
         "display_thrown_weapon_is_unusable",
         "is_brinerot_conduit_statset"
+      ],
+      "skillParts": [
+        {
+          "label": "Conduit of the Stormy Seas",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Conduit of the Stormy Seas",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -11961,6 +12226,29 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Base",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Readied Spin",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Projectiles",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Base",
@@ -12433,6 +12721,16 @@
         "base_breach_hand_mine_limit",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Hands",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Crushing Vacuum",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Hands",
@@ -12677,6 +12975,16 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
+      ],
+      "skillParts": [
+        {
+          "label": "Primary Grenade",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Mini Grenades",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -12997,6 +13305,16 @@
         "modifiers_to_number_of_projectiles_instead_apply_to_splitting",
         "always_chain_from_cursed_enemies"
       ],
+      "skillParts": [
+        {
+          "label": "Physical",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Chaos",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Physical",
@@ -13167,6 +13485,16 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "active_skill_consumes_a_fire_infusion"
+      ],
+      "skillParts": [
+        {
+          "label": "Comet",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fire-Infused",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -13478,6 +13806,16 @@
         "can_perform_skill_while_moving",
         "cast_time_overrides_attack_duration",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Conductive Runes",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -13930,6 +14268,16 @@
         "can_perform_skill_while_moving",
         "quality_display_base_skill_effect_duration_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Gas Cloud",
@@ -14080,6 +14428,16 @@
         "can_perform_skill_while_moving",
         "quality_display_base_skill_effect_duration_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Gas Cloud",
@@ -14172,6 +14530,16 @@
       ],
       "stats": [
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Crackling Palm",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Bolt",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -14536,6 +14904,16 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -15296,6 +15674,23 @@
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "channel_end_ignores_dual_wielding_attack_speed_modifiers"
+      ],
+      "skillParts": [
+        {
+          "label": "Cyclone",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Sand-Enhanced",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood-Enhanced",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -16282,6 +16677,16 @@
         "active_skill_show_cull_range",
         "spells_have_culling_strike"
       ],
+      "skillParts": [
+        {
+          "label": "Detonate Living",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Detonate Living",
@@ -16434,6 +16839,16 @@
         "has_modular_projectiles_enabled",
         "attack_speed_modifiers_apply_to_over_time_cost",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -16623,6 +17038,22 @@
         "base_skill_enabled_while_mounted",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "base_cannot_apply_parried"
+      ],
+      "skillParts": [
+        {
+          "label": "Initial Strike",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -17041,6 +17472,16 @@
         "quality_display_earthquake_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
       ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Aftershock",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Impact",
@@ -17164,6 +17605,16 @@
         "can_perform_skill_while_moving",
         "branched_blade_pillar_fissures_do_not_create_blades"
       ],
+      "skillParts": [
+        {
+          "label": "Fissures",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Earthrend",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Fissures",
@@ -17268,6 +17719,16 @@
         "is_area_damage",
         "quality_display_earthshatter_is_gem",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Slam",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -18010,6 +18471,39 @@
         "base_skill_show_average_damage_instead_of_dps",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Pulse",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Cold",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        },
+        {
+          "label": "Fire",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        },
+        {
+          "label": "Lightning",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Pulse",
@@ -18285,6 +18779,20 @@
         "quality_display_ember_fusilade_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_lightning_infusion"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Beam",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -18887,6 +19395,28 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "base_cannot_apply_parried"
       ],
+      "skillParts": [
+        {
+          "label": "Engage",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ],
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ],
+          "produces": [
+            "Stun"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Engage",
@@ -19115,6 +19645,16 @@
         "can_perform_skill_while_moving",
         "disable_visual_hit_effect",
         "is_area_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Fissures",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Vines",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -19386,6 +19926,16 @@
         "should_use_additive_aiming_animation",
         "quality_display_base_skill_effect_duration_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Damage over Time",
+          "dealsHitDamage": false
+        }
       ],
       "timedChaosDoT": true,
       "coreEffects": [
@@ -19857,6 +20407,16 @@
         "check_for_targets_between_initiator_and_projectile_source",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "dual_wielding_distribute_hand_used_for_each_projectiles"
+      ],
+      "skillParts": [
+        {
+          "label": "Standard",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Stealth",
+          "dealsHitDamage": false
+        }
       ],
       "coreEffects": [
         {
@@ -20355,6 +20915,23 @@
         "projectiles_move_with_precise_movement",
         "number_of_projectiles_cannot_be_modified"
       ],
+      "skillParts": [
+        {
+          "label": "Spear",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Frenzy-Charged",
+          "dealsHitDamage": true,
+          "produces": [
+            "Ignite"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Spear",
@@ -20598,6 +21175,16 @@
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Tendrils",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Damage over Time",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Tendrils",
@@ -20828,6 +21415,16 @@
       "stats": [
         "is_area_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Melee",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Melee",
@@ -20952,6 +21549,20 @@
         "is_area_damage",
         "destroy_frost_wall_segment_on_hit",
         "action_attack_or_cast_time_uses_animation_length"
+      ],
+      "skillParts": [
+        {
+          "label": "Slam",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Crystal",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Swing",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -21087,6 +21698,32 @@
         "consume_parried_on_hit",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "base_cannot_apply_parried"
+      ],
+      "skillParts": [
+        {
+          "label": "Stab",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ],
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Parried"
+          ],
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
       ],
       "coreEffects": [
         {
@@ -21570,6 +22207,23 @@
         "active_skill_consumes_a_fire_infusion",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Firebolts",
+          "dealsHitDamage": true,
+          "produces": [
+            "Ignite"
+          ]
+        }
+      ],
       "projectileLaunch": {
         "kind": "fireInfusionRing",
         "fixedFirebolts": 12
@@ -21698,6 +22352,16 @@
         "projectile_uses_contact_direction",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -21841,6 +22505,20 @@
         "active_skill_consumes_a_cold_infusion",
         "active_skill_consumes_a_fire_infusion",
         "active_skill_consumes_a_lightning_infusion"
+      ],
+      "skillParts": [
+        {
+          "label": "Firestorm",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ice Bolts",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Lightning Bolts",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -22372,6 +23050,16 @@
         "quality_hide_display_character_panel",
         "active_skill_consumes_a_lightning_infusion"
       ],
+      "skillParts": [
+        {
+          "label": "Wall",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Projectile Damage",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Wall",
@@ -22757,6 +23445,16 @@
         "can_perform_skill_while_moving",
         "display_this_skill_cooldown_does_not_recover_during_buff",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fissures",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -23647,6 +24345,22 @@
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectile",
@@ -23939,6 +24653,32 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze_or_chill"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Chill",
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Chill",
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Ice Chunk",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Chill",
+            "Freeze"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectile",
@@ -24077,6 +24817,16 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Wave",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Volatile Ice",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -24225,6 +24975,26 @@
         "is_ice_crystal_explosion",
         "active_skill_consumes_a_lightning_infusion"
       ],
+      "skillParts": [
+        {
+          "label": "Frost Wall",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        },
+        {
+          "label": "Lightning-Infused",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
+      ],
       "coreEffects": [
         {
           "label": "Frost Wall",
@@ -24363,6 +25133,20 @@
         "base_deal_no_damage",
         "active_skill_is_ignored_by_mantra_of_destruction",
         "quality_display_active_skill_ground_effect_radius_+%_final_per_second_max_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Crystal",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
       ],
       "coreEffects": [
         {
@@ -24560,6 +25344,16 @@
         "fungal_terrain_maximum_mushrooms",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Mushroom",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Mushroom",
@@ -24708,6 +25502,22 @@
       "stats": [
         "is_area_damage",
         "disable_quadruped_head_movement_when_turning"
+      ],
+      "skillParts": [
+        {
+          "label": "Base",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Enraged",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -24915,6 +25725,22 @@
       "stats": [
         "can_perform_skill_while_moving",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false,
+          "produces": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Orb",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -25134,6 +25960,23 @@
         "is_area_damage",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": false,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Arrow",
@@ -25285,6 +26128,24 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "attack_speed_modifiers_apply_to_over_time_cost"
       ],
+      "skillParts": [
+        {
+          "label": "Normal Dash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Perfect Dash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Tempest Shockwave",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Normal Dash",
@@ -25406,6 +26267,20 @@
       "stats": [
         "base_deal_no_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Gelid Palm",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Ice Burst",
+          "dealsHitDamage": true,
+          "produces": [
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
+      ],
       "coreEffects": [
         {
           "label": "Ice Burst",
@@ -25503,6 +26378,16 @@
         "is_area_damage",
         "cannot_consume_power_frenzy_endurance_charges",
         "base_skill_show_average_damage_instead_of_dps"
+      ],
+      "skillParts": [
+        {
+          "label": "Cold Surge",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fire Surge",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -25928,6 +26813,22 @@
         "is_area_damage",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Wave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Final Burst",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Wave",
@@ -26095,6 +26996,26 @@
         "number_of_projectiles_cannot_be_modified",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Spear",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
+      ],
       "coreEffects": [
         {
           "label": "Spear",
@@ -26241,6 +27162,26 @@
         "active_skill_show_crush_range",
         "crushing_blow",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disks",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -26628,6 +27569,20 @@
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Pillars",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
+      ],
       "coreEffects": [
         {
           "label": "Pillars",
@@ -26898,6 +27853,29 @@
         "cannot_cause_bleeding",
         "visual_hit_effect_physical_is_blood",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Final Strike",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -27510,6 +28488,19 @@
       "stats": [
         "base_deal_no_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Ignite"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Buff",
@@ -27609,6 +28600,19 @@
         "base_deal_no_damage",
         "display_herald_of_blood_behaviour",
         "quality_display_herald_of_blood_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -27722,6 +28726,16 @@
         "skill_show_decay_indicator_when_enemies_have_X_decay",
         "base_deal_no_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Buff",
@@ -27823,6 +28837,19 @@
         "base_deal_no_damage",
         "display_statset_no_hit_damage",
         "display_herald_of_ice_behaviour"
+      ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -27997,6 +29024,19 @@
       "stats": [
         "herald_of_thunder_storm_max_hits",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Bolt",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -28524,6 +29564,19 @@
         "active_skill_show_crush_range",
         "cooldown_recovery_modifiers_also_apply_to_repeat_interval",
         "is_bell_skill"
+      ],
+      "skillParts": [
+        {
+          "label": "Bells",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Stun"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -29360,6 +30413,26 @@
         "can_perform_skill_while_moving",
         "active_skill_consumes_a_cold_infusion"
       ],
+      "skillParts": [
+        {
+          "label": "Ice Nova",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        },
+        {
+          "label": "Cold-Infused",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        }
+      ],
       "coreEffects": [
         {
           "label": "Ice Nova",
@@ -29574,6 +30647,21 @@
         "disable_visual_hit_effect",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true,
+          "produces": [
+            "Chill",
+            "Freeze"
+          ],
+          "freezeBuildup": "possible"
+        },
+        {
+          "label": "Shards",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Arrow",
@@ -29725,6 +30813,24 @@
         "never_freeze",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Storm",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Chill",
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Improved Bolt",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Chill",
+            "Freeze"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Storm",
@@ -29863,6 +30969,16 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Third Strike",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -30346,6 +31462,16 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_fire_infusion",
         "active_skill_compounding_ignites"
+      ],
+      "skillParts": [
+        {
+          "label": "Incinerate",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ignited Ground",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -32008,6 +33134,16 @@
         "quality_display_lightning_arrow_is_gem",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Beam",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectile",
@@ -32485,6 +33621,22 @@
         "projectiles_cannot_return",
         "projectiles_can_split_from_terrain",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Spear",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Lightning Bolts",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -33179,6 +34331,16 @@
         "projectile_uses_contact_position",
         "quality_display_base_number_of_projectiles_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Impact",
@@ -33387,6 +34549,19 @@
         "channel_start_ignores_dual_wielding_attack_speed_modifiers",
         "channel_end_ignores_dual_wielding_attack_speed_modifiers",
         "attack_speed_modifiers_apply_to_over_time_cost"
+      ],
+      "skillParts": [
+        {
+          "label": "Extraction",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blades",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -34237,6 +35412,16 @@
         "base_skill_cannot_generate_energy",
         "base_skill_cannot_generate_midnight_star_petals"
       ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Crystal",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Buff",
@@ -34730,6 +35915,24 @@
         "double_number_of_projectiles_from_dual_wielding",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true,
+          "produces": [
+            "ArmourBreak",
+            "Ignite"
+          ]
+        },
+        {
+          "label": "Shrapnel",
+          "dealsHitDamage": true,
+          "produces": [
+            "ArmourBreak",
+            "Ignite"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectile",
@@ -34885,6 +36088,16 @@
       "stats": [
         "quality_display_base_skill_effect_duration_is_gem",
         "is_area_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Molten Crash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fissures",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -35458,6 +36671,29 @@
         "display_charge_speed_is_move_speed",
         "is_mobile_banner"
       ],
+      "skillParts": [
+        {
+          "label": "Charge",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Banners",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Charge",
@@ -35649,6 +36885,16 @@
         "can_perform_skill_while_moving",
         "display_thrown_weapon_is_unusable",
         "is_mutewind_tempest_statset"
+      ],
+      "skillParts": [
+        {
+          "label": "Tempest of the Snowy Peaks",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Tempest of the Snowy Peaks",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -36222,6 +37468,23 @@
         "skill_do_not_elapse_channel_time_while_barraging",
         "attack_speed_modifiers_apply_to_over_time_cost"
       ],
+      "skillParts": [
+        {
+          "label": "Base",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Oil Ground",
+          "dealsHitDamage": false,
+          "produces": [
+            "Ignite"
+          ]
+        },
+        {
+          "label": "Empowered",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Base",
@@ -36444,6 +37707,19 @@
         "projectiles_cannot_fork",
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
+      ],
+      "skillParts": [
+        {
+          "label": "Primary Grenade",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Oil Ground",
+          "dealsHitDamage": false,
+          "produces": [
+            "Ignite"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -37501,6 +38777,16 @@
         "base_skill_applies_parry",
         "channelled_skill_does_not_break_stealth_until_channelling_ends"
       ],
+      "skillParts": [
+        {
+          "label": "Dash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Perfect Dash",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Dash",
@@ -37641,6 +38927,20 @@
         "skill_moving_start_slowdown",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Large Squall",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Small Squall",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -37836,6 +39136,16 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "attack_speed_modifiers_apply_to_over_time_cost"
       ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Perfect Strike",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Normal Strikes",
@@ -37962,6 +39272,30 @@
         "is_area_damage",
         "active_skill_skips_to_final_strike_when_used_from_readied_stance",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Drill",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Blood Waves",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disks",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -38231,6 +39565,29 @@
         "base_projectiles_cannot_chain",
         "display_projectiles_distributed_when_dual_wielding"
       ],
+      "skillParts": [
+        {
+          "label": "Projectiles",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": false,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Gas Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Poison"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectiles",
@@ -38377,6 +39734,19 @@
         "can_perform_skill_while_moving",
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Ignite"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -38757,6 +40127,27 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
       ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Wave",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disk",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Strike",
@@ -38928,6 +40319,27 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Wave",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disk",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -39700,6 +41112,16 @@
         "can_perform_skill_while_moving",
         "has_modular_projectiles_enabled"
       ],
+      "skillParts": [
+        {
+          "label": "Spear Throw",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Explosion",
@@ -39772,6 +41194,27 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Wave",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disk",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -39895,6 +41338,27 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_causes_shockwave_when_readied"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Wave",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Sand Disk",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -40032,6 +41496,19 @@
         "should_use_additive_aiming_animation",
         "disable_visual_hit_effect",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Poison Burst",
+          "dealsHitDamage": false,
+          "produces": [
+            "Poison"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -40548,6 +42025,29 @@
         "primal_strikes_stag_is_scaled_with_area_of_effect",
         "never_shock",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Spirits",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Final Strike",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -42016,6 +43516,26 @@
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Final Strike",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Bleed"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Normal Strikes",
@@ -42528,6 +44048,16 @@
         "display_thrown_weapon_is_unusable",
         "is_redbladeforge_statset"
       ],
+      "skillParts": [
+        {
+          "label": "Forge of the Molten One",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Forge of the Molten One",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Forge of the Molten One",
@@ -42945,6 +44475,19 @@
         "skill_is_triggered_before_trap_from_same_weapon_set",
         "triggerable_in_any_set",
         "any_weapon_type_allowed"
+      ],
+      "skillParts": [
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": false,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -43618,6 +45161,16 @@
       "stats": [
         "is_area_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Empowered",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Impact",
@@ -43983,6 +45536,23 @@
         "console_do_not_cancel_from_turn_angle",
         "base_deal_no_damage",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Rolling Slam",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "First Slam",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Second Slam",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -44382,6 +45952,16 @@
         "display_statset_hide_usage_stats",
         "base_deal_no_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Base",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Sand Disk",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Base",
@@ -44513,6 +46093,19 @@
         "base_skill_show_average_damage_instead_of_dps",
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Sand Disks",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -44814,6 +46407,16 @@
         "can_perform_skill_while_moving",
         "projectile_uses_contact_position",
         "quality_display_ember_fusilade_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -46348,6 +47951,19 @@
         "display_charge_speed_is_move_speed",
         "attack_speed_modifiers_apply_to_over_time_cost"
       ],
+      "skillParts": [
+        {
+          "label": "Area of Effect",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Collision",
+          "dealsHitDamage": true,
+          "produces": [
+            "Stun"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Area of Effect",
@@ -46996,6 +48612,22 @@
         "always_pierce_non_shocked_enemies_if_targeting_shocked_enemy",
         "never_shock",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -48384,6 +50016,28 @@
         "base_consume_enemy_shock_on_hit",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Dash",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ],
+          "produces": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ],
+          "produces": [
+            "Stun"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Dash",
@@ -49242,6 +50896,16 @@
         "base_skill_show_average_damage_instead_of_dps",
         "active_skill_consumes_a_verisium_infusion"
       ],
+      "skillParts": [
+        {
+          "label": "Skyfall",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Verisium-Infused",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Skyfall",
@@ -49612,6 +51276,35 @@
         "never_ignite",
         "base_skill_show_average_damage_instead_of_dps"
       ],
+      "skillParts": [
+        {
+          "label": "Cold",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        },
+        {
+          "label": "Lightning",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        },
+        {
+          "label": "Fire",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze",
+            "Ignite",
+            "Shock"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Cold",
@@ -49767,6 +51460,29 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "quality_display_active_skill_base_area_of_effect_radius_is_gem",
         "channelled_skill_does_not_break_stealth_until_channelling_ends"
+      ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Icy Blast",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -50022,6 +51738,16 @@
         "is_area_damage",
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
+      ],
+      "skillParts": [
+        {
+          "label": "Pulse",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ignite",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -50544,6 +52270,16 @@
         "can_perform_skill_while_moving",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Damage over Time",
+          "dealsHitDamage": false
+        }
+      ],
       "coreEffects": [
         {
           "label": "Projectile",
@@ -50681,6 +52417,16 @@
         "projectile_uses_contact_direction",
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving"
+      ],
+      "skillParts": [
+        {
+          "label": "Base",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Cold-Infused",
+          "dealsHitDamage": true
+        }
       ],
       "projectileLaunch": {
         "kind": "coldInfusionNova"
@@ -50822,6 +52568,16 @@
         "is_area_damage",
         "global_maim_on_hit",
         "base_deal_no_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Spearfield",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -50965,6 +52721,20 @@
         "base_is_projectile",
         "global_always_hit",
         "base_skill_enabled_while_mounted"
+      ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Pulse",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Ignited Ground",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -51966,6 +53736,20 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "attack_speed_cannot_be_modified"
       ],
+      "skillParts": [
+        {
+          "label": "Footsteps",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Slam",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Footsteps",
@@ -52137,6 +53921,16 @@
       "stats": [
         "is_area_damage",
         "fissures_nova"
+      ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Star Fall",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -52424,6 +54218,19 @@
         "should_use_additive_aiming_animation",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Arrow",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Bolt",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Arrow",
@@ -52699,6 +54506,24 @@
         "always_pierce",
         "base_projectiles_cannot_chain",
         "projectiles_move_with_precise_movement"
+      ],
+      "skillParts": [
+        {
+          "label": "Projectile",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Frenzy-Charged",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Lodged Spear",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Detonation",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -53432,6 +55257,22 @@
         "skill_effect_duration_is_sundered_armour_duration",
         "display_skill_hits_with_both_weapons_when_dual_wielding"
       ],
+      "skillParts": [
+        {
+          "label": "Wave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "ArmourBreak"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "ArmourBreak"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Wave",
@@ -53569,6 +55410,16 @@
         "base_skill_show_average_damage_instead_of_dps",
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "quality_display_supercharged_slam_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Aftershock",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -54098,6 +55949,29 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze"
       ],
+      "skillParts": [
+        {
+          "label": "Dash",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Implosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Dash",
@@ -54224,6 +56098,19 @@
       "stats": [
         "is_area_damage",
         "killing_blows_will_slice_enemies"
+      ],
+      "skillParts": [
+        {
+          "label": "Dash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Tear",
+          "dealsHitDamage": true,
+          "produces": [
+            "Ignite"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -54451,6 +56338,20 @@
         "combo_only_stacks_from_hits_with_weapon_restriction",
         "is_bell_skill"
       ],
+      "skillParts": [
+        {
+          "label": "Tempest Bell",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Tempest Bell",
@@ -54599,6 +56500,23 @@
       "stats": [
         "is_area_damage",
         "precise_cursor_targeting_uses_contact_point_height_offset"
+      ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Third Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Fourth Strike",
+          "dealsHitDamage": true,
+          "produces": [
+            "Shock"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -55972,6 +57890,16 @@
         "is_area_damage",
         "quality_display_tornado_shot_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Tornado",
+          "dealsHitDamage": false
+        }
+      ],
       "coreEffects": [
         {
           "label": "Impact",
@@ -56282,6 +58210,23 @@
         "projectiles_crossbow_barrage",
         "crossbow_barrage_uses_manual_cooldown_each_time"
       ],
+      "skillParts": [
+        {
+          "label": "Primary Grenade",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Gas Cloud",
+          "dealsHitDamage": false,
+          "produces": [
+            "Poison"
+          ]
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Primary Grenade",
@@ -56465,6 +58410,19 @@
         "disable_visual_hit_effect",
         "quality_display_base_number_of_projectiles_is_gem",
         "is_area_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Pustules",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -57015,6 +58973,16 @@
         "global_always_hit",
         "base_skill_show_average_damage_instead_of_dps",
         "triggered_on_using_life_flask"
+      ],
+      "skillParts": [
+        {
+          "label": "Nova",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood Ground",
+          "dealsHitDamage": false
+        }
       ],
       "coreEffects": [
         {
@@ -58233,6 +60201,19 @@
         "display_herald_of_blood_behaviour",
         "quality_display_herald_of_blood_is_gem"
       ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Bleed"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Buff",
@@ -58467,6 +60448,20 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "active_skill_consumes_a_lightning_infusion"
       ],
+      "skillParts": [
+        {
+          "label": "Ember Fusillade",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Beam",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Ember Fusillade",
@@ -58607,6 +60602,16 @@
         "projectile_uses_contact_direction",
         "check_for_targets_between_initiator_and_projectile_source",
         "can_perform_skill_while_moving"
+      ],
+      "skillParts": [
+        {
+          "label": "Spark",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Cold-Infused",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -58808,6 +60813,19 @@
         "cast_on_damage_taken_only_tracks_lightning",
         "should_have_cast_when_damage_taken_charge_buff"
       ],
+      "skillParts": [
+        {
+          "label": "Buff",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Bolt",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Shock"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Buff",
@@ -58925,6 +60943,16 @@
         "is_area_damage",
         "visual_hit_effect_physical_is_wind",
         "cannot_daze"
+      ],
+      "skillParts": [
+        {
+          "label": "Vaulting Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Vs Dazed",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -59257,6 +61285,16 @@
         "can_perform_skill_while_moving",
         "disable_visual_hit_effect"
       ],
+      "skillParts": [
+        {
+          "label": "Impact",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Vines",
+          "dealsHitDamage": false
+        }
+      ],
       "coreEffects": [
         {
           "label": "Impact",
@@ -59378,6 +61416,19 @@
         "display_skill_hits_with_both_weapons_when_dual_wielding",
         "is_area_damage",
         "active_skill_show_primed_for_vipers_bite"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Serpent",
+          "dealsHitDamage": true,
+          "produces": [
+            "Poison"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -59791,6 +61842,20 @@
         "base_skill_show_average_damage_instead_of_dps",
         "can_perform_skill_while_moving"
       ],
+      "skillParts": [
+        {
+          "label": "Volatile Dead",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Explosion",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Core",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Volatile Dead",
@@ -60108,6 +62173,16 @@
         "cast_speed_modifiers_apply_to_over_time_cost",
         "channel_start_lock_cancelling_scales_with_cast_speed",
         "can_perform_skill_while_moving"
+      ],
+      "skillParts": [
+        {
+          "label": "Eruption",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Projectiles",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -61313,6 +63388,16 @@
         "is_buried_blade_stat_set",
         "weaponmaster_trigger_buried_blade_on_slam"
       ],
+      "skillParts": [
+        {
+          "label": "Blades of the Blackguard",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Charged Blades",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Blades of the Blackguard",
@@ -61793,6 +63878,16 @@
         "global_knockback",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Melee",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Whirlwind",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Melee",
@@ -61926,6 +64021,16 @@
         "can_perform_skill_while_moving",
         "has_modular_projectiles_enabled",
         "quality_display_sandstorm_swipe_is_gem"
+      ],
+      "skillParts": [
+        {
+          "label": "Spear",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Whirlwind",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -62440,6 +64545,16 @@
         "visual_hit_effect_physical_is_wind",
         "precise_cursor_targeting_uses_contact_point_height_offset"
       ],
+      "skillParts": [
+        {
+          "label": "Thrust",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Serpent",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Thrust",
@@ -62588,6 +64703,22 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "skill_can_add_multiple_charges_per_action",
         "cannot_heavy_stun"
+      ],
+      "skillParts": [
+        {
+          "label": "Wing Blast",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Stun"
+          ]
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Stun"
+          ]
+        }
       ],
       "coreEffects": [
         {
@@ -63058,6 +65189,16 @@
       "stats": [
         "is_area_damage"
       ],
+      "skillParts": [
+        {
+          "label": "Cross Slash",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Shockwave",
+          "dealsHitDamage": true
+        }
+      ],
       "coreEffects": [
         {
           "label": "Cross Slash",
@@ -63463,6 +65604,29 @@
         "precise_cursor_targeting_uses_contact_point_height_offset",
         "never_freeze"
       ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Fast Strikes",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        },
+        {
+          "label": "Final Strike",
+          "dealsHitDamage": true,
+          "blockedMechanics": [
+            "Freeze"
+          ]
+        }
+      ],
       "coreEffects": [
         {
           "label": "Normal Strikes",
@@ -63595,6 +65759,20 @@
         "channel_start_lock_cancelling_scales_with_attack_speed",
         "base_skill_show_average_damage_instead_of_dps",
         "is_area_damage"
+      ],
+      "skillParts": [
+        {
+          "label": "Strike",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Blood-Enhanced",
+          "dealsHitDamage": false
+        },
+        {
+          "label": "Sand-Enhanced",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {
@@ -64051,6 +66229,16 @@
       "stats": [
         "is_area_damage",
         "disable_quadruped_head_control"
+      ],
+      "skillParts": [
+        {
+          "label": "Normal Strikes",
+          "dealsHitDamage": true
+        },
+        {
+          "label": "Lightning-Charged",
+          "dealsHitDamage": true
+        }
       ],
       "coreEffects": [
         {

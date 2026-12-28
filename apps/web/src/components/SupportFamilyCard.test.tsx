@@ -16,6 +16,7 @@ import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
   formatSupportRankingStageAttribution,
+  getSupportRankingReasonHeading,
   getSupportRankingReasonKindLabel,
 } from "../i18n/support-ranking-reasons";
 import { SupportFamilyCard } from "./SupportFamilyCard";
@@ -26,10 +27,14 @@ const REASON_KIND_BY_CODE: Readonly<
   targetBlocksSelfTriggerMechanic: "provenConflict",
   supportBlocksTargetDamageType: "provenConflict",
   supportBlocksTargetOrFocusAilment: "provenConflict",
+  supportBlocksTargetPrimedFreeze: "provenConflict",
   targetBlocksSpeedModification: "provenConflict",
+  supportBlocksTargetOwnAilmentTradeoff: "localTradeoff",
+  supportBlocksTargetPrimedFreezeTradeoff: "localTradeoff",
   conditionalSpeedWhileNotAtMaxRage: "openCondition",
   unprovenSelfTriggerMechanic: "openCondition",
   targetStateProfileGoalOnly: "openCondition",
+  supportBlocksUncertainTargetAilment: "openCondition",
   unmetTargetStateMechanic: "openCondition",
   farRangeOnMeleeTarget: "openCondition",
   closeRangeOnRangedTarget: "openCondition",
@@ -188,6 +193,31 @@ describe("support-ranking-reasons formatter (#149)", () => {
       expect(getSupportRankingReasonKindLabel("provenConflict", messages)).toBe(
         locale === "de" ? "Bedingung unerfüllbar" : "Cannot apply",
       );
+      expect(getSupportRankingReasonKindLabel("localTradeoff", messages)).toBe(
+        locale === "de" ? "Lokaler Trade-off" : "Local trade-off",
+      );
+      expect(
+        getSupportRankingReasonHeading(
+          makeReason({
+            kind: "provenConflict",
+            code: "supportBlocksTargetOrFocusAilment",
+            target,
+            mechanic: "Freeze",
+          }),
+          messages,
+        ),
+      ).toBe(locale === "de" ? "Konflikt" : "Conflict");
+      expect(
+        getSupportRankingReasonHeading(
+          makeReason({
+            kind: "provenConflict",
+            code: "supportBlocksTargetPrimedFreeze",
+            target,
+            mechanic: "Freeze",
+          }),
+          messages,
+        ),
+      ).toBe(locale === "de" ? "Konflikt" : "Conflict");
       expect(getSupportRankingReasonKindLabel("openCondition", messages)).toBe(
         locale === "de" ? "Ungeklärte Wirkung" : "Uncertain effect",
       );
@@ -521,5 +551,74 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(notice?.textContent).toContain("Bereits genutzt in:");
     expect(notice?.textContent).toContain("CrossSlash");
     expect(notice?.textContent).not.toContain("LunarAssault");
+  });
+
+  it("scopes ailment-blocking conflict and trade-off copy strictly to the supported skill in DE and EN (#184)", () => {
+    const lunarTarget = {
+      skillId: "LunarAssault",
+      skillName: { en: "Lunar Assault", de: "Mondangriff" },
+      targetKind: "main" as const,
+    };
+    const howlTarget = {
+      skillId: "WolfArcticHowl",
+      skillName: { en: "Arctic Howl", de: "Arktisches Geheul" },
+      targetKind: "main" as const,
+    };
+
+    for (const locale of ["de", "en"] as const) {
+      const lunarConflict = formatSupportRankingReason(
+        makeReason({
+          kind: "provenConflict",
+          code: "supportBlocksTargetOrFocusAilment",
+          target: lunarTarget,
+          mechanic: "Freeze",
+        }),
+        locale,
+      );
+      expect(lunarConflict).toContain(locale === "de" ? "Mondangriff" : "Lunar Assault");
+      expect(lunarConflict).not.toMatch(/Build-Profil|build profile/i);
+
+      const howlPrimed = formatSupportRankingReason(
+        makeReason({
+          kind: "localTradeoff",
+          code: "supportBlocksTargetPrimedFreezeTradeoff",
+          target: howlTarget,
+          mechanic: "Freeze",
+        }),
+        locale,
+      );
+      expect(howlPrimed).toContain(locale === "de" ? "Arktisches Geheul" : "Arctic Howl");
+      expect(howlPrimed).toContain(locale === "de" ? "vorbereitete Gegner" : "Primed for Freeze");
+      expect(howlPrimed).not.toMatch(/Build-Profil|build profile/i);
+    }
+
+    const efSupport = makeSupport({
+      id: "ElementalFocusSupport",
+      name: "Elemental Focus",
+      localizedName: { en: "Elemental Focus", de: "Elementarfokus" },
+      gemFamily: "Elemental Focus",
+      drawbacks: [
+        {
+          kind: "cannotInflictAilment",
+          statId: "cannot_inflict_elemental_ailments",
+          label: "Cannot Inflict Elemental Ailments",
+        },
+      ],
+    });
+    const tradeoffVariant = makeVariant(efSupport, {
+      primaryRankingReason: makeReason({
+        kind: "localTradeoff",
+        code: "supportBlocksTargetOwnAilmentTradeoff",
+        target: lunarTarget,
+        mechanic: "Freeze",
+      }),
+    });
+    const { container } = mountCard(makeGroup([tradeoffVariant]), "de");
+    expect(
+      container.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+    ).toContain("Lokaler Trade-off");
+    expect(
+      container.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+    ).toBe("Mit dieser Unterstützung kann Mondangriff nicht mehr selbst einfrieren.");
   });
 });

@@ -553,6 +553,8 @@ export const DE_MESSAGES: UiMessages = {
     targetScopeSocketedOnlyPrefix: "Nur",
     targetScopeMixedPrefix: "Unterstützt",
     rankingReasonKindProvenConflict: "Bedingung unerfüllbar",
+    rankingReasonKindLocalConflict: "Konflikt",
+    rankingReasonKindLocalTradeoff: "Lokaler Trade-off",
     rankingReasonKindOpenCondition: "Ungeklärte Wirkung",
     rankingReasonKindConditionalSynergy: "Bekannte Voraussetzung",
     rankingReasonKindProvenSynergy: "Belegte Synergie",

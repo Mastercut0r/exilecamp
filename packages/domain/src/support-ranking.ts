@@ -70,6 +70,24 @@ export const FOCUS_TAG_TO_MECHANICS: Readonly<
   charges: ["PowerCharge", "FrenzyCharge", "EnduranceCharge"],
 };
 
+/**
+ * Direct primary mechanics explicitly requested by a profile focus tag
+ * (e.g. selecting `Freeze` requests `Freeze`, not `Chill`).
+ */
+export const EXPLICIT_FOCUS_TAG_TO_MECHANICS: Readonly<
+  Record<string, readonly MechanicTag[]>
+> = {
+  freeze: ["Freeze"],
+  ignite: ["Ignite"],
+  shock: ["Shock"],
+  bleed: ["Bleed"],
+  poison: ["Poison"],
+  stun: ["Stun"],
+  armourbreak: ["ArmourBreak"],
+  rage: ["Rage"],
+  charges: ["PowerCharge", "FrenzyCharge", "EnduranceCharge"],
+};
+
 export const SYNERGY_MECHANICS_BY_DAMAGE_TYPE: Readonly<
   Record<DamageElementTag, readonly MechanicTag[]>
 > = {
@@ -82,6 +100,7 @@ export const SYNERGY_MECHANICS_BY_DAMAGE_TYPE: Readonly<
 
 export const SUPPORT_RANKING_REASON_KINDS = [
   "provenConflict",
+  "localTradeoff",
   "openCondition",
   "conditionalSynergy",
   "provenSynergy",
@@ -96,11 +115,16 @@ export const SUPPORT_RANKING_REASON_CODES = [
   "targetBlocksSelfTriggerMechanic",
   "supportBlocksTargetDamageType",
   "supportBlocksTargetOrFocusAilment",
+  "supportBlocksTargetPrimedFreeze",
   "targetBlocksSpeedModification",
+  // localTradeoff
+  "supportBlocksTargetOwnAilmentTradeoff",
+  "supportBlocksTargetPrimedFreezeTradeoff",
   // openCondition
   "conditionalSpeedWhileNotAtMaxRage",
   "unprovenSelfTriggerMechanic",
   "targetStateProfileGoalOnly",
+  "supportBlocksUncertainTargetAilment",
   "unmetTargetStateMechanic",
   "farRangeOnMeleeTarget",
   "closeRangeOnRangedTarget",
@@ -172,11 +196,15 @@ const REASON_PRIORITY_BY_CODE: Readonly<
   noFreezeBuildup: 15,
   supportBlocksTargetDamageType: 20,
   supportBlocksTargetOrFocusAilment: 30,
+  supportBlocksTargetPrimedFreeze: 30,
   targetBlocksSpeedModification: 40,
-  // 1xx: openCondition
+  // 1xx: localTradeoff & openCondition
+  supportBlocksTargetOwnAilmentTradeoff: 105,
+  supportBlocksTargetPrimedFreezeTradeoff: 105,
   conditionalSpeedWhileNotAtMaxRage: 110,
   unprovenSelfTriggerMechanic: 120,
   targetStateProfileGoalOnly: 130,
+  supportBlocksUncertainTargetAilment: 135,
   unmetTargetStateMechanic: 140,
   farRangeOnMeleeTarget: 150,
   closeRangeOnRangedTarget: 155,
@@ -284,6 +312,8 @@ export interface TargetSkillProfile {
   readonly hasPrimaryElementalDamage: boolean;
   readonly hasAnyElementalDamage: boolean;
   readonly blockedMechanics: ReadonlySet<MechanicTag>;
+  readonly contradictoryMechanics: ReadonlySet<MechanicTag>;
+  readonly hasMissingSkillData: boolean;
   readonly blocksAttackSpeedMod: boolean;
   readonly blocksCastSpeedMod: boolean;
   readonly freezeBuildup: "none" | "possible" | "unknown";
@@ -291,6 +321,71 @@ export interface TargetSkillProfile {
   readonly empowersOnFrozenHit: boolean;
   readonly selfProduces: ReadonlySet<MechanicTag>;
   readonly skillMechanics: ReadonlySet<MechanicTag>;
+}
+
+export type TargetOwnMechanicCapability =
+  | { readonly status: "alreadyBlocked" }
+  | { readonly status: "proven"; readonly primedOnly?: true }
+  | { readonly status: "uncertain"; readonly reason: "contradictory" | "missingData" | "unprovenHitElement" }
+  | { readonly status: "none" };
+
+const ELEMENTAL_AILMENT_REQUIRED_DAMAGE: Readonly<
+  Partial<Record<MechanicTag, DamageElementTag>>
+> = {
+  Freeze: "cold",
+  Chill: "cold",
+  Ignite: "fire",
+  Shock: "lightning",
+};
+
+/**
+ * Assesses what a single target skill can actually inflict for `mechanic` on
+ * its own BEFORE socketing the candidate support, strictly from structured
+ * skill/part data and other active-variant supports.
+ */
+export function assessTargetOwnMechanicCapability(
+  target: TargetSkillProfile,
+  mechanic: MechanicTag,
+): TargetOwnMechanicCapability {
+  if (target.contradictoryMechanics.has(mechanic)) {
+    return { status: "uncertain", reason: "contradictory" };
+  }
+  if (target.hasMissingSkillData) {
+    return { status: "uncertain", reason: "missingData" };
+  }
+  if (target.blockedMechanics.has(mechanic)) {
+    return { status: "alreadyBlocked" };
+  }
+  if (
+    mechanic === "Freeze" &&
+    target.freezeBuildup === "none" &&
+    !target.freezesPrimed
+  ) {
+    return { status: "alreadyBlocked" };
+  }
+  if (target.selfProduces.has(mechanic)) {
+    if (
+      mechanic === "Freeze" &&
+      target.freezesPrimed &&
+      target.freezeBuildup === "none"
+    ) {
+      return { status: "proven", primedOnly: true };
+    }
+    return { status: "proven" };
+  }
+
+  const requiredElement = ELEMENTAL_AILMENT_REQUIRED_DAMAGE[mechanic];
+  if (
+    requiredElement !== undefined &&
+    target.isPrimaryHit &&
+    target.allDamageTypes.has(requiredElement)
+  ) {
+    if (mechanic !== "Freeze" || target.freezeBuildup === "unknown") {
+      return { status: "uncertain", reason: "unprovenHitElement" };
+    }
+  }
+
+  return { status: "none" };
 }
 
 export function addDamageTypeFromStatRestriction(
@@ -326,6 +421,12 @@ export function addBlockedMechanicsFromStat(
     }
     return;
   }
+  if (/never_freeze_shock_ignite/.test(lower)) {
+    target.add("Freeze");
+    target.add("Shock");
+    target.add("Ignite");
+    return;
+  }
   if (/never_freeze_or_chill/.test(lower)) {
     target.add("Freeze");
     target.add("Chill");
@@ -335,14 +436,20 @@ export function addBlockedMechanicsFromStat(
   if (/(never|cannot)_chill/.test(lower)) target.add("Chill");
   if (/(never|cannot)_ignite/.test(lower)) target.add("Ignite");
   if (/(never|cannot)_shock/.test(lower)) target.add("Shock");
-  if (/(never|cannot)_(cause_)?bleed/.test(lower)) target.add("Bleed");
-  if (/(never|cannot)_poison/.test(lower)) target.add("Poison");
-  if (/(never|cannot)_(heavy_)?stun|pin_instead_of_stun/.test(lower)) {
+  if (/(never|cannot)_(cause_|inflict_)?bleed/.test(lower)) target.add("Bleed");
+  if (/(never|cannot)_(inflict_)?poison/.test(lower)) target.add("Poison");
+  if (/(never|cannot)_(cause_|inflict_)?(heavy_)?stun|pin_instead_of_stun/.test(lower)) {
     target.add("Stun");
   }
   if (/(never|cannot)_break_armour/.test(lower)) target.add("ArmourBreak");
   if (/(never|cannot)_inflict_blind/.test(lower)) target.add("Blind");
+  if (/(never|cannot)_pin/.test(lower)) target.add("Pin");
+  if (/(never|cannot)_inflict_maim/.test(lower)) target.add("Maim");
+  if (/(never|cannot)_apply_parried/.test(lower)) target.add("Parried");
   if (/(never|cannot)_gain_rage/.test(lower)) target.add("Rage");
+  if (/cannot_generate_frenzy_charges/.test(lower)) target.add("FrenzyCharge");
+  if (/cannot_generate_power_charges/.test(lower)) target.add("PowerCharge");
+  if (/cannot_generate_endurance_charges/.test(lower)) target.add("EnduranceCharge");
 }
 
 const DAMAGE_SKILL_TYPE_TO_TAG: Readonly<Record<string, DamageElementTag>> = {
@@ -458,11 +565,17 @@ export function buildTargetSkillProfile(
     allDamageTypes.has(dmg),
   );
 
+  const hasMissingSkillData =
+    skill.skillTypes.length === 0 &&
+    skill.stats.length === 0 &&
+    skill.constantStats.length === 0 &&
+    (!skill.skillParts || skill.skillParts.length === 0);
+
   const blockedMechanics = new Set<MechanicTag>();
+  const contradictoryMechanics = new Set<MechanicTag>();
   let blocksAttackSpeedMod = false;
   let blocksCastSpeedMod = false;
   for (const statId of skill.stats) {
-    addBlockedMechanicsFromStat(statId, blockedMechanics);
     const lower = statId.toLowerCase();
     if (/attack_speed_cannot_be_modified/.test(lower)) {
       blocksAttackSpeedMod = true;
@@ -479,37 +592,189 @@ export function buildTargetSkillProfile(
     ? physicalConversion.remainingPercent > 0
     : primaryDamageTypes.has("physical"));
 
+  const socketedBlockedMechanics = new Set<MechanicTag>();
   for (const support of socketedSupportsForTarget) {
-    for (const stat of support.stats) addBlockedMechanicsFromStat(stat, blockedMechanics);
-  }
-  // A cull can freeze a primed enemy even with zero buildup. A prohibition
-  // on freezing (including one from a socketed support) overrides both.
-  const multiplier = "active_skill_hit_damage_freeze_multiplier_+%_final";
-  const fixed = skill.constantStats.find((stat) => stat.id === multiplier);
-  const freezeBuildup = blockedMechanics.has("Freeze") || (fixed && fixed.value <= -100)
-    ? "none"
-    : skill.stats.includes(multiplier) || (fixed && fixed.value > 0)
-      ? "possible"
-      : "unknown";
-  const freezesPrimed = !blockedMechanics.has("Freeze") && skill.stats.includes("has_freeze_cull");
-  const selfProduces = new Set<MechanicTag>();
-  for (const mechanic of skill.produces) {
-    if (!blockedMechanics.has(mechanic)) {
-      selfProduces.add(mechanic);
+    for (const stat of support.stats) {
+      addBlockedMechanicsFromStat(stat, socketedBlockedMechanics);
     }
   }
-  for (const support of socketedSupportsForTarget) {
-    for (const mechanic of support.addsProduces) {
-      // A stage's own partial break cannot prove its full-break trigger.
-      if (mechanic === "ArmourBreak" && support.triggerMechanics?.includes(mechanic)) continue;
-      if (!blockedMechanics.has(mechanic)) {
+
+  const multiplier = "active_skill_hit_damage_freeze_multiplier_+%_final";
+  let freezeBuildup: "none" | "possible" | "unknown";
+  let freezesPrimed: boolean;
+  const selfProduces = new Set<MechanicTag>();
+
+  if (skill.skillParts && skill.skillParts.length > 0) {
+    const parts = skill.skillParts;
+    const topLevelBlocked = new Set<MechanicTag>();
+    for (const statId of skill.stats) {
+      addBlockedMechanicsFromStat(statId, topLevelBlocked);
+    }
+    const part0Blocked = new Set<MechanicTag>(parts[0]?.blockedMechanics ?? []);
+    const candidateBlocked = new Set<MechanicTag>();
+    for (const part of parts) {
+      const partBlocked = new Set<MechanicTag>(part.blockedMechanics ?? []);
+      const partProduces = new Set<MechanicTag>(part.produces ?? []);
+      for (const m of partBlocked) {
+        candidateBlocked.add(m);
+        if (
+          partProduces.has(m) ||
+          (m === "Freeze" &&
+            (part.freezeBuildup === "possible" || part.freezesPrimed === true))
+        ) {
+          contradictoryMechanics.add(m);
+        }
+      }
+    }
+
+    for (const m of candidateBlocked) {
+      if (contradictoryMechanics.has(m)) continue;
+      const relevantParts = parts.filter(
+        (part) =>
+          part.dealsHitDamage ||
+          part.produces?.includes(m) ||
+          part.blockedMechanics?.includes(m),
+      );
+      if (
+        relevantParts.length > 0 &&
+        relevantParts.every((part) => part.blockedMechanics?.includes(m))
+      ) {
+        blockedMechanics.add(m);
+      }
+    }
+    // Preserve explicit top-level `skill.stats` blocks that do not come from `parts[0]`
+    // (e.g. direct overrides in tests or skill-wide flags).
+    for (const m of topLevelBlocked) {
+      if (!part0Blocked.has(m) && !contradictoryMechanics.has(m)) {
+        blockedMechanics.add(m);
+      }
+    }
+    for (const m of socketedBlockedMechanics) {
+      blockedMechanics.add(m);
+    }
+
+    const freezeParts = parts.filter(
+      (part) =>
+        part.dealsHitDamage ||
+        part.freezeBuildup !== undefined ||
+        part.freezesPrimed === true ||
+        part.blockedMechanics?.includes("Freeze"),
+    );
+    if (socketedBlockedMechanics.has("Freeze")) {
+      freezeBuildup = "none";
+      freezesPrimed = false;
+    } else if (contradictoryMechanics.has("Freeze")) {
+      freezeBuildup = "unknown";
+      freezesPrimed = false;
+    } else {
+      const hasUnblockedFreezeBuildup = freezeParts.some(
+        (part) =>
+          part.freezeBuildup === "possible" &&
+          !part.blockedMechanics?.includes("Freeze"),
+      );
+      const allFreezePartsHaveNoBuildup =
+        freezeParts.length > 0 &&
+        freezeParts.every(
+          (part) =>
+            part.blockedMechanics?.includes("Freeze") ||
+            part.freezeBuildup === "none",
+        );
+      freezeBuildup = hasUnblockedFreezeBuildup
+        ? "possible"
+        : allFreezePartsHaveNoBuildup
+          ? "none"
+          : "unknown";
+      freezesPrimed = parts.some(
+        (part) =>
+          part.freezesPrimed === true &&
+          !part.blockedMechanics?.includes("Freeze"),
+      );
+    }
+
+    for (const mechanic of skill.produces) {
+      if (
+        !blockedMechanics.has(mechanic) &&
+        !contradictoryMechanics.has(mechanic)
+      ) {
+        selfProduces.add(mechanic);
+      }
+    }
+    for (const part of parts) {
+      for (const mechanic of part.produces ?? []) {
+        if (
+          !part.blockedMechanics?.includes(mechanic) &&
+          !socketedBlockedMechanics.has(mechanic) &&
+          !contradictoryMechanics.has(mechanic)
+        ) {
+          selfProduces.add(mechanic);
+        }
+      }
+    }
+  } else {
+    const skillBlocked = new Set<MechanicTag>();
+    for (const statId of skill.stats) {
+      addBlockedMechanicsFromStat(statId, skillBlocked);
+    }
+    const fixed = skill.constantStats.find((stat) => stat.id === multiplier);
+    const hasPositiveFreezeBuildup =
+      skill.stats.includes(multiplier) || (fixed !== undefined && fixed.value > 0);
+    const hasCull = skill.stats.includes("has_freeze_cull");
+    if (skillBlocked.has("Freeze") && (hasPositiveFreezeBuildup || hasCull)) {
+      contradictoryMechanics.add("Freeze");
+    }
+    for (const m of skillBlocked) {
+      if (!contradictoryMechanics.has(m)) {
+        blockedMechanics.add(m);
+      }
+    }
+    for (const m of socketedBlockedMechanics) {
+      blockedMechanics.add(m);
+    }
+    // A cull can freeze a primed enemy even with zero buildup. A prohibition
+    // on freezing (including one from a socketed support) overrides both.
+    freezeBuildup =
+      socketedBlockedMechanics.has("Freeze")
+        ? "none"
+        : contradictoryMechanics.has("Freeze")
+          ? "unknown"
+          : blockedMechanics.has("Freeze") || (fixed && fixed.value <= -100)
+            ? "none"
+            : hasPositiveFreezeBuildup
+              ? "possible"
+              : "unknown";
+    freezesPrimed =
+      !blockedMechanics.has("Freeze") &&
+      !contradictoryMechanics.has("Freeze") &&
+      hasCull;
+
+    for (const mechanic of skill.produces) {
+      if (
+        !blockedMechanics.has(mechanic) &&
+        !contradictoryMechanics.has(mechanic)
+      ) {
         selfProduces.add(mechanic);
       }
     }
   }
 
-  if (freezesPrimed || freezeBuildup === "possible") selfProduces.add("Freeze");
-  else selfProduces.delete("Freeze");
+  for (const support of socketedSupportsForTarget) {
+    for (const mechanic of support.addsProduces) {
+      // A stage's own partial break cannot prove its full-break trigger.
+      if (mechanic === "ArmourBreak" && support.triggerMechanics?.includes(mechanic)) continue;
+      if (!blockedMechanics.has(mechanic) && !contradictoryMechanics.has(mechanic)) {
+        selfProduces.add(mechanic);
+      }
+    }
+  }
+
+  if (
+    !contradictoryMechanics.has("Freeze") &&
+    (freezesPrimed || freezeBuildup === "possible")
+  ) {
+    selfProduces.add("Freeze");
+  } else {
+    selfProduces.delete("Freeze");
+  }
 
   const skillMechanics = new Set<MechanicTag>([
     ...selfProduces,
@@ -545,6 +810,8 @@ export function buildTargetSkillProfile(
     hasPrimaryElementalDamage,
     hasAnyElementalDamage,
     blockedMechanics,
+    contradictoryMechanics,
+    hasMissingSkillData,
     blocksAttackSpeedMod,
     blocksCastSpeedMod,
     freezeBuildup,

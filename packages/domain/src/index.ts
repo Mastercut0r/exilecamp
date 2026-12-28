@@ -8,6 +8,7 @@ export * from "./support-compatibility.js";
 export * from "./meta-skill-sockets.js";
 export * from "./support-effects.js";
 export * from "./support-explorer.js";
+export { addBlockedMechanicsFromStat } from "./support-ranking.js";
 export * from "./mechanic-taxonomy.js";
 export * from "./combo-graph.js";
 export * from "./board-mechanics.js";

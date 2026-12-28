@@ -2,12 +2,15 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import {
   GENERATED_DATA_SCHEMA_VERSION,
+  addBlockedMechanicsFromStat,
   type GeneratedDatasetMeta,
   type GeneratedKeywordsDataset,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
   type GeneratedTreeDataset,
+  type MechanicTag,
   type SkillDefinition,
+  type SkillPartMechanics,
   type SupportDefinition,
   type SupportIntent,
 } from "@poe2-planner/domain";
@@ -34,6 +37,7 @@ import {
   parseSkillsLua,
   type RawGemEntry,
   type RawSkillEffect,
+  type RawSkillStatSet,
 } from "./lua-ast.js";
 import {
   parseRepoeGemIcons,
@@ -74,6 +78,156 @@ export interface SyncSummary {
   readonly anointOnlyNotables: number;
   readonly keystoneCount: number;
   readonly outputFiles: readonly string[];
+}
+
+const FREEZE_MULTIPLIER_STAT =
+  "active_skill_hit_damage_freeze_multiplier_+%_final";
+
+export function extractSkillPartMechanics(
+  statSets: readonly RawSkillStatSet[],
+): SkillPartMechanics[] | undefined {
+  // Single-part skills already expose 100% of their stats in `skill.stats` and
+  // `skill.constantStats`. Only multi-part skills need per-statSet mechanics.
+  if (statSets.length <= 1) return undefined;
+
+  return statSets.map((set): SkillPartMechanics => {
+    const dealsHitDamage =
+      set.baseFlagsHit !== false &&
+      !set.stats.includes("base_deal_no_damage") &&
+      !set.stats.includes("display_statset_no_hit_damage");
+
+    const blocked = new Set<MechanicTag>();
+    for (const statId of set.stats) {
+      addBlockedMechanicsFromStat(statId, blocked);
+    }
+
+    const fixedFreezeMult = set.constantStats.find(
+      (stat) => stat.id === FREEZE_MULTIPLIER_STAT,
+    );
+    const freezeBuildup: "none" | "possible" | undefined =
+      fixedFreezeMult && fixedFreezeMult.value <= -100
+        ? "none"
+        : set.stats.includes(FREEZE_MULTIPLIER_STAT) ||
+            (fixedFreezeMult && fixedFreezeMult.value > 0)
+          ? "possible"
+          : undefined;
+    const freezesPrimed = set.stats.includes("has_freeze_cull")
+      ? true
+      : undefined;
+
+    const produces = new Set<MechanicTag>();
+    if (freezeBuildup === "possible" || freezesPrimed) {
+      produces.add("Freeze");
+    }
+
+    const positiveConstLower = set.constantStats
+      .filter((stat) => stat.value > 0)
+      .map((stat) => stat.id.toLowerCase());
+    const statsLower = set.stats.map((stat) => stat.toLowerCase());
+
+    if (
+      statsLower.some(
+        (id) =>
+          id === "active_skill_chill_effect_+%_final" ||
+          id === "always_chill" ||
+          id.includes("chill_on_hit"),
+      ) ||
+      positiveConstLower.some((id) => id.includes("chill_effect_+%"))
+    ) {
+      produces.add("Chill");
+    }
+    if (
+      statsLower.some(
+        (id) =>
+          id === "always_ignite" ||
+          id === "display_fake_attack_hit_ignite" ||
+          id.includes("ignite_on_hit"),
+      ) ||
+      positiveConstLower.some(
+        (id) =>
+          id.includes("ignite_chance_+%") ||
+          id.includes("ignite_effect_+%") ||
+          id.includes("oil_ground_ignite"),
+      )
+    ) {
+      produces.add("Ignite");
+    }
+    if (
+      statsLower.some(
+        (id) => id === "always_shock" || id.includes("shock_on_hit"),
+      ) ||
+      positiveConstLower.some(
+        (id) =>
+          id.includes("shock_chance_+%") || id.includes("shock_effect_+%"),
+      )
+    ) {
+      produces.add("Shock");
+    }
+    if (
+      statsLower.some(
+        (id) =>
+          id.includes("inflict_bleeding_on_hit") ||
+          id.includes("bleeding_on_hit"),
+      ) ||
+      positiveConstLower.some(
+        (id) =>
+          id.includes("chance_to_inflict_bleeding") ||
+          id.includes("bleeding_effect_+%") ||
+          id.includes("apply_ruptured_bleeding"),
+      )
+    ) {
+      produces.add("Bleed");
+    }
+    if (
+      statsLower.some(
+        (id) =>
+          id === "display_skill_poisons_without_hit" ||
+          id === "global_poison_on_hit" ||
+          id.includes("poison_on_hit"),
+      ) ||
+      positiveConstLower.some(
+        (id) =>
+          id.includes("chance_to_poison") || id.includes("poison_effect_+%"),
+      )
+    ) {
+      produces.add("Poison");
+    }
+    if (
+      statsLower.includes("crushing_blow") ||
+      positiveConstLower.some((id) =>
+        id.includes("hit_damage_stun_multiplier_+%"),
+      )
+    ) {
+      produces.add("Stun");
+    }
+    if (
+      statsLower.some(
+        (id) => id.includes("armour_break") && !id.includes("cannot_break_armour"),
+      ) ||
+      positiveConstLower.some((id) => id.includes("armour_break"))
+    ) {
+      produces.add("ArmourBreak");
+    }
+
+    const blockedMechanics = [...blocked].sort();
+    // In PoE 2, explicit `never_*` / `cannot_*` overrides inherited scaling
+    // stats (e.g. Charged Slash's Readied Spin or Boneshatter's stun multiplier).
+    // Only keep an explicit override conflict (e.g. `has_freeze_cull` + `never_freeze`).
+    for (const blockedMechanic of blocked) {
+      if (blockedMechanic === "Freeze" && freezesPrimed) continue;
+      produces.delete(blockedMechanic);
+    }
+    const sortedProduces = [...produces].sort();
+
+    return {
+      ...(set.label ? { label: set.label } : {}),
+      dealsHitDamage,
+      ...(blockedMechanics.length > 0 ? { blockedMechanics } : {}),
+      ...(sortedProduces.length > 0 ? { produces: sortedProduces } : {}),
+      ...(freezeBuildup ? { freezeBuildup } : {}),
+      ...(freezesPrimed ? { freezesPrimed } : {}),
+    };
+  });
 }
 
 // Keep only launch patterns with a verified mapping of every part. A repeated
@@ -213,6 +367,7 @@ export function buildSkillsAndSupportsDatasets(params: {
           : undefined;
 
       const projectileLaunch = classifyProjectileLaunch(effect?.statSets ?? []);
+      const skillParts = extractSkillPartMechanics(effect?.statSets ?? []);
       const timedChaosDoT = effect?.statSets.some((set) =>
         set.stats.includes("base_chaos_damage_to_deal_per_minute") &&
         set.stats.includes("base_decay_to_inflict_per_minute") &&
@@ -244,6 +399,7 @@ export function buildSkillsAndSupportsDatasets(params: {
           : {}),
         constantStats,
         stats,
+        ...(skillParts ? { skillParts } : {}),
         ...(projectileLaunch ? { projectileLaunch } : {}),
         ...(timedChaosDoT ? { timedChaosDoT: true } : {}),
         ...(translatedEffects && translatedEffects.coreEffects.length > 0

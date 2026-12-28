@@ -2418,3 +2418,446 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
     expect(socketed.variant("ColdExposureSupport").primaryRankingReason?.code).toBe("freezeBuildupOnly");
   });
 });
+
+describe("delta-based ailment conflicts and context-dependent scoring for Elemental Focus (#184)", () => {
+  const skillById = new Map(SKILLS_DATA.skills.map((entry) => [entry.id, entry]));
+  const skill = (id: string) => {
+    const found = skillById.get(id);
+    if (!found) throw new Error("Missing skill " + id);
+    return found;
+  };
+  const heraldOfIce = skill("HeraldOfIce");
+  const shred = skill("WolfShred");
+  const lunarAssault = skill("LunarAssault");
+  const arcticHowl = skill("WolfArcticHowl");
+  const comet = skill("Comet");
+
+  function findSupportVariant(
+    target: SkillDefinition,
+    role: "clear" | "setup" | "payoff" | "utility",
+    supportId: string,
+    options: SupportExplorerQueryOptions = {},
+  ) {
+    const result = exploreCompatibleSupports(target, role, SUPPORTS_DATA.supports, {
+      lineage: "exclude",
+      ...options,
+    });
+    const variant = result.groups
+      .flatMap((group) => group.variants)
+      .find((candidate) => candidate.support.id === supportId);
+    if (!variant) {
+      throw new Error(`Support ${supportId} not found for ${target.id}`);
+    }
+    return { result, variant };
+  }
+
+  it("does not report a Freeze conflict or deduct points for Elemental Focus on Herald of Ice or Shred", () => {
+    const planWithExternalFreezer = createEmptyBuildPlan({
+      id: "hoi-shred-plan",
+      name: "Cold Wolf",
+      className: "Druid",
+      focusTags: ["Cold", "Freeze"],
+      skillSlots: [
+        {
+          id: "slot-hoi",
+          role: "payoff",
+          skillId: heraldOfIce.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+      ],
+    });
+
+    const hoiCold = findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold"],
+    });
+    const hoiColdFreeze = findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      buildProducedMechanics: ["Freeze"],
+      buildContext: {
+        plan: planWithExternalFreezer,
+        currentSlotId: "slot-hoi",
+        skillsById: skillById,
+      },
+    });
+
+    expect(hoiColdFreeze.variant.recommendationScore).toBe(
+      hoiCold.variant.recommendationScore,
+    );
+    expect(hoiColdFreeze.variant.rankingReasons.some((r) => r.kind === "provenConflict")).toBe(
+      false,
+    );
+    expect(hoiColdFreeze.variant.rankingReasons.some((r) => r.mechanic === "Freeze")).toBe(
+      false,
+    );
+    expect(hoiColdFreeze.variant.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "directPrimaryDamageMatch",
+    });
+    expect(hoiColdFreeze.variant.support.drawbacks).toContainEqual(
+      expect.objectContaining({
+        kind: "cannotInflictAilment",
+        statId: "cannot_inflict_elemental_ailments",
+      }),
+    );
+    expect(hoiColdFreeze.variant.compatibilityWithOtherSocketed.compatible).toBe(true);
+
+    const shredCold = findSupportVariant(shred, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold"],
+    });
+    const shredColdFreeze = findSupportVariant(shred, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      buildProducedMechanics: ["Freeze"],
+      buildContext: {
+        plan: planWithExternalFreezer,
+        currentSlotId: "slot-shred",
+        skillsById: skillById,
+      },
+    });
+
+    expect(shredColdFreeze.variant.recommendationScore).toBe(
+      shredCold.variant.recommendationScore,
+    );
+    expect(shredColdFreeze.variant.rankingReasons.some((r) => r.kind === "provenConflict")).toBe(
+      false,
+    );
+    expect(shredColdFreeze.variant.rankingReasons.some((r) => r.mechanic === "Freeze")).toBe(
+      false,
+    );
+    expect(shredColdFreeze.variant.compatibilityWithOtherSocketed.compatible).toBe(true);
+  });
+
+  it("shows local Freeze loss on Lunar Assault and Arctic Howl as a trade-off without goal/dependency and as a contextual conflict with goal or dependency", () => {
+    for (const [target, conflictCode, tradeoffCode] of [
+      [
+        lunarAssault,
+        "supportBlocksTargetOrFocusAilment",
+        "supportBlocksTargetOwnAilmentTradeoff",
+      ],
+      [
+        arcticHowl,
+        "supportBlocksTargetPrimedFreeze",
+        "supportBlocksTargetPrimedFreezeTradeoff",
+      ],
+    ] as const) {
+      // Payoff without Freeze goal or dependency -> transparent local trade-off, 0 penalty
+      const payoffColdOnly = findSupportVariant(target, "payoff", "ElementalFocusSupport", {
+        focusTags: ["Cold"],
+      });
+      expect(payoffColdOnly.variant.primaryRankingReason).toMatchObject({
+        kind: "localTradeoff",
+        code: tradeoffCode,
+        mechanic: "Freeze",
+      });
+
+      // Setup role alone does NOT prove Freeze intent -> still local trade-off, 0 penalty
+      const setupColdOnly = findSupportVariant(target, "setup", "ElementalFocusSupport", {
+        focusTags: ["Cold"],
+      });
+      expect(setupColdOnly.variant.primaryRankingReason).toMatchObject({
+        kind: "localTradeoff",
+        code: tradeoffCode,
+        mechanic: "Freeze",
+      });
+
+      // With Freeze profile goal -> provenConflict + contextual penalty (-16 payoff, -24 setup)
+      const payoffWithGoal = findSupportVariant(target, "payoff", "ElementalFocusSupport", {
+        focusTags: ["Cold", "Freeze"],
+      });
+      expect(payoffWithGoal.variant.primaryRankingReason).toMatchObject({
+        kind: "provenConflict",
+        code: conflictCode,
+        mechanic: "Freeze",
+      });
+      expect(payoffColdOnly.variant.recommendationScore - payoffWithGoal.variant.recommendationScore).toBe(16);
+
+      const setupWithGoal = findSupportVariant(target, "setup", "ElementalFocusSupport", {
+        focusTags: ["Cold", "Freeze"],
+      });
+      expect(setupWithGoal.variant.primaryRankingReason).toMatchObject({
+        kind: "provenConflict",
+        code: conflictCode,
+        mechanic: "Freeze",
+      });
+      expect(setupColdOnly.variant.recommendationScore - setupWithGoal.variant.recommendationScore).toBe(24);
+
+      // Socketing remains allowed
+      expect(payoffWithGoal.variant.compatibilityWithOtherSocketed.compatible).toBe(true);
+    }
+
+    // Another Freeze source in the build does NOT erase the local Freeze loss on Arctic Howl or Lunar Assault,
+    // and a Freeze consumer in another slot (e.g. Herald of Ice / Shred) creates a concrete setup dependency.
+    const buildWithAnotherFreezerAndConsumer = createEmptyBuildPlan({
+      id: "multi-freeze-plan",
+      name: "Wolf",
+      className: "Druid",
+      focusTags: ["Cold"],
+      skillSlots: [
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: arcticHowl.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-hoi",
+          role: "payoff",
+          skillId: heraldOfIce.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+      ],
+    });
+
+    const howlWithDep = findSupportVariant(arcticHowl, "setup", "ElementalFocusSupport", {
+      focusTags: ["Cold"],
+      buildProducedMechanics: ["Freeze"],
+      buildContext: {
+        plan: buildWithAnotherFreezerAndConsumer,
+        currentSlotId: "slot-howl",
+        skillsById: skillById,
+      },
+    });
+    expect(howlWithDep.variant.primaryRankingReason).toMatchObject({
+      kind: "provenConflict",
+      code: "supportBlocksTargetPrimedFreeze",
+      mechanic: "Freeze",
+    });
+
+    // Even with ONLY another Freeze producer (no consumer, no Freeze profile goal),
+    // the local loss on Arctic Howl remains transparently visible.
+    const planWithOnlyProducer = {
+      ...buildWithAnotherFreezerAndConsumer,
+      skillSlots: buildWithAnotherFreezerAndConsumer.skillSlots.filter(
+        (slot) => slot.id !== "slot-hoi",
+      ),
+    };
+    const howlWithOtherFreezerOnly = findSupportVariant(
+      arcticHowl,
+      "payoff",
+      "ElementalFocusSupport",
+      {
+        focusTags: ["Cold"],
+        buildProducedMechanics: ["Freeze"],
+        buildContext: {
+          plan: planWithOnlyProducer,
+          currentSlotId: "slot-howl",
+          skillsById: skillById,
+        },
+      },
+    );
+    expect(howlWithOtherFreezerOnly.variant.primaryRankingReason).toMatchObject({
+      kind: "localTradeoff",
+      code: "supportBlocksTargetPrimedFreezeTradeoff",
+      mechanic: "Freeze",
+    });
+
+    // Same-slot active support dependency (e.g. Ice Bite already socketed on Lunar Assault)
+    // escalates Elemental Focus to a provenConflict even without Freeze in focusTags.
+    const lunarWithIceBite = findSupportVariant(lunarAssault, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold"],
+      socketedSupportIds: ["IceBiteSupport"],
+    });
+    expect(lunarWithIceBite.variant.primaryRankingReason).toMatchObject({
+      kind: "provenConflict",
+      code: "supportBlocksTargetOrFocusAilment",
+      mechanic: "Freeze",
+    });
+  });
+
+  it("keeps ranking and reasons consistent across socketing, active variants, visible stages, and Meta targets", () => {
+    // Socketing Elemental Focus itself must not erase its own Freeze conflict on Lunar Assault
+    const unsocketed = findSupportVariant(lunarAssault, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+    });
+    const socketed = findSupportVariant(lunarAssault, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      socketedSupportIds: ["ElementalFocusSupport"],
+    });
+    expect(socketed.variant.recommendationScore).toBe(unsocketed.variant.recommendationScore);
+    expect(socketed.variant.primaryRankingReason).toEqual(unsocketed.variant.primaryRankingReason);
+
+    // If another active support already blocks Freeze (Biting Frost), Elemental Focus does not add
+    // a duplicate Freeze conflict, while Lunar Assault's own Chill remains a local trade-off.
+    const withBitingFrost = findSupportVariant(lunarAssault, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      socketedSupportIds: ["BitingFrostSupport"],
+    });
+    expect(withBitingFrost.variant.rankingReasons.some((r) => r.mechanic === "Freeze")).toBe(false);
+    expect(withBitingFrost.variant.primaryRankingReason).toMatchObject({
+      kind: "localTradeoff",
+      code: "supportBlocksTargetOwnAilmentTradeoff",
+      mechanic: "Chill",
+    });
+
+    // Multi-stage family consistency: Elemental Armament II does not block ailments,
+    // while Lineage stage Elemental Confluence blocks elemental ailments on Lunar Assault.
+    const armWithLineage = exploreCompatibleSupports(
+      lunarAssault,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "include", focusTags: ["Cold", "Freeze"] },
+    );
+    const armGroup = armWithLineage.groups.find((g) => g.gemFamily === "Elemental Armament");
+    expect(armGroup).toBeDefined();
+    const stageTwo = armGroup!.variants.find((v) => v.support.id === "ElementalArmamentSupportTwo");
+    const lineageStage = armGroup!.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupportThree",
+    );
+    expect(stageTwo?.primaryRankingReason?.kind).toBe("directBenefit");
+    expect(lineageStage?.primaryRankingReason).toMatchObject({
+      kind: "provenConflict",
+      code: "supportBlocksTargetOrFocusAilment",
+      mechanic: "Freeze",
+    });
+
+    // Meta target attribution: scope conflict strictly to the affected socketed skill
+    const metaTarget = findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      socketedActiveSkills: [lunarAssault],
+      targetFilter: "socketed",
+    });
+    expect(metaTarget.variant.primaryRankingReason).toMatchObject({
+      kind: "provenConflict",
+      code: "supportBlocksTargetOrFocusAilment",
+      mechanic: "Freeze",
+      target: { skillId: "LunarAssault", targetKind: "socketed" },
+    });
+    const metaMain = findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+      socketedActiveSkills: [lunarAssault],
+      targetFilter: "main",
+    });
+    expect(metaMain.variant.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "directPrimaryDamageMatch",
+      target: { skillId: "HeraldOfIce", targetKind: "main" },
+    });
+  });
+
+  it("treats missing, contradictory, or unproven hit-element evidence as uncertain without conflict penalties and preserves other conflicts", () => {
+    // Unproven Cold-hit skill (Comet) with Freeze goal -> openCondition, 0 penalty
+    const cometCold = findSupportVariant(comet, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold"],
+    });
+    const cometColdFreeze = findSupportVariant(comet, "payoff", "ElementalFocusSupport", {
+      focusTags: ["Cold", "Freeze"],
+    });
+    expect(cometColdFreeze.variant.recommendationScore).toBe(
+      cometCold.variant.recommendationScore,
+    );
+    expect(cometColdFreeze.variant.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "supportBlocksUncertainTargetAilment",
+      mechanic: "Freeze",
+    });
+
+    // Missing catalog data -> uncertain, 0 penalty
+    const missingDataSkill: SkillDefinition = {
+      ...comet,
+      id: "SyntheticMissingData",
+      name: "Missing Data Skill",
+      localizedName: { en: "Missing Data Skill", de: "Unbekannter Skill" },
+      skillTypes: [],
+      stats: [],
+      constantStats: [],
+      skillParts: undefined,
+      produces: [],
+      consumes: [],
+    };
+    const efSupport = SUPPORTS_DATA.supports.find((s) => s.id === "ElementalFocusSupport")!;
+    const missingCompatSupport: SupportDefinition = {
+      ...efSupport,
+      requireSkillTypes: [],
+    };
+    const missingRes = exploreCompatibleSupports(
+      missingDataSkill,
+      "payoff",
+      [missingCompatSupport],
+      { focusTags: ["Freeze"] },
+    );
+    expect(missingRes.groups[0]?.variants[0]?.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "supportBlocksUncertainTargetAilment",
+      mechanic: "Freeze",
+    });
+
+    // Contradictory part evidence (same part claims both Freeze production and Freeze block) -> uncertain, 0 penalty
+    const contradictorySkill: SkillDefinition = {
+      ...heraldOfIce,
+      id: "SyntheticContradictory",
+      skillParts: [
+        {
+          label: "Hit",
+          dealsHitDamage: true,
+          produces: ["Freeze"],
+          blockedMechanics: ["Freeze"],
+          freezeBuildup: "possible",
+        },
+      ],
+    };
+    const contradictoryRes = findSupportVariant(
+      contradictorySkill,
+      "payoff",
+      "ElementalFocusSupport",
+      { focusTags: ["Cold"] },
+    );
+    expect(contradictoryRes.variant.primaryRankingReason).toMatchObject({
+      kind: "openCondition",
+      code: "supportBlocksUncertainTargetAilment",
+      mechanic: "Freeze",
+    });
+
+    // Unchanged other conflicts: Cold Exposure on Herald of Ice & Ice Bite on Shred still report
+    // targetBlocksSelfTriggerMechanic, and Glaciation on Arctic Howl still reports noFreezeBuildup.
+    expect(
+      findSupportVariant(heraldOfIce, "payoff", "ColdExposureSupport", {
+        focusTags: ["Cold", "Freeze"],
+      }).variant.primaryRankingReason,
+    ).toMatchObject({
+      kind: "provenConflict",
+      code: "targetBlocksSelfTriggerMechanic",
+      mechanic: "Freeze",
+    });
+    expect(
+      findSupportVariant(shred, "payoff", "IceBiteSupport", {
+        focusTags: ["Cold", "Freeze"],
+      }).variant.primaryRankingReason,
+    ).toMatchObject({
+      kind: "provenConflict",
+      code: "targetBlocksSelfTriggerMechanic",
+      mechanic: "Freeze",
+    });
+    expect(
+      findSupportVariant(arcticHowl, "payoff", "FreezeSupport", {
+        focusTags: ["Cold", "Freeze"],
+      }).variant.primaryRankingReason,
+    ).toMatchObject({
+      kind: "provenConflict",
+      code: "noFreezeBuildup",
+      mechanic: "Freeze",
+    });
+  });
+});

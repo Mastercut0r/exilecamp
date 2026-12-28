@@ -2387,4 +2387,93 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       "Beim ersten kritischen Treffer aktiviert Mal des Scharfschützen, bleibt aber für seine Restdauer (8 s) auf dem Ziel.",
     );
   });
+
+  it("shows no Freeze conflict for Elemental Focus on Herald of Ice or Shred, while keeping local trade-off/conflict visible on Lunar Assault and Arctic Howl in DE and EN (#184)", () => {
+    const hoi = POE2_SKILLS.find((s) => s.id === "HeraldOfIce")!;
+    const shred = POE2_SKILLS.find((s) => s.id === "WolfShred")!;
+    const lunar = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const howl = POE2_SKILLS.find((s) => s.id === "WolfArcticHowl")!;
+    const efCatalog = supportsByFamilies("Elemental Focus");
+
+    const mountScenario = (
+      skill: SkillDefinition,
+      focusTags: readonly string[],
+      locale: SupportedLocale,
+    ) => {
+      const build = createEmptyBuildPlan({
+        id: `ef-${skill.id}-${focusTags.join("-")}`,
+        name: "Wolf",
+        className: "Druid",
+        focusTags,
+        skillSlots: [
+          {
+            id: "slot-1",
+            role: "payoff",
+            skillId: skill.id,
+            activeVariantId: "v1",
+            variants: [{ id: "v1", name: "Variant 1", supportIds: [] }],
+          },
+        ],
+      });
+      mountWorkbench({
+        build,
+        slot: build.skillSlots[0]!,
+        skill,
+        locale,
+        catalog: efCatalog,
+      });
+      const card = getSupportCards()[0];
+      expect(card).toBeDefined();
+      return card!;
+    };
+
+    for (const locale of ["de", "en"] as const) {
+      const de = locale === "de";
+
+      // Herald of Ice + Cold + Freeze -> no Freeze conflict, damage fit + general ailment drawback remain visible
+      const hoiCard = mountScenario(hoi, ["Cold", "Freeze"], locale);
+      expect(hoiCard.querySelector('[data-ranking-reason-kind="provenConflict"]')).toBeNull();
+      expect(hoiCard.querySelector('[data-ranking-reason-code="directPrimaryDamageMatch"]')).not.toBeNull();
+      expect(hoiCard.textContent).toContain("Cannot Inflict Elemental Ailments");
+
+      // Shred + Cold + Freeze -> no Freeze conflict, drawback stays visible
+      const shredCard = mountScenario(shred, ["Cold", "Freeze"], locale);
+      expect(shredCard.querySelector('[data-ranking-reason-kind="provenConflict"]')).toBeNull();
+      expect(shredCard.textContent).toContain("Cannot Inflict Elemental Ailments");
+
+      // Lunar Assault: Cold only -> Local trade-off; Cold + Freeze -> Conflict (scoped to Lunar Assault)
+      const lunarTradeoff = mountScenario(lunar, ["Cold"], locale);
+      expect(
+        lunarTradeoff.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+      ).toContain(de ? "Lokaler Trade-off" : "Local trade-off");
+      expect(
+        lunarTradeoff.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+      ).toContain(de ? "Mondangriff" : "Lunar Assault");
+
+      const lunarConflict = mountScenario(lunar, ["Cold", "Freeze"], locale);
+      expect(
+        lunarConflict.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+      ).toContain(de ? "Konflikt" : "Conflict");
+      expect(
+        lunarConflict.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+      ).not.toMatch(/Build-Profil|build profile/i);
+
+      // Arctic Howl: Cold only -> primed-freeze Local trade-off; Cold + Freeze -> primed-freeze Conflict
+      const howlTradeoff = mountScenario(howl, ["Cold"], locale);
+      expect(
+        howlTradeoff.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+      ).toContain(de ? "Lokaler Trade-off" : "Local trade-off");
+      expect(
+        howlTradeoff.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+      ).toContain(de ? "vorbereitete Gegner" : "Primed for Freeze");
+
+      const howlConflict = mountScenario(howl, ["Cold", "Freeze"], locale);
+      expect(
+        howlConflict.querySelector('[data-testid="support-ranking-reason-kind"]')?.textContent,
+      ).toContain(de ? "Konflikt" : "Conflict");
+      expect(
+        howlConflict.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
+      ).toContain(de ? "vorbereitete Gegner" : "Primed for Freeze");
+    }
+  });
 });

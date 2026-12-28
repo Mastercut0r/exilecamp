@@ -40,6 +40,7 @@ import {
 } from "./support-effects.js";
 import {
   ELEMENTAL_DAMAGE_TYPES,
+  EXPLICIT_FOCUS_TAG_TO_MECHANICS,
   FOCUS_TAG_TO_DAMAGE_TYPE,
   FOCUS_TAG_TO_MECHANICS,
   SUPPORT_RANKING_REASON_CODES,
@@ -47,6 +48,7 @@ import {
   SYNERGY_MECHANICS_BY_DAMAGE_TYPE,
   addDamageTypeFromStatRestriction,
   analyzeSupportRankingSignals,
+  assessTargetOwnMechanicCapability,
   buildTargetSkillProfile,
   createSupportRankingReason,
   sortAndDeduplicateRankingReasons,
@@ -503,12 +505,25 @@ const CHARGE_MECHANICS: readonly MechanicTag[] = [
 interface ScoringContext {
   readonly mainTarget: TargetSkillProfile;
   readonly socketedTargets: readonly TargetSkillProfile[];
+  readonly mainSocketedSupports: readonly SupportDefinition[];
+  readonly socketedSupportsBySkillId: ReadonlyMap<string, readonly SupportDefinition[]>;
   readonly role: SkillRole;
   readonly missingMechanicsSet: ReadonlySet<MechanicTag>;
   readonly focusTags: readonly string[];
   readonly focusTagSetLower: ReadonlySet<string>;
   readonly focusDamageTypes: ReadonlySet<DamageElementTag>;
   readonly focusMechanics: ReadonlySet<MechanicTag>;
+  /**
+   * Primary mechanics explicitly requested by `focusTags`
+   * (e.g. `"Freeze"` -> `{"Freeze"}`, without expanding into `"Chill"`).
+   */
+  readonly explicitFocusMechanics: ReadonlySet<MechanicTag>;
+  /**
+   * Mechanics actively consumed by other slots in `buildContext` (skills' `consumes`
+   * or other slots' active supports' `addsConsumes`), representing concrete build-level
+   * setup dependencies without counting the current target skill's own `consumes`.
+   */
+  readonly otherSlotsConsumedMechanics: ReadonlySet<MechanicTag>;
   readonly buildHasElementalFocus: boolean;
   readonly buildHasMinionFocus: boolean;
   /**
@@ -541,6 +556,7 @@ function buildScoringContext(
 
   const focusDamageTypes = new Set<DamageElementTag>();
   const focusMechanics = new Set<MechanicTag>();
+  const explicitFocusMechanics = new Set<MechanicTag>();
   for (const lower of focusTagSetLower) {
     const dmgType = FOCUS_TAG_TO_DAMAGE_TYPE[lower];
     if (dmgType) {
@@ -550,6 +566,12 @@ function buildScoringContext(
     if (mappedMechanics) {
       for (const mechanic of mappedMechanics) {
         focusMechanics.add(mechanic);
+      }
+    }
+    const explicitMapped = EXPLICIT_FOCUS_TAG_TO_MECHANICS[lower];
+    if (explicitMapped) {
+      for (const mechanic of explicitMapped) {
+        explicitFocusMechanics.add(mechanic);
       }
     }
   }
@@ -619,6 +641,7 @@ function buildScoringContext(
     }
   }
 
+  const otherSlotsConsumedMechanics = new Set<MechanicTag>();
   const freezeBuildupSources: SupportRankingReasonSourceRef[] = [];
   const seenFreezeSourceIds = new Set<string>();
   const addFreezeBuildupSource = (candidate: SkillDefinition) => {
@@ -630,19 +653,33 @@ function buildScoringContext(
     });
   };
 
-  if (buildContext?.skillsById) {
+  if (buildContext) {
     for (const slot of buildContext.plan.skillSlots) {
       if (slot.id === buildContext.currentSlotId) continue;
-      if (!slot.skillId) continue;
-      const otherSkill = buildContext.skillsById.get(slot.skillId);
-      if (!otherSkill) continue;
       const activeVariant = getActiveSupportVariant(slot);
       const otherSupports = (activeVariant?.supportIds ?? [])
         .map((supportId) => supportsById.get(supportId))
         .filter((entry): entry is SupportDefinition => entry !== undefined);
+      for (const sup of otherSupports) {
+        for (const consumed of sup.addsConsumes) {
+          otherSlotsConsumedMechanics.add(consumed);
+        }
+      }
+
+      if (!buildContext.skillsById || !slot.skillId) continue;
+      const otherSkill = buildContext.skillsById.get(slot.skillId);
+      if (!otherSkill) continue;
+      for (const consumed of otherSkill.consumes) {
+        otherSlotsConsumedMechanics.add(consumed);
+      }
       const otherSocketedSkills = (activeVariant?.socketedSkillIds ?? [])
         .map((skillId) => buildContext.skillsById?.get(skillId))
         .filter((entry): entry is SkillDefinition => entry !== undefined);
+      for (const otherSocketed of otherSocketedSkills) {
+        for (const consumed of otherSocketed.consumes) {
+          otherSlotsConsumedMechanics.add(consumed);
+        }
+      }
 
       const mainSupportsForOther: SupportDefinition[] = [];
       const socketedSupportsForOther = new Map<string, SupportDefinition[]>();
@@ -697,12 +734,16 @@ function buildScoringContext(
   return {
     mainTarget,
     socketedTargets,
+    mainSocketedSupports,
+    socketedSupportsBySkillId,
     role,
     missingMechanicsSet,
     focusTags,
     focusTagSetLower,
     focusDamageTypes,
     focusMechanics,
+    explicitFocusMechanics,
+    otherSlotsConsumedMechanics,
     buildHasElementalFocus,
     buildHasMinionFocus,
     buildActiveProducers,
@@ -1671,11 +1712,76 @@ interface SupportTargetScoreResult {
   readonly hasBlockingConflict: boolean;
 }
 
+const BLOCKED_MECHANIC_DISPLAY_ORDER: Readonly<
+  Partial<Record<MechanicTag, number>>
+> = {
+  Freeze: 1,
+  Ignite: 2,
+  Shock: 3,
+  Bleed: 4,
+  Poison: 5,
+  Stun: 6,
+  ArmourBreak: 7,
+  Rage: 8,
+  Chill: 20,
+};
+
+function sortBlockedMechanicsForDisplay(
+  mechanics: ReadonlySet<MechanicTag>,
+): MechanicTag[] {
+  return [...mechanics].sort((a, b) => {
+    const orderA = BLOCKED_MECHANIC_DISPLAY_ORDER[a] ?? 10;
+    const orderB = BLOCKED_MECHANIC_DISPLAY_ORDER[b] ?? 10;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.localeCompare(b, "en");
+  });
+}
+
+function collectSameSlotTargetDependencies(
+  otherSocketedSupportsForTarget: readonly SupportDefinition[],
+): ReadonlySet<MechanicTag> {
+  const required = new Set<MechanicTag>();
+  for (const other of otherSocketedSupportsForTarget) {
+    const otherSignals = analyzeSupportRankingSignals(other);
+    for (const mechanic of otherSignals.selfTriggerMechanics) {
+      required.add(mechanic);
+    }
+    for (const mechanic of otherSignals.selfScalingMechanics) {
+      required.add(mechanic);
+    }
+  }
+  return required;
+}
+
+function collectSiblingTargetConsumedMechanics(
+  target: TargetSkillProfile,
+  ctx: ScoringContext,
+): ReadonlySet<MechanicTag> {
+  const consumed = new Set<MechanicTag>(ctx.otherSlotsConsumedMechanics);
+  const siblingTargets =
+    target.targetKind === "main"
+      ? ctx.socketedTargets
+      : [
+          ctx.mainTarget,
+          ...ctx.socketedTargets.filter(
+            (candidate) => candidate.skill.id !== target.skill.id,
+          ),
+        ];
+  for (const sibling of siblingTargets) {
+    if (sibling.skill.id === target.skill.id) continue;
+    for (const mechanic of sibling.skill.consumes) {
+      consumed.add(mechanic);
+    }
+  }
+  return consumed;
+}
+
 function scoreSupportForTarget(
   support: SupportDefinition,
   signals: SupportRankingSignals,
   target: TargetSkillProfile,
   ctx: ScoringContext,
+  otherSameSlotDependencies: ReadonlySet<MechanicTag>,
 ): SupportTargetScoreResult {
   let score = 0;
   const reasons: SupportRankingReason[] = [];
@@ -1793,31 +1899,93 @@ function scoreSupportForTarget(
   }
 
   let blocksFocusedOrSkillAilment = false;
-  for (const blocked of signals.blockedMechanics) {
+  const targetExternalConsumers = collectSiblingTargetConsumedMechanics(
+    target,
+    ctx,
+  );
+  const blockedConflictReasons: SupportRankingReason[] = [];
+  const blockedTradeoffReasons: SupportRankingReason[] = [];
+  const blockedUncertainReasons: SupportRankingReason[] = [];
+
+  for (const blocked of sortBlockedMechanicsForDisplay(signals.blockedMechanics)) {
     const isConsumedPayoff =
       signals.explicitConsumes.has(blocked) && ctx.role === "payoff";
     if (isConsumedPayoff) {
       continue;
     }
-    if (
-      ctx.focusMechanics.has(blocked) ||
-      target.selfProduces.has(blocked)
-    ) {
-      blocksFocusedOrSkillAilment = true;
+
+    const capability = assessTargetOwnMechanicCapability(target, blocked);
+    if (capability.status === "alreadyBlocked" || capability.status === "none") {
+      continue;
+    }
+
+    const hasProfileGoal = ctx.explicitFocusMechanics.has(blocked);
+    const hasMechanicalDependency =
+      ctx.missingMechanicsSet.has(blocked) ||
+      targetExternalConsumers.has(blocked) ||
+      otherSameSlotDependencies.has(blocked);
+    const hasRelevantContext = hasProfileGoal || hasMechanicalDependency;
+
+    if (capability.status === "proven") {
       // A consumer needs an already frozen enemy, even when it prevents new freezes.
-      if (blocked === "Freeze" && signals.explicitConsumes.has(blocked)) continue;
-      reasons.push(
+      if (blocked === "Freeze" && signals.explicitConsumes.has(blocked)) {
+        if (hasRelevantContext) {
+          blocksFocusedOrSkillAilment = true;
+        }
+        continue;
+      }
+
+      if (hasRelevantContext) {
+        blocksFocusedOrSkillAilment = true;
+        blockedConflictReasons.push(
+          createSupportRankingReason({
+            kind: "provenConflict",
+            code: capability.primedOnly
+              ? "supportBlocksTargetPrimedFreeze"
+              : "supportBlocksTargetOrFocusAilment",
+            target: target.targetRef,
+            mechanic: blocked,
+            conditionScope: "selfTrigger",
+          }),
+        );
+      } else {
+        blockedTradeoffReasons.push(
+          createSupportRankingReason({
+            kind: "localTradeoff",
+            code: capability.primedOnly
+              ? "supportBlocksTargetPrimedFreezeTradeoff"
+              : "supportBlocksTargetOwnAilmentTradeoff",
+            target: target.targetRef,
+            mechanic: blocked,
+            conditionScope: "selfTrigger",
+          }),
+        );
+      }
+      continue;
+    }
+
+    // capability.status === "uncertain": missing, contradictory, or unproven hit-element evidence
+    if (capability.reason === "contradictory" || hasRelevantContext) {
+      blockedUncertainReasons.push(
         createSupportRankingReason({
-          kind: "provenConflict",
-          code: "supportBlocksTargetOrFocusAilment",
+          kind: "openCondition",
+          code: "supportBlocksUncertainTargetAilment",
           target: target.targetRef,
           mechanic: blocked,
           conditionScope: "selfTrigger",
         }),
       );
-      break;
     }
   }
+
+  if (blockedConflictReasons.length > 0) {
+    reasons.push(blockedConflictReasons[0]!);
+  } else if (blockedTradeoffReasons.length > 0) {
+    reasons.push(blockedTradeoffReasons[0]!);
+  } else if (blockedUncertainReasons.length > 0) {
+    reasons.push(blockedUncertainReasons[0]!);
+  }
+
   if (blocksFocusedOrSkillAilment) {
     score -= ctx.role === "setup" ? 24 : 16;
   }
@@ -2466,6 +2634,51 @@ function resolveEligibleTargetsForSupport(
   return targets;
 }
 
+function resolveTargetBaselineWithoutCandidateFamily(
+  target: TargetSkillProfile,
+  candidateSupport: SupportDefinition,
+  ctx: ScoringContext,
+): {
+  readonly baselineTarget: TargetSkillProfile;
+  readonly otherSameSlotDependencies: ReadonlySet<MechanicTag>;
+} {
+  const rawSocketedForTarget =
+    target.targetKind === "main"
+      ? ctx.mainSocketedSupports
+      : (ctx.socketedSupportsBySkillId.get(target.skill.id) ?? []);
+
+  const containsCandidateFamily = rawSocketedForTarget.some(
+    (entry) =>
+      entry.id === candidateSupport.id ||
+      (candidateSupport.gemFamily.length > 0 &&
+        entry.gemFamily === candidateSupport.gemFamily),
+  );
+
+  const otherSocketedForTarget = containsCandidateFamily
+    ? rawSocketedForTarget.filter(
+        (entry) =>
+          entry.id !== candidateSupport.id &&
+          (candidateSupport.gemFamily.length === 0 ||
+            entry.gemFamily !== candidateSupport.gemFamily),
+      )
+    : rawSocketedForTarget;
+
+  const baselineTarget = containsCandidateFamily
+    ? buildTargetSkillProfile(
+        target.skill,
+        target.targetKind,
+        otherSocketedForTarget,
+      )
+    : target;
+
+  return {
+    baselineTarget,
+    otherSameSlotDependencies: collectSameSlotTargetDependencies(
+      otherSocketedForTarget,
+    ),
+  };
+}
+
 function scoreSupportForContext(
   support: SupportDefinition,
   ctx: ScoringContext,
@@ -2480,8 +2693,20 @@ function scoreSupportForContext(
   );
 
   let bestResult: SupportTargetScoreResult | undefined;
+  let uniqueBaselineTarget: TargetSkillProfile | undefined;
   for (const target of eligibleTargets) {
-    const candidate = scoreSupportForTarget(support, signals, target, ctx);
+    const { baselineTarget, otherSameSlotDependencies } =
+      resolveTargetBaselineWithoutCandidateFamily(target, support, ctx);
+    if (eligibleTargets.length === 1) {
+      uniqueBaselineTarget = baselineTarget;
+    }
+    const candidate = scoreSupportForTarget(
+      support,
+      signals,
+      baselineTarget,
+      ctx,
+      otherSameSlotDependencies,
+    );
     if (
       bestResult === undefined ||
       candidate.score > bestResult.score
@@ -2491,10 +2716,23 @@ function scoreSupportForContext(
   }
 
   // A ranking fallback or the highest score cannot identify a unique target.
-  const result = bestResult ?? scoreSupportForTarget(support, signals, ctx.mainTarget, ctx);
-  const target = eligibleTargets.length === 1 ? eligibleTargets[0] : undefined;
-  const effectCondition = target && getEffectCondition(support, signals, target);
-  return effectCondition ? { ...result, effectCondition } : result;
+  const fallback =
+    bestResult ??
+    (() => {
+      const { baselineTarget, otherSameSlotDependencies } =
+        resolveTargetBaselineWithoutCandidateFamily(ctx.mainTarget, support, ctx);
+      return scoreSupportForTarget(
+        support,
+        signals,
+        baselineTarget,
+        ctx,
+        otherSameSlotDependencies,
+      );
+    })();
+  const effectCondition =
+    uniqueBaselineTarget &&
+    getEffectCondition(support, signals, uniqueBaselineTarget);
+  return effectCondition ? { ...fallback, effectCondition } : fallback;
 }
 
 function compareExploredGroups(
