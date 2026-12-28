@@ -2202,3 +2202,219 @@ describe("target-specific combo gap ranking (#175)", () => {
     }
   });
 });
+
+describe("open condition explanations and grounded prerequisites (#177)", () => {
+  const skillById = new Map(SKILLS_DATA.skills.map((entry) => [entry.id, entry]));
+  const skill = (id: string) => {
+    const found = skillById.get(id);
+    if (!found) throw new Error("Missing skill " + id);
+    return found;
+  };
+  const howl = skill("WolfArcticHowl");
+  const lunar = skill("LunarAssault");
+  const shred = skill("WolfShred");
+
+  function explore(target: SkillDefinition, options: SupportExplorerQueryOptions = {}) {
+    const result = exploreCompatibleSupports(target, "setup", SUPPORTS_DATA.supports, {
+      lineage: "exclude",
+      missingMechanics: ["EnduranceCharge"],
+      ...options,
+    });
+    const variant = (id: string) => {
+      const found = result.groups.flatMap((g) => g.variants).find((v) => v.support.id === id);
+      if (!found) throw new Error("Missing compatible variant " + id);
+      return found;
+    };
+    return { result, variant };
+  }
+
+  it("explains Heavy Stun vs knockback and explicit states on Enduring Impact I/II", () => {
+    for (const [id, value] of [
+      ["HeavyStunEnduranceSupportOne", 10],
+      ["HeavyStunEnduranceSupportTwo", 15],
+    ] as const) {
+      const onHowl = explore(howl).variant(id);
+      expect(onHowl.primaryRankingReason).toMatchObject({
+        kind: "openCondition",
+        code: "unprovenSelfTriggerMechanic",
+        mechanic: "Stun",
+      });
+      expect(onHowl.effectCondition).toMatchObject({
+        kind: "heavyStunEnduranceCharge",
+        value,
+        hasKnockback: true,
+        state: "uncertain",
+      });
+
+      const onLunar = explore(lunar).variant(id);
+      expect(onLunar.effectCondition).toMatchObject({
+        kind: "heavyStunEnduranceCharge",
+        value,
+        hasKnockback: false,
+        state: "uncertain",
+      });
+
+      const onProven = explore(skill("GladiatorsProwess")).variant(id);
+      expect(onProven.effectCondition).toMatchObject({
+        kind: "heavyStunEnduranceCharge",
+        state: "proven",
+      });
+
+      const onBlocked = explore(skill("WingBlast")).variant(id);
+      expect(onBlocked.primaryRankingReason?.kind).toBe("provenConflict");
+      expect(onBlocked.effectCondition).toMatchObject({
+        kind: "heavyStunEnduranceCharge",
+        state: "blocked",
+      });
+    }
+  });
+
+  it("separates Armour Break I from II/III physical-damage break and checks physical hit evidence", () => {
+    const onHowl = explore(howl);
+    expect(onHowl.variant("ArmourBreakSupport").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      breaksArmourFromPhysicalDamage: false,
+      targetHasPhysicalHit: false,
+      targetNonPhysicalDamageTypes: ["cold"],
+      state: "uncertain",
+    });
+    for (const id of ["ArmourBreakSupportTwo", "ArmourBreakSupportThree"] as const) {
+      const v = onHowl.variant(id);
+      expect(v.primaryRankingReason).toMatchObject({
+        kind: "openCondition",
+        code: "unprovenSelfTriggerMechanic",
+        mechanic: "ArmourBreak",
+      });
+      expect(v.effectCondition).toMatchObject({
+        kind: "fullArmourBreakEnduranceCharge",
+        breaksArmourFromPhysicalDamage: true,
+        targetHasPhysicalHit: false,
+        targetNonPhysicalDamageTypes: ["cold"],
+        state: "uncertain",
+      });
+    }
+
+    const onLunar = explore(lunar);
+    expect(onLunar.variant("ArmourBreakSupport").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      breaksArmourFromPhysicalDamage: false,
+      targetHasPhysicalHit: true,
+      state: "uncertain",
+    });
+    expect(onLunar.variant("ArmourBreakSupportTwo").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      breaksArmourFromPhysicalDamage: true,
+      targetHasPhysicalHit: true,
+      state: "uncertain",
+    });
+
+    const breaker = skill("ArmourBreaker");
+    expect(explore(breaker).variant("ArmourBreakSupport").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      state: "proven",
+    });
+    expect(
+      explore(breaker, { socketedSupportIds: ["ExploitWeaknessSupport"] })
+        .variant("ArmourBreakSupportTwo").effectCondition,
+    ).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      state: "blocked",
+    });
+  });
+
+  it("only attaches grounded Freeze Buildup preparation sources to Cold Exposure on Arctic Howl", () => {
+    const planWithLunar = createEmptyBuildPlan({
+      id: "howl-lunar",
+      name: "Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: howl.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunar.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+        {
+          id: "slot-shred",
+          role: "payoff",
+          skillId: shred.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "I", supportIds: [] }],
+        },
+      ],
+    });
+
+    const withLunar = explore(howl, {
+      buildContext: { plan: planWithLunar, currentSlotId: "slot-howl", skillsById: skillById },
+    }).variant("ColdExposureSupport");
+    expect(withLunar.primaryRankingReason).toMatchObject({
+      kind: "conditionalSynergy",
+      code: "freezePrimedWithoutBuildup",
+      preparationSources: [{ skillId: "LunarAssault", skillName: lunar.localizedName }],
+    });
+
+    // If Lunar Assault's active variant blocks Freeze (Biting Frost), it is no longer a valid preparation
+    const planWithBlockedLunar = {
+      ...planWithLunar,
+      skillSlots: planWithLunar.skillSlots.map((s) =>
+        s.id === "slot-lunar"
+          ? { ...s, variants: [{ id: "v1", name: "I", supportIds: ["BitingFrostSupport"] }] }
+          : s,
+      ),
+    };
+    const blockedLunar = explore(howl, {
+      buildContext: { plan: planWithBlockedLunar, currentSlotId: "slot-howl", skillsById: skillById },
+    }).variant("ColdExposureSupport");
+    expect(blockedLunar.primaryRankingReason?.preparationSources).toBeUndefined();
+
+    // Without Lunar Assault (only Shred with never_freeze), no preparation source is assumed
+    const planWithoutBuildup = {
+      ...planWithLunar,
+      skillSlots: planWithLunar.skillSlots.filter((s) => s.id !== "slot-lunar"),
+    };
+    const withoutBuildup = explore(howl, {
+      buildContext: { plan: planWithoutBuildup, currentSlotId: "slot-howl", skillsById: skillById },
+    }).variant("ColdExposureSupport");
+    expect(withoutBuildup.primaryRankingReason?.preparationSources).toBeUndefined();
+  });
+
+  it("updates Endurance and Cold Exposure conditions across Meta target filter switches", () => {
+    const meta = { socketedActiveSkills: [lunar] };
+    const main = explore(howl, { ...meta, targetFilter: "main" });
+    const socketed = explore(howl, { ...meta, targetFilter: "socketed" });
+    const both = explore(howl, { ...meta, targetFilter: "all" });
+
+    expect(main.variant("HeavyStunEnduranceSupportOne").effectCondition).toMatchObject({
+      kind: "heavyStunEnduranceCharge",
+      hasKnockback: true,
+    });
+    expect(socketed.variant("HeavyStunEnduranceSupportOne").effectCondition).toMatchObject({
+      kind: "heavyStunEnduranceCharge",
+      hasKnockback: false,
+    });
+    expect(both.variant("HeavyStunEnduranceSupportOne").effectCondition).toBeUndefined();
+
+    expect(main.variant("ArmourBreakSupportTwo").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      targetHasPhysicalHit: false,
+    });
+    expect(socketed.variant("ArmourBreakSupportTwo").effectCondition).toMatchObject({
+      kind: "fullArmourBreakEnduranceCharge",
+      targetHasPhysicalHit: true,
+    });
+    expect(both.variant("ArmourBreakSupportTwo").effectCondition).toBeUndefined();
+
+    expect(main.variant("ColdExposureSupport").primaryRankingReason?.preparationSources).toEqual([
+      { skillId: "LunarAssault", skillName: lunar.localizedName },
+    ]);
+    expect(socketed.variant("ColdExposureSupport").primaryRankingReason?.code).toBe("freezeBuildupOnly");
+  });
+});

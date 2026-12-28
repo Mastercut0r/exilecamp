@@ -1446,11 +1446,11 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIIIDe?.querySelector('[data-testid="support-ranking-reason-kind"]')
         ?.textContent,
-    ).toContain("Offene Bedingung");
+    ).toContain("Ungeklärte Wirkung");
     expect(
       rageIIIDe?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
     expect(
       rageIIIDe?.querySelector('[data-testid="support-ranking-stage-note"]'),
     ).toBeNull();
@@ -1533,7 +1533,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       findCardByHeading("Rage III")?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Extra speed while Rage is below maximum.");
+    ).toBe("Extra speed applies only while Rage is below maximum.");
 
     setInputValue(getSupportSearchInput(), "Ice Bite");
     const iceBiteEn = findCardByHeading("Ice Bite I");
@@ -1876,7 +1876,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       return getSupportCards()[0]!.textContent;
     }
     const de = show(0, "de");
-    expect(de).toContain("Bedingte Synergie");
+    expect(de).toContain("Bekannte Voraussetzung");
     expect(de).toContain("keinen Einfrierungsaufbau");
     expect(de).toContain("ein vorbereitetes Ziel selbst einfriert");
     expect(de).toContain("bereits gefrorenes Ziel kann Angriffe ermächtigen");
@@ -1890,8 +1890,164 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(show(1, "de")).toContain("Mondangriff kann Einfrierungsaufbau verursachen");
     expect(show(2, "de")).toContain("Zerfetzen kann selbst nicht einfrieren");
     const unknown = show(0, "de", true);
-    expect(unknown).toContain("Offene Bedingung");
+    expect(unknown).toContain("Ungeklärte Wirkung");
     expect(unknown).not.toContain("ermächtigen");
+  });
+
+  it("explains open triggers, Armour Break stages, and grounded Cold Exposure preparation (#177)", () => {
+    const acceptanceCatalog = supportsByFamilies(
+      "Enduring Impact",
+      "Break Endurance",
+      "Cold Exposure",
+      "Biting Frost",
+    );
+    const howl = POE2_SKILLS.find((s) => s.id === "WolfArcticHowl")!;
+    const lunar = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+
+    const buildWithLunar = createEmptyBuildPlan({
+      id: "acceptance-177",
+      name: "Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-howl",
+          role: "setup",
+          skillId: howl.id,
+          activeVariantId: "v1",
+          variants: [
+            { id: "v1", name: "Setup", supportIds: [] },
+            { id: "v2", name: "Biting", supportIds: ["BitingFrostSupport"] },
+          ],
+        },
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunar.id,
+          activeVariantId: "v1",
+          variants: [{ id: "v1", name: "Main", supportIds: [] }],
+        },
+      ],
+    });
+
+    // 1. Arctic Howl in DE: Enduring Impact, Armour Break I -> II -> III, Cold Exposure with grounded Lunar Assault
+    mountWorkbench({
+      build: buildWithLunar,
+      slot: buildWithLunar.skillSlots[0]!,
+      skill: howl,
+      locale: "de",
+      catalog: acceptanceCatalog,
+    });
+
+    // Enduring Impact I & II
+    setInputValue(getSupportSearchInput(), "Enduring Impact");
+    const enduringCard = getSupportCards()[0]!;
+    expect(enduringCard.textContent).toContain("Ungeklärte Wirkung");
+    expect(enduringCard.textContent).toContain("schwere Betäubung");
+    expect(enduringCard.textContent).toContain("Rückstoß oder ein gewöhnlicher Treffer genügen dafür nicht");
+    expect(enduringCard.textContent).toContain("Fehlende Angaben im Skilltext schließen das nicht aus");
+    expect(enduringCard.textContent).not.toContain("Offene Bedingung");
+    expect(enduringCard.textContent).not.toContain("Offen, ob");
+    // Socket button remains enabled (no new lock)
+    const enduringSocketBtn = Array.from(enduringCard.querySelectorAll("button")).find((btn) =>
+      btn.textContent?.includes("+ Sockeln"),
+    );
+    expect(enduringSocketBtn?.disabled).toBe(false);
+
+    // Armour Break I -> II -> III stage switch
+    setInputValue(getSupportSearchInput(), "Armour Break");
+    const armourCard = getSupportCards()[0]!;
+    expect(armourCard.textContent).toContain("Ungeklärte Wirkung");
+    expect(armourCard.textContent).toContain("vollständig brechen");
+    expect(armourCard.textContent).toContain("Diese Stufe trägt selbst keinen Rüstungsbruch bei");
+
+    clickButton(armourCard.querySelector<HTMLButtonElement>('button[data-option-value="ArmourBreakSupportTwo"]'));
+    expect(armourCard.textContent).toContain("physischen Trefferschaden");
+    expect(armourCard.textContent).toContain("Der ausgewiesene Kälteschaden von Arktisches Geheul belegt keinen physischen Anteil");
+    expect(armourCard.textContent).toContain("externe Quellen werden nicht unterstellt");
+
+    clickButton(armourCard.querySelector<HTMLButtonElement>('button[data-option-value="ArmourBreakSupportThree"]'));
+    expect(armourCard.textContent).toContain("Der ausgewiesene Kälteschaden von Arktisches Geheul belegt keinen physischen Anteil");
+
+    // Cold Exposure counter-example with grounded Lunar Assault preparation
+    setInputValue(getSupportSearchInput(), "Cold Exposure");
+    const coldCard = getSupportCards()[0]!;
+    expect(coldCard.textContent).toContain("Bekannte Voraussetzung");
+    expect(coldCard.textContent).toContain("Im Plan kann Mondangriff dafür Einfrierungsaufbau liefern");
+
+    // 2. English locale verification on Arctic Howl
+    mountWorkbench({
+      build: buildWithLunar,
+      slot: buildWithLunar.skillSlots[0]!,
+      skill: howl,
+      locale: "en",
+      catalog: acceptanceCatalog,
+    });
+    setInputValue(getSupportSearchInput(), "Enduring Impact");
+    expect(getSupportCards()[0]!.textContent).toContain("Uncertain effect");
+    expect(getSupportCards()[0]!.textContent).toContain("Knockback or an ordinary hit is not enough");
+
+    setInputValue(getSupportSearchInput(), "Armour Break");
+    clickButton(getSupportCards()[0]!.querySelector<HTMLButtonElement>('button[data-option-value="ArmourBreakSupportTwo"]'));
+    expect(getSupportCards()[0]!.textContent).toContain("Arctic Howl's listed Cold damage does not prove a physical portion");
+
+    setInputValue(getSupportSearchInput(), "Cold Exposure");
+    expect(getSupportCards()[0]!.textContent).toContain("Known prerequisite");
+    expect(getSupportCards()[0]!.textContent).toContain("In this plan, Lunar Assault can supply Freeze Buildup to prime targets");
+
+    // 3. Variant switch on Arctic Howl to v2 (Biting Frost socketed) -> Cold Exposure becomes provenConflict
+    mountWorkbench({
+      build: buildWithLunar,
+      slot: buildWithLunar.skillSlots[0]!,
+      skill: howl,
+      locale: "de",
+      catalog: acceptanceCatalog,
+    });
+    const bitingVariantCard = host.querySelector<HTMLElement>(
+      '[data-testid="variant-card-v2"]',
+    );
+    expect(bitingVariantCard).toBeTruthy();
+    act(() => {
+      bitingVariantCard!.click();
+    });
+    setInputValue(getSupportSearchInput(), "Cold Exposure");
+    expect(getSupportCards()[0]!.textContent).toContain("Bedingung unerfüllbar");
+
+    // 4. Switching back to v1 and removing Lunar Assault omits preparation name on Cold Exposure
+    const setupVariantCard = host.querySelector<HTMLElement>(
+      '[data-testid="variant-card-v1"]',
+    );
+    expect(setupVariantCard).toBeTruthy();
+    act(() => {
+      setupVariantCard!.click();
+    });
+    const buildWithoutLunar = {
+      ...buildWithLunar,
+      skillSlots: [buildWithLunar.skillSlots[0]!],
+    };
+    mountWorkbench({
+      build: buildWithoutLunar,
+      slot: buildWithoutLunar.skillSlots[0]!,
+      skill: howl,
+      locale: "de",
+      catalog: acceptanceCatalog,
+    });
+    setInputValue(getSupportSearchInput(), "Cold Exposure");
+    expect(getSupportCards()[0]!.textContent).toContain("Bekannte Voraussetzung");
+    expect(getSupportCards()[0]!.textContent).toContain("Im Plan ist dafür noch kein Einfrierungsaufbau belegt");
+    expect(getSupportCards()[0]!.textContent).not.toContain("Mondangriff");
+
+    // 5. Slot switch to Lunar Assault: Armour Break II reflects physical hit damage separately from full break
+    mountWorkbench({
+      build: buildWithLunar,
+      slot: buildWithLunar.skillSlots[1]!,
+      skill: lunar,
+      locale: "de",
+      catalog: acceptanceCatalog,
+    });
+    setInputValue(getSupportSearchInput(), "Armour Break");
+    clickButton(getSupportCards()[0]!.querySelector<HTMLButtonElement>('button[data-option-value="ArmourBreakSupportTwo"]'));
+    expect(getSupportCards()[0]!.textContent).toContain("anteilig über den physischen Trefferschaden von Mondangriff");
+    expect(getSupportCards()[0]!.textContent).toContain("erst, wenn dieser Treffer die Rüstung vollständig bricht");
   });
 
   it("keeps the Freeze explanation on the visible stage across variant and target changes (#158)", () => {
@@ -2032,7 +2188,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIIIFiltered?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
 
     // Clear Tempo filter before variant switch
     clickButton(
@@ -2061,7 +2217,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       rageIIIFromVariantTwo?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
 
     // 3. Focus switch (payoff -> setup) keeps live ranking reasons updated
     const updatedFocusBuild = updateSkillSlotRole(build, "slot-shred", "setup");

@@ -391,6 +391,7 @@ export function SupportExplorerWorkbench({
         buildContext: {
           plan: build,
           currentSlotId: slot.id,
+          skillsById,
         },
       }),
     [
@@ -398,6 +399,7 @@ export function SupportExplorerWorkbench({
       effectiveFocus,
       slot.id,
       supports,
+      skillsById,
       socketedSupportIds,
       resolvedSocketedActiveSkills,
       targetFilter,

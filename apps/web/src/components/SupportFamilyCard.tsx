@@ -62,7 +62,7 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
 > = {
   provenConflict: "!",
   openCondition: "○",
-  conditionalSynergy: "○",
+  conditionalSynergy: "◈",
   provenSynergy: "✦",
   directBenefit: "✓",
 };
@@ -126,6 +126,16 @@ function formatEffectCondition(
       return copy.rageSpend(skill, condition.value, condition.cost, condition.skipChance);
     case "eternalMark":
       return copy.eternalMark(skill, condition.markKind, condition.durationSeconds);
+    case "heavyStunEnduranceCharge":
+      return copy.heavyStunEnduranceCharge(skill, condition.hasKnockback, condition.state);
+    case "fullArmourBreakEnduranceCharge":
+      return copy.fullArmourBreakEnduranceCharge(
+        skill,
+        condition.breaksArmourFromPhysicalDamage,
+        condition.targetHasPhysicalHit,
+        condition.targetNonPhysicalDamageTypes,
+        condition.state,
+      );
     default:
       return copy[condition.kind](skill, condition.value);
   }

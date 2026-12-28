@@ -55,6 +55,7 @@ import {
   type SupportRankingReason,
   type SupportRankingReasonCode,
   type SupportRankingReasonKind,
+  type SupportRankingReasonSourceRef,
   type SupportRankingReasonTarget,
   type SupportRankingSignals,
   type TargetSkillProfile,
@@ -66,10 +67,12 @@ export {
   MIN_SUPPORT_SOCKETS,
   SUPPORT_RANKING_REASON_CODES,
   SUPPORT_RANKING_REASON_KINDS,
+  type DamageElementTag,
   type SupportConditionScope,
   type SupportRankingReason,
   type SupportRankingReasonCode,
   type SupportRankingReasonKind,
+  type SupportRankingReasonSourceRef,
   type SupportRankingReasonTarget,
 };
 
@@ -182,6 +185,12 @@ export interface SupportBuildUsageRef {
 export interface SupportExplorerBuildContext {
   readonly plan: BuildPlan;
   readonly currentSlotId: string;
+  /**
+   * Optional skill catalog lookup so grounded preparation sources in other
+   * build slots (e.g. Freeze Buildup skills for a primed-freeze cull) can be
+   * verified from structured skill & active-variant data.
+   */
+  readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
 }
 
 export type SupportExplorerTargetFilter = "all" | "main" | "socketed";
@@ -269,6 +278,18 @@ export type EffectCondition = {
   | { readonly kind: "rageGain"; readonly attackSpeed?: number }
   | { readonly kind: "rageSpend"; readonly cost: number; readonly skipChance?: number }
   | { readonly kind: "eternalMark"; readonly markKind: EternalMarkKind; readonly durationSeconds?: number }
+  | {
+      readonly kind: "heavyStunEnduranceCharge";
+      readonly hasKnockback: boolean;
+      readonly state: "proven" | "uncertain" | "blocked";
+    }
+  | {
+      readonly kind: "fullArmourBreakEnduranceCharge";
+      readonly breaksArmourFromPhysicalDamage: boolean;
+      readonly targetHasPhysicalHit: boolean;
+      readonly targetNonPhysicalDamageTypes: readonly DamageElementTag[];
+      readonly state: "proven" | "uncertain" | "blocked";
+    }
 );
 
 export interface ExploredSupportVariant {
@@ -496,6 +517,11 @@ interface ScoringContext {
    * are evaluated separately from proven build sources.
    */
   readonly buildActiveProducers: ReadonlySet<MechanicTag>;
+  /**
+   * Grounded Freeze Buildup sources verified from other slots' skills and their
+   * active support variants (plus other active skills socketed in the same Meta slot).
+   */
+  readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
 }
 
 function buildScoringContext(
@@ -593,6 +619,81 @@ function buildScoringContext(
     }
   }
 
+  const freezeBuildupSources: SupportRankingReasonSourceRef[] = [];
+  const seenFreezeSourceIds = new Set<string>();
+  const addFreezeBuildupSource = (candidate: SkillDefinition) => {
+    if (seenFreezeSourceIds.has(candidate.id)) return;
+    seenFreezeSourceIds.add(candidate.id);
+    freezeBuildupSources.push({
+      skillId: candidate.id,
+      skillName: candidate.localizedName,
+    });
+  };
+
+  if (buildContext?.skillsById) {
+    for (const slot of buildContext.plan.skillSlots) {
+      if (slot.id === buildContext.currentSlotId) continue;
+      if (!slot.skillId) continue;
+      const otherSkill = buildContext.skillsById.get(slot.skillId);
+      if (!otherSkill) continue;
+      const activeVariant = getActiveSupportVariant(slot);
+      const otherSupports = (activeVariant?.supportIds ?? [])
+        .map((supportId) => supportsById.get(supportId))
+        .filter((entry): entry is SupportDefinition => entry !== undefined);
+      const otherSocketedSkills = (activeVariant?.socketedSkillIds ?? [])
+        .map((skillId) => buildContext.skillsById?.get(skillId))
+        .filter((entry): entry is SkillDefinition => entry !== undefined);
+
+      const mainSupportsForOther: SupportDefinition[] = [];
+      const socketedSupportsForOther = new Map<string, SupportDefinition[]>();
+      for (const s of otherSocketedSkills) {
+        socketedSupportsForOther.set(s.id, []);
+      }
+      for (const sup of otherSupports) {
+        if (otherSocketedSkills.length === 0) {
+          mainSupportsForOther.push(sup);
+          continue;
+        }
+        const { attribution } = evaluateSupportTargets(
+          otherSkill,
+          sup,
+          otherSocketedSkills,
+          [],
+        );
+        if (attribution.supportsMainSkill) {
+          mainSupportsForOther.push(sup);
+        }
+        for (const targetSkillId of attribution.supportedSocketedSkillIds) {
+          socketedSupportsForOther.get(targetSkillId)?.push(sup);
+        }
+      }
+
+      const otherProfile = buildTargetSkillProfile(
+        otherSkill,
+        "main",
+        mainSupportsForOther,
+      );
+      if (otherProfile.freezeBuildup === "possible") {
+        addFreezeBuildupSource(otherSkill);
+      }
+      for (const otherSocketed of otherSocketedSkills) {
+        const socketedProfile = buildTargetSkillProfile(
+          otherSocketed,
+          "socketed",
+          socketedSupportsForOther.get(otherSocketed.id) ?? [],
+        );
+        if (socketedProfile.freezeBuildup === "possible") {
+          addFreezeBuildupSource(otherSocketed);
+        }
+      }
+    }
+  }
+  for (const socketedTarget of socketedTargets) {
+    if (socketedTarget.freezeBuildup === "possible") {
+      addFreezeBuildupSource(socketedTarget.skill);
+    }
+  }
+
   return {
     mainTarget,
     socketedTargets,
@@ -605,6 +706,7 @@ function buildScoringContext(
     buildHasElementalFocus,
     buildHasMinionFocus,
     buildActiveProducers,
+    freezeBuildupSources,
   };
 }
 
@@ -1285,6 +1387,85 @@ const RAGE_DAMAGE = "support_rageforged_enraged_damage_+%_final";
 const RAGE_COST = "support_rageforged_consumes_X_rage_to_enrage_skill_use";
 const RAGE_SKIP = "rage_skip_consume_chance_%";
 const ETERNAL_MARK_STAT = "marks_avoid_consumption_when_first_activated";
+const HEAVY_STUN_ENDURANCE_STAT =
+  "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun";
+const FULL_ARMOUR_BREAK_ENDURANCE_STAT =
+  "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break";
+
+function getEnduranceTriggerCondition(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  function positiveConstantStat(id: string): number | undefined {
+    const matches = support.constantStats.filter((entry) => entry.id === id);
+    const value = matches[0]?.value;
+    return matches.length === 1 &&
+      value !== undefined &&
+      Number.isFinite(value) &&
+      value > 0
+      ? value
+      : undefined;
+  }
+
+  const heavyStunValue = positiveConstantStat(HEAVY_STUN_ENDURANCE_STAT);
+  const fullBreakValue = positiveConstantStat(FULL_ARMOUR_BREAK_ENDURANCE_STAT);
+  if (heavyStunValue !== undefined && fullBreakValue !== undefined) {
+    return;
+  }
+
+  if (
+    heavyStunValue !== undefined &&
+    signals.selfTriggerMechanics.has("Stun") &&
+    support.addsProduces.includes("EnduranceCharge")
+  ) {
+    const state =
+      target.blockedMechanics.has("Stun") || signals.blockedMechanics.has("Stun")
+        ? "blocked"
+        : target.selfProduces.has("Stun") &&
+            target.skill.stats.includes("crushing_blow")
+          ? "proven"
+          : "uncertain";
+    return {
+      kind: "heavyStunEnduranceCharge",
+      target: target.skill,
+      value: heavyStunValue,
+      hasKnockback: target.hasKnockback,
+      state,
+    };
+  }
+
+  if (
+    fullBreakValue !== undefined &&
+    signals.selfTriggerMechanics.has("ArmourBreak") &&
+    support.addsProduces.includes("EnduranceCharge")
+  ) {
+    const breaksArmourFromPhysicalDamage =
+      support.addsProduces.includes("ArmourBreak") &&
+      support.effects.some((effect) => effect.kind === "armourBreak");
+    const targetNonPhysicalDamageTypes = [...target.primaryDamageTypes].filter(
+      (dmgType) => dmgType !== "physical",
+    );
+    const state =
+      target.blockedMechanics.has("ArmourBreak") ||
+      signals.blockedMechanics.has("ArmourBreak")
+        ? "blocked"
+        : target.selfProduces.has("ArmourBreak")
+          ? "proven"
+          : "uncertain";
+    return {
+      kind: "fullArmourBreakEnduranceCharge",
+      target: target.skill,
+      value: fullBreakValue,
+      breaksArmourFromPhysicalDamage,
+      targetHasPhysicalHit: target.hasPhysicalHit,
+      targetNonPhysicalDamageTypes,
+      state,
+    };
+  }
+
+  return undefined;
+}
 
 function getMarkCondition(
   support: SupportDefinition,
@@ -1446,7 +1627,8 @@ function getEffectCondition(
   const rage = getRageCondition(support, signals, target);
   const part = getPartCondition(support, signals, target);
   const mark = getMarkCondition(support, target);
-  const special = [rage, part, mark].filter(
+  const endurance = getEnduranceTriggerCondition(support, signals, target);
+  const special = [rage, part, mark, endurance].filter(
     (entry): entry is EffectCondition => entry !== undefined,
   );
   if (special.length > 1) return;
@@ -1661,13 +1843,26 @@ function scoreSupportForTarget(
     } else if (mechanic === "Freeze" && target.selfProduces.has(mechanic) &&
         !signals.blockedMechanics.has(mechanic)) {
       // Rank a known conditional path above an unknown trigger, without gap credit.
+      const freezeCode = !target.freezesPrimed
+        ? "freezeBuildupOnly"
+        : target.freezeBuildup === "none"
+          ? "freezePrimedWithoutBuildup"
+          : "freezePrimedTarget";
+      const preparationSources =
+        freezeCode === "freezePrimedWithoutBuildup"
+          ? ctx.freezeBuildupSources.filter(
+              (source) => source.skillId !== target.skill.id,
+            )
+          : undefined;
       reasons.push(createSupportRankingReason({
         kind: "conditionalSynergy",
-        code: !target.freezesPrimed ? "freezeBuildupOnly"
-          : target.freezeBuildup === "none" ? "freezePrimedWithoutBuildup" : "freezePrimedTarget",
+        code: freezeCode,
         target: target.targetRef,
         mechanic,
         conditionScope: "selfTrigger",
+        ...(preparationSources && preparationSources.length > 0
+          ? { preparationSources }
+          : {}),
       }));
     } else if (provesSelfTrigger(mechanic)) {
       score += 8;

@@ -113,6 +113,21 @@ function formatSelfBlockReason(
   return `${skillName} cannot satisfy this trigger condition on its own.`;
 }
 
+function formatSkillNameList(
+  names: readonly string[],
+  locale: SupportedLocale,
+): string {
+  if (names.length <= 1) return names[0] ?? "";
+  if (names.length === 2) {
+    return locale === "de"
+      ? `${names[0]} und ${names[1]}`
+      : `${names[0]} and ${names[1]}`;
+  }
+  const head = names.slice(0, -1).join(", ");
+  const tail = names[names.length - 1]!;
+  return locale === "de" ? `${head} und ${tail}` : `${head}, and ${tail}`;
+}
+
 /**
  * Formats a typed domain `SupportRankingReason` into a concise, directly
  * readable localized sentence without re-evaluating gem names, stats, or
@@ -128,6 +143,10 @@ export function formatSupportRankingReason(
   const mechanicLabel = reason.mechanic
     ? getMechanicLabel(reason.mechanic, locale)
     : undefined;
+  const preparationNames = (reason.preparationSources ?? []).map(
+    (source) =>
+      resolveLocalizedText(source.skillName, locale) ?? source.skillId,
+  );
 
   if (locale === "de") {
     switch (reason.code) {
@@ -136,8 +155,15 @@ export function formatSupportRankingReason(
         return `Das Ziel muss schon gefroren sein. Mit dieser Unterstützung kann ${skillName} es nicht selbst einfrieren.`;
       case "noFreezeBuildup":
         return `${skillName} verursacht keinen Einfrierungsaufbau. Mehr Aufbau hat hier keine Wirkung.`;
-      case "freezePrimedWithoutBuildup":
-        return `${skillName} verursacht keinen Einfrierungsaufbau. Nur vorbereitete Gegner kann die Fertigkeit selbst einfrieren.`;
+      case "freezePrimedWithoutBuildup": {
+        const prepClause =
+          preparationNames.length === 1
+            ? ` Im Plan kann ${preparationNames[0]} dafür Einfrierungsaufbau liefern.`
+            : preparationNames.length > 1
+              ? ` Im Plan können ${formatSkillNameList(preparationNames, "de")} dafür Einfrierungsaufbau liefern.`
+              : " Im Plan ist dafür noch kein Einfrierungsaufbau belegt.";
+        return `${skillName} verursacht keinen Einfrierungsaufbau. Nur vorbereitete Gegner kann die Fertigkeit selbst einfrieren.${prepClause}`;
+      }
       case "freezePrimedTarget":
         return `${skillName} kann für das Einfrieren vorbereitete Gegner selbst einfrieren.`;
       case "freezeBuildupOnly":
@@ -155,34 +181,43 @@ export function formatSupportRankingReason(
 
       // openCondition
       case "conditionalSpeedWhileNotAtMaxRage":
-        return "Zusätzliches Tempo, solange die Wut unter dem Maximum liegt.";
-      case "unprovenSelfTriggerMechanic":
-        if (mechanicLabel) {
-          return reason.conditionScope === "profileGoal"
-            ? `Offen, ob ${skillName} ${mechanicLabel} selbst auslöst (nur Profilziel).`
-            : `Offen, ob ${skillName} ${mechanicLabel} selbst auslöst.`;
+        return "Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.";
+      case "unprovenSelfTriggerMechanic": {
+        const suffix =
+          reason.conditionScope === "profileGoal"
+            ? "Das Profilziel allein belegt diese Auslösung nicht."
+            : "Die App kann diese Auslösung aus den Skilldaten nicht bestätigen.";
+        if (reason.mechanic === "Stun") {
+          return `${skillName} muss für den Effekt selbst schwer betäuben. ${suffix}`;
         }
-        return `Offen, ob ${skillName} die Bedingung selbst auslöst.`;
+        if (reason.mechanic === "ArmourBreak") {
+          return `${skillName} muss für den Effekt Rüstung selbst vollständig brechen. ${suffix}`;
+        }
+        if (mechanicLabel) {
+          return `${skillName} muss ${mechanicLabel} selbst auslösen. ${suffix}`;
+        }
+        return `${skillName} muss die Auslösebedingung selbst erfüllen. ${suffix}`;
+      }
       case "targetStateProfileGoalOnly":
-        if (reason.mechanic === "Rage") return "Wut ist bisher nur Profilziel. Im Build fehlt eine bekannte Quelle.";
+        if (reason.mechanic === "Rage") return "Benötigt Wut. Das Profilziel allein belegt keine aktive Quelle im Plan.";
         return mechanicLabel
-          ? `Benötigt ${mechanicLabel} am Ziel – bisher nur Profilziel ohne aktive Build-Quelle.`
-          : "Benötigt einen Zielzustand – bisher nur Profilziel ohne aktive Build-Quelle.";
+          ? `Benötigt ${mechanicLabel} am Ziel. Das Profilziel allein belegt keine aktive Quelle im Plan.`
+          : "Benötigt einen Zielzustand. Das Profilziel allein belegt keine aktive Quelle im Plan.";
       case "unmetTargetStateMechanic":
-        if (reason.mechanic === "Rage") return "Du brauchst Wut. Im Build fehlt eine bekannte Quelle.";
+        if (reason.mechanic === "Rage") return "Benötigt Wut. Der Plan enthält dafür derzeit keine bekannte Quelle.";
         return mechanicLabel
-          ? `Benötigt ${mechanicLabel} am Ziel – derzeit ohne bekannte Quelle im Build.`
-          : "Benötigt einen Zielzustand – derzeit ohne bekannte Quelle im Build.";
+          ? `Benötigt ${mechanicLabel} am Ziel. Der Plan enthält dafür derzeit keine bekannte Quelle.`
+          : "Benötigt einen Zielzustand. Der Plan enthält dafür derzeit keine bekannte Quelle.";
       case "farRangeOnMeleeTarget":
-        return `Skaliert auf große Distanz – Nutzen für Nahkampf-Einsatz von ${skillName} offen.`;
+        return `Skaliert auf große Distanz. Für den Nahkampf-Einsatz von ${skillName} ist dieser Nutzen nicht belegt.`;
       case "closeRangeOnRangedTarget":
-        return `Skaliert auf kurze Distanz – Nutzen für Fernkampf-Einsatz von ${skillName} offen.`;
+        return `Skaliert auf kurze Distanz. Für den Fernkampf-Einsatz von ${skillName} ist dieser Nutzen nicht belegt.`;
       case "dotSupportOnNonDotTarget":
-        return `Skaliert Schaden über Zeit – Nutzen für Treffer-Skill ${skillName} offen.`;
+        return `Skaliert Schaden über Zeit. Für Treffer-Skill ${skillName} ist kein Zeitschaden belegt.`;
       case "usageOrCooldownCondition":
-        return "Wirkung hängt von einer offenen Einsatz- oder Abklingzeit-Bedingung ab.";
+        return "Die Wirkung hängt von Einsatz- oder Abklingzeit-Bedingungen ab, die der Plan nicht belegen kann.";
       case "unknownRuntimeCondition":
-        return "Wirkung hängt von einer offenen Kampf- oder Zustandsbedingung ab.";
+        return "Die Wirkung hängt von einer Kampf- oder Zustandsbedingung ab, die der Plan nicht belegen kann.";
 
       // provenSynergy
       case "fillsMissingComboMechanic":
@@ -224,8 +259,13 @@ export function formatSupportRankingReason(
       return `The target must already be frozen. With this support, ${skillName} cannot freeze it.`;
     case "noFreezeBuildup":
       return `${skillName} causes no Freeze Buildup, so increasing it has no effect.`;
-    case "freezePrimedWithoutBuildup":
-      return `${skillName} causes no Freeze Buildup. It can only freeze enemies Primed for Freeze.`;
+    case "freezePrimedWithoutBuildup": {
+      const prepClause =
+        preparationNames.length > 0
+          ? ` In this plan, ${formatSkillNameList(preparationNames, "en")} can supply Freeze Buildup to prime targets.`
+          : " No Freeze Buildup source is proven in the plan yet.";
+      return `${skillName} causes no Freeze Buildup. It can only freeze enemies Primed for Freeze.${prepClause}`;
+    }
     case "freezePrimedTarget":
       return `${skillName} can freeze enemies Primed for Freeze.`;
     case "freezeBuildupOnly":
@@ -243,34 +283,43 @@ export function formatSupportRankingReason(
 
     // openCondition
     case "conditionalSpeedWhileNotAtMaxRage":
-      return "Extra speed while Rage is below maximum.";
-    case "unprovenSelfTriggerMechanic":
-      if (mechanicLabel) {
-        return reason.conditionScope === "profileGoal"
-          ? `Open whether ${skillName} triggers ${mechanicLabel} on its own (profile goal only).`
-          : `Open whether ${skillName} triggers ${mechanicLabel} on its own.`;
+      return "Extra speed applies only while Rage is below maximum.";
+    case "unprovenSelfTriggerMechanic": {
+      const suffix =
+        reason.conditionScope === "profileGoal"
+          ? "A profile goal alone does not prove this trigger."
+          : "Skill data alone cannot confirm this trigger.";
+      if (reason.mechanic === "Stun") {
+        return `${skillName} must inflict a Heavy Stun itself to trigger this effect. ${suffix}`;
       }
-      return `Open whether ${skillName} triggers this condition on its own.`;
+      if (reason.mechanic === "ArmourBreak") {
+        return `${skillName} must fully break armour itself to trigger this effect. ${suffix}`;
+      }
+      if (mechanicLabel) {
+        return `${skillName} must trigger ${mechanicLabel} itself. ${suffix}`;
+      }
+      return `${skillName} must satisfy this trigger condition itself. ${suffix}`;
+    }
     case "targetStateProfileGoalOnly":
-      if (reason.mechanic === "Rage") return "Rage is a profile goal only. The build has no known source.";
+      if (reason.mechanic === "Rage") return "Requires Rage. A profile goal alone does not prove an active source in the plan.";
       return mechanicLabel
-        ? `Requires ${mechanicLabel} on the target — profile goal only with no active build source.`
-        : "Requires a target state — profile goal only with no active build source.";
+        ? `Requires ${mechanicLabel} on the target. A profile goal alone does not prove an active source in the plan.`
+        : "Requires a target state. A profile goal alone does not prove an active source in the plan.";
     case "unmetTargetStateMechanic":
-      if (reason.mechanic === "Rage") return "You need Rage. The build has no known source.";
+      if (reason.mechanic === "Rage") return "Requires Rage. The plan has no known source for it yet.";
       return mechanicLabel
-        ? `Requires ${mechanicLabel} on the target — no known source in the build yet.`
-        : "Requires a target state — no known source in the build yet.";
+        ? `Requires ${mechanicLabel} on the target. The plan has no known source for it yet.`
+        : "Requires a target state. The plan has no known source for it yet.";
     case "farRangeOnMeleeTarget":
-      return `Scales at long range — benefit for ${skillName}'s melee range is open.`;
+      return `Scales at long range. Benefit for ${skillName}'s melee use is not proven.`;
     case "closeRangeOnRangedTarget":
-      return `Scales at close range — benefit for ${skillName}'s ranged use is open.`;
+      return `Scales at close range. Benefit for ${skillName}'s ranged use is not proven.`;
     case "dotSupportOnNonDotTarget":
-      return `Scales damage over time — benefit for hit-based ${skillName} is open.`;
+      return `Scales damage over time. No damage over time is proven for hit-based ${skillName}.`;
     case "usageOrCooldownCondition":
-      return "Effect depends on an open usage or cooldown condition.";
+      return "This effect depends on usage or cooldown conditions that the plan cannot confirm.";
     case "unknownRuntimeCondition":
-      return "Effect depends on an open combat or runtime condition.";
+      return "This effect depends on a combat or runtime condition that the plan cannot confirm.";
 
     // provenSynergy
     case "fillsMissingComboMechanic":

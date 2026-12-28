@@ -142,6 +142,11 @@ export interface SupportRankingReasonTarget {
   readonly targetKind: "main" | "socketed";
 }
 
+export interface SupportRankingReasonSourceRef {
+  readonly skillId: string;
+  readonly skillName: LocalizedText;
+}
+
 export interface SupportRankingReason {
   readonly kind: SupportRankingReasonKind;
   readonly code: SupportRankingReasonCode;
@@ -152,6 +157,11 @@ export interface SupportRankingReason {
   readonly mechanic?: MechanicTag;
   readonly conditionScope?: SupportConditionScope;
   readonly focusTag?: string;
+  /**
+   * Optional grounded preparation skills in the current build plan
+   * (e.g. Freeze Buildup sources for a primed-freeze cull).
+   */
+  readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
 }
 
 const REASON_PRIORITY_BY_CODE: Readonly<
@@ -199,6 +209,7 @@ export function createSupportRankingReason(params: {
   readonly mechanic?: MechanicTag;
   readonly conditionScope?: SupportConditionScope;
   readonly focusTag?: string;
+  readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
 }): SupportRankingReason {
   return {
     kind: params.kind,
@@ -210,6 +221,9 @@ export function createSupportRankingReason(params: {
       ? { conditionScope: params.conditionScope }
       : {}),
     ...(params.focusTag !== undefined ? { focusTag: params.focusTag } : {}),
+    ...(params.preparationSources && params.preparationSources.length > 0
+      ? { preparationSources: params.preparationSources }
+      : {}),
   };
 }
 
@@ -260,6 +274,7 @@ export interface TargetSkillProfile {
   readonly isPrimaryStrike: boolean;
   readonly isPrimaryHit: boolean;
   readonly hasPhysicalHit: boolean;
+  readonly hasKnockback: boolean;
   readonly isPrimaryDoT: boolean;
   readonly isMinionOrTotem: boolean;
   readonly hasOwnCooldown: boolean;
@@ -520,6 +535,7 @@ export function buildTargetSkillProfile(
     isPrimaryStrike,
     isPrimaryHit,
     hasPhysicalHit,
+    hasKnockback: skill.stats.includes("global_knockback"),
     isPrimaryDoT,
     isMinionOrTotem,
     hasOwnCooldown,

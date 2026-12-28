@@ -445,6 +445,54 @@ export const DE_MESSAGES: UiMessages = {
         `Nur wenn ${skill} selbst einfriert, erhältst du den Buff für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
       consumeFrozen: (skill, value) =>
         `${skill} verursacht ${value} % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht. Mit diesem Support kann ${skill} selbst nicht einfrieren.`,
+      heavyStunEnduranceCharge: (skill, hasKnockback, state) => {
+        if (state === "blocked") {
+          return `${skill} kann selbst nicht schwer betäuben und löst die Chance auf eine Widerstands-Ladung daher nicht aus.`;
+        }
+        if (state === "proven") {
+          return `Nur wenn der unterstützte Treffer von ${skill} eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung.`;
+        }
+        const insufficient = hasKnockback
+          ? "Rückstoß oder ein gewöhnlicher Treffer genügen dafür nicht."
+          : "Ein gewöhnlicher Treffer genügt dafür nicht.";
+        return `Nur wenn der unterstützte Treffer von ${skill} selbst eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung. ${insufficient} Fehlende Angaben im Skilltext schließen das nicht aus, reichen aber nicht als Beleg.`;
+      },
+      fullArmourBreakEnduranceCharge: (
+        skill,
+        breaksArmourFromPhysicalDamage,
+        targetHasPhysicalHit,
+        targetNonPhysicalDamageTypes,
+        state,
+      ) => {
+        if (state === "blocked") {
+          return `${skill} kann selbst keine Rüstung brechen und löst die Chance auf eine Widerstands-Ladung daher nicht aus.`;
+        }
+        if (!breaksArmourFromPhysicalDamage) {
+          if (state === "proven") {
+            return `Nur wenn ${skill} die gegnerische Rüstung vollständig bricht, besteht eine Chance auf eine Widerstands-Ladung. Diese Stufe trägt selbst keinen Rüstungsbruch bei.`;
+          }
+          return `Für die Chance auf eine Widerstands-Ladung muss ${skill} die gegnerische Rüstung selbst vollständig brechen. Diese Stufe trägt selbst keinen Rüstungsbruch bei; externe Quellen werden nicht unterstellt.`;
+        }
+        if (targetHasPhysicalHit) {
+          return `Diese Stufe bricht Rüstung anteilig über den physischen Trefferschaden von ${skill}. Die Chance auf eine Widerstands-Ladung entsteht erst, wenn dieser Treffer die Rüstung vollständig bricht.`;
+        }
+        const deDamageNames: Readonly<Record<string, string>> = {
+          cold: "Kälteschaden",
+          fire: "Feuerschaden",
+          lightning: "Blitzschaden",
+          chaos: "Chaosschaden",
+        };
+        const listed = targetNonPhysicalDamageTypes
+          .map((dmg) => deDamageNames[dmg])
+          .filter((name): name is string => Boolean(name));
+        const listedPhrase =
+          listed.length === 1
+            ? `Der ausgewiesene ${listed[0]} von ${skill} belegt keinen physischen Anteil.`
+            : listed.length > 1
+              ? `Der ausgewiesene Elementar- oder Chaosschaden von ${skill} belegt keinen physischen Anteil.`
+              : `Für ${skill} ist kein physischer Trefferschaden belegt.`;
+        return `Diese Stufe bricht Rüstung nur über physischen Trefferschaden. ${listedPhrase} Für die Chance auf eine Widerstands-Ladung muss ${skill} die Rüstung zudem vollständig brechen; externe Quellen werden nicht unterstellt.`;
+      },
       eternalMark: (skill, markKind, durationSeconds) => {
         const rest = durationSeconds ? ` (${durationSeconds} s)` : "";
         switch (markKind) {
@@ -505,8 +553,8 @@ export const DE_MESSAGES: UiMessages = {
     targetScopeSocketedOnlyPrefix: "Nur",
     targetScopeMixedPrefix: "Unterstützt",
     rankingReasonKindProvenConflict: "Bedingung unerfüllbar",
-    rankingReasonKindOpenCondition: "Offene Bedingung",
-    rankingReasonKindConditionalSynergy: "Bedingte Synergie",
+    rankingReasonKindOpenCondition: "Ungeklärte Wirkung",
+    rankingReasonKindConditionalSynergy: "Bekannte Voraussetzung",
     rankingReasonKindProvenSynergy: "Belegte Synergie",
     rankingReasonKindDirectBenefit: "Direkter Nutzen",
     rankingReasonTargetMainPrefix: "Hauptskill",
