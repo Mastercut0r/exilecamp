@@ -21,7 +21,7 @@ import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
   formatSupportRankingStageAttribution,
-  getSupportRankingReasonKindLabel,
+  getSupportRankingReasonHeading,
 } from "../i18n/support-ranking-reasons";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
@@ -41,6 +41,7 @@ const RANKING_REASON_TONE_BY_KIND: Readonly<
   Record<SupportRankingReasonKind, CalloutTone>
 > = {
   provenConflict: "crimson",
+  localTradeoff: "brass",
   openCondition: "brass",
   conditionalSynergy: "brass",
   provenSynergy: "jade",
@@ -51,6 +52,7 @@ const RANKING_REASON_LABEL_CLASSES: Readonly<
   Record<SupportRankingReasonKind, string>
 > = {
   provenConflict: "text-[#f09b95]",
+  localTradeoff: "text-accent-brass-bright",
   openCondition: "text-accent-brass-bright",
   conditionalSynergy: "text-accent-brass-bright",
   provenSynergy: "text-[#8be0ac]",
@@ -61,6 +63,7 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
   Record<SupportRankingReasonKind, string>
 > = {
   provenConflict: "!",
+  localTradeoff: "◇",
   openCondition: "○",
   conditionalSynergy: "◈",
   provenSynergy: "✦",
@@ -495,8 +498,8 @@ export function SupportFamilyCard({
                     {RANKING_REASON_ICON_BY_KIND[primaryRankingReason.kind]}
                   </span>
                   <span>
-                    {getSupportRankingReasonKindLabel(
-                      primaryRankingReason.kind,
+                    {getSupportRankingReasonHeading(
+                      primaryRankingReason,
                       messages,
                     )}
                   </span>

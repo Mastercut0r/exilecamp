@@ -552,6 +552,8 @@ export const EN_MESSAGES: UiMessages = {
     targetScopeSocketedOnlyPrefix: "Only",
     targetScopeMixedPrefix: "Supports",
     rankingReasonKindProvenConflict: "Cannot apply",
+    rankingReasonKindLocalConflict: "Conflict",
+    rankingReasonKindLocalTradeoff: "Local trade-off",
     rankingReasonKindOpenCondition: "Uncertain effect",
     rankingReasonKindConditionalSynergy: "Known prerequisite",
     rankingReasonKindProvenSynergy: "Proven synergy",

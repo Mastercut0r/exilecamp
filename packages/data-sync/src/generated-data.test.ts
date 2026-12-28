@@ -19,7 +19,11 @@ import {
   type GeneratedTreeDataset,
 } from "@poe2-planner/domain";
 import { REPO_ROOT, resolveSyncConfig } from "./config.js";
-import { classifyProjectileLaunch, runValidateCurated } from "./sync.js";
+import {
+  classifyProjectileLaunch,
+  extractSkillPartMechanics,
+  runValidateCurated,
+} from "./sync.js";
 
 async function readGeneratedJson<T>(fileName: string): Promise<T> {
   const fullPath = path.join(REPO_ROOT, "data", "generated", fileName);
@@ -49,6 +53,52 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     const nova = { ...spark, label: "Cold-Infused", stats: [...spark.stats, "projectiles_nova"] };
     expect(classifyProjectileLaunch([spark, nova])).toEqual({ kind: "coldInfusionNova" });
     expect(classifyProjectileLaunch([spark, { ...nova, stats: [...nova.stats, fixed] }])).toBeUndefined();
+  });
+
+  it("extracts structured per-part mechanics for multi-part skills and preserves non-hit buff flags (#184)", async () => {
+    expect(
+      extractSkillPartMechanics([
+        { label: "Base", stats: ["never_freeze"], constantStats: [], level1Values: [], level20Values: [] },
+      ]),
+    ).toBeUndefined();
+
+    expect(
+      extractSkillPartMechanics([
+        { label: "Buff", baseFlagsHit: false, stats: [], constantStats: [], level1Values: [], level20Values: [] },
+        { label: "Bolt", stats: ["never_shock"], constantStats: [], level1Values: [], level20Values: [] },
+      ]),
+    ).toEqual([
+      { label: "Buff", dealsHitDamage: false },
+      { label: "Bolt", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+    ]);
+
+    const dataset = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+    const byId = new Map(dataset.skills.map((s) => [s.id, s]));
+
+    expect(byId.get("HeraldOfIce")?.skillParts).toEqual([
+      { label: "Buff", dealsHitDamage: false },
+      { label: "Explosion", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
+    ]);
+    expect(byId.get("WolfShred")?.skillParts).toEqual([
+      { label: "Normal Strikes", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
+      { label: "Fast Strikes", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
+      { label: "Final Strike", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
+    ]);
+    expect(byId.get("HeraldOfThunder")?.skillParts).toEqual([
+      { label: "Buff", dealsHitDamage: false },
+      { label: "Bolt", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+    ]);
+    expect(byId.get("ValakosCharge")?.skillParts).toEqual([
+      { label: "Buff", dealsHitDamage: false },
+      { label: "Bolt", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+    ]);
+    expect(byId.get("ChargedSlash")?.skillParts).toEqual([
+      { label: "Base", dealsHitDamage: true, produces: ["Shock"] },
+      { label: "Readied Spin", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+      { label: "Projectiles", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+    ]);
+    expect(byId.get("LunarAssault")?.skillParts).toBeUndefined();
+    expect(byId.get("WolfArcticHowl")?.skillParts).toBeUndefined();
   });
 
   it("covers at least 95% of each catalog with German names", async () => {

@@ -33,6 +33,8 @@ export interface RawQualityStat {
 export interface RawSkillStatSet {
   readonly label?: string;
   readonly statDescriptionScope?: string;
+  /** Explicit `baseFlags.hit` boolean when declared on the PoB2 statSet (e.g. `hit = false` on Buff parts). */
+  readonly baseFlagsHit?: boolean;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
   /** Values at Gem Level 1 aligned with `stats` (undefined for flag-only stats). */
@@ -345,6 +347,17 @@ function readSkillStatSet(setTable: LuaTableConstructor): RawSkillStatSet {
     setTable,
     "statDescriptionScope",
   );
+  let baseFlagsHit: boolean | undefined;
+  const baseFlagsExpr = getTableField(setTable, "baseFlags");
+  if (baseFlagsExpr?.type === "TableConstructorExpression") {
+    const hitExpr = getTableField(baseFlagsExpr, "hit");
+    if (hitExpr) {
+      const hitVal = evalScalar(hitExpr);
+      if (typeof hitVal === "boolean") {
+        baseFlagsHit = hitVal;
+      }
+    }
+  }
   const constantStats = readConstantStats(
     getTableField(setTable, "constantStats"),
   );
@@ -381,6 +394,7 @@ function readSkillStatSet(setTable: LuaTableConstructor): RawSkillStatSet {
   return {
     ...(label ? { label } : {}),
     ...(statDescriptionScope ? { statDescriptionScope } : {}),
+    ...(baseFlagsHit !== undefined ? { baseFlagsHit } : {}),
     constantStats,
     stats,
     level1Values: readStatSetLevelValues(

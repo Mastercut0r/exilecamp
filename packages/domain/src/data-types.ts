@@ -157,6 +157,21 @@ export interface SkillCoreEffectGroup {
   readonly lines: readonly LocalizedText[];
 }
 
+export interface SkillPartMechanics {
+  /** Optional PoB2 statSet label (e.g. "Buff", "Explosion", "Normal Strikes"). */
+  readonly label?: string;
+  /** False when this part explicitly deals no hit damage (`baseFlags.hit === false`, `base_deal_no_damage`, or `display_statset_no_hit_damage`). */
+  readonly dealsHitDamage: boolean;
+  /** Mechanics explicitly blocked on this skill part via `never_*` / `cannot_*` stats. */
+  readonly blockedMechanics?: readonly MechanicTag[];
+  /** Mechanics explicitly produced/inflicted by this skill part from structured stats. */
+  readonly produces?: readonly MechanicTag[];
+  /** Explicit freeze buildup signal on this part (`active_skill_hit_damage_freeze_multiplier_+%_final`). */
+  readonly freezeBuildup?: "none" | "possible";
+  /** True when this part can freeze enemies Primed for Freeze (`has_freeze_cull`). */
+  readonly freezesPrimed?: true;
+}
+
 export interface MetaSocketRules {
   /** PoB2 hidden support effect ID governing socketed active skills (e.g. "SupportWolfPouncePlayer"). */
   readonly supportEffectId: string;
@@ -191,6 +206,8 @@ export interface SkillDefinition {
   readonly spiritReservation?: number;
   readonly constantStats: readonly StatValue[];
   readonly stats: readonly string[];
+  /** Structured per-statSet mechanics extracted deterministically from PoB2 statSets. */
+  readonly skillParts?: readonly SkillPartMechanics[];
   /** A timed Chaos DoT and Decay in the same stat set. */
   readonly timedChaosDoT?: true;
   /** Verified launch pattern from complete PoB stat sets, before display deduplication. */

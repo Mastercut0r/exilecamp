@@ -405,6 +405,8 @@ export interface UiMessages {
     readonly targetScopeSocketedOnlyPrefix: string;
     readonly targetScopeMixedPrefix: string;
     readonly rankingReasonKindProvenConflict: string;
+    readonly rankingReasonKindLocalConflict: string;
+    readonly rankingReasonKindLocalTradeoff: string;
     readonly rankingReasonKindOpenCondition: string;
     readonly rankingReasonKindConditionalSynergy: string;
     readonly rankingReasonKindProvenSynergy: string;

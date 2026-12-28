@@ -43,6 +43,8 @@ export function getSupportRankingReasonKindLabel(
   switch (kind) {
     case "provenConflict":
       return copy.rankingReasonKindProvenConflict;
+    case "localTradeoff":
+      return copy.rankingReasonKindLocalTradeoff;
     case "openCondition":
       return copy.rankingReasonKindOpenCondition;
     case "conditionalSynergy":
@@ -52,6 +54,19 @@ export function getSupportRankingReasonKindLabel(
     case "directBenefit":
       return copy.rankingReasonKindDirectBenefit;
   }
+}
+
+export function getSupportRankingReasonHeading(
+  reason: SupportRankingReason,
+  messages: UiMessages,
+): string {
+  if (
+    reason.code === "supportBlocksTargetOrFocusAilment" ||
+    reason.code === "supportBlocksTargetPrimedFreeze"
+  ) {
+    return messages.supportExplorer.rankingReasonKindLocalConflict;
+  }
+  return getSupportRankingReasonKindLabel(reason.kind, messages);
 }
 
 export function formatSupportRankingReasonTarget(
@@ -173,9 +188,23 @@ export function formatSupportRankingReason(
       case "supportBlocksTargetDamageType":
         return `Unterdrückt eine primäre Schadensart von ${skillName}.`;
       case "supportBlocksTargetOrFocusAilment":
+      case "supportBlocksTargetOwnAilmentTradeoff":
+        if (reason.mechanic === "Freeze") {
+          return `Mit dieser Unterstützung kann ${skillName} nicht mehr selbst einfrieren.`;
+        }
         return mechanicLabel
-          ? `Verhindert ${mechanicLabel} für ${skillName} oder das Build-Profil.`
-          : `Verhindert eine gewünschte Mechanik für ${skillName}.`;
+          ? `Mit dieser Unterstützung kann ${skillName} ${mechanicLabel} nicht mehr selbst auslösen.`
+          : `Mit dieser Unterstützung verliert ${skillName} eine eigene Mechanik.`;
+      case "supportBlocksTargetPrimedFreeze":
+      case "supportBlocksTargetPrimedFreezeTradeoff":
+        return `Mit dieser Unterstützung kann ${skillName} vorbereitete Gegner nicht mehr selbst einfrieren.`;
+      case "supportBlocksUncertainTargetAilment":
+        if (reason.mechanic === "Freeze") {
+          return `Die Skilldaten belegen nicht eindeutig, ob ${skillName} selbst einfrieren kann. Mit dieser Unterstützung kann ${skillName} nicht einfrieren.`;
+        }
+        return mechanicLabel
+          ? `Die Skilldaten belegen nicht eindeutig, ob ${skillName} ${mechanicLabel} selbst auslöst. Mit dieser Unterstützung kann ${skillName} ${mechanicLabel} nicht auslösen.`
+          : `Die Skilldaten belegen nicht eindeutig, ob ${skillName} diese Mechanik selbst auslöst.`;
       case "targetBlocksSpeedModification":
         return `${skillName} übernimmt keine Tempo-Modifikatoren.`;
 
@@ -275,9 +304,23 @@ export function formatSupportRankingReason(
     case "supportBlocksTargetDamageType":
       return `Blocks a primary damage type used by ${skillName}.`;
     case "supportBlocksTargetOrFocusAilment":
+    case "supportBlocksTargetOwnAilmentTradeoff":
+      if (reason.mechanic === "Freeze") {
+        return `With this support, ${skillName} can no longer freeze on its own.`;
+      }
       return mechanicLabel
-        ? `Prevents ${mechanicLabel} for ${skillName} or the build profile.`
-        : `Prevents a desired mechanic for ${skillName}.`;
+        ? `With this support, ${skillName} can no longer inflict ${mechanicLabel} on its own.`
+        : `With this support, ${skillName} loses an own mechanic.`;
+    case "supportBlocksTargetPrimedFreeze":
+    case "supportBlocksTargetPrimedFreezeTradeoff":
+      return `With this support, ${skillName} can no longer freeze enemies Primed for Freeze.`;
+    case "supportBlocksUncertainTargetAilment":
+      if (reason.mechanic === "Freeze") {
+        return `Skill data does not confirm whether ${skillName} can freeze on its own. With this support, ${skillName} cannot freeze.`;
+      }
+      return mechanicLabel
+        ? `Skill data does not confirm whether ${skillName} inflicts ${mechanicLabel} on its own. With this support, ${skillName} cannot inflict ${mechanicLabel}.`
+        : `Skill data does not confirm whether ${skillName} triggers this mechanic on its own.`;
     case "targetBlocksSpeedModification":
       return `${skillName} cannot benefit from speed modifiers.`;
 
