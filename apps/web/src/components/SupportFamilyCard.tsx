@@ -14,7 +14,7 @@ import {
   type SupportRankingReasonKind,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import {
@@ -29,6 +29,7 @@ import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import {
   Button,
   Callout,
+  InfoTrigger,
   SegmentedControl,
   StatusBadge,
   SurfaceCard,
@@ -62,6 +63,48 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
   provenSynergy: "✦",
   directBenefit: "✓",
 };
+
+function SwiftExample({
+  condition, locale, name, copy,
+}: {
+  condition: Extract<EffectCondition, { kind: "timedChaos" }>;
+  locale: SupportedLocale;
+  name: string;
+  copy: UiMessages["supportExplorer"]["swiftExample"];
+}) {
+  const example = condition.example;
+  if (!example) return null;
+  const { baseRate, baseSeconds, baseTotal, rate, seconds, total, changePercent } = example;
+  const percent = new Intl.NumberFormat(locale, { style: "percent", signDisplay: "exceptZero", maximumFractionDigits: 2 });
+  const equation = (damage: number, duration: number, sum: number) =>
+    `${damage.toLocaleString(locale)}/s × ${duration.toLocaleString(locale)} s = ${sum.toLocaleString(locale)}`;
+  return (
+    <InfoTrigger
+      tone="brass"
+      aria-label={`${copy.title} · ${name}`}
+      dataTestId="swift-example"
+      tooltipInteractive
+      tooltipClassName="max-h-[calc(100dvh-24px)] overflow-y-auto overscroll-contain"
+      tooltipContent={
+        <div className="space-y-2 text-xs leading-relaxed text-ink-secondary">
+          <p className="font-display text-sm font-semibold text-accent-brass-bright">{copy.title}</p>
+          <p>{copy.assumptions}</p>
+          <div className="border-y border-border-hairline py-2 tabular-nums">
+            <p>{copy.without}</p>
+            <p className="text-sm text-ink-primary">{equation(baseRate, baseSeconds, baseTotal)}</p>
+            <p className="mt-1">{name}</p>
+            <p className="text-sm font-semibold text-accent-frost">
+              {equation(rate, seconds, total)} ({percent.format(changePercent / 100)})
+            </p>
+          </div>
+          <p>{copy.sustained(percent.format(condition.value / 100))}</p>
+        </div>
+      }
+    >
+      {copy.trigger}
+    </InfoTrigger>
+  );
+}
 
 function formatEffectCondition(
   copy: UiMessages["supportExplorer"]["effectCondition"],
@@ -526,18 +569,37 @@ export function SupportFamilyCard({
               <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
                 {copy.coreEffectsHeading}
               </div>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {support.effects.map((effect, index) => (
-                  <ScalingGlossaryBadge
-                    key={`${effect.kind}-${effect.statId ?? index}`}
-                    glossaryKey={resolveEffectGlossaryKey(effect)}
-                    tone="neutral"
-                    locale={locale}
-                    messages={messages}
-                  >
-                    {effect.label}
-                  </ScalingGlossaryBadge>
-                ))}
+              <div className="@container mt-1.5 flex flex-wrap gap-1.5">
+                {support.effects.map((effect, index) => {
+                  const swift = effect.kind === "damageOverTime" && effectCondition?.kind === "timedChaos" &&
+                    effectCondition.example ? effectCondition : undefined;
+                  return (
+                    <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
+                      <ScalingGlossaryBadge
+                        glossaryKey={resolveEffectGlossaryKey(effect)}
+                        tone="neutral"
+                        locale={locale}
+                        messages={messages}
+                      >
+                        {swift ? (
+                          <>
+                            <span className="@min-[30rem]:hidden">{copy.swiftExample.compactValue(swift.value)}</span>
+                            <span className="hidden @min-[30rem]:inline">{effect.label}</span>
+                          </>
+                        ) : effect.label}
+                      </ScalingGlossaryBadge>
+                      {swift && (
+                          <SwiftExample
+                            key={support.id}
+                            condition={swift}
+                            locale={locale}
+                            name={displayName}
+                            copy={copy.swiftExample}
+                          />
+                        )}
+                    </Fragment>
+                  );
+                })}
               </div>
               {effectCondition && (
                 <p className="mt-1.5 text-[13px] leading-relaxed text-accent-frost">

@@ -1578,9 +1578,12 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ],
       })),
     });
+    const update = vi.fn();
+    const example = () => host.querySelector<HTMLButtonElement>('[data-testid="swift-example"]');
+    const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.replaceAll("\u00a0", " ");
     const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
       const slot = build.skillSlots[index]!;
-      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
+      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog, onUpdateSlotSupports: update });
       setInputValue(getSupportSearchInput(), index < 2 ? "Swift Affliction" : "Multishot");
     };
     const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
@@ -1591,21 +1594,57 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       show(0, locale);
       for (const [id, duration] of [["SwiftAfflictionSupport", 20], ["SwiftAfflictionSupportTwo", 10]] as const) {
         stage(id);
+        const trigger = example()!;
+        act(() => trigger.focus());
+        expect(tooltip()).toContain("100/s × 5 s = 500");
+        expect(tooltip()).toContain(duration === 20
+          ? (de ? "130/s × 4 s = 520 (+4 %)" : "130/s × 4 s = 520 (+4%)")
+          : (de ? "130/s × 4,5 s = 585 (+17 %)" : "130/s × 4.5 s = 585 (+17%)"));
+        expect(tooltip()).toContain(de ? "ohne Erneuerung" : "without a refresh");
+        expect(tooltip()).toContain(de ? "+30 % für den Zeitschaden pro Sekunde" : "+30% applies to damage over time per second");
+        act(() => { trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+        expect(tooltip()).toBeUndefined();
+        clickButton(trigger);
+        expect(tooltip()).toContain("500");
+        clickButton(trigger);
+        expect(tooltip()).toBeUndefined();
         expect(host.textContent).toContain(de
           ? `30 % mehr Chaosschaden über Zeit. Der Effekt dauert ${duration} % kürzer. Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert.`
           : `30% more Chaos damage over time. The effect lasts ${duration}% less time. The projectile’s direct hit damage stays the same even if the debuff is already active.`);
       }
+      stage("SwiftAfflictionSupportThree");
+      expect(example()).toBeNull();
+      setInputValue(getSupportSearchInput(), "Swift Affliction II");
+      clickButton(example());
+      expect(tooltip()).toContain("585");
+      setInputValue(getSupportSearchInput(), "");
+      clickButton(example());
+      expect(tooltip()).toContain("520");
+      clickButton(example());
       expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
       act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
       stage("SwiftAfflictionSupport");
+      act(() => { example()!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+      expect(tooltip()).toContain("520");
+      act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+      expect(tooltip()).toBeUndefined();
       expect(host.textContent).toContain(de ? "20 % kürzer" : "20% less time");
       show(1, locale);
       stage("SwiftAfflictionSupportTwo");
       expect(host.textContent).toContain(de
         ? "Verseuchung verursacht 30 % mehr Chaosschaden über Zeit. Der Effekt dauert 10 % kürzer."
         : "Contagion deals 30% more Chaos damage over time. The effect lasts 10% less time.");
+      clickButton(example());
+      expect(tooltip()).toContain("585");
+      expect(update).not.toHaveBeenCalled();
       expect(host.textContent).not.toContain(de ? "Projektiltreffer" : "direct hit damage");
+      show(0, locale, POE2_SUPPORTS.map(s => s.id.startsWith("SwiftAffliction") ? { ...s, drawbacks: [] } : s));
+      expect(example()).toBeNull();
+      expect(tooltip()).toBeUndefined();
+      clickButton(host.querySelector<HTMLButtonElement>('[data-testid="scaling-glossary-trigger-damageOverTime"]'));
+      expect(tooltip()).toBeTruthy();
       show(2, locale);
+      expect(example()).toBeNull();
       for (const [id, loss] of [["MultishotSupport", 35], ["MultishotSupportTwo", 25]] as const) {
         stage(id);
         expect(host.textContent).toContain(de
@@ -1624,6 +1663,34 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     show(2, "en", POE2_SUPPORTS.map((s) => s.id.startsWith("Multishot") ? { ...s, effects: [] } : s));
     expect(host.textContent).toContain("Multishot");
     expect(host.textContent).not.toContain("A ring of");
+  });
+
+  it("only shows the example for a verified socketed spell in the selected variant (#170)", () => {
+    const skill = POE2_SKILLS.find((s) => s.id === "CastOnCriticalStrike")!;
+    const build = createEmptyBuildPlan({
+      id: "meta-example", name: "Trigger", className: "Witch",
+      skillSlots: [{
+        id: "trigger", skillId: skill.id, role: "payoff", activeVariantId: "first",
+        variants: [
+          { id: "first", name: "A", supportIds: [], socketedSkillIds: ["EssenceDrain"] },
+          { id: "second", name: "B", supportIds: [], socketedSkillIds: ["Spark"] },
+        ],
+      }],
+    });
+    mountWorkbench({ build, slot: build.skillSlots[0]!, skill, locale: "en" });
+    setInputValue(getSupportSearchInput(), "Swift Affliction");
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
+    const selectTarget = (value: string) => clickButton(host.querySelector<HTMLButtonElement>(
+      `[data-testid="support-target-filter-bar"] button[data-option-value="${value}"]`,
+    ));
+    selectTarget("main");
+    expect(host.querySelector('[data-testid="swift-example"]')).toBeNull();
+    selectTarget("socketed");
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="swift-example"]'));
+    expect(document.querySelector('[role="tooltip"]')?.textContent).toContain("500");
+    act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+    expect(host.querySelector('[data-testid="swift-example"]')).toBeNull();
+    expect(document.querySelector('[role="tooltip"]')).toBeNull();
   });
 
   it("rebinds the projectile explanation to the socketed spell on variant changes (#165)", () => {
