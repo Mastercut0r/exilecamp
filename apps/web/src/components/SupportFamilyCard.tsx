@@ -263,7 +263,11 @@ export function SupportFamilyCard({
     },
   );
 
-  const usedInOtherSlots = activeVariant.usedInOtherSlots;
+  const lineageUsedInOtherSlots = support.isLineage
+    ? activeVariant.usedInOtherSlots.filter(
+        (usage) => usage.matchKind === "exact",
+      )
+    : [];
   const variantMissingMechanics = support.addsProduces.filter((mechanic) =>
     group.fillsMissingMechanics.includes(mechanic),
   );
@@ -669,13 +673,13 @@ export function SupportFamilyCard({
           </Callout>
         )}
 
-        {/* Cross-slot usage notice (Callout with frost left bar) */}
-        {usedInOtherSlots.length > 0 && (
-          <Callout tone="frost">
+        {/* Cross-slot usage notice (Lineage supports only: limit 1 per character in PoE 2) */}
+        {lineageUsedInOtherSlots.length > 0 && (
+          <Callout tone="frost" dataTestId="lineage-used-in-other-slots">
             <span className="font-semibold text-[#9bd0f0]">
               {copy.usedInOtherSlotPrefix}{" "}
             </span>
-            {usedInOtherSlots
+            {lineageUsedInOtherSlots
               .map((usage) => {
                 const otherSkill = usage.skillId
                   ? skillsById.get(usage.skillId)
@@ -688,13 +692,7 @@ export function SupportFamilyCard({
                   ? (resolveLocalizedText(otherSkill.localizedName, locale) ??
                     otherSkill.name)
                   : usage.skillId;
-                const familySuffix =
-                  usage.matchKind === "gemFamily"
-                    ? ` (${copy.usedInOtherSlotFamilyNote})`
-                    : "";
-                return skillLabel
-                  ? `${skillLabel} [${roleLabel}]${familySuffix}`
-                  : `${roleLabel}${familySuffix}`;
+                return skillLabel ? `${skillLabel} [${roleLabel}]` : roleLabel;
               })
               .join(", ")}
           </Callout>
