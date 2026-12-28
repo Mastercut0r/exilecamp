@@ -157,11 +157,22 @@ export interface SkillCoreEffectGroup {
   readonly lines: readonly LocalizedText[];
 }
 
+export type SkillPartConversionElement = "Cold" | "Fire" | "Lightning" | "Chaos";
+
+export interface SkillPartPhysicalConversion {
+  readonly element: SkillPartConversionElement;
+  readonly percent: number;
+}
+
 export interface SkillPartMechanics {
   /** Optional PoB2 statSet label (e.g. "Buff", "Explosion", "Normal Strikes"). */
   readonly label?: string;
   /** False when this part explicitly deals no hit damage (`baseFlags.hit === false`, `base_deal_no_damage`, or `display_statset_no_hit_damage`). */
   readonly dealsHitDamage: boolean;
+  /** True when this part explicitly deals damage over time (`base_*_damage_to_deal_per_minute` or `base_decay_to_inflict_per_minute`). */
+  readonly dealsDamageOverTime?: true;
+  /** Deterministic physical-to-elemental/chaos conversions declared on this statSet. */
+  readonly physicalConversion?: readonly SkillPartPhysicalConversion[];
   /** Mechanics explicitly blocked on this skill part via `never_*` / `cannot_*` stats. */
   readonly blockedMechanics?: readonly MechanicTag[];
   /** Mechanics explicitly produced/inflicted by this skill part from structured stats. */

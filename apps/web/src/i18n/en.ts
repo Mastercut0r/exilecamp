@@ -509,6 +509,20 @@ export const EN_MESSAGES: UiMessages = {
             return `On its first activation, ${skill} triggers without being consumed and stays on the target for its remaining duration${rest}. Only the second activation consumes the Mark.`;
         }
       },
+      heraldConvertedAttackPart: (skill, value, partKind, convertedTo, conversionPercent, bonus) => {
+        const partNoun = partKind === "bolt" ? "bolt" : "explosion";
+        const intro = `${skill}'s ${partNoun} deals Attack damage and converts all (${conversionPercent}%) of its Physical damage to ${convertedTo}.`;
+        if (bonus.kind === "gainAsElement") {
+          return `${intro} Only this ${partNoun} gains ${value}% of damage as extra ${bonus.gainElement} damage (no bonus to the triggering attack or the whole build, and not a flat total-damage multiplier). The ${bonus.lessPercent}% less ${bonus.lessElements[0]} and ${bonus.lessElements[1]} damage penalty applies only to those damage portions on the ${partNoun}.`;
+        }
+        return `${intro} Only this ${partNoun} gains ${value}% more Elemental damage — no bonus to the triggering attack or the whole build.`;
+      },
+      hitOnlyPartOverDoT: (skill, value, bonus) => {
+        if (bonus.kind === "gainAsElement") {
+          return `Applies only to ${skill}'s direct hit (${value}% of damage as extra ${bonus.gainElement} damage; ${bonus.lessPercent}% less ${bonus.lessElements[0]} and ${bonus.lessElements[1]} damage only on those hit portions) — not to its Damage over Time.`;
+        }
+        return `Applies only to Elemental damage from ${skill}'s direct hit (${value}% more Elemental damage) — not to its Damage over Time.`;
+      },
     },
     eternalMarkCoreEffectLabel: "Not Consumed on 1st Activation",
     coreEffectsHeading: "Core Effects",

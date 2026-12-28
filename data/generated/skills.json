@@ -1972,15 +1972,33 @@
       "skillParts": [
         {
           "label": "Arctic Cyclone",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 50
+            }
+          ]
         },
         {
           "label": "Sand-Enhanced",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 50
+            }
+          ]
         },
         {
           "label": "Blood-Enhanced",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 50
+            }
+          ],
           "produces": [
             "Bleed"
           ]
@@ -3419,15 +3437,33 @@
         },
         {
           "label": "Fiery Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Icy Wave",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Arcing Bolt",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -4451,7 +4487,13 @@
         },
         {
           "label": "Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -5169,15 +5211,33 @@
       "skillParts": [
         {
           "label": "Cold Surge",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Fire Surge",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Lightning Surge",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -7004,7 +7064,8 @@
         },
         {
           "label": "Rune",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -7484,11 +7545,18 @@
         },
         {
           "label": "Lightning Bolts",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Blood Ground",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         },
         {
           "label": "Sand Disks",
@@ -8153,7 +8221,8 @@
         },
         {
           "label": "Tornado",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -12230,6 +12299,12 @@
         {
           "label": "Base",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 75
+            }
+          ],
           "produces": [
             "Shock"
           ]
@@ -12237,6 +12312,12 @@
         {
           "label": "Readied Spin",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 75
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ]
@@ -12244,6 +12325,12 @@
         {
           "label": "Projectiles",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ]
@@ -12979,11 +13066,23 @@
       "skillParts": [
         {
           "label": "Primary Grenade",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 20
+            }
+          ]
         },
         {
           "label": "Mini Grenades",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 40
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -13814,7 +13913,13 @@
         },
         {
           "label": "Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -14908,11 +15013,23 @@
       "skillParts": [
         {
           "label": "Strike",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Chaos",
+              "percent": 50
+            }
+          ]
         },
         {
           "label": "Shockwave",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Chaos",
+              "percent": 80
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -18479,6 +18596,12 @@
         {
           "label": "Cold",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Freeze",
             "Ignite",
@@ -18488,6 +18611,12 @@
         {
           "label": "Fire",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Freeze",
             "Ignite",
@@ -18497,6 +18626,12 @@
         {
           "label": "Lightning",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Freeze",
             "Ignite",
@@ -19934,7 +20069,8 @@
         },
         {
           "label": "Damage over Time",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "timedChaosDoT": true,
@@ -20918,7 +21054,13 @@
       "skillParts": [
         {
           "label": "Spear",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 60
+            }
+          ]
         },
         {
           "label": "Explosion",
@@ -21418,7 +21560,13 @@
       "skillParts": [
         {
           "label": "Melee",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 60
+            }
+          ]
         },
         {
           "label": "Projectile",
@@ -21553,15 +21701,33 @@
       "skillParts": [
         {
           "label": "Slam",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 70
+            }
+          ]
         },
         {
           "label": "Crystal",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Swing",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 50
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -21703,6 +21869,12 @@
         {
           "label": "Stab",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ],
           "blockedMechanics": [
             "Parried"
           ],
@@ -23053,11 +23225,13 @@
       "skillParts": [
         {
           "label": "Wall",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "dealsDamageOverTime": true
         },
         {
           "label": "Projectile Damage",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -23449,7 +23623,13 @@
       "skillParts": [
         {
           "label": "Impact",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 30
+            }
+          ]
         },
         {
           "label": "Fissures",
@@ -25142,6 +25322,12 @@
         {
           "label": "Explosion",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ],
           "produces": [
             "Freeze"
           ],
@@ -25974,7 +26160,13 @@
         },
         {
           "label": "Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -26131,7 +26323,13 @@
       "skillParts": [
         {
           "label": "Normal Dash",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 20
+            }
+          ]
         },
         {
           "label": "Perfect Dash",
@@ -26382,11 +26580,23 @@
       "skillParts": [
         {
           "label": "Cold Surge",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Fire Surge",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -26817,6 +27027,12 @@
         {
           "label": "Wave",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ],
           "blockedMechanics": [
             "Freeze"
           ]
@@ -27000,6 +27216,12 @@
         {
           "label": "Spear",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ],
           "produces": [
             "Chill",
             "Freeze"
@@ -28846,6 +29068,12 @@
         {
           "label": "Explosion",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Freeze"
           ]
@@ -29033,6 +29261,12 @@
         {
           "label": "Bolt",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ]
@@ -30651,6 +30885,12 @@
         {
           "label": "Arrow",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ],
           "produces": [
             "Chill",
             "Freeze"
@@ -30973,11 +31213,23 @@
       "skillParts": [
         {
           "label": "Normal Strikes",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ]
         },
         {
           "label": "Third Strike",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -31466,11 +31718,13 @@
       "skillParts": [
         {
           "label": "Incinerate",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "dealsDamageOverTime": true
         },
         {
           "label": "Ignited Ground",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -33137,7 +33391,13 @@
       "skillParts": [
         {
           "label": "Projectile",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 80
+            }
+          ]
         },
         {
           "label": "Beam",
@@ -33626,6 +33886,12 @@
         {
           "label": "Spear",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 80
+            }
+          ],
           "produces": [
             "Shock"
           ]
@@ -34334,7 +34600,13 @@
       "skillParts": [
         {
           "label": "Impact",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 80
+            }
+          ]
         },
         {
           "label": "Explosion",
@@ -35919,6 +36191,12 @@
         {
           "label": "Projectile",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 60
+            }
+          ],
           "produces": [
             "ArmourBreak",
             "Ignite"
@@ -36096,7 +36374,13 @@
         },
         {
           "label": "Fissures",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -37476,13 +37760,25 @@
         {
           "label": "Oil Ground",
           "dealsHitDamage": false,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ],
           "produces": [
             "Ignite"
           ]
         },
         {
           "label": "Empowered",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 40
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -37716,6 +38012,12 @@
         {
           "label": "Oil Ground",
           "dealsHitDamage": false,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ],
           "produces": [
             "Ignite"
           ]
@@ -39139,7 +39441,13 @@
       "skillParts": [
         {
           "label": "Normal Strikes",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 40
+            }
+          ]
         },
         {
           "label": "Perfect Strike",
@@ -39583,6 +39891,12 @@
         {
           "label": "Gas Explosion",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Poison"
           ]
@@ -39738,7 +40052,13 @@
       "skillParts": [
         {
           "label": "Arrow",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 20
+            }
+          ]
         },
         {
           "label": "Explosion",
@@ -42030,6 +42350,12 @@
         {
           "label": "Normal Strikes",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 40
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ]
@@ -44486,7 +44812,13 @@
         },
         {
           "label": "Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -45164,7 +45496,13 @@
       "skillParts": [
         {
           "label": "Impact",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 40
+            }
+          ]
         },
         {
           "label": "Empowered",
@@ -48617,6 +48955,12 @@
         {
           "label": "Projectile",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 80
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ]
@@ -50030,6 +50374,12 @@
         {
           "label": "Shockwave",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Shock"
           ],
@@ -51479,6 +51829,12 @@
         {
           "label": "Icy Blast",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ],
           "blockedMechanics": [
             "Freeze"
           ]
@@ -52277,7 +52633,8 @@
         },
         {
           "label": "Damage over Time",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -52725,11 +53082,23 @@
       "skillParts": [
         {
           "label": "Impact",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 75
+            }
+          ]
         },
         {
           "label": "Pulse",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 75
+            }
+          ]
         },
         {
           "label": "Ignited Ground",
@@ -53925,11 +54294,23 @@
       "skillParts": [
         {
           "label": "Impact",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 70
+            }
+          ]
         },
         {
           "label": "Star Fall",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -54221,7 +54602,13 @@
       "skillParts": [
         {
           "label": "Arrow",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 80
+            }
+          ]
         },
         {
           "label": "Bolt",
@@ -54510,7 +54897,13 @@
       "skillParts": [
         {
           "label": "Projectile",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 30
+            }
+          ]
         },
         {
           "label": "Frenzy-Charged",
@@ -55953,6 +56346,12 @@
         {
           "label": "Dash",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 40
+            }
+          ],
           "blockedMechanics": [
             "Freeze"
           ]
@@ -55967,6 +56366,12 @@
         {
           "label": "Explosion",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Cold",
+              "percent": 80
+            }
+          ],
           "blockedMechanics": [
             "Freeze"
           ]
@@ -56102,11 +56507,23 @@
       "skillParts": [
         {
           "label": "Dash",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Chaos",
+              "percent": 100
+            }
+          ]
         },
         {
           "label": "Tear",
           "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Chaos",
+              "percent": 100
+            }
+          ],
           "produces": [
             "Ignite"
           ]
@@ -56504,11 +56921,23 @@
       "skillParts": [
         {
           "label": "Normal Strikes",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 60
+            }
+          ]
         },
         {
           "label": "Third Strike",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 60
+            }
+          ]
         },
         {
           "label": "Fourth Strike",
@@ -57897,7 +58326,8 @@
         },
         {
           "label": "Tornado",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -58224,7 +58654,13 @@
         },
         {
           "label": "Explosion",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Fire",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -58981,7 +59417,8 @@
         },
         {
           "label": "Blood Ground",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -61292,7 +61729,8 @@
         },
         {
           "label": "Vines",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         }
       ],
       "coreEffects": [
@@ -63395,7 +63833,13 @@
         },
         {
           "label": "Charged Blades",
-          "dealsHitDamage": true
+          "dealsHitDamage": true,
+          "physicalConversion": [
+            {
+              "element": "Lightning",
+              "percent": 100
+            }
+          ]
         }
       ],
       "coreEffects": [
@@ -65767,7 +66211,8 @@
         },
         {
           "label": "Blood-Enhanced",
-          "dealsHitDamage": false
+          "dealsHitDamage": false,
+          "dealsDamageOverTime": true
         },
         {
           "label": "Sand-Enhanced",

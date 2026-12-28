@@ -77,7 +77,12 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
 
     expect(byId.get("HeraldOfIce")?.skillParts).toEqual([
       { label: "Buff", dealsHitDamage: false },
-      { label: "Explosion", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
+      {
+        label: "Explosion",
+        dealsHitDamage: true,
+        physicalConversion: [{ element: "Cold", percent: 100 }],
+        blockedMechanics: ["Freeze"],
+      },
     ]);
     expect(byId.get("WolfShred")?.skillParts).toEqual([
       { label: "Normal Strikes", dealsHitDamage: true, blockedMechanics: ["Freeze"] },
@@ -86,16 +91,36 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     ]);
     expect(byId.get("HeraldOfThunder")?.skillParts).toEqual([
       { label: "Buff", dealsHitDamage: false },
-      { label: "Bolt", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+      {
+        label: "Bolt",
+        dealsHitDamage: true,
+        physicalConversion: [{ element: "Lightning", percent: 100 }],
+        blockedMechanics: ["Shock"],
+      },
     ]);
     expect(byId.get("ValakosCharge")?.skillParts).toEqual([
       { label: "Buff", dealsHitDamage: false },
       { label: "Bolt", dealsHitDamage: true, blockedMechanics: ["Shock"] },
     ]);
     expect(byId.get("ChargedSlash")?.skillParts).toEqual([
-      { label: "Base", dealsHitDamage: true, produces: ["Shock"] },
-      { label: "Readied Spin", dealsHitDamage: true, blockedMechanics: ["Shock"] },
-      { label: "Projectiles", dealsHitDamage: true, blockedMechanics: ["Shock"] },
+      {
+        label: "Base",
+        dealsHitDamage: true,
+        physicalConversion: [{ element: "Lightning", percent: 75 }],
+        produces: ["Shock"],
+      },
+      {
+        label: "Readied Spin",
+        dealsHitDamage: true,
+        physicalConversion: [{ element: "Lightning", percent: 75 }],
+        blockedMechanics: ["Shock"],
+      },
+      {
+        label: "Projectiles",
+        dealsHitDamage: true,
+        physicalConversion: [{ element: "Lightning", percent: 100 }],
+        blockedMechanics: ["Shock"],
+      },
     ]);
     expect(byId.get("LunarAssault")?.skillParts).toBeUndefined();
     expect(byId.get("WolfArcticHowl")?.skillParts).toBeUndefined();
@@ -784,4 +809,33 @@ it("keeps auxiliary stats out of hit damage and fixed projectile counts across t
     ],
     isCurated: true,
   });
+
+  // Per-part physical conversion and DoT flags for multi-part damage attribution (#185)
+  const { skills } = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+  expect(skills.find((s) => s.id === "HeraldOfIce")?.skillParts).toEqual([
+    { label: "Buff", dealsHitDamage: false },
+    {
+      label: "Explosion",
+      dealsHitDamage: true,
+      physicalConversion: [{ element: "Cold", percent: 100 }],
+      blockedMechanics: ["Freeze"],
+    },
+  ]);
+  expect(skills.find((s) => s.id === "HeraldOfThunder")?.skillParts).toEqual([
+    { label: "Buff", dealsHitDamage: false },
+    {
+      label: "Bolt",
+      dealsHitDamage: true,
+      physicalConversion: [{ element: "Lightning", percent: 100 }],
+      blockedMechanics: ["Shock"],
+    },
+  ]);
+  expect(
+    skills.find((s) => s.id === "HeraldOfAsh")?.skillParts?.find((p) => p.label === "Explosion")
+      ?.physicalConversion,
+  ).toBeUndefined();
+  expect(skills.find((s) => s.id === "EssenceDrain")?.skillParts).toEqual([
+    { label: "Projectile", dealsHitDamage: true },
+    { label: "Damage over Time", dealsHitDamage: false, dealsDamageOverTime: true },
+  ]);
 });

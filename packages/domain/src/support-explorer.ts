@@ -269,6 +269,22 @@ export type EternalMarkKind =
   | "bloodhoundsMark"
   | "genericMark";
 
+export type ElementalDamageType = "Cold" | "Fire" | "Lightning";
+
+export type HeraldAttackPartKind = "explosion" | "bolt";
+
+export type DamagePartBonus =
+  | {
+      readonly kind: "gainAsElement";
+      readonly gainElement: ElementalDamageType;
+      readonly lessElements: readonly [ElementalDamageType, ElementalDamageType];
+      readonly lessPercent: number;
+    }
+  | {
+      readonly kind: "moreElemental";
+      readonly attackOnly: boolean;
+    };
+
 export type EffectCondition = {
   readonly target: SkillDefinition;
   readonly value: number;
@@ -291,6 +307,17 @@ export type EffectCondition = {
       readonly targetHasPhysicalHit: boolean;
       readonly targetNonPhysicalDamageTypes: readonly DamageElementTag[];
       readonly state: "proven" | "uncertain" | "blocked";
+    }
+  | {
+      readonly kind: "heraldConvertedAttackPart";
+      readonly partKind: HeraldAttackPartKind;
+      readonly convertedTo: ElementalDamageType;
+      readonly conversionPercent: number;
+      readonly bonus: DamagePartBonus;
+    }
+  | {
+      readonly kind: "hitOnlyPartOverDoT";
+      readonly bonus: DamagePartBonus;
     }
 );
 
@@ -1660,6 +1687,175 @@ function getRageCondition(
   };
 }
 
+const ATTUNEMENT_GAIN_RULES: ReadonlyArray<{
+  readonly gainStatId: string;
+  readonly gainElement: ElementalDamageType;
+  readonly lessStatId: string;
+  readonly lessElements: readonly [ElementalDamageType, ElementalDamageType];
+}> = [
+  {
+    gainStatId: "non_skill_base_all_damage_%_to_gain_as_cold",
+    gainElement: "Cold",
+    lessStatId: "support_fire_and_lightning_damage_+%_final",
+    lessElements: ["Fire", "Lightning"],
+  },
+  {
+    gainStatId: "non_skill_base_all_damage_%_to_gain_as_fire",
+    gainElement: "Fire",
+    lessStatId: "support_cold_and_lightning_damage_+%_final",
+    lessElements: ["Cold", "Lightning"],
+  },
+  {
+    gainStatId: "non_skill_base_all_damage_%_to_gain_as_lightning",
+    gainElement: "Lightning",
+    lessStatId: "support_cold_and_fire_damage_+%_final",
+    lessElements: ["Cold", "Fire"],
+  },
+];
+
+const MORE_ELEMENTAL_DAMAGE_STATS: Readonly<Record<string, { readonly attackOnly: boolean }>> = {
+  "support_attack_skills_elemental_damage_+%_final": { attackOnly: true },
+  "support_gem_elemental_damage_+%_final": { attackOnly: false },
+};
+
+function extractElementalHitDamageBonus(
+  support: SupportDefinition,
+): { readonly value: number; readonly bonus: DamagePartBonus } | undefined {
+  if (!support.requireSkillTypes.includes("Hit")) return;
+  if (support.effects.length !== 1) return;
+  const effect = support.effects[0];
+  if (!effect?.statId || effect.value === undefined || !Number.isFinite(effect.value) || effect.value <= 0) {
+    return;
+  }
+
+  const agreesWithConstantStat = (statId: string, expected: number): boolean => {
+    const matches = support.constantStats.filter((stat) => stat.id === statId);
+    return matches.length === 1 && matches[0]?.value === expected;
+  };
+
+  if (effect.kind === "addedDamage") {
+    const rule = ATTUNEMENT_GAIN_RULES.find((entry) => entry.gainStatId === effect.statId);
+    if (!rule || !agreesWithConstantStat(rule.gainStatId, effect.value)) return;
+    const lessDrawbacks = support.drawbacks.filter(
+      (entry) => entry.kind === "lessDamage" && entry.statId === rule.lessStatId,
+    );
+    const penalty = lessDrawbacks[0]?.value;
+    if (
+      lessDrawbacks.length !== 1 ||
+      penalty === undefined ||
+      !Number.isFinite(penalty) ||
+      penalty >= 0 ||
+      !agreesWithConstantStat(rule.lessStatId, penalty)
+    ) {
+      return;
+    }
+    return {
+      value: effect.value,
+      bonus: {
+        kind: "gainAsElement",
+        gainElement: rule.gainElement,
+        lessElements: rule.lessElements,
+        lessPercent: -penalty,
+      },
+    };
+  }
+
+  if (effect.kind === "moreDamage") {
+    const meta = MORE_ELEMENTAL_DAMAGE_STATS[effect.statId];
+    if (!meta || !agreesWithConstantStat(effect.statId, effect.value)) return;
+    if (
+      support.drawbacks.some(
+        (entry) => entry.kind === "lessDamage" || entry.kind === "cannotDealDamageType",
+      )
+    ) {
+      return;
+    }
+    return {
+      value: effect.value,
+      bonus: {
+        kind: "moreElemental",
+        attackOnly: meta.attackOnly,
+      },
+    };
+  }
+
+  return;
+}
+
+function getDamagePartCondition(
+  support: SupportDefinition,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  const skill = target.skill;
+  const parts = skill.skillParts;
+  if (!parts || parts.length < 2) return;
+
+  const extracted = extractElementalHitDamageBonus(support);
+  if (!extracted) return;
+
+  const { value, bonus } = extracted;
+  if (bonus.kind === "moreElemental" && bonus.attackOnly && !skill.skillTypes.includes("Attack")) {
+    return;
+  }
+
+  // Case 1: Persistent Herald/Buff with a single 100% physical-converted Attack Hit part
+  // (e.g. Herald of Ice -> Explosion, Herald of Thunder -> Bolt).
+  if (
+    skill.skillTypes.includes("Herald") &&
+    skill.skillTypes.includes("Buff") &&
+    skill.skillTypes.includes("Attack")
+  ) {
+    const hasNonHitBuff = parts.some((part) => !part.dealsHitDamage && part.label === "Buff");
+    const hitParts = parts.filter((part) => part.dealsHitDamage && !part.dealsDamageOverTime);
+    if (hasNonHitBuff && hitParts.length === 1) {
+      const hitPart = hitParts[0]!;
+      const partKind: HeraldAttackPartKind | undefined =
+        hitPart.label === "Explosion"
+          ? "explosion"
+          : hitPart.label === "Bolt"
+            ? "bolt"
+            : undefined;
+      const conversions = hitPart.physicalConversion ?? [];
+      const singleConv = conversions.length === 1 ? conversions[0] : undefined;
+      if (
+        partKind &&
+        singleConv &&
+        singleConv.percent === 100 &&
+        (singleConv.element === "Cold" ||
+          singleConv.element === "Fire" ||
+          singleConv.element === "Lightning")
+      ) {
+        return {
+          kind: "heraldConvertedAttackPart",
+          target: skill,
+          value,
+          partKind,
+          convertedTo: singleConv.element,
+          conversionPercent: singleConv.percent,
+          bonus,
+        };
+      }
+    }
+  }
+
+  // Case 2: 2-part skill separating a direct hit part from a non-hit Damage over Time part
+  // (e.g. Essence Drain: Projectile vs Damage over Time).
+  if (parts.length === 2) {
+    const hitParts = parts.filter((part) => part.dealsHitDamage && !part.dealsDamageOverTime);
+    const dotOnlyParts = parts.filter((part) => !part.dealsHitDamage && part.dealsDamageOverTime === true);
+    if (hitParts.length === 1 && dotOnlyParts.length === 1) {
+      return {
+        kind: "hitOnlyPartOverDoT",
+        target: skill,
+        value,
+        bonus,
+      };
+    }
+  }
+
+  return;
+}
+
 function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -1667,9 +1863,10 @@ function getEffectCondition(
 ): EffectCondition | undefined {
   const rage = getRageCondition(support, signals, target);
   const part = getPartCondition(support, signals, target);
+  const damagePart = getDamagePartCondition(support, target);
   const mark = getMarkCondition(support, target);
   const endurance = getEnduranceTriggerCondition(support, signals, target);
-  const special = [rage, part, mark, endurance].filter(
+  const special = [rage, part, damagePart, mark, endurance].filter(
     (entry): entry is EffectCondition => entry !== undefined,
   );
   if (special.length > 1) return;
