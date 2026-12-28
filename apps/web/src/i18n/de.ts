@@ -403,16 +403,17 @@ export const DE_MESSAGES: UiMessages = {
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} verursacht ${value} % mehr Chaosschaden über Zeit. Der Effekt dauert ${lessDuration} % kürzer.` +
-        (projectileHit ? " Der erste Projektiltreffer erhält diesen Bonus nicht." : ""),
+        (projectileHit ? " Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert." : ""),
       fireInfusionRing: (skill, value, fixedFirebolts) =>
-        `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile. Entsteht beim Einschlag durch Feuerinfusion ein Ring, bleibt es bei ${fixedFirebolts} Feuerblitzen pro Ring.`,
+        `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile. Nur wenn die Explosion eine Feuerinfusion verbraucht, entsteht ein Ring mit ${fixedFirebolts} Feuerblitzen.` +
+        (value === 2 && fixedFirebolts === 12 ? " Drei Feuerbälle garantieren keine 36 Blitze." : ""),
       coldInfusionNova: (skill, value) =>
         `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile, auch mit Kälteinfusion.`,
       rageGain: (skill, gain, attackSpeed) =>
         `${skill} gewährt pro Nahkampftreffer bis zu ${gain} Wut. Am Maximum gibt es keine weitere Wut.` +
         (attackSpeed ? ` Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um ${attackSpeed} % erhöht.` : ""),
       rageSpend: (skill, damage, cost, skipChance) =>
-        `Unter ${cost} Wut kein Bonus. Ab ${cost} Wut verursacht ${skill} ${damage} % mehr Schaden und verbraucht ${cost} Wut.` +
+        `Mit ${cost - 1} Wut oder weniger kein Bonus. Ab ${cost} Wut verursacht ${skill} ${damage} % mehr Schaden und verbraucht ${cost} Wut pro Einsatz, nicht pro Treffer.` +
         (skipChance ? ` Mit ${skipChance} % Chance entfällt der Verbrauch und der Bonus bleibt.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} verursacht nur gegen blutende Ziele ${value} % mehr physischen Nahkampfschaden. Eine bestehende Blutung genügt. Mit Blutlust kann ${skill} selbst keine Blutung verursachen.`,
