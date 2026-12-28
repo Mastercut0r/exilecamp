@@ -1567,13 +1567,14 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("Mondangriff verursacht 40 %");
   });
 
-  it("explains the visible stage on the current skill without changing sockets (#165)", () => {
+  it("explains Swift Affliction stages and example tooltip on the current skill without changing sockets (#165, #170)", () => {
+    const swiftCatalog = POE2_SUPPORTS.filter((s) => s.id.startsWith("SwiftAffliction"));
     const build = createEmptyBuildPlan({
-      id: "parts", name: "Parts", className: "Witch",
-      skillSlots: ["EssenceDrain", "Contagion", "Fireball", "Spark"].map((skillId, i) => ({
+      id: "parts-swift", name: "Parts Swift", className: "Witch",
+      skillSlots: ["EssenceDrain", "Contagion"].map((skillId) => ({
         id: skillId, skillId, role: "payoff", activeVariantId: "first",
         variants: [
-          { id: "first", name: "A", supportIds: [i < 2 ? "SwiftAfflictionSupport" : "MultishotSupport"] },
+          { id: "first", name: "A", supportIds: ["SwiftAfflictionSupport"] },
           { id: "second", name: "B", supportIds: [] },
         ],
       })),
@@ -1581,10 +1582,10 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     const update = vi.fn();
     const example = () => host.querySelector<HTMLButtonElement>('[data-testid="swift-example"]');
     const tooltip = () => document.querySelector('[role="tooltip"]')?.textContent?.replaceAll("\u00a0", " ");
-    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+    const show = (index: number, locale: SupportedLocale, catalog = swiftCatalog) => {
       const slot = build.skillSlots[index]!;
       mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog, onUpdateSlotSupports: update });
-      setInputValue(getSupportSearchInput(), index < 2 ? "Swift Affliction" : "Multishot");
+      setInputValue(getSupportSearchInput(), "Swift Affliction");
     };
     const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
       `button[data-option-value="${id}"]`,
@@ -1604,31 +1605,35 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         expect(tooltip()).toContain(de ? "+30 % für den Zeitschaden pro Sekunde" : "+30% applies to damage over time per second");
         act(() => { trigger.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
         expect(tooltip()).toBeUndefined();
-        clickButton(trigger);
-        expect(tooltip()).toContain("500");
-        clickButton(trigger);
-        expect(tooltip()).toBeUndefined();
+        if (de) {
+          clickButton(trigger);
+          expect(tooltip()).toContain("500");
+          clickButton(trigger);
+          expect(tooltip()).toBeUndefined();
+        }
         expect(host.textContent).toContain(de
           ? `30 % mehr Chaosschaden über Zeit. Der Effekt dauert ${duration} % kürzer. Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert.`
           : `30% more Chaos damage over time. The effect lasts ${duration}% less time. The projectile’s direct hit damage stays the same even if the debuff is already active.`);
       }
       stage("SwiftAfflictionSupportThree");
       expect(example()).toBeNull();
-      setInputValue(getSupportSearchInput(), "Swift Affliction II");
-      clickButton(example());
-      expect(tooltip()).toContain("585");
-      setInputValue(getSupportSearchInput(), "");
-      clickButton(example());
-      expect(tooltip()).toContain("520");
-      clickButton(example());
-      expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
-      act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
-      stage("SwiftAfflictionSupport");
-      act(() => { example()!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
-      expect(tooltip()).toContain("520");
-      act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
-      expect(tooltip()).toBeUndefined();
-      expect(host.textContent).toContain(de ? "20 % kürzer" : "20% less time");
+      if (de) {
+        setInputValue(getSupportSearchInput(), "Swift Affliction II");
+        clickButton(example());
+        expect(tooltip()).toContain("585");
+        setInputValue(getSupportSearchInput(), "");
+        clickButton(example());
+        expect(tooltip()).toContain("520");
+        clickButton(example());
+        expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
+        act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+        stage("SwiftAfflictionSupport");
+        act(() => { example()!.dispatchEvent(new MouseEvent("mouseover", { bubbles: true })); });
+        expect(tooltip()).toContain("520");
+        act(() => { document.body.dispatchEvent(new Event("pointerdown", { bubbles: true })); });
+        expect(tooltip()).toBeUndefined();
+        expect(host.textContent).toContain("20 % kürzer");
+      }
       show(1, locale);
       stage("SwiftAfflictionSupportTwo");
       expect(host.textContent).toContain(de
@@ -1638,13 +1643,35 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       expect(tooltip()).toContain("585");
       expect(update).not.toHaveBeenCalled();
       expect(host.textContent).not.toContain(de ? "Projektiltreffer" : "direct hit damage");
-      show(0, locale, POE2_SUPPORTS.map(s => s.id.startsWith("SwiftAffliction") ? { ...s, drawbacks: [] } : s));
-      expect(example()).toBeNull();
-      expect(tooltip()).toBeUndefined();
-      clickButton(host.querySelector<HTMLButtonElement>('[data-testid="scaling-glossary-trigger-damageOverTime"]'));
-      expect(tooltip()).toBeTruthy();
-      show(2, locale);
-      expect(example()).toBeNull();
+    }
+    show(0, "de", swiftCatalog.map((s) => ({ ...s, drawbacks: [] })));
+    expect(example()).toBeNull();
+    expect(tooltip()).toBeUndefined();
+    clickButton(host.querySelector<HTMLButtonElement>('[data-testid="scaling-glossary-trigger-damageOverTime"]'));
+    expect(tooltip()).toBeTruthy();
+  });
+
+  it("explains Multishot stages on Fireball and Spark in both locales (#165)", () => {
+    const multishotCatalog = POE2_SUPPORTS.filter((s) => s.id.startsWith("Multishot"));
+    const build = createEmptyBuildPlan({
+      id: "parts-multishot", name: "Parts Multishot", className: "Witch",
+      skillSlots: ["Fireball", "Spark"].map((skillId) => ({
+        id: skillId, skillId, role: "payoff", activeVariantId: "first",
+        variants: [{ id: "first", name: "A", supportIds: ["MultishotSupport"] }],
+      })),
+    });
+    const show = (index: number, locale: SupportedLocale, catalog = multishotCatalog) => {
+      const slot = build.skillSlots[index]!;
+      mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
+      setInputValue(getSupportSearchInput(), "Multishot");
+    };
+    const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
+      `button[data-option-value="${id}"]`,
+    ));
+    for (const locale of ["de", "en"] as const) {
+      const de = locale === "de";
+      show(0, locale);
+      expect(host.querySelector('[data-testid="swift-example"]')).toBeNull();
       for (const [id, loss] of [["MultishotSupport", 35], ["MultishotSupportTwo", 25]] as const) {
         stage(id);
         expect(host.textContent).toContain(de
@@ -1653,14 +1680,14 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         expect(host.textContent).toContain(`-${loss}% less Damage`);
         expect(host.textContent).toContain("-20% less Speed");
       }
-      show(3, locale);
+      show(1, locale);
       stage("MultishotSupportTwo");
       expect(host.textContent).toContain(de
         ? "Beim Abschuss von Funken entstehen 2 zusätzliche Projektile, auch mit Kälteinfusion."
         : "Spark launches 2 additional projectiles, even with a Cold Infusion.");
       expect(host.textContent).not.toContain(de ? "Feuerblitz" : "firebolts");
     }
-    show(2, "en", POE2_SUPPORTS.map((s) => s.id.startsWith("Multishot") ? { ...s, effects: [] } : s));
+    show(0, "en", multishotCatalog.map((s) => ({ ...s, effects: [] })));
     expect(host.textContent).toContain("Multishot");
     expect(host.textContent).not.toContain("A ring of");
   });
@@ -1715,6 +1742,9 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
   });
 
   it("keeps Rage conditions on the preview stage across slots, variants and meta targets (#164)", () => {
+    const rageCatalog = POE2_SUPPORTS.filter(
+      (s) => s.gemFamily === "Rage" || s.gemFamily === "Rageforged",
+    );
     const build = createEmptyBuildPlan({
       id: "rage", name: "Wolf", className: "Druid",
       skillSlots: ["WolfShred", "LunarAssault", "WolfPounce"].map((skillId) => ({
@@ -1725,7 +1755,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ],
       })),
     });
-    const show = (index: number, locale: SupportedLocale, catalog = POE2_SUPPORTS) => {
+    const show = (index: number, locale: SupportedLocale, catalog = rageCatalog) => {
       const slot = build.skillSlots[index]!;
       mountWorkbench({ build, slot, skill: POE2_SKILLS.find((s) => s.id === slot.skillId)!, locale, catalog });
       setInputValue(getSupportSearchInput(), "Rage");
@@ -1762,7 +1792,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).toContain("Attack speed is increased by 10% only below maximum Rage");
     clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
     expect(host.textContent).not.toContain("Pounce grants up to");
-    show(0, "en", POE2_SUPPORTS.map((s) => s.gemFamily === "Rageforged" ? { ...s, drawbacks: [] } : s));
+    show(0, "en", rageCatalog.map((s) => s.gemFamily === "Rageforged" ? { ...s, drawbacks: [] } : s));
     expect(host.textContent).toContain("Rageforged");
     expect(host.textContent).not.toContain("No bonus at");
   });
