@@ -1,6 +1,7 @@
 import type {
   EffectCondition,
   EternalMarkKind,
+  NotableEfficiencyTier,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
@@ -26,7 +27,7 @@ export interface UiMessages {
     readonly tabTree: string;
     readonly profileTagsSingular: string;
     readonly profileTagsPlural: string;
-    readonly treeSoonMeta: string;
+    readonly treePlannedPointsSuffix: string;
     readonly treeNodesSuffix: string;
     readonly pulseGapsSingular: string;
     readonly pulseGapsPlural: string;
@@ -56,25 +57,81 @@ export interface UiMessages {
     readonly supportLabEmptyDescription: string;
     readonly supportLabEmptyCta: string;
   };
-  readonly passiveTreePreview: {
+  readonly notableAdvisor: {
     readonly sectionTitle: string;
-    readonly comingSoonBadge: string;
-    readonly heading: string;
-    readonly description: string;
-    readonly buildContextHeading: string;
-    readonly classSummaryLabel: string;
-    readonly focusTagsLabel: string;
-    readonly focusTagsEmpty: string;
-    readonly importedNodesLabel: string;
-    readonly importedNodesEmpty: string;
-    readonly featureBfsTitle: string;
-    readonly featureBfsDescription: string;
-    readonly featurePathTitle: string;
-    readonly featurePathDescription: string;
-    readonly featureSyncTitle: string;
-    readonly featureSyncDescription: string;
+    readonly loadingTree: string;
+    readonly startSourceClassStart: string;
+    readonly startSourceImported: (count: number) => string;
+    readonly plannedPointsMeta: (points: number, targets: number) => string;
     readonly editProfileButton: string;
     readonly backToMacroButton: string;
+    readonly scopeLabel: string;
+    readonly scopeWholeBuild: string;
+    readonly viewModeLabel: string;
+    readonly viewModeAll: string;
+    readonly viewModeNotables: string;
+    readonly viewModeKeystones: string;
+    readonly viewModeAnointOnly: string;
+    readonly goalFilterLabel: string;
+    readonly maxDistanceLabel: string;
+    readonly maxDistanceAll: string;
+    readonly sortLabel: string;
+    readonly sortEfficiency: string;
+    readonly sortDistance: string;
+    readonly sortRelevance: string;
+    readonly searchPlaceholder: string;
+    readonly clearFiltersButton: string;
+    readonly activeTagsLabel: string;
+    readonly activeTagsEmpty: string;
+    readonly resultsSummary: (shown: number, total: number) => string;
+    readonly anointSummary: (count: number) => string;
+    readonly emptyResultsTitle: string;
+    readonly emptyResultsDescription: string;
+    readonly showMoreButton: (remaining: number) => string;
+    readonly pointsCostShort: (points: number) => string;
+    readonly keystoneMeta: string;
+    readonly anointOnlyMeta: string;
+    readonly efficiencyTiers: Record<NotableEfficiencyTier, string>;
+    readonly anointTiers: Record<Exclude<NotableEfficiencyTier, "longPath">, string>;
+    readonly matchedTagsLabel: string;
+    readonly recipeLabel: string;
+    readonly previewHeading: string;
+    readonly previewEmptyHint: string;
+    readonly planTargetButton: (points: number) => string;
+    readonly planButtonShort: string;
+    readonly travelSummaryPrefix: string;
+    readonly travelAttrSingular: string;
+    readonly travelAttrPlural: string;
+    readonly travelSmallSingular: string;
+    readonly travelSmallPlural: string;
+    readonly travelIntermediateSingular: string;
+    readonly travelIntermediatePlural: string;
+    readonly travelDirectConnection: string;
+    readonly svgAriaLabel: (name: string, points: number) => string;
+    readonly legendAnchor: string;
+    readonly legendPlanned: string;
+    readonly legendNewPath: string;
+    readonly legendContext: string;
+    readonly inspectorHeading: string;
+    readonly inspectorStepLabel: (step: number, total: number) => string;
+    readonly inspectorAnchorBadge: string;
+    readonly inspectorPlannedBadge: string;
+    readonly inspectorTargetBadge: string;
+    readonly inspectorContextBadge: string;
+    readonly inspectorNoStats: string;
+    readonly inspectorHint: string;
+    readonly anointDetailTitle: string;
+    readonly anointDetailExplanation: string;
+    readonly anointZeroPointsMeta: string;
+    readonly plannedRouteHeading: string;
+    readonly plannedRouteEmpty: string;
+    readonly plannedRouteTotal: (points: number, targets: number) => string;
+    readonly plannedStepCost: (points: number) => string;
+    readonly removeStepButton: string;
+    readonly clearPlanButton: string;
+    readonly plannedToast: (name: string, points: number) => string;
+    readonly removedToast: (name: string) => string;
+    readonly clearedToast: string;
   };
   readonly startscreen: {
     readonly badge: string;

@@ -1,12 +1,14 @@
-import { createEmptyBuildPlan } from "@poe2-planner/domain";
+import {
+  addPlannedPassiveTarget,
+  createEmptyBuildPlan,
+} from "@poe2-planner/domain";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { App } from "../App";
 import { getUiMessages } from "../i18n/messages";
-import { PassiveTreePreview } from "./PassiveTreePreview";
 import { WorkspaceNavBar } from "./WorkspaceNavBar";
 
-describe("WorkspaceNavBar & PassiveTreePreview", () => {
+describe("WorkspaceNavBar", () => {
   it("does not render WorkspaceNavBar on the empty startscreen when no build exists", () => {
     const html = renderToStaticMarkup(<App />);
     expect(html).not.toContain('data-testid="workspace-nav-bar"');
@@ -50,7 +52,7 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).toContain("Support Lab");
     expect(html).toContain("· Maul");
     expect(html).toContain("Passive Tree");
-    expect(html).toContain("Soon");
+    expect(html).not.toContain(">Soon<");
     expect(html).toContain("Druid · Shaman");
     expect(html).toContain("3 Tags");
     expect(html).toContain('data-testid="workspace-pulse-gaps"');
@@ -105,48 +107,49 @@ describe("WorkspaceNavBar & PassiveTreePreview", () => {
     expect(html).not.toContain(">Bald<");
   });
 
-  it("renders PassiveTreePreview in English and German with active build context", () => {
+  it("shows planned passive point count on the tree tab when plannedNodes exist", () => {
     const baseBuild = createEmptyBuildPlan({
-      id: "build-tree-1",
+      id: "build-tree-planned",
       name: "Frost Wolf",
       className: "Druid",
       ascendancyName: "Shaman",
       focusTags: ["Shapeshift", "Cold"],
     });
-    const build = {
-      ...baseBuild,
-      meta: {
-        ...baseBuild.meta,
-        importedNodeIds: [1, 2, 3, 4],
-      },
-    };
+    const build = addPlannedPassiveTarget(baseBuild, {
+      targetNodeId: 105,
+      pathNodeIds: [101, 102, 103, 104, 105],
+    });
 
     const htmlEn = renderToStaticMarkup(
-      <PassiveTreePreview
+      <WorkspaceNavBar
         build={build}
-        locale="en"
+        activeTab="tree"
+        assignedSkillsCount={1}
+        activeSupportLabSkillName={null}
+        activeSupportLabSocketCount={null}
+        activeCombosCount={0}
+        missingCombosCount={0}
         messages={getUiMessages("en")}
-        onGoToProfile={() => {}}
-        onGoToMacroBoard={() => {}}
+        onSelectTab={() => {}}
+        onJumpToComboGaps={() => {}}
       />,
     );
-    expect(htmlEn).toContain("Passive Tree · Notable-Advisor");
-    expect(htmlEn).toContain("Milestone 2 · Coming Soon");
-    expect(htmlEn).toContain("Druid · Shaman");
-    expect(htmlEn).toContain("4 Nodes");
+    expect(htmlEn).toContain("· 5 pts planned");
 
     const htmlDe = renderToStaticMarkup(
-      <PassiveTreePreview
+      <WorkspaceNavBar
         build={build}
-        locale="de"
+        activeTab="tree"
+        assignedSkillsCount={1}
+        activeSupportLabSkillName={null}
+        activeSupportLabSocketCount={null}
+        activeCombosCount={0}
+        missingCombosCount={0}
         messages={getUiMessages("de")}
-        onGoToProfile={() => {}}
-        onGoToMacroBoard={() => {}}
+        onSelectTab={() => {}}
+        onJumpToComboGaps={() => {}}
       />,
     );
-    expect(htmlDe).toContain("Passiver Baum · Notable-Advisor");
-    expect(htmlDe).toContain("Meilenstein 2 · In Planung");
-    expect(htmlDe).toContain("Gestaltwandeln");
-    expect(htmlDe).toContain("Kälte");
+    expect(htmlDe).toContain("· 5 Pkt geplant");
   });
 });

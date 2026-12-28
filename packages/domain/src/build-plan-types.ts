@@ -104,6 +104,16 @@ export interface AssignSkillToSlotOptions {
   readonly autoInferFocus?: boolean;
 }
 
+export interface PlannedPassiveTarget {
+  /** Target notable or keystone node ID accepted by the player. */
+  readonly targetNodeId: number;
+  /**
+   * Ordered passive node IDs newly allocated along the planned path to `targetNodeId`
+   * (ending with `targetNodeId`).
+   */
+  readonly pathNodeIds: readonly number[];
+}
+
 export interface BuildPlanMeta {
   readonly name: string;
   readonly className: string;
@@ -124,6 +134,11 @@ export interface BuildPlan {
    */
   readonly profilePriorities?: BuildProfilePriorities;
   readonly skillSlots: readonly BuildSkillSlot[];
+  /**
+   * Optional list of user-accepted passive tree planning steps (Schema v1 backwards-compatible).
+   * Omitted when empty.
+   */
+  readonly plannedNodes?: readonly PlannedPassiveTarget[];
 }
 
 export interface BuildProfilePrioritiesPatch {
@@ -173,7 +188,8 @@ export type BuildPlanValidationErrorCode =
   | "INVALID_IMPORTED_NODE_IDS"
   | "INVALID_FOCUS_TAGS"
   | "INVALID_PROFILE_PRIORITIES"
-  | "INVALID_SKILL_SLOTS";
+  | "INVALID_SKILL_SLOTS"
+  | "INVALID_PLANNED_NODES";
 
 export interface BuildPlanValidationIssue {
   readonly code: BuildPlanValidationErrorCode;

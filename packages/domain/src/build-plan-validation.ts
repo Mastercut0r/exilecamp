@@ -9,6 +9,7 @@ import {
   type BuildPlanParseResult,
   type BuildPlanValidationIssue,
   type BuildSkillSlot,
+  type PlannedPassiveTarget,
   type SkillRole,
   type SupportVariant,
 } from "./build-plan-types.js";
@@ -435,6 +436,93 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
 
   const skillSlots = validateSkillSlots(input.skillSlots, issues);
 
+  let plannedNodes: PlannedPassiveTarget[] | undefined;
+  if (input.plannedNodes !== undefined) {
+    if (!Array.isArray(input.plannedNodes)) {
+      issues.push({
+        code: "INVALID_PLANNED_NODES",
+        path: "plannedNodes",
+        message: {
+          en: "Field 'plannedNodes' must be an array when provided.",
+          de: "Das Feld 'plannedNodes' muss ein Array sein, wenn es angegeben ist.",
+        },
+      });
+    } else {
+      const normalizedTargets: PlannedPassiveTarget[] = [];
+      const seenTargetIds = new Set<number>();
+
+      for (let i = 0; i < input.plannedNodes.length; i += 1) {
+        const rawEntry = input.plannedNodes[i];
+        const entryPath = `plannedNodes[${i}]`;
+
+        if (!isPlainObject(rawEntry)) {
+          issues.push({
+            code: "INVALID_PLANNED_NODES",
+            path: entryPath,
+            message: {
+              en: `Planned node step #${i + 1} must be an object.`,
+              de: `Geplanter Knoten-Schritt #${i + 1} muss ein Objekt sein.`,
+            },
+          });
+          continue;
+        }
+
+        if (!isNonNegativeInteger(rawEntry.targetNodeId)) {
+          issues.push({
+            code: "INVALID_PLANNED_NODES",
+            path: `${entryPath}.targetNodeId`,
+            message: {
+              en: `Planned node step #${i + 1} must have a valid non-negative integer 'targetNodeId'.`,
+              de: `Geplanter Knoten-Schritt #${i + 1} benötigt eine gültige nicht-negative Ganzzahl für 'targetNodeId'.`,
+            },
+          });
+          continue;
+        }
+
+        if (
+          !Array.isArray(rawEntry.pathNodeIds) ||
+          rawEntry.pathNodeIds.length === 0 ||
+          !rawEntry.pathNodeIds.every((nodeId) => isNonNegativeInteger(nodeId))
+        ) {
+          issues.push({
+            code: "INVALID_PLANNED_NODES",
+            path: `${entryPath}.pathNodeIds`,
+            message: {
+              en: `Planned node step #${i + 1} must have a non-empty array of non-negative integer 'pathNodeIds'.`,
+              de: `Geplanter Knoten-Schritt #${i + 1} benötigt ein nicht-leeres Array aus nicht-negativen Ganzzahlen für 'pathNodeIds'.`,
+            },
+          });
+          continue;
+        }
+
+        if (seenTargetIds.has(rawEntry.targetNodeId)) {
+          continue;
+        }
+        seenTargetIds.add(rawEntry.targetNodeId);
+
+        const uniquePath: number[] = [];
+        const seenPathNodes = new Set<number>();
+        for (const nodeId of rawEntry.pathNodeIds as number[]) {
+          if (seenPathNodes.has(nodeId)) continue;
+          seenPathNodes.add(nodeId);
+          uniquePath.push(nodeId);
+        }
+        if (!seenPathNodes.has(rawEntry.targetNodeId)) {
+          uniquePath.push(rawEntry.targetNodeId);
+        }
+
+        normalizedTargets.push({
+          targetNodeId: rawEntry.targetNodeId,
+          pathNodeIds: uniquePath,
+        });
+      }
+
+      if (normalizedTargets.length > 0) {
+        plannedNodes = normalizedTargets;
+      }
+    }
+  }
+
   if (issues.length > 0) {
     return {
       ok: false,
@@ -457,6 +545,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
       focusTags,
       ...(profilePriorities ? { profilePriorities } : {}),
       skillSlots,
+      ...(plannedNodes ? { plannedNodes } : {}),
     },
   };
 }

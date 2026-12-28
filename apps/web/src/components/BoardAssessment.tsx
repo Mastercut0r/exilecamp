@@ -190,7 +190,7 @@ export function BoardAssessment({
             {onGoToProfile && (
               <div>
                 <Button size="sm" onClick={onGoToProfile}>
-                  {messages.passiveTreePreview.editProfileButton}
+                  {messages.notableAdvisor.editProfileButton}
                 </Button>
               </div>
             )}
@@ -301,7 +301,7 @@ export function BoardAssessment({
                 </Button>
                 {onGoToProfile && (
                   <Button size="sm" variant="ghost" onClick={onGoToProfile}>
-                    {messages.passiveTreePreview.editProfileButton}
+                    {messages.notableAdvisor.editProfileButton}
                   </Button>
                 )}
               </li>

@@ -16,6 +16,8 @@ const VIRTUAL_SCALING_GLOSSARY_ID = "virtual:poe2-scaling-glossary";
 const RESOLVED_VIRTUAL_SCALING_GLOSSARY_ID = `\0${VIRTUAL_SCALING_GLOSSARY_ID}`;
 const VIRTUAL_KEYWORDS_ID = "virtual:poe2-keywords";
 const RESOLVED_VIRTUAL_KEYWORDS_ID = `\0${VIRTUAL_KEYWORDS_ID}`;
+const VIRTUAL_TREE_ID = "virtual:poe2-tree";
+const RESOLVED_VIRTUAL_TREE_ID = `\0${VIRTUAL_TREE_ID}`;
 
 const VIRTUAL_RULES_ID = "virtual:poe2-profile-rules";
 const RESOLVED_VIRTUAL_RULES_ID = `\0${VIRTUAL_RULES_ID}`;
@@ -59,6 +61,9 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === VIRTUAL_KEYWORDS_ID) {
         return RESOLVED_VIRTUAL_KEYWORDS_ID;
       }
+      if (id === VIRTUAL_TREE_ID) {
+        return RESOLVED_VIRTUAL_TREE_ID;
+      }
       return undefined;
     },
     load(id) {
@@ -100,6 +105,10 @@ function poe2DataVirtualModulesPlugin(): Plugin {
         const parsed = JSON.parse(raw) as { entries: unknown };
         return `export const POE2_KEYWORDS = ${JSON.stringify(parsed.entries)};\n`;
       }
+      if (id === RESOLVED_VIRTUAL_TREE_ID) {
+        const raw = readFileSync(TREE_JSON_PATH, "utf8");
+        return `export const POE2_TREE = ${raw};\n`;
+      }
       return undefined;
     },
   };
@@ -111,6 +120,9 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes("virtual:poe2-tree")) {
+            return "poe2-tree";
+          }
           if (id.includes("virtual:poe2-")) {
             return "poe2-data";
           }

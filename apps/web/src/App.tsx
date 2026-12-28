@@ -1,5 +1,7 @@
 import {
+  addPlannedPassiveTarget,
   addSkillSlot,
+  clearPlannedPassiveTargets,
   createProfilePlausibilityCatalogIndex,
   analyzeMacroCombos,
   assignSkillToSlot,
@@ -10,6 +12,7 @@ import {
   getActiveSupportVariant,
   getVariantTotalSocketCount,
   inferDefaultSkillFocus,
+  removePlannedPassiveTarget,
   removeSkillSlot,
   renameSlotVariant,
   resolveLocalizedText,
@@ -22,6 +25,8 @@ import {
   updateSkillSlotSocketLimit,
   type BuildPlan,
   type BuildProfileUpdate,
+  type PassiveTreeIndex,
+  type PlannedPassiveTarget,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
@@ -37,7 +42,6 @@ import { CreateBuildModal } from "./components/CreateBuildModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
-import { PassiveTreePreview } from "./components/PassiveTreePreview";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
@@ -64,6 +68,12 @@ import {
   type PersistedBuildsState,
   type RememberedSupportSlotsByBuildId,
 } from "./storage/build-storage";
+
+const LazyNotableAdvisorWorkspace = lazy(() =>
+  import("./components/NotableAdvisorWorkspace").then((mod) => ({
+    default: mod.NotableAdvisorWorkspace,
+  })),
+);
 
 const DevUiKitShowcase = import.meta.env.DEV
   ? lazy(() =>
@@ -342,6 +352,14 @@ function PlannerApp() {
             : {}),
         })),
       })),
+      ...(activeBuild.plannedNodes && activeBuild.plannedNodes.length > 0
+        ? {
+            plannedNodes: activeBuild.plannedNodes.map((step) => ({
+              targetNodeId: step.targetNodeId,
+              pathNodeIds: [...step.pathNodeIds],
+            })),
+          }
+        : {}),
     };
 
     setStore((prev) => ({
@@ -404,6 +422,32 @@ function PlannerApp() {
     showToast(
       `${messages.storage.setupSkillAddedToastPrefix} "${skillName}" ${messages.storage.setupSkillAddedToastSuffix}`,
     );
+  }
+
+  function handlePlanPassiveTarget(
+    target: PlannedPassiveTarget,
+    targetName: string,
+  ) {
+    updateActiveBuild((current) => addPlannedPassiveTarget(current, target));
+    showToast(
+      messages.notableAdvisor.plannedToast(targetName, target.pathNodeIds.length),
+    );
+  }
+
+  function handleRemovePlannedPassiveTarget(
+    targetNodeId: number,
+    targetName: string,
+    treeIndex: PassiveTreeIndex,
+  ) {
+    updateActiveBuild((current) =>
+      removePlannedPassiveTarget(current, targetNodeId, treeIndex),
+    );
+    showToast(messages.notableAdvisor.removedToast(targetName));
+  }
+
+  function handleClearPlannedPassiveTargets() {
+    updateActiveBuild((current) => clearPlannedPassiveTargets(current));
+    showToast(messages.notableAdvisor.clearedToast);
   }
 
   return (
@@ -717,13 +761,31 @@ function PlannerApp() {
               ))}
 
             {activeTab === "tree" && (
-              <PassiveTreePreview
-                build={activeBuild}
-                locale={locale}
-                messages={messages}
-                onGoToProfile={() => selectWorkspaceTab("profile")}
-                onGoToMacroBoard={() => selectWorkspaceTab("macro")}
-              />
+              <Suspense
+                fallback={
+                  <SectionPanel
+                    title={messages.notableAdvisor.sectionTitle}
+                    padding="md"
+                  >
+                    <p className="text-sm text-ink-secondary">
+                      {messages.notableAdvisor.loadingTree}
+                    </p>
+                  </SectionPanel>
+                }
+              >
+                <LazyNotableAdvisorWorkspace
+                  build={activeBuild}
+                  skills={POE2_SKILLS}
+                  supports={POE2_SUPPORTS}
+                  locale={locale}
+                  messages={messages}
+                  onPlanTarget={handlePlanPassiveTarget}
+                  onRemovePlannedTarget={handleRemovePlannedPassiveTarget}
+                  onClearPlannedTargets={handleClearPlannedPassiveTargets}
+                  onGoToProfile={() => selectWorkspaceTab("profile")}
+                  onGoToMacroBoard={() => selectWorkspaceTab("macro")}
+                />
+              </Suspense>
             )}
           </div>
         )}

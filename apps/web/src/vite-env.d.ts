@@ -36,3 +36,9 @@ declare module "virtual:poe2-keywords" {
 
   export const POE2_KEYWORDS: readonly IngameKeywordEntry[];
 }
+
+declare module "virtual:poe2-tree" {
+  import type { GeneratedTreeDataset } from "@poe2-planner/domain";
+
+  export const POE2_TREE: GeneratedTreeDataset;
+}

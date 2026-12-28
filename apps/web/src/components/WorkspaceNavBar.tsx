@@ -1,4 +1,7 @@
-import type { BuildPlan } from "@poe2-planner/domain";
+import {
+  getTotalPlannedPointCount,
+  type BuildPlan,
+} from "@poe2-planner/domain";
 import {
   useCallback,
   useEffect,
@@ -249,6 +252,7 @@ export function WorkspaceNavBar({
   const copy = messages.navigation;
   const focusTagsCount = build.focusTags.length;
   const importedNodesCount = build.meta.importedNodeIds.length;
+  const plannedPointsCount = getTotalPlannedPointCount(build);
   const classSummary = build.meta.ascendancyName
     ? `${build.meta.className} · ${build.meta.ascendancyName}`
     : build.meta.className;
@@ -361,20 +365,22 @@ export function WorkspaceNavBar({
       label: copy.tabTree,
       icon: <PassiveTreeIcon />,
       subtitle:
-        importedNodesCount > 0 ? (
+        plannedPointsCount > 0 ? (
+          <span className="font-mono text-[11px] text-accent-brass-bright">
+            · {plannedPointsCount} {copy.treePlannedPointsSuffix}
+          </span>
+        ) : importedNodesCount > 0 ? (
           <span className="font-mono text-[11px] text-ink-muted">
             · {importedNodesCount} {copy.treeNodesSuffix}
           </span>
-        ) : (
-          <span className="font-mono text-[10px] tracking-wider text-ink-muted/80 uppercase">
-            {copy.treeSoonMeta}
-          </span>
-        ),
+        ) : undefined,
       tooltipDescription: copy.tooltipTreeDesc,
       tooltipDetail:
-        importedNodesCount > 0
-          ? `${importedNodesCount} ${copy.treeNodesSuffix}`
-          : undefined,
+        plannedPointsCount > 0
+          ? `${plannedPointsCount} ${copy.treePlannedPointsSuffix}`
+          : importedNodesCount > 0
+            ? `${importedNodesCount} ${copy.treeNodesSuffix}`
+            : undefined,
     },
   ];
 

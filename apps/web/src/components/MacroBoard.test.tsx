@@ -277,7 +277,7 @@ it("keeps check-only advice read-only and opens the existing picker or profile",
   expect(board.textContent).toContain(ui.profile.coach.source);
   expect(button(ui.profile.coach.apply)).toBeUndefined();
   expect(button(ui.profile.coach.show)).toBeUndefined();
-  click(ui.passiveTreePreview.editProfileButton);
+  click(ui.notableAdvisor.editProfileButton);
   expect(goToProfile).toHaveBeenCalledOnce();
   click(ui.boardAssessment.pick);
   expect(host.querySelector('[role="dialog"]')).toBeTruthy();

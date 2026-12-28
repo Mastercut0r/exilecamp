@@ -22,6 +22,7 @@ import {
   type BuildSpiritSummary,
   type CreateSlotVariantParams,
   type DuplicateSlotVariantParams,
+  type PlannedPassiveTarget,
   type SetSlotActiveSupportsOptions,
   type SkillRole,
   type SupportVariant,
@@ -72,10 +73,19 @@ export {
   type BuildSpiritSummary,
   type CreateSlotVariantParams,
   type DuplicateSlotVariantParams,
+  type PlannedPassiveTarget,
   type SetSlotActiveSupportsOptions,
   type SkillRole,
   type SupportVariant,
 };
+
+export {
+  addPlannedPassiveTarget,
+  clearPlannedPassiveTargets,
+  getPlannedPassiveNodeIds,
+  getTotalPlannedPointCount,
+  removePlannedPassiveTarget,
+} from "./build-plan-passives.js";
 
 export {
   createSlotVariant,
@@ -337,8 +347,13 @@ export function updateBuildPlanMeta(
     nextLevel = patch.level;
   }
 
+  const classChangedWithoutImport =
+    nextClassName !== plan.meta.className &&
+    plan.meta.importedNodeIds.length === 0;
+  const { plannedNodes: previousPlannedNodes, ...restPlan } = plan;
+
   return {
-    ...plan,
+    ...restPlan,
     meta: {
       name: nextName,
       className: nextClassName,
@@ -346,6 +361,9 @@ export function updateBuildPlanMeta(
       ...(nextLevel !== undefined ? { level: nextLevel } : {}),
       importedNodeIds: [...plan.meta.importedNodeIds],
     },
+    ...(!classChangedWithoutImport && previousPlannedNodes
+      ? { plannedNodes: previousPlannedNodes }
+      : {}),
   };
 }
 
