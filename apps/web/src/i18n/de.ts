@@ -425,6 +425,8 @@ export const DE_MESSAGES: UiMessages = {
         (skipChance ? ` Mit ${skipChance} % Chance entfällt der Verbrauch und der Bonus bleibt.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} verursacht nur gegen blutende Ziele ${value} % mehr physischen Nahkampfschaden. Eine bestehende Blutung genügt. Mit Blutlust kann ${skill} selbst keine Blutung verursachen.`,
+      primedColdExposure: (skill, seconds) =>
+        `Nur wenn ${skill} ein vorbereitetes Ziel selbst einfriert, wirkt Kälte-Anfälligkeit für ${seconds} s. Ein Treffer auf ein bereits gefrorenes Ziel kann Angriffe ermächtigen, löst allein aber keine Anfälligkeit aus.`,
       coldExposure: (skill, seconds) =>
         `Nur wenn ${skill} selbst einfriert, wirkt Kälte-Anfälligkeit für ${seconds} s. Einfrierungsaufbau oder ein bereits eingefrorenes Ziel allein reichen nicht.`,
       fireExposure: (skill, seconds) =>
@@ -504,6 +506,7 @@ export const DE_MESSAGES: UiMessages = {
     targetScopeMixedPrefix: "Unterstützt",
     rankingReasonKindProvenConflict: "Bedingung unerfüllbar",
     rankingReasonKindOpenCondition: "Offene Bedingung",
+    rankingReasonKindConditionalSynergy: "Bedingte Synergie",
     rankingReasonKindProvenSynergy: "Belegte Synergie",
     rankingReasonKindDirectBenefit: "Direkter Nutzen",
     rankingReasonTargetMainPrefix: "Hauptskill",

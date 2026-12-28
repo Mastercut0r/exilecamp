@@ -1803,6 +1803,40 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("An existing bleed is enough");
   });
 
+  it("updates priming, consumption and blocked freezes with the active skill and stage (#176)", () => {
+    const build = createEmptyBuildPlan({
+      id: "priming", name: "Wolf", className: "Druid",
+      skillSlots: ["WolfArcticHowl", "LunarAssault", "WolfShred"].map((skillId) => ({
+        id: skillId, skillId, role: "setup", activeVariantId: "first",
+        variants: [{ id: "first", name: "I", supportIds: [] }],
+      })),
+    });
+    function show(index: number, locale: SupportedLocale, missing = false) {
+      const slot = build.skillSlots[index]!;
+      const skill = POE2_SKILLS.find((s) => s.id === slot.skillId)!;
+      mountWorkbench({ build, slot, locale, skill: missing ? { ...skill, stats: [] } : skill });
+      setInputValue(getSupportSearchInput(), "Cold Exposure");
+      return getSupportCards()[0]!.textContent;
+    }
+    const de = show(0, "de");
+    expect(de).toContain("Bedingte Synergie");
+    expect(de).toContain("keinen Einfrierungsaufbau");
+    expect(de).toContain("ein vorbereitetes Ziel selbst einfriert");
+    expect(de).toContain("bereits gefrorenes Ziel kann Angriffe ermächtigen");
+    expect(de).not.toContain("Belegte Synergie");
+    expect(show(0, "en")).toContain("Hitting an already frozen enemy can empower attacks");
+    setInputValue(getSupportSearchInput(), "Biting Frost");
+    expect(host.textContent).toContain("The target must already be frozen");
+    clickButton(host.querySelector<HTMLButtonElement>('button[data-option-value="BitingFrostSupportTwo"]'));
+    expect(host.textContent).toContain("The target must already be frozen");
+    expect(host.textContent).not.toContain("Primed for Freeze");
+    expect(show(1, "de")).toContain("Mondangriff kann Einfrierungsaufbau verursachen");
+    expect(show(2, "de")).toContain("Zerfetzen kann selbst nicht einfrieren");
+    const unknown = show(0, "de", true);
+    expect(unknown).toContain("Offene Bedingung");
+    expect(unknown).not.toContain("ermächtigen");
+  });
+
   it("keeps the Freeze explanation on the visible stage across variant and target changes (#158)", () => {
     const skill = POE2_SKILLS.find((s) => s.id === "WolfPounce")!;
     const build = createEmptyBuildPlan({

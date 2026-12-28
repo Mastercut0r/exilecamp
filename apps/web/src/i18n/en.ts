@@ -424,6 +424,8 @@ export const EN_MESSAGES: UiMessages = {
         (skipChance ? ` You have a ${skipChance}% chance to skip spending Rage and keep the bonus.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} deals ${value}% more physical melee damage only against bleeding targets. An existing bleed is enough. With Bloodlust, ${skill} cannot inflict Bleeding itself.`,
+      primedColdExposure: (skill, seconds) =>
+        `Cold Exposure lasts ${seconds}s only if ${skill} itself freezes a primed enemy. Hitting an already frozen enemy can empower attacks but does not by itself inflict Exposure.`,
       coldExposure: (skill, seconds) =>
         `Cold Exposure lasts ${seconds}s and requires ${skill} itself to freeze the target. Freeze buildup or an already frozen target alone is not enough.`,
       fireExposure: (skill, seconds) =>
@@ -503,6 +505,7 @@ export const EN_MESSAGES: UiMessages = {
     targetScopeMixedPrefix: "Supports",
     rankingReasonKindProvenConflict: "Cannot apply",
     rankingReasonKindOpenCondition: "Open condition",
+    rankingReasonKindConditionalSynergy: "Conditional synergy",
     rankingReasonKindProvenSynergy: "Proven synergy",
     rankingReasonKindDirectBenefit: "Direct fit",
     rankingReasonTargetMainPrefix: "Main skill",

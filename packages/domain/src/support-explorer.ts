@@ -238,7 +238,7 @@ export interface SupportExplorerQueryOptions {
 
 type ConditionRule = (typeof CONDITION_RULES)[number];
 
-type SingleValueCondition = ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
+type SingleValueCondition = "primedColdExposure" | ConditionRule["condition"] | Extract<ConditionRule, { blocked: string }>["blocked"];
 
 interface SwiftAfflictionExample {
   readonly baseRate: number;
@@ -1470,7 +1470,10 @@ function getEffectCondition(
       result = {
         target: target.skill,
         value: rule.unit === "ms" ? value / 1000 : value,
-        kind: target.blockedMechanics.has(mechanic) ? rule.blocked : rule.condition,
+        kind: target.blockedMechanics.has(mechanic) ? rule.blocked
+          : rule.condition === "coldExposure" && target.freezesPrimed && target.empowersOnFrozenHit
+            ? "primedColdExposure"
+            : rule.condition,
       };
     }
   }
@@ -1531,6 +1534,8 @@ function scoreSupportForTarget(
     if (!target.selfProduces.has(mechanic) || signals.blockedMechanics.has(mechanic)) {
       return false;
     }
+    // Neither buildup nor a cull proves that this hit will inflict Freeze.
+    if (mechanic === "Freeze") return false;
     // Stun also covers buildup, light stuns and stuns on the player.
     return mechanic !== "Stun" || target.skill.stats.includes("crushing_blow");
   }
@@ -1538,6 +1543,7 @@ function scoreSupportForTarget(
   const fillsMissingMechanics = support.addsProduces.filter((mechanic) => {
     if (
       !ctx.missingMechanicsSet.has(mechanic) ||
+      support.triggerMechanics?.includes("Freeze") ||
       target.blockedMechanics.has(mechanic) ||
       signals.blockedMechanics.has(mechanic)
     ) {
@@ -1616,6 +1622,8 @@ function scoreSupportForTarget(
       target.selfProduces.has(blocked)
     ) {
       blocksFocusedOrSkillAilment = true;
+      // A consumer needs an already frozen enemy, even when it prevents new freezes.
+      if (blocked === "Freeze" && signals.explicitConsumes.has(blocked)) continue;
       reasons.push(
         createSupportRankingReason({
           kind: "provenConflict",
@@ -1650,6 +1658,17 @@ function scoreSupportForTarget(
           conditionScope: "selfTrigger",
         }),
       );
+    } else if (mechanic === "Freeze" && target.selfProduces.has(mechanic) &&
+        !signals.blockedMechanics.has(mechanic)) {
+      // Rank a known conditional path above an unknown trigger, without gap credit.
+      reasons.push(createSupportRankingReason({
+        kind: "conditionalSynergy",
+        code: !target.freezesPrimed ? "freezeBuildupOnly"
+          : target.freezeBuildup === "none" ? "freezePrimedWithoutBuildup" : "freezePrimedTarget",
+        target: target.targetRef,
+        mechanic,
+        conditionScope: "selfTrigger",
+      }));
     } else if (provesSelfTrigger(mechanic)) {
       score += 8;
       reasons.push(
@@ -1687,14 +1706,17 @@ function scoreSupportForTarget(
 
   for (const mechanic of signals.selfScalingMechanics) {
     if (signals.selfTriggerMechanics.has(mechanic)) continue;
-    if (target.blockedMechanics.has(mechanic)) {
+    const noBuildup = mechanic === "Freeze" && target.freezeBuildup === "none" &&
+      !target.blockedMechanics.has(mechanic) &&
+      support.effects.some((effect) => effect.statId?.endsWith("hit_damage_freeze_multiplier_+%_final"));
+    if (noBuildup || target.blockedMechanics.has(mechanic)) {
       score -= 45;
       hasBlockingConflict = true;
       conflictedMechanics.add(mechanic);
       reasons.push(
         createSupportRankingReason({
           kind: "provenConflict",
-          code: "targetBlocksSelfTriggerMechanic",
+          code: noBuildup ? "noFreezeBuildup" : "targetBlocksSelfTriggerMechanic",
           target: target.targetRef,
           mechanic,
           conditionScope: "selfTrigger",
@@ -1708,7 +1730,17 @@ function scoreSupportForTarget(
   for (const mechanic of signals.targetStateMechanics) {
     if (signals.selfTriggerMechanics.has(mechanic)) continue;
     const isExplicit = signals.explicitConsumes.has(mechanic);
-    if (ctx.buildActiveProducers.has(mechanic)) {
+    if (mechanic === "Freeze" && target.selfProduces.has(mechanic) &&
+        signals.blockedMechanics.has(mechanic)) {
+      // The target cannot supply its own prerequisite once this stage is socketed.
+      reasons.push(createSupportRankingReason({
+        kind: "conditionalSynergy",
+        code: "requiresFrozenTarget",
+        target: target.targetRef,
+        mechanic,
+        conditionScope: "targetState",
+      }));
+    } else if (ctx.buildActiveProducers.has(mechanic)) {
       score += isExplicit ? 10 : 6;
       reasons.push(
         createSupportRankingReason({

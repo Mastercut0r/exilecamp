@@ -83,6 +83,7 @@ export const SYNERGY_MECHANICS_BY_DAMAGE_TYPE: Readonly<
 export const SUPPORT_RANKING_REASON_KINDS = [
   "provenConflict",
   "openCondition",
+  "conditionalSynergy",
   "provenSynergy",
   "directBenefit",
 ] as const;
@@ -91,6 +92,7 @@ export type SupportRankingReasonKind =
 
 export const SUPPORT_RANKING_REASON_CODES = [
   // provenConflict
+  "noFreezeBuildup",
   "targetBlocksSelfTriggerMechanic",
   "supportBlocksTargetDamageType",
   "supportBlocksTargetOrFocusAilment",
@@ -105,6 +107,11 @@ export const SUPPORT_RANKING_REASON_CODES = [
   "dotSupportOnNonDotTarget",
   "usageOrCooldownCondition",
   "unknownRuntimeCondition",
+  // conditionalSynergy
+  "freezePrimedWithoutBuildup",
+  "freezePrimedTarget",
+  "freezeBuildupOnly",
+  "requiresFrozenTarget",
   // provenSynergy
   "fillsMissingComboMechanic",
   "provenSelfTriggerMechanic",
@@ -152,6 +159,7 @@ const REASON_PRIORITY_BY_CODE: Readonly<
 > = {
   // 0xx: provenConflict
   targetBlocksSelfTriggerMechanic: 10,
+  noFreezeBuildup: 15,
   supportBlocksTargetDamageType: 20,
   supportBlocksTargetOrFocusAilment: 30,
   targetBlocksSpeedModification: 40,
@@ -165,6 +173,11 @@ const REASON_PRIORITY_BY_CODE: Readonly<
   dotSupportOnNonDotTarget: 160,
   usageOrCooldownCondition: 170,
   unknownRuntimeCondition: 180,
+  // conditionalSynergy
+  requiresFrozenTarget: 188,
+  freezePrimedWithoutBuildup: 189,
+  freezePrimedTarget: 190,
+  freezeBuildupOnly: 191,
   // 2xx: provenSynergy
   fillsMissingComboMechanic: 210,
   provenSelfTriggerMechanic: 220,
@@ -258,6 +271,9 @@ export interface TargetSkillProfile {
   readonly blockedMechanics: ReadonlySet<MechanicTag>;
   readonly blocksAttackSpeedMod: boolean;
   readonly blocksCastSpeedMod: boolean;
+  readonly freezeBuildup: "none" | "possible" | "unknown";
+  readonly freezesPrimed: boolean;
+  readonly empowersOnFrozenHit: boolean;
   readonly selfProduces: ReadonlySet<MechanicTag>;
   readonly skillMechanics: ReadonlySet<MechanicTag>;
 }
@@ -451,6 +467,16 @@ export function buildTargetSkillProfile(
   for (const support of socketedSupportsForTarget) {
     for (const stat of support.stats) addBlockedMechanicsFromStat(stat, blockedMechanics);
   }
+  // A cull can freeze a primed enemy even with zero buildup. A prohibition
+  // on freezing (including one from a socketed support) overrides both.
+  const multiplier = "active_skill_hit_damage_freeze_multiplier_+%_final";
+  const fixed = skill.constantStats.find((stat) => stat.id === multiplier);
+  const freezeBuildup = blockedMechanics.has("Freeze") || (fixed && fixed.value <= -100)
+    ? "none"
+    : skill.stats.includes(multiplier) || (fixed && fixed.value > 0)
+      ? "possible"
+      : "unknown";
+  const freezesPrimed = !blockedMechanics.has("Freeze") && skill.stats.includes("has_freeze_cull");
   const selfProduces = new Set<MechanicTag>();
   for (const mechanic of skill.produces) {
     if (!blockedMechanics.has(mechanic)) {
@@ -466,6 +492,9 @@ export function buildTargetSkillProfile(
       }
     }
   }
+
+  if (freezesPrimed || freezeBuildup === "possible") selfProduces.add("Freeze");
+  else selfProduces.delete("Freeze");
 
   const skillMechanics = new Set<MechanicTag>([
     ...selfProduces,
@@ -502,6 +531,9 @@ export function buildTargetSkillProfile(
     blockedMechanics,
     blocksAttackSpeedMod,
     blocksCastSpeedMod,
+    freezeBuildup,
+    freezesPrimed,
+    empowersOnFrozenHit: skill.stats.includes("wolf_warcry_apply_effect_on_freeze"),
     selfProduces,
     skillMechanics,
   };
@@ -761,7 +793,7 @@ export function analyzeSupportRankingSignals(
     /\b(?:freezing a target with supported skills?|when (?:supported skills?|they|it|you) (?:inflicts? )?freeze|on freezing a target|targets? frozen by supported skills?)\b/i.test(
       desc,
     ) ||
-    (/_on_freeze\b/.test(positiveStatIds) &&
+    (/_on_freeze\b|freeze_applies_%_physical_damage_taken_as_armour_break/.test(positiveStatIds) &&
       !explicitConsumes.has("Freeze") &&
       !/vs_frozen_enemies/.test(positiveStatIds));
   if (hasSelfFreezeTrigger) {
@@ -781,7 +813,7 @@ export function analyzeSupportRankingSignals(
       (/\b(?:to|against|around) frozen (?:targets?|enem(?:y|ies))\b/i.test(
         desc,
       ) ||
-        /vs_frozen_enemies|consume_enemy_freeze/.test(positiveStatIds)))
+        /vs_frozen_enemies|consume_enemy_freeze|on_hitting_frozen_enemy/.test(positiveStatIds)))
   ) {
     targetStateMechanics.add("Freeze");
   }
@@ -936,8 +968,11 @@ export function analyzeSupportRankingSignals(
     targetStateMechanics.add("Poison");
   }
 
-  // Any remaining structured triggerMechanics or addsConsumes default to targetState
+  // A bare Freeze trigger does not say who must freeze the enemy.
+  const unknownFreezeTrigger = support.triggerMechanics?.includes("Freeze") === true &&
+    !selfTriggerMechanics.has("Freeze") && !targetStateMechanics.has("Freeze");
   for (const mechanic of support.triggerMechanics ?? []) {
+    if (mechanic === "Freeze" && unknownFreezeTrigger) continue;
     if (!selfTriggerMechanics.has(mechanic)) {
       targetStateMechanics.add(mechanic);
     }
@@ -1032,6 +1067,7 @@ export function analyzeSupportRankingSignals(
     /if_you_have_charge/.test(allStatIdsJoined) ||
     /\bif you have a charge\b/i.test(desc);
   const hasUnknownRuntimeCondition =
+    unknownFreezeTrigger ||
     UNKNOWN_RUNTIME_STAT_RE.test(allStatIdsJoined) ||
     UNKNOWN_RUNTIME_DESC_RE.test(desc);
 

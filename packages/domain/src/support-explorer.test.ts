@@ -2066,6 +2066,62 @@ describe("target-specific combo gap ranking (#175)", () => {
     return { groups, variant, gaps };
   }
 
+  it("requires a fresh freeze on a primed target, even with a source or gap (#176)", () => {
+    const exposure = "ColdExposureSupport";
+    const baseline = rank(howl).variant(exposure);
+    for (const buildProducedMechanics of [[], ["Freeze"]] as const) {
+      const result = rank(howl, {
+        buildProducedMechanics, focusTags: ["Freeze"], missingMechanics: ["Exposure"],
+      });
+      const cold = result.variant(exposure);
+      expect(cold.primaryRankingReason).toMatchObject({
+        kind: "conditionalSynergy", code: "freezePrimedWithoutBuildup", conditionScope: "selfTrigger",
+      });
+      expect(cold.effectCondition).toMatchObject({ kind: "primedColdExposure", value: 8 });
+      expect(result.gaps(exposure)).toEqual([]);
+      expect(result.variant("FreezeSupport").primaryRankingReason?.code).toBe("noFreezeBuildup");
+    }
+    expect(rank(howl, { missingMechanics: ["Exposure"] }).variant(exposure).recommendationScore)
+      .toBe(baseline.recommendationScore);
+    const lunar = skill("LunarAssault");
+    const options = { socketedActiveSkills: [lunar], targetFilter: "socketed" } as const;
+    const socketed = rank(howl, options).variant(exposure);
+    expect(socketed.primaryRankingReason?.code).toBe("freezeBuildupOnly");
+    expect(socketed.effectCondition).toMatchObject({ kind: "coldExposure", target: { id: lunar.id } });
+    expect(rank(howl, { ...options, targetFilter: "all" }).variant(exposure).effectCondition).toBeUndefined();
+    expect(rank(skill("WolfShred"), { buildProducedMechanics: ["Freeze"] })
+      .variant(exposure).effectCondition?.kind).toBe("coldBlocked");
+  });
+
+  it("keeps frozen-target consumers separate and respects each stage's prohibition (#176)", () => {
+    for (const id of ["BitingFrostSupport", "BitingFrostSupportTwo"]) {
+      const consumer = rank(howl).variant(id);
+      expect(consumer.primaryRankingReason?.code).toBe("requiresFrozenTarget");
+      expect(consumer.effectCondition?.kind).toBe("consumeFrozen");
+      const cold = rank(howl, { socketedSupportIds: [id] }).variant("ColdExposureSupport");
+      expect(cold.primaryRankingReason?.kind).toBe("provenConflict");
+      expect(cold.effectCondition?.kind).toBe("coldBlocked");
+      expect(cold.compatibilityWithOtherSocketed.compatible).toBe(true);
+    }
+  });
+
+  it("does not infer a cull or zero buildup from a Freeze tag (#176)", () => {
+    const unknown = rank({ ...howl, stats: [], constantStats: [] }).variant("ColdExposureSupport");
+    expect(unknown.primaryRankingReason?.code).toBe("unprovenSelfTriggerMechanic");
+    expect(unknown.effectCondition?.kind).toBe("coldExposure");
+    const partial = rank({ ...howl, stats: ["has_freeze_cull"], constantStats: [] })
+      .variant("ColdExposureSupport");
+    expect(partial.primaryRankingReason?.code).toBe("freezePrimedTarget");
+    expect(partial.effectCondition?.kind).toBe("coldExposure");
+    const cold = SUPPORTS_DATA.supports.find((s) => s.id === "ColdExposureSupport")!;
+    const incomplete = exploreCompatibleSupports(howl, "setup", [{
+      ...cold, description: "", constantStats: [], effects: [],
+    }], { missingMechanics: ["Exposure"], buildProducedMechanics: ["Freeze"] }).groups[0]!;
+    expect(incomplete.primaryRankingReason?.kind).toBe("openCondition");
+    expect(incomplete.fillsMissingMechanics).toEqual([]);
+    expect(incomplete.variants[0]?.effectCondition).toBeUndefined();
+  });
+
   it("keeps Cold Exposure ahead of both open sources with and without the charge gap", () => {
     const baseline = rank(howl, { missingMechanics: [] });
     const missing = rank(howl);

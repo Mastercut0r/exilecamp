@@ -387,6 +387,7 @@ export interface UiMessages {
     readonly targetScopeMixedPrefix: string;
     readonly rankingReasonKindProvenConflict: string;
     readonly rankingReasonKindOpenCondition: string;
+    readonly rankingReasonKindConditionalSynergy: string;
     readonly rankingReasonKindProvenSynergy: string;
     readonly rankingReasonKindDirectBenefit: string;
     readonly rankingReasonTargetMainPrefix: string;
