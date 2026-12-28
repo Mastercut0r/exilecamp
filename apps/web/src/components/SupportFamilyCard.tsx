@@ -42,6 +42,7 @@ const RANKING_REASON_TONE_BY_KIND: Readonly<
 > = {
   provenConflict: "crimson",
   openCondition: "brass",
+  conditionalSynergy: "brass",
   provenSynergy: "jade",
   directBenefit: "frost",
 };
@@ -51,6 +52,7 @@ const RANKING_REASON_LABEL_CLASSES: Readonly<
 > = {
   provenConflict: "text-[#f09b95]",
   openCondition: "text-accent-brass-bright",
+  conditionalSynergy: "text-accent-brass-bright",
   provenSynergy: "text-[#8be0ac]",
   directBenefit: "text-[#9bd0f0]",
 };
@@ -60,6 +62,7 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
 > = {
   provenConflict: "!",
   openCondition: "○",
+  conditionalSynergy: "○",
   provenSynergy: "✦",
   directBenefit: "✓",
 };

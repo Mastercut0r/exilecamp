@@ -45,6 +45,8 @@ export function getSupportRankingReasonKindLabel(
       return copy.rankingReasonKindProvenConflict;
     case "openCondition":
       return copy.rankingReasonKindOpenCondition;
+    case "conditionalSynergy":
+      return copy.rankingReasonKindConditionalSynergy;
     case "provenSynergy":
       return copy.rankingReasonKindProvenSynergy;
     case "directBenefit":
@@ -130,6 +132,16 @@ export function formatSupportRankingReason(
   if (locale === "de") {
     switch (reason.code) {
       // provenConflict
+      case "requiresFrozenTarget":
+        return `Das Ziel muss schon gefroren sein. Mit dieser Unterstützung kann ${skillName} es nicht selbst einfrieren.`;
+      case "noFreezeBuildup":
+        return `${skillName} verursacht keinen Einfrierungsaufbau. Mehr Aufbau hat hier keine Wirkung.`;
+      case "freezePrimedWithoutBuildup":
+        return `${skillName} verursacht keinen Einfrierungsaufbau. Nur vorbereitete Gegner kann die Fertigkeit selbst einfrieren.`;
+      case "freezePrimedTarget":
+        return `${skillName} kann für das Einfrieren vorbereitete Gegner selbst einfrieren.`;
+      case "freezeBuildupOnly":
+        return `${skillName} kann Einfrierungsaufbau verursachen. Der Effekt erfordert, dass die Fertigkeit selbst einfriert.`;
       case "targetBlocksSelfTriggerMechanic":
         return formatSelfBlockReason(skillName, reason.mechanic, "de");
       case "supportBlocksTargetDamageType":
@@ -182,6 +194,7 @@ export function formatSupportRankingReason(
           ? `${skillName} kann ${mechanicLabel} selbst auslösen.`
           : `${skillName} erfüllt die Auslösebedingung selbst.`;
       case "provenTargetStateMechanic":
+        if (reason.mechanic === "Freeze") return "Der Build enthält eine mögliche Quelle. Das Ziel muss beim Treffer bereits gefroren sein.";
         if (reason.mechanic === "Rage") return "Der Build enthält eine Wutquelle. Deine aktuelle Wut bleibt offen.";
         return mechanicLabel
           ? `Nutzt ${mechanicLabel} aus einer aktiven Quelle im Build.`
@@ -207,6 +220,16 @@ export function formatSupportRankingReason(
 
   switch (reason.code) {
     // provenConflict
+    case "requiresFrozenTarget":
+      return `The target must already be frozen. With this support, ${skillName} cannot freeze it.`;
+    case "noFreezeBuildup":
+      return `${skillName} causes no Freeze Buildup, so increasing it has no effect.`;
+    case "freezePrimedWithoutBuildup":
+      return `${skillName} causes no Freeze Buildup. It can only freeze enemies Primed for Freeze.`;
+    case "freezePrimedTarget":
+      return `${skillName} can freeze enemies Primed for Freeze.`;
+    case "freezeBuildupOnly":
+      return `${skillName} can cause Freeze Buildup. The skill itself must freeze the enemy to trigger the effect.`;
     case "targetBlocksSelfTriggerMechanic":
       return formatSelfBlockReason(skillName, reason.mechanic, "en");
     case "supportBlocksTargetDamageType":
@@ -259,6 +282,7 @@ export function formatSupportRankingReason(
         ? `${skillName} can trigger ${mechanicLabel} on its own.`
         : `${skillName} satisfies the trigger condition on its own.`;
     case "provenTargetStateMechanic":
+      if (reason.mechanic === "Freeze") return "The build has a possible source. The target must already be frozen when hit.";
       if (reason.mechanic === "Rage") return "The build has a Rage source. Your current Rage is unknown.";
       return mechanicLabel
         ? `Uses ${mechanicLabel} supplied by an active build source.`
