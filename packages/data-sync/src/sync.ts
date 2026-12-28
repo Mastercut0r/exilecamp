@@ -10,7 +10,9 @@ import {
   type GeneratedTreeDataset,
   type MechanicTag,
   type SkillDefinition,
+  type SkillPartConversionElement,
   type SkillPartMechanics,
+  type SkillPartPhysicalConversion,
   type SupportDefinition,
   type SupportIntent,
 } from "@poe2-planner/domain";
@@ -83,6 +85,31 @@ export interface SyncSummary {
 const FREEZE_MULTIPLIER_STAT =
   "active_skill_hit_damage_freeze_multiplier_+%_final";
 
+const PHYSICAL_CONVERSION_STATS: ReadonlyArray<{
+  readonly statId: string;
+  readonly element: SkillPartConversionElement;
+}> = [
+  {
+    statId: "active_skill_base_physical_damage_%_to_convert_to_cold",
+    element: "Cold",
+  },
+  {
+    statId: "active_skill_base_physical_damage_%_to_convert_to_fire",
+    element: "Fire",
+  },
+  {
+    statId: "active_skill_base_physical_damage_%_to_convert_to_lightning",
+    element: "Lightning",
+  },
+  {
+    statId: "active_skill_base_physical_damage_%_to_convert_to_chaos",
+    element: "Chaos",
+  },
+];
+
+const PART_DOT_STAT_RE =
+  /^base_(?:chaos|cold|fire|lightning|physical)_damage_to_deal_per_minute$/;
+
 export function extractSkillPartMechanics(
   statSets: readonly RawSkillStatSet[],
 ): SkillPartMechanics[] | undefined {
@@ -95,6 +122,29 @@ export function extractSkillPartMechanics(
       set.baseFlagsHit !== false &&
       !set.stats.includes("base_deal_no_damage") &&
       !set.stats.includes("display_statset_no_hit_damage");
+
+    const dealsDamageOverTime =
+      set.stats.some(
+        (id) =>
+          PART_DOT_STAT_RE.test(id) ||
+          id === "base_decay_to_inflict_per_minute",
+      )
+        ? true
+        : undefined;
+
+    const physicalConversion: SkillPartPhysicalConversion[] = [];
+    for (const { statId, element } of PHYSICAL_CONVERSION_STATS) {
+      const matches = set.constantStats.filter((stat) => stat.id === statId);
+      const value = matches[0]?.value;
+      if (
+        matches.length === 1 &&
+        value !== undefined &&
+        Number.isFinite(value) &&
+        value > 0
+      ) {
+        physicalConversion.push({ element, percent: value });
+      }
+    }
 
     const blocked = new Set<MechanicTag>();
     for (const statId of set.stats) {
@@ -222,6 +272,8 @@ export function extractSkillPartMechanics(
     return {
       ...(set.label ? { label: set.label } : {}),
       dealsHitDamage,
+      ...(dealsDamageOverTime ? { dealsDamageOverTime } : {}),
+      ...(physicalConversion.length > 0 ? { physicalConversion } : {}),
       ...(blockedMechanics.length > 0 ? { blockedMechanics } : {}),
       ...(sortedProduces.length > 0 ? { produces: sortedProduces } : {}),
       ...(freezeBuildup ? { freezeBuildup } : {}),

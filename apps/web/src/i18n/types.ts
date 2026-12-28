@@ -1,7 +1,10 @@
 import type {
   DamageElementTag,
+  DamagePartBonus,
   EffectCondition,
+  ElementalDamageType,
   EternalMarkKind,
+  HeraldAttackPartKind,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
@@ -345,6 +348,8 @@ export interface UiMessages {
         | "eternalMark"
         | "heavyStunEnduranceCharge"
         | "fullArmourBreakEnduranceCharge"
+        | "heraldConvertedAttackPart"
+        | "hitOnlyPartOverDoT"
       >,
       (skill: string, value: number) => string
     >> & {
@@ -364,6 +369,19 @@ export interface UiMessages {
         targetHasPhysicalHit: boolean,
         targetNonPhysicalDamageTypes: readonly DamageElementTag[],
         state: "proven" | "uncertain" | "blocked",
+      ) => string;
+      readonly heraldConvertedAttackPart: (
+        skill: string,
+        value: number,
+        partKind: HeraldAttackPartKind,
+        convertedTo: ElementalDamageType,
+        conversionPercent: number,
+        bonus: DamagePartBonus,
+      ) => string;
+      readonly hitOnlyPartOverDoT: (
+        skill: string,
+        value: number,
+        bonus: DamagePartBonus,
       ) => string;
     };
     readonly eternalMarkCoreEffectLabel: string;

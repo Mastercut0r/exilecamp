@@ -139,6 +139,21 @@ function formatEffectCondition(
         condition.targetNonPhysicalDamageTypes,
         condition.state,
       );
+    case "heraldConvertedAttackPart":
+      return copy.heraldConvertedAttackPart(
+        skill,
+        condition.value,
+        condition.partKind,
+        condition.convertedTo,
+        condition.conversionPercent,
+        condition.bonus,
+      );
+    case "hitOnlyPartOverDoT":
+      return copy.hitOnlyPartOverDoT(
+        skill,
+        condition.value,
+        condition.bonus,
+      );
     default:
       return copy[condition.kind](skill, condition.value);
   }
@@ -631,7 +646,10 @@ export function SupportFamilyCard({
                 })}
               </div>
               {effectCondition && (
-                <p className="mt-1.5 text-[13px] leading-relaxed text-accent-frost">
+                <p
+                  data-testid="support-effect-condition"
+                  className="mt-1.5 text-[13px] leading-relaxed text-accent-frost"
+                >
                   {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
                 </p>
               )}
@@ -639,7 +657,10 @@ export function SupportFamilyCard({
           )}
 
           {support.effects.length === 0 && effectCondition && (
-            <p className="text-[13px] leading-relaxed text-accent-frost">
+            <p
+              data-testid="support-effect-condition"
+              className="text-[13px] leading-relaxed text-accent-frost"
+            >
               {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
             </p>
           )}

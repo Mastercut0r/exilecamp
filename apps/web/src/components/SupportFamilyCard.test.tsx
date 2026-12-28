@@ -3,6 +3,7 @@ import {
   SUPPORT_RANKING_REASON_CODES,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
+  type SkillDefinition,
   type SupportDefinition,
   type SupportRankingReason,
   type SupportRankingReasonCode,
@@ -620,5 +621,279 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(
       container.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
     ).toBe("Mit dieser Unterstützung kann Mondangriff nicht mehr selbst einfrieren.");
+  });
+
+  it("renders Herald of Ice explosion attribution for Cold Attunement, Elemental Armament I/II stage preview, Elemental Focus, and Essence Drain hit-vs-DoT in DE and EN (#185)", () => {
+    const heraldOfIce: SkillDefinition = {
+      id: "HeraldOfIce",
+      name: "Herald of Ice",
+      localizedName: { en: "Herald of Ice", de: "Herold des Eises" },
+      gemId: "Metadata/Items/Gems/SkillGemHeraldOfIce",
+      grantedEffectId: "HeraldOfIcePlayer",
+      gemType: "Skill",
+      tier: 1,
+      reqStr: 0,
+      reqDex: 0,
+      reqInt: 0,
+      weaponRequirements: [],
+      tags: ["attack", "buff", "cold", "herald", "persistent"],
+      tagString: "Attack, Buff, Cold, Herald, Persistent",
+      skillTypes: ["Attack", "Buff", "Cold", "Herald", "Hit", "Persistent"],
+      description: "",
+      constantStats: [],
+      stats: [],
+      produces: [],
+      consumes: [],
+      isCurated: false,
+    };
+    const essenceDrain: SkillDefinition = {
+      ...heraldOfIce,
+      id: "EssenceDrain",
+      name: "Essence Drain",
+      localizedName: { en: "Essence Drain", de: "Essenzentzug" },
+      skillTypes: ["Chaos", "DamageOverTime", "Hit", "Projectile", "Spell"],
+    };
+
+    const heraldReason = makeReason({
+      kind: "directBenefit",
+      code: "directPrimaryDamageMatch",
+      target: {
+        skillId: "HeraldOfIce",
+        skillName: heraldOfIce.localizedName,
+        targetKind: "main",
+      },
+    });
+
+    const coldAttunementSupport = makeSupport({
+      id: "AddedColdDamageSupport",
+      name: "Cold Attunement",
+      localizedName: { en: "Cold Attunement", de: "Kälte-Einstimmung" },
+      gemFamily: "Cold Attunement",
+      effects: [
+        {
+          kind: "addedDamage",
+          value: 25,
+          statId: "non_skill_base_all_damage_%_to_gain_as_cold",
+          label: "+25% Gain as Cold Damage",
+        },
+      ],
+      drawbacks: [
+        {
+          kind: "lessDamage",
+          value: -50,
+          statId: "support_fire_and_lightning_damage_+%_final",
+          label: "-50% less Fire & Lightning Damage",
+        },
+      ],
+    });
+
+    const arm1Support = makeSupport({
+      id: "ElementalArmamentSupport",
+      name: "Elemental Armament I",
+      localizedName: { en: "Elemental Armament I", de: "Elementare Bewaffnung I" },
+      gemFamily: "Elemental Armament",
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 20,
+          statId: "support_attack_skills_elemental_damage_+%_final",
+          label: "+20% more Damage",
+        },
+      ],
+    });
+    const arm2Support = makeSupport({
+      id: "ElementalArmamentSupportTwo",
+      name: "Elemental Armament II",
+      localizedName: { en: "Elemental Armament II", de: "Elementare Bewaffnung II" },
+      gemFamily: "Elemental Armament",
+      tier: 2,
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 25,
+          statId: "support_attack_skills_elemental_damage_+%_final",
+          label: "+25% more Damage",
+        },
+      ],
+    });
+
+    const efSupport = makeSupport({
+      id: "ElementalFocusSupport",
+      name: "Elemental Focus",
+      localizedName: { en: "Elemental Focus", de: "Elementarfokus" },
+      gemFamily: "Elemental Focus",
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 25,
+          statId: "support_gem_elemental_damage_+%_final",
+          label: "+25% more Damage",
+        },
+      ],
+      drawbacks: [
+        {
+          kind: "cannotInflictAilment",
+          statId: "cannot_inflict_elemental_ailments",
+          label: "Cannot Inflict Elemental Ailments",
+        },
+      ],
+    });
+
+    const unmountCard = () => {
+      act(() => {
+        root?.unmount();
+      });
+      root = null;
+      host?.remove();
+      host = null;
+    };
+
+    for (const locale of ["de", "en"] as const) {
+      // 1. Cold Attunement
+      const coldVariant = makeVariant(coldAttunementSupport, {
+        primaryRankingReason: heraldReason,
+        effectCondition: {
+          kind: "heraldConvertedAttackPart",
+          target: heraldOfIce,
+          value: 25,
+          partKind: "explosion",
+          convertedTo: "Cold",
+          conversionPercent: 100,
+          bonus: {
+            kind: "gainAsElement",
+            gainElement: "Cold",
+            lessElements: ["Fire", "Lightning"],
+            lessPercent: 50,
+          },
+        },
+      });
+      const { container: coldEl } = mountCard(makeGroup([coldVariant]), locale);
+      const coldText =
+        coldEl.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+      expect(coldEl.querySelector('[data-testid="support-ranking-reason"]')).not.toBeNull();
+      if (locale === "de") {
+        expect(coldText).toContain("Explosion von Herold des Eises");
+        expect(coldText).toContain("Angriffsschaden");
+        expect(coldText).toContain("100 %");
+        expect(coldText).toContain("25 % des Schadens als zusätzlichen Kälteschaden");
+        expect(coldText).toContain("50 % weniger Feuer- und Blitzschaden");
+        expect(coldText).toContain("kein pauschaler Multiplikator");
+      } else {
+        expect(coldText).toContain("Herald of Ice's explosion");
+        expect(coldText).toContain("Attack damage");
+        expect(coldText).toContain("100%");
+        expect(coldText).toContain("25% of damage as extra Cold damage");
+        expect(coldText).toContain("50% less Fire and Lightning damage");
+        expect(coldText).toContain("not a flat total-damage multiplier");
+      }
+
+      unmountCard();
+
+      // 2. Elemental Armament I (socketed) -> switch preview to II (20% -> 25%)
+      const armV1 = makeVariant(arm1Support, {
+        stageLabel: "I",
+        isSocketed: true,
+        primaryRankingReason: heraldReason,
+        effectCondition: {
+          kind: "heraldConvertedAttackPart",
+          target: heraldOfIce,
+          value: 20,
+          partKind: "explosion",
+          convertedTo: "Cold",
+          conversionPercent: 100,
+          bonus: { kind: "moreElemental", attackOnly: true },
+        },
+      });
+      const armV2 = makeVariant(arm2Support, {
+        stageLabel: "II",
+        isSocketed: false,
+        primaryRankingReason: heraldReason,
+        effectCondition: {
+          kind: "heraldConvertedAttackPart",
+          target: heraldOfIce,
+          value: 25,
+          partKind: "explosion",
+          convertedTo: "Cold",
+          conversionPercent: 100,
+          bonus: { kind: "moreElemental", attackOnly: true },
+        },
+      });
+      const { container: armEl } = mountCard(
+        makeGroup([armV1, armV2], {
+          socketedSupportId: arm1Support.id,
+          defaultSelectedSupportId: arm1Support.id,
+        }),
+        locale,
+      );
+      expect(
+        armEl.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+      ).toContain(locale === "de" ? "20 % mehr Elementarschaden" : "20% more Elemental damage");
+
+      const stageButtons = [...armEl.querySelectorAll("button")];
+      const stage2Btn = stageButtons.find((btn) => btn.textContent?.trim() === "II");
+      expect(stage2Btn).toBeDefined();
+      act(() => {
+        stage2Btn!.click();
+      });
+      expect(
+        armEl.querySelector('[data-testid="support-card-socketed-stage-badge"]')?.textContent,
+      ).toContain("I");
+      expect(
+        armEl.querySelector('[data-testid="support-card-preview-stage-badge"]'),
+      ).not.toBeNull();
+      expect(
+        armEl.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+      ).toContain(locale === "de" ? "25 % mehr Elementarschaden" : "25% more Elemental damage");
+
+      unmountCard();
+
+      // 3. Elemental Focus keeps #184 tradeoff badge + shows 25% more Elemental on Explosion
+      const efVariant = makeVariant(efSupport, {
+        primaryRankingReason: heraldReason,
+        effectCondition: {
+          kind: "heraldConvertedAttackPart",
+          target: heraldOfIce,
+          value: 25,
+          partKind: "explosion",
+          convertedTo: "Cold",
+          conversionPercent: 100,
+          bonus: { kind: "moreElemental", attackOnly: false },
+        },
+      });
+      const { container: efEl } = mountCard(makeGroup([efVariant]), locale);
+      expect(
+        efEl.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+      ).toContain(locale === "de" ? "25 % mehr Elementarschaden" : "25% more Elemental damage");
+      expect(efEl.textContent).toContain("Cannot Inflict Elemental Ailments");
+
+      unmountCard();
+
+      // 4. Essence Drain hit-only vs Damage over Time
+      const edColdVariant = makeVariant(coldAttunementSupport, {
+        effectCondition: {
+          kind: "hitOnlyPartOverDoT",
+          target: essenceDrain,
+          value: 25,
+          bonus: {
+            kind: "gainAsElement",
+            gainElement: "Cold",
+            lessElements: ["Fire", "Lightning"],
+            lessPercent: 50,
+          },
+        },
+      });
+      const { container: edEl } = mountCard(makeGroup([edColdVariant]), locale);
+      const edText =
+        edEl.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+      if (locale === "de") {
+        expect(edText).toContain("direkten Treffer von Essenzentzug");
+        expect(edText).toContain("nicht für den Schaden über Zeit");
+      } else {
+        expect(edText).toContain("Essence Drain's direct hit");
+        expect(edText).toContain("not to its Damage over Time");
+      }
+
+      unmountCard();
+    }
   });
 });

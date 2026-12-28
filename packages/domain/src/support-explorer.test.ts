@@ -2860,4 +2860,231 @@ describe("delta-based ailment conflicts and context-dependent scoring for Elemen
       mechanic: "Freeze",
     });
   });
+
+  it("explains damage bonuses on the affected converted attack part for Herald of Ice, transfers to Herald of Thunder, and separates direct hit vs DoT on Essence Drain (#185)", () => {
+    const getSkill = (name: string) =>
+      SKILLS_DATA.skills.find((s) => s.name === name)!;
+    const heraldOfIce = getSkill("Herald of Ice");
+    const heraldOfThunder = getSkill("Herald of Thunder");
+    const heraldOfAsh = getSkill("Herald of Ash");
+    const essenceDrain = getSkill("Essence Drain");
+    const lunarAssault = getSkill("Lunar Assault");
+    const castOnCritical = getSkill("Cast on Critical");
+
+    // 1. Herald of Ice × Cold Attunement: +25% Gain as Cold + 50% less Fire & Lightning on Explosion only
+    const coldAttunement = findSupportVariant(
+      heraldOfIce,
+      "payoff",
+      "AddedColdDamageSupport",
+      { focusTags: ["Cold"] },
+    );
+    expect(coldAttunement.variant.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "directPrimaryDamageMatch",
+    });
+    expect(coldAttunement.variant.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfIce,
+      value: 25,
+      partKind: "explosion",
+      convertedTo: "Cold",
+      conversionPercent: 100,
+      bonus: {
+        kind: "gainAsElement",
+        gainElement: "Cold",
+        lessElements: ["Fire", "Lightning"],
+        lessPercent: 50,
+      },
+    });
+
+    // 2. Herald of Ice × Elemental Armament I (20%) & II (25%) derive values from visible stage;
+    //    Stage III (Elemental Confluence) has an extra per-ailment stat and falls back cleanly.
+    const armamentGroup = findSupportVariant(
+      heraldOfIce,
+      "payoff",
+      "ElementalArmamentSupport",
+      { focusTags: ["Cold"], socketedSupportIds: ["ElementalArmamentSupport"] },
+    ).result.groups.find((g) => g.gemFamily === "Elemental Armament")!;
+    const arm1 = armamentGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupport",
+    )!;
+    const arm2 = armamentGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupportTwo",
+    )!;
+    const arm3 = armamentGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupportThree",
+    )!;
+    expect(arm1.isSocketed).toBe(true);
+    expect(arm2.isSocketed).toBe(false);
+    expect(arm1.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfIce,
+      value: 20,
+      partKind: "explosion",
+      convertedTo: "Cold",
+      conversionPercent: 100,
+      bonus: { kind: "moreElemental", attackOnly: true },
+    });
+    expect(arm2.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfIce,
+      value: 25,
+      partKind: "explosion",
+      convertedTo: "Cold",
+      conversionPercent: 100,
+      bonus: { kind: "moreElemental", attackOnly: true },
+    });
+    expect(arm3.effectCondition).toBeUndefined();
+
+    // 3. Herald of Ice × Elemental Focus: 25% more Elemental on Explosion while preserving #184 behavior
+    const efHeraldColdFreeze = findSupportVariant(
+      heraldOfIce,
+      "payoff",
+      "ElementalFocusSupport",
+      { focusTags: ["Cold", "Freeze"] },
+    );
+    expect(efHeraldColdFreeze.variant.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfIce,
+      value: 25,
+      partKind: "explosion",
+      convertedTo: "Cold",
+      conversionPercent: 100,
+      bonus: { kind: "moreElemental", attackOnly: false },
+    });
+    expect(efHeraldColdFreeze.variant.primaryRankingReason).toMatchObject({
+      kind: "directBenefit",
+      code: "directPrimaryDamageMatch",
+    });
+    expect(
+      efHeraldColdFreeze.variant.support.drawbacks.some(
+        (d) => d.statId === "cannot_inflict_elemental_ailments",
+      ),
+    ).toBe(true);
+
+    // 4. Transferability: Herald of Thunder (Bolt, 100% Physical -> Lightning) uses the exact same rule
+    const hotLightningAttunement = findSupportVariant(
+      heraldOfThunder,
+      "payoff",
+      "AddedLightningDamageSupport",
+      { focusTags: ["Lightning"] },
+    );
+    expect(hotLightningAttunement.variant.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfThunder,
+      value: 25,
+      partKind: "bolt",
+      convertedTo: "Lightning",
+      conversionPercent: 100,
+      bonus: {
+        kind: "gainAsElement",
+        gainElement: "Lightning",
+        lessElements: ["Cold", "Fire"],
+        lessPercent: 50,
+      },
+    });
+    const hotArmament2 = findSupportVariant(
+      heraldOfThunder,
+      "payoff",
+      "ElementalArmamentSupportTwo",
+      { focusTags: ["Lightning"] },
+    );
+    expect(hotArmament2.variant.effectCondition).toEqual({
+      kind: "heraldConvertedAttackPart",
+      target: heraldOfThunder,
+      value: 25,
+      partKind: "bolt",
+      convertedTo: "Lightning",
+      conversionPercent: 100,
+      bonus: { kind: "moreElemental", attackOnly: true },
+    });
+
+    // 5. Boundaries: Herald of Ash (overkill fire ignite, no 100% physical conversion) and
+    //    single-part Lunar Assault keep the general verified statement (no herald part condition).
+    expect(
+      findSupportVariant(heraldOfAsh, "payoff", "ElementalFocusSupport", {
+        focusTags: ["Fire"],
+      }).variant.effectCondition,
+    ).toBeUndefined();
+    expect(
+      findSupportVariant(lunarAssault, "clear", "ElementalFocusSupport", {
+        focusTags: ["Cold", "Freeze"],
+      }).variant.effectCondition,
+    ).toBeUndefined();
+    expect(
+      findSupportVariant(lunarAssault, "clear", "ElementalFocusSupport", {
+        focusTags: ["Cold", "Freeze"],
+      }).variant.primaryRankingReason,
+    ).toMatchObject({
+      kind: "provenConflict",
+      code: "supportBlocksTargetOrFocusAilment",
+      mechanic: "Freeze",
+    });
+
+    // 6. Regression: Essence Drain separates direct hit vs Damage over Time for hit-only elemental supports,
+    //    while Swift Affliction keeps its timedChaos DoT condition.
+    expect(
+      findSupportVariant(essenceDrain, "clear", "AddedColdDamageSupport", {
+        focusTags: ["Chaos"],
+      }).variant.effectCondition,
+    ).toEqual({
+      kind: "hitOnlyPartOverDoT",
+      target: essenceDrain,
+      value: 25,
+      bonus: {
+        kind: "gainAsElement",
+        gainElement: "Cold",
+        lessElements: ["Fire", "Lightning"],
+        lessPercent: 50,
+      },
+    });
+    expect(
+      findSupportVariant(essenceDrain, "clear", "ElementalFocusSupport", {
+        focusTags: ["Chaos"],
+      }).variant.effectCondition,
+    ).toEqual({
+      kind: "hitOnlyPartOverDoT",
+      target: essenceDrain,
+      value: 25,
+      bonus: { kind: "moreElemental", attackOnly: false },
+    });
+    expect(
+      findSupportVariant(essenceDrain, "clear", "SwiftAfflictionSupport", {
+        focusTags: ["Chaos"],
+      }).variant.effectCondition,
+    ).toMatchObject({
+      kind: "timedChaos",
+      target: essenceDrain,
+      projectileHit: true,
+    });
+
+    // 7. Meta-target switching: Cast on Critical with socketed Essence Drain updates or drops condition
+    const metaSocketedOnly = findSupportVariant(
+      castOnCritical,
+      "utility",
+      "AddedColdDamageSupport",
+      {
+        socketedActiveSkills: [essenceDrain],
+        targetFilter: "socketed",
+      },
+    );
+    expect(metaSocketedOnly.variant.effectCondition).toMatchObject({
+      kind: "hitOnlyPartOverDoT",
+      target: essenceDrain,
+      value: 25,
+    });
+    const metaWithoutEssenceDrain = exploreCompatibleSupports(
+      castOnCritical,
+      "utility",
+      SUPPORTS_DATA.supports,
+      {
+        socketedActiveSkills: [lunarAssault],
+        targetFilter: "socketed",
+      },
+    );
+    const metaColdAtt = metaWithoutEssenceDrain.groups
+      .flatMap((g) => g.variants)
+      .find((v) => v.support.id === "AddedColdDamageSupport");
+    expect(metaColdAtt?.effectCondition).toBeUndefined();
+  });
 });

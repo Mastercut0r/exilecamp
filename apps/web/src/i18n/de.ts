@@ -510,6 +510,51 @@ export const DE_MESSAGES: UiMessages = {
             return `Bei der ersten Aktivierung löst ${skill} aus, ohne verbraucht zu werden, und bleibt für seine Restdauer${rest} auf dem Ziel. Erst die zweite Aktivierung verbraucht das Mal.`;
         }
       },
+      heraldConvertedAttackPart: (skill, value, partKind, convertedTo, conversionPercent, bonus) => {
+        const elementNoun: Readonly<Record<string, string>> = {
+          Cold: "Kälte",
+          Fire: "Feuer",
+          Lightning: "Blitz",
+        };
+        const elementDamageNoun: Readonly<Record<string, string>> = {
+          Cold: "Kälteschaden",
+          Fire: "Feuerschaden",
+          Lightning: "Blitzschaden",
+        };
+        const targetElement = elementNoun[convertedTo] ?? convertedTo;
+        const intro =
+          partKind === "bolt"
+            ? `Der Blitzschlag von ${skill} verursacht Angriffsschaden und wandelt seinen physischen Schaden vollständig (${conversionPercent} %) in ${targetElement} um.`
+            : `Die Explosion von ${skill} verursacht Angriffsschaden und wandelt ihren physischen Schaden vollständig (${conversionPercent} %) in ${targetElement} um.`;
+        const partRef = partKind === "bolt" ? "dieser Blitzschlag" : "diese Explosion";
+        const partGenitive = partKind === "bolt" ? "des Blitzschlags" : "der Explosion";
+        if (bonus.kind === "gainAsElement") {
+          const gainLabel = elementDamageNoun[bonus.gainElement] ?? bonus.gainElement;
+          const lessA = elementNoun[bonus.lessElements[0]] ?? bonus.lessElements[0];
+          const lessB = elementDamageNoun[bonus.lessElements[1]] ?? bonus.lessElements[1];
+          return `${intro} Nur ${partRef} erhält ${value} % des Schadens als zusätzlichen ${gainLabel} (kein Bonus für den auslösenden Angriff oder den gesamten Build, kein pauschaler Multiplikator für den Gesamtschaden). Der Malus von ${bonus.lessPercent} % weniger ${lessA}- und ${lessB} wirkt nur auf entsprechende Anteile ${partGenitive}.`;
+        }
+        return `${intro} Nur ${partRef} erhält ${value} % mehr Elementarschaden – kein Bonus für den auslösenden Angriff oder den gesamten Build.`;
+      },
+      hitOnlyPartOverDoT: (skill, value, bonus) => {
+        const elementNoun: Readonly<Record<string, string>> = {
+          Cold: "Kälte",
+          Fire: "Feuer",
+          Lightning: "Blitz",
+        };
+        const elementDamageNoun: Readonly<Record<string, string>> = {
+          Cold: "Kälteschaden",
+          Fire: "Feuerschaden",
+          Lightning: "Blitzschaden",
+        };
+        if (bonus.kind === "gainAsElement") {
+          const gainLabel = elementDamageNoun[bonus.gainElement] ?? bonus.gainElement;
+          const lessA = elementNoun[bonus.lessElements[0]] ?? bonus.lessElements[0];
+          const lessB = elementDamageNoun[bonus.lessElements[1]] ?? bonus.lessElements[1];
+          return `Gilt nur für den direkten Treffer von ${skill} (${value} % des Schadens als zusätzlichen ${gainLabel}; ${bonus.lessPercent} % weniger ${lessA}- und ${lessB} nur auf entsprechende Trefferanteile) – nicht für den Schaden über Zeit.`;
+        }
+        return `Gilt nur für Elementarschaden des direkten Treffers von ${skill} (${value} % mehr Elementarschaden) – nicht für den Schaden über Zeit.`;
+      },
     },
     eternalMarkCoreEffectLabel: "1. Aktivierung verbraucht Mal nicht",
     coreEffectsHeading: "Kernwirkung",
