@@ -1586,34 +1586,44 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     const stage = (id: string) => clickButton(host.querySelector<HTMLButtonElement>(
       `button[data-option-value="${id}"]`,
     ));
-    show(0, "de");
-    stage("SwiftAfflictionSupport");
-    expect(host.textContent).toContain("30 % mehr Chaosschaden über Zeit. Der Effekt dauert 20 % kürzer.");
-    stage("SwiftAfflictionSupportTwo");
-    expect(host.textContent).toContain("10 % kürzer. Der erste Projektiltreffer erhält diesen Bonus nicht.");
-    expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
-    act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
-    stage("SwiftAfflictionSupport");
-    expect(host.textContent).toContain("20 % kürzer");
-    show(1, "en");
-    stage("SwiftAfflictionSupportTwo");
-    expect(host.textContent).toContain("Contagion deals 30% more Chaos damage over time. The effect lasts 10% less time.");
-    expect(host.textContent).not.toContain("initial projectile hit");
-    show(2, "de");
-    for (const [id, loss] of [["MultishotSupport", 35], ["MultishotSupportTwo", 25]] as const) {
-      stage(id);
-      expect(host.textContent).toContain("Beim Abschuss von Feuerball entstehen 2 zusätzliche Projektile");
-      expect(host.textContent).toContain("12 Feuerblitzen pro Ring");
-      expect(host.textContent).toContain(`-${loss}% less Damage`);
-      expect(host.textContent).toContain("-20% less Speed");
+    for (const locale of ["de", "en"] as const) {
+      const de = locale === "de";
+      show(0, locale);
+      for (const [id, duration] of [["SwiftAfflictionSupport", 20], ["SwiftAfflictionSupportTwo", 10]] as const) {
+        stage(id);
+        expect(host.textContent).toContain(de
+          ? `30 % mehr Chaosschaden über Zeit. Der Effekt dauert ${duration} % kürzer. Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert.`
+          : `30% more Chaos damage over time. The effect lasts ${duration}% less time. The projectile’s direct hit damage stays the same even if the debuff is already active.`);
+      }
+      expect(build.skillSlots[0]!.variants[0]!.supportIds).toEqual(["SwiftAfflictionSupport"]);
+      act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
+      stage("SwiftAfflictionSupport");
+      expect(host.textContent).toContain(de ? "20 % kürzer" : "20% less time");
+      show(1, locale);
+      stage("SwiftAfflictionSupportTwo");
+      expect(host.textContent).toContain(de
+        ? "Verseuchung verursacht 30 % mehr Chaosschaden über Zeit. Der Effekt dauert 10 % kürzer."
+        : "Contagion deals 30% more Chaos damage over time. The effect lasts 10% less time.");
+      expect(host.textContent).not.toContain(de ? "Projektiltreffer" : "direct hit damage");
+      show(2, locale);
+      for (const [id, loss] of [["MultishotSupport", 35], ["MultishotSupportTwo", 25]] as const) {
+        stage(id);
+        expect(host.textContent).toContain(de
+          ? "Beim Abschuss von Feuerball entstehen 2 zusätzliche Projektile. Nur wenn die Explosion eine Feuerinfusion verbraucht, entsteht ein Ring mit 12 Feuerblitzen. Drei Feuerbälle garantieren keine 36 Blitze."
+          : "Fireball launches 2 additional projectiles. A ring of 12 firebolts forms only if the explosion consumes a Fire Infusion. Three fireballs do not guarantee 36 firebolts.");
+        expect(host.textContent).toContain(`-${loss}% less Damage`);
+        expect(host.textContent).toContain("-20% less Speed");
+      }
+      show(3, locale);
+      stage("MultishotSupportTwo");
+      expect(host.textContent).toContain(de
+        ? "Beim Abschuss von Funken entstehen 2 zusätzliche Projektile, auch mit Kälteinfusion."
+        : "Spark launches 2 additional projectiles, even with a Cold Infusion.");
+      expect(host.textContent).not.toContain(de ? "Feuerblitz" : "firebolts");
     }
-    show(3, "en");
-    stage("MultishotSupportTwo");
-    expect(host.textContent).toContain("Spark launches 2 additional projectiles, even with a Cold Infusion.");
-    expect(host.textContent).not.toContain("firebolts");
     show(2, "en", POE2_SUPPORTS.map((s) => s.id.startsWith("Multishot") ? { ...s, effects: [] } : s));
     expect(host.textContent).toContain("Multishot");
-    expect(host.textContent).not.toContain("each ring");
+    expect(host.textContent).not.toContain("A ring of");
   });
 
   it("rebinds the projectile explanation to the socketed spell on variant changes (#165)", () => {
@@ -1631,10 +1641,10 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     mountWorkbench({ build, slot: build.skillSlots[0]!, skill, locale: "en" });
     setInputValue(getSupportSearchInput(), "Multishot");
     clickButton(host.querySelector<HTMLButtonElement>('[data-testid="support-target-filter-bar"] button[data-option-value="socketed"]'));
-    expect(host.textContent).toContain("each ring still fires 12 firebolts");
+    expect(host.textContent).toContain("A ring of 12 firebolts");
     act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
     expect(host.textContent).toContain("Spark launches 2 additional projectiles");
-    expect(host.textContent).not.toContain("each ring");
+    expect(host.textContent).not.toContain("A ring of");
   });
 
   it("keeps Rage conditions on the preview stage across slots, variants and meta targets (#164)", () => {
@@ -1667,15 +1677,18 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       expect(host.textContent).toContain("Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um 10 % erhöht");
       expect(build.skillSlots[index]!.variants[0]!.supportIds).toEqual(["RageSupport"]);
       stage("RageforgedSupport");
-      expect(host.textContent).toContain(`Unter 10 Wut kein Bonus. Ab 10 Wut verursacht ${name} 35 % mehr Schaden und verbraucht 10 Wut.`);
+      expect(host.textContent).toContain(`Mit 9 Wut oder weniger kein Bonus. Ab 10 Wut verursacht ${name} 35 % mehr Schaden und verbraucht 10 Wut pro Einsatz, nicht pro Treffer.`);
       expect(host.textContent).not.toContain("Mit 30 % Chance");
       expect(host.textContent).not.toContain("Wut am Ziel");
       stage("RageforgedSupportTwo");
       expect(host.textContent).toContain("Mit 30 % Chance entfällt der Verbrauch und der Bonus bleibt.");
     }
     show(2, "en");
+    stage("RageforgedSupport");
+    expect(host.textContent).toContain("No bonus at 9 Rage or less. At 10 Rage or more, Pounce deals 35% more damage and spends 10 Rage per use, not per hit.");
+    expect(host.textContent).not.toContain("30% chance to skip");
     stage("RageforgedSupportTwo");
-    expect(host.textContent).toContain("No bonus below 10 Rage. At 10 Rage or more, Pounce deals 35% more damage");
+    expect(host.textContent).toContain("No bonus at 9 Rage or less. At 10 Rage or more, Pounce deals 35% more damage");
     expect(host.textContent).toContain("30% chance to skip spending Rage and keep the bonus");
     act(() => host.querySelector<HTMLElement>('[data-testid="variant-card-second"]')!.click());
     stage("RageSupportThree");
@@ -1684,7 +1697,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(host.textContent).not.toContain("Pounce grants up to");
     show(0, "en", POE2_SUPPORTS.map((s) => s.gemFamily === "Rageforged" ? { ...s, drawbacks: [] } : s));
     expect(host.textContent).toContain("Rageforged");
-    expect(host.textContent).not.toContain("No bonus below");
+    expect(host.textContent).not.toContain("No bonus at");
   });
 
   it("explains Bleeding and each Exposure on the visible skill in both locales (#163)", () => {

@@ -402,16 +402,17 @@ export const EN_MESSAGES: UiMessages = {
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} deals ${value}% more Chaos damage over time. The effect lasts ${lessDuration}% less time.` +
-        (projectileHit ? " The initial projectile hit gets no such bonus." : ""),
+        (projectileHit ? " The projectile’s direct hit damage stays the same even if the debuff is already active." : ""),
       fireInfusionRing: (skill, value, fixedFirebolts) =>
-        `${skill} launches ${value} additional projectiles. If a Fire Infusion creates a ring on impact, each ring still fires ${fixedFirebolts} firebolts.`,
+        `${skill} launches ${value} additional projectiles. A ring of ${fixedFirebolts} firebolts forms only if the explosion consumes a Fire Infusion.` +
+        (value === 2 && fixedFirebolts === 12 ? " Three fireballs do not guarantee 36 firebolts." : ""),
       coldInfusionNova: (skill, value) =>
         `${skill} launches ${value} additional projectiles, even with a Cold Infusion.`,
       rageGain: (skill, gain, attackSpeed) =>
         `${skill} grants up to ${gain} Rage per melee hit. At maximum Rage you gain no more.` +
         (attackSpeed ? ` Attack speed is increased by ${attackSpeed}% only below maximum Rage.` : ""),
       rageSpend: (skill, damage, cost, skipChance) =>
-        `No bonus below ${cost} Rage. At ${cost} Rage or more, ${skill} deals ${damage}% more damage and spends ${cost} Rage.` +
+        `No bonus at ${cost - 1} Rage or less. At ${cost} Rage or more, ${skill} deals ${damage}% more damage and spends ${cost} Rage per use, not per hit.` +
         (skipChance ? ` You have a ${skipChance}% chance to skip spending Rage and keep the bonus.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} deals ${value}% more physical melee damage only against bleeding targets. An existing bleed is enough. With Bloodlust, ${skill} cannot inflict Bleeding itself.`,
