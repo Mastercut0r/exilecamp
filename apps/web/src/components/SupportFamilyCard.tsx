@@ -121,6 +121,8 @@ function formatEffectCondition(
       return copy.rageGain(skill, condition.value, condition.attackSpeed);
     case "rageSpend":
       return copy.rageSpend(skill, condition.value, condition.cost, condition.skipChance);
+    case "eternalMark":
+      return copy.eternalMark(skill, condition.markKind, condition.durationSeconds);
     default:
       return copy[condition.kind](skill, condition.value);
   }
@@ -225,6 +227,9 @@ export function SupportFamilyCard({
   const { support, effectCondition } = activeVariant;
   const displayName =
     resolveLocalizedText(support.localizedName, locale) ?? support.name;
+  const displayDescription =
+    resolveLocalizedText(support.localizedDescription, locale) ??
+    support.description;
   const feelSummary = resolveLocalizedText(support.feelSummary, locale);
   const curatedNotes = resolveLocalizedText(support.curatedNotes, locale);
   const manaBadge = formatManaBadge(support.manaMultiplier, copy);
@@ -573,6 +578,10 @@ export function SupportFamilyCard({
                 {support.effects.map((effect, index) => {
                   const swift = effect.kind === "damageOverTime" && effectCondition?.kind === "timedChaos" &&
                     effectCondition.example ? effectCondition : undefined;
+                  const effectLabel =
+                    effect.statId === "marks_avoid_consumption_when_first_activated"
+                      ? copy.eternalMarkCoreEffectLabel
+                      : effect.label;
                   return (
                     <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
                       <ScalingGlossaryBadge
@@ -584,9 +593,9 @@ export function SupportFamilyCard({
                         {swift ? (
                           <>
                             <span className="@min-[30rem]:hidden">{copy.swiftExample.compactValue(swift.value)}</span>
-                            <span className="hidden @min-[30rem]:inline">{effect.label}</span>
+                            <span className="hidden @min-[30rem]:inline">{effectLabel}</span>
                           </>
-                        ) : effect.label}
+                        ) : effectLabel}
                       </ScalingGlossaryBadge>
                       {swift && (
                           <SwiftExample
@@ -609,9 +618,15 @@ export function SupportFamilyCard({
             </div>
           )}
 
-          {support.description && (
+          {support.effects.length === 0 && effectCondition && (
+            <p className="text-[13px] leading-relaxed text-accent-frost">
+              {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
+            </p>
+          )}
+
+          {displayDescription && (
             <p className="text-[13px] leading-relaxed text-ink-secondary">
-              {support.description}
+              {displayDescription}
             </p>
           )}
         </div>

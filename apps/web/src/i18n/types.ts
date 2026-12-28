@@ -1,5 +1,6 @@
 import type {
   EffectCondition,
+  EternalMarkKind,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
@@ -334,14 +335,19 @@ export interface UiMessages {
       readonly sustained: (bonus: string) => string;
     };
     readonly effectCondition: Readonly<Record<
-      Exclude<EffectCondition["kind"], "rageGain" | "rageSpend" | "timedChaos" | "fireInfusionRing">,
+      Exclude<
+        EffectCondition["kind"],
+        "rageGain" | "rageSpend" | "timedChaos" | "fireInfusionRing" | "eternalMark"
+      >,
       (skill: string, value: number) => string
     >> & {
       readonly timedChaos: (skill: string, value: number, lessDuration: number, projectileHit: boolean) => string;
       readonly fireInfusionRing: (skill: string, value: number, fixedFirebolts: number) => string;
       readonly rageGain: (skill: string, gain: number, attackSpeed?: number) => string;
       readonly rageSpend: (skill: string, damage: number, cost: number, skipChance?: number) => string;
+      readonly eternalMark: (skill: string, markKind: EternalMarkKind, durationSeconds?: number) => string;
     };
+    readonly eternalMarkCoreEffectLabel: string;
     readonly coreEffectsHeading: string;
     readonly tradeoffsHeading: string;
     readonly curatedNoteHeading: string;

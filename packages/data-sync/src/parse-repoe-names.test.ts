@@ -1,7 +1,57 @@
 import { describe, expect, it } from "vitest";
-import { parseGermanGemNames, parseGermanNotableNames } from "./parse-repoe-names.js";
+import {
+  cleanSupportDescriptionText,
+  parseGermanGemNames,
+  parseGermanNotableNames,
+  parseGermanSupportDescriptions,
+} from "./parse-repoe-names.js";
 
 describe("German RePoE names", () => {
+  it("cleans PoE 2 support text markup and resolves German support descriptions", () => {
+    expect(
+      cleanSupportDescriptionText(
+        "Unterstützt [Mark|Mal]-Fertigkeiten, wodurch diese bei ihrer ersten\n[MarkActivate|Aktivierung] nicht [Consume|verbraucht] werden.",
+      ),
+    ).toBe(
+      "Unterstützt Mal-Fertigkeiten, wodurch diese bei ihrer ersten Aktivierung nicht verbraucht werden.",
+    );
+    expect(
+      cleanSupportDescriptionText(
+        "Kann keine Fertigkeiten unterstützen, die von Minion|Kreaturen] benutzt werden.",
+      ),
+    ).toBe("Kann keine Fertigkeiten unterstützen, die von Kreaturen benutzt werden.");
+
+    const data = {
+      first: {
+        grants_skills: ["SupportEternalMarkPlayer"],
+        support_text:
+          "Unterstützt [Mark|Mal]-Fertigkeiten, wodurch diese bei ihrer ersten [MarkActivate|Aktivierung] nicht [Consume|verbraucht] werden.",
+      },
+      conflictA: {
+        grants_skills: ["SharedEffect"],
+        support_text: "Variante A",
+      },
+      conflictB: {
+        grants_skills: ["SharedEffect"],
+        support_text: "Variante B",
+      },
+    };
+    const gems = [
+      { gemId: "pobId", grantedEffectId: "SupportEternalMarkPlayer" },
+      { gemId: "unknown", grantedEffectId: "SharedEffect" },
+      { gemId: "conflictA", grantedEffectId: "SharedEffect" },
+    ];
+    expect(parseGermanSupportDescriptions(JSON.stringify(data), gems)).toEqual(
+      new Map([
+        [
+          "pobId",
+          "Unterstützt Mal-Fertigkeiten, wodurch diese bei ihrer ersten Aktivierung nicht verbraucht werden.",
+        ],
+        ["conflictA", "Variante A"],
+      ]),
+    );
+  });
+
   it("prefers matching IDs and only falls back to unique primary effects", () => {
     const gem = (display_name: string, ...effects: string[]) => ({
       base_item: { display_name },

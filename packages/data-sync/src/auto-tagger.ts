@@ -1407,7 +1407,14 @@ export function classifySupport(input: {
       intents.add("controlSynergy");
     }
 
-    if (/(?:^|_)triggers?_/.test(lower)) {
+    if (lower === "marks_avoid_consumption_when_first_activated") {
+      intents.add("controlSynergy");
+      addEffectIfNew(effects, {
+        kind: "trigger",
+        statId,
+        label: "Not Consumed on First Activation",
+      });
+    } else if (/(?:^|_)triggers?_/.test(lower)) {
       intents.add("controlSynergy");
       addEffectIfNew(effects, { kind: "trigger", statId, label: formatFlagLabel(statId) });
     } else if (/ignore_enemy_.*resistance/.test(lower)) {

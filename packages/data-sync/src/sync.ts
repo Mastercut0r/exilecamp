@@ -41,7 +41,12 @@ import {
   type GemIconLookup,
 } from "./parse-repoe-icons.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
-import { parseGermanGemNames, parseGermanNotableNames } from "./parse-repoe-names.js";
+import {
+  cleanSupportDescriptionText,
+  parseGermanGemNames,
+  parseGermanNotableNames,
+  parseGermanSupportDescriptions,
+} from "./parse-repoe-names.js";
 import { parsePob2TreeJson } from "./parse-tree.js";
 import {
   buildStatTranslationCatalog,
@@ -101,6 +106,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   effectsById: ReadonlyMap<string, RawSkillEffect>;
   gemIcons?: GemIconLookup;
   germanGemNames?: ReadonlyMap<string, string>;
+  germanSupportDescriptions?: ReadonlyMap<string, string>;
   statCatalog?: StatTranslationCatalog;
   curated?: LoadedCuratedData;
 }): {
@@ -136,6 +142,13 @@ export function buildSkillsAndSupportsDatasets(params: {
       });
 
       const iconPath = resolveGemIconPath(params.gemIcons, gem);
+      const enDescription = cleanSupportDescriptionText(description);
+      const deDescription = params.germanSupportDescriptions?.get(gem.gemId);
+      const localizedDescription = enDescription
+        ? (deDescription
+            ? { en: enDescription, de: deDescription }
+            : { en: enDescription })
+        : undefined;
 
       supports.push({
         id: gem.variantId,
@@ -153,6 +166,7 @@ export function buildSkillsAndSupportsDatasets(params: {
         tags: gem.tags,
         tagString: gem.tagString,
         description,
+        ...(localizedDescription ? { localizedDescription } : {}),
         manaMultiplier,
         requireSkillTypes: effect?.requireSkillTypes ?? [],
         excludeSkillTypes: effect?.excludeSkillTypes ?? [],
@@ -455,6 +469,10 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       effectsById,
       gemIcons,
       germanGemNames: parseGermanGemNames(
+        loadedRepoe.get("data/German/skill_gems.json")!,
+        gems,
+      ),
+      germanSupportDescriptions: parseGermanSupportDescriptions(
         loadedRepoe.get("data/German/skill_gems.json")!,
         gems,
       ),

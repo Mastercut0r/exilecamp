@@ -701,4 +701,37 @@ it("keeps auxiliary stats out of hit damage and fixed projectile counts across t
     effects: [{ kind: "ailmentBuildup", value: 50, label: "+50% more Freeze Buildup" }],
     manaMultiplier: 20,
   });
+
+  // Localized support descriptions (EN + DE) must cover the catalog cleanly (#173)
+  const translatedDescriptions = supports.filter((s) =>
+    Boolean(s.localizedDescription?.de?.trim()),
+  );
+  expect(translatedDescriptions.length / supports.length).toBeGreaterThanOrEqual(
+    0.95,
+  );
+  for (const support of supports) {
+    if (!support.localizedDescription) continue;
+    expect(support.localizedDescription.en, support.id).not.toMatch(
+      /\{\d+\}|[\[\]<>@]/,
+    );
+    if (support.localizedDescription.de) {
+      expect(support.localizedDescription.de, support.id).not.toMatch(
+        /\{\d+\}|[\[\]<>@]/,
+      );
+    }
+  }
+
+  expect(supports.find((s) => s.id === "EternalMarkSupport")).toMatchObject({
+    localizedDescription: {
+      en: "Supports Mark Skills, causing them to not be Consumed the first time they are Activated.",
+      de: "Unterstützt Mal-Fertigkeiten, wodurch diese bei ihrer ersten Aktivierung nicht verbraucht werden.",
+    },
+    effects: [
+      {
+        kind: "trigger",
+        statId: "marks_avoid_consumption_when_first_activated",
+      },
+    ],
+    isCurated: true,
+  });
 });
