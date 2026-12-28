@@ -1975,4 +1975,68 @@ describe("support-explorer domain engine (S4.1)", () => {
       coldAttunementAlone.recommendationScore,
     );
   });
+
+  it("explains Eternal Mark across all five Mark skills and inside Pounce + Freezing Mark (#173)", () => {
+    const expectedBySkillId: ReadonlyArray<
+      readonly [string, string, number]
+    > = [
+      ["FreezingMark", "freezingMark", 8],
+      ["VoltaicMark", "voltaicMark", 8],
+      ["SnipersMark", "snipersMark", 8],
+      ["AssassinsMark", "assassinsMark", 4],
+      ["BloodhoundsMark", "bloodhoundsMark", 8],
+    ];
+
+    for (const [skillId, expectedMarkKind, expectedDuration] of expectedBySkillId) {
+      const markSkill = SKILLS_DATA.skills.find((s) => s.id === skillId)!;
+      expect(markSkill, skillId).toBeDefined();
+      const result = exploreCompatibleSupports(
+        markSkill,
+        "setup",
+        SUPPORTS_DATA.supports,
+        { lineage: "exclude", includeUntiered: true, locale: "de" },
+      );
+      const eternalMark = result.groups.find(
+        (group) => group.gemFamily === "Eternal Mark",
+      );
+      expect(eternalMark, skillId).toBeDefined();
+      expect(eternalMark?.variants[0]?.effectCondition).toEqual({
+        kind: "eternalMark",
+        target: markSkill,
+        value: 1,
+        markKind: expectedMarkKind,
+        durationSeconds: expectedDuration,
+      });
+    }
+
+    // Meta-skill slot (WolfPounce + FreezingMark) attributes Eternal Mark strictly to FreezingMark
+    const pounce = SKILLS_DATA.skills.find((s) => s.id === "WolfPounce")!;
+    const freezingMark = SKILLS_DATA.skills.find(
+      (s) => s.id === "FreezingMark",
+    )!;
+    const metaResult = exploreCompatibleSupports(
+      pounce,
+      "setup",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        includeUntiered: true,
+        socketedActiveSkills: [freezingMark],
+        locale: "de",
+        searchQuery: "ersten Aktivierung nicht verbraucht",
+      },
+    );
+    const metaEternalMark = metaResult.groups.find(
+      (group) => group.gemFamily === "Eternal Mark",
+    );
+    expect(metaEternalMark).toBeDefined();
+    expect(metaEternalMark?.supportTargets.scope).toBe("socketedOnly");
+    expect(metaEternalMark?.variants[0]?.effectCondition).toEqual({
+      kind: "eternalMark",
+      target: freezingMark,
+      value: 1,
+      markKind: "freezingMark",
+      durationSeconds: 8,
+    });
+  });
 });

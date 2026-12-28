@@ -442,7 +442,25 @@ export const EN_MESSAGES: UiMessages = {
         `You gain the +${value}% cold damage buff only if ${skill} freezes the target itself. Freeze buildup alone is not enough.`,
       consumeFrozen: (skill, value) =>
         `${skill} deals ${value}% more damage when the hit consumes Freeze. With this support, ${skill} cannot freeze targets itself.`,
+      eternalMark: (skill, markKind, durationSeconds) => {
+        const rest = durationSeconds ? ` (${durationSeconds}s)` : "";
+        switch (markKind) {
+          case "freezingMark":
+            return `On the first Freeze, ${skill} activates without being consumed and stays on the target for its remaining duration${rest}. A second Freeze activates and consumes it—this refreshes the Cold buff rather than stacking it.`;
+          case "voltaicMark":
+            return `On the first Electrocute, ${skill} activates without being consumed and stays on the target for its remaining duration${rest}. A second Electrocute activates and consumes it—this refreshes the Lightning buff rather than stacking it.`;
+          case "snipersMark":
+            return `On the first Critical Hit, ${skill} activates without being consumed and stays on the target for its remaining duration${rest}. A second Critical Hit triggers the bonus damage and Frenzy Charge again and consumes it.`;
+          case "assassinsMark":
+            return `On the first Immobilisation, ${skill} activates without being consumed and stays on the target for its remaining duration${rest}. A second Immobilisation applies Critical Weakness again and consumes it.`;
+          case "bloodhoundsMark":
+            return `On the first Heavy Stun, ${skill} activates without being consumed and stays on the target (duration pauses during Blood Loss). A second Heavy Stun or death with enough Blood Loss triggers Blood Explosion again and consumes it.`;
+          default:
+            return `On its first activation, ${skill} triggers without being consumed and stays on the target for its remaining duration${rest}. Only the second activation consumes the Mark.`;
+        }
+      },
     },
+    eternalMarkCoreEffectLabel: "Not Consumed on 1st Activation",
     coreEffectsHeading: "Core Effects",
     tradeoffsHeading: "Trade-offs & Restrictions",
     curatedNoteHeading: "Playstyle & Feel Note",

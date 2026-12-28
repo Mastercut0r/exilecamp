@@ -250,6 +250,14 @@ interface SwiftAfflictionExample {
   readonly changePercent: number;
 }
 
+export type EternalMarkKind =
+  | "freezingMark"
+  | "voltaicMark"
+  | "snipersMark"
+  | "assassinsMark"
+  | "bloodhoundsMark"
+  | "genericMark";
+
 export type EffectCondition = {
   readonly target: SkillDefinition;
   readonly value: number;
@@ -260,6 +268,7 @@ export type EffectCondition = {
   | { readonly kind: "coldInfusionNova" }
   | { readonly kind: "rageGain"; readonly attackSpeed?: number }
   | { readonly kind: "rageSpend"; readonly cost: number; readonly skipChance?: number }
+  | { readonly kind: "eternalMark"; readonly markKind: EternalMarkKind; readonly durationSeconds?: number }
 );
 
 export interface ExploredSupportVariant {
@@ -996,6 +1005,12 @@ function collectVariantFullTextParts(
     parts.push(normalizeSearchText(variant.localizedName.de));
   }
   parts.push(normalizeSearchText(variant.description));
+  if (variant.localizedDescription) {
+    parts.push(normalizeSearchText(variant.localizedDescription.en));
+    if (variant.localizedDescription.de) {
+      parts.push(normalizeSearchText(variant.localizedDescription.de));
+    }
+  }
   parts.push(normalizeSearchText(variant.tagString));
   for (const tag of variant.tags) {
     parts.push(normalizeSearchText(tag));
@@ -1269,6 +1284,53 @@ const RAGE_SPEED = "support_rage_attack_speed_+%_while_not_at_maximum_rage";
 const RAGE_DAMAGE = "support_rageforged_enraged_damage_+%_final";
 const RAGE_COST = "support_rageforged_consumes_X_rage_to_enrage_skill_use";
 const RAGE_SKIP = "rage_skip_consume_chance_%";
+const ETERNAL_MARK_STAT = "marks_avoid_consumption_when_first_activated";
+
+function getMarkCondition(
+  support: SupportDefinition,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  if (!support.stats.includes(ETERNAL_MARK_STAT)) return;
+  const skill = target.skill;
+  if (!skill.skillTypes.includes("Mark")) return;
+
+  const durationMs = skill.constantStats.find(
+    (stat) => stat.id === "base_skill_effect_duration" && stat.value > 0,
+  )?.value;
+  const durationSeconds =
+    durationMs !== undefined ? durationMs / 1000 : undefined;
+
+  const hasStat = (id: string) =>
+    skill.stats.includes(id) ||
+    skill.constantStats.some((stat) => stat.id === id);
+
+  let markKind: EternalMarkKind = "genericMark";
+  if (hasStat("freezing_mark_damage_buff_damage_%_to_gain_as_cold")) {
+    markKind = "freezingMark";
+  } else if (
+    hasStat("thaumaturgist_mark_damage_buff_damage_%_to_gain_as_lightning")
+  ) {
+    markKind = "voltaicMark";
+  } else if (
+    hasStat("enemy_additional_critical_strike_multiplier_against_self")
+  ) {
+    markKind = "snipersMark";
+  } else if (hasStat("apply_X_critical_weakness_when_your_marks_activate")) {
+    markKind = "assassinsMark";
+  } else if (
+    hasStat("hunters_mark_%_of_phys_damage_over_time_as_build_up")
+  ) {
+    markKind = "bloodhoundsMark";
+  }
+
+  return {
+    kind: "eternalMark",
+    target: skill,
+    value: 1,
+    markKind,
+    ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+  };
+}
 
 function swiftAfflictionExample(moreDamage: number, lessDuration: number): SwiftAfflictionExample {
   const baseRate = 100;
@@ -1383,8 +1445,12 @@ function getEffectCondition(
 ): EffectCondition | undefined {
   const rage = getRageCondition(support, signals, target);
   const part = getPartCondition(support, signals, target);
-  if (rage && part) return;
-  let result = rage ?? part;
+  const mark = getMarkCondition(support, target);
+  const special = [rage, part, mark].filter(
+    (entry): entry is EffectCondition => entry !== undefined,
+  );
+  if (special.length > 1) return;
+  let result = special[0];
   for (const effect of support.effects) {
     const rule = CONDITION_RULES.find((entry) => entry.statId === effect.statId);
     if (!rule) continue;

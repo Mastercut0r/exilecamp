@@ -234,6 +234,7 @@ export interface SupportDefinition {
   readonly tags: readonly string[];
   readonly tagString: string;
   readonly description: string;
+  readonly localizedDescription?: LocalizedText;
   readonly manaMultiplier: number;
   /** Postfix/RPN expression of SkillType names + AND/OR/NOT (order is significant). */
   readonly requireSkillTypes: readonly string[];

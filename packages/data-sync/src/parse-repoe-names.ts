@@ -1,8 +1,18 @@
 import type { RawGemEntry } from "./lua-ast.js";
+import { stripPoeStatMarkup } from "./stat-translator.js";
 
 interface RepoeGem {
   base_item?: { display_name?: string } | null;
   grants_skills?: string[] | null;
+  support_text?: string | null;
+}
+
+export function cleanSupportDescriptionText(raw: string): string {
+  return stripPoeStatMarkup(raw)
+    // Handle rare malformed upstream GGG markup missing a leading `[` (e.g. `Minion|Kreaturen]`)
+    .replace(/\b[A-Za-z0-9_]+\|([^\]]+)\]/g, "$1")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 export function parseGermanGemNames(
@@ -32,6 +42,33 @@ export function parseGermanGemNames(
     if (name) names.set(gemId, name);
   }
   return names;
+}
+
+export function parseGermanSupportDescriptions(
+  raw: string,
+  gems: readonly Pick<RawGemEntry, "gemId" | "grantedEffectId">[],
+): Map<string, string> {
+  const entries = JSON.parse(raw) as Record<string, RepoeGem>;
+  const byEffect = new Map<string, string | null>();
+  for (const entry of Object.values(entries)) {
+    const effect = entry.grants_skills?.[0];
+    const text = entry.support_text ? cleanSupportDescriptionText(entry.support_text) : "";
+    if (!effect || !text) continue;
+    const previous = byEffect.get(effect);
+    byEffect.set(effect, previous === undefined || previous === text ? text : null);
+  }
+
+  const descriptions = new Map<string, string>();
+  for (const { gemId, grantedEffectId } of gems) {
+    const direct = entries[gemId];
+    const effect = direct?.grants_skills?.[0];
+    const directText = !effect || effect === grantedEffectId
+      ? (direct?.support_text ? cleanSupportDescriptionText(direct.support_text) : undefined)
+      : undefined;
+    const text = directText || byEffect.get(grantedEffectId);
+    if (text) descriptions.set(gemId, text);
+  }
+  return descriptions;
 }
 
 export function parseGermanNotableNames(raw: string): Map<number, string> {

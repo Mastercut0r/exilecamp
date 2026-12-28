@@ -317,16 +317,18 @@ export function FilledSupportSocket({
                     key={`${effect.kind}-${effect.statId ?? index}`}
                     className="rounded-chip bg-surface-inset px-1.5 py-0.5 text-xs font-medium text-accent-brass-bright wrap-anywhere"
                   >
-                    {effect.label}
+                    {effect.statId === "marks_avoid_consumption_when_first_activated"
+                      ? getUiMessages(locale).supportExplorer.eternalMarkCoreEffectLabel
+                      : effect.label}
                   </li>
                 ))}
               </ul>
             </div>
           )}
 
-          {support?.description ? (
+          {support && (resolveLocalizedText(support.localizedDescription, locale) ?? support.description) ? (
             <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
-              {support.description}
+              {resolveLocalizedText(support.localizedDescription, locale) ?? support.description}
             </p>
           ) : (
             <p className="mt-1.5 text-xs italic text-ink-muted">

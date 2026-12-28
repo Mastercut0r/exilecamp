@@ -2031,4 +2031,103 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ?.getAttribute("data-ranking-reason-target-kind"),
     ).toBe("socketed");
   });
+
+  it("renders localized descriptions, core effect, skill-specific explanation, and feel note for Eternal Mark (#173)", () => {
+    const pounce = POE2_SKILLS.find((skill) => skill.id === "WolfPounce")!;
+    const freezingMark = POE2_SKILLS.find((skill) => skill.id === "FreezingMark")!;
+    const snipersMark = POE2_SKILLS.find((skill) => skill.id === "SnipersMark")!;
+
+    const build = createEmptyBuildPlan({
+      id: "b-eternal-mark-173",
+      name: "Eternal Mark",
+      className: "Druid",
+      focusTags: [],
+      skillSlots: [
+        {
+          id: "slot-pounce",
+          role: "setup",
+          skillId: pounce.id,
+          activeVariantId: "v-1",
+          variants: [
+            {
+              id: "v-1",
+              name: "Standard",
+              supportIds: [],
+              socketedSkillIds: [freezingMark.id],
+            },
+          ],
+        },
+        {
+          id: "slot-snipers",
+          role: "setup",
+          skillId: snipersMark.id,
+          activeVariantId: "v-1",
+          variants: [{ id: "v-1", name: "Standard", supportIds: [] }],
+        },
+      ],
+    });
+
+    const findCardByHeading = (heading: string) =>
+      getSupportCards().find(
+        (card) => card.querySelector<HTMLElement>("h4")?.textContent?.trim() === heading,
+      );
+
+    // German UI on Pounce + Freezing Mark
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: pounce,
+      locale: "de",
+    });
+    setInputValue(getSupportSearchInput(), "Ewiges Mal");
+    const eternalDe = findCardByHeading("Ewiges Mal");
+    expect(eternalDe).toBeDefined();
+    expect(eternalDe?.textContent).toContain("Nur Einfrierendes Mal");
+    expect(eternalDe?.textContent).toContain("1. Aktivierung verbraucht Mal nicht");
+    expect(eternalDe?.textContent).toContain(
+      "Unterstützt Mal-Fertigkeiten, wodurch diese bei ihrer ersten Aktivierung nicht verbraucht werden.",
+    );
+    expect(eternalDe?.textContent).toContain(
+      "Beim ersten Einfrieren aktiviert Einfrierendes Mal, bleibt aber für seine Restdauer (8 s) auf dem Ziel.",
+    );
+    expect(eternalDe?.textContent).toContain(
+      "Lässt ein Mal zweimal am selben Ziel auslösen",
+    );
+    expect(eternalDe?.textContent).not.toContain("Supports Mark Skills");
+
+    // English UI on Pounce + Freezing Mark
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: pounce,
+      locale: "en",
+    });
+    setInputValue(getSupportSearchInput(), "Eternal Mark");
+    const eternalEn = findCardByHeading("Eternal Mark");
+    expect(eternalEn).toBeDefined();
+    expect(eternalEn?.textContent).toContain("Not Consumed on 1st Activation");
+    expect(eternalEn?.textContent).toContain(
+      "Supports Mark Skills, causing them to not be Consumed the first time they are Activated.",
+    );
+    expect(eternalEn?.textContent).toContain(
+      "On the first Freeze, Freezing Mark activates without being consumed and stays on the target for its remaining duration (8s).",
+    );
+    expect(eternalEn?.textContent).toContain(
+      "Lets one Mark activate twice on the same target",
+    );
+
+    // Adapts explanation for another Mark skill (Sniper's Mark)
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[1]!,
+      skill: snipersMark,
+      locale: "de",
+    });
+    setInputValue(getSupportSearchInput(), "Ewiges Mal");
+    const snipersEternal = findCardByHeading("Ewiges Mal");
+    expect(snipersEternal).toBeDefined();
+    expect(snipersEternal?.textContent).toContain(
+      "Beim ersten kritischen Treffer aktiviert Mal des Scharfschützen, bleibt aber für seine Restdauer (8 s) auf dem Ziel.",
+    );
+  });
 });

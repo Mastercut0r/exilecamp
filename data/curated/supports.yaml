@@ -180,3 +180,13 @@ supports:
     feelSummary:
       en: "Strong finisher multiplier against low-life bosses and rares with a modest mana cost."
       de: "Starker Finisher-Multiplikator gegen Bosse und Rares mit wenig Leben bei moderaten Manakosten."
+
+  EternalMarkSupport:
+    intents:
+      - controlSynergy
+    feelSummary:
+      en: "Lets one Mark activate twice on the same target — pays off mainly on durable bosses and rares."
+      de: "Lässt ein Mal zweimal am selben Ziel auslösen – lohnt sich vor allem gegen zähe Bosse und Rares."
+    curatedNotes:
+      en: "Strong when your build reliably triggers the Mark twice within its duration (e.g. Sniper's Mark on crit builds) or to avoid recasting on bosses. Low value for pack clear or if the target dies or resists a second trigger before the Mark expires."
+      de: "Stark, wenn dein Build das Mal innerhalb seiner Dauer verlässlich zweimal auslöst (z. B. Mal des Scharfschützen bei Krit-Builds) oder du es am Boss nicht neu setzen willst. Kaum Nutzen bei normalen Gruppen oder wenn das Ziel vor einer zweiten Auslösung stirbt bzw. nicht rechtzeitig erneut ausgelöst wird."

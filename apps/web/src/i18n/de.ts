@@ -443,7 +443,25 @@ export const DE_MESSAGES: UiMessages = {
         `Nur wenn ${skill} selbst einfriert, erhältst du den Buff für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
       consumeFrozen: (skill, value) =>
         `${skill} verursacht ${value} % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht. Mit diesem Support kann ${skill} selbst nicht einfrieren.`,
+      eternalMark: (skill, markKind, durationSeconds) => {
+        const rest = durationSeconds ? ` (${durationSeconds} s)` : "";
+        switch (markKind) {
+          case "freezingMark":
+            return `Beim ersten Einfrieren aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Ein zweites Einfrieren löst erneut aus und verbraucht das Mal – der Kälte-Buff erneuert sich dabei nur, statt doppelt zu stapeln.`;
+          case "voltaicMark":
+            return `Bei der ersten Elektrisierung aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Eine zweite Elektrisierung löst erneut aus und verbraucht das Mal – der Blitz-Buff erneuert sich dabei nur, statt doppelt zu stapeln.`;
+          case "snipersMark":
+            return `Beim ersten kritischen Treffer aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Ein zweiter kritischer Treffer löst Extraschaden und Raserei-Ladung erneut aus und verbraucht das Mal.`;
+          case "assassinsMark":
+            return `Bei der ersten Immobilisierung aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Eine zweite Immobilisierung wendet Kritische Schwäche erneut an und verbraucht das Mal.`;
+          case "bloodhoundsMark":
+            return `Bei der ersten schweren Betäubung aktiviert ${skill}, bleibt aber auf dem Ziel (Dauer läuft bei Blutverlust nicht ab). Eine zweite schwere Betäubung oder der Tod mit genug Blutverlust löst die Blutexplosion erneut aus und verbraucht das Mal.`;
+          default:
+            return `Bei der ersten Aktivierung löst ${skill} aus, ohne verbraucht zu werden, und bleibt für seine Restdauer${rest} auf dem Ziel. Erst die zweite Aktivierung verbraucht das Mal.`;
+        }
+      },
     },
+    eternalMarkCoreEffectLabel: "1. Aktivierung verbraucht Mal nicht",
     coreEffectsHeading: "Kernwirkung",
     tradeoffsHeading: "Trade-offs & Nachteile",
     curatedNoteHeading: "Spielgefühl & Hinweis",
