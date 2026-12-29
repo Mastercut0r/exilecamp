@@ -302,6 +302,18 @@ export type PassiveNodeKind =
   | "ascendancy"
   | "ascendancyStart";
 
+export interface PassiveUnlock {
+  readonly ascendancyName?: string;
+  /** Alle Knoten müssen geskillt sein. */
+  readonly nodeIds: readonly number[];
+}
+
+export interface PassiveClassVariant {
+  readonly name?: string;
+  readonly localizedName?: LocalizedText;
+  readonly stats?: readonly string[];
+}
+
 export interface PassiveNode {
   readonly id: number;
   readonly name: string;
@@ -316,6 +328,9 @@ export interface PassiveNode {
   readonly classesStart?: readonly string[];
   readonly anointOnly?: true;
   readonly recipe?: readonly string[];
+  readonly decorative?: true;
+  readonly unlock?: PassiveUnlock;
+  readonly classVariants?: Readonly<Record<string, PassiveClassVariant>>;
 }
 
 export interface PassiveClassDefinition {

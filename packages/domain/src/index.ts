@@ -1,5 +1,6 @@
 export * from "./i18n.js";
 export * from "./data-types.js";
+export * from "./passive-node.js";
 export * from "./skill-categorization.js";
 export * from "./build-plan.js";
 export * from "./focus-tags.js";

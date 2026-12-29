@@ -23,6 +23,7 @@ import {
   NOTABLE_GOAL_CATEGORIES,
   resolveNotableAdvisorTags,
 } from "./notable-advisor.js";
+import { resolvePassiveNodeForClass } from "./passive-node.js";
 
 const realTree = rawTreeData as unknown as GeneratedTreeDataset;
 const realSkills = rawSkillsData as unknown as GeneratedSkillsDataset;
@@ -457,20 +458,204 @@ describe("notable-advisor (synthetic graph & scoring rules)", () => {
       expect(getNotableGoalCategoryLabel(cat, "de").length).toBeGreaterThan(0);
     }
   });
+
+  it("enforces unlock constraints (all nodeIds allocated OR matching ascendancyName) and blocks decorative nodes", () => {
+    const tree = makeSyntheticTree([
+      {
+        id: 1,
+        name: "DRUID",
+        kind: "classStart",
+        classesStart: ["Druid"],
+        stats: [],
+        neighbors: [10, 20, 30],
+        x: 0,
+        y: 0,
+      },
+      {
+        id: 10,
+        name: "Oracle Locked Notable",
+        kind: "notable",
+        stats: ["30% increased Cold Damage"],
+        neighbors: [1],
+        x: 10,
+        y: 0,
+        unlock: { ascendancyName: "Oracle", nodeIds: [5571] },
+      },
+      {
+        id: 20,
+        name: "Multi-Node Locked Notable",
+        kind: "notable",
+        stats: ["30% increased Fire Damage"],
+        neighbors: [1],
+        x: 0,
+        y: 10,
+        unlock: { nodeIds: [100, 101] },
+      },
+      {
+        id: 30,
+        name: "Decorative Mastery",
+        kind: "small",
+        decorative: true,
+        stats: [],
+        neighbors: [1, 31],
+        x: -10,
+        y: 0,
+      },
+      {
+        id: 31,
+        name: "Behind Decorative",
+        kind: "notable",
+        stats: ["20% increased Armour"],
+        neighbors: [30],
+        x: -20,
+        y: 0,
+      },
+      {
+        id: 100,
+        name: "Req A",
+        kind: "small",
+        stats: [],
+        neighbors: [],
+        x: 50,
+        y: 50,
+      },
+      {
+        id: 101,
+        name: "Req B",
+        kind: "small",
+        stats: [],
+        neighbors: [],
+        x: 60,
+        y: 50,
+      },
+      {
+        id: 5571,
+        name: "The Unseen Path",
+        kind: "ascendancy",
+        ascendancyName: "Oracle",
+        stats: [],
+        neighbors: [],
+        x: -50,
+        y: -50,
+      },
+    ]);
+
+    // Without Oracle or allocated unlock nodes: 10, 20, 30, 31 are all unreachable
+    const baseBfs = computePassiveTreeBfs(tree, { className: "Druid" });
+    expect(baseBfs.getDistance(10)).toBeUndefined();
+    expect(baseBfs.getDistance(20)).toBeUndefined();
+    expect(baseBfs.getDistance(30)).toBeUndefined();
+    expect(baseBfs.getDistance(31)).toBeUndefined();
+
+    // Matching ascendancyName unlocks node 10
+    const oracleBfs = computePassiveTreeBfs(tree, {
+      className: "Druid",
+      ascendancyName: "Oracle",
+    });
+    expect(oracleBfs.getDistance(10)).toBe(1);
+    expect(oracleBfs.getDistance(20)).toBeUndefined();
+
+    // Allocated ascendancy node 5571 also unlocks node 10
+    const allocatedOracleBfs = computePassiveTreeBfs(tree, {
+      className: "Druid",
+      allocatedNodeIds: [5571],
+    });
+    expect(allocatedOracleBfs.getDistance(10)).toBe(1);
+
+    // Multi-node unlock requires ALL nodeIds to be allocated
+    const partialBfs = computePassiveTreeBfs(tree, {
+      className: "Druid",
+      allocatedNodeIds: [100],
+    });
+    expect(partialBfs.getDistance(20)).toBeUndefined();
+
+    const fullBfs = computePassiveTreeBfs(tree, {
+      className: "Druid",
+      allocatedNodeIds: [100, 101],
+    });
+    expect(fullBfs.getDistance(20)).toBe(1);
+  });
+
+  it("resolves classVariants via resolvePassiveNodeForClass and scores the class variant in adviseNotables", () => {
+    const baseNode: PassiveNode = {
+      id: 5777,
+      name: "Deadly Swarm",
+      localizedName: { en: "Deadly Swarm", de: "Tödlicher Schwarm" },
+      kind: "notable",
+      stats: ["Minions deal 15% increased Damage"],
+      neighbors: [1],
+      x: 10,
+      y: 0,
+      classVariants: {
+        Druid: {
+          name: "Natural Essence",
+          stats: ["16% increased Armour", "16% increased maximum Energy Shield"],
+        },
+      },
+    };
+
+    expect(resolvePassiveNodeForClass(baseNode)).toBe(baseNode);
+    expect(resolvePassiveNodeForClass(baseNode, "Witch")).toBe(baseNode);
+    const druidNode = resolvePassiveNodeForClass(baseNode, "Druid");
+    expect(druidNode.name).toBe("Natural Essence");
+    expect(druidNode.localizedName).toEqual({ en: "Natural Essence" });
+    expect(druidNode.stats).toEqual([
+      "16% increased Armour",
+      "16% increased maximum Energy Shield",
+    ]);
+
+    const tree = makeSyntheticTree([
+      {
+        id: 1,
+        name: "DRUID",
+        kind: "classStart",
+        classesStart: ["Druid"],
+        stats: [],
+        neighbors: [5777],
+        x: 0,
+        y: 0,
+      },
+      {
+        id: 2,
+        name: "WARRIOR",
+        kind: "classStart",
+        classesStart: ["Warrior"],
+        stats: [],
+        neighbors: [5777],
+        x: 20,
+        y: 0,
+      },
+      { ...baseNode, neighbors: [1, 2] },
+    ]);
+
+    const druidRes = adviseNotables(tree, {
+      className: "Druid",
+      tags: ["Armour"],
+    });
+    expect(druidRes.recommendations[0]?.node.name).toBe("Natural Essence");
+    expect(druidRes.recommendations[0]?.matchedTags).toEqual(["Armour"]);
+
+    const warriorRes = adviseNotables(tree, {
+      className: "Warrior",
+      tags: ["Armour"],
+    });
+    expect(warriorRes.recommendations[0]?.node.name).toBe("Deadly Swarm");
+    expect(warriorRes.recommendations[0]?.relevanceScore).toBe(0);
+  });
 });
 
 describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
   const treeIndex = buildPassiveTreeIndex(realTree);
 
-  it("reaches all 1,049 main notables and 38 keystones from Druid start (61525) with valid paths and zero barrier crossings", () => {
+  it("reaches 998 notables and 38 keystones from Druid start (61525) without Oracle, matches all 10 reference paths, and unlocks Oracle nodes when Oracle is active (#203)", () => {
     const result = adviseNotables(treeIndex, {
       className: "Druid",
       tags: ["Shapeshift", "Cold", "Melee", "Freeze", "Armour"],
     });
 
     expect(result.sourceNodeIds).toEqual([61525]);
-    expect(result.totalReachableTargets).toBe(1049 + 38);
-    expect(result.recommendations).toHaveLength(1049 + 38);
+    expect(result.totalReachableTargets).toBe(998 + 38);
+    expect(result.recommendations).toHaveLength(998 + 38);
 
     const notableCount = result.recommendations.filter(
       (r) => r.kind === "notable",
@@ -478,10 +663,10 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
     const keystoneCount = result.recommendations.filter(
       (r) => r.kind === "keystone",
     ).length;
-    expect(notableCount).toBe(1049);
+    expect(notableCount).toBe(998);
     expect(keystoneCount).toBe(38);
 
-    // Every single path must be contiguous and NEVER enter any foreign classStart or Ascendancy node
+    // Every single path must be contiguous and NEVER enter any foreign classStart, Ascendancy, or decorative node
     for (const rec of result.recommendations) {
       expect(rec.distance).toBeGreaterThanOrEqual(1);
       expect(rec.pathNodeIds).toHaveLength(rec.distance);
@@ -493,6 +678,7 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
       for (const stepId of rec.pathNodeIds) {
         const stepNode = treeIndex.getNodeById(stepId);
         expect(stepNode).toBeDefined();
+        expect(stepNode?.decorative).toBeUndefined();
         expect(stepNode?.kind).not.toBe("classStart");
         expect(stepNode?.kind).not.toBe("ascendancy");
         expect(stepNode?.kind).not.toBe("ascendancyStart");
@@ -500,6 +686,45 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
         prevNode = stepNode;
       }
     }
+
+    // Reference shortest paths from Druid start 61525 (#203)
+    const bfs = computePassiveTreeBfs(treeIndex, { className: "Druid" });
+    const referencePaths: readonly [string, number, number][] = [
+      ["Perpetual Freeze", 2863, 8],
+      ["Insulating Hide", 48649, 8],
+      ["Resilient Soul", 13505, 8],
+      ["Sharpened Claw", 61703, 12],
+      ["Wolf's Claw", 57921, 13],
+      ["Swift Claw", 32353, 14],
+      ["Heart Tissue", 35966, 14],
+      ["Spirit of the Wolf", 3348, 19],
+      ["Blood of the Wolf", 49214, 19],
+      ["Frozen Claw", 20289, 20],
+    ];
+    for (const [name, nodeId, expectedDistance] of referencePaths) {
+      expect(
+        bfs.getDistance(nodeId),
+        `${name} (${nodeId}) distance`,
+      ).toBe(expectedDistance);
+    }
+
+    // Druid class variant for node 5777 (Natural Essence instead of Deadly Swarm)
+    const node5777 = result.recommendations.find((r) => r.nodeId === 5777);
+    expect(node5777?.node.name).toBe("Natural Essence");
+    expect(node5777?.matchedTags).toContain("Armour");
+
+    // Oracle ascendancy (or allocated 5571) unlocks Oracle notables such as Hidden Forms (479)
+    expect(result.recommendations.some((r) => r.nodeId === 479)).toBe(false);
+    const oraclePlan = createEmptyBuildPlan({
+      id: "druid-oracle",
+      name: "Oracle Test",
+      className: "Druid",
+      ascendancyName: "Oracle",
+      focusTags: ["Shapeshift"],
+    });
+    const oracleResult = adviseNotables(treeIndex, { buildPlan: oraclePlan });
+    expect(oracleResult.recommendations.some((r) => r.nodeId === 479)).toBe(true);
+    expect(oracleResult.totalReachableTargets).toBeGreaterThan(result.totalReachableTargets);
 
     // All 17 anoint-only notables are reported separately with non-empty recipes
     expect(result.anointOnly).toHaveLength(17);
@@ -524,7 +749,7 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
         tags: ["Life"],
       });
       expect(res.sourceNodeIds).toEqual([expectedStart]);
-      expect(res.totalReachableTargets).toBe(1087);
+      expect(res.totalReachableTargets).toBe(998 + 38);
       expect(res.anointOnly).toHaveLength(17);
     }
   });
@@ -666,7 +891,7 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
           "Life",
         ],
       });
-      expect(result.totalReachableTargets).toBe(1087);
+      expect(result.totalReachableTargets).toBe(998 + 38);
     }
     const avgBudgetMs = process.env.CI ? 25 : 10;
     const avgMs = (performance.now() - start) / iterations;
@@ -682,7 +907,7 @@ describe("notable-advisor (real PoE 2 1.0 tree.json integration)", () => {
       tags: ["Shapeshift", "Cold", "Melee", "Freeze", "Armour"],
     });
     const freshElapsedMs = performance.now() - freshStart;
-    expect(freshResult.totalReachableTargets).toBe(1087);
+    expect(freshResult.totalReachableTargets).toBe(998 + 38);
     expect(freshElapsedMs).toBeLessThan(freshBudgetMs);
   });
 });

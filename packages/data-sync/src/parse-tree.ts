@@ -2,13 +2,25 @@ import type {
   GeneratedDatasetMeta,
   GeneratedTreeDataset,
   PassiveClassDefinition,
+  PassiveClassVariant,
   PassiveNode,
   PassiveNodeKind,
+  PassiveUnlock,
 } from "@poe2-planner/domain";
 
 interface RawTreeConnection {
   readonly id: number;
   readonly orbit?: number;
+}
+
+interface RawTreeUnlockConstraint {
+  readonly ascendancy?: string;
+  readonly nodes?: readonly number[];
+}
+
+interface RawTreeClassOption {
+  readonly name?: string;
+  readonly stats?: readonly string[];
 }
 
 interface RawTreeNode {
@@ -23,9 +35,15 @@ interface RawTreeNode {
   readonly isKeystone?: boolean;
   readonly isJewelSocket?: boolean;
   readonly isAscendancyStart?: boolean;
+  readonly isOnlyImage?: boolean;
+  readonly isSwitchable?: boolean;
   readonly ascendancyName?: string;
   readonly classesStart?: readonly string[];
   readonly recipe?: readonly string[];
+  readonly unlockConstraint?: RawTreeUnlockConstraint;
+  readonly options?:
+    | Readonly<Record<string, RawTreeClassOption>>
+    | readonly unknown[];
 }
 
 interface RawTreeGroup {
@@ -40,7 +58,9 @@ interface RawTreeClass {
 
 export interface RawPob2TreeJson {
   readonly classes: readonly RawTreeClass[];
-  readonly groups: Readonly<Record<string, RawTreeGroup | null>>;
+  readonly groups:
+    | readonly (RawTreeGroup | null)[]
+    | Readonly<Record<string, RawTreeGroup | null>>;
   readonly nodes: Readonly<Record<string, RawTreeNode>>;
   readonly constants: {
     readonly orbitRadii: readonly number[];
@@ -51,6 +71,87 @@ export interface RawPob2TreeJson {
   readonly max_x: number;
   readonly min_y: number;
   readonly max_y: number;
+}
+
+function resolveGroup(
+  groups: RawPob2TreeJson["groups"],
+  groupIndex: number | undefined,
+): RawTreeGroup | undefined {
+  if (groupIndex === undefined) return undefined;
+  if (Array.isArray(groups)) {
+    return groups[groupIndex - 1] ?? undefined;
+  }
+  return (groups as Readonly<Record<string, RawTreeGroup | null>>)[
+    String(groupIndex)
+  ] ?? undefined;
+}
+
+/**
+ * Cleans PoB2 passive stat lines: splits embedded real/escaped line breaks and
+ * removes stray leading `n` artifacts left over from `\n` (e.g. `nSkills ...`)
+ * without touching regular words starting with `n`.
+ */
+export function normalizePassiveStatLines(
+  rawStats: readonly string[] | undefined,
+): string[] {
+  if (!rawStats || rawStats.length === 0) return [];
+  const cleaned: string[] = [];
+  for (const rawLine of rawStats) {
+    const parts = rawLine.split(/\r?\n|\\n/);
+    for (const part of parts) {
+      const normalized = part.trim().replace(/^n(?=[A-Z])/, "");
+      if (normalized.length > 0) {
+        cleaned.push(normalized);
+      }
+    }
+  }
+  return cleaned;
+}
+
+function parseUnlockConstraint(
+  raw: RawTreeUnlockConstraint | undefined,
+): PassiveUnlock | undefined {
+  if (!raw) return undefined;
+  const nodeIds = [
+    ...new Set((raw.nodes ?? []).filter((id) => Number.isFinite(id))),
+  ].sort((a, b) => a - b);
+  const ascendancyName = raw.ascendancy?.trim() || undefined;
+  if (!ascendancyName && nodeIds.length === 0) return undefined;
+  return {
+    ...(ascendancyName ? { ascendancyName } : {}),
+    nodeIds,
+  };
+}
+
+function parseClassVariants(
+  node: RawTreeNode,
+): Readonly<Record<string, PassiveClassVariant>> | undefined {
+  if (!node.isSwitchable || !node.options || Array.isArray(node.options)) {
+    return undefined;
+  }
+  const entries = Object.entries(
+    node.options as Readonly<Record<string, RawTreeClassOption>>,
+  ).sort(([a], [b]) => a.localeCompare(b, "en"));
+
+  const variants: Record<string, PassiveClassVariant> = {};
+  let hasAny = false;
+
+  for (const [className, opt] of entries) {
+    if (!opt || typeof opt !== "object") continue;
+    const name = opt.name?.trim() || undefined;
+    const stats =
+      opt.stats !== undefined
+        ? normalizePassiveStatLines(opt.stats)
+        : undefined;
+    if (name === undefined && stats === undefined) continue;
+    variants[className] = {
+      ...(name !== undefined ? { name } : {}),
+      ...(stats !== undefined ? { stats } : {}),
+    };
+    hasAny = true;
+  }
+
+  return hasAny ? variants : undefined;
 }
 
 function computeOrbitAngleRadians(
@@ -101,9 +202,12 @@ export function parsePob2TreeJson(
   }
 
   for (const [id, node] of rawNodesById) {
+    if (node.isOnlyImage) continue;
     for (const conn of node.connections ?? []) {
       const targetId = conn.id;
-      if (targetId === id || !rawNodesById.has(targetId)) continue;
+      if (targetId === id) continue;
+      const targetNode = rawNodesById.get(targetId);
+      if (!targetNode || targetNode.isOnlyImage) continue;
       adjacency.get(id)?.add(targetId);
       adjacency.get(targetId)?.add(id);
     }
@@ -113,8 +217,7 @@ export function parsePob2TreeJson(
   const nodes: PassiveNode[] = [];
 
   for (const [id, node] of rawNodesById) {
-    const group =
-      node.group !== undefined ? raw.groups[String(node.group)] : undefined;
+    const group = resolveGroup(raw.groups, node.group);
     const orbit = node.orbit ?? 0;
     const orbitIndex = node.orbitIndex ?? 0;
     const radius = raw.constants.orbitRadii[orbit] ?? 0;
@@ -124,7 +227,10 @@ export function parsePob2TreeJson(
     const y = round1((group?.y ?? 0) - radius * Math.cos(angle));
 
     const kind = classifyNode(node);
-    const neighbors = [...(adjacency.get(id) ?? [])].sort((a, b) => a - b);
+    const isDecorative = node.isOnlyImage === true;
+    const neighbors = isDecorative
+      ? []
+      : [...(adjacency.get(id) ?? [])].sort((a, b) => a - b);
 
     if (node.classesStart) {
       for (const cls of node.classesStart) {
@@ -133,13 +239,19 @@ export function parsePob2TreeJson(
     }
 
     const isAnointOnly =
-      kind === "notable" && !node.ascendancyName && neighbors.length === 0;
+      kind === "notable" &&
+      !node.ascendancyName &&
+      !isDecorative &&
+      neighbors.length === 0;
+
+    const unlock = parseUnlockConstraint(node.unlockConstraint);
+    const classVariants = parseClassVariants(node);
 
     nodes.push({
       id,
       name: node.name ?? "",
       kind,
-      stats: node.stats ? [...node.stats] : [],
+      stats: normalizePassiveStatLines(node.stats),
       neighbors,
       x,
       y,
@@ -151,6 +263,9 @@ export function parsePob2TreeJson(
       ...(node.recipe && node.recipe.length > 0
         ? { recipe: [...node.recipe] }
         : {}),
+      ...(isDecorative ? { decorative: true as const } : {}),
+      ...(unlock ? { unlock } : {}),
+      ...(classVariants ? { classVariants } : {}),
     });
   }
 

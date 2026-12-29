@@ -6,9 +6,11 @@ import type { ComboCatalog } from "./combo-graph.js";
 import type {
   GeneratedTreeDataset,
   PassiveNode,
+  PassiveUnlock,
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
+import { resolvePassiveNodeForClass } from "./passive-node.js";
 import {
   DEFAULT_LOCALE,
   resolveLocalizedText,
@@ -98,6 +100,7 @@ export interface PassiveTreeBfsOptions {
   readonly allocatedNodeIds?: readonly number[];
   readonly plannedNodeIds?: readonly number[];
   readonly className?: string;
+  readonly ascendancyName?: string;
   readonly startNodeId?: number;
 }
 
@@ -190,6 +193,13 @@ interface TargetEntry {
   readonly goalCategories: readonly NotableGoalCategory[];
 }
 
+interface ClassTargetView {
+  readonly reachableTargets: readonly TargetEntry[];
+  readonly anointOnlyTargets: readonly TargetEntry[];
+  readonly reachableTagScoreCache: Map<string, Float32Array>;
+  readonly anointTagScoreCache: Map<string, Float32Array>;
+}
+
 interface InternalTreeIndex {
   readonly dataset: GeneratedTreeDataset;
   readonly nodes: readonly PassiveNode[];
@@ -199,17 +209,18 @@ interface InternalTreeIndex {
   /** Flat CSR-like adjacency arrays for allocation-free BFS. */
   readonly neighborOffsets: Int32Array;
   readonly neighborIndices: Int32Array;
-  /** 1 for `classStart`, `ascendancy`, and `ascendancyStart` (never stepped into during BFS). */
+  /** 1 for `classStart`, `ascendancy`, `ascendancyStart`, and `decorative` (never stepped into during BFS). */
   readonly blockedForTraversal: Uint8Array;
   /** 1 for `ascendancy` and `ascendancyStart` (never seeded into BFS). */
   readonly isAscendancy: Uint8Array;
   /** 1 for `classStart`. */
   readonly isClassStart: Uint8Array;
-  readonly reachableTargets: readonly TargetEntry[];
-  readonly anointOnlyTargets: readonly TargetEntry[];
-  /** Lazy per-tag match score cache: canonicalTag -> Float32Array over reachableTargets / anointOnlyTargets. */
-  readonly reachableTagScoreCache: Map<string, Float32Array>;
-  readonly anointTagScoreCache: Map<string, Float32Array>;
+  /** 1 for `decorative` (`isOnlyImage`) nodes (never seeded into BFS). */
+  readonly isDecorative: Uint8Array;
+  /** Cached target views keyed by normalized class name (`""` for default/base). */
+  readonly targetViewsByClass: Map<string, ClassTargetView>;
+  /** Pre-collected dense indices of all notable & keystone nodes. */
+  readonly targetNodeIndices: readonly number[];
 }
 
 export interface PassiveTreeIndex {
@@ -993,6 +1004,7 @@ export function buildPassiveTreeIndex(
   const blockedForTraversal = new Uint8Array(nodeCount);
   const isAscendancy = new Uint8Array(nodeCount);
   const isClassStart = new Uint8Array(nodeCount);
+  const isDecorative = new Uint8Array(nodeCount);
 
   let totalEdges = 0;
   for (let i = 0; i < nodeCount; i += 1) {
@@ -1008,6 +1020,10 @@ export function buildPassiveTreeIndex(
     ) {
       blockedForTraversal[i] = 1;
       isAscendancy[i] = 1;
+    }
+    if (node.decorative === true) {
+      blockedForTraversal[i] = 1;
+      isDecorative[i] = 1;
     }
   }
 
@@ -1035,24 +1051,11 @@ export function buildPassiveTreeIndex(
     classStartByLowerName.set(cls.name.toLowerCase(), cls.startNodeId);
   }
 
-  const reachableTargets: TargetEntry[] = [];
-  const anointOnlyTargets: TargetEntry[] = [];
-
+  const targetNodeIndices: number[] = [];
   for (let i = 0; i < nodeCount; i += 1) {
     const node = nodes[i]!;
     if (node.kind !== "notable" && node.kind !== "keystone") continue;
-    const statsLower = node.stats.map((stat) => stat.toLowerCase());
-    const entry: TargetEntry = {
-      denseIndex: i,
-      node,
-      statsLower,
-      goalCategories: classifyGoalCategories(statsLower),
-    };
-    if (node.anointOnly === true) {
-      anointOnlyTargets.push(entry);
-    } else {
-      reachableTargets.push(entry);
-    }
+    targetNodeIndices.push(i);
   }
 
   const internal: InternalTreeIndex = {
@@ -1066,10 +1069,9 @@ export function buildPassiveTreeIndex(
     blockedForTraversal,
     isAscendancy,
     isClassStart,
-    reachableTargets,
-    anointOnlyTargets,
-    reachableTagScoreCache: new Map(),
-    anointTagScoreCache: new Map(),
+    isDecorative,
+    targetViewsByClass: new Map(),
+    targetNodeIndices,
   };
 
   const publicIndex: PassiveTreeIndex = {
@@ -1113,6 +1115,87 @@ interface RawBfsOutput {
   readonly anchor: Int32Array;
 }
 
+function buildClassTargetView(
+  internal: InternalTreeIndex,
+  className: string | undefined,
+): ClassTargetView {
+  const reachableTargets: TargetEntry[] = [];
+  const anointOnlyTargets: TargetEntry[] = [];
+
+  for (let t = 0; t < internal.targetNodeIndices.length; t += 1) {
+    const denseIndex = internal.targetNodeIndices[t]!;
+    const baseNode = internal.nodes[denseIndex]!;
+    const node = resolvePassiveNodeForClass(baseNode, className);
+    const statsLower = node.stats.map((stat) => stat.toLowerCase());
+    const entry: TargetEntry = {
+      denseIndex,
+      node,
+      statsLower,
+      goalCategories: classifyGoalCategories(statsLower),
+    };
+    if (node.anointOnly === true) {
+      anointOnlyTargets.push(entry);
+    } else {
+      reachableTargets.push(entry);
+    }
+  }
+
+  return {
+    reachableTargets,
+    anointOnlyTargets,
+    reachableTagScoreCache: new Map(),
+    anointTagScoreCache: new Map(),
+  };
+}
+
+function getTargetViewForClass(
+  internal: InternalTreeIndex,
+  className: string | undefined,
+): ClassTargetView {
+  const key = className?.trim().toLowerCase() ?? "";
+  const cached = internal.targetViewsByClass.get(key);
+  if (cached) return cached;
+
+  if (key !== "") {
+    let hasVariantForClass = false;
+    for (let t = 0; t < internal.targetNodeIndices.length; t += 1) {
+      const node = internal.nodes[internal.targetNodeIndices[t]!]!;
+      if (resolvePassiveNodeForClass(node, className) !== node) {
+        hasVariantForClass = true;
+        break;
+      }
+    }
+    if (!hasVariantForClass) {
+      const baseView = getTargetViewForClass(internal, undefined);
+      internal.targetViewsByClass.set(key, baseView);
+      return baseView;
+    }
+  }
+
+  const view = buildClassTargetView(internal, key === "" ? undefined : className);
+  internal.targetViewsByClass.set(key, view);
+  return view;
+}
+
+function isUnlockSatisfied(
+  unlock: PassiveUnlock,
+  ownedNodeIds: ReadonlySet<number>,
+  normalizedAscendancy: string | undefined,
+): boolean {
+  if (
+    unlock.ascendancyName &&
+    normalizedAscendancy &&
+    unlock.ascendancyName.toLowerCase() === normalizedAscendancy
+  ) {
+    return true;
+  }
+  if (unlock.nodeIds.length === 0) return false;
+  for (let i = 0; i < unlock.nodeIds.length; i += 1) {
+    if (!ownedNodeIds.has(unlock.nodeIds[i]!)) return false;
+  }
+  return true;
+}
+
 function runMultiSourceBfs(
   internal: InternalTreeIndex,
   options: PassiveTreeBfsOptions,
@@ -1127,6 +1210,7 @@ function runMultiSourceBfs(
     blockedForTraversal,
     isAscendancy,
     isClassStart,
+    isDecorative,
   } = internal;
 
   const dist = new Int32Array(nodeCount);
@@ -1140,14 +1224,19 @@ function runMultiSourceBfs(
   const ownClassStartId = options.className
     ? classStartByLowerName.get(options.className.trim().toLowerCase())
     : undefined;
+  const normalizedAscendancy =
+    options.ascendancyName?.trim().toLowerCase() || undefined;
 
+  // All owned node IDs (including Ascendancy nodes such as 5571 The Unseen Path)
+  // count toward unlock requirements, even though Ascendancy nodes are never BFS seeds.
+  const ownedNodeIds = new Set<number>();
   const seedIndicesSet = new Set<number>();
 
   const tryAddSeed = (nodeId: number, allowForeignClassStart: boolean) => {
     const idx = idToIndex.get(nodeId);
     if (idx === undefined) return;
-    // Never seed BFS from Ascendancy islands.
-    if (isAscendancy[idx] === 1) return;
+    // Never seed BFS from Ascendancy islands or decorative nodes.
+    if (isAscendancy[idx] === 1 || isDecorative[idx] === 1) return;
     // If a class is explicitly known, never seed from a foreign classStart node.
     if (
       !allowForeignClassStart &&
@@ -1162,19 +1251,23 @@ function runMultiSourceBfs(
 
   if (options.allocatedNodeIds) {
     for (const id of options.allocatedNodeIds) {
+      ownedNodeIds.add(id);
       tryAddSeed(id, false);
     }
   }
   if (options.plannedNodeIds) {
     for (const id of options.plannedNodeIds) {
+      ownedNodeIds.add(id);
       tryAddSeed(id, false);
     }
   }
 
   // Own class start is always owned at 0 passive points in PoE 2.
   if (ownClassStartId !== undefined) {
+    ownedNodeIds.add(ownClassStartId);
     tryAddSeed(ownClassStartId, true);
   } else if (seedIndicesSet.size === 0 && options.startNodeId !== undefined) {
+    ownedNodeIds.add(options.startNodeId);
     tryAddSeed(options.startNodeId, true);
   }
 
@@ -1204,8 +1297,15 @@ function runMultiSourceBfs(
     for (let e = startEdge; e < endEdge; e += 1) {
       const nbIdx = neighborIndices[e]!;
       if (dist[nbIdx] !== -1) continue;
-      // Never step into foreign classStart nodes or Ascendancy islands.
+      // Never step into foreign classStart nodes, Ascendancy islands, or decorative nodes.
       if (blockedForTraversal[nbIdx] === 1) continue;
+      const nbUnlock = nodes[nbIdx]!.unlock;
+      if (
+        nbUnlock !== undefined &&
+        !isUnlockSatisfied(nbUnlock, ownedNodeIds, normalizedAscendancy)
+      ) {
+        continue;
+      }
       dist[nbIdx] = nextDist;
       parent[nbIdx] = curIdx;
       anchor[nbIdx] = curAnchor;
@@ -1364,13 +1464,18 @@ export function adviseNotables(
     query.allocatedNodeIds ?? query.buildPlan?.meta.importedNodeIds;
   const effectiveClassName =
     query.className ?? query.buildPlan?.meta.className;
+  const effectiveAscendancyName =
+    query.ascendancyName ?? query.buildPlan?.meta.ascendancyName;
 
   const bfs = runMultiSourceBfs(internal, {
     allocatedNodeIds: effectiveAllocatedNodeIds,
     plannedNodeIds: query.plannedNodeIds,
     className: effectiveClassName,
+    ascendancyName: effectiveAscendancyName,
     startNodeId: query.startNodeId,
   });
+
+  const targetView = getTargetViewForClass(internal, effectiveClassName);
 
   const resolvedTags = resolveNotableAdvisorTags(query);
   const goalFilterSet =
@@ -1384,16 +1489,16 @@ export function adviseNotables(
 
   // 1. Score & collect reachable main-tree notables & keystones
   const reachableScored = scoreTargetList(
-    internal.reachableTargets,
-    internal.reachableTagScoreCache,
+    targetView.reachableTargets,
+    targetView.reachableTagScoreCache,
     resolvedTags.weightedTags,
   );
 
   let totalReachableTargets = 0;
   const recommendations: NotableRecommendation[] = [];
 
-  for (let i = 0; i < internal.reachableTargets.length; i += 1) {
-    const target = internal.reachableTargets[i]!;
+  for (let i = 0; i < targetView.reachableTargets.length; i += 1) {
+    const target = targetView.reachableTargets[i]!;
     const distance = bfs.dist[target.denseIndex]!;
     // Skip unreachable (-1) and already allocated/planned (0) targets.
     if (distance <= 0) continue;
@@ -1468,14 +1573,14 @@ export function adviseNotables(
 
   // 2. Separately evaluate all anoint-only notables with their recipes
   const anointScored = scoreTargetList(
-    internal.anointOnlyTargets,
-    internal.anointTagScoreCache,
+    targetView.anointOnlyTargets,
+    targetView.anointTagScoreCache,
     resolvedTags.weightedTags,
   );
 
   const anointOnly: AnointOnlyRecommendation[] = [];
-  for (let i = 0; i < internal.anointOnlyTargets.length; i += 1) {
-    const target = internal.anointOnlyTargets[i]!;
+  for (let i = 0; i < targetView.anointOnlyTargets.length; i += 1) {
+    const target = targetView.anointOnlyTargets[i]!;
     if (!matchesGoalFilter(target.goalCategories, goalFilterSet)) continue;
 
     const relevanceScore = round3(anointScored.scores[i]!);

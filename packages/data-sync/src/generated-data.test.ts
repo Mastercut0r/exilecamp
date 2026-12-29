@@ -757,7 +757,7 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     );
   });
 
-  it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {
+  it("contains a fully symmetrized passive skill tree with accurate coordinates, decorative nodes, unlock constraints, and class variants (#203)", async () => {
     const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
     expect(tree.meta.schemaVersion).toBe(1);
     expect(tree.nodes.length).toBe(5443);
@@ -774,15 +774,67 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(druidStart).toBeDefined();
     expect(druidStart?.kind).toBe("classStart");
     expect(druidStart?.neighbors.length).toBeGreaterThan(0);
+    expect(druidStart?.x).toBe(-1245.2);
+    expect(druidStart?.y).toBe(-728.9);
 
-    // Every single edge across all 5,443 nodes must be symmetric
+    // Every single edge across all 5,443 nodes must be symmetric and never touch decorative nodes
+    const mainEdgeLengths: number[] = [];
     for (const node of tree.nodes) {
+      if (node.decorative) {
+        expect(node.neighbors).toEqual([]);
+      }
       for (const neighborId of node.neighbors) {
         const neighbor = nodeById.get(neighborId);
         expect(neighbor).toBeDefined();
+        expect(neighbor?.decorative).toBeUndefined();
         expect(neighbor?.neighbors).toContain(node.id);
+        if (neighbor && neighborId > node.id && !node.ascendancyName && !neighbor.ascendancyName) {
+          mainEdgeLengths.push(Math.hypot(node.x - neighbor.x, node.y - neighbor.y));
+        }
       }
     }
+
+    mainEdgeLengths.sort((a, b) => a - b);
+    const medianEdge = mainEdgeLengths[Math.floor(mainEdgeLengths.length * 0.5)]!;
+    const p90Edge = mainEdgeLengths[Math.floor(mainEdgeLengths.length * 0.9)]!;
+    expect(medianEdge).toBeGreaterThan(240);
+    expect(medianEdge).toBeLessThan(280);
+    expect(p90Edge).toBeGreaterThan(500);
+    expect(p90Edge).toBeLessThan(600);
+
+    // Decorative nodes (isOnlyImage)
+    const decorativeNodes = tree.nodes.filter((n) => n.decorative === true);
+    expect(decorativeNodes.length).toBe(434);
+
+    // Unlock constraints (212 main-tree nodes, including 197 Oracle nodes requiring 5571)
+    const mainUnlockNodes = tree.nodes.filter((n) => n.unlock && !n.ascendancyName);
+    expect(mainUnlockNodes.length).toBe(212);
+    const hiddenForms = nodeById.get(479);
+    expect(hiddenForms?.name).toBe("Hidden Forms");
+    expect(hiddenForms?.unlock).toEqual({
+      ascendancyName: "Oracle",
+      nodeIds: [5571],
+    });
+
+    // Class variants (156 main-tree nodes, 38 notables; e.g. 5777 Deadly Swarm -> Druid Natural Essence)
+    const mainVariantNodes = tree.nodes.filter((n) => n.classVariants && !n.ascendancyName);
+    expect(mainVariantNodes.length).toBe(156);
+    expect(mainVariantNodes.filter((n) => n.kind === "notable").length).toBe(38);
+    expect(nodeById.get(5777)?.name).toBe("Deadly Swarm");
+    expect(nodeById.get(5777)?.classVariants?.Druid).toEqual({
+      name: "Natural Essence",
+      stats: [
+        "16% increased Armour",
+        "16% increased maximum Energy Shield",
+        "20% increased Elemental Ailment Threshold",
+      ],
+    });
+
+    // Newline artifact removed from Tawhoa's Overgrowth (23557)
+    const tawhoa = nodeById.get(23557);
+    expect(tawhoa?.name).toBe("Tawhoa's Overgrowth");
+    expect(tawhoa?.stats).toContain("Skills used by Overgrown Totems have:");
+    expect(tawhoa?.stats.some((s) => /^n[A-Z]/.test(s))).toBe(false);
 
     const connectedMainNotables = tree.nodes.filter(
       (n) => n.kind === "notable" && !n.anointOnly,

@@ -24,7 +24,11 @@
 - **Zeilenenden:** `.gitattributes` normiert Textdateien auf `LF`.
 
 ## Bekannte PoB2-Daten-Fallstricke (verifiziert gegen PoE 2 `1.0`)
+- **`tree.json` Gruppenindex ab 1:** `raw.groups` ist ein 0-basiertes Array, `node.group` zählt aber ab 1 – Positionen zwingend über `groups[node.group - 1]` berechnen.
 - **`tree.json` Kanten sind einseitig:** Beim Aufbau des Graphen Kanten zwingend symmetrisieren (`u ↔ v`), sonst erscheinen ~240 reguläre Notables als unerreichbar.
+- **Deko-Knoten (`isOnlyImage`):** 434 Mastery-Symbol-Knoten tragen `isOnlyImage: true` – als `decorative: true` ohne Kanten speichern und aus allen Nachbarlisten ausschließen, sonst entstehen illegale Abkürzungen.
+- **Freischalt-Bedingungen (`unlockConstraint`):** 212 Main-Tree-Knoten (u. a. 197 Oracle-Knoten über `5571` *The Unseen Path*) tragen `unlockConstraint: { ascendancy?, nodes[] }` – Wegsuche darf sie nur betreten, wenn alle `nodeIds` geskillt sind oder `ascendancyName` passt.
+- **Klassenvarianten (`options`):** 156 Main-Tree-Knoten (38 Notables) tragen `isSwitchable` und `options[Klasse]` mit eigenem Namen/Stats (z. B. `5777` *Deadly Swarm* → Druide *Natural Essence*); über `resolvePassiveNodeForClass` auflösen. Multi-Choice-Knoten nutzen dagegen Array-`options`.
 - **Orbit-Winkel im Baum:** `tree.json` liefert vorberechnete Winkel unter `constants.orbitAnglesByOrbit` – diese direkt nutzen statt eigener Winkel-Tabellen.
 - **Anoint-Only Notables:** 17 Main-Tree-Notables haben keine Graph-Kanten und sind nur per Liquid-Emotion-`recipe` erreichbar (`anointOnly: true`).
 - **BFS-Grenzen:** Multi-Source BFS darf niemals fremde `classesStart`-Knoten oder Ascendancy-Inseln durchqueren.
