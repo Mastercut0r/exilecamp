@@ -589,6 +589,18 @@ const ROLE_BONUS_EFFECT_KINDS: Readonly<
 
 const RECOMMENDED_SCORE_THRESHOLD = 30;
 
+const DIRECT_DAMAGE_EFFECT_KINDS: ReadonlySet<SupportEffectKind> = new Set([
+  "moreDamage",
+  "increasedDamage",
+  "addedDamage",
+  "crit",
+  "penetration",
+  "damageOverTime",
+  "enemyDamageTaken",
+  "gemLevel",
+  "comboPayoff",
+]);
+
 const CHARGE_MECHANICS: readonly MechanicTag[] = [
   "PowerCharge",
   "FrenzyCharge",
@@ -625,6 +637,12 @@ interface ScoringContext {
    * are evaluated separately from proven build sources.
    */
   readonly buildActiveProducers: ReadonlySet<MechanicTag>;
+  /**
+   * Mechanics actively produced outside the current slot (`buildProducedMechanics`,
+   * other slots' skills and active supports) so evaluating a candidate support
+   * never mistakes its own family socketed in this slot for an external source.
+   */
+  readonly externalBuildProducers: ReadonlySet<MechanicTag>;
   /**
    * Grounded Freeze Buildup sources verified from other slots' skills and their
    * active support variants (plus other active skills socketed in the same Meta slot).
@@ -715,6 +733,9 @@ function buildScoringContext(
     ...socketedTargets.flatMap((target) => [...target.selfProduces]),
     ...(buildProducedMechanics ?? []),
   ]);
+  const externalBuildProducers = new Set<MechanicTag>(
+    buildProducedMechanics ?? [],
+  );
   for (const socketed of resolvedSocketedSupports) {
     for (const produced of socketed.addsProduces) {
       buildActiveProducers.add(produced);
@@ -722,13 +743,26 @@ function buildScoringContext(
   }
   if (buildContext) {
     for (const slot of buildContext.plan.skillSlots) {
+      const isCurrentSlot = slot.id === buildContext.currentSlotId;
       const activeVariant = getActiveSupportVariant(slot);
+      if (!isCurrentSlot && buildContext.skillsById && slot.skillId) {
+        const otherSkill = buildContext.skillsById.get(slot.skillId);
+        if (otherSkill) {
+          for (const produced of otherSkill.produces) {
+            buildActiveProducers.add(produced);
+            externalBuildProducers.add(produced);
+          }
+        }
+      }
       if (!activeVariant) continue;
       for (const supportId of activeVariant.supportIds) {
         const resolved = supportsById.get(supportId);
         if (!resolved) continue;
         for (const produced of resolved.addsProduces) {
           buildActiveProducers.add(produced);
+          if (!isCurrentSlot) {
+            externalBuildProducers.add(produced);
+          }
         }
       }
     }
@@ -840,6 +874,7 @@ function buildScoringContext(
     buildHasElementalFocus,
     buildHasMinionFocus,
     buildActiveProducers,
+    externalBuildProducers,
     freezeBuildupSources,
   };
 }
@@ -2127,11 +2162,29 @@ function scoreSupportForTarget(
   const conflictedMechanics = new Set<MechanicTag>();
 
   // 1. Role intent & effect alignment (#38 baseline)
+  // On cooldown-gated Boss/Payoff attacks, pure speed supports (without a direct
+  // hit/damage multiplier) speed up execution without shortening the cooldown,
+  // so their `"damage"` intent is weighted more conservatively than direct damage.
+  const isCooldownPayoffAttack =
+    ctx.role === "payoff" && target.hasOwnCooldown && target.isPrimaryAttack;
+  const hasDirectDamageEffect = support.effects.some((effect) =>
+    DIRECT_DAMAGE_EFFECT_KINDS.has(effect.kind),
+  );
+  const isSpeedOnlyDamageIntentOnCooldownPayoff =
+    isCooldownPayoffAttack &&
+    signals.speedProfile.hasPositiveSpeed &&
+    !hasDirectDamageEffect;
+
   const intentWeights = ROLE_INTENT_WEIGHTS[ctx.role];
   let bestIntentWeight = 0;
   let secondaryIntentBonus = 0;
   for (const intent of support.intents) {
-    const weight = intentWeights[intent];
+    const weight =
+      intent === "damage" && isSpeedOnlyDamageIntentOnCooldownPayoff
+        ? signals.speedProfile.isConditional
+          ? 14
+          : 24
+        : intentWeights[intent];
     if (weight > bestIntentWeight) {
       secondaryIntentBonus += Math.floor(bestIntentWeight * 0.25);
       bestIntentWeight = weight;
@@ -2527,16 +2580,28 @@ function scoreSupportForTarget(
       );
     } else if (attackSpeedApplies) {
       if (!speedProfile.isConditional && !hasPayoffLessDamage) {
-        score += 14;
-        reasons.push(
-          createSupportRankingReason({
-            kind: "directBenefit",
-            code: "directAttackSpeedForAttack",
-            target: target.targetRef,
-          }),
-        );
+        if (isCooldownPayoffAttack) {
+          score += 6;
+          reasons.push(
+            createSupportRankingReason({
+              kind: "localTradeoff",
+              code: "cooldownLimitedAttackSpeed",
+              target: target.targetRef,
+              conditionScope: "runtimeState",
+            }),
+          );
+        } else {
+          score += 14;
+          reasons.push(
+            createSupportRankingReason({
+              kind: "directBenefit",
+              code: "directAttackSpeedForAttack",
+              target: target.targetRef,
+            }),
+          );
+        }
       } else if (speedProfile.conditionKind === "whileNotAtMaxRage") {
-        score += 4;
+        score += isCooldownPayoffAttack ? 1 : 4;
         reasons.push(
           createSupportRankingReason({
             kind: "openCondition",
@@ -2547,7 +2612,7 @@ function scoreSupportForTarget(
           }),
         );
       } else if (speedProfile.isConditional && !signals.hasUsageConditionDrawback) {
-        score += 4;
+        score += isCooldownPayoffAttack ? 1 : 4;
         reasons.push(
           createSupportRankingReason({
             kind: "openCondition",
@@ -2657,26 +2722,65 @@ function scoreSupportForTarget(
         }),
       );
     } else if (!hasUnmetRageTrigger) {
-      score += 14;
-      reasons.push(
-        createSupportRankingReason({
-          kind: "directBenefit",
-          code: "rageGenerationOnMeleeHit",
-          target: target.targetRef,
-          mechanic: "Rage",
-        }),
-      );
-      if (ctx.focusMechanics.has("Rage")) {
-        score += 10;
+      if (isCooldownPayoffAttack) {
+        const hasOpenRageNeed =
+          ctx.missingMechanicsSet.has("Rage") ||
+          targetExternalConsumers.has("Rage");
+        const hasRageGoal = ctx.focusMechanics.has("Rage");
+        const hasExistingRageSource =
+          target.selfProduces.has("Rage") ||
+          ctx.externalBuildProducers.has("Rage");
+
+        score += hasOpenRageNeed
+          ? 8
+          : hasExistingRageSource
+            ? 2
+            : hasRageGoal
+              ? 6
+              : 4;
         reasons.push(
           createSupportRankingReason({
-            kind: "provenSynergy",
-            code: "focusRageGenerationMatch",
+            kind: "openCondition",
+            code: "cooldownLimitedRageGeneration",
             target: target.targetRef,
             mechanic: "Rage",
-            focusTag: "Rage",
+            conditionScope: "runtimeState",
           }),
         );
+        if (hasRageGoal) {
+          score += hasExistingRageSource ? 4 : 6;
+          reasons.push(
+            createSupportRankingReason({
+              kind: "provenSynergy",
+              code: "focusRageGenerationMatch",
+              target: target.targetRef,
+              mechanic: "Rage",
+              focusTag: "Rage",
+            }),
+          );
+        }
+      } else {
+        score += 14;
+        reasons.push(
+          createSupportRankingReason({
+            kind: "directBenefit",
+            code: "rageGenerationOnMeleeHit",
+            target: target.targetRef,
+            mechanic: "Rage",
+          }),
+        );
+        if (ctx.focusMechanics.has("Rage")) {
+          score += 10;
+          reasons.push(
+            createSupportRankingReason({
+              kind: "provenSynergy",
+              code: "focusRageGenerationMatch",
+              target: target.targetRef,
+              mechanic: "Rage",
+              focusTag: "Rage",
+            }),
+          );
+        }
       }
     }
   }

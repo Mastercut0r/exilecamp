@@ -120,12 +120,14 @@ export const SUPPORT_RANKING_REASON_CODES = [
   // localTradeoff
   "supportBlocksTargetOwnAilmentTradeoff",
   "supportBlocksTargetPrimedFreezeTradeoff",
+  "cooldownLimitedAttackSpeed",
   // openCondition
   "conditionalSpeedWhileNotAtMaxRage",
   "unprovenSelfTriggerMechanic",
   "targetStateProfileGoalOnly",
   "supportBlocksUncertainTargetAilment",
   "unmetTargetStateMechanic",
+  "cooldownLimitedRageGeneration",
   "farRangeOnMeleeTarget",
   "closeRangeOnRangedTarget",
   "dotSupportOnNonDotTarget",
@@ -201,11 +203,13 @@ const REASON_PRIORITY_BY_CODE: Readonly<
   // 1xx: localTradeoff & openCondition
   supportBlocksTargetOwnAilmentTradeoff: 105,
   supportBlocksTargetPrimedFreezeTradeoff: 105,
+  cooldownLimitedAttackSpeed: 108,
   conditionalSpeedWhileNotAtMaxRage: 110,
   unprovenSelfTriggerMechanic: 120,
   targetStateProfileGoalOnly: 130,
   supportBlocksUncertainTargetAilment: 135,
   unmetTargetStateMechanic: 140,
+  cooldownLimitedRageGeneration: 145,
   farRangeOnMeleeTarget: 150,
   closeRangeOnRangedTarget: 155,
   dotSupportOnNonDotTarget: 160,
