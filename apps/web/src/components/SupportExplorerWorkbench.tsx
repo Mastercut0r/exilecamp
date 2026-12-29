@@ -1630,6 +1630,7 @@ export function SupportExplorerWorkbench({
               secondaryContent={
                 <SocketMechanicsSummaryBar
                   summary={editingVariantMechanicsSummary}
+                  skill={skill}
                   supportsById={supportsById}
                   density="workbench"
                   rowLabel={messages.socketBar.effectsRowLabel}

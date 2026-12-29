@@ -408,6 +408,29 @@ export const DE_MESSAGES: UiMessages = {
       without: "Ohne Support",
       sustained: (bonus) => "Bei durchgehender Wirkung gelten " + bonus + " für den Zeitschaden pro Sekunde. Daraus lässt sich der Gesamtschaden im Kampf nicht vorhersagen.",
     },
+    lunarDurationExample: {
+      durationEffectLabel: (value) => `+${value} % Dauer`,
+      trigger: "Beispiel",
+      title: "Beispielrechnung · Mondsegen & Rausch",
+      verifiedFactsLabel: "Gesicherte Werte:",
+      verifiedFacts: (skillName, baseSeconds, perRageSeconds, supportName, gemModifier) =>
+        `${skillName} hat ${baseSeconds} Basisdauer plus ${perRageSeconds} je verbrauchtem Rausch. ${supportName} wirkt als Gem-Modifikator (${gemModifier}).`,
+      multipleSourcesNote: (supportName, gemModifier, variantTotal) =>
+        `Nur Beitrag dieses Gems (${supportName}: ${gemModifier}) – getrennt von der gesamten Dauersumme dieser Variante (${variantTotal}).`,
+      modelAssumptionLabel: "Offene Modellannahme:",
+      modelAssumption: (baseSeconds, exampleRage) =>
+        `Diese Rechnung verlängert nur die ${baseSeconds} Basisdauer; ob der Rauschanteil im Spiel mit skaliert, ist ungeklärt. ${exampleRage} Rausch ist ein Beispiel, kein Wert aus deinem Build. Bezugswert ist derselbe Rauschstand ohne diesen Support und ohne weitere Dauerboni.`,
+      tableHeaderRage: "Rausch",
+      tableHeaderWithoutGem: "Ohne Gem",
+      stageComparisonHigher: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
+        `Im Modell bringt ${supportName} gegenüber einem freien Sockel ${addedVsEmpty} und gegenüber ${otherStageName} nur ${deltaVsOther}.`,
+      stageComparisonLower: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
+        `Im Modell bringt ${supportName} gegenüber einem freien Sockel ${addedVsEmpty} (${otherStageName} brächte weitere ${deltaVsOther}).`,
+      singleStageDelta: (supportName, addedVsEmpty) =>
+        `Im Modell bringt ${supportName} gegenüber einem freien Sockel ${addedVsEmpty}.`,
+      alternativeIfRageScales: (exampleRage, supportName, scaledTotal) =>
+        `Falls auch der Rauschanteil im Spiel mit skaliert, ergäben sich bei ${exampleRage} Rausch mit ${supportName} stattdessen ${scaledTotal}. Keine gesicherte Spiel- oder Build-Prognose.`,
+    },
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} verursacht ${value} % mehr Chaosschaden über Zeit. Der Effekt dauert ${lessDuration} % kürzer.` +

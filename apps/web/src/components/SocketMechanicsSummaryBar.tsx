@@ -1,15 +1,19 @@
 import {
+  buildLunarBlessingDurationModel,
   formatMechanicSummaryBucket,
   formatSignedPercentValue,
   resolveLocalizedText,
+  type LunarBlessingDurationModel,
   type MechanicSummaryBucket,
   type MechanicSummaryBucketId,
   type MechanicSummaryContributor,
+  type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
   type VariantMechanicsSummary,
 } from "@poe2-planner/domain";
 import type { UiMessages } from "../i18n/messages";
+import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { InfoTrigger, type InfoTriggerTone } from "./ui";
 
@@ -20,6 +24,7 @@ export const DEFAULT_COMPARISON_MAX_PILLS = 4;
 
 export interface SocketMechanicsSummaryBarProps {
   readonly summary: VariantMechanicsSummary | undefined;
+  readonly skill?: SkillDefinition;
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
   readonly density?: SocketMechanicsSummaryDensity;
   /** Optional inline row label (e.g. "Effects") shown on the left when paired inside the Workbench side panel. */
@@ -194,6 +199,7 @@ function BucketContributorsBreakdown({
  */
 export function SocketMechanicsSummaryBar({
   summary,
+  skill,
   supportsById,
   density = "workbench",
   rowLabel,
@@ -252,7 +258,32 @@ export function SocketMechanicsSummaryBar({
       >
         {visibleBuckets.map((bucket) => {
           const formatted = formatMechanicSummaryBucket(bucket, locale);
-          return (
+          let lunarEntry:
+            | {
+                readonly model: LunarBlessingDurationModel;
+                readonly support: SupportDefinition;
+              }
+            | undefined;
+          if (bucket.id === "duration" && skill) {
+            for (const contributor of bucket.contributors) {
+              const support = supportsById.get(contributor.supportId);
+              const model = buildLunarBlessingDurationModel(
+                skill,
+                support,
+                supportsById,
+              );
+              if (model && support) {
+                lunarEntry = { model, support };
+                break;
+              }
+            }
+          }
+          const lunarOtherStage = lunarEntry?.model.stageComparison
+            ? supportsById.get(
+                lunarEntry.model.stageComparison.otherSupportId,
+              )
+            : undefined;
+          const pill = (
             <ScalingGlossaryBadge
               key={bucket.id}
               glossaryKey={bucket.glossaryKey}
@@ -287,6 +318,47 @@ export function SocketMechanicsSummaryBar({
                 )}
               </span>
             </ScalingGlossaryBadge>
+          );
+
+          if (!lunarEntry || !skill) {
+            return pill;
+          }
+
+          return (
+            <span
+              key={bucket.id}
+              className="inline-flex items-center gap-1"
+            >
+              {pill}
+              <LunarDurationExampleTrigger
+                key={`lunar-summary-${density}-${lunarEntry.support.id}`}
+                model={lunarEntry.model}
+                skillName={
+                  resolveLocalizedText(skill.localizedName, locale) ??
+                  skill.name
+                }
+                supportName={
+                  resolveLocalizedText(
+                    lunarEntry.support.localizedName,
+                    locale,
+                  ) ?? lunarEntry.support.name
+                }
+                otherStageName={
+                  lunarOtherStage
+                    ? (resolveLocalizedText(
+                        lunarOtherStage.localizedName,
+                        locale,
+                      ) ?? lunarOtherStage.name)
+                    : undefined
+                }
+                variantDurationTotalDisplay={
+                  bucket.contributors.length > 1 ? formatted.pillText : undefined
+                }
+                locale={locale}
+                copy={messages.supportExplorer.lunarDurationExample}
+                dataTestId={`lunar-duration-example-summary-${density}`}
+              />
+            </span>
           );
         })}
 

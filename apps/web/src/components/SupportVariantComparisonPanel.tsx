@@ -1,10 +1,13 @@
 import {
   buildComparisonRadarProfiles,
+  buildLunarBlessingDurationModel,
   compareSupportVariants,
+  formatMechanicSummaryBucket,
   getActiveSupportVariant,
   getSkillFocusLabel,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  PROLONGED_DURATION_STAT_ID,
   resolveDrawbackGlossaryKey,
   resolveEffectGlossaryKey,
   resolveFactorContributionGlossaryKey,
@@ -24,6 +27,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
@@ -869,6 +873,7 @@ function VariantComparisonCard({
           />
           <SocketMechanicsSummaryBar
             summary={mechanicsSummary}
+            skill={skill}
             supportsById={supportsById}
             density="comparison"
             locale={locale}
@@ -1106,17 +1111,100 @@ function VariantComparisonCard({
                     {evaluation.speedFeel.comfortEffects.length > 0 && (
                       <div className="flex flex-wrap gap-1 pt-0.5">
                         {evaluation.speedFeel.comfortEffects.map(
-                          (effect, idx) => (
-                            <ScalingGlossaryBadge
-                              key={`${effect.supportId}-${idx}`}
-                              glossaryKey={resolveEffectGlossaryKey(effect)}
-                              tone="neutral"
-                              locale={locale}
-                              messages={messages}
-                            >
-                              {effect.label}
-                            </ScalingGlossaryBadge>
-                          ),
+                          (effect, idx) => {
+                            const support = supportsById.get(effect.supportId);
+                            const isProlongedDurationEffect =
+                              effect.kind === "duration" &&
+                              effect.statId === PROLONGED_DURATION_STAT_ID;
+                            const lunarModel = isProlongedDurationEffect
+                              ? buildLunarBlessingDurationModel(
+                                  skill,
+                                  support,
+                                  supportsById,
+                                )
+                              : undefined;
+                            const lunarOtherStage = lunarModel?.stageComparison
+                              ? supportsById.get(
+                                  lunarModel.stageComparison.otherSupportId,
+                                )
+                              : undefined;
+                            const durationBucket = mechanicsSummary.buckets.find(
+                              (bucket) => bucket.id === "duration",
+                            );
+                            const variantDurationTotalDisplay =
+                              durationBucket &&
+                              durationBucket.contributors.length > 1
+                                ? formatMechanicSummaryBucket(
+                                    durationBucket,
+                                    locale,
+                                  ).pillText
+                                : undefined;
+                            const localizedEffectLabel =
+                              isProlongedDurationEffect &&
+                              effect.value !== undefined
+                                ? messages.supportExplorer.lunarDurationExample.durationEffectLabel(
+                                    effect.value,
+                                  )
+                                : effect.label;
+
+                            const badge = (
+                              <ScalingGlossaryBadge
+                                key={`${effect.supportId}-${idx}`}
+                                glossaryKey={resolveEffectGlossaryKey(effect)}
+                                tone="neutral"
+                                locale={locale}
+                                messages={messages}
+                              >
+                                {localizedEffectLabel}
+                              </ScalingGlossaryBadge>
+                            );
+
+                            if (!lunarModel || !support) {
+                              return badge;
+                            }
+
+                            return (
+                              <span
+                                key={`${effect.supportId}-${idx}`}
+                                className="inline-flex items-center gap-1"
+                              >
+                                {badge}
+                                <LunarDurationExampleTrigger
+                                  key={`lunar-details-${evaluation.variantId}-${support.id}`}
+                                  model={lunarModel}
+                                  skillName={
+                                    resolveLocalizedText(
+                                      skill.localizedName,
+                                      locale,
+                                    ) ?? skill.name
+                                  }
+                                  supportName={
+                                    resolveLocalizedText(
+                                      support.localizedName,
+                                      locale,
+                                    ) ?? support.name
+                                  }
+                                  otherStageName={
+                                    lunarOtherStage
+                                      ? (resolveLocalizedText(
+                                          lunarOtherStage.localizedName,
+                                          locale,
+                                        ) ?? lunarOtherStage.name)
+                                      : undefined
+                                  }
+                                  variantDurationTotalDisplay={
+                                    variantDurationTotalDisplay
+                                  }
+                                  locale={locale}
+                                  copy={
+                                    messages.supportExplorer
+                                      .lunarDurationExample
+                                  }
+                                  dataTestId={`lunar-duration-example-details-${evaluation.variantId}`}
+                                />
+                              </span>
+                            );
+                          },
                         )}
                       </div>
                     )}

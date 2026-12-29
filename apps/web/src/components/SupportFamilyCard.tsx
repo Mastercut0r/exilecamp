@@ -2,6 +2,7 @@ import {
   evaluateSupportCardDisplay,
   getFocusTagLabel,
   getSkillFocusLabel,
+  PROLONGED_DURATION_STAT_ID,
   resolveDrawbackGlossaryKey,
   resolveEffectGlossaryKey,
   resolveLocalizedText,
@@ -31,6 +32,7 @@ import {
   IngameKeywordBadge,
   IngameKeywordText,
 } from "./IngameKeywordTooltip";
+import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import {
   Button,
@@ -664,11 +666,30 @@ export function SupportFamilyCard({
                       effectCondition.example
                         ? effectCondition
                         : undefined;
+                    const lunarDurationModel =
+                      effect.kind === "duration" &&
+                      effect.statId === PROLONGED_DURATION_STAT_ID
+                        ? activeVariant.lunarDurationModel
+                        : undefined;
+                    const lunarSkill = lunarDurationModel
+                      ? skillsById.get(lunarDurationModel.skillId)
+                      : undefined;
+                    const lunarOtherStage = lunarDurationModel?.stageComparison
+                      ? supportsById.get(
+                          lunarDurationModel.stageComparison.otherSupportId,
+                        )
+                      : undefined;
                     const effectLabel =
                       effect.statId ===
                       "marks_avoid_consumption_when_first_activated"
                         ? copy.eternalMarkCoreEffectLabel
-                        : effect.label;
+                        : effect.kind === "duration" &&
+                            effect.statId === PROLONGED_DURATION_STAT_ID &&
+                            effect.value !== undefined
+                          ? copy.lunarDurationExample.durationEffectLabel(
+                              effect.value,
+                            )
+                          : effect.label;
                     return (
                       <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
                         <ScalingGlossaryBadge
@@ -697,6 +718,32 @@ export function SupportFamilyCard({
                             locale={locale}
                             name={displayName}
                             copy={copy.swiftExample}
+                          />
+                        )}
+                        {lunarDurationModel && (
+                          <LunarDurationExampleTrigger
+                            key={`lunar-${support.id}`}
+                            model={lunarDurationModel}
+                            skillName={
+                              lunarSkill
+                                ? (resolveLocalizedText(
+                                    lunarSkill.localizedName,
+                                    locale,
+                                  ) ?? lunarSkill.name)
+                                : (mainSkillName ?? lunarDurationModel.skillId)
+                            }
+                            supportName={displayName}
+                            otherStageName={
+                              lunarOtherStage
+                                ? (resolveLocalizedText(
+                                    lunarOtherStage.localizedName,
+                                    locale,
+                                  ) ?? lunarOtherStage.name)
+                                : undefined
+                            }
+                            locale={locale}
+                            copy={copy.lunarDurationExample}
+                            dataTestId="lunar-duration-example"
                           />
                         )}
                       </Fragment>
