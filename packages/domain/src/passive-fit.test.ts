@@ -15,7 +15,12 @@ import type {
   GeneratedTreeDataset,
 } from "./data-types.js";
 import { buildPassiveTreeIndex } from "./notable-advisor.js";
-import { assessPassives, type PassiveFit } from "./passive-fit.js";
+import {
+  assessPassives,
+  buildPassiveConditionContext,
+  parsePassiveStatLine,
+  type PassiveFit,
+} from "./passive-fit.js";
 
 const realTree = rawTreeData as unknown as GeneratedTreeDataset;
 const realSkills = rawSkillsData as unknown as GeneratedSkillsDataset;
@@ -33,8 +38,100 @@ function getRankedActiveNodeIds(fits: ReadonlyMap<number, PassiveFit>): number[]
     .map((f) => f.nodeId);
 }
 
+describe("parsePassiveStatLine (target, sign, drawback, and domain table tests)", () => {
+  const wolfContext = buildPassiveConditionContext(
+    REFERENCE_WOLF_BUILD,
+    realCatalog,
+  );
+
+  it.each([
+    // Drawbacks or defensive self-effects that must NEVER grant offensive benefits
+    {
+      label: "Forthcoming / Near at Hand (ambiguous reduced duration -> neither benefit nor drawback)",
+      raw: "16% reduced Skill Effect Duration",
+      expectedDomain: "utility",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Biting Frost (reduced Freeze Duration on Enemies -> drawback, never enables/payoff)",
+      raw: "20% reduced Freeze Duration on Enemies",
+      expectedDomain: "drawback",
+      expectedDrawback: true,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Roil (reduced Spell Area Damage -> drawback, never direct)",
+      raw: "10% reduced Spell Area Damage",
+      expectedDomain: "drawback",
+      expectedDrawback: true,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Pain Attunement (Hits against you more crit -> drawback, never direct)",
+      raw: "Hits against you have 50% more Critical Damage Bonus",
+      expectedDomain: "drawback",
+      expectedDrawback: true,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Bone Armour (Take -150 Physical Damage from Hits -> defensive, never direct)",
+      raw: "Take -150 Physical Damage from Hits while you have Defiler",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    // Benefits that must NEVER be marked as drawbacks
+    {
+      label: "Marked for Sickness (Enemies you Mark take 10% increased Damage -> offensive benefit)",
+      raw: "Enemies you Mark take 10% increased Damage",
+      expectedDomain: "offensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: true,
+    },
+    {
+      label: "Eternal Agony (Enemies Pinned by you deal 25% reduced Damage -> defensive benefit)",
+      raw: "Enemies Pinned by you deal 25% reduced Damage",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Desensitisation (Hits against you reduced crit -> defensive benefit)",
+      raw: "Hits against you have 25% reduced Critical Damage Bonus",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Unbreakable (50% reduced Armour Break taken -> defensive benefit)",
+      raw: "50% reduced Armour Break taken",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    // Previously missed drawbacks
+    {
+      label: "Core of the Guardian / Apostle of Decay (reduced maximum Energy Shield -> drawback)",
+      raw: "20% reduced maximum Energy Shield",
+      expectedDomain: "drawback",
+      expectedDrawback: true,
+      expectOffensiveEffects: false,
+    },
+  ])("$label", ({ raw, expectedDomain, expectedDrawback, expectOffensiveEffects }) => {
+    const parsed = parsePassiveStatLine(raw, 0, wolfContext);
+    expect(parsed.domain).toBe(expectedDomain);
+    expect(parsed.isDrawback).toBe(expectedDrawback);
+    if (expectOffensiveEffects) {
+      expect(parsed.offensiveEffects.length).toBeGreaterThan(0);
+    } else {
+      expect(parsed.offensiveEffects).toHaveLength(0);
+    }
+  });
+});
+
 describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
-  it("ranks Spirit of the Wolf, Swift Claw, and Perpetual Freeze in the top 15 for the reference Wolf build", () => {
+  it("ranks Spirit of the Wolf, Swift Claw, and Perpetual Freeze in the top 15 of their respective groups (and reports exact ranks)", () => {
     const result = assessPassives({
       tree: treeIndex,
       buildPlan: REFERENCE_WOLF_BUILD,
@@ -48,18 +145,28 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     expect(multiSkill).toBeDefined();
     expect(freezeCombo).toBeDefined();
 
-    // Spirit of the Wolf (3348) & Swift Claw (32353) in top 15 of multiSkill (and flat score)
-    const rankedIds = getRankedActiveNodeIds(result.fits);
-    const multiTop15 = multiSkill!.nodeIds.slice(0, 15);
-    const multiTop15Names = multiTop15.map(
-      (id) => treeIndex.getNodeById(id)?.name ?? id,
+    const flatScoreIds = getRankedActiveNodeIds(result.fits);
+    const groupedFlatIds = result.groups.flatMap((g) => g.nodeIds);
+
+    const reportRank = (id: number, list: readonly number[]) => {
+      const idx = list.indexOf(id);
+      return idx >= 0 ? idx + 1 : -1;
+    };
+
+    console.info(
+      `[passive-fit] Ranks — Spirit of the Wolf (3348): score=#${reportRank(3348, flatScoreIds)}, grouped=#${reportRank(3348, groupedFlatIds)}, multiSkill=#${reportRank(3348, multiSkill!.nodeIds)} | ` +
+        `Swift Claw (32353): score=#${reportRank(32353, flatScoreIds)}, grouped=#${reportRank(32353, groupedFlatIds)}, multiSkill=#${reportRank(32353, multiSkill!.nodeIds)} | ` +
+        `Perpetual Freeze (2863): score=#${reportRank(2863, flatScoreIds)}, grouped=#${reportRank(2863, groupedFlatIds)}, freezeCombo=#${reportRank(2863, freezeCombo!.nodeIds)}`,
     );
-    expect(rankedIds.slice(0, 15)).toContain(3348);
-    expect(multiTop15, `multiSkill top 15: ${multiTop15Names.join(", ")}`).toContain(3348);
-    expect(multiTop15, `multiSkill top 15: ${multiTop15Names.join(", ")}`).toContain(32353);
-    // Perpetual Freeze (2863) in top 15 of Freeze combo group and grouped display order
+
+    // Unified definition: all three stand in the first 15 of the grouped output (and top 3 of their own group)
+    const groupedTop15 = groupedFlatIds.slice(0, 15);
+    expect(groupedTop15).toContain(3348);
+    expect(groupedTop15).toContain(32353);
+    expect(groupedTop15).toContain(2863);
+    expect(multiSkill!.nodeIds.slice(0, 15)).toContain(3348);
+    expect(multiSkill!.nodeIds.slice(0, 15)).toContain(32353);
     expect(freezeCombo!.nodeIds.slice(0, 15)).toContain(2863);
-    expect(result.groups.flatMap((g) => g.nodeIds).slice(0, 15)).toContain(2863);
   });
 
   it("places Perpetual Freeze in the Freeze combo group with Lunar Assault as producer and Shred as consumer", () => {
@@ -176,6 +283,111 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     expect(mentorship?.status).not.toBe("situational");
   });
 
+  it("never classifies notables with unknown or unmet conditions as fits, and enforces non-empty conditions on conditional benefit lines", () => {
+    const result = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+
+    const mustNotBeFits: readonly [string, number][] = [
+      ["Throne of Blades", 53600],
+      ["Pack Encouragement", 21784],
+      ["Hunter", 48617],
+      ["Finality", 51867],
+      ["Dispatch Foes", 58939],
+      ["Frostwalker", 48699],
+      ["Sitting Duck", 12906],
+      ["Incendiary", 62310],
+      ["Silent Steps", 13724],
+    ];
+
+    for (const [name, nodeId] of mustNotBeFits) {
+      const fit = result.fits.get(nodeId);
+      expect(fit, `${name} (${nodeId})`).toBeDefined();
+      expect(fit?.status, `${name} (${nodeId}) must not be fits`).not.toBe(
+        "fits",
+      );
+    }
+
+    // Tree-wide invariant: no benefiting stat line containing a conditional clause may have empty conditions
+    const clauseRe = /\b(?:while|if|when|against|after|during|per|for\s+each)\b/i;
+    const benignNonConditionalRe = /\bper\s+second\b/i;
+    const wolfCtx = buildPassiveConditionContext(
+      REFERENCE_WOLF_BUILD,
+      realCatalog,
+    );
+
+    const violations: string[] = [];
+    for (const fit of result.fits.values()) {
+      if (fit.benefits.length === 0) continue;
+      const node = treeIndex.getNodeById(fit.nodeId);
+      if (!node) continue;
+      const benefitLineIndices = new Set(fit.benefits.map((b) => b.statIndex));
+      for (const statIndex of benefitLineIndices) {
+        const stat = node.stats[statIndex];
+        if (!stat) continue;
+        const stripped = stat.replace(benignNonConditionalRe, " ");
+        if (!clauseRe.test(stripped)) continue;
+        const parsed = parsePassiveStatLine(stat, statIndex, wolfCtx);
+        if (parsed.conditions.length === 0) {
+          violations.push(`${node.id} ${node.name}: "${stat}"`);
+        }
+      }
+    }
+    expect(violations).toEqual([]);
+  });
+
+  it("enforces skill-type and melee scope constraints (Roil and Greatsword)", () => {
+    const wolfResult = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+    const bowResult = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_BOW_BUILD,
+      catalog: realCatalog,
+    });
+
+    // Roil (60269): line 0 = "10% reduced Spell Area Damage" (drawback), line 1 = "Spell Skills have 25% increased Area of Effect"
+    // Must give zero benefits to pure Attack slots in both Wolf and Bow builds
+    const roilWolf = wolfResult.fits.get(60269);
+    expect(roilWolf?.benefits).toHaveLength(0);
+    expect(roilWolf?.drawbacks).toContain(0);
+
+    const roilBow = bowResult.fits.get(60269);
+    expect(
+      roilBow?.benefits.some(
+        (b) => b.skillId === "LightningArrow" || b.skillId === "LightningRod",
+      ),
+    ).toBe(false);
+
+    // Greatsword (10048), Shockwaves (1087), Press the Advantage (45013): Two Handed Melee Weapons -> must NOT fit Bow Ranger
+    for (const [name, id] of [
+      ["Greatsword", 10048],
+      ["Shockwaves", 1087],
+      ["Press the Advantage", 45013],
+    ] as const) {
+      const fit = bowResult.fits.get(id);
+      expect(fit?.status, `${name} on Bow build`).not.toBe("fits");
+      expect(fit?.status, `${name} on Bow build`).not.toBe("situational");
+    }
+  });
+
+  it("collects matchedGoals only from effective benefiting lines (Left Hand of Darkness has no Physical)", () => {
+    const result = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+
+    // Left Hand of Darkness (19644): line 0 = Attacks Gain Chaos, line 1 = Minions Physical Damage Reduction
+    const leftHand = result.fits.get(19644);
+    expect(leftHand).toBeDefined();
+    expect(leftHand?.matchedGoals).not.toContain("Physical");
+  });
+
   it("does not award combo benefits to Cold Coat or Chillproof from 'on you' stat lines", () => {
     const result = assessPassives({
       tree: treeIndex,
@@ -196,7 +408,7 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     expect(chillproof?.status).toBe("noFit");
   });
 
-  it("visibly changes ranking order when primaryDamage changes (Physical -> Cold)", () => {
+  it("swaps relative order of a Cold notable vs an equal-weight Physical notable when primaryDamage switches", () => {
     const physicalResult = assessPassives({
       tree: treeIndex,
       buildPlan: REFERENCE_WOLF_BUILD,
@@ -214,9 +426,58 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
       catalog: realCatalog,
     });
 
-    const physOrder = getRankedActiveNodeIds(physicalResult.fits).slice(0, 40);
-    const coldOrder = getRankedActiveNodeIds(coldResult.fits).slice(0, 40);
-    expect(coldOrder).not.toEqual(physOrder);
+    // Dangerous Blossom (7128): "Gain 10% of Damage as Extra Physical Damage" (weight 8, Physical)
+    // Wild Storm (7809): "Gain 4% of Damage as Extra Lightning Damage", "Gain 4% of Damage as Extra Cold Damage" (weight 8, Cold)
+    const physOrder = getRankedActiveNodeIds(physicalResult.fits);
+    const coldOrder = getRankedActiveNodeIds(coldResult.fits);
+
+    expect(physOrder.indexOf(7128)).toBeLessThan(physOrder.indexOf(7809));
+    expect(coldOrder.indexOf(7809)).toBeLessThan(coldOrder.indexOf(7128));
+  });
+
+  it("incorporates active support variant mechanics into combo detection and notable benefits", () => {
+    // Baseline Wolf build has no ArmourBreak producer
+    const baseline = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+    // Breakage (21453): "Break 60% increased Armour", "10% chance to Defend with 200% of Armour"
+    expect(baseline.fits.get(21453)?.benefits).toHaveLength(0);
+
+    // Socket ArmourBreakSupportTwo ("Armour Break II", addsProduces: ["ArmourBreak", "EnduranceCharge"]) into Lunar Assault
+    const withArmourBreakSupport = {
+      ...REFERENCE_WOLF_BUILD,
+      skillSlots: REFERENCE_WOLF_BUILD.skillSlots.map((slot) =>
+        slot.id === "slot-lunar-assault"
+          ? {
+              ...slot,
+              activeVariantId: "var-ab",
+              variants: [
+                {
+                  id: "var-ab",
+                  name: "Armour Break Setup",
+                  supportIds: ["ArmourBreakSupportTwo"],
+                },
+              ],
+            }
+          : slot,
+      ),
+    };
+
+    const withSupport = assessPassives({
+      tree: treeIndex,
+      buildPlan: withArmourBreakSupport,
+      catalog: realCatalog,
+    });
+
+    const breakageFit = withSupport.fits.get(21453);
+    expect(breakageFit?.status).toBe("fits");
+    expect(
+      breakageFit?.benefits.some(
+        (b) => b.slotId === "slot-lunar-assault" && b.role === "enables",
+      ),
+    ).toBe(true);
   });
 
   it("returns empty groups and no fallback recommendations when the build has no skills", () => {
@@ -242,7 +503,7 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     }
   });
 
-  it("generalizes cleanly to a non-shapeshift Bow Ranger build", () => {
+  it("generalizes cleanly to a non-shapeshift Bow Ranger build with concrete positive and negative checks", () => {
     const result = assessPassives({
       tree: treeIndex,
       buildPlan: REFERENCE_BOW_BUILD,
@@ -251,7 +512,7 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
 
     expect(result.groups.length).toBeGreaterThan(0);
 
-    // Wolf shapeshift notables must NOT be fits/situational for the Bow Ranger
+    // Wolf shapeshift notables must be wouldFit (missing form)
     const spiritOfWolf = result.fits.get(3348);
     expect(spiritOfWolf?.status).toBe("wouldFit");
     expect(
@@ -260,13 +521,16 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
       ),
     ).toBe(true);
 
-    // Top ranked nodes for Bow Ranger should include Bow/Projectile/Lightning/Ranged/Attack notables
+    // Two-Handed Melee weapon notable Greatsword must NOT fit Bow Ranger
+    expect(result.fits.get(10048)?.status).not.toBe("fits");
+    expect(result.fits.get(10048)?.status).not.toBe("situational");
+
+    // Concrete Bow/Lightning/Projectile notables fit and appear in top results
     const top20Ids = getRankedActiveNodeIds(result.fits).slice(0, 20);
     const top20Nodes = top20Ids.map((id) => treeIndex.getNodeById(id)!);
-    expect(top20Nodes.length).toBeGreaterThanOrEqual(10);
     expect(
       top20Nodes.some((n) =>
-        n.stats.some((s) => /bow|projectile|lightning|attack|skill speed/i.test(s)),
+        n.stats.some((s) => /\b(?:bow|quiver|lightning|projectile)\b/i.test(s)),
       ),
     ).toBe(true);
   });

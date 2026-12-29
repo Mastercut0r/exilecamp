@@ -159,6 +159,14 @@ export interface ParsedOffensiveEffect {
   readonly mechanic?: MechanicTag;
 }
 
+export interface PassiveStatScope {
+  readonly requiresAttack: boolean;
+  readonly requiresSpell: boolean;
+  readonly requiresMelee: boolean;
+  readonly requiresRanged: boolean;
+  readonly requiresProjectile: boolean;
+}
+
 export interface ParsedPassiveStatLine {
   readonly statIndex: number;
   readonly raw: string;
@@ -166,6 +174,7 @@ export interface ParsedPassiveStatLine {
   readonly target: PassiveStatTarget;
   readonly domain: PassiveStatDomain;
   readonly isDrawback: boolean;
+  readonly scope: PassiveStatScope;
   readonly conditions: readonly PassiveCondition[];
   readonly offensiveEffects: readonly ParsedOffensiveEffect[];
 }
@@ -225,6 +234,9 @@ interface ResolvedSlotProfile {
 const MINION_SUBJECT_RE =
   /^(?:your\s+)?minions?\b|^(?:your\s+)?allies\s+in\s+your\s+presence\b|\b(?:for|to|of)\s+(?:your\s+)?minions?\b|\bminions?\s+(?:have|deal|gain|recover|take|are|with|cannot|can)\b|\bminion\s+(?:damage|life|attack|cast|skill|speed|crit|accuracy|resistance|armour|evasion|energy\s+shield|area|duration|movement|elemental|physical|chaos|fire|cold|lightning)\b|\bcommand\s+skills?\b|\b(?:skeleton|undead|reviving)\s+minions?\b/i;
 
+const MINION_IN_PRESENCE_RE =
+  /\b(?:for\s+each|per|while\s+you\s+have\s+an?)\s+minions?\s+in\s+your\s+presence\b/i;
+
 const TOTEM_SUBJECT_RE =
   /^(?:your\s+)?totems?\b|\bwith\s+totems?\b|\btotem\s+(?:damage|life|attack|cast|skill|speed|placement|duration|limit|resistance|armour|activation|range)\b|\bmaximum\s+number\s+of\s+summoned\s+totems?\b|\bsummoned\s+totems?\b/i;
 
@@ -236,13 +248,24 @@ const COMPANION_SUBJECT_RE =
 const WHILE_HAVE_COMPANION_RE = /\bwhile\s+you\s+have\s+a\s+companion\b/i;
 
 const SELF_DEFENSIVE_ON_YOU_RE =
-  /\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\bdamage\s+taken\b|\btaken\s+as\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
+  /\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
+
+const HITS_AGAINST_YOU_RE = /\bhits\s+against\s+you\b/i;
+
+const ENEMY_TAKES_INCREASED_DAMAGE_RE =
+  /\benemies\b.*?\btake\s+\d+%\s+(?:increased|more)\s+(?:[\w\s]*?)?damage\b/i;
+
+const ENEMY_DEBUFF_RE =
+  /\benemies\b.*?\b(?:deal|have)\s+\d+%\s+(?:reduced|less)\b/i;
+
+const AMBIGUOUS_REDUCED_DURATION_RE =
+  /\b\d+%\s+reduced\s+skill\s+effect\s+duration\b/i;
 
 const TIME_WINDOW_RE =
   /\brecently\b|\bin\s+the\s+past\s+\d+\s+seconds?\b|\bfor\s+\d+\s+seconds?\s+after\b|\bon\s+kill\b|\bwhen\s+you\s+kill\b|\bif\s+you(?:'ve|\s+have)\s+(?:killed|crit|dealt|used|blocked|dodged|shapeshifted|cast|attacked|consumed|spent|parried|stunned|frozen|ignited|shocked|broken)\b|\bafter\s+(?:dodge\s+rolling|rolling|blocking|parrying|consuming|spending|killing|casting|attacking|shapeshifting)\b/i;
 
 const SPECIFIC_UNOWNED_SKILL_RE =
-  /\b(?:sand\s+disks?|plant\s+skills?|grenade\s+skills?|hazard\s+skills?|banner\s+skills?|offering\s+skills?|ballista\s+skills?|bolt\s+skills?|fragment\s+skills?)\b/i;
+  /\b(?:sand\s+disks?|plant\s+skills?|grenade\s+skills?|hazard\s+skills?|banner\s+skills?|offering\s+skills?|ballista\s+skills?|bolt\s+skills?|fragment\s+skills?|ambushing\s+skills?)\b/i;
 const SHIELD_RE =
   /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:shield|buckler)\b|\bfrom\s+equipped\s+(?:shield|buckler)\b|\bwith\s+shields?\b|\bwhile\s+blocking\b/i;
 
@@ -285,29 +308,83 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
   readonly mechanic: MechanicTag;
   readonly re: RegExp;
 }[] = [
-  { mechanic: "Freeze", re: /\bagainst\s+frozen\b|\bhitting\s+frozen\b|\bto\s+frozen\s+enemies\b/i },
-  { mechanic: "Chill", re: /\bagainst\s+chilled\b|\bhitting\s+chilled\b|\bto\s+chilled\s+enemies\b/i },
-  { mechanic: "Ignite", re: /\bagainst\s+ignited\b|\bhitting\s+ignited\b|\bto\s+ignited\s+enemies\b/i },
-  { mechanic: "Shock", re: /\bagainst\s+shocked\b|\bhitting\s+shocked\b|\bto\s+shocked\s+enemies\b/i },
-  { mechanic: "Bleed", re: /\bagainst\s+bleeding\b|\bhitting\s+bleeding\b/i },
-  { mechanic: "Poison", re: /\bagainst\s+poisoned\b|\bhitting\s+poisoned\b/i },
-  { mechanic: "Stun", re: /\bagainst\s+(?:heavy\s+)?stunned\b|\bagainst\s+immobilised\b/i },
-  { mechanic: "Mark", re: /\bagainst\s+marked\b|\bmarked\s+enemies\b/i },
-  { mechanic: "Curse", re: /\bagainst\s+cursed\b|\bcursed\s+enemies\b/i },
-  { mechanic: "ArmourBreak", re: /\bfully\s+broken\s+armour\b|\barmour\s+broken\b/i },
-  { mechanic: "Pin", re: /\bagainst\s+pinned\b/i },
-  { mechanic: "Blind", re: /\bagainst\s+blinded\b/i },
-  { mechanic: "Daze", re: /\bagainst\s+dazed\b/i },
+  {
+    mechanic: "Freeze",
+    re: /\bagainst\s+frozen(?:\s+(?:enemies|targets))?\b|\bhitting\s+frozen\b|\bto\s+frozen\s+enemies\b|\benemies\s+frozen\s+by\s+you\b/i,
+  },
+  {
+    mechanic: "Chill",
+    re: /\bagainst\s+chilled(?:\s+(?:enemies|targets))?\b|\bhitting\s+chilled\b|\bto\s+chilled\s+enemies\b/i,
+  },
+  {
+    mechanic: "Ignite",
+    re: /\bagainst\s+(?:ignited|burning)(?:\s+(?:enemies|targets))?\b|\bhitting\s+(?:ignited|burning)\b|\bto\s+(?:ignited|burning)\s+enemies\b/i,
+  },
+  {
+    mechanic: "Shock",
+    re: /\bagainst\s+shocked(?:\s+(?:enemies|targets))?\b|\bhitting\s+shocked\b|\bto\s+shocked\s+enemies\b/i,
+  },
+  {
+    mechanic: "Bleed",
+    re: /\bagainst\s+bleeding(?:\s+(?:enemies|targets))?\b|\bhitting\s+bleeding\b/i,
+  },
+  {
+    mechanic: "Poison",
+    re: /\bagainst\s+poisoned(?:\s+(?:enemies|targets))?\b|\bhitting\s+poisoned\b/i,
+  },
+  {
+    mechanic: "Stun",
+    re: /\bagainst\s+(?:heavy\s+)?stunned(?:\s+(?:enemies|targets))?\b|\bagainst\s+immobilised(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Mark",
+    re: /\bagainst\s+marked(?:\s+(?:enemies|targets))?\b|\bmarked\s+enemies\b|\benemies\s+you\s+mark\b/i,
+  },
+  {
+    mechanic: "Curse",
+    re: /\bagainst\s+cursed(?:\s+(?:enemies|targets))?\b|\bcursed\s+enemies\b|\benemies\s+you\s+curse\b/i,
+  },
+  {
+    mechanic: "ArmourBreak",
+    re: /\bagainst\s+enemies\s+with\s+fully\s+broken\s+armour\b|\bfully\s+broken\s+armour\b|\barmour\s+broken\b/i,
+  },
+  {
+    mechanic: "Pin",
+    re: /\bagainst\s+pinned(?:\s+(?:enemies|targets))?\b|\benemies\s+pinned\s+by\s+you\b/i,
+  },
+  {
+    mechanic: "Blind",
+    re: /\bagainst\s+blinded(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Daze",
+    re: /\bagainst\s+dazed(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Maim",
+    re: /\bagainst\s+maimed(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Hinder",
+    re: /\bagainst\s+hindered(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Exposure",
+    re: /\bagainst\s+exposed(?:\s+(?:enemies|targets))?\b/i,
+  },
 ];
 
 const SITUATIONAL_STATE_RE =
-  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied)\b|\bagainst\s+(?:rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bempowered\s+attacks?\b/i;
+  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
+
+const UNEXPLAINED_CLAUSE_RE =
+  /\b(?:while|if|when|against|after|during|per|for\s+each)\b/i;
 
 const POSITIVE_REDUCTION_RE =
-  /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage)\b|\b(?:enemies|targets)\s+(?:have|deal|take)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
+  /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
 
 const DRAWBACK_RE =
-  /\b\d+%\s+(?:reduced|less)\s+(?:armour|evasion|energy\s+shield|maximum\s+life|maximum\s+mana|life|mana|damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
+  /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?(?:armour|evasion|energy\s+shield|life|mana|(?:[\w\s]*?)?damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed|(?:freeze|chill|shock|ignite|bleeding|poison|stun)\s+duration\s+on\s+enemies)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
 
 const DEFENSIVE_STAT_RE =
   /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+faster)\b/i;
@@ -715,13 +792,16 @@ function dedupeConditions(
 
 function extractOffensiveEffects(
   lower: string,
-  target: PassiveStatTarget,
   isSelfDefensive: boolean,
 ): ParsedOffensiveEffect[] {
   if (isSelfDefensive) return [];
-  if (target === "minion" || target === "totem" || target === "companion") {
-    // Still extract offensive effect kinds so minion/totem/companion builds can match them,
-    // while non-minion/totem builds will reject them via the missing condition!
+  // Reduced/less offensive effects on player output must never grant offensive benefits
+  if (
+    /\b(?:reduced|less)\b/i.test(lower) &&
+    !ENEMY_TAKES_INCREASED_DAMAGE_RE.test(lower) &&
+    !POSITIVE_REDUCTION_RE.test(lower)
+  ) {
+    return [];
   }
 
   const effects: ParsedOffensiveEffect[] = [];
@@ -1048,40 +1128,85 @@ interface StaticParsedStatLine {
   readonly target: PassiveStatTarget;
   readonly domain: PassiveStatDomain;
   readonly isDrawback: boolean;
+  readonly scope: PassiveStatScope;
   readonly conditionTemplates: readonly StaticConditionTemplate[];
   readonly offensiveEffects: readonly ParsedOffensiveEffect[];
 }
 
 const STATIC_STAT_PARSE_CACHE = new Map<string, StaticParsedStatLine>();
 
+function extractStatScope(lower: string): PassiveStatScope {
+  const requiresSpell =
+    /\bspell\s+(?:skills?|damage|area|crit|critical|hits?)\b|\bwith\s+spells?\b|\bfor\s+spells?\b|\bspells?\s+(?:have|deal|gain)\b/i.test(
+      lower,
+    );
+  const requiresAttack =
+    /\battack\s+(?:skills?|damage|area|speed|hits?)\b|\bwith\s+attacks?\b|\bfor\s+attacks?\b|\battacks?\s+(?:have|deal|gain)\b/i.test(
+      lower,
+    );
+  const requiresMelee = /\bmelee\b/i.test(lower);
+  const requiresRanged = /\branged\b/i.test(lower);
+  const requiresProjectile =
+    /\bprojectile\s+(?:skills?|damage|speed|hits?)\b|\bwith\s+projectiles?\b|\bprojectiles?\s+(?:have|deal|gain|pierce|chain|fork|split)\b/i.test(
+      lower,
+    );
+
+  return {
+    requiresAttack,
+    requiresSpell,
+    requiresMelee,
+    requiresRanged,
+    requiresProjectile,
+  };
+}
+
+function stripPattern(text: string, re: RegExp): string {
+  const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+  return text.replace(new RegExp(re.source, flags), " ");
+}
+
 function extractStaticConditionTemplates(
   lower: string,
   target: PassiveStatTarget,
 ): StaticConditionTemplate[] {
   const templates: StaticConditionTemplate[] = [];
+  let remaining = lower;
 
-  if (target === "minion") {
+  if (target === "minion" || MINION_IN_PRESENCE_RE.test(lower)) {
     templates.push({ kind: "minion" });
+    remaining = stripPattern(remaining, MINION_IN_PRESENCE_RE);
   } else if (target === "totem" || WHILE_HAVE_TOTEM_RE.test(lower)) {
     templates.push({ kind: "totem" });
+    remaining = stripPattern(remaining, WHILE_HAVE_TOTEM_RE);
   } else if (target === "companion" || WHILE_HAVE_COMPANION_RE.test(lower)) {
     templates.push({ kind: "companion" });
+    remaining = stripPattern(remaining, WHILE_HAVE_COMPANION_RE);
   }
 
   for (const rule of FORM_RULES) {
     if (rule.re.test(lower)) {
       templates.push({ kind: "form", value: rule.name });
+      remaining = stripPattern(
+        remaining,
+        /\bwhile\s+(?:you\s+are\s+)?shapeshift(?:ed|ing)?\b|\bif\s+you\s+have\s+shapeshifted(?:\s+to\s+an\s+animal\s+form)?\b|\bwhen\s+you\s+shapeshift\b|\bafter\s+shapeshifting\b/i,
+      );
+      remaining = stripPattern(remaining, rule.re);
     }
   }
 
   for (const rule of WEAPON_RULES) {
     if (rule.re.test(lower)) {
       templates.push({ kind: "weapon", value: rule.name });
+      remaining = stripPattern(
+        remaining,
+        /\bwhile\s+(?:holding|wielding|using|both\s+of\s+your\s+hand\s+slots\s+are\s+empty)\b/i,
+      );
     }
   }
 
   if (SHIELD_RE.test(lower)) {
     templates.push({ kind: "shield", value: "Shield" });
+    remaining = stripPattern(remaining, SHIELD_RE);
   }
 
   if (TIME_WINDOW_RE.test(lower)) {
@@ -1093,16 +1218,28 @@ function extractStaticConditionTemplates(
       value: valueMatch ? valueMatch[0] : "Recently",
       fixedState: "situational",
     });
+    remaining = stripPattern(remaining, TIME_WINDOW_RE);
   }
 
   for (const rule of ENEMY_MECHANIC_STATE_RULES) {
     if (rule.re.test(lower)) {
       templates.push({ kind: "state", value: rule.mechanic });
+      remaining = stripPattern(remaining, rule.re);
     }
   }
 
   if (SITUATIONAL_STATE_RE.test(lower)) {
     templates.push({ kind: "state", fixedState: "situational" });
+    remaining = stripPattern(remaining, SITUATIONAL_STATE_RE);
+  }
+
+  // Strip benign non-condition phrases like "per second" / "hits against you" before catch-all check
+  remaining = remaining.replace(/\bper\s+second\b/gi, " ");
+  remaining = remaining.replace(/\bhits\s+against\s+you\b/gi, " ");
+
+  // Catch-all safety net: any remaining unexplained conditional clause must never evaluate to "fits"
+  if (UNEXPLAINED_CLAUSE_RE.test(remaining)) {
+    templates.push({ kind: "state", fixedState: "open" });
   }
 
   return templates;
@@ -1113,7 +1250,9 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
   if (cached) return cached;
 
   const lower = raw.toLowerCase();
+  const scope = extractStatScope(lower);
 
+  // 1. Determine target first (minion/totem/companion vs hits-against-you/self vs enemy)
   let target: PassiveStatTarget = "self";
   if (MINION_SUBJECT_RE.test(lower)) {
     target = "minion";
@@ -1129,16 +1268,77 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
   }
 
   const conditionTemplates = extractStaticConditionTemplates(lower, target);
-  const isDrawback =
-    !POSITIVE_REDUCTION_RE.test(lower) && DRAWBACK_RE.test(lower);
 
+  // 2. Derive sign & domain from target before checking generic drawback/offensive patterns
   let parsed: StaticParsedStatLine;
-  if (isDrawback) {
+
+  if (HITS_AGAINST_YOU_RE.test(lower)) {
+    // "Hits against you have X% reduced ..." -> defensive benefit; "more/increased" -> drawback
+    const isReduced = /\b(?:reduced|less)\b/i.test(lower);
+    parsed = {
+      lower,
+      target: "self",
+      domain: isReduced ? "defensive" : "drawback",
+      isDrawback: !isReduced,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (ENEMY_DEBUFF_RE.test(lower)) {
+    // "Enemies Pinned by you deal 25% reduced Damage" / "Enemies you Mark have 10% reduced Accuracy" -> defensive benefit
+    parsed = {
+      lower,
+      target: "enemy",
+      domain: "defensive",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (ENEMY_TAKES_INCREASED_DAMAGE_RE.test(lower)) {
+    // "Enemies you Mark take 10% increased Damage" / "Enemies Frozen by you take 20% increased Cold Damage" -> offensive benefit
+    const offensiveEffects = extractOffensiveEffects(lower, false);
+    parsed = {
+      lower,
+      target: "enemy",
+      domain: offensiveEffects.length > 0 ? "offensive" : "utility",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects,
+    };
+  } else if (AMBIGUOUS_REDUCED_DURATION_RE.test(lower)) {
+    // Shorter skill effect duration has ambiguous direction -> neither benefit nor drawback
+    parsed = {
+      lower,
+      target,
+      domain: "utility",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (/\btake\s+-\d+.*?\bdamage\b/i.test(lower)) {
+    // "Take -150 Physical Damage from Hits" -> defensive flat reduction
+    parsed = {
+      lower,
+      target: "self",
+      domain: "defensive",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (
+    !POSITIVE_REDUCTION_RE.test(lower) &&
+    DRAWBACK_RE.test(lower)
+  ) {
     parsed = {
       lower,
       target,
       domain: "drawback",
       isDrawback: true,
+      scope,
       conditionTemplates,
       offensiveEffects: [],
     };
@@ -1148,16 +1348,13 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
       target,
       domain: "utility",
       isDrawback: false,
+      scope,
       conditionTemplates,
       offensiveEffects: [],
     };
   } else {
     const isSelfDefensive = SELF_DEFENSIVE_ON_YOU_RE.test(lower);
-    const offensiveEffects = extractOffensiveEffects(
-      lower,
-      target,
-      isSelfDefensive,
-    );
+    const offensiveEffects = extractOffensiveEffects(lower, isSelfDefensive);
 
     let domain: PassiveStatDomain = "unknown";
     if (offensiveEffects.length > 0) {
@@ -1173,6 +1370,7 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
       target,
       domain,
       isDrawback: false,
+      scope,
       conditionTemplates,
       offensiveEffects,
     };
@@ -1271,6 +1469,7 @@ export function parsePassiveStatLine(
     target: staticParsed.target,
     domain: staticParsed.domain,
     isDrawback: staticParsed.isDrawback,
+    scope: staticParsed.scope,
     conditions,
     offensiveEffects: staticParsed.offensiveEffects,
   };
@@ -1288,6 +1487,13 @@ function lineMatchesSlotConstraints(
   if (line.target === "minion" && !slot.isMinion) return false;
   if (line.target === "totem" && !slot.isTotem) return false;
   if (line.target === "companion" && !slot.isCompanion) return false;
+
+  // Line-level skill-type / combat-style scope check
+  if (line.scope.requiresAttack && !slot.isAttack) return false;
+  if (line.scope.requiresSpell && !slot.isSpell) return false;
+  if (line.scope.requiresMelee && !slot.isMelee) return false;
+  if (line.scope.requiresRanged && !slot.isRanged) return false;
+  if (line.scope.requiresProjectile && !slot.isProjectile) return false;
 
   // Form constraints: specific forms ("in Wolf form") restrict to slots of that form,
   // while generic "while Shapeshifted" is a player state active across all skills while transformed.
@@ -1673,7 +1879,6 @@ export function assessPassives(
     }
 
     let hasAnyRecognizedLine = false;
-    let hasAnyOffensiveLine = false;
 
     const metBenefits: PassiveSkillBenefit[] = [];
     const situationalBenefits: PassiveSkillBenefit[] = [];
@@ -1684,11 +1889,6 @@ export function assessPassives(
     const metSlotBenefitCounts = new Map<string, number>();
     const situationalSlotBenefitCounts = new Map<string, number>();
     const blockedSlotBenefitCounts = new Map<string, number>();
-
-    // Track whether any offensive line has a missing/open vs situational vs met condition
-    let hasMetOffensiveBenefit = false;
-    let hasSituationalOffensiveBenefit = false;
-    let hasBlockedOffensiveBenefit = false;
 
     for (const line of effectiveLines) {
       if (line.domain !== "unknown") {
@@ -1705,8 +1905,6 @@ export function assessPassives(
       if (line.domain !== "offensive" || slots.length === 0) {
         continue;
       }
-
-      hasAnyOffensiveLine = true;
 
       // Determine line-level condition state
       const lineHasMissing = line.conditions.some((c) => c.state === "missing");
@@ -1773,16 +1971,6 @@ export function assessPassives(
           );
         }
       }
-
-      if (matchedSlotsForLine.size > 0) {
-        if (lineBlocked) {
-          hasBlockedOffensiveBenefit = true;
-        } else if (lineHasSituational) {
-          hasSituationalOffensiveBenefit = true;
-        } else {
-          hasMetOffensiveBenefit = true;
-        }
-      }
     }
 
     const dedupedConditions = dedupeConditions(allConditions);
@@ -1808,7 +1996,7 @@ export function assessPassives(
       slotBenefitCounts = situationalSlotBenefitCounts;
     } else if (
       (unlockBlocked && (metBenefits.length > 0 || situationalBenefits.length > 0)) ||
-      hasBlockedOffensiveBenefit
+      blockedBenefits.length > 0
     ) {
       status = "wouldFit";
       benefits =
@@ -1831,8 +2019,6 @@ export function assessPassives(
             : blockedSlotBenefitCounts;
     } else if (!hasAnyRecognizedLine) {
       status = "unknown";
-    } else if (hasAnyOffensiveLine && (unlockBlocked || dedupedConditions.some((c) => c.state === "missing"))) {
-      status = "noFit";
     } else {
       status = "noFit";
     }
@@ -1844,9 +2030,13 @@ export function assessPassives(
       weightedSkillCount += slotById.get(slotId)?.weight ?? 1;
     }
 
+    const benefitStatIndices = new Set<number>(benefits.map((b) => b.statIndex));
+    const effectiveBenefitLines = effectiveLines.filter((l) =>
+      benefitStatIndices.has(l.statIndex),
+    );
     const matchedGoals =
       status === "fits" || status === "situational" || status === "wouldFit"
-        ? collectMatchedFocusGoals(parsedLines, buildPlan.focusTags)
+        ? collectMatchedFocusGoals(effectiveBenefitLines, buildPlan.focusTags)
         : [];
 
     let primaryGoalHits = 0;
