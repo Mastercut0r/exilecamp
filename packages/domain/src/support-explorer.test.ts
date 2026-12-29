@@ -3087,4 +3087,144 @@ describe("delta-based ailment conflicts and context-dependent scoring for Elemen
       .find((v) => v.support.id === "AddedColdDamageSupport");
     expect(metaColdAtt?.effectCondition).toBeUndefined();
   });
+
+  it("weights Rage generation and attack speed conservatively on cooldown-gated Boss/Payoff attacks (#191)", () => {
+    const crossSlash = SKILLS_DATA.skills.find((s) => s.id === "WolfCrossSlash")!;
+    const shred = SKILLS_DATA.skills.find((s) => s.id === "WolfShred")!;
+    expect(crossSlash.skillTypes).toContain("Cooldown");
+    expect(shred.skillTypes).not.toContain("Cooldown");
+
+    const getVariants = (
+      skill: SkillDefinition,
+      role: Parameters<typeof exploreCompatibleSupports>[1],
+      options: Parameters<typeof exploreCompatibleSupports>[3] = {},
+    ) => {
+      const result = exploreCompatibleSupports(skill, role, SUPPORTS_DATA.supports, {
+        lineage: "exclude",
+        ...options,
+      });
+      const byId = new Map(
+        result.groups.flatMap((group) =>
+          group.variants.map((variant) => [variant.support.id, variant] as const),
+        ),
+      );
+      const rageGroup = result.groups.find((group) => group.gemFamily === "Rage");
+      return {
+        result,
+        rageGroup,
+        rageI: byId.get("RageSupport")!,
+        rageII: byId.get("RageSupportTwo")!,
+        rageIII: byId.get("RageSupportThree")!,
+        rapidI: byId.get("RapidAttacksSupport")!,
+        closeCombat: byId.get("CloseCombatSupport")!,
+        concentratedArea: byId.get("ConcentratedAreaSupport")!,
+      };
+    };
+
+    // 1. Cross Slash (payoff, Wolf/Cold/Freeze, no Rage need) vs Shred (freely repeatable)
+    const wolfColdFreeze = { focusTags: ["Wolf", "Cold", "Freeze"] };
+    const csPayoff = getVariants(crossSlash, "payoff", wolfColdFreeze);
+    const shredPayoff = getVariants(shred, "payoff", wolfColdFreeze);
+
+    // Rage remains compatible and discoverable in all groups, with Rage I/II/III distinct
+    expect(csPayoff.rageGroup).toBeDefined();
+    expect(csPayoff.rageI.effectCondition).toMatchObject({
+      kind: "rageGain",
+      target: crossSlash,
+      value: 3,
+    });
+    expect(csPayoff.rageI.effectCondition?.kind === "rageGain" && csPayoff.rageI.effectCondition.attackSpeed).toBeUndefined();
+    expect(csPayoff.rageII.effectCondition).toMatchObject({
+      kind: "rageGain",
+      target: crossSlash,
+      value: 5,
+    });
+    expect(csPayoff.rageII.effectCondition?.kind === "rageGain" && csPayoff.rageII.effectCondition.attackSpeed).toBeUndefined();
+    expect(csPayoff.rageIII.effectCondition).toMatchObject({
+      kind: "rageGain",
+      target: crossSlash,
+      value: 5,
+      attackSpeed: 10,
+    });
+
+    // Cooldown-gated payoff scores lower than repeatable Shred across I, II, III
+    expect(csPayoff.rageI.recommendationScore).toBeLessThan(shredPayoff.rageI.recommendationScore);
+    expect(csPayoff.rageII.recommendationScore).toBeLessThan(shredPayoff.rageII.recommendationScore);
+    expect(csPayoff.rageIII.recommendationScore).toBeLessThan(shredPayoff.rageIII.recommendationScore);
+
+    // Direct hit multipliers outrank Rage on Cross Slash Boss/Payoff without Rage need
+    expect(csPayoff.rageIII.recommendationScore).toBeLessThan(csPayoff.closeCombat.recommendationScore);
+    expect(csPayoff.rageIII.recommendationScore).toBeLessThan(csPayoff.concentratedArea.recommendationScore);
+
+    // Specific, non-generic ranking reasons
+    expect(csPayoff.rageI.primaryRankingReason?.code).toBe("cooldownLimitedRageGeneration");
+    expect(csPayoff.rageII.primaryRankingReason?.code).toBe("cooldownLimitedRageGeneration");
+    expect(csPayoff.rageIII.primaryRankingReason?.code).toBe("conditionalSpeedWhileNotAtMaxRage");
+    expect(csPayoff.rageIII.rankingReasons.map((r) => r.code)).toContain("cooldownLimitedRageGeneration");
+    expect(csPayoff.rapidI.primaryRankingReason?.code).toBe("cooldownLimitedAttackSpeed");
+    expect(csPayoff.rapidI.recommendationScore).toBeLessThan(shredPayoff.rapidI.recommendationScore);
+
+    // Empty profile: direct hit damage (Close Combat) outranks Rage on Cross Slash
+    const csEmpty = getVariants(crossSlash, "payoff", { focusTags: [] });
+    expect(csEmpty.rageIII.recommendationScore).toBeLessThan(csEmpty.closeCombat.recommendationScore);
+
+    // 2. Separate Rage goal, open Rage gap (#175), and existing Rage source
+    const csRageGoal = getVariants(crossSlash, "payoff", {
+      focusTags: ["Wolf", "Cold", "Freeze", "Rage"],
+    });
+    const csMissingRage = getVariants(crossSlash, "payoff", {
+      focusTags: ["Wolf", "Cold", "Freeze"],
+      missingMechanics: ["Rage"],
+    });
+    const csExistingRage = getVariants(crossSlash, "payoff", {
+      focusTags: ["Wolf", "Cold", "Freeze"],
+      buildProducedMechanics: ["Rage"],
+    });
+    const csRageGoalWithExisting = getVariants(crossSlash, "payoff", {
+      focusTags: ["Wolf", "Cold", "Freeze", "Rage"],
+      buildProducedMechanics: ["Rage"],
+    });
+
+    expect(csRageGoal.rageIII.recommendationScore).toBeGreaterThan(csPayoff.rageIII.recommendationScore);
+    expect(csMissingRage.rageIII.recommendationScore).toBeGreaterThan(csRageGoal.rageIII.recommendationScore);
+    expect(csMissingRage.rageI.rankingReasons.map((r) => r.code)).toContain("fillsMissingComboMechanic");
+    expect(csExistingRage.rageIII.recommendationScore).toBeLessThan(csPayoff.rageIII.recommendationScore);
+    expect(csRageGoalWithExisting.rageIII.recommendationScore).toBeLessThan(csRageGoal.rageIII.recommendationScore);
+
+    // Socketing Rage in the current slot does not count itself as an external Rage source
+    const csSocketedSelfRage = getVariants(crossSlash, "payoff", {
+      focusTags: ["Wolf", "Cold", "Freeze"],
+      socketedSupportIds: ["RageSupport"],
+    });
+    expect(csSocketedSelfRage.rageI.recommendationScore).toBe(csPayoff.rageI.recommendationScore);
+    expect(csSocketedSelfRage.rageIII.recommendationScore).toBe(csPayoff.rageIII.recommendationScore);
+
+    // 3. Controlled A/B comparison toggling ONLY the Cooldown skillType on Cross Slash
+    const crossSlashWithoutCooldown: SkillDefinition = {
+      ...crossSlash,
+      skillTypes: crossSlash.skillTypes.filter((type) => type !== "Cooldown"),
+    };
+    const csNoCd = getVariants(crossSlashWithoutCooldown, "payoff", wolfColdFreeze);
+
+    expect(csPayoff.rageI.recommendationScore).toBeLessThan(csNoCd.rageI.recommendationScore);
+    expect(csPayoff.rageII.recommendationScore).toBeLessThan(csNoCd.rageII.recommendationScore);
+    expect(csPayoff.rageIII.recommendationScore).toBeLessThan(csNoCd.rageIII.recommendationScore);
+    expect(csPayoff.rapidI.recommendationScore).toBeLessThan(csNoCd.rapidI.recommendationScore);
+    // Direct hit damage supports are NOT penalized by the Cooldown flag
+    expect(csPayoff.closeCombat.recommendationScore).toBe(csNoCd.closeCombat.recommendationScore);
+    expect(csPayoff.concentratedArea.recommendationScore).toBe(csNoCd.concentratedArea.recommendationScore);
+
+    // 4. Counter-checks: Setup and Clear on Cross Slash keep normal Rage & Speed weighting
+    const csSetup = getVariants(crossSlash, "setup", wolfColdFreeze);
+    const csSetupNoCd = getVariants(crossSlashWithoutCooldown, "setup", wolfColdFreeze);
+    expect(csSetup.rageI.recommendationScore).toBe(csSetupNoCd.rageI.recommendationScore);
+    expect(csSetup.rageIII.recommendationScore).toBe(csSetupNoCd.rageIII.recommendationScore);
+    expect(csSetup.rageI.primaryRankingReason?.code).toBe("rageGenerationOnMeleeHit");
+
+    const csClear = getVariants(crossSlash, "clear", wolfColdFreeze);
+    const csClearNoCd = getVariants(crossSlashWithoutCooldown, "clear", wolfColdFreeze);
+    expect(csClear.rageI.recommendationScore).toBe(csClearNoCd.rageI.recommendationScore);
+    expect(csClear.rageIII.recommendationScore).toBe(csClearNoCd.rageIII.recommendationScore);
+    expect(csClear.rapidI.primaryRankingReason?.code).toBe("directAttackSpeedForAttack");
+  });
 });

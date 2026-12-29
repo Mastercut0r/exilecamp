@@ -32,7 +32,9 @@ const REASON_KIND_BY_CODE: Readonly<
   targetBlocksSpeedModification: "provenConflict",
   supportBlocksTargetOwnAilmentTradeoff: "localTradeoff",
   supportBlocksTargetPrimedFreezeTradeoff: "localTradeoff",
+  cooldownLimitedAttackSpeed: "localTradeoff",
   conditionalSpeedWhileNotAtMaxRage: "openCondition",
+  cooldownLimitedRageGeneration: "openCondition",
   unprovenSelfTriggerMechanic: "openCondition",
   targetStateProfileGoalOnly: "openCondition",
   supportBlocksUncertainTargetAilment: "openCondition",
@@ -1394,5 +1396,130 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(enCondIII).toContain("30% more hit damage while you are on Low Life");
     expect(enMount.container.textContent).toContain("Switch to III");
     expect(enMount.container.textContent).not.toContain("+30% more Damage");
+  });
+
+  it("renders cooldown-aware Rage I–III and attack-speed explanations in DE and EN while preserving Rage cards (#191)", () => {
+    const crossSlashTarget: SupportRankingReason["target"] = {
+      skillId: "WolfCrossSlash",
+      skillName: { en: "Cross Slash", de: "Kreuzschlitzer" },
+      targetKind: "main",
+    };
+    const crossSlashSkill = {
+      id: "WolfCrossSlash",
+      name: "Cross Slash",
+      localizedName: { en: "Cross Slash", de: "Kreuzschlitzer" },
+    } as SkillDefinition;
+
+    const rageCooldownReason = makeReason({
+      kind: "openCondition",
+      code: "cooldownLimitedRageGeneration",
+      priority: 145,
+      target: crossSlashTarget,
+      mechanic: "Rage",
+      conditionScope: "runtimeState",
+    });
+    const rageSpeedReason = makeReason({
+      kind: "openCondition",
+      code: "conditionalSpeedWhileNotAtMaxRage",
+      priority: 110,
+      target: crossSlashTarget,
+      mechanic: "Rage",
+      conditionScope: "runtimeState",
+    });
+
+    const rageI = makeSupport({
+      id: "RageSupport",
+      name: "Rage I",
+      localizedName: { en: "Rage I", de: "Rausch I" },
+      gemFamily: "Rage",
+      tier: 1,
+      intents: ["controlSynergy"],
+      effects: [{ kind: "chargeGeneration", value: 3, statId: "gain_x_rage_on_melee_hit", label: "Generates Charges / Rage" }],
+    });
+    const rageIII = makeSupport({
+      id: "RageSupportThree",
+      name: "Rage III",
+      localizedName: { en: "Rage III", de: "Rausch III" },
+      gemFamily: "Rage",
+      tier: 5,
+      intents: ["controlSynergy", "damage"],
+      effects: [
+        { kind: "chargeGeneration", value: 5, statId: "gain_x_rage_on_melee_hit", label: "Generates Charges / Rage" },
+        { kind: "increasedSpeed", value: 10, statId: "support_rage_attack_speed_+%_while_not_at_maximum_rage", label: "+10% increased Speed" },
+      ],
+    });
+
+    const rageGroup = makeGroup([
+      makeVariant(rageI, {
+        stageLabel: "I",
+        isSocketed: true,
+        effectCondition: { kind: "rageGain", target: crossSlashSkill, value: 3 },
+        rankingReasons: [rageCooldownReason],
+        primaryRankingReason: rageCooldownReason,
+      }),
+      makeVariant(rageIII, {
+        stageLabel: "III",
+        isSocketed: false,
+        effectCondition: { kind: "rageGain", target: crossSlashSkill, value: 5, attackSpeed: 10 },
+        rankingReasons: [rageSpeedReason, rageCooldownReason],
+        primaryRankingReason: rageSpeedReason,
+      }),
+    ], {
+      gemFamily: "Rage",
+      socketedSupportId: rageI.id,
+      defaultSelectedSupportId: rageI.id,
+      rankingSupportId: rageIII.id,
+      rankingReasons: [rageSpeedReason, rageCooldownReason],
+      primaryRankingReason: rageSpeedReason,
+    });
+
+    // German (DE): Stage I socketed shows Rage card + cooldown explanation; previewing III switches to III without mutating sockets
+    const deMount = mountCard(rageGroup, "de");
+    expect(
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+    ).toContain("Kreuzschlitzer gewährt pro Nahkampftreffer bis zu 3 Wut");
+    expect(
+      deMount.container.querySelector('[data-testid="support-ranking-reason"]')?.textContent,
+    ).toContain("Kreuzschlitzer hat eine Abklingzeit");
+
+    act(() => {
+      deMount.container
+        .querySelector<HTMLButtonElement>('button[data-option-value="RageSupportThree"]')!
+        .click();
+    });
+    expect(deMount.onSocketSupport).not.toHaveBeenCalled();
+    expect(
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+    ).toContain("Angriffsgeschwindigkeit um 10 % erhöht");
+    expect(
+      deMount.container.querySelector('[data-testid="support-ranking-reason"]')?.textContent,
+    ).toContain("solange die Wut unter dem Maximum liegt");
+
+    // English (EN): cooldownLimitedAttackSpeed & cooldownLimitedRageGeneration
+    expect(
+      formatSupportRankingReason(
+        makeReason({
+          kind: "localTradeoff",
+          code: "cooldownLimitedAttackSpeed",
+          target: crossSlashTarget,
+          conditionScope: "runtimeState",
+        }),
+        "en",
+      ),
+    ).toBe("Speeds up Cross Slash's execution, but does not shorten its cooldown.");
+    expect(
+      formatSupportRankingReason(
+        makeReason({
+          kind: "localTradeoff",
+          code: "cooldownLimitedAttackSpeed",
+          target: crossSlashTarget,
+          conditionScope: "runtimeState",
+        }),
+        "de",
+      ),
+    ).toBe("Beschleunigt die Ausführung von Kreuzschlitzer, verkürzt die Abklingzeit aber nicht.");
+    expect(formatSupportRankingReason(rageCooldownReason, "en")).toBe(
+      "Cross Slash has a cooldown. Rage gain per hit is less predictable here than on freely repeatable attacks.",
+    );
   });
 });

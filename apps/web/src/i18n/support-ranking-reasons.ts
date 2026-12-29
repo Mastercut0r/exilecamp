@@ -208,9 +208,15 @@ export function formatSupportRankingReason(
       case "targetBlocksSpeedModification":
         return `${skillName} übernimmt keine Tempo-Modifikatoren.`;
 
+      // localTradeoff
+      case "cooldownLimitedAttackSpeed":
+        return `Beschleunigt die Ausführung von ${skillName}, verkürzt die Abklingzeit aber nicht.`;
+
       // openCondition
       case "conditionalSpeedWhileNotAtMaxRage":
         return "Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.";
+      case "cooldownLimitedRageGeneration":
+        return `${skillName} hat eine Abklingzeit. Wutgewinn pro Treffer ist dadurch schwerer einschätzbar als bei frei wiederholbaren Angriffen.`;
       case "unprovenSelfTriggerMechanic": {
         const suffix =
           reason.conditionScope === "profileGoal"
@@ -324,9 +330,15 @@ export function formatSupportRankingReason(
     case "targetBlocksSpeedModification":
       return `${skillName} cannot benefit from speed modifiers.`;
 
+    // localTradeoff
+    case "cooldownLimitedAttackSpeed":
+      return `Speeds up ${skillName}'s execution, but does not shorten its cooldown.`;
+
     // openCondition
     case "conditionalSpeedWhileNotAtMaxRage":
       return "Extra speed applies only while Rage is below maximum.";
+    case "cooldownLimitedRageGeneration":
+      return `${skillName} has a cooldown. Rage gain per hit is less predictable here than on freely repeatable attacks.`;
     case "unprovenSelfTriggerMechanic": {
       const suffix =
         reason.conditionScope === "profileGoal"
