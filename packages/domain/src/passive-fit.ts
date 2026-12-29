@@ -273,7 +273,7 @@ const TIME_WINDOW_RE =
 const SPECIFIC_UNOWNED_SKILL_RE =
   /\b(?:sand\s+disks?|plant\s+skills?|grenade\s+skills?|hazard\s+skills?|banner\s+skills?|offering\s+skills?|ballista\s+skills?|bolt\s+skills?|fragment\s+skills?|ambushing\s+skills?)\b/i;
 const SHIELD_RE =
-  /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:shield|buckler)\b|\bfrom\s+equipped\s+(?:shield|buckler)\b|\bwith\s+shields?\b|\bwhile\s+blocking\b/i;
+  /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:(?<!energy\s+)shield|buckler)\b|\bfrom\s+equipped\s+(?:(?<!energy\s+)shield|buckler)\b|\bwith\s+(?<!energy\s+)shields?\b|\bwhile\s+blocking\b/i;
 
 const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
   { name: "Quarterstaff", re: /\bquartersta(?:ff|ves)\b/i },
