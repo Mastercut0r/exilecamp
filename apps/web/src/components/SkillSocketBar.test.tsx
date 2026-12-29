@@ -699,4 +699,58 @@ describe("SkillSocketBar", () => {
     expect(truncatedHtml).toContain("+1 weitere Effekte");
     expect(truncatedHtml).toContain("Qualitätsbonus (20 %)");
   });
+
+  it("renders a dedicated jump button on support chips when onSelectSupport is provided without affecting the remove X button", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const supportsById = new Map(POE2_SUPPORTS.map((s) => [s.id, s]));
+
+    const interactiveHtmlDe = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="comparison"
+        locale="de"
+        messages={getUiMessages("de")}
+        onSelectSupport={() => {}}
+        onRemoveSupport={() => {}}
+      />,
+    );
+
+    expect(interactiveHtmlDe).toContain(
+      `data-testid="socket-bar-support-chip-${rapidAttacks.id}"`,
+    );
+    expect(interactiveHtmlDe).toContain(
+      `data-testid="socket-bar-support-jump-${rapidAttacks.id}"`,
+    );
+    expect(interactiveHtmlDe).toContain(
+      'title="Klicken, um zur Support-Karte zu scrollen"',
+    );
+    expect(interactiveHtmlDe).toContain("Support entfernen");
+
+    const nonInteractiveHtml = renderToStaticMarkup(
+      <SkillSocketBar
+        skill={lunarAssault}
+        skillDisplayName={lunarAssault.name}
+        supportIds={[rapidAttacks.id]}
+        supportsById={supportsById}
+        socketCount={5}
+        density="macro"
+        locale="en"
+        messages={getUiMessages("en")}
+      />,
+    );
+
+    expect(nonInteractiveHtml).toContain(
+      `data-testid="socket-bar-support-chip-${rapidAttacks.id}"`,
+    );
+    expect(nonInteractiveHtml).not.toContain(
+      `data-testid="socket-bar-support-jump-${rapidAttacks.id}"`,
+    );
+  });
 });

@@ -766,6 +766,8 @@ export const DE_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Support entfernen",
     removeSupportClickHint: "Klicken zum Entfernen",
+    jumpToSupportAriaPrefix: "Zur Support-Karte springen",
+    jumpToSupportClickHint: "Klicken, um zur Support-Karte zu scrollen",
     socketedSkillBadge: "Gesockelter aktiver Skill",
     removeSocketedSkillAriaPrefix: "Gesockelten Skill entfernen",
     metaSkillTagPrefix: "Skill",

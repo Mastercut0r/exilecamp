@@ -733,6 +733,8 @@ export const EN_MESSAGES: UiMessages = {
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Remove support",
     removeSupportClickHint: "Click to remove",
+    jumpToSupportAriaPrefix: "Jump to support card",
+    jumpToSupportClickHint: "Click to scroll to support card",
     socketedSkillBadge: "Socketed Active Skill",
     removeSocketedSkillAriaPrefix: "Remove socketed skill",
     metaSkillTagPrefix: "Skill",

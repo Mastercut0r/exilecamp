@@ -2477,3 +2477,222 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     }
   });
 });
+
+describe("SupportExplorerWorkbench click socketed support chip to scroll", () => {
+  (
+    globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }
+  ).IS_REACT_ACT_ENVIRONMENT = true;
+  const host = document.createElement("div");
+  let root: ReturnType<typeof createRoot> | undefined;
+
+  afterEach(() => {
+    if (root) {
+      act(() => {
+        root?.unmount();
+      });
+      root = undefined;
+    }
+    host.remove();
+    vi.restoreAllMocks();
+  });
+
+  function setInputValue(input: HTMLInputElement, value: string) {
+    const valueSetter = Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set;
+    act(() => {
+      valueSetter?.call(input, value);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+  }
+
+  it("scrolls to and highlights the matching SupportFamilyCard when clicking a chip body, while X only removes", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const iceBiteII = POE2_SUPPORTS.find((s) => s.id === "IceBiteSupportTwo")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const onUpdateSlotSupports = vi.fn();
+
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+
+    const build = createEmptyBuildPlan({
+      id: "b-chip-scroll",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-default",
+          variants: [
+            {
+              id: "var-default",
+              name: "Default",
+              supportIds: [iceBiteII.id, rapidAttacks.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => {
+      root!.render(
+        <SupportExplorerWorkbench
+          build={build}
+          slot={build.skillSlots[0]!}
+          skill={lunarAssault}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
+          locale="de"
+          messages={getUiMessages("de")}
+          onBackToMacroBoard={() => {}}
+          onSelectSlot={() => {}}
+          onUpdateSlotSupports={onUpdateSlotSupports}
+        />,
+      );
+    });
+
+    // Apply a search filter that hides Ice Bite II
+    const searchInput = host.querySelector<HTMLInputElement>(
+      'input[type="search"]',
+    )!;
+    setInputValue(searchInput, "Schnelle Angriffe");
+    expect(
+      host.querySelector(`[data-support-family="${iceBiteII.gemFamily}"]`),
+    ).toBeNull();
+
+    // Click the Ice Bite II chip jump button inside the variant card
+    const variantCard = host.querySelector(
+      '[data-testid="variant-card-var-default"]',
+    )!;
+    const jumpButton = variantCard.querySelector<HTMLButtonElement>(
+      `[data-testid="socket-bar-support-jump-${iceBiteII.id}"]`,
+    );
+    expect(jumpButton).toBeTruthy();
+
+    act(() => {
+      jumpButton!.click();
+    });
+
+    // Must NOT remove the support
+    expect(onUpdateSlotSupports).not.toHaveBeenCalled();
+
+    // Must relax the blocking search filter, render the target card, scroll to it, and highlight it
+    const targetCard = host.querySelector<HTMLElement>(
+      `[data-support-family="${iceBiteII.gemFamily}"]`,
+    );
+    expect(targetCard).toBeTruthy();
+    expect(targetCard?.getAttribute("data-jump-highlighted")).toBe("true");
+    expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
+
+    // Clicking the X button on the same chip removes the support without scrolling again
+    scrollIntoViewMock.mockClear();
+    const chip = variantCard.querySelector(
+      `[data-testid="socket-bar-support-chip-${iceBiteII.id}"]`,
+    )!;
+    const removeButton = chip.querySelector<HTMLButtonElement>(
+      'button[aria-label^="Support entfernen"]',
+    );
+    expect(removeButton).toBeTruthy();
+
+    act(() => {
+      removeButton!.click();
+    });
+
+    expect(onUpdateSlotSupports).toHaveBeenCalledWith("slot-lunar", "var-default", [
+      rapidAttacks.id,
+    ]);
+    expect(scrollIntoViewMock).not.toHaveBeenCalled();
+  });
+
+  it("switches to the clicked variant before scrolling when clicking a support chip in a non-active variant", () => {
+    const lunarAssault = POE2_SKILLS.find((s) => s.id === "LunarAssault")!;
+    const iceBiteII = POE2_SUPPORTS.find((s) => s.id === "IceBiteSupportTwo")!;
+    const rapidAttacks = POE2_SUPPORTS.find(
+      (s) => s.id === "RapidAttacksSupport",
+    )!;
+    const scrollIntoViewMock = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoViewMock;
+
+    const build = createEmptyBuildPlan({
+      id: "b-chip-scroll-variant-switch",
+      name: "Frost Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          role: "clear",
+          skillId: lunarAssault.id,
+          activeVariantId: "var-a",
+          variants: [
+            {
+              id: "var-a",
+              name: "Clear",
+              supportIds: [rapidAttacks.id],
+            },
+            {
+              id: "var-b",
+              name: "Boss",
+              supportIds: [iceBiteII.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    document.body.append(host);
+    root = createRoot(host);
+    act(() => {
+      root!.render(
+        <SupportExplorerWorkbench
+          build={build}
+          slot={build.skillSlots[0]!}
+          skill={lunarAssault}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
+          locale="de"
+          messages={getUiMessages("de")}
+          onBackToMacroBoard={() => {}}
+          onSelectSlot={() => {}}
+          onUpdateSlotSupports={() => {}}
+        />,
+      );
+    });
+
+    expect(
+      host
+        .querySelector('[data-testid="variant-card-var-a"]')
+        ?.getAttribute("data-editing"),
+    ).toBe("true");
+
+    const variantBCard = host.querySelector(
+      '[data-testid="variant-card-var-b"]',
+    )!;
+    const jumpButtonB = variantBCard.querySelector<HTMLButtonElement>(
+      `[data-testid="socket-bar-support-jump-${iceBiteII.id}"]`,
+    );
+    expect(jumpButtonB).toBeTruthy();
+
+    act(() => {
+      jumpButtonB!.click();
+    });
+
+    expect(
+      host
+        .querySelector('[data-testid="variant-card-var-b"]')
+        ?.getAttribute("data-editing"),
+    ).toBe("true");
+    expect(
+      host
+        .querySelector(`[data-support-family="${iceBiteII.gemFamily}"]`)
+        ?.getAttribute("data-jump-highlighted"),
+    ).toBe("true");
+    expect(scrollIntoViewMock).toHaveBeenCalledTimes(1);
+  });
+});

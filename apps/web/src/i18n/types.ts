@@ -578,6 +578,8 @@ export interface UiMessages {
     readonly manaCostSuffix: string;
     readonly removeSupportAriaPrefix: string;
     readonly removeSupportClickHint: string;
+    readonly jumpToSupportAriaPrefix: string;
+    readonly jumpToSupportClickHint: string;
     readonly socketedSkillBadge: string;
     readonly removeSocketedSkillAriaPrefix: string;
     readonly metaSkillTagPrefix: string;
