@@ -104,15 +104,11 @@ Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit de
   - Supports, die neue Mechaniken hinzufügen (z. B. `Armour Break` oder `Exposure`), aktualisieren den Makro-Kombo-Loop automatisch.
   - Build-weite Übersicht bereits vergebener Supports.
 
-### Phase 4: Passive Skill Tree – Notable-Advisor (Stufe 2)
-- Der Baum ist eine optionale Quelle für die Board-Prüfung. Alle Planungsphasen bleiben ohne Baumimport zugänglich.
-- Der Advisor arbeitet auf den gesammelten Skalierungs-Tags des Makro-Builds (optional auf 1 Skill filterbar).
-- **Ziel-Filter:** `Schaden`, `Synergie/Ailments`, `Defensive`, `Komfort/AoE/Speed`, `Keystones`.
-- **Multi-Source BFS** ab dem aktuellen Baum (oder Klassen-Startknoten) berechnet für jedes relevante Notable:
-  - Minimale Punktkosten inkl. Travel-Nodes
-  - Effizienz (Relevanz pro investiertem Punkt)
-  - Konkreter Pfad als kompakte Baum-Ausschnitt-Vorschau
-- **Interaktives Einplanen:** Vorgemerkte Notables werden temporär dem Baum zugeschlagen, sodass sich die Distanzen zu den nächsten Zielen live aktualisieren.
+### Phase 4: Passive Skill Tree – Baum-Planer (Entdecken → Merken → Route)
+- Der Baum ist eine optionale Quelle für die Board-Prüfung. Alle Planungsphasen bleiben ohne Baumimport zugänglich. Das verbindliche Gesamtkonzept samt Arbeitspaketen steht in [#209](https://github.com/Mastercut0r/path-of-exile-2/issues/209).
+- **1. Entdecken:** Notables und Keystones stehen mit Icon, Effekt-Tooltip und nachvollziehbarer Begründung im Mittelpunkt – getrennt in **Skill-/Kombo-Passung** (aus den gewählten Skills, aktiven Support-Varianten, Bedingungen und Profilprioritäten) und **Überlebens-Säulen** (aus den Defensivzielen des Profils). Unpassende Knoten bleiben unter *„Würde passen, wenn …“* samt fehlender Bedingung sichtbar.
+- **2. Merken:** Spieler sammeln relevante Knoten in einer Merkliste mit zwei Stufen (*Muss* / *Wäre schön*) und sehen auf einen Blick, ob ihre Defensivziele abgedeckt sind.
+- **3. Route:** Ausgehend vom Klassen-Startknoten (oder importierten Baum) berechnet der Planer per **Multi-Source BFS** den günstigsten gemeinsamen Streckenplan zu den gemerkten Zielen – optional mit **Punktelimit** (z. B. 20, 40 oder alle Punkte) und kompakter Positionskarte statt eines vollständigen Baum-Editors. Keine DPS- oder EHP-Schätzungen; nicht deutbare Effekte bleiben offen.
 
 ### Fachliche Referenz aus M3
 

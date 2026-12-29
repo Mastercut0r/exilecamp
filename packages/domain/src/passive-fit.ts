@@ -1,0 +1,2273 @@
+import type { BuildPlan, BuildSkillSlot } from "./build-plan-types.js";
+import { analyzeMacroCombos, resolveSlotMechanics } from "./combo-graph.js";
+import type { ComboCatalog } from "./combo-types.js";
+import type {
+  MechanicTag,
+  PassiveNode,
+  SkillDefinition,
+  SupportDefinition,
+} from "./data-types.js";
+import { resolveBuildProfilePriorities } from "./focus-tags.js";
+import type { PassiveTreeIndex } from "./notable-advisor.js";
+import { resolvePassiveNodeForClass } from "./passive-node.js";
+import { resolveSkillFocus, type SkillFocus } from "./skill-categorization.js";
+
+// ---------------------------------------------------------------------------
+// Public Contract (#204)
+// ---------------------------------------------------------------------------
+
+export type PassiveFitStatus =
+  | "fits"
+  | "situational"
+  | "wouldFit"
+  | "noFit"
+  | "unknown";
+
+export type PassiveConditionKind =
+  | "form"
+  | "weapon"
+  | "shield"
+  | "totem"
+  | "minion"
+  | "companion"
+  | "ascendancy"
+  | "timeWindow"
+  | "state";
+
+export type PassiveConditionState = "met" | "situational" | "missing" | "open";
+
+export interface PassiveCondition {
+  readonly kind: PassiveConditionKind;
+  /** e.g. "Wolf", "Quarterstaff", "Oracle", "Recently" */
+  readonly value?: string;
+  readonly state: PassiveConditionState;
+}
+
+export interface PassiveSkillBenefit {
+  readonly slotId: string;
+  readonly skillId: string;
+  /** direct: Skill wird stärker. enables: Skill bereitet besser vor. payoff: Skill profitiert von der Vorbereitung. */
+  readonly role: "direct" | "enables" | "payoff";
+  readonly statIndex: number;
+}
+
+export interface PassiveFitReason {
+  readonly code: string;
+  readonly params: Readonly<Record<string, string>>;
+}
+
+export interface PassiveFit {
+  readonly nodeId: number;
+  readonly status: PassiveFitStatus;
+  readonly benefits: readonly PassiveSkillBenefit[];
+  readonly matchedGoals: readonly string[];
+  readonly conditions: readonly PassiveCondition[];
+  readonly drawbacks: readonly number[];
+  readonly score: number;
+  readonly reasons: readonly PassiveFitReason[];
+}
+
+export type PassiveGroup =
+  | { readonly kind: "multiSkill"; readonly nodeIds: readonly number[] }
+  | {
+      readonly kind: "combo";
+      readonly mechanic: MechanicTag;
+      readonly producerSlotIds: readonly string[];
+      readonly consumerSlotIds: readonly string[];
+      readonly nodeIds: readonly number[];
+    }
+  | {
+      readonly kind: "skill";
+      readonly slotId: string;
+      readonly nodeIds: readonly number[];
+    };
+
+export interface AssessPassivesInput {
+  readonly tree: PassiveTreeIndex;
+  readonly buildPlan: BuildPlan;
+  readonly catalog: ComboCatalog;
+}
+
+export interface AssessPassivesResult {
+  readonly fits: ReadonlyMap<number, PassiveFit>;
+  readonly groups: readonly PassiveGroup[];
+  readonly wouldFit: readonly number[];
+}
+
+// ---------------------------------------------------------------------------
+// Shared Effect & Condition Parsing Building Blocks (reusable by #211)
+// ---------------------------------------------------------------------------
+
+export type PassiveStatTarget =
+  | "self"
+  | "enemy"
+  | "minion"
+  | "totem"
+  | "companion";
+
+export type PassiveStatDomain =
+  | "offensive"
+  | "defensive"
+  | "utility"
+  | "drawback"
+  | "unknown";
+
+export type PassiveDamageType =
+  | "Physical"
+  | "Elemental"
+  | "Cold"
+  | "Fire"
+  | "Lightning"
+  | "Chaos";
+
+export type OffensiveEffectKind =
+  | "genericDamage"
+  | "attackDamage"
+  | "meleeDamage"
+  | "rangedDamage"
+  | "projectileDamage"
+  | "spellDamage"
+  | "areaDamage"
+  | "attackAreaDamage"
+  | "damageOverTime"
+  | "damageType"
+  | "extraDamage"
+  | "penetration"
+  | "skillSpeed"
+  | "attackSpeed"
+  | "castSpeed"
+  | "crit"
+  | "accuracy"
+  | "areaOfEffect"
+  | "attackAreaOfEffect"
+  | "projectile"
+  | "cooldown"
+  | "duration"
+  | "warcry"
+  | "mark"
+  | "curse"
+  | "herald"
+  | "strike"
+  | "slam"
+  | "channelling"
+  | "mechanic";
+
+export interface ParsedOffensiveEffect {
+  readonly kind: OffensiveEffectKind;
+  readonly damageType?: PassiveDamageType;
+  readonly sourceDamageType?: PassiveDamageType;
+  readonly mechanic?: MechanicTag;
+}
+
+export interface PassiveStatScope {
+  readonly requiresAttack: boolean;
+  readonly requiresSpell: boolean;
+  readonly requiresMelee: boolean;
+  readonly requiresRanged: boolean;
+  readonly requiresProjectile: boolean;
+}
+
+export interface ParsedPassiveStatLine {
+  readonly statIndex: number;
+  readonly raw: string;
+  readonly lower: string;
+  readonly target: PassiveStatTarget;
+  readonly domain: PassiveStatDomain;
+  readonly isDrawback: boolean;
+  readonly scope: PassiveStatScope;
+  readonly conditions: readonly PassiveCondition[];
+  readonly offensiveEffects: readonly ParsedOffensiveEffect[];
+}
+
+export interface BuildConditionContext {
+  readonly className: string;
+  readonly ascendancyName?: string;
+  readonly importedNodeIds: ReadonlySet<number>;
+  readonly forms: ReadonlySet<string>;
+  readonly hasShapeshiftDamageSkill: boolean;
+  readonly weapons: ReadonlySet<string>;
+  readonly hasShieldSkill: boolean;
+  readonly hasTotemSkill: boolean;
+  readonly hasMinionSkill: boolean;
+  readonly hasCompanionSkill: boolean;
+  readonly producedMechanics: ReadonlySet<MechanicTag>;
+  readonly consumedMechanics: ReadonlySet<MechanicTag>;
+}
+
+interface ResolvedSlotProfile {
+  readonly slot: BuildSkillSlot;
+  readonly skill: SkillDefinition;
+  readonly focus: SkillFocus;
+  readonly weight: number;
+  readonly isDamaging: boolean;
+  readonly isAttack: boolean;
+  readonly isSpell: boolean;
+  readonly isMelee: boolean;
+  readonly isRanged: boolean;
+  readonly isArea: boolean;
+  readonly isProjectile: boolean;
+  readonly isStrike: boolean;
+  readonly isSlam: boolean;
+  readonly isWarcry: boolean;
+  readonly isMark: boolean;
+  readonly isCurse: boolean;
+  readonly isHerald: boolean;
+  readonly isChannelling: boolean;
+  readonly hasDuration: boolean;
+  readonly hasCooldown: boolean;
+  readonly hasAttackOrCastTime: boolean;
+  readonly isDamageOverTime: boolean;
+  readonly isMinion: boolean;
+  readonly isTotem: boolean;
+  readonly isCompanion: boolean;
+  readonly forms: ReadonlySet<string>;
+  readonly weapons: ReadonlySet<string>;
+  readonly damageTypes: ReadonlySet<PassiveDamageType>;
+  readonly produces: ReadonlySet<MechanicTag>;
+  readonly consumes: ReadonlySet<MechanicTag>;
+}
+
+// ---------------------------------------------------------------------------
+// Regex Patterns
+// ---------------------------------------------------------------------------
+
+const MINION_SUBJECT_RE =
+  /^(?:your\s+)?minions?\b|^(?:your\s+)?allies\s+in\s+your\s+presence\b|\b(?:for|to|of)\s+(?:your\s+)?minions?\b|\bminions?\s+(?:have|deal|gain|recover|take|are|with|cannot|can)\b|\bminion\s+(?:damage|life|attack|cast|skill|speed|crit|accuracy|resistance|armour|evasion|energy\s+shield|area|duration|movement|elemental|physical|chaos|fire|cold|lightning)\b|\bcommand\s+skills?\b|\b(?:skeleton|undead|reviving)\s+minions?\b/i;
+
+const MINION_IN_PRESENCE_RE =
+  /\b(?:for\s+each|per|while\s+you\s+have\s+an?)\s+minions?\s+in\s+your\s+presence\b/i;
+
+const TOTEM_SUBJECT_RE =
+  /^(?:your\s+)?totems?\b|\bwith\s+totems?\b|\btotem\s+(?:damage|life|attack|cast|skill|speed|placement|duration|limit|resistance|armour|activation|range)\b|\bmaximum\s+number\s+of\s+summoned\s+totems?\b|\bsummoned\s+totems?\b/i;
+
+const WHILE_HAVE_TOTEM_RE = /\bwhile\s+you\s+have\s+a\s+totem\b/i;
+
+const COMPANION_SUBJECT_RE =
+  /^(?:your\s+)?companions?\b|\bcompanion\s+(?:damage|life|attack|cast|speed|crit|resistance|armour)\b/i;
+
+const WHILE_HAVE_COMPANION_RE = /\bwhile\s+you\s+have\s+a\s+companion\b/i;
+
+const SELF_DEFENSIVE_ON_YOU_RE =
+  /\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
+
+const HITS_AGAINST_YOU_RE = /\bhits\s+against\s+you\b/i;
+
+const ENEMY_TAKES_INCREASED_DAMAGE_RE =
+  /\benemies\b.*?\btake\s+\d+%\s+(?:increased|more)\s+(?:[\w\s]*?)?damage\b/i;
+
+const ENEMY_DEBUFF_RE =
+  /\b(?:enemies|targets)\b.*?\b(?:(?:deal|have)\s+\d+%\s+(?:reduced|less)|cannot\b)/i;
+
+const DEFENSIVE_SELF_PROTECTION_RE =
+  /\bcannot\s+inflict\b.*?\bon\s+you\b|\btake\s+\d+%\s+less\s+(?:[\w\s]*?)?damage\b/i;
+
+const AMBIGUOUS_REDUCED_DURATION_RE =
+  /\b\d+%\s+reduced\s+skill\s+effect\s+duration\b/i;
+
+const TIME_WINDOW_CLAUSE_RE =
+  /\b(?:if|when|per|for\s+each|against)\b(?:(?!\b(?:while|if|when|against|after|during|per|for\s+each)\b)[^,;.])*?\b(?:recently|in\s+the\s+past\s+\d+\s+seconds?)\b/i;
+
+const TIME_WINDOW_RE =
+  /\brecently\b|\bin\s+the\s+past\s+\d+\s+seconds?\b|\bfor\s+\d+\s+seconds?\s+after\b|\bon\s+kill\b|\bwhen\s+you\s+kill\b|\bif\s+you(?:'ve|\s+have)\s+(?:killed|crit|dealt|used|blocked|dodged|shapeshifted|cast|attacked|consumed|spent|parried|stunned|frozen|ignited|shocked|broken)\b|\bafter\s+(?:dodge\s+rolling|rolling|blocking|parrying|consuming|spending|killing|casting|attacking|shapeshifting)\b/i;
+
+const SPECIFIC_UNOWNED_SKILL_RE =
+  /\b(?:sand\s+disks?|plant\s+skills?|grenade\s+skills?|hazard\s+skills?|banner\s+skills?|offering\s+skills?|ballista\s+skills?|bolt\s+skills?|fragment\s+skills?|ambushing\s+skills?)\b/i;
+const SHIELD_RE =
+  /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:shield|buckler)\b|\bfrom\s+equipped\s+(?:shield|buckler)\b|\bwith\s+shields?\b|\bwhile\s+blocking\b/i;
+
+const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
+  { name: "Quarterstaff", re: /\bquartersta(?:ff|ves)\b/i },
+  { name: "Crossbow", re: /\bcrossbows?\b/i },
+  { name: "Bow", re: /\bbows?\b/i },
+  { name: "Spear", re: /\bspears?\b/i },
+  { name: "Mace", re: /\bmaces?\b/i },
+  { name: "Axe", re: /\baxes?\b/i },
+  { name: "Sword", re: /\bswords?\b/i },
+  { name: "Claw", re: /\bclaws?\b/i },
+  { name: "Dagger", re: /\bdaggers?\b/i },
+  { name: "Flail", re: /\bflails?\b/i },
+  { name: "Wand", re: /\bwands?\b/i },
+  { name: "Staff", re: /\b(?<!quarter)sta(?:ff|ves)\b/i },
+  { name: "Talisman", re: /\btalismans?\b/i },
+  {
+    name: "Unarmed",
+    re: /\bunarmed\b|\bboth\s+of\s+your\s+hand\s+slots\s+are\s+empty\b/i,
+  },
+  { name: "Quiver", re: /\bquivers?\b/i },
+  { name: "TwoHanded", re: /\btwo[\s-]handed\b/i },
+  { name: "OneHanded", re: /\bone[\s-]handed\b/i },
+  { name: "DualWield", re: /\bdual\s+wield(?:ing)?\b/i },
+];
+
+const FORM_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
+  { name: "Wolf", re: /\bin\s+wolf\s+form\b|\bwolf\s+skills?\b/i },
+  { name: "Bear", re: /\bin\s+bear\s+form\b|\bbear\s+skills?\b/i },
+  { name: "Wyvern", re: /\bin\s+wyvern\s+form\b|\bwyvern\s+skills?\b/i },
+  { name: "Demon", re: /\bin\s+demon\s+form\b|\bdemon\s+form\b/i },
+  {
+    name: "Shapeshift",
+    re: /\bshapeshift(?:ed|ing)?\b|\banimal\s+form\b/i,
+  },
+];
+
+const ENEMY_MECHANIC_STATE_RULES: readonly {
+  readonly mechanic: MechanicTag;
+  readonly re: RegExp;
+}[] = [
+  {
+    mechanic: "Freeze",
+    re: /\bagainst\s+frozen(?:\s+(?:enemies|targets))?\b|\bhitting\s+frozen\b|\bto\s+frozen\s+enemies\b|\benemies\s+frozen\s+by\s+you\b/i,
+  },
+  {
+    mechanic: "Chill",
+    re: /\bagainst\s+chilled(?:\s+(?:enemies|targets))?\b|\bhitting\s+chilled\b|\bto\s+chilled\s+enemies\b/i,
+  },
+  {
+    mechanic: "Ignite",
+    re: /\bagainst\s+(?:ignited|burning)(?:\s+(?:enemies|targets))?\b|\bhitting\s+(?:ignited|burning)\b|\bto\s+(?:ignited|burning)\s+enemies\b/i,
+  },
+  {
+    mechanic: "Shock",
+    re: /\bagainst\s+shocked(?:\s+(?:enemies|targets))?\b|\bhitting\s+shocked\b|\bto\s+shocked\s+enemies\b/i,
+  },
+  {
+    mechanic: "Bleed",
+    re: /\bagainst\s+bleeding(?:\s+(?:enemies|targets))?\b|\bhitting\s+bleeding\b/i,
+  },
+  {
+    mechanic: "Poison",
+    re: /\bagainst\s+poisoned(?:\s+(?:enemies|targets))?\b|\bhitting\s+poisoned\b/i,
+  },
+  {
+    mechanic: "Stun",
+    re: /\bagainst\s+(?:heavy\s+)?stunned(?:\s+(?:enemies|targets))?\b|\bagainst\s+immobilised(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Mark",
+    re: /\bagainst\s+marked(?:\s+(?:enemies|targets))?\b|\bmarked\s+enemies\b|\benemies\s+you\s+mark\b/i,
+  },
+  {
+    mechanic: "Curse",
+    re: /\bagainst\s+cursed(?:\s+(?:enemies|targets))?\b|\bcursed\s+enemies\b|\benemies\s+you\s+curse\b/i,
+  },
+  {
+    mechanic: "ArmourBreak",
+    re: /\bagainst\s+enemies\s+with\s+fully\s+broken\s+armour\b|\bfully\s+broken\s+armour\b|\barmour\s+broken\b/i,
+  },
+  {
+    mechanic: "Pin",
+    re: /\bagainst\s+pinned(?:\s+(?:enemies|targets))?\b|\benemies\s+pinned\s+by\s+you\b/i,
+  },
+  {
+    mechanic: "Blind",
+    re: /\bagainst\s+blinded(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Daze",
+    re: /\bagainst\s+dazed(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Maim",
+    re: /\bagainst\s+maimed(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Hinder",
+    re: /\bagainst\s+hindered(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Exposure",
+    re: /\bagainst\s+exposed(?:\s+(?:enemies|targets))?\b/i,
+  },
+];
+
+const SITUATIONAL_STATE_RE =
+  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
+
+const UNEXPLAINED_CLAUSE_RE =
+  /\b(?:while|if|when|against|after|during|per|for\s+each)\b[^,;.]+/i;
+
+const POSITIVE_REDUCTION_RE =
+  /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
+
+const DRAWBACK_RE =
+  /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?(?:armour|evasion|energy\s+shield|life|mana|(?:[\w\s]*?)?damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed|(?:freeze|chill|shock|ignite|bleeding|poison|stun)\s+duration\s+on\s+enemies)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
+
+const DEFENSIVE_STAT_RE =
+  /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+faster)\b/i;
+
+const UTILITY_STAT_RE =
+  /\b(?:strength|dexterity|intelligence|all\s+attributes|maximum\s+mana|mana\s+regeneration|mana\s+leech|mana\s+on\s+kill|mana\s+cost|cost\s+of\s+skills|flask|charm|movement\s+speed|light\s+radius|rarity\s+of\s+items|quantity\s+of\s+items|gold|presence\s+area|spirit|skill\s+gem|attribute\s+requirements|dodge\s+roll|weapon\s+swap|gem\s+quality|jewel|socket)\b/i;
+
+// ---------------------------------------------------------------------------
+// Build Context & Slot Resolution
+// ---------------------------------------------------------------------------
+
+function normalizeLowerSet(values: readonly string[] | undefined): Set<string> {
+  const set = new Set<string>();
+  if (!values) return set;
+  for (const value of values) {
+    set.add(value.toLowerCase());
+  }
+  return set;
+}
+
+function extractSkillWeapons(skill: SkillDefinition): Set<string> {
+  const weapons = new Set<string>();
+  const typesLower = normalizeLowerSet(skill.skillTypes);
+  const reqs = skill.weaponRequirements ?? [];
+
+  if (typesLower.has("bow")) weapons.add("Bow");
+  if (typesLower.has("crossbowskill") || typesLower.has("crossbowammoskill")) {
+    weapons.add("Crossbow");
+  }
+  if (typesLower.has("spear")) weapons.add("Spear");
+
+  for (const req of reqs) {
+    const r = req.toLowerCase();
+    // Skip generic martial weapon requirements (e.g. Heralds) for specific weapon checks
+    if (r.startsWith("any ") && !r.includes("shield")) continue;
+
+    if (r.includes("quarterstaff")) {
+      weapons.add("Quarterstaff");
+      weapons.add("TwoHanded");
+    } else if (r.includes("crossbow")) {
+      weapons.add("Crossbow");
+      weapons.add("TwoHanded");
+    } else if (r.includes("bow")) {
+      weapons.add("Bow");
+      weapons.add("Quiver");
+      weapons.add("TwoHanded");
+    } else if (r.includes("talisman")) {
+      weapons.add("Talisman");
+      weapons.add("TwoHanded");
+    } else if (r.includes("spear")) {
+      weapons.add("Spear");
+      weapons.add("OneHanded");
+    } else if (r.includes("dagger")) {
+      weapons.add("Dagger");
+      weapons.add("OneHanded");
+      if (r.includes("dual")) weapons.add("DualWield");
+    } else if (r.includes("mace")) {
+      weapons.add("Mace");
+      if (r.includes("two hand")) weapons.add("TwoHanded");
+      if (r.includes("one hand")) weapons.add("OneHanded");
+    } else if (r.includes("sword")) {
+      weapons.add("Sword");
+      if (r.includes("two hand")) weapons.add("TwoHanded");
+      if (r.includes("one hand")) weapons.add("OneHanded");
+      if (r.includes("dual")) weapons.add("DualWield");
+    } else if (r.includes("axe")) {
+      weapons.add("Axe");
+    } else if (r.includes("claw")) {
+      weapons.add("Claw");
+    } else if (r.includes("flail")) {
+      weapons.add("Flail");
+    } else if (r.includes("wand")) {
+      weapons.add("Wand");
+    } else if (r.includes("staff")) {
+      weapons.add("Staff");
+      weapons.add("TwoHanded");
+    } else if (r.includes("unarmed")) {
+      weapons.add("Unarmed");
+    }
+  }
+
+  return weapons;
+}
+
+function extractSkillForms(skill: SkillDefinition): Set<string> {
+  const forms = new Set<string>();
+  const typesLower = normalizeLowerSet(skill.skillTypes);
+  const tagsLower = normalizeLowerSet(skill.tags);
+
+  if (typesLower.has("wolf") || tagsLower.has("wolf")) forms.add("Wolf");
+  if (typesLower.has("bear") || tagsLower.has("bear")) forms.add("Bear");
+  if (typesLower.has("wyvern") || tagsLower.has("wyvern")) forms.add("Wyvern");
+  if (
+    typesLower.has("shapeshift") ||
+    tagsLower.has("shapeshift") ||
+    forms.size > 0
+  ) {
+    forms.add("Shapeshift");
+  }
+  return forms;
+}
+
+function extractSkillDamageTypes(
+  skill: SkillDefinition,
+  isAttack: boolean,
+): Set<PassiveDamageType> {
+  const dmg = new Set<PassiveDamageType>();
+  const typesLower = normalizeLowerSet(skill.skillTypes);
+  const tagsLower = normalizeLowerSet(skill.tags);
+
+  if (typesLower.has("cold") || tagsLower.has("cold")) {
+    dmg.add("Cold");
+    dmg.add("Elemental");
+  }
+  if (typesLower.has("fire") || tagsLower.has("fire")) {
+    dmg.add("Fire");
+    dmg.add("Elemental");
+  }
+  if (typesLower.has("lightning") || tagsLower.has("lightning")) {
+    dmg.add("Lightning");
+    dmg.add("Elemental");
+  }
+  if (typesLower.has("chaos") || tagsLower.has("chaos")) {
+    dmg.add("Chaos");
+  }
+  if (typesLower.has("physical") || tagsLower.has("physical")) {
+    dmg.add("Physical");
+  } else if (isAttack) {
+    // In PoE 2, 100% physical-to-elemental conversion happens before increased modifiers,
+    // so skills like Herald of Ice (100% converted to Cold) do not scale with Physical Damage.
+    const damagingParts = (skill.skillParts ?? []).filter(
+      (p) => p.dealsHitDamage !== false,
+    );
+    const fullyConvertedAway =
+      damagingParts.length > 0 &&
+      damagingParts.every((p) => {
+        const totalConv = (p.physicalConversion ?? []).reduce(
+          (sum, c) => sum + c.percent,
+          0,
+        );
+        return totalConv >= 100;
+      });
+    if (!fullyConvertedAway) {
+      dmg.add("Physical");
+    }
+  }
+
+  return dmg;
+}
+
+function buildSlotProfiles(
+  buildPlan: BuildPlan,
+  catalog: ComboCatalog,
+): {
+  readonly slots: readonly ResolvedSlotProfile[];
+  readonly context: BuildConditionContext;
+} {
+  const skillsById = new Map<string, SkillDefinition>();
+  for (const s of catalog.skills) {
+    skillsById.set(s.id, s);
+  }
+  const supportsById = new Map<string, SupportDefinition>();
+  for (const sup of catalog.supports) {
+    supportsById.set(sup.id, sup);
+  }
+
+  const slots: ResolvedSlotProfile[] = [];
+  const allForms = new Set<string>();
+  const allWeapons = new Set<string>();
+  const allProduced = new Set<MechanicTag>();
+  const allConsumed = new Set<MechanicTag>();
+  let hasShapeshiftDamageSkill = false;
+  let hasShieldSkill = false;
+  let hasTotemSkill = false;
+  let hasMinionSkill = false;
+  let hasCompanionSkill = false;
+
+  for (const slot of buildPlan.skillSlots) {
+    if (!slot.skillId) continue;
+    const skill = skillsById.get(slot.skillId);
+    if (!skill) continue;
+
+    const typesLower = normalizeLowerSet(skill.skillTypes);
+    const tagsLower = normalizeLowerSet(skill.tags);
+    const resolvedMechanics = resolveSlotMechanics(
+      slot,
+      skillsById,
+      supportsById,
+    );
+
+    const produces = new Set<MechanicTag>();
+    const consumes = new Set<MechanicTag>();
+    if (resolvedMechanics) {
+      for (const p of resolvedMechanics.produces) {
+        produces.add(p.mechanic);
+        allProduced.add(p.mechanic);
+      }
+      for (const c of resolvedMechanics.consumes) {
+        consumes.add(c.mechanic);
+        allConsumed.add(c.mechanic);
+      }
+    }
+
+    const focus = resolveSkillFocus(slot.role);
+    const weight = focus === "payoff" || focus === "clear" ? 2 : 1;
+
+    const isAttack = typesLower.has("attack") || tagsLower.has("attack");
+    const isSpell = typesLower.has("spell") || tagsLower.has("spell");
+    const isMelee = typesLower.has("melee") || tagsLower.has("melee");
+    const isRanged =
+      typesLower.has("rangedattack") ||
+      typesLower.has("bow") ||
+      typesLower.has("crossbowskill") ||
+      (!isMelee && (typesLower.has("projectile") || tagsLower.has("projectile")));
+    const isArea = typesLower.has("area");
+    const isProjectile =
+      typesLower.has("projectile") || tagsLower.has("projectile");
+    const isStrike = typesLower.has("strike") || tagsLower.has("strike");
+    const isSlam = typesLower.has("slam") || tagsLower.has("slam");
+    const isWarcry = typesLower.has("warcry") || tagsLower.has("warcry");
+    const isMark = typesLower.has("mark") || tagsLower.has("mark");
+    const isCurse = typesLower.has("curse") || tagsLower.has("curse");
+    const isHerald = typesLower.has("herald") || tagsLower.has("herald");
+    const isChannelling =
+      typesLower.has("channelled") || tagsLower.has("channelling");
+    const hasDuration =
+      typesLower.has("duration") || tagsLower.has("duration");
+    const hasCooldown =
+      typesLower.has("cooldown") || tagsLower.has("cooldown");
+    const hasAttackOrCastTime = !typesLower.has("noattackorcasttime");
+    const isDamageOverTime =
+      typesLower.has("damageovertime") ||
+      produces.has("Bleed") ||
+      produces.has("Poison") ||
+      produces.has("Ignite");
+
+    const isMinion =
+      typesLower.has("minion") ||
+      typesLower.has("createsminion") ||
+      typesLower.has("createsskeletonminion") ||
+      typesLower.has("createsundeadminion") ||
+      typesLower.has("createsdemonminion") ||
+      typesLower.has("commandableminion") ||
+      typesLower.has("commandsminions");
+
+    const isTotem =
+      typesLower.has("summonstotem") ||
+      typesLower.has("totemcastsalone") ||
+      typesLower.has("totemsareballistae") ||
+      typesLower.has("unlimitedtotems");
+
+    const isCompanion =
+      typesLower.has("companion") ||
+      typesLower.has("createscompanion") ||
+      typesLower.has("createspackcompanion");
+
+    const isShield =
+      typesLower.has("shieldskill") ||
+      (skill.weaponRequirements ?? []).some((w) => /shield/i.test(w));
+
+    const isDamaging =
+      !(isWarcry && typesLower.has("buff")) &&
+      (typesLower.has("hit") ||
+        typesLower.has("damage") ||
+        typesLower.has("damageovertime") ||
+        isAttack ||
+        (isSpell && !typesLower.has("buff") && !isMark && !isCurse));
+
+    const forms = extractSkillForms(skill);
+    const weapons = extractSkillWeapons(skill);
+    const damageTypes = extractSkillDamageTypes(skill, isAttack);
+
+    for (const f of forms) allForms.add(f);
+    for (const w of weapons) allWeapons.add(w);
+    if (isDamaging && forms.has("Shapeshift")) {
+      hasShapeshiftDamageSkill = true;
+    }
+    if (isShield) hasShieldSkill = true;
+    if (isTotem) hasTotemSkill = true;
+    if (isMinion) hasMinionSkill = true;
+    if (isCompanion) hasCompanionSkill = true;
+
+    slots.push({
+      slot,
+      skill,
+      focus,
+      weight,
+      isDamaging,
+      isAttack,
+      isSpell,
+      isMelee,
+      isRanged,
+      isArea,
+      isProjectile,
+      isStrike,
+      isSlam,
+      isWarcry,
+      isMark,
+      isCurse,
+      isHerald,
+      isChannelling,
+      hasDuration,
+      hasCooldown,
+      hasAttackOrCastTime,
+      isDamageOverTime,
+      isMinion,
+      isTotem,
+      isCompanion,
+      forms,
+      weapons,
+      damageTypes,
+      produces,
+      consumes,
+    });
+  }
+
+  const context: BuildConditionContext = {
+    className: buildPlan.meta.className,
+    ...(buildPlan.meta.ascendancyName !== undefined
+      ? { ascendancyName: buildPlan.meta.ascendancyName }
+      : {}),
+    importedNodeIds: new Set(buildPlan.meta.importedNodeIds),
+    forms: allForms,
+    hasShapeshiftDamageSkill,
+    weapons: allWeapons,
+    hasShieldSkill,
+    hasTotemSkill,
+    hasMinionSkill,
+    hasCompanionSkill,
+    producedMechanics: allProduced,
+    consumedMechanics: allConsumed,
+  };
+
+  return { slots, context };
+}
+
+/**
+ * Builds the `BuildConditionContext` from a `BuildPlan` and `ComboCatalog`.
+ * Exported so #211 (`passive-survival.ts`) can evaluate the exact same
+ * conditions (forms, weapons, shield, totem, minion, companion, ascendancy)
+ * without duplicating logic.
+ */
+export function buildPassiveConditionContext(
+  buildPlan: BuildPlan,
+  catalog: ComboCatalog,
+): BuildConditionContext {
+  return buildSlotProfiles(buildPlan, catalog).context;
+}
+
+// ---------------------------------------------------------------------------
+// Condition & Stat Line Parsing (reusable by #211)
+// ---------------------------------------------------------------------------
+
+/**
+ * Evaluates a node's `unlock` constraint (e.g. Oracle `The Unseen Path`)
+ * against the active build context.
+ */
+export function evaluateNodeUnlockCondition(
+  node: PassiveNode,
+  context: BuildConditionContext,
+): PassiveCondition | undefined {
+  if (!node.unlock) return undefined;
+
+  const ascendancyMatches =
+    node.unlock.ascendancyName !== undefined &&
+    context.ascendancyName !== undefined &&
+    node.unlock.ascendancyName.toLowerCase() ===
+      context.ascendancyName.toLowerCase();
+
+  const requiredNodesMet =
+    node.unlock.nodeIds.length > 0 &&
+    node.unlock.nodeIds.every((id) => context.importedNodeIds.has(id));
+
+  const state: PassiveConditionState =
+    ascendancyMatches || requiredNodesMet ? "met" : "missing";
+
+  return {
+    kind: "ascendancy",
+    ...(node.unlock.ascendancyName !== undefined
+      ? { value: node.unlock.ascendancyName }
+      : {}),
+    state,
+  };
+}
+
+function dedupeConditions(
+  conditions: readonly PassiveCondition[],
+): PassiveCondition[] {
+  const seen = new Map<string, PassiveCondition>();
+  const stateRank: Record<PassiveConditionState, number> = {
+    missing: 4,
+    open: 3,
+    situational: 2,
+    met: 1,
+  };
+  for (const cond of conditions) {
+    const key = `${cond.kind}:${cond.value ?? ""}`;
+    const existing = seen.get(key);
+    if (!existing || stateRank[cond.state] > stateRank[existing.state]) {
+      seen.set(key, cond);
+    }
+  }
+  return [...seen.values()];
+}
+
+function extractOffensiveEffects(
+  lower: string,
+  isSelfDefensive: boolean,
+): ParsedOffensiveEffect[] {
+  if (isSelfDefensive) return [];
+  // Reduced/less offensive effects on player output must never grant offensive benefits
+  if (
+    /\b(?:reduced|less)\b/i.test(lower) &&
+    !ENEMY_TAKES_INCREASED_DAMAGE_RE.test(lower) &&
+    !POSITIVE_REDUCTION_RE.test(lower)
+  ) {
+    return [];
+  }
+
+  const effects: ParsedOffensiveEffect[] = [];
+
+  // 1. Extra Damage ("Gain X% of [SourceType] Damage as Extra Cold/Fire/Lightning/Physical/Chaos/random Element")
+  const extraMatch = lower.match(
+    /\bgain\s+\d+%\s+of\s+(?:(cold|fire|lightning|physical|chaos|elemental)\s+)?damage\s+as\s+extra\s+(cold|fire|lightning|physical|chaos|elemental|damage\s+of\s+a\s+random\s+element)\b/i,
+  );
+  if (extraMatch) {
+    const srcRaw = extraMatch[1]?.toLowerCase();
+    const sourceDamageType: PassiveDamageType | undefined =
+      srcRaw === "cold"
+        ? "Cold"
+        : srcRaw === "fire"
+          ? "Fire"
+          : srcRaw === "lightning"
+            ? "Lightning"
+            : srcRaw === "physical"
+              ? "Physical"
+              : srcRaw === "chaos"
+                ? "Chaos"
+                : srcRaw === "elemental"
+                  ? "Elemental"
+                  : undefined;
+    const elemRaw = extraMatch[2]!.toLowerCase();
+    const damageType: PassiveDamageType = elemRaw.includes("cold")
+      ? "Cold"
+      : elemRaw.includes("fire")
+        ? "Fire"
+        : elemRaw.includes("lightning")
+          ? "Lightning"
+          : elemRaw.includes("physical")
+            ? "Physical"
+            : elemRaw.includes("chaos")
+              ? "Chaos"
+              : "Elemental";
+    effects.push({
+      kind: "extraDamage",
+      damageType,
+      ...(sourceDamageType !== undefined ? { sourceDamageType } : {}),
+    });
+  }
+
+  // 2. Resistance Penetration ("Damage Penetrates X% of Enemy Elemental/Cold/... Resistances")
+  const penMatch = lower.match(
+    /\bpenetrates?\s+\d+%\s+(?:of\s+)?(?:enemy\s+)?(elemental|cold|fire|lightning|chaos)\s+resistances?\b/i,
+  );
+  if (penMatch) {
+    const elemRaw = penMatch[1]!.toLowerCase();
+    const damageType: PassiveDamageType =
+      elemRaw === "cold"
+        ? "Cold"
+        : elemRaw === "fire"
+          ? "Fire"
+          : elemRaw === "lightning"
+            ? "Lightning"
+            : elemRaw === "chaos"
+              ? "Chaos"
+              : "Elemental";
+    effects.push({ kind: "penetration", damageType });
+  }
+
+  // 3. Speed
+  if (/\b(?:increased|more)\s+skill\s+speed\b/i.test(lower)) {
+    effects.push({ kind: "skillSpeed" });
+  } else {
+    if (/\b(?:increased|more)\s+(?:melee\s+|bow\s+|crossbow\s+)?attack\s+speed\b/i.test(lower)) {
+      effects.push({ kind: "attackSpeed" });
+    }
+    if (/\b(?:increased|more)\s+cast\s+speed\b/i.test(lower)) {
+      effects.push({ kind: "castSpeed" });
+    }
+  }
+
+  // 4. Crit & Accuracy
+  if (
+    /\b(?:critical\s+hit\s+chance|critical\s+damage\s+bonus|critical\s+strike)\b/i.test(
+      lower,
+    ) &&
+    !/\breduced\s+extra\s+damage\s+from\s+critical\b/i.test(lower)
+  ) {
+    effects.push({ kind: "crit" });
+  }
+  if (/\baccuracy\s+rating\b/i.test(lower)) {
+    effects.push({ kind: "accuracy" });
+  }
+
+  // 5. Area of Effect & Projectiles (exclude "Presence Area of Effect" and warcry/curse/mark-scoped AoE)
+  const isScopedSkillType =
+    /\bwarcry\b|\bwarcries\b|\bcurse\s+skills?\b|\bmark\s+skills?\b|\bherald\s+skills?\b|\bstrike\s+skills?\b|\bslam\s+skills?\b|\bchannelling\s+skills?\b/i.test(
+      lower,
+    );
+
+  if (
+    !/\bpresence\s+area\s+of\s+effect\b/i.test(lower) &&
+    !isScopedSkillType
+  ) {
+    if (
+      /\barea\s+of\s+effect\s+(?:for|of)\s+attacks\b|\battack\s+area\s+of\s+effect\b/i.test(
+        lower,
+      )
+    ) {
+      effects.push({ kind: "attackAreaOfEffect" });
+    } else if (/\barea\s+of\s+effect\b/i.test(lower)) {
+      effects.push({ kind: "areaOfEffect" });
+    }
+  }
+  if (
+    /\b(?:projectile\s+speed|additional\s+projectiles?|projectiles?\s+(?:pierce|chain|fork|split)|chance\s+to\s+pierce|chain\s+\+?\d+|pierce\s+an?\s+additional)\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "projectile" });
+  }
+
+  // 6. Specific skill categories
+  if (/\bcooldown\s+recovery\s+rate\b/i.test(lower)) {
+    effects.push({ kind: "cooldown" });
+  }
+  if (/\bskill\s+effect\s+duration\b/i.test(lower)) {
+    effects.push({ kind: "duration" });
+  }
+  if (/\bwarcry\b|\bwarcries\b/i.test(lower)) {
+    effects.push({ kind: "warcry" });
+  }
+  if (/\bherald\s+skills?\b|\bwhile\s+affected\s+by\s+a\s+herald\b/i.test(lower)) {
+    effects.push({ kind: "herald" });
+  }
+  if (/\bstrike\s+skills?\b|\bmelee\s+strike\s+range\b/i.test(lower)) {
+    effects.push({ kind: "strike" });
+  }
+  if (/\bslam\s+skills?\b|\baftershock\b/i.test(lower)) {
+    effects.push({ kind: "slam" });
+  }
+  if (/\bchannelling\s+skills?\b/i.test(lower)) {
+    effects.push({ kind: "channelling" });
+  }
+
+  // 7. Mechanics (strictly offensive / enemy-targeted; never "on you" or thresholds)
+  if (
+    /\bfreeze\s+buildup\b|\bfreeze\s+duration\s+on\s+enemies\b|\bchill\s+and\s+freeze\s+duration\b|\binflict\s+freeze\b|\bchance\s+to\s+freeze\b|\bfrozen\s+enemies\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Freeze" });
+  }
+  if (
+    /\bmagnitude\s+of\s+chill\b|\bchill\s+duration\s+on\s+enemies\b|\bchill\s+and\s+freeze\s+duration\b|\bchill\s+effect\b|\binflict\s+chill\b|\bchilled\s+enemies\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Chill" });
+  }
+  if (
+    /\bchance\s+to\s+shock\b|\bmagnitude\s+of\s+shock\b|\bshock\s+duration\b|\bshocked\s+enemies\b|\binflict\s+shock\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Shock" });
+  }
+  if (
+    /\bchance\s+to\s+ignite\b|\bmagnitude\s+of\s+ignite\b|\bignite\s+duration\b|\bflammability\b|\bignited\s+enemies\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Ignite" });
+  }
+  if (
+    /\bchance\s+to\s+bleed\b|\bmagnitude\s+of\s+bleeding\b|\bbleeding\s+duration\b|\baggravate\s+bleeding\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Bleed" });
+  }
+  if (
+    /\bchance\s+to\s+poison\b|\bmagnitude\s+of\s+poison\b|\bpoison\s+duration\b|\badditional\s+poison\b|\bmaximum\s+number\s+of\s+poisons?\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Poison" });
+  }
+  if (
+    /\bstun\s+buildup\b|\bheavy\s+stun\b|\bstun\s+duration\b/i.test(lower) &&
+    !/\bstun\s+threshold\b/i.test(lower)
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Stun" });
+  }
+  if (
+    /\bbreak\s+\d+%\s+increased\s+armour\b|\barmour\s+break\b|\bfully\s+broken\s+armour\b/i.test(
+      lower,
+    )
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "ArmourBreak" });
+  }
+  if (/\brage\b/i.test(lower) && !/\bencourag/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Rage" });
+  }
+  if (/\bmarked\s+enemies\b|\bmark\s+(?:effect|duration|skills?)\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Mark" });
+  }
+  if (/\bcursed\s+enemies\b|\bcurse\s+(?:effect|duration|activation|skills?|magnitude)\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Curse" });
+  }
+  if (/\bempowered\s+attacks?\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Empower" });
+  }
+  if (/\bexposure\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Exposure" });
+  }
+  if (/\bpin\s+buildup\b|\bpinned\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Pin" });
+  }
+  if (/\bdaze\s+buildup\b|\bdazed\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Daze" });
+  }
+  if (/\bchance\s+to\s+blind\b|\bblind\s+effect\b|\bblinded\s+enemies\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Blind" });
+  }
+  if (/\bchance\s+to\s+maim\b|\bmaimed\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Maim" });
+  }
+  if (/\bendurance\s+charge/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "EnduranceCharge" });
+  }
+  if (/\bfrenzy\s+charge/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "FrenzyCharge" });
+  }
+  if (/\bpower\s+charge/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "PowerCharge" });
+  }
+  if (/\bcorpses?\b/i.test(lower)) {
+    effects.push({ kind: "mechanic", mechanic: "Corpse" });
+  }
+
+  // 8. Damage modifiers (avoid matching defensive "Damage taken" or already-matched "Extra Damage" / "Penetrates")
+  if (
+    /\bdamage\b/i.test(lower) &&
+    !/\bdamage\s+taken\b/i.test(lower) &&
+    !/\bextra\s+damage\s+from\s+critical\b/i.test(lower) &&
+    !/\barmour\s+also\s+applies\s+to\b/i.test(lower) &&
+    !extraMatch &&
+    !penMatch
+  ) {
+    let matchedSpecificDamage = false;
+
+    if (/\bdamage\s+over\s+time\b|\b(?:bleeding|poison|ignite|ailment)\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageOverTime" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bphysical\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Physical" });
+      matchedSpecificDamage = true;
+    }
+    if (/\belemental\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Elemental" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bcold\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Cold" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bfire\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Fire" });
+      matchedSpecificDamage = true;
+    }
+    if (/\blightning\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Lightning" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bchaos\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "damageType", damageType: "Chaos" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bmelee\s+(?:[\w\s]*?)?damage\b/i.test(lower)) {
+      effects.push({ kind: "meleeDamage" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bprojectile\s+(?:[\w\s]*?)?damage\b/i.test(lower)) {
+      effects.push({ kind: "projectileDamage" });
+      matchedSpecificDamage = true;
+    }
+    if (/\b(?:bow|crossbow|ranged)\s+(?:[\w\s]*?)?damage\b/i.test(lower)) {
+      effects.push({ kind: "rangedDamage" });
+      matchedSpecificDamage = true;
+    }
+    if (/\battack\s+area\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "attackAreaDamage" });
+      matchedSpecificDamage = true;
+    } else if (/\barea\s+damage\b/i.test(lower)) {
+      effects.push({ kind: "areaDamage" });
+      matchedSpecificDamage = true;
+    }
+    if (/\bspell\s+(?:[\w\s]*?)?damage\b/i.test(lower)) {
+      effects.push({ kind: "spellDamage" });
+      matchedSpecificDamage = true;
+    }
+    if (/\battack\s+(?:[\w\s]*?)?damage\b/i.test(lower)) {
+      effects.push({ kind: "attackDamage" });
+      matchedSpecificDamage = true;
+    }
+
+    if (
+      !matchedSpecificDamage &&
+      !isScopedSkillType &&
+      /\b(?:increased|more)\s+(?:[\w\s]*?)?damage\b|\badds\s+\d+\s+to\s+\d+\b|\bdamage\s+with\s+(?:hits|attacks|skills|weapons|bows|crossbows|quarterstaves|maces|spears|swords|axes|daggers|claws|flails|wands|staves|talismans)\b/i.test(
+        lower,
+      )
+    ) {
+      effects.push({ kind: "genericDamage" });
+    }
+  }
+
+  return effects;
+}
+
+interface StaticConditionTemplate {
+  readonly kind: PassiveConditionKind;
+  readonly value?: string;
+  readonly fixedState?: PassiveConditionState;
+}
+
+interface StaticParsedStatLine {
+  readonly lower: string;
+  readonly target: PassiveStatTarget;
+  readonly domain: PassiveStatDomain;
+  readonly isDrawback: boolean;
+  readonly scope: PassiveStatScope;
+  readonly conditionTemplates: readonly StaticConditionTemplate[];
+  readonly offensiveEffects: readonly ParsedOffensiveEffect[];
+}
+
+const STATIC_STAT_PARSE_CACHE = new Map<string, StaticParsedStatLine>();
+
+function extractStatScope(lower: string): PassiveStatScope {
+  const requiresSpell =
+    /\bspell\s+(?:skills?|damage|area|crit|critical|hits?)\b|\bwith\s+spells?\b|\bfor\s+spells?\b|\bspells?\s+(?:have|deal|gain)\b/i.test(
+      lower,
+    );
+  const requiresAttack =
+    /\battack\s+(?:skills?|damage|area|speed|hits?)\b|\bwith\s+attacks?\b|\bfor\s+attacks?\b|\battacks?\s+(?:have|deal|gain)\b/i.test(
+      lower,
+    );
+  const requiresMelee = /\bmelee\b/i.test(lower);
+  const requiresRanged = /\branged\b/i.test(lower);
+  const requiresProjectile =
+    /\bprojectile\s+(?:skills?|damage|speed|hits?)\b|\bwith\s+projectiles?\b|\bprojectiles?\s+(?:have|deal|gain|pierce|chain|fork|split)\b/i.test(
+      lower,
+    );
+
+  return {
+    requiresAttack,
+    requiresSpell,
+    requiresMelee,
+    requiresRanged,
+    requiresProjectile,
+  };
+}
+
+function stripPattern(text: string, re: RegExp): string {
+  const flags = re.flags.includes("g") ? re.flags : `${re.flags}g`;
+  return text.replace(new RegExp(re.source, flags), " ");
+}
+
+function extractStaticConditionTemplates(
+  lower: string,
+  target: PassiveStatTarget,
+): StaticConditionTemplate[] {
+  const templates: StaticConditionTemplate[] = [];
+  let remaining = lower;
+
+  if (target === "minion" || MINION_IN_PRESENCE_RE.test(lower)) {
+    templates.push({ kind: "minion" });
+    remaining = stripPattern(remaining, MINION_IN_PRESENCE_RE);
+  } else if (target === "totem" || WHILE_HAVE_TOTEM_RE.test(lower)) {
+    templates.push({ kind: "totem" });
+    remaining = stripPattern(remaining, WHILE_HAVE_TOTEM_RE);
+  } else if (target === "companion" || WHILE_HAVE_COMPANION_RE.test(lower)) {
+    templates.push({ kind: "companion" });
+    remaining = stripPattern(remaining, WHILE_HAVE_COMPANION_RE);
+  }
+
+  for (const rule of FORM_RULES) {
+    if (rule.re.test(lower)) {
+      templates.push({ kind: "form", value: rule.name });
+      remaining = stripPattern(
+        remaining,
+        /\bwhile\s+(?:you\s+are\s+)?shapeshift(?:ed|ing)?\b|\bif\s+you\s+have\s+shapeshifted(?:\s+to\s+an\s+animal\s+form)?\b|\bwhen\s+you\s+shapeshift\b|\bafter\s+shapeshifting\b/i,
+      );
+      remaining = stripPattern(remaining, rule.re);
+    }
+  }
+
+  for (const rule of WEAPON_RULES) {
+    if (rule.re.test(lower)) {
+      templates.push({ kind: "weapon", value: rule.name });
+      remaining = stripPattern(
+        remaining,
+        /\bwhile\s+(?:holding|wielding|using|both\s+of\s+your\s+hand\s+slots\s+are\s+empty)\b/i,
+      );
+    }
+  }
+
+  if (SHIELD_RE.test(lower)) {
+    templates.push({ kind: "shield", value: "Shield" });
+    remaining = stripPattern(remaining, SHIELD_RE);
+  }
+
+  if (TIME_WINDOW_RE.test(lower)) {
+    const valueMatch = lower.match(
+      /\brecently\b|\bin\s+the\s+past\s+\d+\s+seconds?\b|\bon\s+kill\b/i,
+    );
+    templates.push({
+      kind: "timeWindow",
+      value: valueMatch ? valueMatch[0] : "Recently",
+      fixedState: "situational",
+    });
+    remaining = stripPattern(remaining, TIME_WINDOW_CLAUSE_RE);
+    remaining = stripPattern(remaining, TIME_WINDOW_RE);
+  }
+
+  for (const rule of ENEMY_MECHANIC_STATE_RULES) {
+    if (rule.re.test(lower)) {
+      templates.push({ kind: "state", value: rule.mechanic });
+      remaining = stripPattern(remaining, rule.re);
+    }
+  }
+
+  const sitMatch = lower.match(SITUATIONAL_STATE_RE);
+  if (sitMatch) {
+    templates.push({
+      kind: "state",
+      value: sitMatch[0].trim(),
+      fixedState: "situational",
+    });
+    remaining = stripPattern(remaining, SITUATIONAL_STATE_RE);
+  }
+
+  // Strip benign non-condition phrases like "per second" / "hits against you" before catch-all check
+  remaining = remaining.replace(/\bper\s+second\b/gi, " ");
+  remaining = remaining.replace(/\bhits\s+against\s+you\b/gi, " ");
+
+  // Catch-all safety net: any remaining unexplained conditional clause must never evaluate to "fits"
+  const openMatch = remaining.match(UNEXPLAINED_CLAUSE_RE);
+  if (openMatch) {
+    templates.push({
+      kind: "state",
+      value: openMatch[0].trim(),
+      fixedState: "open",
+    });
+  }
+
+  return templates;
+}
+
+function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
+  const cached = STATIC_STAT_PARSE_CACHE.get(raw);
+  if (cached) return cached;
+
+  const lower = raw.toLowerCase();
+  const scope = extractStatScope(lower);
+
+  // 1. Determine target first (minion/totem/companion vs hits-against-you/self vs enemy)
+  let target: PassiveStatTarget = "self";
+  if (MINION_SUBJECT_RE.test(lower)) {
+    target = "minion";
+  } else if (TOTEM_SUBJECT_RE.test(lower)) {
+    target = "totem";
+  } else if (COMPANION_SUBJECT_RE.test(lower)) {
+    target = "companion";
+  } else if (
+    /\benemies?\b|\btargets?\b/i.test(lower) &&
+    !SELF_DEFENSIVE_ON_YOU_RE.test(lower)
+  ) {
+    target = "enemy";
+  }
+
+  const conditionTemplates = extractStaticConditionTemplates(lower, target);
+
+  // 2. Derive sign & domain from target before checking generic drawback/offensive patterns
+  let parsed: StaticParsedStatLine;
+
+  if (HITS_AGAINST_YOU_RE.test(lower)) {
+    // "Hits against you have X% reduced ..." -> defensive benefit; "more/increased" -> drawback
+    const isReduced = /\b(?:reduced|less)\b/i.test(lower);
+    parsed = {
+      lower,
+      target: "self",
+      domain: isReduced ? "defensive" : "drawback",
+      isDrawback: !isReduced,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (ENEMY_DEBUFF_RE.test(lower)) {
+    // "Enemies Pinned by you deal 25% reduced Damage" / "Enemies you Mark have 10% reduced Accuracy" -> defensive benefit
+    parsed = {
+      lower,
+      target: "enemy",
+      domain: "defensive",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (ENEMY_TAKES_INCREASED_DAMAGE_RE.test(lower)) {
+    // "Enemies you Mark take 10% increased Damage" / "Enemies Frozen by you take 20% increased Cold Damage" -> offensive benefit
+    const offensiveEffects = extractOffensiveEffects(lower, false);
+    parsed = {
+      lower,
+      target: "enemy",
+      domain: offensiveEffects.length > 0 ? "offensive" : "utility",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects,
+    };
+  } else if (AMBIGUOUS_REDUCED_DURATION_RE.test(lower)) {
+    // Shorter skill effect duration has ambiguous direction -> neither benefit nor drawback
+    parsed = {
+      lower,
+      target,
+      domain: "utility",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (/\btake\s+-\d+.*?\bdamage\b/i.test(lower) || DEFENSIVE_SELF_PROTECTION_RE.test(lower)) {
+    // "Take -150 Physical Damage from Hits", "Take 30% less Damage from Hits ...", "cannot inflict Bleeding on you"
+    parsed = {
+      lower,
+      target: "self",
+      domain: "defensive",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (
+    !POSITIVE_REDUCTION_RE.test(lower) &&
+    DRAWBACK_RE.test(lower)
+  ) {
+    parsed = {
+      lower,
+      target,
+      domain: "drawback",
+      isDrawback: true,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else if (SPECIFIC_UNOWNED_SKILL_RE.test(lower)) {
+    parsed = {
+      lower,
+      target,
+      domain: "utility",
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects: [],
+    };
+  } else {
+    const isSelfDefensive = SELF_DEFENSIVE_ON_YOU_RE.test(lower);
+    const offensiveEffects = extractOffensiveEffects(lower, isSelfDefensive);
+
+    let domain: PassiveStatDomain = "unknown";
+    if (offensiveEffects.length > 0) {
+      domain = "offensive";
+    } else if (isSelfDefensive || DEFENSIVE_STAT_RE.test(lower)) {
+      domain = "defensive";
+    } else if (UTILITY_STAT_RE.test(lower)) {
+      domain = "utility";
+    }
+
+    parsed = {
+      lower,
+      target,
+      domain,
+      isDrawback: false,
+      scope,
+      conditionTemplates,
+      offensiveEffects,
+    };
+  }
+
+  STATIC_STAT_PARSE_CACHE.set(raw, parsed);
+  return parsed;
+}
+
+function resolveConditionTemplates(
+  templates: readonly StaticConditionTemplate[],
+  context: BuildConditionContext,
+): PassiveCondition[] {
+  if (templates.length === 0) return [];
+  const conditions: PassiveCondition[] = [];
+
+  for (const tpl of templates) {
+    if (tpl.fixedState !== undefined) {
+      conditions.push({
+        kind: tpl.kind,
+        ...(tpl.value !== undefined ? { value: tpl.value } : {}),
+        state: tpl.fixedState,
+      });
+      continue;
+    }
+
+    let state: PassiveConditionState = "missing";
+    switch (tpl.kind) {
+      case "minion":
+        state = context.hasMinionSkill ? "met" : "missing";
+        break;
+      case "totem":
+        state = context.hasTotemSkill ? "met" : "missing";
+        break;
+      case "companion":
+        state = context.hasCompanionSkill ? "met" : "missing";
+        break;
+      case "form":
+        state =
+          tpl.value === "Shapeshift"
+            ? context.hasShapeshiftDamageSkill
+              ? "met"
+              : "missing"
+            : tpl.value && context.forms.has(tpl.value)
+              ? "met"
+              : "missing";
+        break;
+      case "weapon":
+        state =
+          tpl.value && context.weapons.has(tpl.value) ? "met" : "missing";
+        break;
+      case "shield":
+        state = context.hasShieldSkill ? "met" : "open";
+        break;
+      case "state":
+        state =
+          tpl.value && context.producedMechanics.has(tpl.value as MechanicTag)
+            ? "met"
+            : "missing";
+        break;
+      default:
+        state = "missing";
+        break;
+    }
+
+    conditions.push({
+      kind: tpl.kind,
+      ...(tpl.value !== undefined ? { value: tpl.value } : {}),
+      state,
+    });
+  }
+
+  return dedupeConditions(conditions);
+}
+
+/**
+ * Parses a single passive stat line into target, domain, conditions,
+ * drawback flag, and offensive effects.
+ * Exported so #211 (`passive-survival.ts`) reuses the exact same parser.
+ */
+export function parsePassiveStatLine(
+  raw: string,
+  statIndex: number,
+  context: BuildConditionContext,
+): ParsedPassiveStatLine {
+  const staticParsed = getStaticParsedStatLine(raw);
+  const conditions = resolveConditionTemplates(
+    staticParsed.conditionTemplates,
+    context,
+  );
+
+  return {
+    statIndex,
+    raw,
+    lower: staticParsed.lower,
+    target: staticParsed.target,
+    domain: staticParsed.domain,
+    isDrawback: staticParsed.isDrawback,
+    scope: staticParsed.scope,
+    conditions,
+    offensiveEffects: staticParsed.offensiveEffects,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Skill Matching & Focus Goal Matching
+// ---------------------------------------------------------------------------
+
+function lineMatchesSlotConstraints(
+  line: ParsedPassiveStatLine,
+  slot: ResolvedSlotProfile,
+): boolean {
+  // Target check
+  if (line.target === "minion" && !slot.isMinion) return false;
+  if (line.target === "totem" && !slot.isTotem) return false;
+  if (line.target === "companion" && !slot.isCompanion) return false;
+
+  // Line-level skill-type / combat-style scope check
+  if (line.scope.requiresAttack && !slot.isAttack) return false;
+  if (line.scope.requiresSpell && !slot.isSpell) return false;
+  if (line.scope.requiresMelee && !slot.isMelee) return false;
+  if (line.scope.requiresRanged && !slot.isRanged) return false;
+  if (line.scope.requiresProjectile && !slot.isProjectile) return false;
+
+  // Form constraints: specific forms ("in Wolf form") restrict to slots of that form,
+  // while generic "while Shapeshifted" is a player state active across all skills while transformed.
+  const specificFormConds = line.conditions.filter(
+    (c) => c.kind === "form" && c.value !== "Shapeshift",
+  );
+  if (specificFormConds.some((c) => c.state === "met")) {
+    const matchesAnyMetForm = specificFormConds.some(
+      (c) => c.value !== undefined && slot.forms.has(c.value),
+    );
+    if (!matchesAnyMetForm) return false;
+  }
+
+  // Weapon constraints on this line: if met by the build, restrict to slots using that weapon
+  const weaponConds = line.conditions.filter((c) => c.kind === "weapon");
+  if (weaponConds.some((c) => c.state === "met")) {
+    const matchesAnyMetWeapon = weaponConds.some(
+      (c) => c.value !== undefined && slot.weapons.has(c.value),
+    );
+    if (!matchesAnyMetWeapon) return false;
+  }
+
+  return true;
+}
+
+function matchEffectToSlot(
+  effect: ParsedOffensiveEffect,
+  slot: ResolvedSlotProfile,
+): "direct" | "enables" | "payoff" | undefined {
+  switch (effect.kind) {
+    case "genericDamage":
+      return slot.isDamaging ? "direct" : undefined;
+    case "attackDamage":
+      return slot.isAttack ? "direct" : undefined;
+    case "meleeDamage":
+      return slot.isMelee ? "direct" : undefined;
+    case "rangedDamage":
+      return slot.isRanged ? "direct" : undefined;
+    case "projectileDamage":
+      return slot.isProjectile ? "direct" : undefined;
+    case "spellDamage":
+      return slot.isSpell && slot.isDamaging ? "direct" : undefined;
+    case "areaDamage":
+      return slot.isArea && slot.isDamaging ? "direct" : undefined;
+    case "attackAreaDamage":
+      return slot.isAttack && slot.isArea && slot.isDamaging ? "direct" : undefined;
+    case "damageOverTime":
+      return slot.isDamageOverTime ? "direct" : undefined;
+    case "damageType":
+      return effect.damageType &&
+        slot.isDamaging &&
+        slot.damageTypes.has(effect.damageType)
+        ? "direct"
+        : undefined;
+    case "extraDamage":
+      if (!slot.isDamaging) return undefined;
+      if (
+        effect.sourceDamageType &&
+        !slot.damageTypes.has(effect.sourceDamageType)
+      ) {
+        return undefined;
+      }
+      return "direct";
+    case "penetration":
+      return effect.damageType &&
+        slot.isDamaging &&
+        slot.damageTypes.has(effect.damageType)
+        ? "direct"
+        : undefined;
+    case "skillSpeed":
+      return "direct";
+    case "attackSpeed":
+      return slot.isAttack && slot.hasAttackOrCastTime ? "direct" : undefined;
+    case "castSpeed":
+      return slot.isSpell && slot.hasAttackOrCastTime ? "direct" : undefined;
+    case "crit":
+      return slot.isDamaging && slot.hasAttackOrCastTime ? "direct" : undefined;
+    case "accuracy":
+      return slot.isAttack && slot.hasAttackOrCastTime ? "direct" : undefined;
+    case "areaOfEffect":
+      return slot.isArea ? "direct" : undefined;
+    case "attackAreaOfEffect":
+      return slot.isAttack && slot.isArea ? "direct" : undefined;
+    case "projectile":
+      return slot.isProjectile ? "direct" : undefined;
+    case "cooldown":
+      return slot.hasCooldown ? "direct" : undefined;
+    case "duration":
+      return slot.hasDuration ? "direct" : undefined;
+    case "warcry":
+      return slot.isWarcry ? "direct" : undefined;
+    case "mark":
+      return slot.isMark ? "direct" : undefined;
+    case "curse":
+      return slot.isCurse ? "direct" : undefined;
+    case "herald":
+      return slot.isHerald ? "direct" : undefined;
+    case "strike":
+      return slot.isStrike ? "direct" : undefined;
+    case "slam":
+      return slot.isSlam ? "direct" : undefined;
+    case "channelling":
+      return slot.isChannelling ? "direct" : undefined;
+    case "mechanic": {
+      if (!effect.mechanic) return undefined;
+      if (slot.produces.has(effect.mechanic)) return "enables";
+      if (slot.consumes.has(effect.mechanic)) return "payoff";
+      return undefined;
+    }
+  }
+}
+
+const DEFENSIVE_FOCUS_TAGS = new Set([
+  "Life",
+  "Armour",
+  "Evasion",
+  "EnergyShield",
+  "Block",
+  "Mana",
+]);
+
+function collectMatchedFocusGoals(
+  lines: readonly ParsedPassiveStatLine[],
+  focusTags: readonly string[],
+): string[] {
+  const matched = new Set<string>();
+  const offensiveLines = lines.filter((l) => l.domain === "offensive");
+  if (offensiveLines.length === 0) return [];
+
+  for (const tag of focusTags) {
+    if (DEFENSIVE_FOCUS_TAGS.has(tag)) continue;
+
+    for (const line of offensiveLines) {
+      const hasForm = (name: string) =>
+        line.conditions.some((c) => c.kind === "form" && c.value === name);
+      const hasWeapon = (name: string) =>
+        line.conditions.some((c) => c.kind === "weapon" && c.value === name);
+      const hasEffectKind = (kind: OffensiveEffectKind) =>
+        line.offensiveEffects.some((e) => e.kind === kind);
+      const hasDamageType = (dt: PassiveDamageType) =>
+        line.offensiveEffects.some(
+          (e) =>
+            (e.kind === "damageType" ||
+              e.kind === "extraDamage" ||
+              e.kind === "penetration") &&
+            (e.damageType === dt ||
+              (e.damageType === "Elemental" &&
+                (dt === "Cold" || dt === "Fire" || dt === "Lightning"))),
+        );
+      const hasMechanic = (m: MechanicTag) =>
+        line.offensiveEffects.some(
+          (e) => e.kind === "mechanic" && e.mechanic === m,
+        );
+
+      let isMatch = false;
+      switch (tag) {
+        case "Wolf":
+          isMatch = hasForm("Wolf") || hasForm("Shapeshift");
+          break;
+        case "Bear":
+          isMatch = hasForm("Bear") || hasForm("Shapeshift");
+          break;
+        case "Wyvern":
+          isMatch = hasForm("Wyvern") || hasForm("Shapeshift");
+          break;
+        case "Shapeshift":
+          isMatch =
+            hasForm("Shapeshift") ||
+            hasForm("Wolf") ||
+            hasForm("Bear") ||
+            hasForm("Wyvern");
+          break;
+        case "Bow":
+          isMatch = hasWeapon("Bow") || hasWeapon("Quiver");
+          break;
+        case "Crossbow":
+          isMatch = hasWeapon("Crossbow");
+          break;
+        case "Quarterstaff":
+          isMatch = hasWeapon("Quarterstaff");
+          break;
+        case "Spear":
+          isMatch = hasWeapon("Spear");
+          break;
+        case "Melee":
+          isMatch =
+            hasEffectKind("meleeDamage") ||
+            hasEffectKind("strike") ||
+            hasEffectKind("slam");
+          break;
+        case "Ranged":
+          isMatch =
+            hasEffectKind("rangedDamage") ||
+            hasEffectKind("projectileDamage") ||
+            hasEffectKind("projectile");
+          break;
+        case "Spell":
+          isMatch =
+            hasEffectKind("spellDamage") || hasEffectKind("castSpeed");
+          break;
+        case "Physical":
+          isMatch = hasDamageType("Physical");
+          break;
+        case "Cold":
+          isMatch = hasDamageType("Cold");
+          break;
+        case "Fire":
+          isMatch = hasDamageType("Fire");
+          break;
+        case "Lightning":
+          isMatch = hasDamageType("Lightning");
+          break;
+        case "Chaos":
+          isMatch = hasDamageType("Chaos");
+          break;
+        case "Crit":
+          isMatch = hasEffectKind("crit");
+          break;
+        case "AoE":
+          isMatch =
+            hasEffectKind("areaDamage") || hasEffectKind("areaOfEffect");
+          break;
+        case "Projectiles":
+          isMatch =
+            hasEffectKind("projectileDamage") || hasEffectKind("projectile");
+          break;
+        case "Speed":
+          isMatch =
+            hasEffectKind("skillSpeed") ||
+            hasEffectKind("attackSpeed") ||
+            hasEffectKind("castSpeed");
+          break;
+        case "Warcry":
+          isMatch = hasEffectKind("warcry");
+          break;
+        case "Minions":
+          isMatch = line.target === "minion";
+          break;
+        case "Totem":
+          isMatch = line.target === "totem";
+          break;
+        default:
+          // Mechanic tags (Freeze, Chill, Shock, Ignite, Bleed, Poison, Stun, ArmourBreak, Rage, Mark, Curse, ...)
+          isMatch = hasMechanic(tag as MechanicTag);
+          break;
+      }
+
+      if (isMatch) {
+        matched.add(tag);
+        break;
+      }
+    }
+  }
+
+  return [...matched];
+}
+
+// ---------------------------------------------------------------------------
+// Core Assessment & Grouping (#204)
+// ---------------------------------------------------------------------------
+
+interface RankedNodeEntry {
+  readonly fit: PassiveFit;
+  readonly weightedSkillCount: number;
+  readonly primaryGoalHits: number;
+  readonly otherGoalHits: number;
+  readonly comboMechanics: readonly MechanicTag[];
+  readonly slotBenefitCounts: ReadonlyMap<string, number>;
+}
+
+function compareRankedEntries(a: RankedNodeEntry, b: RankedNodeEntry): number {
+  // 1. fits vor situational
+  const statusRank = (s: PassiveFitStatus): number =>
+    s === "fits" ? 0 : s === "situational" ? 1 : 2;
+  const sDiff = statusRank(a.fit.status) - statusRank(b.fit.status);
+  if (sDiff !== 0) return sDiff;
+
+  // 2. Zahl der gestützten Skills (payoff & clear doppelt)
+  if (b.weightedSkillCount !== a.weightedSkillCount) {
+    return b.weightedSkillCount - a.weightedSkillCount;
+  }
+
+  // 3. Treffer auf primaryIdentity oder primaryDamage
+  if (b.primaryGoalHits !== a.primaryGoalHits) {
+    return b.primaryGoalHits - a.primaryGoalHits;
+  }
+
+  // 4. Zahl weiterer Profilziele
+  if (b.otherGoalHits !== a.otherGoalHits) {
+    return b.otherGoalHits - a.otherGoalHits;
+  }
+
+  // 5. weniger Nachteile, dann kleinere ID
+  if (a.fit.drawbacks.length !== b.fit.drawbacks.length) {
+    return a.fit.drawbacks.length - b.fit.drawbacks.length;
+  }
+  return a.fit.nodeId - b.fit.nodeId;
+}
+
+/**
+ * Evaluates all main-tree Notables & Keystones against the active BuildPlan's
+ * skills, active support variants, macro combos, and profile priorities.
+ */
+export function assessPassives(
+  input: AssessPassivesInput,
+): AssessPassivesResult {
+  const { tree, buildPlan, catalog } = input;
+  const { slots, context } = buildSlotProfiles(buildPlan, catalog);
+  const slotById = new Map<string, ResolvedSlotProfile>(
+    slots.map((s) => [s.slot.id, s]),
+  );
+  const slotOrderById = new Map<string, number>(
+    slots.map((s, idx) => [s.slot.id, idx]),
+  );
+
+  // Active macro combos (aggregated producer + consumer slots per mechanic)
+  const macroCombos = analyzeMacroCombos(buildPlan, catalog);
+  const comboByMechanic = new Map<
+    MechanicTag,
+    { readonly producerSlotIds: Set<string>; readonly consumerSlotIds: Set<string> }
+  >();
+  for (const link of macroCombos.links) {
+    let agg = comboByMechanic.get(link.mechanic);
+    if (!agg) {
+      agg = { producerSlotIds: new Set(), consumerSlotIds: new Set() };
+      comboByMechanic.set(link.mechanic, agg);
+    }
+    agg.producerSlotIds.add(link.producerSlotId);
+    agg.consumerSlotIds.add(link.consumerSlotId);
+  }
+
+  // Effective primary priorities (explicit or deterministic fallback)
+  const effectivePriorities = resolveBuildProfilePriorities(
+    buildPlan.focusTags,
+    buildPlan.profilePriorities,
+  );
+  const primaryGoalSet = new Set<string>();
+  if (effectivePriorities.primaryIdentity.value) {
+    primaryGoalSet.add(effectivePriorities.primaryIdentity.value);
+  }
+  if (effectivePriorities.primaryDamage.value) {
+    primaryGoalSet.add(effectivePriorities.primaryDamage.value);
+  }
+
+  const fits = new Map<number, PassiveFit>();
+  const rankedActive: RankedNodeEntry[] = [];
+  const rankedWouldFit: RankedNodeEntry[] = [];
+
+  for (const rawNode of tree.dataset.nodes) {
+    if (rawNode.kind !== "notable" && rawNode.kind !== "keystone") continue;
+    if (rawNode.ascendancyName) continue;
+
+    const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
+    const unlockCond = evaluateNodeUnlockCondition(node, context);
+
+    const parsedLines = node.stats.map((stat, idx) =>
+      parsePassiveStatLine(stat, idx, context),
+    );
+
+    // Propagate header-line conditions (e.g. Keystone "Unarmed Attacks ... have:") to subsequent child lines
+    let inheritedHeaderConditions: PassiveCondition[] = [];
+    const effectiveLines: ParsedPassiveStatLine[] = parsedLines.map((line) => {
+      if (line.raw.trimEnd().endsWith(":")) {
+        inheritedHeaderConditions = [...line.conditions];
+        return line;
+      }
+      if (inheritedHeaderConditions.length > 0) {
+        return {
+          ...line,
+          conditions: dedupeConditions([
+            ...inheritedHeaderConditions,
+            ...line.conditions,
+          ]),
+        };
+      }
+      return line;
+    });
+
+    const drawbacks: number[] = [];
+    const allConditions: PassiveCondition[] = [];
+    if (unlockCond) {
+      allConditions.push(unlockCond);
+    }
+
+    let hasAnyRecognizedLine = false;
+
+    const metBenefits: PassiveSkillBenefit[] = [];
+    const situationalBenefits: PassiveSkillBenefit[] = [];
+    const blockedBenefits: PassiveSkillBenefit[] = [];
+    const metComboMechanicsHit = new Set<MechanicTag>();
+    const situationalComboMechanicsHit = new Set<MechanicTag>();
+    const blockedComboMechanicsHit = new Set<MechanicTag>();
+    const metSlotBenefitCounts = new Map<string, number>();
+    const situationalSlotBenefitCounts = new Map<string, number>();
+    const blockedSlotBenefitCounts = new Map<string, number>();
+
+    for (const line of effectiveLines) {
+      if (line.domain !== "unknown") {
+        hasAnyRecognizedLine = true;
+      }
+      if (line.isDrawback) {
+        drawbacks.push(line.statIndex);
+        continue;
+      }
+      for (const c of line.conditions) {
+        allConditions.push(c);
+      }
+
+      if (line.domain !== "offensive" || slots.length === 0) {
+        continue;
+      }
+
+      // Determine line-level condition state
+      const lineHasMissing = line.conditions.some((c) => c.state === "missing");
+      const lineHasOpen = line.conditions.some((c) => c.state === "open");
+      const lineHasSituational = line.conditions.some(
+        (c) => c.state === "situational",
+      );
+      const lineBlocked = lineHasMissing || lineHasOpen;
+
+      // Match this line against slots (max 1 benefit per slot per statIndex)
+      const matchedSlotsForLine = new Set<string>();
+      const targetBenefits = lineBlocked
+        ? blockedBenefits
+        : lineHasSituational
+          ? situationalBenefits
+          : metBenefits;
+      const targetComboSet = lineBlocked
+        ? blockedComboMechanicsHit
+        : lineHasSituational
+          ? situationalComboMechanicsHit
+          : metComboMechanicsHit;
+      const targetSlotCounts = lineBlocked
+        ? blockedSlotBenefitCounts
+        : lineHasSituational
+          ? situationalSlotBenefitCounts
+          : metSlotBenefitCounts;
+
+      for (const slotProfile of slots) {
+        if (!lineMatchesSlotConstraints(line, slotProfile)) continue;
+
+        let bestRole: "direct" | "enables" | "payoff" | undefined;
+        for (const effect of line.offensiveEffects) {
+          const role = matchEffectToSlot(effect, slotProfile);
+          if (!role) continue;
+
+          if (
+            effect.kind === "mechanic" &&
+            effect.mechanic &&
+            comboByMechanic.has(effect.mechanic)
+          ) {
+            targetComboSet.add(effect.mechanic);
+          }
+
+          // Prefer enables/payoff over direct when a single stat line matches both
+          if (
+            !bestRole ||
+            (bestRole === "direct" && (role === "enables" || role === "payoff"))
+          ) {
+            bestRole = role;
+          }
+        }
+
+        if (bestRole && !matchedSlotsForLine.has(slotProfile.slot.id)) {
+          matchedSlotsForLine.add(slotProfile.slot.id);
+          targetBenefits.push({
+            slotId: slotProfile.slot.id,
+            skillId: slotProfile.skill.id,
+            role: bestRole,
+            statIndex: line.statIndex,
+          });
+          targetSlotCounts.set(
+            slotProfile.slot.id,
+            (targetSlotCounts.get(slotProfile.slot.id) ?? 0) + 1,
+          );
+        }
+      }
+    }
+
+    const dedupedConditions = dedupeConditions(allConditions);
+    const unlockBlocked = unlockCond !== undefined && unlockCond.state === "missing";
+
+    // Determine status & effective benefits (blocked lines never inflate fits/situational)
+    let status: PassiveFitStatus;
+    let benefits: PassiveSkillBenefit[] = [];
+    let comboMechanicsHit: ReadonlySet<MechanicTag> = new Set();
+    let slotBenefitCounts: ReadonlyMap<string, number> = new Map();
+
+    if (slots.length === 0) {
+      status = hasAnyRecognizedLine ? "noFit" : "unknown";
+    } else if (!unlockBlocked && metBenefits.length > 0) {
+      status = "fits";
+      benefits = metBenefits;
+      comboMechanicsHit = metComboMechanicsHit;
+      slotBenefitCounts = metSlotBenefitCounts;
+    } else if (!unlockBlocked && situationalBenefits.length > 0) {
+      status = "situational";
+      benefits = situationalBenefits;
+      comboMechanicsHit = situationalComboMechanicsHit;
+      slotBenefitCounts = situationalSlotBenefitCounts;
+    } else if (
+      (unlockBlocked && (metBenefits.length > 0 || situationalBenefits.length > 0)) ||
+      blockedBenefits.length > 0
+    ) {
+      status = "wouldFit";
+      benefits =
+        metBenefits.length > 0
+          ? metBenefits
+          : situationalBenefits.length > 0
+            ? situationalBenefits
+            : blockedBenefits;
+      comboMechanicsHit =
+        metBenefits.length > 0
+          ? metComboMechanicsHit
+          : situationalBenefits.length > 0
+            ? situationalComboMechanicsHit
+            : blockedComboMechanicsHit;
+      slotBenefitCounts =
+        metBenefits.length > 0
+          ? metSlotBenefitCounts
+          : situationalBenefits.length > 0
+            ? situationalSlotBenefitCounts
+            : blockedSlotBenefitCounts;
+    } else if (!hasAnyRecognizedLine) {
+      status = "unknown";
+    } else {
+      status = "noFit";
+    }
+
+    // Distinct supported skills & weighted count
+    const distinctSlotIds = new Set<string>(benefits.map((b) => b.slotId));
+    let weightedSkillCount = 0;
+    for (const slotId of distinctSlotIds) {
+      weightedSkillCount += slotById.get(slotId)?.weight ?? 1;
+    }
+
+    const benefitStatIndices = new Set<number>(benefits.map((b) => b.statIndex));
+    const effectiveBenefitLines = effectiveLines.filter((l) =>
+      benefitStatIndices.has(l.statIndex),
+    );
+    const matchedGoals =
+      status === "fits" || status === "situational" || status === "wouldFit"
+        ? collectMatchedFocusGoals(effectiveBenefitLines, buildPlan.focusTags)
+        : [];
+
+    let primaryGoalHits = 0;
+    let otherGoalHits = 0;
+    for (const goal of matchedGoals) {
+      if (primaryGoalSet.has(goal)) {
+        primaryGoalHits += 1;
+      } else {
+        otherGoalHits += 1;
+      }
+    }
+
+    // Monotonic numeric score aligned with the 5-level sort order
+    const statusScoreBase =
+      status === "fits"
+        ? 1_000_000
+        : status === "situational"
+          ? 500_000
+          : status === "wouldFit"
+            ? 100_000
+            : 0;
+    const score =
+      statusScoreBase === 0
+        ? 0
+        : statusScoreBase +
+          weightedSkillCount * 10_000 +
+          primaryGoalHits * 1_000 +
+          otherGoalHits * 100 -
+          drawbacks.length * 10;
+
+    // Language-neutral reasons
+    const reasons: PassiveFitReason[] = [];
+    if (status === "fits" || status === "situational") {
+      if (comboMechanicsHit.size > 0) {
+        for (const mech of [...comboMechanicsHit].sort()) {
+          reasons.push({
+            code: "passive.supportsCombo",
+            params: { mechanic: mech },
+          });
+        }
+      }
+      if (distinctSlotIds.size > 0) {
+        reasons.push({
+          code: "passive.supportsSkills",
+          params: { count: String(distinctSlotIds.size) },
+        });
+      }
+      for (const goal of matchedGoals) {
+        reasons.push({
+          code: primaryGoalSet.has(goal)
+            ? "passive.matchesPrimaryGoal"
+            : "passive.matchesGoal",
+          params: { goal },
+        });
+      }
+      if (status === "situational") {
+        const sitCond = dedupedConditions.find(
+          (c) => c.state === "situational",
+        );
+        reasons.push({
+          code: "passive.situational",
+          params: { condition: sitCond?.value ?? sitCond?.kind ?? "timeWindow" },
+        });
+      }
+    } else if (status === "wouldFit") {
+      const missingCond =
+        (unlockBlocked ? unlockCond : undefined) ??
+        dedupedConditions.find(
+          (c) => c.state === "missing" || c.state === "open",
+        );
+      reasons.push({
+        code: "passive.missingCondition",
+        params: {
+          kind: missingCond?.kind ?? "state",
+          ...(missingCond?.value !== undefined
+            ? { value: missingCond.value }
+            : {}),
+        },
+      });
+    }
+
+    const fit: PassiveFit = {
+      nodeId: node.id,
+      status,
+      benefits,
+      matchedGoals,
+      conditions: dedupedConditions,
+      drawbacks,
+      score,
+      reasons,
+    };
+
+    fits.set(node.id, fit);
+
+    const entry: RankedNodeEntry = {
+      fit,
+      weightedSkillCount,
+      primaryGoalHits,
+      otherGoalHits,
+      comboMechanics: [...comboMechanicsHit].sort(),
+      slotBenefitCounts,
+    };
+
+    if (status === "fits" || status === "situational") {
+      rankedActive.push(entry);
+    } else if (status === "wouldFit") {
+      rankedWouldFit.push(entry);
+    }
+  }
+
+  // Deterministic ranking
+  rankedActive.sort(compareRankedEntries);
+  rankedWouldFit.sort(compareRankedEntries);
+
+  // Grouping (empty when no skills)
+  const groups: PassiveGroup[] = [];
+  if (slots.length > 0 && rankedActive.length > 0) {
+    const comboBuckets = new Map<MechanicTag, number[]>();
+    const multiSkillBucket: number[] = [];
+    const skillBuckets = new Map<string, number[]>();
+
+    const multiSkillThreshold = Math.max(2, Math.ceil(slots.length / 2));
+
+    for (const entry of rankedActive) {
+      // 1. Combo group (only if node supports a mechanic with both producer & consumer)
+      if (entry.comboMechanics.length > 0) {
+        const chosenMechanic = entry.comboMechanics[0]!;
+        let bucket = comboBuckets.get(chosenMechanic);
+        if (!bucket) {
+          bucket = [];
+          comboBuckets.set(chosenMechanic, bucket);
+        }
+        bucket.push(entry.fit.nodeId);
+        continue;
+      }
+
+      // 2. Multi-skill group (at least half of active slots, minimum 2)
+      if (entry.slotBenefitCounts.size >= multiSkillThreshold) {
+        multiSkillBucket.push(entry.fit.nodeId);
+        continue;
+      }
+
+      // 3. Strongest supported skill
+      let bestSlotId: string | undefined;
+      let bestWeight = -1;
+      let bestCount = -1;
+      let bestOrder = Number.MAX_SAFE_INTEGER;
+
+      for (const [slotId, count] of entry.slotBenefitCounts) {
+        const w = slotById.get(slotId)?.weight ?? 1;
+        const order = slotOrderById.get(slotId) ?? Number.MAX_SAFE_INTEGER;
+        if (
+          w > bestWeight ||
+          (w === bestWeight && count > bestCount) ||
+          (w === bestWeight && count === bestCount && order < bestOrder)
+        ) {
+          bestSlotId = slotId;
+          bestWeight = w;
+          bestCount = count;
+          bestOrder = order;
+        }
+      }
+
+      if (bestSlotId) {
+        let bucket = skillBuckets.get(bestSlotId);
+        if (!bucket) {
+          bucket = [];
+          skillBuckets.set(bestSlotId, bucket);
+        }
+        bucket.push(entry.fit.nodeId);
+      }
+    }
+
+    // Emit combo groups (sorted by node count desc, then mechanic asc)
+    const sortedCombos = [...comboBuckets.entries()].sort(
+      ([mechA, nodesA], [mechB, nodesB]) =>
+        nodesB.length - nodesA.length || mechA.localeCompare(mechB, "en"),
+    );
+    for (const [mechanic, nodeIds] of sortedCombos) {
+      const agg = comboByMechanic.get(mechanic);
+      if (!agg) continue;
+      groups.push({
+        kind: "combo",
+        mechanic,
+        producerSlotIds: [...agg.producerSlotIds],
+        consumerSlotIds: [...agg.consumerSlotIds],
+        nodeIds,
+      });
+    }
+
+    // Emit multiSkill group
+    if (multiSkillBucket.length > 0) {
+      groups.push({
+        kind: "multiSkill",
+        nodeIds: multiSkillBucket,
+      });
+    }
+
+    // Emit single-skill groups in build slot order
+    for (const slotProfile of slots) {
+      const nodeIds = skillBuckets.get(slotProfile.slot.id);
+      if (nodeIds && nodeIds.length > 0) {
+        groups.push({
+          kind: "skill",
+          slotId: slotProfile.slot.id,
+          nodeIds,
+        });
+      }
+    }
+  }
+
+  return {
+    fits,
+    groups,
+    wouldFit: rankedWouldFit.map((e) => e.fit.nodeId),
+  };
+}
