@@ -182,8 +182,8 @@ describe("SupportVariantComparisonPanel", () => {
     expect(workbenchDe).not.toContain("variant-macro-active-strip-");
     expect(workbenchDe).toContain("Rüstungsbruch");
     expect(workbenchDe).toContain("Schließt Lücke");
-    // Rapid Attacks is also active in payoff slot -> build conflict notice
-    expect(workbenchDe).toContain("Bereits in anderem Slot aktiv:");
+    // Rapid Attacks is a regular support (no 1-per-build limit in PoE 2) -> omit build conflict notice
+    expect(workbenchDe).not.toContain("Bereits in anderem Slot aktiv:");
 
     // 2) MacroBoard & ComboLoopView before activating Boss Burst: ArmourBreak gap is open, Rapid Attacks duplicated
     const beforeVariantAnalysis = analyzeMacroCombos(
@@ -715,5 +715,154 @@ describe("SupportVariantComparisonPanel", () => {
     expect(zeroHtmlDe).toContain(
       "Beim ersten Sockeln wird automatisch die Standard-Variante angelegt.",
     );
+  });
+
+  it("shows the cross-slot conflict callout on variant cards only for exact Lineage support duplicates", () => {
+    const setupSkill = POE2_SKILLS.find((skill) => skill.id === "LunarAssault");
+    const otherSkill = POE2_SKILLS.find(
+      (skill) => skill.id !== setupSkill?.id,
+    );
+    const regularTier1 = POE2_SUPPORTS.find(
+      (support) =>
+        !support.isLineage &&
+        support.gemFamily &&
+        POE2_SUPPORTS.some(
+          (other) =>
+            !other.isLineage &&
+            other.id !== support.id &&
+            other.gemFamily === support.gemFamily,
+        ),
+    );
+    const regularSameFamily = regularTier1
+      ? POE2_SUPPORTS.find(
+          (support) =>
+            !support.isLineage &&
+            support.id !== regularTier1.id &&
+            support.gemFamily === regularTier1.gemFamily,
+        )
+      : undefined;
+    const lineageSupport = POE2_SUPPORTS.find((support) => support.isLineage);
+
+    expect(setupSkill).toBeDefined();
+    expect(otherSkill).toBeDefined();
+    expect(regularTier1).toBeDefined();
+    expect(regularSameFamily).toBeDefined();
+    expect(lineageSupport).toBeDefined();
+    if (
+      !setupSkill ||
+      !otherSkill ||
+      !regularTier1 ||
+      !regularSameFamily ||
+      !lineageSupport
+    ) {
+      return;
+    }
+
+    // 1) Regular exact duplicate + same-family overlap -> no conflict notice shown
+    const regularOnlyBuild = createEmptyBuildPlan({
+      id: "b-regular-dup",
+      name: "Regular Duplicate Test",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-a",
+          role: "clear",
+          skillId: setupSkill.id,
+          activeVariantId: "var-a",
+          variants: [
+            {
+              id: "var-a",
+              name: "Standard",
+              supportIds: [regularTier1.id, regularSameFamily.id],
+            },
+          ],
+        },
+        {
+          id: "slot-b",
+          role: "utility",
+          skillId: otherSkill.id,
+          activeVariantId: "var-b",
+          variants: [
+            {
+              id: "var-b",
+              name: "Standard",
+              supportIds: [regularTier1.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const regularHtml = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={regularOnlyBuild}
+        slot={regularOnlyBuild.skillSlots[0]!}
+        skill={setupSkill}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    expect(regularHtml).not.toContain("Bereits in anderem Slot aktiv:");
+    expect(regularHtml).not.toContain("variant-lineage-build-conflicts-var-a");
+
+    // 2) Exact Lineage duplicate across slots -> conflict notice IS shown (only for the Lineage gem)
+    const lineageBuild = createEmptyBuildPlan({
+      id: "b-lineage-dup",
+      name: "Lineage Duplicate Test",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-a",
+          role: "clear",
+          skillId: setupSkill.id,
+          activeVariantId: "var-a",
+          variants: [
+            {
+              id: "var-a",
+              name: "Standard",
+              supportIds: [regularTier1.id, lineageSupport.id],
+            },
+          ],
+        },
+        {
+          id: "slot-b",
+          role: "utility",
+          skillId: otherSkill.id,
+          activeVariantId: "var-b",
+          variants: [
+            {
+              id: "var-b",
+              name: "Standard",
+              supportIds: [regularTier1.id, lineageSupport.id],
+            },
+          ],
+        },
+      ],
+    });
+
+    const lineageHtml = renderToStaticMarkup(
+      <SupportExplorerWorkbench
+        build={lineageBuild}
+        slot={lineageBuild.skillSlots[0]!}
+        skill={setupSkill}
+        skills={POE2_SKILLS}
+        supports={POE2_SUPPORTS}
+        locale="de"
+        messages={getUiMessages("de")}
+        onBackToMacroBoard={() => {}}
+        onSelectSlot={() => {}}
+        onUpdateSlotSupports={() => {}}
+      />,
+    );
+    const escapedLineageName = lineageSupport.name.replace(/'/g, "&#x27;");
+    expect(lineageHtml).toContain('data-testid="variant-lineage-build-conflicts-var-a"');
+    expect(lineageHtml).toContain("Bereits in anderem Slot aktiv:");
+    expect(lineageHtml).toContain(escapedLineageName);
+    expect(lineageHtml).not.toContain(`>${regularTier1.name}</strong> →`);
   });
 });

@@ -630,6 +630,30 @@ function VariantComparisonCard({
     [evaluation],
   );
 
+  const lineageBuildConflicts = useMemo(
+    () =>
+      evaluation.buildConflicts.flatMap((conflict) => {
+        const support = supportsById.get(conflict.supportId);
+        if (!support?.isLineage) {
+          return [];
+        }
+        const exactTargets = conflict.conflictingSlots.filter(
+          (target) => target.kind === "exactDuplicate",
+        );
+        if (exactTargets.length === 0) {
+          return [];
+        }
+        return [
+          {
+            ...conflict,
+            kind: "exactDuplicate" as const,
+            conflictingSlots: exactTargets,
+          },
+        ];
+      }),
+    [evaluation.buildConflicts, supportsById],
+  );
+
   const hasDamageDetails =
     evaluation.damage.breakdown.length > 0 ||
     evaluation.damage.qualitativeNotes.length > 0;
@@ -871,11 +895,15 @@ function VariantComparisonCard({
           </div>
         )}
 
-        {/* Build-Wide Duplicate / Family Conflict Notice (Callout with brass left bar) */}
-        {evaluation.buildConflicts.length > 0 && (
-          <Callout tone="brass" title={copy.dimCostsBuildConflictHeading}>
+        {/* Build-Wide Lineage Conflict Notice (Lineage supports only: limit 1 per character in PoE 2) */}
+        {lineageBuildConflicts.length > 0 && (
+          <Callout
+            tone="brass"
+            title={copy.dimCostsBuildConflictHeading}
+            dataTestId={`variant-lineage-build-conflicts-${evaluation.variantId}`}
+          >
             <ul className="space-y-0.5">
-              {evaluation.buildConflicts.map((conflict) => {
+              {lineageBuildConflicts.map((conflict) => {
                 const targets = conflict.conflictingSlots
                   .map((target) => {
                     const targetSkill = target.skillId
@@ -900,14 +928,7 @@ function VariantComparisonCard({
                     <strong className="text-ink-primary">
                       {conflict.supportName}
                     </strong>{" "}
-                    → {targets}{" "}
-                    <span className="text-accent-brass-bright/90">
-                      (
-                      {conflict.kind === "exactDuplicate"
-                        ? copy.dimCostsBuildConflictExact
-                        : copy.dimCostsBuildConflictFamily}
-                      )
-                    </span>
+                    → {targets}
                   </li>
                 );
               })}
