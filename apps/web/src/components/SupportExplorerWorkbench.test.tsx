@@ -2476,6 +2476,88 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       ).toContain(de ? "vorbereitete Gegner" : "Primed for Freeze");
     }
   });
+
+  it("replaces unclear Execute II & III effects and generic Uncertain notices with localized game descriptions on Cross Slash (Boss/Payoff) in DE and EN while keeping stage switching and socketing intact (#189)", () => {
+    const crossSlash = POE2_SKILLS.find((skill) => skill.id === "WolfCrossSlash")!;
+    expect(crossSlash).toBeDefined();
+
+    for (const locale of ["de", "en"] as const) {
+      const de = locale === "de";
+      const onUpdateSlotSupports = vi.fn();
+      const slot = {
+        id: "slot-payoff",
+        role: "payoff" as const,
+        skillId: crossSlash.id,
+        activeVariantId: "v1",
+        variants: [{ id: "v1", name: "Base", supportIds: [] as string[] }],
+      };
+      const build = createEmptyBuildPlan({
+        id: `exec-cross-slash-${locale}`,
+        name: "Cross Slash Payoff",
+        className: "Druid",
+        focusTags: ["Shapeshift", "Wolf"],
+        skillSlots: [slot],
+      });
+
+      mountWorkbench({
+        build,
+        slot: build.skillSlots[0]!,
+        skill: crossSlash,
+        locale,
+        catalog: supportsByFamilies("Execute"),
+        onUpdateSlotSupports,
+      });
+
+      const card = getSupportCards()[0];
+      expect(card).toBeDefined();
+
+      // Switch to Stage II
+      clickButton(
+        card?.querySelector<HTMLButtonElement>(
+          'button[data-option-value="ExecuteSupportTwo"]',
+        ) ?? null,
+      );
+      expect(card?.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
+      expect(card?.textContent).not.toContain(
+        de ? "Ungeklärte Wirkung" : "Uncertain effect",
+      );
+      expect(card?.textContent).not.toContain("+50% more Damage");
+      expect(
+        card?.querySelector('[data-testid="support-game-description"]')?.textContent,
+      ).toContain(de ? "niedrigem Leben" : "Low Life");
+
+      // Switch to Stage III -> no duplicate +30% more Damage, localized game description visible, socketing works
+      clickButton(
+        card?.querySelector<HTMLButtonElement>(
+          'button[data-option-value="ExecuteSupportThree"]',
+        ) ?? null,
+      );
+      expect(card?.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+      expect(card?.textContent).not.toContain("+30% more Damage");
+      expect(
+        card?.querySelector('[data-testid="support-game-description"]')?.textContent,
+      ).toContain(
+        de
+          ? "während Ihr bei niedrigem Leben seid"
+          : "while you are on Low Life",
+      );
+
+      const socketBtn = Array.from(card?.querySelectorAll("button") ?? []).find(
+        (btn) => btn.textContent?.includes(de ? "+ Sockeln" : "+ Socket"),
+      );
+      expect(socketBtn).toBeTruthy();
+      expect(socketBtn?.disabled).toBe(false);
+      clickButton(socketBtn ?? null);
+      expect(onUpdateSlotSupports).toHaveBeenCalledWith(
+        slot.id,
+        "v1",
+        ["ExecuteSupportThree"],
+      );
+    }
+  });
 });
 
 describe("SupportExplorerWorkbench click socketed support chip to scroll", () => {

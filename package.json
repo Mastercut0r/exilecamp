@@ -15,6 +15,7 @@
     "builds:fetch": "pnpm --filter @poe2-planner/data-sync exec tsx src/build-audit/fetch-cli.ts",
     "builds:convert": "pnpm --filter @poe2-planner/data-sync exec tsx src/build-audit/convert-cli.ts",
     "builds:audit": "pnpm --filter @poe2-planner/data-sync exec tsx src/build-audit/audit-cli.ts",
+    "supports:audit": "pnpm --filter @poe2-planner/data-sync exec tsx src/support-card-audit-cli.ts",
     "validate-curated": "pnpm --filter @poe2-planner/data-sync validate-curated"
   },
   "devDependencies": {

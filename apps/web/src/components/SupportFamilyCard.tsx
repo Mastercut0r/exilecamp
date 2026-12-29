@@ -1,4 +1,5 @@
 import {
+  evaluateSupportCardDisplay,
   getFocusTagLabel,
   getSkillFocusLabel,
   resolveDrawbackGlossaryKey,
@@ -6,6 +7,8 @@ import {
   resolveLocalizedText,
   resolveManaMultiplierGlossaryKey,
   resolveSkillFocus,
+  resolveSupportCardDescription,
+  shouldShowRankingStageAttribution,
   type EffectCondition,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
@@ -262,9 +265,10 @@ export function SupportFamilyCard({
   const { support, effectCondition } = activeVariant;
   const displayName =
     resolveLocalizedText(support.localizedName, locale) ?? support.name;
-  const displayDescription =
-    resolveLocalizedText(support.localizedDescription, locale) ??
-    support.description;
+  const { text: displayDescription } = resolveSupportCardDescription(
+    support,
+    locale,
+  );
   const feelSummary = resolveLocalizedText(support.feelSummary, locale);
   const curatedNotes = resolveLocalizedText(support.curatedNotes, locale);
   const manaBadge = formatManaBadge(support.manaMultiplier, copy);
@@ -307,21 +311,34 @@ export function SupportFamilyCard({
     getFocusTagLabel(tagId, locale),
   );
 
-  const primaryRankingReason = activeVariant.primaryRankingReason;
+  const cardDisplay =
+    activeVariant.cardDisplay ??
+    evaluateSupportCardDisplay({
+      support,
+      rankingReasons: activeVariant.rankingReasons,
+      ...(activeVariant.primaryRankingReason
+        ? { primaryRankingReason: activeVariant.primaryRankingReason }
+        : {}),
+      ...(effectCondition ? { effectCondition } : {}),
+    });
+  const primaryRankingReason = cardDisplay.rankingReason;
+  const showStructuredEffects =
+    cardDisplay.effectsMode === "structured" && support.effects.length > 0;
   const rankingVariant = group.variants.find(
     (variant) => variant.support.id === group.rankingSupportId,
   );
-  const showRankingStageAttribution =
-    rankingVariant !== undefined &&
-    rankingVariant.support.id !== activeVariant.support.id &&
-    rankingVariant.recommendationScore > activeVariant.recommendationScore;
-  const rankingStageAttributionText = showRankingStageAttribution
-    ? formatSupportRankingStageAttribution(
-        rankingVariant.stageLabel,
-        rankingVariant.support.isLineage,
-        messages,
-      )
-    : null;
+  const showRankingStageAttribution = shouldShowRankingStageAttribution(
+    activeVariant,
+    rankingVariant,
+  );
+  const rankingStageAttributionText =
+    showRankingStageAttribution && rankingVariant
+      ? formatSupportRankingStageAttribution(
+          rankingVariant.stageLabel,
+          rankingVariant.support.isLineage,
+          messages,
+        )
+      : null;
 
   const tierMetaLabel = support.isLineage
     ? null
@@ -613,37 +630,53 @@ export function SupportFamilyCard({
           </div>
         )}
 
-        {/* Core effects (flat InfoTriggers) + concise description */}
-        <div className="space-y-2">
-          {support.effects.length > 0 && (
-            <div>
-              <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
-                {copy.coreEffectsHeading}
-              </div>
-              <div className="@container mt-1.5 flex flex-wrap gap-1.5">
-                {support.effects.map((effect, index) => {
-                  const swift = effect.kind === "damageOverTime" && effectCondition?.kind === "timedChaos" &&
-                    effectCondition.example ? effectCondition : undefined;
-                  const effectLabel =
-                    effect.statId === "marks_avoid_consumption_when_first_activated"
-                      ? copy.eternalMarkCoreEffectLabel
-                      : effect.label;
-                  return (
-                    <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
-                      <ScalingGlossaryBadge
-                        glossaryKey={resolveEffectGlossaryKey(effect)}
-                        tone="neutral"
-                        locale={locale}
-                        messages={messages}
-                      >
-                        {swift ? (
-                          <>
-                            <span className="@min-[30rem]:hidden">{copy.swiftExample.compactValue(swift.value)}</span>
-                            <span className="hidden @min-[30rem]:inline">{effectLabel}</span>
-                          </>
-                        ) : effectLabel}
-                      </ScalingGlossaryBadge>
-                      {swift && (
+        {/* Core effects (flat InfoTriggers) or localized game description fallback */}
+        {(showStructuredEffects || effectCondition || displayDescription) && (
+          <div
+            data-testid="support-effects-section"
+            data-effect-display-mode={cardDisplay.effectsMode}
+            className="space-y-2"
+          >
+            {showStructuredEffects && (
+              <div data-testid="support-core-effects">
+                <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
+                  {copy.coreEffectsHeading}
+                </div>
+                <div className="@container mt-1.5 flex flex-wrap gap-1.5">
+                  {support.effects.map((effect, index) => {
+                    const swift =
+                      effect.kind === "damageOverTime" &&
+                      effectCondition?.kind === "timedChaos" &&
+                      effectCondition.example
+                        ? effectCondition
+                        : undefined;
+                    const effectLabel =
+                      effect.statId ===
+                      "marks_avoid_consumption_when_first_activated"
+                        ? copy.eternalMarkCoreEffectLabel
+                        : effect.label;
+                    return (
+                      <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
+                        <ScalingGlossaryBadge
+                          glossaryKey={resolveEffectGlossaryKey(effect)}
+                          tone="neutral"
+                          locale={locale}
+                          messages={messages}
+                        >
+                          {swift ? (
+                            <>
+                              <span className="@min-[30rem]:hidden">
+                                {copy.swiftExample.compactValue(swift.value)}
+                              </span>
+                              <span className="hidden @min-[30rem]:inline">
+                                {effectLabel}
+                              </span>
+                            </>
+                          ) : (
+                            effectLabel
+                          )}
+                        </ScalingGlossaryBadge>
+                        {swift && (
                           <SwiftExample
                             key={support.id}
                             condition={swift}
@@ -652,36 +685,48 @@ export function SupportFamilyCard({
                             copy={copy.swiftExample}
                           />
                         )}
-                    </Fragment>
-                  );
-                })}
+                      </Fragment>
+                    );
+                  })}
+                </div>
+                {effectCondition && (
+                  <p
+                    data-testid="support-effect-condition"
+                    className="mt-1.5 text-[13px] leading-relaxed text-accent-frost"
+                  >
+                    {formatEffectCondition(
+                      copy.effectCondition,
+                      effectCondition,
+                      locale,
+                    )}
+                  </p>
+                )}
               </div>
-              {effectCondition && (
-                <p
-                  data-testid="support-effect-condition"
-                  className="mt-1.5 text-[13px] leading-relaxed text-accent-frost"
-                >
-                  {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
-                </p>
-              )}
-            </div>
-          )}
+            )}
 
-          {support.effects.length === 0 && effectCondition && (
-            <p
-              data-testid="support-effect-condition"
-              className="text-[13px] leading-relaxed text-accent-frost"
-            >
-              {formatEffectCondition(copy.effectCondition, effectCondition, locale)}
-            </p>
-          )}
+            {!showStructuredEffects && effectCondition && (
+              <p
+                data-testid="support-effect-condition"
+                className="text-[13px] leading-relaxed text-accent-frost"
+              >
+                {formatEffectCondition(
+                  copy.effectCondition,
+                  effectCondition,
+                  locale,
+                )}
+              </p>
+            )}
 
-          {displayDescription && (
-            <p className="text-[13px] leading-relaxed text-ink-secondary">
-              {displayDescription}
-            </p>
-          )}
-        </div>
+            {displayDescription && (
+              <p
+                data-testid="support-game-description"
+                className="text-[13px] leading-relaxed text-ink-secondary"
+              >
+                {displayDescription}
+              </p>
+            )}
+          </div>
+        )}
 
         {/* Trade-offs & restrictions (Callout with crimson left bar) */}
         {nonManaDrawbacks.length > 0 && (

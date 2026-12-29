@@ -896,4 +896,181 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       unmountCard();
     }
   });
+
+  it("falls back to localized game description (with EN fallback) for Execute II/III, suppresses generic Uncertain effect notices and unjustified stage recommendations, and preserves costs/conflicts/socketing (#189)", () => {
+    const executeII = makeSupport({
+      id: "ExecuteSupportTwo",
+      name: "Execute II",
+      localizedName: { en: "Execute II", de: "Hinrichten II" },
+      gemFamily: "Execute",
+      tier: 4,
+      manaMultiplier: 10,
+      description:
+        "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei Zielen mit niedrigem Leben verursachen.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 50,
+          statId: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          label: "+50% more Damage",
+        },
+      ],
+      drawbacks: [
+        { kind: "manaMultiplier", value: 10, label: "+10% Mana Cost" },
+      ],
+      constantStats: [
+        {
+          id: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          value: 50,
+        },
+      ],
+    });
+    const executeIII = makeSupport({
+      id: "ExecuteSupportThree",
+      name: "Execute III",
+      localizedName: { en: "Execute III", de: "Hinrichten III" },
+      gemFamily: "Execute",
+      tier: 5,
+      manaMultiplier: 10,
+      description:
+        "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life, as well as dealing more damage while you are on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life, as well as dealing more damage while you are on Low Life.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei Zielen mit niedrigem Leben verursachen sowie mehr Schaden verursachen, während Ihr bei niedrigem Leben seid.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 30,
+          statId: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          label: "+30% more Damage",
+        },
+        {
+          kind: "moreDamage",
+          value: 30,
+          statId: "support_executioner_damage_+%_final_while_on_low_life",
+          label: "+30% more Damage",
+        },
+      ],
+      drawbacks: [
+        { kind: "manaMultiplier", value: 10, label: "+10% Mana Cost" },
+      ],
+      constantStats: [
+        {
+          id: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          value: 30,
+        },
+        {
+          id: "support_executioner_damage_+%_final_while_on_low_life",
+          value: 30,
+        },
+      ],
+    });
+    const genericReason = makeReason({
+      kind: "openCondition",
+      code: "unknownRuntimeCondition",
+      target: {
+        skillId: "WolfCrossSlash",
+        skillName: { en: "Cross Slash", de: "Kreuzschlitzer" },
+        targetKind: "main",
+      },
+      conditionScope: "runtimeState",
+    });
+
+    const vII = makeVariant(executeII, {
+      stageLabel: "II",
+      recommendationScore: 38,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+    });
+    const vIII = makeVariant(executeIII, {
+      stageLabel: "III",
+      recommendationScore: 44,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+    });
+
+    const { container, onSocketSupport } = mountCard(
+      makeGroup([vII, vIII], {
+        defaultSelectedSupportId: executeII.id,
+        recommendationScore: 44,
+        rankingSupportId: executeIII.id,
+        rankingReasons: [genericReason],
+        primaryRankingReason: genericReason,
+      }),
+      "de",
+    );
+
+    // Stage II: description fallback, no generic "Ungeklärte Wirkung", no unjustified Stage III attribution, no bare +50%
+    expect(
+      container
+        .querySelector('[data-testid="support-effects-section"]')
+        ?.getAttribute("data-effect-display-mode"),
+    ).toBe("descriptionFallback");
+    expect(container.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+    expect(container.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+    expect(container.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
+    expect(container.textContent).not.toContain("Ungeklärte Wirkung");
+    expect(container.textContent).not.toContain("+50% more Damage");
+    expect(
+      container.querySelector('[data-testid="support-game-description"]')?.textContent,
+    ).toContain("niedrigem Leben");
+    // Binding mana cost & socket button remain visible
+    expect(container.textContent).toContain("110% Mana (+10%)");
+
+    // Switch to Stage III -> no duplicate +30% more Damage, localized DE description shown, socketing works
+    const stageIIIButton = container.querySelector<HTMLButtonElement>(
+      'button[data-option-value="ExecuteSupportThree"]',
+    );
+    expect(stageIIIButton).toBeTruthy();
+    act(() => {
+      stageIIIButton!.click();
+    });
+    expect(container.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+    expect(container.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
+    expect(container.textContent).not.toContain("+30% more Damage");
+    expect(
+      container.querySelector('[data-testid="support-game-description"]')?.textContent,
+    ).toContain("während Ihr bei niedrigem Leben seid");
+
+    const socketBtn = Array.from(container.querySelectorAll("button")).find(
+      (btn) => btn.textContent?.includes("+ Sockeln"),
+    );
+    expect(socketBtn).toBeTruthy();
+    act(() => {
+      socketBtn!.click();
+    });
+    expect(onSocketSupport).toHaveBeenCalledWith("ExecuteSupportThree");
+
+    // EN fallback when DE description is missing
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    host?.remove();
+    host = null;
+
+    const missingDeSupport = makeSupport({
+      ...executeIII,
+      localizedDescription: { en: executeIII.description },
+    });
+    const missingDeVariant = makeVariant(missingDeSupport, {
+      stageLabel: "III",
+      recommendationScore: 44,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+    });
+    const { container: fallbackEl } = mountCard(
+      makeGroup([missingDeVariant]),
+      "de",
+    );
+    expect(
+      fallbackEl.querySelector('[data-testid="support-game-description"]')?.textContent,
+    ).toBe(executeIII.description);
+    expect(fallbackEl.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+  });
 });

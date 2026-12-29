@@ -255,6 +255,39 @@ export function createSupportRankingReason(params: {
   };
 }
 
+export const GENERIC_SUPPORT_RANKING_REASON_CODES = [
+  "usageOrCooldownCondition",
+  "unknownRuntimeCondition",
+] as const;
+export type GenericSupportRankingReasonCode =
+  (typeof GENERIC_SUPPORT_RANKING_REASON_CODES)[number];
+
+export function isGenericRankingReasonCode(
+  code: SupportRankingReasonCode,
+): code is GenericSupportRankingReasonCode {
+  return (
+    code === "usageOrCooldownCondition" ||
+    code === "unknownRuntimeCondition"
+  );
+}
+
+export function isGenericRankingReason(
+  reason: Pick<SupportRankingReason, "code">,
+): boolean {
+  return isGenericRankingReasonCode(reason.code);
+}
+
+/**
+ * Selects the highest-priority specific, grounded ranking reason for display,
+ * skipping generic unspecific placeholders (`usageOrCooldownCondition`,
+ * `unknownRuntimeCondition`).
+ */
+export function selectPrimaryDisplayRankingReason(
+  reasons: readonly SupportRankingReason[],
+): SupportRankingReason | undefined {
+  return reasons.find((reason) => !isGenericRankingReason(reason));
+}
+
 export function sortAndDeduplicateRankingReasons(
   reasons: readonly SupportRankingReason[],
 ): readonly SupportRankingReason[] {
