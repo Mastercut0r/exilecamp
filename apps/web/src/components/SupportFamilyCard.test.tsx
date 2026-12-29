@@ -1149,4 +1149,250 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     );
     expect(plainDesc?.querySelector("button")).toBeNull();
   });
+
+  it("shows separated Low-Life hit-damage conditions (35% threshold) for Execute I–III in DE & EN and keeps socketed II unchanged while previewing III (#190)", () => {
+    const crossSlash: SkillDefinition = {
+      id: "WolfCrossSlash",
+      name: "Cross Slash",
+      localizedName: { en: "Cross Slash", de: "Kreuzschlitzer" },
+      gemId: "Metadata/Items/Gems/SkillGemWolfCrossSlash",
+      grantedEffectId: "WolfCrossSlashPlayer",
+      gemType: "Attack",
+      tier: 1,
+      reqStr: 0,
+      reqDex: 0,
+      reqInt: 0,
+      weaponRequirements: [],
+      tags: ["attack", "melee"],
+      tagString: "Attack, Melee",
+      skillTypes: ["Attack", "Melee", "Hit"],
+      description: "",
+      constantStats: [],
+      stats: [],
+      produces: [],
+      consumes: [],
+      isCurated: false,
+      spiritReservation: 0,
+    };
+    const executeI = makeSupport({
+      id: "ExecuteSupport",
+      name: "Execute I",
+      localizedName: { en: "Execute I", de: "Hinrichten I" },
+      gemFamily: "Execute",
+      tier: 1,
+      manaMultiplier: 10,
+      description:
+        "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei Zielen mit niedrigem Leben verursachen.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 40,
+          statId: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          label: "+40% more Damage",
+        },
+      ],
+      constantStats: [
+        {
+          id: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          value: 40,
+        },
+      ],
+    });
+    const executeII = makeSupport({
+      id: "ExecuteSupportTwo",
+      name: "Execute II",
+      localizedName: { en: "Execute II", de: "Hinrichten II" },
+      gemFamily: "Execute",
+      tier: 4,
+      manaMultiplier: 10,
+      description:
+        "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei Zielen mit niedrigem Leben verursachen.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 50,
+          statId: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          label: "+50% more Damage",
+        },
+      ],
+      constantStats: [
+        {
+          id: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          value: 50,
+        },
+      ],
+    });
+    const executeIII = makeSupport({
+      id: "ExecuteSupportThree",
+      name: "Execute III",
+      localizedName: { en: "Execute III", de: "Hinrichten III" },
+      gemFamily: "Execute",
+      tier: 5,
+      manaMultiplier: 10,
+      description:
+        "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life, as well as dealing more damage while you are on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage against targets on Low Life, as well as dealing more damage while you are on Low Life.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei Zielen mit niedrigem Leben verursachen sowie mehr Schaden verursachen, während Ihr bei niedrigem Leben seid.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 30,
+          statId: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          label: "+30% more Damage",
+        },
+        {
+          kind: "moreDamage",
+          value: 30,
+          statId: "support_executioner_damage_+%_final_while_on_low_life",
+          label: "+30% more Damage",
+        },
+      ],
+      constantStats: [
+        {
+          id: "support_executioner_damage_vs_enemies_on_low_life_+%_final",
+          value: 30,
+        },
+        {
+          id: "support_executioner_damage_+%_final_while_on_low_life",
+          value: 30,
+        },
+      ],
+    });
+    const genericReason = makeReason({
+      kind: "openCondition",
+      code: "unknownRuntimeCondition",
+      target: {
+        skillId: crossSlash.id,
+        skillName: crossSlash.localizedName,
+        targetKind: "main",
+      },
+      conditionScope: "runtimeState",
+    });
+
+    const vI = makeVariant(executeI, {
+      stageLabel: "I",
+      recommendationScore: 38,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+      effectCondition: {
+        kind: "lowLifeHitDamage",
+        target: crossSlash,
+        value: 40,
+        thresholdPercent: 35,
+        targetLowLifeMoreDamage: 40,
+      },
+    });
+    const vII = makeVariant(executeII, {
+      stageLabel: "II",
+      isSocketed: true,
+      recommendationScore: 38,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+      effectCondition: {
+        kind: "lowLifeHitDamage",
+        target: crossSlash,
+        value: 50,
+        thresholdPercent: 35,
+        targetLowLifeMoreDamage: 50,
+      },
+    });
+    const vIII = makeVariant(executeIII, {
+      stageLabel: "III",
+      recommendationScore: 38,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+      effectCondition: {
+        kind: "lowLifeHitDamage",
+        target: crossSlash,
+        value: 30,
+        thresholdPercent: 35,
+        targetLowLifeMoreDamage: 30,
+        selfLowLifeMoreDamage: 30,
+      },
+    });
+
+    const group = makeGroup([vI, vII, vIII], {
+      socketedSupportId: executeII.id,
+      defaultSelectedSupportId: executeII.id,
+      recommendationScore: 38,
+      rankingSupportId: executeI.id,
+      rankingReasons: [genericReason],
+      primaryRankingReason: genericReason,
+    });
+
+    // 1. German (DE): Stage II socketed -> preview Stage III -> preview Stage I
+    const deMount = mountCard(group, "de");
+    expect(
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')
+        ?.textContent,
+    ).toContain("50 % mehr Trefferschaden gegen Ziele mit niedrigem Leben (35 % oder weniger");
+    expect(
+      deMount.container.querySelector('[data-testid="support-ranking-reason"]'),
+    ).toBeNull();
+
+    // Preview Stage III: socketed II stays unchanged (no onSocketSupport call)
+    act(() => {
+      deMount.container
+        .querySelector<HTMLButtonElement>('button[data-option-value="ExecuteSupportThree"]')!
+        .click();
+    });
+    expect(deMount.onSocketSupport).not.toHaveBeenCalled();
+    expect(
+      deMount.container.querySelector('[data-testid="support-core-effects"]'),
+    ).toBeNull();
+    expect(deMount.container.textContent).not.toContain("+30% more Damage");
+    expect(deMount.container.textContent).not.toContain("60 %");
+    expect(deMount.container.textContent).not.toContain("69 %");
+    const deCondIII =
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')
+        ?.textContent ?? "";
+    expect(deCondIII).toContain("35 % oder weniger");
+    expect(deCondIII).toContain("30 % mehr Trefferschaden gegen Ziele mit niedrigem Leben");
+    expect(deCondIII).toContain("30 % mehr Trefferschaden bei eigenem niedrigem Leben");
+    expect(deMount.container.textContent).toContain("Wechseln auf III");
+
+    // Preview Stage I: shows 40%
+    act(() => {
+      deMount.container
+        .querySelector<HTMLButtonElement>('button[data-option-value="ExecuteSupport"]')!
+        .click();
+    });
+    expect(
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')
+        ?.textContent,
+    ).toContain("40 % mehr Trefferschaden gegen Ziele mit niedrigem Leben (35 % oder weniger");
+
+    // 2. English (EN): Stage III preview
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    host?.remove();
+    host = null;
+
+    const enMount = mountCard(group, "en");
+    act(() => {
+      enMount.container
+        .querySelector<HTMLButtonElement>('button[data-option-value="ExecuteSupportThree"]')!
+        .click();
+    });
+    const enCondIII =
+      enMount.container.querySelector('[data-testid="support-effect-condition"]')
+        ?.textContent ?? "";
+    expect(enCondIII).toContain("35% or less");
+    expect(enCondIII).toContain("30% more hit damage against targets on Low Life");
+    expect(enCondIII).toContain("30% more hit damage while you are on Low Life");
+    expect(enMount.container.textContent).toContain("Switch to III");
+    expect(enMount.container.textContent).not.toContain("+30% more Damage");
+  });
 });
