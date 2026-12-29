@@ -43,6 +43,38 @@ async function loadGitHubRawFile(params: {
   return content;
 }
 
+async function loadGitHubRawBinaryFile(params: {
+  readonly repo: string;
+  readonly ref: string;
+  readonly cachePath: string;
+  readonly relativeRepoPath: string;
+  readonly offline: boolean;
+  readonly refresh: boolean;
+}): Promise<Buffer> {
+  if (!params.refresh && (await fileExists(params.cachePath))) {
+    return readFile(params.cachePath);
+  }
+
+  if (params.offline) {
+    throw new Error(
+      `Offline mode enabled, but cached file is missing: ${params.cachePath}`,
+    );
+  }
+
+  const url = `https://raw.githubusercontent.com/${params.repo}/${params.ref}/${params.relativeRepoPath}`;
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(
+      `Failed to fetch ${url}: HTTP ${response.status} ${response.statusText}`,
+    );
+  }
+
+  const content = Buffer.from(await response.arrayBuffer());
+  await mkdir(path.dirname(params.cachePath), { recursive: true });
+  await writeFile(params.cachePath, content);
+  return content;
+}
+
 export async function loadPob2File(
   config: SyncConfig,
   relativeRepoPath: string,
@@ -51,6 +83,23 @@ export async function loadPob2File(
   const cachePath = path.join(config.cacheDir, safeRef, relativeRepoPath);
 
   return loadGitHubRawFile({
+    repo: config.sourceRepo,
+    ref: config.sourceRef,
+    cachePath,
+    relativeRepoPath,
+    offline: config.offline,
+    refresh: config.refresh,
+  });
+}
+
+export async function loadPob2BinaryFile(
+  config: SyncConfig,
+  relativeRepoPath: string,
+): Promise<Buffer> {
+  const safeRef = config.sourceRef.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const cachePath = path.join(config.cacheDir, safeRef, relativeRepoPath);
+
+  return loadGitHubRawBinaryFile({
     repo: config.sourceRepo,
     ref: config.sourceRef,
     cachePath,

@@ -312,6 +312,8 @@ export interface PassiveClassVariant {
   readonly name?: string;
   readonly localizedName?: LocalizedText;
   readonly stats?: readonly string[];
+  /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
+  readonly iconFile?: string;
 }
 
 export interface PassiveNode {
@@ -331,6 +333,8 @@ export interface PassiveNode {
   readonly decorative?: true;
   readonly unlock?: PassiveUnlock;
   readonly classVariants?: Readonly<Record<string, PassiveClassVariant>>;
+  /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
+  readonly iconFile?: string;
 }
 
 export interface PassiveClassDefinition {

@@ -32,7 +32,12 @@ import {
   validateCuratedReferences,
   type LoadedCuratedData,
 } from "./curated.js";
-import { loadOptionalRepoeFile, loadPob2File, loadRepoeFile } from "./fetcher.js";
+import {
+  loadOptionalRepoeFile,
+  loadPob2BinaryFile,
+  loadPob2File,
+  loadRepoeFile,
+} from "./fetcher.js";
 import {
   parseGemsLua,
   parseGlobalSkillTypes,
@@ -53,7 +58,20 @@ import {
   parseGermanNotableNames,
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
-import { parsePob2TreeJson } from "./parse-tree.js";
+import {
+  collectRequiredPassiveIconPaths,
+  parsePob2TreeJson,
+  type RawPob2TreeJson,
+} from "./parse-tree.js";
+import {
+  extractPassiveTreeIcons,
+  PASSIVE_ICON_SHEETS,
+  parseDdsZstSheet,
+  syncPassiveIconFiles,
+  type ParsedDdsBc1Sheet,
+  type PassiveIconSheetName,
+  type SkippedPassiveIcon,
+} from "./parse-tree-icons.js";
 import {
   buildStatTranslationCatalog,
   mapScopeToRepoePaths,
@@ -79,6 +97,11 @@ export interface SyncSummary {
   readonly connectedMainNotables: number;
   readonly anointOnlyNotables: number;
   readonly keystoneCount: number;
+  readonly passiveIconCount: number;
+  readonly passiveIconsWritten: number;
+  readonly passiveIconsUnchanged: number;
+  readonly passiveIconsRemoved: number;
+  readonly skippedPassiveIcons: readonly SkippedPassiveIcon[];
   readonly outputFiles: readonly string[];
 }
 
@@ -688,9 +711,36 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       curated,
     });
 
+  const rawTreeJsonText = loaded.get(`src/TreeData/${config.treeVersion}/tree.json`)!;
+  const rawTree = JSON.parse(rawTreeJsonText) as RawPob2TreeJson;
+  const requiredIconPaths = collectRequiredPassiveIconPaths(rawTree);
+
+  const loadedSheets = new Map<PassiveIconSheetName, ParsedDdsBc1Sheet>();
+  await Promise.all(
+    PASSIVE_ICON_SHEETS.map(async (sheetName) => {
+      const compressed = await loadPob2BinaryFile(
+        config,
+        `src/TreeData/${config.treeVersion}/${sheetName}`,
+      );
+      loadedSheets.set(sheetName, parseDdsZstSheet(compressed, sheetName));
+    }),
+  );
+
+  const extractedIcons = extractPassiveTreeIcons({
+    requiredIconPaths,
+    ddsCoords: rawTree.ddsCoords ?? {},
+    sheets: loadedSheets,
+  });
+
+  const iconFileSync = await syncPassiveIconFiles(
+    config.passiveIconsDir,
+    extractedIcons.rgbaByFileName,
+  );
+
   const parsedTree: GeneratedTreeDataset = parsePob2TreeJson(
-    loaded.get(`src/TreeData/${config.treeVersion}/tree.json`)!,
+    rawTreeJsonText,
     meta,
+    extractedIcons.iconFileByRawPath,
   );
 
   const keywordsDataset: GeneratedKeywordsDataset = parseRepoeKeywords(
@@ -820,6 +870,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     connectedMainNotables,
     anointOnlyNotables,
     keystoneCount,
+    passiveIconCount: iconFileSync.totalCount,
+    passiveIconsWritten: iconFileSync.writtenCount,
+    passiveIconsUnchanged: iconFileSync.unchangedCount,
+    passiveIconsRemoved: iconFileSync.removedCount,
+    skippedPassiveIcons: extractedIcons.skipped,
     outputFiles: [
       skillsPath,
       supportsPath,
