@@ -164,6 +164,28 @@ const RAW_REFERENCE_ALIASES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * Official PoE 2 combat-state and mechanic `KeywordPopups` IDs that appear
+ * frequently in support descriptions and explanations (even when they do not
+ * correspond to a `MechanicTag` or `SkillTag`).
+ */
+export const COMBAT_STATE_KEYWORD_SEED_IDS: readonly string[] = [
+  "AncestralBoost",
+  "CriticalWeakness",
+  "CullingStrike",
+  "Guard",
+  "HeavyStun",
+  "Impale",
+  "Intimidate",
+  "LowLife",
+  "Presence",
+  "Recently",
+  "Surrounded",
+  "Thorns",
+  "UnholyMight",
+  "Withered",
+];
+
+/**
  * Deterministically sorted list of canonical PoE 2 keyword IDs used as seeds
  * when building `data/generated/keywords.json`.
  */
@@ -171,6 +193,7 @@ export const INGAME_KEYWORD_SEED_IDS: readonly string[] = Array.from(
   new Set([
     ...MECHANIC_TAGS.map((tag) => MECHANIC_TAG_TO_KEYWORD_ID[tag]),
     ...Object.values(SKILL_TAG_TO_KEYWORD_ID),
+    ...COMBAT_STATE_KEYWORD_SEED_IDS,
   ]),
 ).sort((a, b) => a.localeCompare(b, "en"));
 

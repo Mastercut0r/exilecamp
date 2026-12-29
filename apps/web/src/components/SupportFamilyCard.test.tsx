@@ -1073,4 +1073,80 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     ).toBe(executeIII.description);
     expect(fallbackEl.querySelector('[data-testid="support-core-effects"]')).toBeNull();
   });
+
+  it("renders inline keyword triggers in support descriptions and curated notes, opens popover on focus, and falls back without matches (#195)", () => {
+    const executeSupport = makeSupport({
+      id: "ExecuteSupportThree",
+      name: "Execute III",
+      localizedName: { en: "Execute III", de: "Hinrichten III" },
+      gemFamily: "Execute",
+      tier: 3,
+      description:
+        "Supports any Skill that Hits, dealing more damage against targets on Low Life and while you are on Low Life.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, dealing more damage against targets on Low Life and while you are on Low Life.",
+        de: "Unterstützt Fertigkeiten, die mehr Schaden bei Zielen mit niedrigem Leben und während Ihr bei niedrigem Leben seid verursachen.",
+      },
+      feelSummary: {
+        en: "Strong finisher when targets are on Low Life.",
+        de: "Starker Finisher bei Zielen mit niedrigem Leben.",
+      },
+      effects: [],
+    });
+
+    const { container } = mountCard(makeGroup([makeVariant(executeSupport)]), "de");
+    const descEl = container.querySelector('[data-testid="support-game-description"]');
+    expect(descEl?.textContent).toContain("niedrigem Leben");
+
+    const lowLifeTriggers = descEl?.querySelectorAll<HTMLButtonElement>(
+      'button[data-testid="inline-keyword-trigger-LowLife"]',
+    );
+    expect(lowLifeTriggers?.length).toBe(2);
+
+    // Focus the inline trigger -> opens the official DE LowLife popover with 35% threshold
+    act(() => {
+      lowLifeTriggers![0]!.focus();
+    });
+    const tooltip = document.body.querySelector(
+      '[data-testid="ingame-keyword-tooltip-LowLife"]',
+    );
+    expect(tooltip).toBeTruthy();
+    expect(tooltip?.textContent).toContain("Niedriges Leben");
+    expect(tooltip?.textContent).toContain("35%");
+
+    // Curated feelSummary also renders inline keyword triggers
+    const allLowLifeTriggers = container.querySelectorAll(
+      'button[data-testid="inline-keyword-trigger-LowLife"]',
+    );
+    expect(allLowLifeTriggers.length).toBe(3);
+
+    // Fallback when no keywords match: plain text, zero inline trigger buttons
+    act(() => {
+      root?.unmount();
+    });
+    root = null;
+    host?.remove();
+    host = null;
+
+    const plainSupport = makeSupport({
+      id: "PlainSupport",
+      description: "Supports any Skill that Hits.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits.",
+        de: "Unterstützt beliebige Fertigkeiten, die treffen.",
+      },
+      effects: [],
+    });
+    const { container: plainContainer } = mountCard(
+      makeGroup([makeVariant(plainSupport)]),
+      "de",
+    );
+    const plainDesc = plainContainer.querySelector(
+      '[data-testid="support-game-description"]',
+    );
+    expect(plainDesc?.textContent).toBe(
+      "Unterstützt beliebige Fertigkeiten, die treffen.",
+    );
+    expect(plainDesc?.querySelector("button")).toBeNull();
+  });
 });

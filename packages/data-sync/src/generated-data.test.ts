@@ -711,7 +711,50 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     // All descriptions must have normalized LF line endings
     for (const entry of keywords.entries) {
       expect(entry.description.en).not.toContain("\r");
+      if (entry.description.de) {
+        expect(entry.description.de).not.toContain("\r");
+      }
     }
+
+    // Combat-state & mechanic keywords required for inline support tooltips (#195)
+    const requiredCombatKeywords = [
+      "AncestralBoost",
+      "CriticalWeakness",
+      "CullingStrike",
+      "Guard",
+      "HeavyStun",
+      "Impale",
+      "Intimidate",
+      "LowLife",
+      "Presence",
+      "Recently",
+      "Surrounded",
+      "Thorns",
+      "UnholyMight",
+      "Withered",
+    ];
+    for (const id of requiredCombatKeywords) {
+      const entry = index.get(id);
+      expect(entry, `Missing combat-state keyword "${id}"`).toBeDefined();
+      expect(entry?.term.en.trim().length).toBeGreaterThan(0);
+      expect(entry?.term.de?.trim().length).toBeGreaterThan(0);
+      expect(entry?.description.en.trim().length).toBeGreaterThan(0);
+      expect(entry?.description.de?.trim().length).toBeGreaterThan(0);
+    }
+
+    // Official game values must be present in both EN and DE definitions
+    expect(index.get("LowLife")?.description.en).toContain("35%");
+    expect(index.get("LowLife")?.description.de).toContain("35%");
+    expect(index.get("Recently")?.description.en).toContain("4 seconds");
+    expect(index.get("Recently")?.description.de).toContain("4 Sekunden");
+
+    // Official German localization coverage across the keyword bundle
+    const translatedKeywords = keywords.entries.filter(
+      (entry) => entry.term.de?.trim() && entry.description.de?.trim(),
+    );
+    expect(translatedKeywords.length / keywords.entries.length).toBeGreaterThanOrEqual(
+      0.95,
+    );
   });
 
   it("contains a fully symmetrized passive skill tree with Druid start 61525 and 17 anoint-only notables", async () => {

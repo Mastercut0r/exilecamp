@@ -14,6 +14,7 @@ import { getUiMessages } from "../i18n/messages";
 import {
   getIngameKeywordIndex,
   IngameKeywordBadge,
+  IngameKeywordText,
   IngameKeywordTooltipCard,
 } from "./IngameKeywordTooltip";
 import { ComboLoopView } from "./ComboLoopView";
@@ -35,7 +36,7 @@ describe("IngameKeywordTooltip & app view integration", () => {
     }
   });
 
-  it("renders official English PoE 2 explanations in both EN and DE without raw bracket markup", () => {
+  it("renders official EN and DE PoE 2 explanations without raw bracket markup", () => {
     const enHtml = renderToStaticMarkup(
       <IngameKeywordBadge
         mechanic="Freeze"
@@ -69,16 +70,16 @@ describe("IngameKeywordTooltip & app view integration", () => {
       </IngameKeywordBadge>,
     );
 
-    // Official English explanation is shown in DE UI too, while UI chrome is localized
+    // Official German keyword term & explanation are shown in DE UI
     expect(deHtml).toContain('data-testid="ingame-keyword-card-Freeze"');
+    expect(deHtml).toContain("Einfrieren");
     expect(deHtml).toContain("Begriffe anklicken für Details");
-    expect(deHtml).toContain("Ailment");
     expect(deHtml).not.toContain("[Ailments|");
   });
 
   it("renders drill-down breadcrumb and back button when inspecting a referenced keyword", () => {
     const index = getIngameKeywordIndex();
-    const freeze = lookupMechanicKeyword("Freeze", index, "en")!;
+    const freeze = lookupMechanicKeyword("Freeze", index, "de")!;
 
     const drilledHtml = renderToStaticMarkup(
       <IngameKeywordTooltipCard
@@ -92,8 +93,32 @@ describe("IngameKeywordTooltip & app view integration", () => {
     expect(drilledHtml).toContain('data-testid="ingame-keyword-card-Ailments"');
     expect(drilledHtml).toContain('data-keyword-depth="2"');
     expect(drilledHtml).toContain('data-testid="ingame-keyword-back-button"');
-    expect(drilledHtml).toContain("Freeze › Ailments");
+    expect(drilledHtml).toContain("Einfrieren ›");
     expect(drilledHtml).not.toContain("[Debuff|");
+  });
+
+  it("renders inline keyword triggers inside prose and falls back to plain text without matches", () => {
+    const deHtml = renderToStaticMarkup(
+      <IngameKeywordText
+        text="Verursacht mehr Schaden bei Zielen mit niedrigem Leben und gewährt Wache."
+        locale="de"
+        messages={getUiMessages("de")}
+      />,
+    );
+    expect(deHtml).toContain('data-testid="inline-keyword-trigger-LowLife"');
+    expect(deHtml).toContain('data-testid="inline-keyword-trigger-Guard"');
+    expect(deHtml).toContain("border-dotted");
+    expect(deHtml).toContain("niedrigem Leben");
+
+    const plainHtml = renderToStaticMarkup(
+      <IngameKeywordText
+        text="Supports any Skill that Hits."
+        locale="en"
+        messages={getUiMessages("en")}
+      />,
+    );
+    expect(plainHtml).toBe("Supports any Skill that Hits.");
+    expect(plainHtml).not.toContain("<button");
   });
 
   it("falls back cleanly to a plain span when a tag has no PoE 2 keyword definition", () => {

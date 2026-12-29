@@ -11,6 +11,11 @@ export type InfoTriggerTone =
 export interface InfoTriggerProps
   extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
   readonly tone?: InfoTriggerTone;
+  /**
+   * Renders as a seamless inline prose trigger (inherits font size/line-height
+   * and wraps naturally across lines) instead of a standalone chip.
+   */
+  readonly inline?: boolean;
   readonly children: ReactNode;
   /**
    * Optional popover content. When provided, `InfoTrigger` renders an accessible
@@ -37,6 +42,16 @@ const TONE_CLASSES: Readonly<Record<InfoTriggerTone, string>> = {
     "bg-accent-frost/[0.13] text-[#9bd0f0] hover:bg-accent-frost/[0.21] decoration-accent-frost/65",
 };
 
+const INLINE_TONE_CLASSES: Readonly<Record<InfoTriggerTone, string>> = {
+  neutral:
+    "text-ink-primary hover:bg-[#ece4d4]/[0.09] hover:text-accent-brass-bright",
+  jade: "text-[#8be0ac] hover:bg-accent-jade/[0.14]",
+  brass:
+    "text-ink-primary hover:bg-accent-brass/[0.14] hover:text-accent-brass-bright",
+  crimson: "text-[#f09b95] hover:bg-accent-crimson/[0.14]",
+  frost: "text-[#9bd0f0] hover:bg-accent-frost/[0.14]",
+};
+
 const UNDERLINE_TONE_CLASSES: Readonly<Record<InfoTriggerTone, string>> = {
   neutral: "border-ink-secondary/55",
   jade: "border-accent-jade/65",
@@ -48,6 +63,9 @@ const UNDERLINE_TONE_CLASSES: Readonly<Record<InfoTriggerTone, string>> = {
 const BASE_TRIGGER_CLASSES =
   "inline-flex cursor-help items-center rounded-[var(--radius-chip)] border-0 px-1.5 py-0.5 text-xs font-medium leading-tight transition-colors";
 
+const INLINE_TRIGGER_CLASSES =
+  "inline cursor-help rounded-[var(--radius-chip)] border-0 bg-transparent px-0.5 py-0 font-medium leading-inherit transition-colors";
+
 const POPOVER_OVERRIDE_CLASSES =
   "!rounded-[var(--radius-card)] !border-[#7a643d] !bg-surface-elevated !shadow-[inset_0_0_0_1px_#0d0b08,0_12px_28px_rgba(0,0,0,0.72)] !backdrop-blur-none";
 
@@ -58,6 +76,7 @@ const POPOVER_OVERRIDE_CLASSES =
  */
 export function InfoTrigger({
   tone = "neutral",
+  inline = false,
   children,
   tooltipContent,
   tooltipPlacement = "top",
@@ -71,11 +90,13 @@ export function InfoTrigger({
   type = "button",
   ...rest
 }: InfoTriggerProps) {
-  const triggerClassName = `${BASE_TRIGGER_CLASSES} ${TONE_CLASSES[tone]} ${className}`.trim();
+  const triggerClassName = `${
+    inline ? INLINE_TRIGGER_CLASSES : BASE_TRIGGER_CLASSES
+  } ${inline ? INLINE_TONE_CLASSES[tone] : TONE_CLASSES[tone]} ${className}`.trim();
 
   const innerLabel = (
     <span
-      className={`border-b border-dotted pb-[1px] ${UNDERLINE_TONE_CLASSES[tone]}`}
+      className={`border-b border-dotted ${inline ? "" : "pb-[1px]"} ${UNDERLINE_TONE_CLASSES[tone]}`.trim()}
     >
       {children}
     </span>

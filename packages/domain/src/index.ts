@@ -20,6 +20,7 @@ export * from "./gem-attributes.js";
 export * from "./notable-advisor.js";
 export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";
+export * from "./ingame-keyword-matcher.js";
 export * from "./variant-mechanics-summary.js";
 export * from "./profile-focus.js";
 export * from "./profile-goal-evidence.js";

@@ -27,7 +27,10 @@ import {
   getSupportRankingReasonHeading,
 } from "../i18n/support-ranking-reasons";
 import { GemIconBadge } from "./GemIconOrb";
-import { IngameKeywordBadge } from "./IngameKeywordTooltip";
+import {
+  IngameKeywordBadge,
+  IngameKeywordText,
+} from "./IngameKeywordTooltip";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import {
   Button,
@@ -565,7 +568,11 @@ export function SupportFamilyCard({
                 data-testid="support-ranking-reason-text"
                 className="text-xs leading-snug text-ink-primary"
               >
-                {formatSupportRankingReason(primaryRankingReason, locale)}
+                <IngameKeywordText
+                  text={formatSupportRankingReason(primaryRankingReason, locale)}
+                  locale={locale}
+                  messages={messages}
+                />
               </p>
               {rankingStageAttributionText && (
                 <p
@@ -694,11 +701,16 @@ export function SupportFamilyCard({
                     data-testid="support-effect-condition"
                     className="mt-1.5 text-[13px] leading-relaxed text-accent-frost"
                   >
-                    {formatEffectCondition(
-                      copy.effectCondition,
-                      effectCondition,
-                      locale,
-                    )}
+                    <IngameKeywordText
+                      text={formatEffectCondition(
+                        copy.effectCondition,
+                        effectCondition,
+                        locale,
+                      )}
+                      locale={locale}
+                      messages={messages}
+                      tone="frost"
+                    />
                   </p>
                 )}
               </div>
@@ -709,11 +721,16 @@ export function SupportFamilyCard({
                 data-testid="support-effect-condition"
                 className="text-[13px] leading-relaxed text-accent-frost"
               >
-                {formatEffectCondition(
-                  copy.effectCondition,
-                  effectCondition,
-                  locale,
-                )}
+                <IngameKeywordText
+                  text={formatEffectCondition(
+                    copy.effectCondition,
+                    effectCondition,
+                    locale,
+                  )}
+                  locale={locale}
+                  messages={messages}
+                  tone="frost"
+                />
               </p>
             )}
 
@@ -722,7 +739,11 @@ export function SupportFamilyCard({
                 data-testid="support-game-description"
                 className="text-[13px] leading-relaxed text-ink-secondary"
               >
-                {displayDescription}
+                <IngameKeywordText
+                  text={displayDescription}
+                  locale={locale}
+                  messages={messages}
+                />
               </p>
             )}
           </div>
@@ -752,12 +773,20 @@ export function SupportFamilyCard({
           <Callout tone="brass" title={copy.curatedNoteHeading}>
             {feelSummary && (
               <p className="text-[13px] font-medium text-ink-primary">
-                {feelSummary}
+                <IngameKeywordText
+                  text={feelSummary}
+                  locale={locale}
+                  messages={messages}
+                />
               </p>
             )}
             {curatedNotes && (
               <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                {curatedNotes}
+                <IngameKeywordText
+                  text={curatedNotes}
+                  locale={locale}
+                  messages={messages}
+                />
               </p>
             )}
           </Callout>

@@ -699,6 +699,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       meta,
       sourceRepo: config.repoeRepo,
       sourceRef: config.repoeRef,
+      germanKeywordsJson: loadedRepoe.get("data/German/keywords.json"),
     },
   );
 
