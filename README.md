@@ -8,7 +8,7 @@ See [docs/CONCEPT.md](docs/CONCEPT.md) for architecture and workflow details, an
 
 ## Quickstart
 
-**Prerequisites:** Node.js `>= 20` and `pnpm` (`10+`).
+**Prerequisites:** Node.js `>= 22.15` and `pnpm` (`10+`).
 
 ```bash
 pnpm install
@@ -39,4 +39,4 @@ Run `pnpm sync-data` once to cache RePoE's German gem and passive tree exports, 
 
 ## Attribution
 
-Game data sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) and official gem icon metadata/WebP assets via [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.
+Game data and passive tree icons sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) and official gem icon metadata/WebP assets via [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.

@@ -17,6 +17,14 @@ async function main(): Promise<void> {
     console.log(
       `[data-sync] Support intents: damage=${summary.supportIntentCounts.damage}, clearAoe=${summary.supportIntentCounts.clearAoe}, controlSynergy=${summary.supportIntentCounts.controlSynergy}, utilityDefense=${summary.supportIntentCounts.utilityDefense}, unclassified=${summary.unclassifiedSupportCount}.`,
     );
+    console.log(
+      `[data-sync] Passive icons: ${summary.passiveIconCount} total (${summary.passiveIconsWritten} written, ${summary.passiveIconsUnchanged} unchanged, ${summary.passiveIconsRemoved} removed), ${summary.skippedPassiveIcons.length} skipped.`,
+    );
+    for (const skipped of summary.skippedPassiveIcons) {
+      console.warn(
+        `[data-sync] Skipped passive icon "${skipped.rawIconPath}": ${skipped.reason}.`,
+      );
+    }
     if (summary.unresolvedGemEffects.length > 0) {
       console.warn(
         `[data-sync] Warning: ${summary.unresolvedGemEffects.length} gems had no matching effect definition.`,

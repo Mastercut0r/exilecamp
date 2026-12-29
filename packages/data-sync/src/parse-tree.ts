@@ -21,11 +21,13 @@ interface RawTreeUnlockConstraint {
 interface RawTreeClassOption {
   readonly name?: string;
   readonly stats?: readonly string[];
+  readonly icon?: string;
 }
 
 interface RawTreeNode {
   readonly skill: number;
   readonly name?: string;
+  readonly icon?: string;
   readonly stats?: readonly string[];
   readonly connections?: readonly RawTreeConnection[];
   readonly group?: number;
@@ -71,6 +73,9 @@ export interface RawPob2TreeJson {
   readonly max_x: number;
   readonly min_y: number;
   readonly max_y: number;
+  readonly ddsCoords?: Readonly<
+    Record<string, Readonly<Record<string, number | readonly number[]>>>
+  >;
 }
 
 function resolveGroup(
@@ -125,6 +130,8 @@ function parseUnlockConstraint(
 
 function parseClassVariants(
   node: RawTreeNode,
+  includeIcons: boolean,
+  iconFileByRawPath?: ReadonlyMap<string, string>,
 ): Readonly<Record<string, PassiveClassVariant>> | undefined {
   if (!node.isSwitchable || !node.options || Array.isArray(node.options)) {
     return undefined;
@@ -143,15 +150,47 @@ function parseClassVariants(
       opt.stats !== undefined
         ? normalizePassiveStatLines(opt.stats)
         : undefined;
-    if (name === undefined && stats === undefined) continue;
+    const iconFile =
+      includeIcons && opt.icon ? iconFileByRawPath?.get(opt.icon) : undefined;
+    if (name === undefined && stats === undefined && iconFile === undefined) {
+      continue;
+    }
     variants[className] = {
       ...(name !== undefined ? { name } : {}),
       ...(stats !== undefined ? { stats } : {}),
+      ...(iconFile !== undefined ? { iconFile } : {}),
     };
     hasAny = true;
   }
 
   return hasAny ? variants : undefined;
+}
+
+/**
+ * Collects all raw `icon` paths referenced by main-tree Notables, Keystones,
+ * and their class variants.
+ */
+export function collectRequiredPassiveIconPaths(
+  raw: RawPob2TreeJson,
+): Set<string> {
+  const required = new Set<string>();
+  for (const node of Object.values(raw.nodes)) {
+    if (node.isOnlyImage || node.ascendancyName) continue;
+    if (!node.isNotable && !node.isKeystone) continue;
+    if (node.icon) {
+      required.add(node.icon);
+    }
+    if (node.isSwitchable && node.options && !Array.isArray(node.options)) {
+      for (const opt of Object.values(
+        node.options as Readonly<Record<string, RawTreeClassOption>>,
+      )) {
+        if (opt && typeof opt === "object" && opt.icon) {
+          required.add(opt.icon);
+        }
+      }
+    }
+  }
+  return required;
 }
 
 function computeOrbitAngleRadians(
@@ -185,6 +224,7 @@ function classifyNode(raw: RawTreeNode): PassiveNodeKind {
 export function parsePob2TreeJson(
   rawJsonText: string,
   meta: GeneratedDatasetMeta,
+  iconFileByRawPath?: ReadonlyMap<string, string>,
 ): GeneratedTreeDataset {
   const raw = JSON.parse(rawJsonText) as RawPob2TreeJson;
   const rawNodesById = new Map<number, RawTreeNode>();
@@ -244,8 +284,21 @@ export function parsePob2TreeJson(
       !isDecorative &&
       neighbors.length === 0;
 
+    const isMainNotableOrKeystone =
+      (kind === "notable" || kind === "keystone") &&
+      !node.ascendancyName &&
+      !isDecorative;
+    const iconFile =
+      isMainNotableOrKeystone && node.icon
+        ? iconFileByRawPath?.get(node.icon)
+        : undefined;
+
     const unlock = parseUnlockConstraint(node.unlockConstraint);
-    const classVariants = parseClassVariants(node);
+    const classVariants = parseClassVariants(
+      node,
+      isMainNotableOrKeystone,
+      iconFileByRawPath,
+    );
 
     nodes.push({
       id,
@@ -266,6 +319,7 @@ export function parsePob2TreeJson(
       ...(isDecorative ? { decorative: true as const } : {}),
       ...(unlock ? { unlock } : {}),
       ...(classVariants ? { classVariants } : {}),
+      ...(iconFile ? { iconFile } : {}),
     });
   }
 

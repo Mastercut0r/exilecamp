@@ -46,5 +46,6 @@ export function resolvePassiveNodeForClass(
       ? { localizedName: resolvedLocalizedName }
       : {}),
     ...(variant.stats !== undefined ? { stats: variant.stats } : {}),
+    ...(variant.iconFile !== undefined ? { iconFile: variant.iconFile } : {}),
   };
 }

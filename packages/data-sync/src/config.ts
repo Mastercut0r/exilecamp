@@ -10,6 +10,7 @@ export interface SyncConfig {
   readonly cacheDir: string;
   readonly curatedDir: string;
   readonly outputDir: string;
+  readonly passiveIconsDir: string;
   readonly offline: boolean;
   readonly refresh: boolean;
 }
@@ -52,6 +53,10 @@ export function resolveSyncConfig(argv: readonly string[]): SyncConfig {
     ),
     outputDir: path.resolve(
       getArg("--output-dir") ?? path.join(REPO_ROOT, "data", "generated"),
+    ),
+    passiveIconsDir: path.resolve(
+      getArg("--passive-icons-dir") ??
+        path.join(REPO_ROOT, "apps", "web", "public", "passive-icons"),
     ),
     offline: argv.includes("--offline"),
     refresh: argv.includes("--refresh"),

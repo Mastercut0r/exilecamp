@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
@@ -828,6 +828,7 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
         "16% increased maximum Energy Shield",
         "20% increased Elemental Ailment Threshold",
       ],
+      iconFile: "armourandenergyshieldnode.png",
     });
 
     // Newline artifact removed from Tawhoa's Overgrowth (23557)
@@ -848,6 +849,59 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(anointOnlyNotables.every((n) => (n.recipe?.length ?? 0) > 0)).toBe(
       true,
     );
+  });
+
+  it("provides 273 extracted passive icon PNGs for main-tree notables, keystones, and class variants (#210)", async () => {
+    const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+    const iconsDir = path.join(REPO_ROOT, "apps", "web", "public", "passive-icons");
+    const diskFiles = (await readdir(iconsDir)).sort((a, b) =>
+      a.localeCompare(b, "en"),
+    );
+    expect(diskFiles).toHaveLength(273);
+
+    const referencedFiles = new Set<string>();
+    for (const node of tree.nodes) {
+      const isMainNotableOrKeystone =
+        (node.kind === "notable" || node.kind === "keystone") &&
+        !node.ascendancyName &&
+        !node.decorative;
+
+      if (!isMainNotableOrKeystone) {
+        expect(node.iconFile, `Unexpected iconFile on node ${node.id} (${node.kind})`).toBeUndefined();
+        for (const variant of Object.values(node.classVariants ?? {})) {
+          expect(variant.iconFile).toBeUndefined();
+        }
+        continue;
+      }
+
+      if (node.iconFile) {
+        referencedFiles.add(node.iconFile);
+      }
+      for (const variant of Object.values(node.classVariants ?? {})) {
+        if (variant.iconFile) {
+          referencedFiles.add(variant.iconFile);
+        }
+      }
+    }
+
+    expect(referencedFiles.size).toBe(273);
+    for (const fileName of referencedFiles) {
+      await expect(
+        access(path.join(iconsDir, fileName)),
+        `Missing icon file ${fileName}`,
+      ).resolves.toBeUndefined();
+    }
+    expect([...referencedFiles].sort((a, b) => a.localeCompare(b, "en"))).toEqual(
+      diskFiles,
+    );
+
+    const nodeById = new Map(tree.nodes.map((n) => [n.id, n]));
+    expect(nodeById.get(33369)?.name).toBe("Vaal Pact");
+    expect(nodeById.get(33369)?.iconFile).toBeUndefined();
+    expect(nodeById.get(3348)?.name).toBe("Spirit of the Wolf");
+    expect(nodeById.get(3348)?.iconFile).toBe("druidshapeshiftwolfnotable.png");
+    expect(nodeById.get(62034)?.name).toBe("Prism Guard");
+    expect(nodeById.get(62034)?.iconFile).toBe("elementalresistance2.png");
   });
 });
 

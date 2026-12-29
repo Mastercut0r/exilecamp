@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "packageManager": "pnpm@10.12.1",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.15"
   },
   "scripts": {
     "dev": "pnpm --filter @poe2-planner/web dev",
