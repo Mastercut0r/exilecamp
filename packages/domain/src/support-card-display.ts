@@ -178,6 +178,7 @@ export function hasAmbiguousGenericEffectLabel(
 }
 
 function collectExplainedStatIds(
+  effects: readonly SupportEffectSummary[],
   effectCondition: EffectCondition | undefined,
   primaryRankingReason: SupportRankingReason | undefined,
 ): ReadonlySet<string> {
@@ -243,6 +244,24 @@ function collectExplainedStatIds(
         break;
       case "heraldConvertedAttackPart":
       case "hitOnlyPartOverDoT":
+        break;
+      case "lowLifeHitDamage":
+        for (const effect of effects) {
+          const statId = effect.statId?.trim();
+          if (!statId || effect.kind !== "moreDamage") continue;
+          if (
+            effectCondition.targetLowLifeMoreDamage !== undefined &&
+            /(?:^|_)vs_enemies_on_low_life(?:_|$)/i.test(statId)
+          ) {
+            covered.add(statId);
+          }
+          if (
+            effectCondition.selfLowLifeMoreDamage !== undefined &&
+            /(?:^|_)while_on_low_life(?:_|$)/i.test(statId)
+          ) {
+            covered.add(statId);
+          }
+        }
         break;
     }
   }
@@ -320,6 +339,7 @@ export function evaluateSupportEffectDisplay(input: {
   }
 
   const coveredStatIds = collectExplainedStatIds(
+    support.effects,
     effectCondition,
     primaryRankingReason,
   );

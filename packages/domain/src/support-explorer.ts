@@ -333,7 +333,53 @@ export type EffectCondition = {
       readonly kind: "hitOnlyPartOverDoT";
       readonly bonus: DamagePartBonus;
     }
+  | {
+      readonly kind: "lowLifeHitDamage";
+      readonly thresholdPercent: number;
+      readonly targetLowLifeMoreDamage?: number;
+      readonly selfLowLifeMoreDamage?: number;
+    }
 );
+
+/** PoE 2 Low Life threshold: 35% or less of maximum Life (poe2db.tw/us/Low_Life). */
+export const LOW_LIFE_THRESHOLD_PERCENT = 35;
+
+export interface LowLifeStateInput {
+  /** Target current life as percentage of target's maximum life (0..100). */
+  readonly targetLifePercent: number;
+  /** Player current life as percentage of player's maximum life (0..100). */
+  readonly playerLifePercent: number;
+}
+
+export interface ActiveLowLifeHitBonuses {
+  readonly targetOnLowLife: boolean;
+  readonly playerOnLowLife: boolean;
+  readonly targetLowLifeMoreDamage?: number;
+  readonly selfLowLifeMoreDamage?: number;
+}
+
+/**
+ * Evaluates which independent hit-damage bonuses of a `lowLifeHitDamage`
+ * condition apply for a concrete `(targetLifePercent, playerLifePercent)` pair.
+ * Never returns a flat combined total or fight average.
+ */
+export function evaluateLowLifeHitBonuses(
+  condition: Extract<EffectCondition, { readonly kind: "lowLifeHitDamage" }>,
+  state: LowLifeStateInput,
+): ActiveLowLifeHitBonuses {
+  const targetOnLowLife = state.targetLifePercent <= condition.thresholdPercent;
+  const playerOnLowLife = state.playerLifePercent <= condition.thresholdPercent;
+  return {
+    targetOnLowLife,
+    playerOnLowLife,
+    ...(targetOnLowLife && condition.targetLowLifeMoreDamage !== undefined
+      ? { targetLowLifeMoreDamage: condition.targetLowLifeMoreDamage }
+      : {}),
+    ...(playerOnLowLife && condition.selfLowLifeMoreDamage !== undefined
+      ? { selfLowLifeMoreDamage: condition.selfLowLifeMoreDamage }
+      : {}),
+  };
+}
 
 export interface ExploredSupportVariant {
   readonly effectCondition?: EffectCondition;
@@ -1876,6 +1922,79 @@ function getDamagePartCondition(
   return;
 }
 
+const TARGET_LOW_LIFE_HIT_STAT_RE = /(?:^|_)vs_enemies_on_low_life(?:_|$)/i;
+const SELF_LOW_LIFE_HIT_STAT_RE = /(?:^|_)while_on_low_life(?:_|$)/i;
+const ANY_LOW_LIFE_STAT_RE = /(?:^|_)low_life(?:_|$)/i;
+
+function getLowLifeHitDamageCondition(
+  support: SupportDefinition,
+  target: TargetSkillProfile,
+): EffectCondition | undefined {
+  if (!target.isPrimaryHit) return;
+
+  let targetLowLifeMoreDamage: number | undefined;
+  let selfLowLifeMoreDamage: number | undefined;
+  let hasUnattributedMoreDamage = false;
+
+  for (const effect of support.effects) {
+    const statId = effect.statId?.trim();
+    if (!statId) {
+      if (effect.kind === "moreDamage") {
+        hasUnattributedMoreDamage = true;
+      }
+      continue;
+    }
+
+    if (!ANY_LOW_LIFE_STAT_RE.test(statId)) {
+      continue;
+    }
+
+    if (
+      effect.kind !== "moreDamage" ||
+      effect.value === undefined ||
+      !Number.isFinite(effect.value) ||
+      effect.value <= 0
+    ) {
+      return;
+    }
+
+    const isTarget = TARGET_LOW_LIFE_HIT_STAT_RE.test(statId);
+    const isSelf = SELF_LOW_LIFE_HIT_STAT_RE.test(statId);
+    if (isTarget === isSelf) {
+      return;
+    }
+
+    if (isTarget) {
+      if (targetLowLifeMoreDamage !== undefined) return;
+      targetLowLifeMoreDamage = effect.value;
+    } else {
+      if (selfLowLifeMoreDamage !== undefined) return;
+      selfLowLifeMoreDamage = effect.value;
+    }
+  }
+
+  if (
+    targetLowLifeMoreDamage === undefined &&
+    selfLowLifeMoreDamage === undefined
+  ) {
+    return;
+  }
+  if (hasUnattributedMoreDamage) {
+    return;
+  }
+
+  return {
+    kind: "lowLifeHitDamage",
+    target: target.skill,
+    value: targetLowLifeMoreDamage ?? selfLowLifeMoreDamage!,
+    thresholdPercent: LOW_LIFE_THRESHOLD_PERCENT,
+    ...(targetLowLifeMoreDamage !== undefined
+      ? { targetLowLifeMoreDamage }
+      : {}),
+    ...(selfLowLifeMoreDamage !== undefined ? { selfLowLifeMoreDamage } : {}),
+  };
+}
+
 function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -1886,7 +2005,8 @@ function getEffectCondition(
   const damagePart = getDamagePartCondition(support, target);
   const mark = getMarkCondition(support, target);
   const endurance = getEnduranceTriggerCondition(support, signals, target);
-  const special = [rage, part, damagePart, mark, endurance].filter(
+  const lowLifeHit = getLowLifeHitDamageCondition(support, target);
+  const special = [rage, part, damagePart, mark, endurance, lowLifeHit].filter(
     (entry): entry is EffectCondition => entry !== undefined,
   );
   if (special.length > 1) return;
@@ -2022,13 +2142,13 @@ function scoreSupportForTarget(
   score += bestIntentWeight + Math.min(secondaryIntentBonus, 10);
 
   const bonusKinds = ROLE_BONUS_EFFECT_KINDS[ctx.role];
-  let matchedBonusKinds = 0;
+  const matchedBonusKinds = new Set<SupportEffectKind>();
   for (const effect of support.effects) {
     if (bonusKinds.has(effect.kind)) {
-      matchedBonusKinds += 1;
+      matchedBonusKinds.add(effect.kind);
     }
   }
-  score += Math.min(matchedBonusKinds, 2) * 6;
+  score += Math.min(matchedBonusKinds.size, 2) * 6;
 
   // 2. Open macro combo gaps (#38 baseline)
   if (ctx.role === "setup" && support.addsProduces.length > 0) {

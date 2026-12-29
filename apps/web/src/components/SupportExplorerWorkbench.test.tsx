@@ -2511,24 +2511,30 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       const card = getSupportCards()[0];
       expect(card).toBeDefined();
 
-      // Switch to Stage II
+      // Switch to Stage II -> structured 50% target Low-Life (35% threshold) condition, no generic warning
       clickButton(
         card?.querySelector<HTMLButtonElement>(
           'button[data-option-value="ExecuteSupportTwo"]',
         ) ?? null,
       );
-      expect(card?.querySelector('[data-testid="support-core-effects"]')).toBeNull();
+      expect(card?.querySelector('[data-testid="support-core-effects"]')).not.toBeNull();
       expect(card?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
       expect(card?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
       expect(card?.textContent).not.toContain(
         de ? "Ungeklärte Wirkung" : "Uncertain effect",
       );
-      expect(card?.textContent).not.toContain("+50% more Damage");
+      expect(
+        card?.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+      ).toContain(
+        de
+          ? "50 % mehr Trefferschaden gegen Ziele mit niedrigem Leben (35 % oder weniger"
+          : "50% more hit damage against targets on Low Life (35% or less",
+      );
       expect(
         card?.querySelector('[data-testid="support-game-description"]')?.textContent,
       ).toContain(de ? "niedrigem Leben" : "Low Life");
 
-      // Switch to Stage III -> no duplicate +30% more Damage, localized game description visible, socketing works
+      // Switch to Stage III -> no duplicate +30% more Damage badges, two independent 30% Low-Life conditions visible, socketing works
       clickButton(
         card?.querySelector<HTMLButtonElement>(
           'button[data-option-value="ExecuteSupportThree"]',
@@ -2537,6 +2543,19 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       expect(card?.querySelector('[data-testid="support-core-effects"]')).toBeNull();
       expect(card?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
       expect(card?.textContent).not.toContain("+30% more Damage");
+      const condIII =
+        card?.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+      expect(condIII).toContain(de ? "35 % oder weniger" : "35% or less");
+      expect(condIII).toContain(
+        de
+          ? "30 % mehr Trefferschaden gegen Ziele mit niedrigem Leben"
+          : "30% more hit damage against targets on Low Life",
+      );
+      expect(condIII).toContain(
+        de
+          ? "30 % mehr Trefferschaden bei eigenem niedrigem Leben"
+          : "30% more hit damage while you are on Low Life",
+      );
       expect(
         card?.querySelector('[data-testid="support-game-description"]')?.textContent,
       ).toContain(

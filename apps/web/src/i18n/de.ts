@@ -555,6 +555,23 @@ export const DE_MESSAGES: UiMessages = {
         }
         return `Gilt nur für Elementarschaden des direkten Treffers von ${skill} (${value} % mehr Elementarschaden) – nicht für den Schaden über Zeit.`;
       },
+      lowLifeHitDamage: (
+        skill,
+        thresholdPercent,
+        targetLowLifeMoreDamage,
+        selfLowLifeMoreDamage,
+      ) => {
+        if (
+          targetLowLifeMoreDamage !== undefined &&
+          selfLowLifeMoreDamage !== undefined
+        ) {
+          return `Zwei unabhängige Trefferboni für ${skill} bei niedrigem Leben (jeweils ${thresholdPercent} % oder weniger des jeweiligen maximalen Lebens): ${targetLowLifeMoreDamage} % mehr Trefferschaden gegen Ziele mit niedrigem Leben und ${selfLowLifeMoreDamage} % mehr Trefferschaden bei eigenem niedrigem Leben. Über der Schwelle greift kein Bonus; sind beide darunter, können beide Bedingungen erfüllt sein.`;
+        }
+        if (targetLowLifeMoreDamage !== undefined) {
+          return `Gilt für Treffer von ${skill}: ${targetLowLifeMoreDamage} % mehr Trefferschaden gegen Ziele mit niedrigem Leben (${thresholdPercent} % oder weniger ihres maximalen Lebens). Über dieser Schwelle greift kein Bonus.`;
+        }
+        return `Gilt für Treffer von ${skill}: ${selfLowLifeMoreDamage ?? 0} % mehr Trefferschaden bei eigenem niedrigem Leben (${thresholdPercent} % oder weniger deines maximalen Lebens). Über dieser Schwelle greift kein Bonus.`;
+      },
     },
     eternalMarkCoreEffectLabel: "1. Aktivierung verbraucht Mal nicht",
     coreEffectsHeading: "Kernwirkung",

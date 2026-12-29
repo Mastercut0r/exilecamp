@@ -19,7 +19,11 @@ import {
   resolveSupportCardDescription,
   shouldShowRankingStageAttribution,
 } from "./support-card-display.js";
-import { exploreCompatibleSupports } from "./support-explorer.js";
+import {
+  LOW_LIFE_THRESHOLD_PERCENT,
+  evaluateLowLifeHitBonuses,
+  exploreCompatibleSupports,
+} from "./support-explorer.js";
 
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DATA: GeneratedSkillsDataset = JSON.parse(
@@ -56,7 +60,7 @@ describe("support card display & fallback decisions (#189)", () => {
   const pounce = requireSkill("WolfPounce");
   const freezingMark = requireSkill("FreezingMark");
 
-  it("handles Execute II & III on Cross Slash (Boss/Payoff) cleanly without generic warnings, duplicate +30% badges, or unjustified stage recommendation, while preserving raw data, scores, and order", () => {
+  it("handles Execute I–III on Cross Slash (Boss/Payoff) with separated Low-Life hit bonuses, equal stage ranking, no generic warnings, and no duplicate standalone +30% badges (#189, #190)", () => {
     const result = exploreCompatibleSupports(
       crossSlash,
       "payoff",
@@ -77,41 +81,229 @@ describe("support card display & fallback decisions (#189)", () => {
       (v) => v.support.id === "ExecuteSupportThree",
     )!;
 
-    // 1. Raw data, scores, grouping, and rankingSupportId stay untouched
+    // 1. Raw data & grouping stay untouched; III gets no automatic rank advantage
+    //    solely from having two `moreDamage` effects (previously 38/38/44 -> now 38/38/38)
     expect(stageI.recommendationScore).toBe(38);
     expect(stageII.recommendationScore).toBe(38);
-    expect(stageIII.recommendationScore).toBe(44);
-    expect(executeGroup!.rankingSupportId).toBe("ExecuteSupportThree");
+    expect(stageIII.recommendationScore).toBe(38);
     expect(stageIII.support.effects).toHaveLength(2);
     expect(stageIII.support.effects.map((e) => e.statId)).toEqual([
       "support_executioner_damage_vs_enemies_on_low_life_+%_final",
       "support_executioner_damage_+%_final_while_on_low_life",
     ]);
 
-    // 2. Generic unknownRuntimeCondition is suppressed from cardDisplay.rankingReason
+    // 2. Visible-stage Low-Life hit damage conditions (35% max life threshold)
+    expect(stageI.effectCondition).toEqual({
+      kind: "lowLifeHitDamage",
+      target: crossSlash,
+      value: 40,
+      thresholdPercent: LOW_LIFE_THRESHOLD_PERCENT,
+      targetLowLifeMoreDamage: 40,
+    });
+    expect(stageII.effectCondition).toEqual({
+      kind: "lowLifeHitDamage",
+      target: crossSlash,
+      value: 50,
+      thresholdPercent: LOW_LIFE_THRESHOLD_PERCENT,
+      targetLowLifeMoreDamage: 50,
+    });
+    expect(stageIII.effectCondition).toEqual({
+      kind: "lowLifeHitDamage",
+      target: crossSlash,
+      value: 30,
+      thresholdPercent: LOW_LIFE_THRESHOLD_PERCENT,
+      targetLowLifeMoreDamage: 30,
+      selfLowLifeMoreDamage: 30,
+    });
+
+    // 3. Generic unknownRuntimeCondition is suppressed from cardDisplay.rankingReason
     for (const variant of [stageI, stageII, stageIII]) {
       expect(variant.cardDisplay).toBeDefined();
       expect(variant.cardDisplay!.rankingReason).toBeUndefined();
       expect(
         variant.cardDisplay!.suppressedGenericReasons.map((r) => r.code),
       ).toContain("unknownRuntimeCondition");
-      expect(variant.cardDisplay!.effectsMode).toBe("descriptionFallback");
     }
 
-    // 3. Execute III flags duplicateLabelAcrossStats + unexplainedConditionalStat without merging raw effects
+    // 4. I & II are structured (single explained stat); III stays in descriptionFallback
+    //    solely due to duplicateLabelAcrossStats so no two standalone "+30% more Damage" chips render
+    expect(stageI.cardDisplay!.effectsMode).toBe("structured");
+    expect(stageII.cardDisplay!.effectsMode).toBe("structured");
+    expect(stageIII.cardDisplay!.effectsMode).toBe("descriptionFallback");
     expect(stageIII.cardDisplay!.duplicateStatLabels).toEqual([
       "+30% more Damage",
     ]);
-    expect(stageIII.cardDisplay!.effectFallbackReasons).toContain(
+    expect(stageIII.cardDisplay!.effectFallbackReasons).toEqual([
       "duplicateLabelAcrossStats",
-    );
-    expect(stageIII.cardDisplay!.effectFallbackReasons).toContain(
-      "unexplainedConditionalStat",
-    );
+    ]);
 
-    // 4. Execute II does NOT receive an unjustified "Family rank from Stage III" recommendation
+    // 5. No stage receives an unjustified "Family rank from Stage ..." attribution
     expect(shouldShowRankingStageAttribution(stageII, stageIII)).toBe(false);
     expect(shouldShowRankingStageAttribution(stageI, stageIII)).toBe(false);
+    expect(shouldShowRankingStageAttribution(stageIII, stageII)).toBe(false);
+  });
+
+  it("evaluates all four Low-Life cases independently for Execute I–III without a flat combined total (#190)", () => {
+    const result = exploreCompatibleSupports(
+      crossSlash,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "include" },
+    );
+    const executeGroup = result.groups.find((g) => g.gemFamily === "Execute")!;
+    const condI = executeGroup.variants.find(
+      (v) => v.support.id === "ExecuteSupport",
+    )!.effectCondition;
+    const condII = executeGroup.variants.find(
+      (v) => v.support.id === "ExecuteSupportTwo",
+    )!.effectCondition;
+    const condIII = executeGroup.variants.find(
+      (v) => v.support.id === "ExecuteSupportThree",
+    )!.effectCondition;
+
+    expect(condI?.kind).toBe("lowLifeHitDamage");
+    expect(condII?.kind).toBe("lowLifeHitDamage");
+    expect(condIII?.kind).toBe("lowLifeHitDamage");
+    if (
+      condI?.kind !== "lowLifeHitDamage" ||
+      condII?.kind !== "lowLifeHitDamage" ||
+      condIII?.kind !== "lowLifeHitDamage"
+    ) {
+      throw new Error("Expected lowLifeHitDamage conditions");
+    }
+
+    // Case 1: Both above 35% threshold -> no bonus applies on any stage
+    const bothAbove = { targetLifePercent: 36, playerLifePercent: 80 };
+    expect(evaluateLowLifeHitBonuses(condI, bothAbove)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: false,
+    });
+    expect(evaluateLowLifeHitBonuses(condII, bothAbove)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: false,
+    });
+    expect(evaluateLowLifeHitBonuses(condIII, bothAbove)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: false,
+    });
+
+    // Case 2: Only target at/below 35% -> target bonus applies (40% / 50% / 30%)
+    const targetOnly = { targetLifePercent: 35, playerLifePercent: 80 };
+    expect(evaluateLowLifeHitBonuses(condI, targetOnly)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: false,
+      targetLowLifeMoreDamage: 40,
+    });
+    expect(evaluateLowLifeHitBonuses(condII, targetOnly)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: false,
+      targetLowLifeMoreDamage: 50,
+    });
+    expect(evaluateLowLifeHitBonuses(condIII, targetOnly)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: false,
+      targetLowLifeMoreDamage: 30,
+    });
+
+    // Case 3: Only player at/below 35% -> only Execute III self bonus (30%) applies
+    const playerOnly = { targetLifePercent: 80, playerLifePercent: 35 };
+    expect(evaluateLowLifeHitBonuses(condI, playerOnly)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: true,
+    });
+    expect(evaluateLowLifeHitBonuses(condII, playerOnly)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: true,
+    });
+    expect(evaluateLowLifeHitBonuses(condIII, playerOnly)).toEqual({
+      targetOnLowLife: false,
+      playerOnLowLife: true,
+      selfLowLifeMoreDamage: 30,
+    });
+
+    // Case 4: Both at/below 35% -> I/II apply target bonus only; III has both independent 30% conditions met
+    const bothLow = { targetLifePercent: 25, playerLifePercent: 20 };
+    expect(evaluateLowLifeHitBonuses(condI, bothLow)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: true,
+      targetLowLifeMoreDamage: 40,
+    });
+    expect(evaluateLowLifeHitBonuses(condII, bothLow)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: true,
+      targetLowLifeMoreDamage: 50,
+    });
+    expect(evaluateLowLifeHitBonuses(condIII, bothLow)).toEqual({
+      targetOnLowLife: true,
+      playerOnLowLife: true,
+      targetLowLifeMoreDamage: 30,
+      selfLowLifeMoreDamage: 30,
+    });
+  });
+
+  it("falls back to #189 descriptionFallback when Low-Life test data lacks a clear stat attribution (#190)", () => {
+    const baseExecuteIII = requireSupport("ExecuteSupportThree");
+    const ambiguousSupport: SupportDefinition = {
+      ...baseExecuteIII,
+      id: "SyntheticAmbiguousLowLifeSupport",
+      name: "Synthetic Low Life",
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 30,
+          statId: "support_custom_damage_on_low_life_+%_final",
+          label: "+30% more Damage",
+        },
+        {
+          kind: "moreDamage",
+          value: 30,
+          label: "+30% more Damage",
+        },
+      ],
+    };
+
+    const result = exploreCompatibleSupports(
+      crossSlash,
+      "payoff",
+      [ambiguousSupport],
+      { lineage: "include" },
+    );
+    const variant = result.groups
+      .flatMap((g) => g.variants)
+      .find((v) => v.support.id === "SyntheticAmbiguousLowLifeSupport")!;
+    expect(variant).toBeDefined();
+    expect(variant.effectCondition).toBeUndefined();
+    expect(variant.cardDisplay?.effectsMode).toBe("descriptionFallback");
+    expect(variant.cardDisplay?.effectFallbackReasons).toContain(
+      "unexplainedConditionalStat",
+    );
+  });
+
+  it("does not double-count duplicate effect kinds in other multi-effect families like Elemental Armament (#190)", () => {
+    const result = exploreCompatibleSupports(
+      crossSlash,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { lineage: "include" },
+    );
+    const eaGroup = result.groups.find(
+      (g) => g.gemFamily === "Elemental Armament",
+    )!;
+    expect(eaGroup).toBeDefined();
+    const eaI = eaGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupport",
+    )!;
+    const eaII = eaGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupportTwo",
+    )!;
+    const eaIII = eaGroup.variants.find(
+      (v) => v.support.id === "ElementalArmamentSupportThree",
+    )!;
+    // Elemental Armament III has two `moreDamage` effects; without double-counting,
+    // all three stages share the same role bonus from `moreDamage` (48 each on Cross Slash payoff).
+    expect(eaI.recommendationScore).toBe(48);
+    expect(eaII.recommendationScore).toBe(48);
+    expect(eaIII.recommendationScore).toBe(48);
   });
 
   it("handles Fist of War and Frostfire samples cleanly without blind merging or generic cooldown placeholders", () => {
@@ -397,7 +589,9 @@ describe("support card display & fallback decisions (#189)", () => {
     )!;
     expect(v2Socketed.isSocketed).toBe(true);
     expect(v3Preview.isSocketed).toBe(false);
-    expect(v2Socketed.cardDisplay?.effectsMode).toBe("descriptionFallback");
+    expect(v2Socketed.effectCondition?.kind).toBe("lowLifeHitDamage");
+    expect(v3Preview.effectCondition?.kind).toBe("lowLifeHitDamage");
+    expect(v2Socketed.cardDisplay?.effectsMode).toBe("structured");
     expect(v3Preview.cardDisplay?.effectsMode).toBe("descriptionFallback");
     expect(v3Preview.cardDisplay?.duplicateStatLabels).toEqual([
       "+30% more Damage",

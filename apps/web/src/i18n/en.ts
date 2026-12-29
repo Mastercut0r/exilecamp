@@ -523,6 +523,23 @@ export const EN_MESSAGES: UiMessages = {
         }
         return `Applies only to Elemental damage from ${skill}'s direct hit (${value}% more Elemental damage) — not to its Damage over Time.`;
       },
+      lowLifeHitDamage: (
+        skill,
+        thresholdPercent,
+        targetLowLifeMoreDamage,
+        selfLowLifeMoreDamage,
+      ) => {
+        if (
+          targetLowLifeMoreDamage !== undefined &&
+          selfLowLifeMoreDamage !== undefined
+        ) {
+          return `Two independent hit-damage bonuses for ${skill} on Low Life (${thresholdPercent}% or less of each one's maximum Life): ${targetLowLifeMoreDamage}% more hit damage against targets on Low Life, and ${selfLowLifeMoreDamage}% more hit damage while you are on Low Life. Above the threshold, no bonus applies; when both are on Low Life, both conditions can be met.`;
+        }
+        if (targetLowLifeMoreDamage !== undefined) {
+          return `Applies to ${skill} hits: ${targetLowLifeMoreDamage}% more hit damage against targets on Low Life (${thresholdPercent}% or less of their maximum Life). Above that threshold, no bonus applies.`;
+        }
+        return `Applies to ${skill} hits: ${selfLowLifeMoreDamage ?? 0}% more hit damage while you are on Low Life (${thresholdPercent}% or less of your maximum Life). Above that threshold, no bonus applies.`;
+      },
     },
     eternalMarkCoreEffectLabel: "Not Consumed on 1st Activation",
     coreEffectsHeading: "Core Effects",

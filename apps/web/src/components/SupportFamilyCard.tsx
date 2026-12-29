@@ -160,6 +160,13 @@ function formatEffectCondition(
         condition.value,
         condition.bonus,
       );
+    case "lowLifeHitDamage":
+      return copy.lowLifeHitDamage(
+        skill,
+        condition.thresholdPercent,
+        condition.targetLowLifeMoreDamage,
+        condition.selfLowLifeMoreDamage,
+      );
     default:
       return copy[condition.kind](skill, condition.value);
   }

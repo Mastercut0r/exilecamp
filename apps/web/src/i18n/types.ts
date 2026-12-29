@@ -350,6 +350,7 @@ export interface UiMessages {
         | "fullArmourBreakEnduranceCharge"
         | "heraldConvertedAttackPart"
         | "hitOnlyPartOverDoT"
+        | "lowLifeHitDamage"
       >,
       (skill: string, value: number) => string
     >> & {
@@ -382,6 +383,12 @@ export interface UiMessages {
         skill: string,
         value: number,
         bonus: DamagePartBonus,
+      ) => string;
+      readonly lowLifeHitDamage: (
+        skill: string,
+        thresholdPercent: number,
+        targetLowLifeMoreDamage?: number,
+        selfLowLifeMoreDamage?: number,
       ) => string;
     };
     readonly eternalMarkCoreEffectLabel: string;
