@@ -407,6 +407,29 @@ export const EN_MESSAGES: UiMessages = {
       without: "Without support",
       sustained: (bonus) => "With continuous uptime, " + bonus + " applies to damage over time per second. This does not predict total combat damage.",
     },
+    lunarDurationExample: {
+      durationEffectLabel: (value) => `+${value}% Duration`,
+      trigger: "Example",
+      title: "Worked example · Lunar Blessing & Rage",
+      verifiedFactsLabel: "Verified values:",
+      verifiedFacts: (skillName, baseSeconds, perRageSeconds, supportName, gemModifier) =>
+        `${skillName} has ${baseSeconds} base duration plus ${perRageSeconds} per Rage spent. ${supportName} acts as a gem modifier (${gemModifier}).`,
+      multipleSourcesNote: (supportName, gemModifier, variantTotal) =>
+        `Contribution of this gem only (${supportName}: ${gemModifier}) — separate from this variant's combined duration total (${variantTotal}).`,
+      modelAssumptionLabel: "Open model assumption:",
+      modelAssumption: (baseSeconds, exampleRage) =>
+        `This calculation extends only the ${baseSeconds} base duration; whether the Rage portion also scales in-game is unconfirmed. ${exampleRage} Rage is an example, not derived from your build. Baseline is the same Rage without this support and without other duration bonuses.`,
+      tableHeaderRage: "Rage",
+      tableHeaderWithoutGem: "Without gem",
+      stageComparisonHigher: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
+        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket and only ${deltaVsOther} over ${otherStageName}.`,
+      stageComparisonLower: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
+        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket (${otherStageName} would add another ${deltaVsOther}).`,
+      singleStageDelta: (supportName, addedVsEmpty) =>
+        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket.`,
+      alternativeIfRageScales: (exampleRage, supportName, scaledTotal) =>
+        `If the Rage portion also scales in-game, ${exampleRage} Rage with ${supportName} would yield ${scaledTotal} instead. Not a verified in-game value or build forecast.`,
+    },
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} deals ${value}% more Chaos damage over time. The effect lasts ${lessDuration}% less time.` +

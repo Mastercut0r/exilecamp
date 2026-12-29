@@ -39,6 +39,10 @@ import {
   type SupportDesiredEffect,
 } from "./support-effects.js";
 import {
+  buildLunarBlessingDurationModel,
+  type LunarBlessingDurationModel,
+} from "./lunar-blessing-duration.js";
+import {
   evaluateSupportCardDisplay,
   type SupportCardDisplayDecision,
 } from "./support-card-display.js";
@@ -384,6 +388,7 @@ export function evaluateLowLifeHitBonuses(
 
 export interface ExploredSupportVariant {
   readonly effectCondition?: EffectCondition;
+  readonly lunarDurationModel?: LunarBlessingDurationModel;
   /**
    * Domain-derived display decision for this visible stage (structured effect
    * badges vs. localized game description fallback, plus grounded display
@@ -612,6 +617,7 @@ interface ScoringContext {
   readonly mainTarget: TargetSkillProfile;
   readonly socketedTargets: readonly TargetSkillProfile[];
   readonly mainSocketedSupports: readonly SupportDefinition[];
+  readonly supportsById: ReadonlyMap<string, SupportDefinition>;
   readonly socketedSupportsBySkillId: ReadonlyMap<string, readonly SupportDefinition[]>;
   readonly role: SkillRole;
   readonly missingMechanicsSet: ReadonlySet<MechanicTag>;
@@ -863,6 +869,7 @@ function buildScoringContext(
     mainTarget,
     socketedTargets,
     mainSocketedSupports,
+    supportsById,
     socketedSupportsBySkillId,
     role,
     missingMechanicsSet,
@@ -2116,6 +2123,7 @@ function getEffectCondition(
 
 interface SupportTargetScoreResult {
   readonly effectCondition?: EffectCondition;
+  readonly lunarDurationModel?: LunarBlessingDurationModel;
   readonly cardDisplay?: SupportCardDisplayDecision;
   readonly score: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
@@ -3213,6 +3221,13 @@ function scoreSupportForContext(
   const effectCondition =
     uniqueBaselineTarget &&
     getEffectCondition(support, signals, uniqueBaselineTarget);
+  const lunarDurationModel = uniqueBaselineTarget
+    ? buildLunarBlessingDurationModel(
+        uniqueBaselineTarget.skill,
+        support,
+        ctx.supportsById,
+      )
+    : undefined;
   const cardDisplay = evaluateSupportCardDisplay({
     support,
     rankingReasons: fallback.rankingReasons,
@@ -3222,6 +3237,7 @@ function scoreSupportForContext(
   return {
     ...fallback,
     ...(effectCondition ? { effectCondition } : {}),
+    ...(lunarDurationModel ? { lunarDurationModel } : {}),
     cardDisplay,
   };
 }
@@ -3510,6 +3526,7 @@ export function exploreCompatibleSupports(
         matchedFocusTags,
         rankingReasons,
         effectCondition,
+        lunarDurationModel,
         cardDisplay,
         hasBlockingConflict,
       } = scoreSupportForContext(
@@ -3550,6 +3567,7 @@ export function exploreCompatibleSupports(
           matchedFocusTags,
           desiredEffects: variantDesiredEffects,
           ...(effectCondition ? { effectCondition } : {}),
+          ...(lunarDurationModel ? { lunarDurationModel } : {}),
           ...(cardDisplay ? { cardDisplay } : {}),
           recommendationScore: score,
           rankingReasons,

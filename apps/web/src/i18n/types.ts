@@ -338,6 +338,49 @@ export interface UiMessages {
       readonly without: string;
       readonly sustained: (bonus: string) => string;
     };
+    readonly lunarDurationExample: {
+      readonly durationEffectLabel: (value: number) => string;
+      readonly trigger: string;
+      readonly title: string;
+      readonly verifiedFactsLabel: string;
+      readonly verifiedFacts: (
+        skillName: string,
+        baseSeconds: string,
+        perRageSeconds: string,
+        supportName: string,
+        gemModifier: string,
+      ) => string;
+      readonly multipleSourcesNote: (
+        supportName: string,
+        gemModifier: string,
+        variantTotal: string,
+      ) => string;
+      readonly modelAssumptionLabel: string;
+      readonly modelAssumption: (baseSeconds: string, exampleRage: number) => string;
+      readonly tableHeaderRage: string;
+      readonly tableHeaderWithoutGem: string;
+      readonly stageComparisonHigher: (
+        supportName: string,
+        addedVsEmpty: string,
+        otherStageName: string,
+        deltaVsOther: string,
+      ) => string;
+      readonly stageComparisonLower: (
+        supportName: string,
+        addedVsEmpty: string,
+        otherStageName: string,
+        deltaVsOther: string,
+      ) => string;
+      readonly singleStageDelta: (
+        supportName: string,
+        addedVsEmpty: string,
+      ) => string;
+      readonly alternativeIfRageScales: (
+        exampleRage: number,
+        supportName: string,
+        scaledTotal: string,
+      ) => string;
+    };
     readonly effectCondition: Readonly<Record<
       Exclude<
         EffectCondition["kind"],
