@@ -444,6 +444,8 @@ export const EN_MESSAGES: UiMessages = {
         `You gain the +${value}% cold damage buff only if ${skill} freezes the target itself. Freeze buildup alone is not enough.`,
       consumeFrozen: (skill, value) =>
         `${skill} deals ${value}% more damage when the hit consumes Freeze. With this support, ${skill} cannot freeze targets itself.`,
+      heraldExplosionConsumeFrozen: (skill, value) =>
+        `Applies only to ${skill}'s explosion, not the triggering attack: shattering one enemy alone is not enough — the explosion deals ${value}% more damage to a hit target only when it consumes that target's Freeze (surviving targets lose their Freeze). The explosion already cannot freeze even without this support.`,
       heavyStunEnduranceCharge: (skill, hasKnockback, state) => {
         if (state === "blocked") {
           return `${skill} cannot inflict a Heavy Stun itself, so it cannot trigger the chance for an Endurance Charge.`;

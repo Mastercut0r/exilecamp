@@ -1522,4 +1522,195 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       "Cross Slash has a cooldown. Rage gain per hit is less predictable here than on freely repeatable attacks.",
     );
   });
+
+  it("distinguishes trigger attack, shattered target, and explosion target on Herald of Ice × Biting Frost I/II in DE and EN (#192)", () => {
+    const heraldOfIce: SkillDefinition = {
+      id: "HeraldOfIce",
+      name: "Herald of Ice",
+      localizedName: { en: "Herald of Ice", de: "Herold des Eises" },
+      gemId: "Metadata/Items/Gems/SkillGemHeraldOfIce",
+      grantedEffectId: "HeraldOfIcePlayer",
+      gemType: "Buff",
+      tier: 4,
+      reqStr: 0,
+      reqDex: 50,
+      reqInt: 50,
+      weaponRequirements: ["Any Martial Weapon"],
+      tags: ["area", "attack", "buff", "cold", "herald", "payoff", "persistent"],
+      tagString: "Attack, Persistent, AoE, Cold, Herald, Payoff",
+      skillTypes: ["Area", "Attack", "Buff", "Cold", "HasReservation", "Herald", "Hit", "Persistent"],
+      description: "While active, Shattering an enemy with a non-Herald Attack Hit will cause an icy explosion.",
+      castTime: 0,
+      spiritReservation: 30,
+      constantStats: [],
+      stats: [],
+      produces: [],
+      consumes: ["Freeze"],
+      isCurated: true,
+    };
+
+    const shred: SkillDefinition = {
+      id: "Shred",
+      name: "Shred",
+      localizedName: { en: "Shred", de: "Zerfetzen" },
+      gemId: "Metadata/Items/Gems/SkillGemShred",
+      grantedEffectId: "ShredPlayer",
+      gemType: "Attack",
+      tier: 1,
+      reqStr: 0,
+      reqDex: 0,
+      reqInt: 0,
+      weaponRequirements: [],
+      tags: ["attack", "melee", "cold"],
+      tagString: "Attack, Melee, Cold",
+      skillTypes: ["Attack", "Melee", "Hit", "Cold"],
+      description: "Direct melee hit.",
+      castTime: 0,
+      constantStats: [],
+      stats: [],
+      produces: [],
+      consumes: [],
+      isCurated: false,
+    };
+
+    const bitingFrostI = makeSupport({
+      id: "BitingFrostSupport",
+      name: "Biting Frost I",
+      localizedName: { en: "Biting Frost I", de: "Beißender Frost I" },
+      gemFamily: "Biting Frost",
+      tier: 3,
+      description: "Supports any Skill that Hits, causing it to deal more damage to Frozen targets but consume their Freeze.",
+      localizedDescription: {
+        en: "Supports any Skill that Hits, causing it to deal more damage to Frozen targets but consume their Freeze.",
+        de: "Unterstützt Fertigkeiten, die treffen, wodurch sie mehr Schaden bei eingefrorenen Zielen verursachen, aber deren Einfrieren verbrauchen.",
+      },
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 40,
+          statId: "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
+          label: "+40% more Damage",
+        },
+      ],
+      drawbacks: [
+        {
+          kind: "consumesResource",
+          statId: "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
+          label: "Consumes Freeze on hit",
+        },
+        {
+          kind: "cannotInflictAilment",
+          statId: "never_freeze",
+          label: "Never Freeze",
+        },
+      ],
+    });
+
+    const bitingFrostII = makeSupport({
+      ...bitingFrostI,
+      id: "BitingFrostSupportTwo",
+      name: "Biting Frost II",
+      localizedName: { en: "Biting Frost II", de: "Beißender Frost II" },
+      tier: 5,
+      effects: [
+        {
+          kind: "moreDamage",
+          value: 55,
+          statId: "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
+          label: "+55% more Damage",
+        },
+      ],
+    });
+
+    const vI = makeVariant(bitingFrostI, {
+      stageLabel: "I",
+      isSocketed: true,
+      effectCondition: {
+        kind: "heraldExplosionConsumeFrozen",
+        target: heraldOfIce,
+        value: 40,
+      },
+    });
+    const vII = makeVariant(bitingFrostII, {
+      stageLabel: "II",
+      effectCondition: {
+        kind: "heraldExplosionConsumeFrozen",
+        target: heraldOfIce,
+        value: 55,
+      },
+    });
+    const heraldGroup = makeGroup([vI, vII], {
+      socketedSupportId: bitingFrostI.id,
+      defaultSelectedSupportId: bitingFrostI.id,
+    });
+
+    // 1. German (DE): renders directly inside core effects, separates trigger/shatter/explosion, updates on stage switch
+    const deMount = mountCard(heraldGroup, "de");
+    const deCore = deMount.container.querySelector('[data-testid="support-core-effects"]');
+    const deCondition = deCore?.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+    expect(deCondition).toContain("Gilt nur für die Explosion von Herold des Eises, nicht für den auslösenden Angriff");
+    expect(deCondition).toContain("Das Zerschmettern eines Gegners allein reicht nicht");
+    expect(deCondition).toContain("40 % mehr Schaden");
+    expect(deCondition).toContain("überlebende Ziele verlieren dadurch ihre Einfrierung");
+    expect(deCondition).toContain("bereits ohne diesen Support nicht einfrieren");
+
+    act(() => {
+      deMount.container
+        .querySelector<HTMLButtonElement>('button[data-option-value="BitingFrostSupportTwo"]')!
+        .click();
+    });
+    expect(deMount.onSocketSupport).not.toHaveBeenCalled();
+    expect(
+      deMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent,
+    ).toContain("55 % mehr Schaden");
+
+    // 2. English (EN)
+    const enMount = mountCard(heraldGroup, "en");
+    const enCondition =
+      enMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+    expect(enCondition).toContain("Applies only to Herald of Ice's explosion, not the triggering attack");
+    expect(enCondition).toContain("shattering one enemy alone is not enough");
+    expect(enCondition).toContain("40% more damage");
+    expect(enCondition).toContain("surviving targets lose their Freeze");
+    expect(enCondition).toContain("already cannot freeze even without this support");
+
+    // 3. Direct-hit counter-case: Shred keeps generic consumeFrozen copy
+    const shredGroup = makeGroup([
+      makeVariant(bitingFrostI, {
+        stageLabel: "I",
+        effectCondition: {
+          kind: "consumeFrozen",
+          target: shred,
+          value: 40,
+        },
+      }),
+    ]);
+    const shredMount = mountCard(shredGroup, "de");
+    const shredCondition =
+      shredMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent ?? "";
+    expect(shredCondition).toContain("Zerfetzen verursacht 40 % mehr Schaden");
+    expect(shredCondition).not.toContain("Explosion");
+
+    // 4. Unresolved fallback: omits effect-condition and falls back to localized game description
+    const fallbackGroup = makeGroup([
+      makeVariant(bitingFrostI, {
+        stageLabel: "I",
+        effectCondition: undefined,
+        cardDisplay: {
+          effectsMode: "descriptionFallback",
+          effectFallbackReasons: ["unexplainedConditionalStat"],
+          duplicateStatLabels: [],
+          suppressedGenericReasons: [],
+          preferredSpecificOverGeneric: false,
+        },
+      }),
+    ]);
+    const fallbackMount = mountCard(fallbackGroup, "de");
+    expect(
+      fallbackMount.container.querySelector('[data-testid="support-effect-condition"]'),
+    ).toBeNull();
+    expect(
+      fallbackMount.container.querySelector('[data-testid="support-game-description"]')?.textContent,
+    ).toContain("Unterstützt Fertigkeiten, die treffen");
+  });
 });

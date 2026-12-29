@@ -192,6 +192,7 @@ function collectExplainedStatIds(
         );
         break;
       case "consumeFrozen":
+      case "heraldExplosionConsumeFrozen":
         covered.add(
           "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final",
         );

@@ -329,6 +329,7 @@ export type EffectCondition = {
       readonly conversionPercent: number;
       readonly bonus: DamagePartBonus;
     }
+  | { readonly kind: "heraldExplosionConsumeFrozen" }
   | {
       readonly kind: "hitOnlyPartOverDoT";
       readonly bonus: DamagePartBonus;
@@ -1883,6 +1884,49 @@ function extractElementalHitDamageBonus(
   return;
 }
 
+interface HeraldSingleHitPart {
+  readonly partKind: HeraldAttackPartKind;
+  readonly hitPart: NonNullable<SkillDefinition["skillParts"]>[number];
+}
+
+/**
+ * Resolves the single non-DoT hit part of a persistent Herald Attack Buff
+ * (e.g. Herald of Ice -> Explosion, Herald of Thunder -> Bolt) purely from
+ * structured `skillTypes` and `skillParts` metadata.
+ */
+function getHeraldSingleHitPart(
+  skill: SkillDefinition,
+): HeraldSingleHitPart | undefined {
+  const parts = skill.skillParts;
+  if (!parts || parts.length < 2) return;
+  if (
+    !skill.skillTypes.includes("Herald") ||
+    !skill.skillTypes.includes("Buff") ||
+    !skill.skillTypes.includes("Attack")
+  ) {
+    return;
+  }
+
+  const hasNonHitBuff = parts.some(
+    (part) => !part.dealsHitDamage && part.label === "Buff",
+  );
+  const hitParts = parts.filter(
+    (part) => part.dealsHitDamage && !part.dealsDamageOverTime,
+  );
+  if (!hasNonHitBuff || hitParts.length !== 1) return;
+
+  const hitPart = hitParts[0]!;
+  const partKind: HeraldAttackPartKind | undefined =
+    hitPart.label === "Explosion"
+      ? "explosion"
+      : hitPart.label === "Bolt"
+        ? "bolt"
+        : undefined;
+  if (!partKind) return;
+
+  return { partKind, hitPart };
+}
+
 function getDamagePartCondition(
   support: SupportDefinition,
   target: TargetSkillProfile,
@@ -1901,41 +1945,27 @@ function getDamagePartCondition(
 
   // Case 1: Persistent Herald/Buff with a single 100% physical-converted Attack Hit part
   // (e.g. Herald of Ice -> Explosion, Herald of Thunder -> Bolt).
-  if (
-    skill.skillTypes.includes("Herald") &&
-    skill.skillTypes.includes("Buff") &&
-    skill.skillTypes.includes("Attack")
-  ) {
-    const hasNonHitBuff = parts.some((part) => !part.dealsHitDamage && part.label === "Buff");
-    const hitParts = parts.filter((part) => part.dealsHitDamage && !part.dealsDamageOverTime);
-    if (hasNonHitBuff && hitParts.length === 1) {
-      const hitPart = hitParts[0]!;
-      const partKind: HeraldAttackPartKind | undefined =
-        hitPart.label === "Explosion"
-          ? "explosion"
-          : hitPart.label === "Bolt"
-            ? "bolt"
-            : undefined;
-      const conversions = hitPart.physicalConversion ?? [];
-      const singleConv = conversions.length === 1 ? conversions[0] : undefined;
-      if (
-        partKind &&
-        singleConv &&
-        singleConv.percent === 100 &&
-        (singleConv.element === "Cold" ||
-          singleConv.element === "Fire" ||
-          singleConv.element === "Lightning")
-      ) {
-        return {
-          kind: "heraldConvertedAttackPart",
-          target: skill,
-          value,
-          partKind,
-          convertedTo: singleConv.element,
-          conversionPercent: singleConv.percent,
-          bonus,
-        };
-      }
+  const heraldHitPart = getHeraldSingleHitPart(skill);
+  if (heraldHitPart) {
+    const { partKind, hitPart } = heraldHitPart;
+    const conversions = hitPart.physicalConversion ?? [];
+    const singleConv = conversions.length === 1 ? conversions[0] : undefined;
+    if (
+      singleConv &&
+      singleConv.percent === 100 &&
+      (singleConv.element === "Cold" ||
+        singleConv.element === "Fire" ||
+        singleConv.element === "Lightning")
+    ) {
+      return {
+        kind: "heraldConvertedAttackPart",
+        target: skill,
+        value,
+        partKind,
+        convertedTo: singleConv.element,
+        conversionPercent: singleConv.percent,
+        bonus,
+      };
     }
   }
 
@@ -2059,7 +2089,16 @@ function getEffectCondition(
     if ("consumes" in rule) {
       if (!state || self || !signals.blockedMechanics.has(mechanic) ||
           signals.explicitConsumes.has(mechanic) !== rule.consumes) return;
-      result = { target: target.skill, value, kind: rule.condition };
+      const heraldHitPart =
+        rule.condition === "consumeFrozen"
+          ? getHeraldSingleHitPart(target.skill)
+          : undefined;
+      result =
+        heraldHitPart?.partKind === "explosion" &&
+        target.skill.consumes.includes("Freeze") &&
+        heraldHitPart.hitPart.blockedMechanics?.includes("Freeze") === true
+          ? { target: target.skill, value, kind: "heraldExplosionConsumeFrozen" }
+          : { target: target.skill, value, kind: rule.condition };
     } else {
       if (!self || state) return;
       result = {
