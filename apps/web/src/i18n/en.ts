@@ -410,25 +410,26 @@ export const EN_MESSAGES: UiMessages = {
     lunarDurationExample: {
       durationEffectLabel: (value) => `+${value}% Duration`,
       trigger: "Example",
-      title: "Worked example · Lunar Blessing & Rage",
-      verifiedFactsLabel: "Verified values:",
-      verifiedFacts: (skillName, baseSeconds, perRageSeconds, supportName, gemModifier) =>
-        `${skillName} has ${baseSeconds} base duration plus ${perRageSeconds} per Rage spent. ${supportName} acts as a gem modifier (${gemModifier}).`,
+      title: (skillName, supportName) => `${skillName} & ${supportName}`,
+      leadHighlightModifier: (gemModifier) => `${gemModifier} to base duration`,
+      leadConnector: " adds ",
+      leadAfterAdded: (perRageSeconds) =>
+        ` in this example. The extra ${perRageSeconds} per Rage spent stays unchanged.`,
       multipleSourcesNote: (supportName, gemModifier, variantTotal) =>
         `Contribution of this gem only (${supportName}: ${gemModifier}) — separate from this variant's combined duration total (${variantTotal}).`,
-      modelAssumptionLabel: "Open model assumption:",
-      modelAssumption: (baseSeconds, exampleRage) =>
-        `This calculation extends only the ${baseSeconds} base duration; whether the Rage portion also scales in-game is unconfirmed. ${exampleRage} Rage is an example, not derived from your build. Baseline is the same Rage without this support and without other duration bonuses.`,
       tableHeaderRage: "Rage",
       tableHeaderWithoutGem: "Without gem",
-      stageComparisonHigher: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
-        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket and only ${deltaVsOther} over ${otherStageName}.`,
-      stageComparisonLower: (supportName, addedVsEmpty, otherStageName, deltaVsOther) =>
-        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket (${otherStageName} would add another ${deltaVsOther}).`,
-      singleStageDelta: (supportName, addedVsEmpty) =>
-        `In this model, ${supportName} adds ${addedVsEmpty} over an empty socket.`,
-      alternativeIfRageScales: (exampleRage, supportName, scaledTotal) =>
-        `If the Rage portion also scales in-game, ${exampleRage} Rage with ${supportName} would yield ${scaledTotal} instead. Not a verified in-game value or build forecast.`,
+      tableHeaderWithGem: "With gem",
+      tableHeaderGain: "Gain",
+      takeawayLead: (rage, relativeGain) =>
+        `At ${rage} Rage, that is ${relativeGain} total duration.`,
+      takeawayExplanation: (skillName) =>
+        `The added time stays the same while ${skillName} already lasts longer with more Rage.`,
+      stageTwoVsOnePrefix: "Compared to Stage I, you gain ",
+      footnoteStageOne: (minRage, maxRage) =>
+        `Example without other duration bonuses. The calculation matches the in-game times observed for Stage I at ${minRage} and ${maxRage} Rage.`,
+      footnoteStageTwo:
+        "Example without other duration bonuses. Derived from the in-game test with Stage I. Stage II has not been measured separately yet.",
     },
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>

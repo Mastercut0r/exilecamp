@@ -30,8 +30,8 @@ const FROST_BOMB = SKILLS.find((skill) => skill.id === "FrostBomb")!;
 const PROLONGED_I = SUPPORTS_BY_ID.get(PROLONGED_DURATION_STAGE_ONE_ID)!;
 const PROLONGED_II = SUPPORTS_BY_ID.get(PROLONGED_DURATION_STAGE_TWO_ID)!;
 
-describe("buildLunarBlessingDurationModel (#200)", () => {
-  it("matches the exact reference table for Prolonged Duration I (+30%) and II (+35%)", () => {
+describe("buildLunarBlessingDurationModel (#200, #202)", () => {
+  it("matches the exact reference table for Prolonged Duration I (+30%) and II (+35%) across 0, 15, 30, and 48 Rage", () => {
     const modelI = buildLunarBlessingDurationModel(
       LUNAR_BLESSING,
       PROLONGED_I,
@@ -42,23 +42,30 @@ describe("buildLunarBlessingDurationModel (#200)", () => {
     expect(modelI!.bonusSecondsPerRage).toBeCloseTo(0.2, 10);
     expect(modelI!.gemBonusPercent).toBe(30);
     expect(modelI!.addedBaseSeconds).toBeCloseTo(1.5, 10);
-    expect(modelI!.rows).toHaveLength(2);
+    expect(modelI!.rows).toHaveLength(4);
 
-    const [iRage0, iRage30] = modelI!.rows;
-    expect(iRage0!.rage).toBe(0);
-    expect(iRage0!.withoutGemSeconds).toBeCloseTo(5.0, 10);
-    expect(iRage0!.withGemSeconds).toBeCloseTo(6.5, 10);
-    expect(iRage0!.addedSeconds).toBeCloseTo(1.5, 10);
-    expect(iRage0!.relativeGainPercent).toBeCloseTo(30, 10);
+    const expectedStageI = [
+      { rage: 0, withoutGem: 5.0, withGem: 6.5, gainText: "30.0" },
+      { rage: 15, withoutGem: 8.0, withGem: 9.5, gainText: "18.8" },
+      { rage: 30, withoutGem: 11.0, withGem: 12.5, gainText: "13.6" },
+      { rage: 48, withoutGem: 14.6, withGem: 16.1, gainText: "10.3" },
+    ] as const;
 
-    expect(iRage30!.rage).toBe(30);
-    expect(iRage30!.withoutGemSeconds).toBeCloseTo(11.0, 10);
-    expect(iRage30!.withGemSeconds).toBeCloseTo(12.5, 10);
-    expect(iRage30!.addedSeconds).toBeCloseTo(1.5, 10);
-    // Unrounded percentage: 1.5 / 11 * 100 = 13.636363... (rounds to 13.6% for display)
-    expect(iRage30!.relativeGainPercent).toBeCloseTo((1.5 / 11) * 100, 10);
-    expect(iRage30!.relativeGainPercent.toFixed(1)).toBe("13.6");
-    expect(iRage30!.ifRageAlsoScaledSeconds).toBeCloseTo(14.3, 10);
+    for (const [index, expected] of expectedStageI.entries()) {
+      const row = modelI!.rows[index]!;
+      expect(row.rage).toBe(expected.rage);
+      expect(row.withoutGemSeconds).toBeCloseTo(expected.withoutGem, 10);
+      expect(row.withGemSeconds).toBeCloseTo(expected.withGem, 10);
+      expect(row.addedSeconds).toBeCloseTo(1.5, 10);
+      expect(row.relativeGainPercent).toBeCloseTo(
+        (1.5 / expected.withoutGem) * 100,
+        10,
+      );
+      expect(row.relativeGainPercent.toFixed(1)).toBe(expected.gainText);
+    }
+
+    // Alternative full-scaling model at 48 Rage (kept in domain/docs, not shown in player UI)
+    expect(modelI!.rows[3]!.ifRageAlsoScaledSeconds).toBeCloseTo(18.98, 10);
     expect(modelI!.stageComparison?.deltaSecondsVsOtherStage).toBeCloseTo(
       -0.25,
       10,
@@ -72,22 +79,27 @@ describe("buildLunarBlessingDurationModel (#200)", () => {
     expect(modelII).toBeDefined();
     expect(modelII!.gemBonusPercent).toBe(35);
     expect(modelII!.addedBaseSeconds).toBeCloseTo(1.75, 10);
+    expect(modelII!.rows).toHaveLength(4);
 
-    const [iiRage0, iiRage30] = modelII!.rows;
-    expect(iiRage0!.rage).toBe(0);
-    expect(iiRage0!.withoutGemSeconds).toBeCloseTo(5.0, 10);
-    expect(iiRage0!.withGemSeconds).toBeCloseTo(6.75, 10);
-    expect(iiRage0!.addedSeconds).toBeCloseTo(1.75, 10);
-    expect(iiRage0!.relativeGainPercent).toBeCloseTo(35, 10);
+    const expectedStageII = [
+      { rage: 0, withoutGem: 5.0, withGem: 6.75, gainText: "35.0" },
+      { rage: 15, withoutGem: 8.0, withGem: 9.75, gainText: "21.9" },
+      { rage: 30, withoutGem: 11.0, withGem: 12.75, gainText: "15.9" },
+      { rage: 48, withoutGem: 14.6, withGem: 16.35, gainText: "12.0" },
+    ] as const;
 
-    expect(iiRage30!.rage).toBe(30);
-    expect(iiRage30!.withoutGemSeconds).toBeCloseTo(11.0, 10);
-    expect(iiRage30!.withGemSeconds).toBeCloseTo(12.75, 10);
-    expect(iiRage30!.addedSeconds).toBeCloseTo(1.75, 10);
-    // Unrounded percentage: 1.75 / 11 * 100 = 15.909090... (rounds to 15.9% for display)
-    expect(iiRage30!.relativeGainPercent).toBeCloseTo((1.75 / 11) * 100, 10);
-    expect(iiRage30!.relativeGainPercent.toFixed(1)).toBe("15.9");
-    expect(iiRage30!.ifRageAlsoScaledSeconds).toBeCloseTo(14.85, 10);
+    for (const [index, expected] of expectedStageII.entries()) {
+      const row = modelII!.rows[index]!;
+      expect(row.rage).toBe(expected.rage);
+      expect(row.withoutGemSeconds).toBeCloseTo(expected.withoutGem, 10);
+      expect(row.withGemSeconds).toBeCloseTo(expected.withGem, 10);
+      expect(row.addedSeconds).toBeCloseTo(1.75, 10);
+      expect(row.relativeGainPercent).toBeCloseTo(
+        (1.75 / expected.withoutGem) * 100,
+        10,
+      );
+      expect(row.relativeGainPercent.toFixed(1)).toBe(expected.gainText);
+    }
 
     // Explicitly separates gain vs free socket (+1.75 s) from gain vs Stage I (+0.25 s)
     expect(modelII!.addedBaseSeconds).toBeCloseTo(1.75, 10);

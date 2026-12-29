@@ -341,45 +341,24 @@ export interface UiMessages {
     readonly lunarDurationExample: {
       readonly durationEffectLabel: (value: number) => string;
       readonly trigger: string;
-      readonly title: string;
-      readonly verifiedFactsLabel: string;
-      readonly verifiedFacts: (
-        skillName: string,
-        baseSeconds: string,
-        perRageSeconds: string,
-        supportName: string,
-        gemModifier: string,
-      ) => string;
+      readonly title: (skillName: string, supportName: string) => string;
+      readonly leadHighlightModifier: (gemModifier: string) => string;
+      readonly leadConnector: string;
+      readonly leadAfterAdded: (perRageSeconds: string) => string;
       readonly multipleSourcesNote: (
         supportName: string,
         gemModifier: string,
         variantTotal: string,
       ) => string;
-      readonly modelAssumptionLabel: string;
-      readonly modelAssumption: (baseSeconds: string, exampleRage: number) => string;
       readonly tableHeaderRage: string;
       readonly tableHeaderWithoutGem: string;
-      readonly stageComparisonHigher: (
-        supportName: string,
-        addedVsEmpty: string,
-        otherStageName: string,
-        deltaVsOther: string,
-      ) => string;
-      readonly stageComparisonLower: (
-        supportName: string,
-        addedVsEmpty: string,
-        otherStageName: string,
-        deltaVsOther: string,
-      ) => string;
-      readonly singleStageDelta: (
-        supportName: string,
-        addedVsEmpty: string,
-      ) => string;
-      readonly alternativeIfRageScales: (
-        exampleRage: number,
-        supportName: string,
-        scaledTotal: string,
-      ) => string;
+      readonly tableHeaderWithGem: string;
+      readonly tableHeaderGain: string;
+      readonly takeawayLead: (rage: number, relativeGain: string) => string;
+      readonly takeawayExplanation: (skillName: string) => string;
+      readonly stageTwoVsOnePrefix: string;
+      readonly footnoteStageOne: (minRage: number, maxRage: number) => string;
+      readonly footnoteStageTwo: string;
     };
     readonly effectCondition: Readonly<Record<
       Exclude<

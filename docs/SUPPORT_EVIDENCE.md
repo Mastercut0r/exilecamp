@@ -40,7 +40,21 @@ Die Katalogmetadaten nennen den beweglichen PoB2-Branch `dev`. Für die Stichpro
 - **Skillteile.** [Shred][shred] führt `never_freeze` bei Normal Strikes, Fast Strikes und Final Strike (Zeilen 16132, 16200, 16270). Das Auslösen von Eisfragmenten am gefrorenen Ziel ist ein eigener Stat. Shreds `consumes`-Hinweis ersetzt nicht die RPN-Prüfung auf `SkillConsumesFreeze`. [Mondangriff][lunar] hat im einzigen Set 80 % physische Umwandlung zu Kälte und einen Multiplikator für Einfrierungsaufbau. Auch `produces: Freeze` belegt nur eine mögliche Quelle.
 - **Kontrolle aller sieben Verbote.** Zusätzlich zu Shred tragen [Glacial Cascade][cascade] (2/2), [Icestorm][storm] (2/2), [Snap][snap] (3/3), [Snipe][snipe] (3/3) und [Tasalio’s Charge][charge] (3/3) in jedem Set `never_freeze`, [Frost Darts][darts] (3/3) entsprechend `never_freeze_or_chill`. Der [Parser](../packages/data-sync/src/lua-ast.ts#L612-L616) übernimmt flache Stats aus dem ersten Set. [#144](../packages/data-sync/src/stat-translator.ts#L635-L662) entfernt in `coreEffects` wiederholte Zeilen. „Cannot Freeze“ nur bei Shreds erster Gruppe beweist daher keine Ausnahme für die anderen. Bei neuen oder widersprüchlichen Teilen die Reichweite erneut prüfen.
 - **Gegenfall zur Familienwahl.** Auch Sevira’s Malice gehört zu Biting Frost, verbraucht Freeze aber für Corrupted Blood. Die 40 % folgen weder aus dem Familiennamen noch aus dem Verbrauch allein. Lineage-Einträge bleiben in der Gesamtsuche, außerhalb des Stufenvergleichs.
-- **Fachlich offen.** Kein Nachweis für Verfügbarkeit, Trefferreihenfolge oder Buffdauer im eigenen Build. Auch die Reihenfolge von Basisdauer, Wutzusatz und Verlängerung bei Mondsegen bleibt unbestätigt. Daraus folgt kein Spielwert.
+- **Fachlich offen.** Kein Nachweis für Verfügbarkeit, Trefferreihenfolge oder Buffdauer im eigenen Build. Die Spielmessung für Mondsegen × Verlängerte Dauer I steht separat im Abschnitt unten; Stufe II ist noch nicht direkt gemessen. Daraus folgt kein Spielwert.
+
+## Mondsegen × Verlängerte Dauer [#200](https://github.com/Mastercut0r/path-of-exile-2/issues/200) · [#202](https://github.com/Mastercut0r/path-of-exile-2/issues/202)
+
+Im Katalog besitzt Mondsegen (`WolfLunarBlessing`) eine Basisdauer von `5,00 s` (`base_skill_effect_duration = 5000`) plus `0,2 s` je verbrauchtem Rausch (`skill_lunar_blessing_extend_buff_by_X_ms_per_rage = 200`). Verlängerte Dauer I (`ProlongedDurationSupport`) und II (`ProlongedDurationSupportTwo`) liefern `+30 %` bzw. `+35 %` über `support_more_duration_skill_effect_duration_+%_final`.
+
+Für den PO-Spieltest wurden ganze Sekunden der beobachteten Buffdauer gemeldet:
+
+| Verbrauchter Rausch | Ohne Gem gemessen | Mit Verlängerte Dauer I gemessen | Rechnung bei I nur auf Basis (`5 × 1,30 + Rausch × 0,2`) | Alternative Rechnung bei I auf Gesamtdauer (`(5 + Rausch × 0,2) × 1,30`) |
+| ---: | ---: | ---: | ---: | ---: |
+| 0 | 5 s | 7 s | 6,50 s | 6,50 s |
+| 48 | 15 s | 16 s | 16,10 s | 18,98 s |
+
+- **Einordnung:** Bei 48 Rausch sprechen die gemessenen `16 s` klar für das Basisdauer-Modell (`16,10 s`) und gegen eine Skalierung des Rauschanteils (`18,98 s`). Bei 0 Rausch unterscheiden sich die beiden Modelle rechnerisch nicht (`6,50 s`). Die alternative Rechnung auf die Gesamtdauer verbleibt ausschließlich hier in der Dokumentation und wird nicht in der Spieleransicht gezeigt.
+- **Grenzen der Evidenz:** Für Verlängerte Dauer II (`+35 %`, rechnerisch `+1,75 s` auf die Basis bzw. `16,35 s` bei 48 Rausch; `19,71 s` bei alternativer Skalierung der Gesamtdauer) liegt noch keine separate Spielmessung vor. Patchstand und Messgenauigkeit (Anzeige/Rundung in ganzen Sekunden im Spiel) wurden nicht dokumentiert. Weitere Dauerboni aus Baum, Ausrüstung oder zusätzlichen Supports werden nicht pauschal aufsummiert.
 
 ## Kleinster Schritt für den Pilot
 

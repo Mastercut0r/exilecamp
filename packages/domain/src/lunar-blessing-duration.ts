@@ -12,7 +12,7 @@ export const PROLONGED_DURATION_STAT_ID =
 export const PROLONGED_DURATION_STAGE_ONE_ID = "ProlongedDurationSupport";
 export const PROLONGED_DURATION_STAGE_TWO_ID = "ProlongedDurationSupportTwo";
 
-export const LUNAR_BLESSING_EXAMPLE_RAGE_LEVELS = [0, 30] as const;
+export const LUNAR_BLESSING_EXAMPLE_RAGE_LEVELS = [0, 15, 30, 48] as const;
 
 export interface LunarBlessingDurationRow {
   readonly rage: number;
