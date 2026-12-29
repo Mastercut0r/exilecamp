@@ -4,12 +4,13 @@ import {
   lookupMechanicKeyword,
   lookupSkillTagKeyword,
   parseIngameKeywordParagraphs,
+  segmentInlineIngameKeywords,
   type IngameKeywordEntry,
   type MechanicTag,
   type ResolvedIngameKeyword,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { POE2_KEYWORDS } from "virtual:poe2-keywords";
 import type { UiMessages } from "../i18n/messages";
 import type { TooltipPlacement } from "./InfoTooltip";
@@ -267,5 +268,83 @@ export function IngameKeywordBadge({
     >
       {children}
     </InfoTrigger>
+  );
+}
+
+export interface IngameKeywordTextProps {
+  readonly text: string;
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+  readonly preferredPlacement?: TooltipPlacement;
+  readonly tone?: InfoTriggerTone;
+}
+
+/**
+ * Renders localized prose (support descriptions, dynamic effect conditions,
+ * curated notes) with recognized PoE 2 combat states and mechanics wrapped in
+ * seamless inline Class 4 `InfoTrigger` popovers. Falls back to plain text when
+ * no terms match.
+ */
+export function IngameKeywordText({
+  text,
+  locale,
+  messages,
+  preferredPlacement = "top",
+  tone = "brass",
+}: IngameKeywordTextProps) {
+  const segments = segmentInlineIngameKeywords(
+    text,
+    locale,
+    INGAME_KEYWORD_INDEX,
+  );
+
+  if (segments.length === 0) {
+    return null;
+  }
+
+  if (segments.length === 1 && segments[0]?.kind === "text") {
+    return <>{text}</>;
+  }
+
+  return (
+    <>
+      {segments.map((segment, index) => {
+        if (segment.kind === "text") {
+          return <Fragment key={index}>{segment.text}</Fragment>;
+        }
+
+        const entry = lookupIngameKeywordById(
+          segment.keywordId,
+          INGAME_KEYWORD_INDEX,
+          locale,
+        );
+        if (!entry) {
+          return <Fragment key={index}>{segment.text}</Fragment>;
+        }
+
+        return (
+          <InfoTrigger
+            key={`${segment.keywordId}-${index}`}
+            inline
+            tone={tone}
+            tooltipInteractive
+            dataTestId={`inline-keyword-trigger-${entry.id}`}
+            tooltipTestId={`ingame-keyword-tooltip-${entry.id}`}
+            tooltipClassName="w-80"
+            tooltipPlacement={preferredPlacement}
+            aria-label={`${messages.keywordTooltip.explainAriaPrefix}: ${entry.term}`}
+            tooltipContent={
+              <IngameKeywordTooltipCard
+                rootKeyword={entry}
+                locale={locale}
+                messages={messages}
+              />
+            }
+          >
+            {segment.text}
+          </InfoTrigger>
+        );
+      })}
+    </>
   );
 }

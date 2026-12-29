@@ -16,6 +16,8 @@ export interface ParseRepoeKeywordsOptions {
   readonly meta: GeneratedDatasetMeta;
   readonly sourceRepo: string;
   readonly sourceRef: string;
+  /** Optional raw JSON from `repoe-fork/poe2`'s `data/German/keywords.json`. */
+  readonly germanKeywordsJson?: string;
   /** Optional custom seed list (defaults to `INGAME_KEYWORD_SEED_IDS`). */
   readonly seedIds?: readonly string[];
   /**
@@ -52,6 +54,12 @@ export function parseRepoeKeywords(
     string,
     RawRepoeKeywordEntry | undefined
   >;
+  const parsedDe = options.germanKeywordsJson
+    ? (JSON.parse(options.germanKeywordsJson) as Record<
+        string,
+        RawRepoeKeywordEntry | undefined
+      >)
+    : undefined;
 
   const seedIds = options.seedIds ?? INGAME_KEYWORD_SEED_IDS;
   const maxDepth = options.maxReferenceDepth ?? 2;
@@ -85,16 +93,35 @@ export function parseRepoeKeywords(
       continue;
     }
 
+    const rawDeEntry = parsedDe?.[next.id];
+    const deTerm =
+      rawDeEntry && typeof rawDeEntry.term === "string"
+        ? rawDeEntry.term.trim()
+        : "";
+    const deDescription =
+      rawDeEntry && typeof rawDeEntry.definition === "string"
+        ? normalizeKeywordDefinition(rawDeEntry.definition)
+        : "";
+
     collected.set(next.id, {
       id: next.id,
-      term: { en: term },
-      description: { en: description },
+      term: deTerm ? { en: term, de: deTerm } : { en: term },
+      description: deDescription
+        ? { en: description, de: deDescription }
+        : { en: description },
     });
 
     if (next.depth < maxDepth) {
       for (const refId of extractIngameKeywordReferences(description)) {
         if (!collected.has(refId)) {
           queue.push({ id: refId, depth: next.depth + 1 });
+        }
+      }
+      if (deDescription) {
+        for (const refId of extractIngameKeywordReferences(deDescription)) {
+          if (!collected.has(refId)) {
+            queue.push({ id: refId, depth: next.depth + 1 });
+          }
         }
       }
     }

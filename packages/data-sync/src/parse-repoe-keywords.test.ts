@@ -70,4 +70,53 @@ describe("parseRepoeKeywords", () => {
       "Freeze is an [Ailments|Ailment].\n\nApplied by [Cold] [Hits|Hits].",
     );
   });
+
+  it("merges official German keyword terms and definitions with EN fallback", () => {
+    const rawEnJson = JSON.stringify({
+      LowLife: {
+        term: "Low Life",
+        definition:
+          "A player or monster is on Low Life if it has 35% of its Maximum Life or less.",
+      },
+      Recently: {
+        term: "Recently",
+        definition: "Recently refers to the past 4 seconds.",
+      },
+    });
+
+    const rawDeJson = JSON.stringify({
+      LowLife: {
+        term: "Niedriges Leben",
+        definition:
+          "Ein Spieler oder Monster ist bei niedrigem Leben, wenn er bzw. es über höchstens 35% seines maximalen Lebens verfügt.\r\n",
+      },
+    });
+
+    const dataset = parseRepoeKeywords(rawEnJson, {
+      meta: META,
+      sourceRepo: "repoe-fork/poe2",
+      sourceRef: "master",
+      germanKeywordsJson: rawDeJson,
+      seedIds: ["LowLife", "Recently"],
+      maxReferenceDepth: 1,
+    });
+
+    expect(dataset.entries).toEqual([
+      {
+        id: "LowLife",
+        term: { en: "Low Life", de: "Niedriges Leben" },
+        description: {
+          en: "A player or monster is on Low Life if it has 35% of its Maximum Life or less.",
+          de: "Ein Spieler oder Monster ist bei niedrigem Leben, wenn er bzw. es über höchstens 35% seines maximalen Lebens verfügt.",
+        },
+      },
+      {
+        id: "Recently",
+        term: { en: "Recently" },
+        description: {
+          en: "Recently refers to the past 4 seconds.",
+        },
+      },
+    ]);
+  });
 });
