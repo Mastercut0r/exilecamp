@@ -1,6 +1,7 @@
-import type {
-  LunarBlessingDurationModel,
-  SupportedLocale,
+import {
+  PROLONGED_DURATION_STAGE_ONE_ID,
+  type LunarBlessingDurationModel,
+  type SupportedLocale,
 } from "@poe2-planner/domain";
 import type { UiMessages } from "../i18n/messages";
 import { InfoTrigger } from "./ui";
@@ -34,18 +35,19 @@ function formatSeconds(
 function formatPercent(
   value: number,
   locale: SupportedLocale,
-  maxFractionDigits: number,
+  fractionDigits: number,
 ): string {
   return new Intl.NumberFormat(locale, {
     style: "percent",
     signDisplay: "exceptZero",
-    maximumFractionDigits: maxFractionDigits,
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
   }).format(value / 100);
 }
 
 /**
- * Reusable Class 4 InfoTrigger (#170 pattern) explaining how Prolonged Duration I/II
- * interacts with Lunar Blessing's base duration + Rage bonus.
+ * Reusable Class 4 InfoTrigger (#170 / #200 / #202) showing how Prolonged Duration I/II
+ * extends Lunar Blessing's base duration across fixed Rage examples up to 48 Rage.
  */
 export function LunarDurationExampleTrigger({
   model,
@@ -58,62 +60,135 @@ export function LunarDurationExampleTrigger({
   dataTestId = "lunar-duration-example",
   defaultOpen = false,
 }: LunarDurationExampleTriggerProps) {
+  const titleText = copy.title(skillName, supportName);
   const gemModifier = formatPercent(model.gemBonusPercent, locale, 0);
-  const baseSecondsText = formatSeconds(model.baseDurationSeconds, locale);
   const perRageSecondsText = formatSeconds(model.bonusSecondsPerRage, locale);
   const addedVsEmptyText = formatSeconds(model.addedBaseSeconds, locale, {
     signed: true,
     fixedDecimals: true,
   });
 
+  const minRageRow = model.rows[0];
   const highRageRow = model.rows[model.rows.length - 1];
-  const exampleRage = highRageRow?.rage ?? 30;
+  const showStageTwoComparison =
+    Boolean(otherStageName) &&
+    model.stageComparison !== undefined &&
+    model.stageComparison.deltaSecondsVsOtherStage > 0;
 
-  const stageComparison = model.stageComparison;
-  const stageComparisonText =
-    stageComparison && otherStageName
-      ? stageComparison.deltaSecondsVsOtherStage >= 0
-        ? copy.stageComparisonHigher(
-            supportName,
-            addedVsEmptyText,
-            otherStageName,
-            formatSeconds(stageComparison.deltaSecondsVsOtherStage, locale, {
-              signed: true,
-              fixedDecimals: true,
-            }),
-          )
-        : copy.stageComparisonLower(
-            supportName,
-            addedVsEmptyText,
-            otherStageName,
-            formatSeconds(
-              Math.abs(stageComparison.deltaSecondsVsOtherStage),
-              locale,
-              { signed: true, fixedDecimals: true },
-            ),
-          )
-      : copy.singleStageDelta(supportName, addedVsEmptyText);
+  const deltaVsStageOneText = showStageTwoComparison
+    ? formatSeconds(model.stageComparison!.deltaSecondsVsOtherStage, locale, {
+        fixedDecimals: true,
+      })
+    : undefined;
+
+  const footnoteText =
+    model.supportId === PROLONGED_DURATION_STAGE_ONE_ID
+      ? copy.footnoteStageOne(minRageRow?.rage ?? 0, highRageRow?.rage ?? 48)
+      : copy.footnoteStageTwo;
 
   return (
     <InfoTrigger
       tone="brass"
-      aria-label={`${copy.title} · ${supportName}`}
+      aria-label={titleText}
       dataTestId={dataTestId}
       defaultOpen={defaultOpen}
       tooltipInteractive
-      tooltipClassName="max-h-[calc(100dvh-24px)] !w-[340px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain"
+      tooltipClassName="max-h-[calc(100dvh-24px)] !w-[336px] max-w-[calc(100vw-24px)] overflow-y-auto overscroll-contain"
       tooltipContent={
         <div
-          className="space-y-2 text-xs leading-relaxed text-ink-secondary"
+          className="space-y-2.5 text-xs leading-relaxed text-ink-secondary"
           data-testid={`${dataTestId}-content`}
         >
           <p className="font-display text-sm font-semibold text-accent-brass-bright">
-            {copy.title}
+            {titleText}
           </p>
+
+          <p>
+            <strong className="font-semibold text-ink-primary">
+              {copy.leadHighlightModifier(gemModifier)}
+            </strong>
+            {copy.leadConnector}
+            <strong className="font-semibold text-ink-primary">
+              {addedVsEmptyText}
+            </strong>
+            {copy.leadAfterAdded(perRageSecondsText)}
+          </p>
+
+          <table className="w-full border-y border-border-hairline text-right tabular-nums">
+            <thead>
+              <tr className="border-b border-border-hairline text-[11px] text-ink-secondary">
+                <th className="py-1 pr-2 font-semibold whitespace-nowrap">
+                  {copy.tableHeaderRage}
+                </th>
+                <th className="py-1 px-2 font-semibold whitespace-nowrap">
+                  {copy.tableHeaderWithoutGem}
+                </th>
+                <th className="py-1 px-2 font-semibold whitespace-nowrap">
+                  {copy.tableHeaderWithGem}
+                </th>
+                <th className="py-1 pl-2 font-semibold whitespace-nowrap">
+                  {copy.tableHeaderGain}
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border-hairline/60 font-mono text-[11px]">
+              {model.rows.map((row) => {
+                const isHighRage = row.rage === highRageRow?.rage;
+                return (
+                  <tr key={row.rage}>
+                    <td className="py-1 pr-2 text-ink-primary whitespace-nowrap">
+                      {row.rage.toLocaleString(locale)}
+                    </td>
+                    <td className="py-1 px-2 text-ink-primary whitespace-nowrap">
+                      {formatSeconds(row.withoutGemSeconds, locale, {
+                        fixedDecimals: true,
+                      })}
+                    </td>
+                    <td className="py-1 px-2 text-ink-primary whitespace-nowrap">
+                      {formatSeconds(row.withGemSeconds, locale, {
+                        fixedDecimals: true,
+                      })}
+                    </td>
+                    <td
+                      className={
+                        isHighRage
+                          ? "py-1 pl-2 font-bold text-ink-primary whitespace-nowrap"
+                          : "py-1 pl-2 text-ink-secondary whitespace-nowrap"
+                      }
+                    >
+                      {formatPercent(row.relativeGainPercent, locale, 1)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+
+          {highRageRow && (
+            <p>
+              <strong className="font-semibold text-ink-primary">
+                {copy.takeawayLead(
+                  highRageRow.rage,
+                  formatPercent(highRageRow.relativeGainPercent, locale, 1),
+                )}
+              </strong>{" "}
+              {copy.takeawayExplanation(skillName)}
+            </p>
+          )}
+
+          {deltaVsStageOneText && (
+            <p>
+              {copy.stageTwoVsOnePrefix}
+              <strong className="font-semibold text-ink-primary">
+                {deltaVsStageOneText}
+              </strong>
+              .
+            </p>
+          )}
 
           {variantDurationTotalDisplay && (
             <p
-              className="rounded-[var(--radius-chip)] border-l-2 border-accent-brass bg-accent-brass/[0.08] px-2 py-1 text-[11px] leading-snug text-ink-primary"
+              className="text-[11px] leading-snug text-ink-secondary"
               data-testid={`${dataTestId}-multi-source`}
             >
               {copy.multipleSourcesNote(
@@ -124,84 +199,9 @@ export function LunarDurationExampleTrigger({
             </p>
           )}
 
-          <p>
-            <strong className="font-semibold text-ink-primary">
-              {copy.verifiedFactsLabel}
-            </strong>{" "}
-            {copy.verifiedFacts(
-              skillName,
-              baseSecondsText,
-              perRageSecondsText,
-              supportName,
-              gemModifier,
-            )}
+          <p className="italic text-[11px] leading-snug text-ink-secondary">
+            {footnoteText}
           </p>
-
-          <p>
-            <strong className="font-semibold text-accent-brass-bright">
-              {copy.modelAssumptionLabel}
-            </strong>{" "}
-            {copy.modelAssumption(baseSecondsText, exampleRage)}
-          </p>
-
-          <table className="w-full border-y border-border-hairline py-1.5 text-left tabular-nums">
-            <thead>
-              <tr className="border-b border-border-hairline text-[11px] text-ink-muted">
-                <th className="py-1 pr-2 font-semibold">
-                  {copy.tableHeaderRage}
-                </th>
-                <th className="py-1 pr-2 font-semibold">
-                  {copy.tableHeaderWithoutGem}
-                </th>
-                <th className="py-1 font-semibold text-accent-frost">
-                  {supportName} ({gemModifier})
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border-hairline/60">
-              {model.rows.map((row) => (
-                <tr key={row.rage}>
-                  <td className="py-1 pr-2 font-mono text-ink-primary">
-                    {row.rage.toLocaleString(locale)}
-                  </td>
-                  <td className="py-1 pr-2 font-mono text-ink-primary">
-                    {formatSeconds(row.withoutGemSeconds, locale, {
-                      fixedDecimals: true,
-                    })}
-                  </td>
-                  <td className="py-1 font-mono text-accent-frost">
-                    <span className="font-semibold">
-                      {formatSeconds(row.withGemSeconds, locale, {
-                        fixedDecimals: true,
-                      })}
-                    </span>{" "}
-                    <span className="text-[11px] text-ink-secondary">
-                      (
-                      {formatSeconds(row.addedSeconds, locale, {
-                        signed: true,
-                        fixedDecimals: true,
-                      })}{" "}
-                      · {formatPercent(row.relativeGainPercent, locale, 1)})
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <p className="text-ink-primary">{stageComparisonText}</p>
-
-          {highRageRow && (
-            <p className="text-[11px] text-ink-muted">
-              {copy.alternativeIfRageScales(
-                highRageRow.rage,
-                supportName,
-                formatSeconds(highRageRow.ifRageAlsoScaledSeconds, locale, {
-                  fixedDecimals: true,
-                }),
-              )}
-            </p>
-          )}
         </div>
       }
     >

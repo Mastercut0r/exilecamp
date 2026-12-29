@@ -44,7 +44,7 @@ function clickElement(element: HTMLElement | null): void {
   });
 }
 
-describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
+describe("Lunar Blessing × Prolonged Duration UI (#200, #202)", () => {
   let host: HTMLDivElement;
   let root: Root;
 
@@ -161,25 +161,50 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     expect(summaryTrigger).not.toBeNull();
 
     clickElement(summaryTrigger);
-    const tooltipText = normalizeSpaces(
-      document.querySelector('[role="tooltip"]')?.textContent,
+    const tooltip = document.querySelector('[role="tooltip"]')!;
+    const tooltipText = normalizeSpaces(tooltip?.textContent);
+    expect(tooltipText).toContain("Mondsegen & Verlängerte Dauer II");
+    expect(tooltipText).toContain(
+      "+35 % auf die Basisdauer ergeben im Beispiel +1,75 s. Die zusätzlichen 0,2 s je verbrauchtem Rausch bleiben unverändert.",
     );
-    expect(tooltipText).toContain("5 s Basisdauer plus 0,2 s je verbrauchtem Rausch");
-    expect(tooltipText).toContain("Gem-Modifikator (+35 %)");
-    expect(tooltipText).toContain("Offene Modellannahme:");
+    expect(tooltipText).toContain("Rausch");
+    expect(tooltipText).toContain("Ohne Gem");
+    expect(tooltipText).toContain("Mit Gem");
+    expect(tooltipText).toContain("Gewinn");
     expect(tooltipText).toContain("5,00 s");
     expect(tooltipText).toContain("6,75 s");
+    expect(tooltipText).toContain("+35,0 %");
+    expect(tooltipText).toContain("8,00 s");
+    expect(tooltipText).toContain("9,75 s");
+    expect(tooltipText).toContain("+21,9 %");
     expect(tooltipText).toContain("11,00 s");
     expect(tooltipText).toContain("12,75 s");
     expect(tooltipText).toContain("+15,9 %");
-    expect(tooltipText).toContain("gegenüber einem freien Sockel +1,75 s");
-    expect(tooltipText).toContain("gegenüber Verlängerte Dauer I nur +0,25 s");
-    expect(tooltipText).toContain("14,85 s");
-
-    // Assumption appears BEFORE the example numbers
-    expect(tooltipText.indexOf("Offene Modellannahme:")).toBeLessThan(
-      tooltipText.indexOf("6,75 s"),
+    expect(tooltipText).toContain("14,60 s");
+    expect(tooltipText).toContain("16,35 s");
+    expect(tooltipText).toContain("+12,0 %");
+    expect(tooltipText).toContain(
+      "Bei 48 Rausch sind das +12,0 % Gesamtdauer. Der Zeitgewinn bleibt gleich, während Mondsegen mit mehr Rausch schon länger hält.",
     );
+    expect(tooltipText).toContain("Gegenüber Stufe I gewinnst du 0,25 s.");
+    expect(tooltipText).toContain(
+      "Beispiel ohne weitere Dauerboni. Aus dem Spieltest mit Stufe I abgeleitet. Stufe II wurde noch nicht separat gemessen.",
+    );
+
+    // Old verbose sections and alternative full-scaling model must not appear in player view
+    expect(tooltipText).not.toContain("Gesicherte Werte");
+    expect(tooltipText).not.toContain("Offene Modellannahme");
+    expect(tooltipText).not.toContain("14,85 s");
+    expect(tooltipText).not.toContain("19,71 s");
+
+    // 4-column table with 4 data rows (0, 15, 30, 48) and bold 48-Rage Gain cell
+    const headerCells = tooltip.querySelectorAll("thead th");
+    expect(headerCells).toHaveLength(4);
+    const bodyRows = tooltip.querySelectorAll("tbody tr");
+    expect(bodyRows).toHaveLength(4);
+    const lastRowGainCell = bodyRows[3]!.querySelectorAll("td")[3]!;
+    expect(normalizeSpaces(lastRowGainCell.textContent)).toBe("+12,0 %");
+    expect(lastRowGainCell.className).toContain("font-bold");
 
     // Escape closes the tooltip
     act(() => {
@@ -204,10 +229,10 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const detailsTooltipText = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
-    expect(detailsTooltipText).toContain("12,75 s");
-    expect(detailsTooltipText).toContain("+15,9 %");
-    // No duplicate explanation inside one tooltip
-    expect(detailsTooltipText.split("Offene Modellannahme:").length - 1).toBe(1);
+    expect(detailsTooltipText).toContain("Mondsegen & Verlängerte Dauer II");
+    expect(detailsTooltipText).toContain("16,35 s");
+    expect(detailsTooltipText).toContain("+12,0 %");
+    expect(detailsTooltipText.split("Gegenüber Stufe I").length - 1).toBe(1);
 
     // 2. English (EN)
     act(() => {
@@ -227,11 +252,17 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const enTooltip = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
-    expect(enTooltip).toContain("5 s base duration plus 0.2 s per Rage spent");
-    expect(enTooltip).toContain("gem modifier (+35%)");
-    expect(enTooltip).toContain("12.75 s");
-    expect(enTooltip).toContain("+15.9%");
-    expect(enTooltip).toContain("14.85 s");
+    expect(enTooltip).toContain("Lunar Blessing & Prolonged Duration II");
+    expect(enTooltip).toContain(
+      "+35% to base duration adds +1.75 s in this example. The extra 0.2 s per Rage spent stays unchanged.",
+    );
+    expect(enTooltip).toContain("14.60 s");
+    expect(enTooltip).toContain("16.35 s");
+    expect(enTooltip).toContain("+12.0%");
+    expect(enTooltip).toContain("Compared to Stage I, you gain 0.25 s.");
+    expect(enTooltip).toContain("Stage II has not been measured separately yet.");
+    expect(enTooltip).not.toContain("Open model assumption");
+    expect(enTooltip).not.toContain("14.85 s");
   });
 
   it("keeps two simultaneously visible variants on their own socketed stages and isolates card preview without activating non-editing variants", () => {
@@ -277,7 +308,7 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     expect(cardA.dataset.editing).toBe("true");
     expect(cardB.dataset.editing).toBe("false");
 
-    // Variant A shows Stage I (+30% -> 6,50 s / 12,50 s / +13,6 %)
+    // Variant A shows Stage I (+30% -> 6,50 s / 9,50 s / 12,50 s / 16,10 s / +10,3 %) without Stage II comparison
     clickElement(
       cardA.querySelector<HTMLButtonElement>(
         '[data-testid="lunar-duration-example-summary-comparison"]',
@@ -286,9 +317,24 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const tooltipA = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
+    expect(tooltipA).toContain("Mondsegen & Verlängerte Dauer I");
+    expect(tooltipA).toContain(
+      "+30 % auf die Basisdauer ergeben im Beispiel +1,50 s.",
+    );
     expect(tooltipA).toContain("6,50 s");
+    expect(tooltipA).toContain("+30,0 %");
+    expect(tooltipA).toContain("9,50 s");
+    expect(tooltipA).toContain("+18,8 %");
     expect(tooltipA).toContain("12,50 s");
     expect(tooltipA).toContain("+13,6 %");
+    expect(tooltipA).toContain("16,10 s");
+    expect(tooltipA).toContain("+10,3 %");
+    expect(tooltipA).toContain("Bei 48 Rausch sind das +10,3 % Gesamtdauer.");
+    expect(tooltipA).toContain(
+      "Die Rechnung passt zu den im Spiel beobachteten Zeiten für Stufe I bei 0 und 48 Rausch.",
+    );
+    expect(tooltipA).not.toContain("Gegenüber Stufe I");
+    expect(tooltipA).not.toContain("18,98 s");
 
     // Close Variant A's tooltip, then open tooltip on non-editing Variant B: shows Stage II (+35%) and does NOT switch editing!
     act(() => {
@@ -302,9 +348,10 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const tooltipB = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
-    expect(tooltipB).toContain("6,75 s");
-    expect(tooltipB).toContain("12,75 s");
-    expect(tooltipB).toContain("+15,9 %");
+    expect(tooltipB).toContain("Mondsegen & Verlängerte Dauer II");
+    expect(tooltipB).toContain("16,35 s");
+    expect(tooltipB).toContain("+12,0 %");
+    expect(tooltipB).toContain("Gegenüber Stufe I gewinnst du 0,25 s.");
     expect(cardA.dataset.editing).toBe("true");
     expect(cardB.dataset.editing).toBe("false");
 
@@ -317,7 +364,7 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     );
     clickElement(stageTwoButton);
 
-    // Card preview trigger now shows Stage II (6,75 s / 12,75 s)
+    // Card preview trigger now shows Stage II (6,75 s / 16,35 s / +12,0 %)
     clickElement(
       host.querySelector<HTMLButtonElement>(
         '[data-testid="lunar-duration-example"]',
@@ -326,10 +373,11 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const cardTooltip = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
-    expect(cardTooltip).toContain("6,75 s");
-    expect(cardTooltip).toContain("12,75 s");
+    expect(cardTooltip).toContain("Mondsegen & Verlängerte Dauer II");
+    expect(cardTooltip).toContain("16,35 s");
+    expect(cardTooltip).toContain("+12,0 %");
 
-    // Close card preview tooltip, then verify Variant A's compact overview STILL shows Stage I (6,50 s / 12,50 s)
+    // Close card preview tooltip, then verify Variant A's compact overview STILL shows Stage I (6,50 s / 16,10 s / +10,3 %)
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
@@ -341,8 +389,54 @@ describe("Lunar Blessing × Prolonged Duration UI (#200)", () => {
     const stillStageOneTooltip = normalizeSpaces(
       document.querySelector('[role="tooltip"]')?.textContent,
     );
-    expect(stillStageOneTooltip).toContain("6,50 s");
-    expect(stillStageOneTooltip).toContain("12,50 s");
+    expect(stillStageOneTooltip).toContain("Mondsegen & Verlängerte Dauer I");
+    expect(stillStageOneTooltip).toContain("16,10 s");
+    expect(stillStageOneTooltip).toContain("+10,3 %");
+  });
+
+  it("omits the Stage II vs Stage I comparison line when Stage I is absent from the catalog", () => {
+    const build = createEmptyBuildPlan({
+      id: "lunar-stage2-only",
+      name: "Wolf",
+      className: "Druid",
+      skillSlots: [
+        {
+          id: "slot-lunar",
+          skillId: LUNAR_BLESSING.id,
+          role: "utility",
+          activeVariantId: "standard",
+          variants: [
+            {
+              id: "standard",
+              name: "Standard",
+              supportIds: ["ProlongedDurationSupportTwo"],
+            },
+          ],
+        },
+      ],
+    });
+
+    mountWorkbench({
+      build,
+      slot: build.skillSlots[0]!,
+      skill: LUNAR_BLESSING,
+      locale: "de",
+      catalog: TEST_CATALOG.filter(
+        (support) => support.id !== "ProlongedDurationSupport",
+      ),
+    });
+
+    clickElement(
+      host.querySelector<HTMLButtonElement>(
+        '[data-testid="lunar-duration-example-summary-comparison"]',
+      ),
+    );
+    const tooltipText = normalizeSpaces(
+      document.querySelector('[role="tooltip"]')?.textContent,
+    );
+    expect(tooltipText).toContain("Mondsegen & Verlängerte Dauer II");
+    expect(tooltipText).toContain("16,35 s");
+    expect(tooltipText).not.toContain("Gegenüber Stufe I");
   });
 
   it("updates on removal and omits the Rage hint for other Duration skills like Frost Bomb", () => {
