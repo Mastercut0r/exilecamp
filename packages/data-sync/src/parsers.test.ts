@@ -192,12 +192,13 @@ end
 });
 
 describe("parsePob2TreeJson", () => {
-  it("symmetrizes one-way connections, marks anoint-only notables, and computes coordinates", () => {
+  it("uses 1-based group indexing, strips decorative edges, parses unlock/classVariants, and cleans newline artifacts", () => {
     const rawTree = JSON.stringify({
       classes: [{ name: "Druid", ascendancies: [{ name: "Shaman" }, { name: "Oracle" }] }],
-      groups: {
-        "1": { x: 100, y: 200 },
-      },
+      groups: [
+        { x: 100, y: 200 },
+        { x: 999, y: 999 },
+      ],
       constants: {
         orbitRadii: [0, 82],
         skillsPerOrbit: [1, 12],
@@ -215,18 +216,33 @@ describe("parsePob2TreeJson", () => {
           group: 1,
           orbit: 0,
           orbitIndex: 0,
-          connections: [{ id: 1001, orbit: 0 }],
+          connections: [
+            { id: 1001, orbit: 0 },
+            { id: 1003, orbit: 0 },
+          ],
           stats: [],
         },
         "1001": {
           skill: 1001,
           name: "Connected Notable",
           isNotable: true,
+          isSwitchable: true,
           group: 1,
           orbit: 1,
           orbitIndex: 1,
-          connections: [],
-          stats: ["20% increased Shapeshift Damage"],
+          connections: [{ id: 1004, orbit: 0 }],
+          stats: [
+            "20% increased Shapeshift Damage",
+            "nSkills used by Overgrown Totems have:",
+            "nearby enemies take increased damage",
+            "never deal Critical Hits",
+          ],
+          options: {
+            Druid: {
+              name: "Natural Essence",
+              stats: ["16% increased Armour", "nSkills gain bonus"],
+            },
+          },
         },
         "1002": {
           skill: 1002,
@@ -239,6 +255,41 @@ describe("parsePob2TreeJson", () => {
           recipe: ["Paranoia", "Greed", "Isolation"],
           stats: ["12% faster Ailments"],
         },
+        "1003": {
+          skill: 1003,
+          name: "Lightning Mastery",
+          isOnlyImage: true,
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          connections: [{ id: 1004, orbit: 0 }],
+          stats: [],
+        },
+        "1004": {
+          skill: 1004,
+          name: "Hidden Forms",
+          isNotable: true,
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          connections: [],
+          unlockConstraint: {
+            ascendancy: "Oracle",
+            nodes: [5571, 1001],
+          },
+          stats: ["30% increased Shapeshift Damage"],
+        },
+        "1005": {
+          skill: 1005,
+          name: "Quest Choice",
+          isSwitchable: false,
+          group: 1,
+          orbit: 0,
+          orbitIndex: 0,
+          connections: [],
+          options: [{ name: "Option A", stats: ["+5 to Dexterity"] }],
+          stats: [],
+        },
       },
     });
 
@@ -250,13 +301,46 @@ describe("parsePob2TreeJson", () => {
     const startNode = parsed.nodes.find((n) => n.id === 61525);
     const connected = parsed.nodes.find((n) => n.id === 1001);
     const anointOnly = parsed.nodes.find((n) => n.id === 1002);
+    const decorative = parsed.nodes.find((n) => n.id === 1003);
+    const unlocked = parsed.nodes.find((n) => n.id === 1004);
+    const questChoice = parsed.nodes.find((n) => n.id === 1005);
 
+    // Decorative node 1003 must have no neighbors and must not appear in 61525 or 1004
     expect(startNode?.neighbors).toEqual([1001]);
-    // Must be symmetrized back to 61525 even though 1001 had connections: []
-    expect(connected?.neighbors).toEqual([61525]);
-    expect(connected?.anointOnly).toBeUndefined();
+    expect(decorative?.decorative).toBe(true);
+    expect(decorative?.neighbors).toEqual([]);
+    expect(unlocked?.neighbors).toEqual([1001]);
+
+    // 1-based group index: group 1 -> groups[0] (100, 200), NOT groups[1] (999, 999)
+    expect(startNode?.x).toBe(100);
+    expect(startNode?.y).toBe(200);
     expect(connected?.x).toBe(182);
     expect(connected?.y).toBe(200);
+    expect(connected?.neighbors).toEqual([1004, 61525]);
+    expect(connected?.anointOnly).toBeUndefined();
+
+    // Stray newline prefix `nSkills` cleaned, while regular `n`-words stay intact
+    expect(connected?.stats).toEqual([
+      "20% increased Shapeshift Damage",
+      "Skills used by Overgrown Totems have:",
+      "nearby enemies take increased damage",
+      "never deal Critical Hits",
+    ]);
+
+    // Class variants parsed and cleaned; array options ignored
+    expect(connected?.classVariants).toEqual({
+      Druid: {
+        name: "Natural Essence",
+        stats: ["16% increased Armour", "Skills gain bonus"],
+      },
+    });
+    expect(questChoice?.classVariants).toBeUndefined();
+
+    // Unlock constraint parsed with sorted nodeIds
+    expect(unlocked?.unlock).toEqual({
+      ascendancyName: "Oracle",
+      nodeIds: [1001, 5571],
+    });
 
     expect(anointOnly?.neighbors).toEqual([]);
     expect(anointOnly?.anointOnly).toBe(true);
