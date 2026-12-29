@@ -55,6 +55,10 @@ interface SupportVariantComparisonPanelProps {
   readonly onRenameVariant: (variantId: string, nextName: string) => void;
   readonly onDeleteVariant: (variantId: string) => void;
   readonly onActivateVariant: (variantId: string) => void;
+  readonly onSelectSupportFromVariant?: (
+    variantId: string,
+    supportId: string,
+  ) => void;
   readonly onRemoveSupportFromVariant?: (
     variantId: string,
     supportId: string,
@@ -153,6 +157,7 @@ export function SupportVariantComparisonPanel({
   onRenameVariant,
   onDeleteVariant,
   onActivateVariant,
+  onSelectSupportFromVariant,
   onRemoveSupportFromVariant,
   onRemoveSocketedSkillFromVariant,
   connectedExplorer,
@@ -474,6 +479,15 @@ export function SupportVariantComparisonPanel({
                       onActivate={() =>
                         onActivateVariant(item.evaluation.variantId)
                       }
+                      onSelectSupport={
+                        onSelectSupportFromVariant
+                          ? (supportId) =>
+                              onSelectSupportFromVariant(
+                                item.evaluation.variantId,
+                                supportId,
+                              )
+                          : undefined
+                      }
                       onRemoveSupport={
                         onRemoveSupportFromVariant
                           ? (supportId) =>
@@ -584,6 +598,7 @@ interface VariantComparisonCardProps {
   readonly onCancelRename: () => void;
   readonly onDelete: () => void;
   readonly onActivate: () => void;
+  readonly onSelectSupport?: (supportId: string) => void;
   readonly onRemoveSupport?: (supportId: string) => void;
   readonly onRemoveSocketedSkill?: (skillId: string) => void;
   readonly onToggleDetails: () => void;
@@ -618,6 +633,7 @@ function VariantComparisonCard({
   onCancelRename,
   onDelete,
   onActivate,
+  onSelectSupport,
   onRemoveSupport,
   onRemoveSocketedSkill,
   onToggleDetails,
@@ -845,6 +861,7 @@ function VariantComparisonCard({
             density="comparison"
             locale={locale}
             messages={messages}
+            onSelectSupport={onSelectSupport}
             onRemoveSupport={onRemoveSupport}
             onRemoveSocketedSkill={onRemoveSocketedSkill}
             highlightedSupportIds={highlightedSupportIds}

@@ -33,12 +33,13 @@ import {
   type SupportExplorerCategory,
   type SupportExplorerTargetFilter,
 } from "@poe2-planner/domain";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { generateVariantId } from "../storage/build-storage";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { MetaSkillSocketPanel } from "./MetaSkillSocketPanel";
+import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
 import { SupportFamilyCard } from "./SupportFamilyCard";
@@ -274,6 +275,15 @@ export function SupportExplorerWorkbench({
   const [lineageMode, setLineageMode] = useState<LineageFilterMode>("exclude");
   const [selectedTiers, setSelectedTiers] = useState<readonly number[]>([]);
   const [includeUntiered, setIncludeUntiered] = useState(true);
+  const [pendingScrollTarget, setPendingScrollTarget] = useState<{
+    readonly gemFamily: string;
+    readonly requestId: number;
+  } | null>(null);
+  const [highlightedFamily, setHighlightedFamily] = useState<string | null>(
+    null,
+  );
+  const scrollRequestIdRef = useRef(0);
+  const supportCardElementsRef = useRef<Map<string, HTMLElement>>(new Map());
 
   // Reset search, desired effects, category & editing variant when switching to a different skill slot
   useEffect(() => {
@@ -285,6 +295,8 @@ export function SupportExplorerWorkbench({
     setTargetFilter("all");
     setEditingVariantId(activeMacroVariant?.id ?? slot.variants[0]?.id);
     setLocalSocketLimit(resolveSlotSocketLimit(slot));
+    setPendingScrollTarget(null);
+    setHighlightedFamily(null);
   }, [slot.id]);
 
   // Reset targetFilter if all socketed active skills are removed
@@ -548,6 +560,126 @@ export function SupportExplorerWorkbench({
       socketedSupportIds.filter((id) => id !== supportId),
     );
   }
+
+  function handleSelectSocketedSupport(
+    supportId: string,
+    variantId?: string,
+  ) {
+    const targetSupport = supportsById.get(supportId);
+    if (!targetSupport) return;
+
+    if (variantId && variantId !== editingVariant?.id) {
+      setEditingVariantId(variantId);
+    }
+
+    // Minimal-invasively relax filters that would definitely exclude the target support
+    if (targetSupport.isLineage && lineageMode === "exclude") {
+      setLineageMode("include");
+    } else if (!targetSupport.isLineage && lineageMode === "only") {
+      setLineageMode("include");
+    }
+
+    if (selectedTiers.length > 0) {
+      if (
+        targetSupport.tier > 0 &&
+        !selectedTiers.includes(targetSupport.tier)
+      ) {
+        setSelectedTiers((prev) =>
+          [...prev, targetSupport.tier].sort((a, b) => a - b),
+        );
+      } else if (targetSupport.tier <= 0 && !includeUntiered) {
+        setIncludeUntiered(true);
+      }
+    }
+
+    scrollRequestIdRef.current += 1;
+    setPendingScrollTarget({
+      gemFamily: targetSupport.gemFamily,
+      requestId: scrollRequestIdRef.current,
+    });
+  }
+
+  useEffect(() => {
+    if (!pendingScrollTarget) return;
+
+    const { gemFamily } = pendingScrollTarget;
+    const isInVisibleGroups = visibleGroups.some(
+      (group) => group.gemFamily === gemFamily,
+    );
+
+    if (isInVisibleGroups) {
+      const cardElement = supportCardElementsRef.current.get(gemFamily);
+      if (cardElement) {
+        scrollElementIntoViewBelowHeader(cardElement, {
+          block: "start",
+          gapPx: 16,
+        });
+      }
+      setHighlightedFamily(gemFamily);
+      setPendingScrollTarget(null);
+      return;
+    }
+
+    const isInExplorerGroups = explorerResult.groups.some(
+      (group) => group.gemFamily === gemFamily,
+    );
+
+    if (isInExplorerGroups) {
+      const matchingCategory = SUPPORT_EXPLORER_CATEGORIES.find((category) =>
+        explorerResult.groupsByCategory[category].some(
+          (group) => group.gemFamily === gemFamily,
+        ),
+      );
+      if (matchingCategory && effectiveActiveTab !== matchingCategory) {
+        setActiveCategory(matchingCategory);
+        if (!hasActiveDiscoveryFilter) {
+          setCategoryBeforeDiscovery(matchingCategory);
+        }
+        return;
+      }
+    }
+
+    // Target is hidden by active discovery/target/more filters: relax them to reveal it
+    if (
+      hasActiveSearch ||
+      hasActiveDesiredEffects ||
+      targetFilter !== "all" ||
+      lineageMode !== "include" ||
+      selectedTiers.length > 0 ||
+      !includeUntiered
+    ) {
+      if (hasActiveSearch) setSearchQuery("");
+      if (hasActiveDesiredEffects) setSelectedDesiredEffects([]);
+      if (targetFilter !== "all") setTargetFilter("all");
+      if (lineageMode !== "include") setLineageMode("include");
+      if (selectedTiers.length > 0) setSelectedTiers([]);
+      if (!includeUntiered) setIncludeUntiered(true);
+      return;
+    }
+
+    // Target support is not part of the compatible explorer list for this skill
+    setPendingScrollTarget(null);
+  }, [
+    pendingScrollTarget,
+    visibleGroups,
+    explorerResult,
+    effectiveActiveTab,
+    hasActiveDiscoveryFilter,
+    hasActiveSearch,
+    hasActiveDesiredEffects,
+    targetFilter,
+    lineageMode,
+    selectedTiers,
+    includeUntiered,
+  ]);
+
+  useEffect(() => {
+    if (!highlightedFamily) return;
+    const timeoutId = window.setTimeout(() => {
+      setHighlightedFamily(null);
+    }, 1800);
+    return () => window.clearTimeout(timeoutId);
+  }, [highlightedFamily]);
 
   function handleSocketActiveSkill(skillId: string) {
     if (!onUpdateSlotSocketedSkills) return;
@@ -1148,6 +1280,14 @@ export function SupportExplorerWorkbench({
               messages={messages}
               onSocketSupport={handleSocketSupport}
               onUnsocketSupport={handleUnsocketSupport}
+              isJumpHighlighted={highlightedFamily === group.gemFamily}
+              cardRef={(element) => {
+                if (element) {
+                  supportCardElementsRef.current.set(group.gemFamily, element);
+                } else {
+                  supportCardElementsRef.current.delete(group.gemFamily);
+                }
+              }}
             />
           ))}
         </div>
@@ -1477,6 +1617,9 @@ export function SupportExplorerWorkbench({
               layout="inline"
               locale={locale}
               messages={messages}
+              onSelectSupport={(supportId) =>
+                handleSelectSocketedSupport(supportId)
+              }
               onRemoveSupport={handleUnsocketSupport}
               onRemoveSocketedSkill={
                 onUpdateSlotSocketedSkills
@@ -1518,6 +1661,9 @@ export function SupportExplorerWorkbench({
         onRenameVariant={handleRenameVariant}
         onDeleteVariant={handleDeleteVariant}
         onActivateVariant={handleActivateVariant}
+        onSelectSupportFromVariant={(variantId, supportId) =>
+          handleSelectSocketedSupport(supportId, variantId)
+        }
         onRemoveSupportFromVariant={handleUnsocketSupportFromVariant}
         onRemoveSocketedSkillFromVariant={
           onUpdateSlotSocketedSkills

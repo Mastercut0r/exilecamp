@@ -115,6 +115,7 @@ export interface SkillSocketBarProps {
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onEmptySocketClick?: () => void;
+  readonly onSelectSupport?: (supportId: string) => void;
   readonly onRemoveSupport?: (supportId: string) => void;
   readonly onRemoveSocketedSkill?: (skillId: string) => void;
   readonly showSupportLabels?: boolean;
@@ -535,6 +536,7 @@ export function SkillSocketBar({
   locale,
   messages,
   onEmptySocketClick,
+  onSelectSupport,
   onRemoveSupport,
   onRemoveSocketedSkill,
   showSupportLabels = true,
@@ -1086,6 +1088,7 @@ export function SkillSocketBar({
                     return (
                       <span
                         key={`socket-label-${supportId}-${index}`}
+                        data-testid={`socket-bar-support-chip-${supportId}`}
                         data-radar-highlighted={
                           hasExternalHighlight
                             ? isExternallyHighlighted
@@ -1105,7 +1108,13 @@ export function SkillSocketBar({
                             prev === `socket-${index}` ? null : prev,
                           );
                         }}
-                        className={`inline-flex items-center gap-1.5 rounded-[var(--radius-control)] border px-2 py-0.5 text-xs font-medium transition-colors ${
+                        className={`inline-flex items-center rounded-[var(--radius-control)] border text-xs font-medium transition-colors ${
+                          onSelectSupport
+                            ? onRemoveSupport
+                              ? "gap-0.5 pr-1"
+                              : ""
+                            : "gap-1.5 px-2 py-0.5"
+                        } ${
                           exceedsLimit
                             ? "border-accent-brass/65 bg-accent-brass/[0.14] text-accent-brass-bright"
                             : isHighlighted
@@ -1117,15 +1126,46 @@ export function SkillSocketBar({
                             : ""
                         } ${isExternallyDimmed ? "opacity-40" : "opacity-100"}`}
                       >
-                        <span
-                          aria-hidden="true"
-                          className={`h-1.5 w-1.5 shrink-0 rounded-full ${theme.dotClass}`}
-                        />
-                        <span className="truncate">{supportName}</span>
-                        {density === "workbench" && support && (
-                          <span className="font-mono text-[11px] opacity-80">
-                            {manaPercent}%
-                          </span>
+                        {onSelectSupport ? (
+                          <button
+                            type="button"
+                            data-testid={`socket-bar-support-jump-${supportId}`}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              setActiveTooltip(null);
+                              setHighlightedIndex(null);
+                              onSelectSupport(supportId);
+                            }}
+                            aria-label={`${copy.jumpToSupportAriaPrefix}: ${supportName}`}
+                            title={copy.jumpToSupportClickHint}
+                            className={`inline-flex min-w-0 cursor-pointer items-center gap-1.5 rounded-[var(--radius-chip)] py-0.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent-brass-bright/85 ${
+                              onRemoveSupport ? "pl-2 pr-1" : "px-2"
+                            }`}
+                          >
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${theme.dotClass}`}
+                            />
+                            <span className="truncate">{supportName}</span>
+                            {density === "workbench" && support && (
+                              <span className="font-mono text-[11px] opacity-80">
+                                {manaPercent}%
+                              </span>
+                            )}
+                          </button>
+                        ) : (
+                          <>
+                            <span
+                              aria-hidden="true"
+                              className={`h-1.5 w-1.5 shrink-0 rounded-full ${theme.dotClass}`}
+                            />
+                            <span className="truncate">{supportName}</span>
+                            {density === "workbench" && support && (
+                              <span className="font-mono text-[11px] opacity-80">
+                                {manaPercent}%
+                              </span>
+                            )}
+                          </>
                         )}
                         {onRemoveSupport && (
                           <button
@@ -1136,7 +1176,7 @@ export function SkillSocketBar({
                             }}
                             aria-label={`${copy.removeSupportAriaPrefix} ${supportName}`}
                             title={`${copy.removeSupportAriaPrefix} ${supportName}`}
-                            className="ml-0.5 rounded-[var(--radius-chip)] px-1 text-xs opacity-75 transition-colors hover:bg-accent-crimson/25 hover:text-[#ffe8e5] hover:opacity-100"
+                            className="ml-0.5 cursor-pointer rounded-[var(--radius-chip)] px-1 text-xs opacity-75 transition-colors hover:bg-accent-crimson/25 hover:text-[#ffe8e5] hover:opacity-100"
                           >
                             ✕
                           </button>

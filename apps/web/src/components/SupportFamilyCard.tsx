@@ -173,6 +173,8 @@ interface SupportFamilyCardProps {
     replaceSupportId?: string,
   ) => void;
   readonly onUnsocketSupport: (supportId: string) => void;
+  readonly isJumpHighlighted?: boolean;
+  readonly cardRef?: (element: HTMLElement | null) => void;
 }
 
 function formatManaBadge(
@@ -215,6 +217,8 @@ export function SupportFamilyCard({
   messages,
   onSocketSupport,
   onUnsocketSupport,
+  isJumpHighlighted = false,
+  cardRef,
 }: SupportFamilyCardProps) {
   const copy = messages.supportExplorer;
   const previewSupportId =
@@ -358,9 +362,16 @@ export function SupportFamilyCard({
   return (
     <SurfaceCard
       as="article"
+      cardRef={cardRef}
       variant={isFamilySocketed ? "socketed" : "default"}
       padding="md"
-      className="flex flex-col justify-between gap-3.5 transition-colors hover:border-border-brass-dim"
+      data-support-family={group.gemFamily}
+      data-jump-highlighted={isJumpHighlighted ? "true" : undefined}
+      className={`flex flex-col justify-between gap-3.5 transition-all duration-300 hover:border-border-brass-dim ${
+        isJumpHighlighted
+          ? "ring-2 ring-accent-brass-bright shadow-[0_0_24px_rgba(227,200,136,0.38)] !border-accent-brass-bright"
+          : ""
+      }`}
     >
       <div className="space-y-3">
         {/* Card header: Support icon, name, flat status/meta, and Mana Multiplier InfoTrigger */}

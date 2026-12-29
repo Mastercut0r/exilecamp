@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from "react";
+import type { HTMLAttributes, ReactNode, Ref } from "react";
 
 export type SurfaceCardVariant = "default" | "socketed" | "empty";
 export type SurfaceCardPadding = "none" | "sm" | "md";
@@ -7,6 +7,7 @@ export interface SurfaceCardProps extends HTMLAttributes<HTMLElement> {
   readonly variant?: SurfaceCardVariant;
   readonly padding?: SurfaceCardPadding;
   readonly as?: "div" | "article" | "section";
+  readonly cardRef?: Ref<HTMLElement>;
   readonly children: ReactNode;
 }
 
@@ -32,12 +33,14 @@ export function SurfaceCard({
   variant = "default",
   padding = "md",
   as: Tag = "div",
+  cardRef,
   className = "",
   children,
   ...rest
 }: SurfaceCardProps) {
   return (
     <Tag
+      ref={cardRef as never}
       data-ui="surface-card"
       data-variant={variant}
       className={`rounded-[var(--radius-card)] ${VARIANT_CLASSES[variant]} ${PADDING_CLASSES[padding]} ${className}`.trim()}
