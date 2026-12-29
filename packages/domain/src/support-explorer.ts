@@ -39,10 +39,15 @@ import {
   type SupportDesiredEffect,
 } from "./support-effects.js";
 import {
+  evaluateSupportCardDisplay,
+  type SupportCardDisplayDecision,
+} from "./support-card-display.js";
+import {
   ELEMENTAL_DAMAGE_TYPES,
   EXPLICIT_FOCUS_TAG_TO_MECHANICS,
   FOCUS_TAG_TO_DAMAGE_TYPE,
   FOCUS_TAG_TO_MECHANICS,
+  GENERIC_SUPPORT_RANKING_REASON_CODES,
   SUPPORT_RANKING_REASON_CODES,
   SUPPORT_RANKING_REASON_KINDS,
   SYNERGY_MECHANICS_BY_DAMAGE_TYPE,
@@ -51,8 +56,12 @@ import {
   assessTargetOwnMechanicCapability,
   buildTargetSkillProfile,
   createSupportRankingReason,
+  isGenericRankingReason,
+  isGenericRankingReasonCode,
+  selectPrimaryDisplayRankingReason,
   sortAndDeduplicateRankingReasons,
   type DamageElementTag,
+  type GenericSupportRankingReasonCode,
   type SupportConditionScope,
   type SupportRankingReason,
   type SupportRankingReasonCode,
@@ -67,9 +76,14 @@ export {
   DEFAULT_SUPPORT_SOCKETS,
   MAX_SUPPORT_SOCKETS,
   MIN_SUPPORT_SOCKETS,
+  GENERIC_SUPPORT_RANKING_REASON_CODES,
   SUPPORT_RANKING_REASON_CODES,
   SUPPORT_RANKING_REASON_KINDS,
+  isGenericRankingReason,
+  isGenericRankingReasonCode,
+  selectPrimaryDisplayRankingReason,
   type DamageElementTag,
+  type GenericSupportRankingReasonCode,
   type SupportConditionScope,
   type SupportRankingReason,
   type SupportRankingReasonCode,
@@ -323,6 +337,12 @@ export type EffectCondition = {
 
 export interface ExploredSupportVariant {
   readonly effectCondition?: EffectCondition;
+  /**
+   * Domain-derived display decision for this visible stage (structured effect
+   * badges vs. localized game description fallback, plus grounded display
+   * ranking reason without generic placeholders).
+   */
+  readonly cardDisplay?: SupportCardDisplayDecision;
   readonly support: SupportDefinition;
   /** Compact stage label for family switcher buttons (e.g. "I", "II", "III", "Lineage", "T2"). */
   readonly stageLabel: string;
@@ -1902,6 +1922,7 @@ function getEffectCondition(
 
 interface SupportTargetScoreResult {
   readonly effectCondition?: EffectCondition;
+  readonly cardDisplay?: SupportCardDisplayDecision;
   readonly score: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
   readonly matchedFocusTags: readonly string[];
@@ -2929,7 +2950,17 @@ function scoreSupportForContext(
   const effectCondition =
     uniqueBaselineTarget &&
     getEffectCondition(support, signals, uniqueBaselineTarget);
-  return effectCondition ? { ...fallback, effectCondition } : fallback;
+  const cardDisplay = evaluateSupportCardDisplay({
+    support,
+    rankingReasons: fallback.rankingReasons,
+    ...(effectCondition ? { effectCondition } : {}),
+    signals,
+  });
+  return {
+    ...fallback,
+    ...(effectCondition ? { effectCondition } : {}),
+    cardDisplay,
+  };
 }
 
 function compareExploredGroups(
@@ -3216,6 +3247,7 @@ export function exploreCompatibleSupports(
         matchedFocusTags,
         rankingReasons,
         effectCondition,
+        cardDisplay,
         hasBlockingConflict,
       } = scoreSupportForContext(
         support,
@@ -3255,6 +3287,7 @@ export function exploreCompatibleSupports(
           matchedFocusTags,
           desiredEffects: variantDesiredEffects,
           ...(effectCondition ? { effectCondition } : {}),
+          ...(cardDisplay ? { cardDisplay } : {}),
           recommendationScore: score,
           rankingReasons,
           ...(primaryRankingReason ? { primaryRankingReason } : {}),
