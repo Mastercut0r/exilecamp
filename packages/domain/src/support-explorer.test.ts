@@ -3227,4 +3227,226 @@ describe("delta-based ailment conflicts and context-dependent scoring for Elemen
     expect(csClear.rageIII.recommendationScore).toBe(csClearNoCd.rageIII.recommendationScore);
     expect(csClear.rapidI.primaryRankingReason?.code).toBe("directAttackSpeedForAttack");
   });
+
+  it("distinguishes trigger attack, shattered target A, and explosion target B for Herald of Ice × Biting Frost I/II (#192)", () => {
+    const getSkill = (name: string) =>
+      SKILLS_DATA.skills.find((s) => s.name === name)!;
+    const heraldOfIce = getSkill("Herald of Ice");
+    const heraldOfThunder = getSkill("Herald of Thunder");
+    const heraldOfAsh = getSkill("Herald of Ash");
+    const shred = getSkill("Shred");
+    const castOnCritical = getSkill("Cast on Critical");
+
+    // 1. Herald of Ice × Biting Frost I & II in Damage category
+    const damageResult = exploreCompatibleSupports(
+      heraldOfIce,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      {
+        focusTags: ["Wolf", "Cold", "Freeze"],
+        socketedSupportIds: ["BitingFrostSupport"],
+      },
+    );
+    const bitingGroup = damageResult.groupsByCategory.damage.find(
+      (g) => g.gemFamily === "Biting Frost",
+    )!;
+    expect(bitingGroup).toBeDefined();
+    const bitingI = bitingGroup.variants.find(
+      (v) => v.support.id === "BitingFrostSupport",
+    )!;
+    const bitingII = bitingGroup.variants.find(
+      (v) => v.support.id === "BitingFrostSupportTwo",
+    )!;
+
+    expect(bitingI.isSocketed).toBe(true);
+    expect(bitingII.isSocketed).toBe(false);
+    expect(bitingI.effectCondition).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 40,
+    });
+    expect(bitingII.effectCondition).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 40,
+    });
+    expect(bitingI.cardDisplay?.effectsMode).toBe("structured");
+    expect(bitingII.cardDisplay?.effectsMode).toBe("structured");
+
+    // Visible stage value is read from the visible stage, independent of socketed stage
+    const customSupports = SUPPORTS_DATA.supports.map((s) =>
+      s.id === "BitingFrostSupportTwo"
+        ? {
+            ...s,
+            effects: s.effects.map((e) =>
+              e.statId ===
+              "support_active_skill_consume_enemy_freeze_to_gain_damage_+%_final"
+                ? { ...e, value: 55 }
+                : e,
+            ),
+          }
+        : s,
+    );
+    const stagedResult = exploreCompatibleSupports(
+      heraldOfIce,
+      "payoff",
+      customSupports,
+      { socketedSupportIds: ["BitingFrostSupport"] },
+    );
+    const stagedGroup = stagedResult.groups.find(
+      (g) => g.gemFamily === "Biting Frost",
+    )!;
+    expect(
+      stagedGroup.variants.find((v) => v.support.id === "BitingFrostSupport")
+        ?.effectCondition,
+    ).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 40,
+    });
+    expect(
+      stagedGroup.variants.find((v) => v.support.id === "BitingFrostSupportTwo")
+        ?.effectCondition,
+    ).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 55,
+    });
+
+    // Co-socketing Elemental Focus does not drop or corrupt the condition
+    const withElementalFocus = findSupportVariant(
+      heraldOfIce,
+      "payoff",
+      "BitingFrostSupportTwo",
+      {
+        focusTags: ["Cold", "Freeze"],
+        socketedSupportIds: ["ElementalFocusSupport"],
+      },
+    );
+    expect(withElementalFocus.variant.effectCondition).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 40,
+    });
+
+    // 2. Missing or incomplete skillParts fall back cleanly to generic consumeFrozen
+    const heraldWithoutParts: SkillDefinition = {
+      ...heraldOfIce,
+      skillParts: undefined,
+    };
+    const withoutPartsVariant = findSupportVariant(
+      heraldWithoutParts,
+      "payoff",
+      "BitingFrostSupport",
+    );
+    expect(withoutPartsVariant.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: heraldWithoutParts,
+      value: 40,
+    });
+
+    const heraldWithoutBlockedFreeze: SkillDefinition = {
+      ...heraldOfIce,
+      skillParts: heraldOfIce.skillParts?.map((part) =>
+        part.label === "Explosion"
+          ? { ...part, blockedMechanics: undefined }
+          : part,
+      ),
+    };
+    const withoutBlockedVariant = findSupportVariant(
+      heraldWithoutBlockedFreeze,
+      "payoff",
+      "BitingFrostSupport",
+    );
+    expect(withoutBlockedVariant.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: heraldWithoutBlockedFreeze,
+      value: 40,
+    });
+
+    // 3. Direct-hit counter-case: Shred (Zerfetzen) keeps generic consumeFrozen
+    const shredBitingI = findSupportVariant(
+      shred,
+      "payoff",
+      "BitingFrostSupport",
+    );
+    const shredBitingII = findSupportVariant(
+      shred,
+      "payoff",
+      "BitingFrostSupportTwo",
+    );
+    expect(shredBitingI.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: shred,
+      value: 40,
+    });
+    expect(shredBitingII.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: shred,
+      value: 40,
+    });
+
+    // 4. Second triggered skills (Herald of Thunder, Herald of Ash): no unproven transfer
+    const thunderBiting = findSupportVariant(
+      heraldOfThunder,
+      "payoff",
+      "BitingFrostSupport",
+    );
+    expect(thunderBiting.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: heraldOfThunder,
+      value: 40,
+    });
+    const ashBiting = findSupportVariant(
+      heraldOfAsh,
+      "payoff",
+      "BitingFrostSupport",
+    );
+    expect(ashBiting.variant.effectCondition).toEqual({
+      kind: "consumeFrozen",
+      target: heraldOfAsh,
+      value: 40,
+    });
+
+    // 5. Meta target switch: ambiguous multi-target omits special condition; unique target resolves cleanly
+    const metaMulti = exploreCompatibleSupports(
+      castOnCritical,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { socketedActiveSkills: [heraldOfIce, shred] },
+    );
+    const metaMultiBiting = metaMulti.groups
+      .find((g) => g.gemFamily === "Biting Frost")
+      ?.variants.find((v) => v.support.id === "BitingFrostSupport");
+    expect(metaMultiBiting?.effectCondition).toBeUndefined();
+
+    const metaSingleHerald = exploreCompatibleSupports(
+      castOnCritical,
+      "payoff",
+      SUPPORTS_DATA.supports,
+      { socketedActiveSkills: [heraldOfIce] },
+    );
+    const metaSingleBiting = metaSingleHerald.groups
+      .find((g) => g.gemFamily === "Biting Frost")
+      ?.variants.find((v) => v.support.id === "BitingFrostSupport");
+    expect(metaSingleBiting?.effectCondition).toEqual({
+      kind: "heraldExplosionConsumeFrozen",
+      target: heraldOfIce,
+      value: 40,
+    });
+
+    // 6. Regression guard: the three Herald supports from #185 remain unchanged
+    expect(
+      findSupportVariant(heraldOfIce, "payoff", "AddedColdDamageSupport")
+        .variant.effectCondition?.kind,
+    ).toBe("heraldConvertedAttackPart");
+    expect(
+      findSupportVariant(heraldOfIce, "payoff", "ElementalArmamentSupport")
+        .variant.effectCondition?.kind,
+    ).toBe("heraldConvertedAttackPart");
+    expect(
+      findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport")
+        .variant.effectCondition?.kind,
+    ).toBe("heraldConvertedAttackPart");
+  });
 });

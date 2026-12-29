@@ -445,6 +445,8 @@ export const DE_MESSAGES: UiMessages = {
         `Nur wenn ${skill} selbst einfriert, erhältst du den Buff für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
       consumeFrozen: (skill, value) =>
         `${skill} verursacht ${value} % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht. Mit diesem Support kann ${skill} selbst nicht einfrieren.`,
+      heraldExplosionConsumeFrozen: (skill, value) =>
+        `Gilt nur für die Explosion von ${skill}, nicht für den auslösenden Angriff: Das Zerschmettern eines Gegners allein reicht nicht — die Explosion verursacht gegen ein getroffenes Ziel nur dann ${value} % mehr Schaden, wenn sie dessen Einfrierung verbraucht (überlebende Ziele verlieren dadurch ihre Einfrierung). Die Explosion kann bereits ohne diesen Support nicht einfrieren.`,
       heavyStunEnduranceCharge: (skill, hasKnockback, state) => {
         if (state === "blocked") {
           return `${skill} kann selbst nicht schwer betäuben und löst die Chance auf eine Widerstands-Ladung daher nicht aus.`;
