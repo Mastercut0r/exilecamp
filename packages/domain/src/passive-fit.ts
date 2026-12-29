@@ -256,10 +256,16 @@ const ENEMY_TAKES_INCREASED_DAMAGE_RE =
   /\benemies\b.*?\btake\s+\d+%\s+(?:increased|more)\s+(?:[\w\s]*?)?damage\b/i;
 
 const ENEMY_DEBUFF_RE =
-  /\benemies\b.*?\b(?:deal|have)\s+\d+%\s+(?:reduced|less)\b/i;
+  /\b(?:enemies|targets)\b.*?\b(?:(?:deal|have)\s+\d+%\s+(?:reduced|less)|cannot\b)/i;
+
+const DEFENSIVE_SELF_PROTECTION_RE =
+  /\bcannot\s+inflict\b.*?\bon\s+you\b|\btake\s+\d+%\s+less\s+(?:[\w\s]*?)?damage\b/i;
 
 const AMBIGUOUS_REDUCED_DURATION_RE =
   /\b\d+%\s+reduced\s+skill\s+effect\s+duration\b/i;
+
+const TIME_WINDOW_CLAUSE_RE =
+  /\b(?:if|when|per|for\s+each|against)\b(?:(?!\b(?:while|if|when|against|after|during|per|for\s+each)\b)[^,;.])*?\b(?:recently|in\s+the\s+past\s+\d+\s+seconds?)\b/i;
 
 const TIME_WINDOW_RE =
   /\brecently\b|\bin\s+the\s+past\s+\d+\s+seconds?\b|\bfor\s+\d+\s+seconds?\s+after\b|\bon\s+kill\b|\bwhen\s+you\s+kill\b|\bif\s+you(?:'ve|\s+have)\s+(?:killed|crit|dealt|used|blocked|dodged|shapeshifted|cast|attacked|consumed|spent|parried|stunned|frozen|ignited|shocked|broken)\b|\bafter\s+(?:dodge\s+rolling|rolling|blocking|parrying|consuming|spending|killing|casting|attacking|shapeshifting)\b/i;
@@ -378,7 +384,7 @@ const SITUATIONAL_STATE_RE =
   /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
 
 const UNEXPLAINED_CLAUSE_RE =
-  /\b(?:while|if|when|against|after|during|per|for\s+each)\b/i;
+  /\b(?:while|if|when|against|after|during|per|for\s+each)\b[^,;.]+/i;
 
 const POSITIVE_REDUCTION_RE =
   /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
@@ -1218,6 +1224,7 @@ function extractStaticConditionTemplates(
       value: valueMatch ? valueMatch[0] : "Recently",
       fixedState: "situational",
     });
+    remaining = stripPattern(remaining, TIME_WINDOW_CLAUSE_RE);
     remaining = stripPattern(remaining, TIME_WINDOW_RE);
   }
 
@@ -1228,8 +1235,13 @@ function extractStaticConditionTemplates(
     }
   }
 
-  if (SITUATIONAL_STATE_RE.test(lower)) {
-    templates.push({ kind: "state", fixedState: "situational" });
+  const sitMatch = lower.match(SITUATIONAL_STATE_RE);
+  if (sitMatch) {
+    templates.push({
+      kind: "state",
+      value: sitMatch[0].trim(),
+      fixedState: "situational",
+    });
     remaining = stripPattern(remaining, SITUATIONAL_STATE_RE);
   }
 
@@ -1238,8 +1250,13 @@ function extractStaticConditionTemplates(
   remaining = remaining.replace(/\bhits\s+against\s+you\b/gi, " ");
 
   // Catch-all safety net: any remaining unexplained conditional clause must never evaluate to "fits"
-  if (UNEXPLAINED_CLAUSE_RE.test(remaining)) {
-    templates.push({ kind: "state", fixedState: "open" });
+  const openMatch = remaining.match(UNEXPLAINED_CLAUSE_RE);
+  if (openMatch) {
+    templates.push({
+      kind: "state",
+      value: openMatch[0].trim(),
+      fixedState: "open",
+    });
   }
 
   return templates;
@@ -1318,8 +1335,8 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
       conditionTemplates,
       offensiveEffects: [],
     };
-  } else if (/\btake\s+-\d+.*?\bdamage\b/i.test(lower)) {
-    // "Take -150 Physical Damage from Hits" -> defensive flat reduction
+  } else if (/\btake\s+-\d+.*?\bdamage\b/i.test(lower) || DEFENSIVE_SELF_PROTECTION_RE.test(lower)) {
+    // "Take -150 Physical Damage from Hits", "Take 30% less Damage from Hits ...", "cannot inflict Bleeding on you"
     parsed = {
       lower,
       target: "self",

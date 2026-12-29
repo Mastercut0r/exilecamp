@@ -118,6 +118,35 @@ describe("parsePassiveStatLine (target, sign, drawback, and domain table tests)"
       expectedDrawback: true,
       expectOffensiveEffects: false,
     },
+    // Defensive enemy/self protections that must NEVER be marked as drawbacks
+    {
+      label: "Pin their Motivation (Enemies Pinned by you cannot deal Critical Hits -> defensive)",
+      raw: "Enemies Pinned by you cannot deal Critical Hits",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Staunch Deflection (Deflected Hits cannot inflict Bleeding on you -> defensive)",
+      raw: "Deflected Hits cannot inflict Bleeding on you",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Bulwark (Take 30% less Damage from Hits while Dodge Rolling -> defensive)",
+      raw: "Take 30% less Damage from Hits while Dodge Rolling",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
+    {
+      label: "Fated End (Targets Cursed by you have 50% reduced Life Regeneration Rate -> defensive)",
+      raw: "Targets Cursed by you have 50% reduced Life Regeneration Rate",
+      expectedDomain: "defensive",
+      expectedDrawback: false,
+      expectOffensiveEffects: false,
+    },
   ])("$label", ({ raw, expectedDomain, expectedDrawback, expectOffensiveEffects }) => {
     const parsed = parsePassiveStatLine(raw, 0, wolfContext);
     expect(parsed.domain).toBe(expectedDomain);
@@ -200,20 +229,42 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     ).toBe(true);
   });
 
-  it("classifies Wolf's Claw as situational (Recently condition)", () => {
+  it("classifies Wolf's Claw and Recently/past-seconds notables as situational (not demoted to wouldFit)", () => {
     const result = assessPassives({
       tree: treeIndex,
       buildPlan: REFERENCE_WOLF_BUILD,
       catalog: realCatalog,
     });
 
-    const wolfsClaw = result.fits.get(57921);
-    expect(wolfsClaw?.status).toBe("situational");
-    expect(
-      wolfsClaw?.conditions.some(
-        (c) => c.kind === "timeWindow" && c.state === "situational",
-      ),
-    ).toBe(true);
+    const situationalNotables: readonly [string, number][] = [
+      ["Wolf's Claw", 57921],
+      ["Echoing Frost", 5257],
+      ["Blessing of the Moon", 48925],
+      ["Moment of Truth", 17548],
+      ["Unyielding", 10774],
+    ];
+
+    for (const [name, nodeId] of situationalNotables) {
+      const fit = result.fits.get(nodeId);
+      expect(fit?.status, `${name} (${nodeId})`).toBe("situational");
+      expect(
+        fit?.conditions.some(
+          (c) => c.kind === "timeWindow" && c.state === "situational",
+        ),
+        `${name} (${nodeId}) timeWindow condition`,
+      ).toBe(true);
+    }
+
+    // Finish the Job (61601): has both an open clause ("against high alert enemies")
+    // and a situational clause ("against enemies that are on low life"), each with a displayable value
+    const finishTheJob = result.fits.get(61601);
+    expect(finishTheJob?.status).toBe("situational");
+    const openCond = finishTheJob?.conditions.find((c) => c.state === "open");
+    const sitCond = finishTheJob?.conditions.find(
+      (c) => c.state === "situational",
+    );
+    expect(openCond?.value).toBeTruthy();
+    expect(sitCond?.value).toBeTruthy();
   });
 
   it("classifies Tasalio's Torrent as wouldFit (Totem) and Hidden Forms as wouldFit (Oracle) until Oracle is active", () => {
