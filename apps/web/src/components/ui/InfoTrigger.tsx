@@ -1,5 +1,9 @@
 import type { ButtonHTMLAttributes, ReactNode } from "react";
-import { InfoTooltip, type TooltipPlacement } from "../InfoTooltip";
+import {
+  InfoTooltip,
+  type TooltipPlacement,
+  type TooltipSelection,
+} from "../InfoTooltip";
 
 export type InfoTriggerTone =
   | "neutral"
@@ -28,8 +32,7 @@ export interface InfoTriggerProps
   readonly tooltipInteractive?: boolean;
   readonly tooltipClassName?: string;
   readonly tooltipTestId?: string;
-  /** Runs on click in addition to toggling the popover. */
-  readonly onTriggerClick?: () => void;
+  readonly tooltipSelection?: TooltipSelection;
   readonly defaultOpen?: boolean;
   readonly dataTestId?: string;
 }
@@ -88,7 +91,7 @@ export function InfoTrigger({
   tooltipInteractive = false,
   tooltipClassName = "",
   tooltipTestId,
-  onTriggerClick,
+  tooltipSelection,
   defaultOpen = false,
   className = "",
   dataTestId,
@@ -129,7 +132,7 @@ export function InfoTrigger({
         dataTestId={dataTestId}
         tooltipTestId={tooltipTestId}
         defaultOpen={defaultOpen}
-        onTriggerClick={onTriggerClick}
+        selection={tooltipSelection}
         className={triggerClassName}
         tooltipClassName={`${POPOVER_OVERRIDE_CLASSES} ${tooltipClassName}`.trim()}
       >

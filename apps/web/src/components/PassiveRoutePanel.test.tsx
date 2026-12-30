@@ -241,6 +241,46 @@ describe("PassiveRoutePanel", () => {
     expect(highlights()).toEqual([]);
   });
 
+  it("hides the notable and its tooltip when it is clicked again", async () => {
+    await render(withMarks(MUST));
+    const wolf = idOf("Spirit of the Wolf");
+    const shown = () => find(`passive-map-highlight-${wolf}`) !== null;
+    const tooltip = () =>
+      document.querySelector(`[data-testid="passive-notable-tooltip-${wolf}"]`);
+    const stop = find(`passive-route-target-${wolf}`)!;
+    const row = find("passive-route-list")!.querySelector<HTMLElement>(
+      `[data-testid="passive-notable-trigger-${wolf}"]`,
+    )!;
+
+    await click(stop);
+    expect(shown()).toBe(true);
+    expect(tooltip()).not.toBeNull();
+    await click(stop);
+    expect(shown()).toBe(false);
+    expect(tooltip()).toBeNull();
+
+    // Also after the tooltip was closed, and from another place.
+    for (const second of [stop, row]) {
+      await click(stop);
+      await act(async () => {
+        document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+      });
+      expect(shown()).toBe(true);
+      expect(tooltip()).toBeNull();
+      await click(second);
+      expect(shown()).toBe(false);
+      expect(tooltip()).toBeNull();
+    }
+    expect(find("passive-route-list")!.querySelector("[aria-current]")).toBeNull();
+
+    // With the keyboard, nothing closes the first tooltip in between.
+    await click(stop);
+    expect(tooltip()).not.toBeNull();
+    await click(row);
+    expect(shown()).toBe(false);
+    expect(tooltip()).toBeNull();
+  });
+
   it("changes the limit without recalculating the route or its hints", async () => {
     await render(withMarks(MUST));
     vi.mocked(planPassiveRoute).mockClear();
