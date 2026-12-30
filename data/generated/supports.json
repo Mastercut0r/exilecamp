@@ -5601,7 +5601,14 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "number_of_branching_fissures",
+          "value": 2,
+          "label": "+2 Branching Fissures"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -5673,7 +5680,14 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "number_of_branching_fissures",
+          "value": 2,
+          "label": "+2 Branching Fissures"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -15511,9 +15525,16 @@
       ],
       "stats": [],
       "intents": [
-        "utilityDefense"
+        "damage"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "crit",
+          "value": 40,
+          "statId": "support_crit_cooldown_crit_chance_+%_final",
+          "label": "+40% Critical Hit Chance"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "addedCooldown",
@@ -18185,7 +18206,13 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "fork",
+          "statId": "projectiles_fork",
+          "label": "Projectiles Fork"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -18921,7 +18948,13 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "projectileModifier",
+          "statId": "projectile_randomly_fork_chain_or_pierce",
+          "label": "Randomly Forks, Chains or Pierces"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -22207,7 +22240,14 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "higherLimit",
+          "value": 1,
+          "statId": "base_limit_+",
+          "label": "+1 Limit"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "other",
@@ -22264,7 +22304,14 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "higherLimit",
+          "value": 1,
+          "statId": "base_limit_+",
+          "label": "+1 Limit"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "other",
@@ -23259,10 +23306,16 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe",
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "base_number_of_additional_fissures",
+          "value": 3,
+          "label": "+3 Fissures"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "lessDamage",
@@ -26724,8 +26777,8 @@
       "addsConsumes": [],
       "isCurated": true,
       "feelSummary": {
-        "en": "Wider projectile spread for effortless pack clear, trading away single-target hit power and speed.",
-        "de": "Breitere Projektilfächerung für entspanntes Pack-Clearen, dafür spürbar weniger Einzelschaden und Tempo."
+        "en": "Wider projectile spread for effortless pack clear, trading away damage per projectile and speed.",
+        "de": "Breitere Projektilfächerung für entspanntes Pack-Clearen, dafür spürbar weniger Schaden pro Projektil und weniger Tempo."
       }
     },
     {
@@ -28181,7 +28234,14 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "grenade_skill_%_chance_to_explode_twice",
+          "value": 0.5,
+          "label": "50% chance to explode twice"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "other",
@@ -28707,7 +28767,13 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "pierce",
+          "statId": "always_pierce",
+          "label": "Always Pierces"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "lessDamage",
@@ -34513,7 +34579,13 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalUses",
+          "statId": "support_double_number_of_cooldown_uses",
+          "label": "Doubles Cooldown Uses"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -34588,6 +34660,11 @@
           "value": 1,
           "statId": "restore_%_life_on_skill_use_per_1000_ms_cooldown",
           "label": "+1% Recovery / Leech"
+        },
+        {
+          "kind": "additionalUses",
+          "statId": "support_double_number_of_cooldown_uses",
+          "label": "Doubles Cooldown Uses"
         }
       ],
       "drawbacks": [
@@ -34654,7 +34731,13 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalUses",
+          "statId": "support_double_number_of_cooldown_uses",
+          "label": "Doubles Cooldown Uses"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -35440,7 +35523,14 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "fasterDetonation",
+          "value": 40,
+          "statId": "support_fast_forward_detonation_time_+%_final",
+          "label": "40% less Detonation Time"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -35496,7 +35586,14 @@
       "intents": [
         "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "fasterDetonation",
+          "value": 80,
+          "statId": "support_fast_forward_detonation_time_+%_final",
+          "label": "80% less Detonation Time"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -36108,9 +36205,15 @@
         "skill_has_spectral_arrows"
       ],
       "intents": [
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "support_spectral_arrows_maximum_spectral_arrows",
+          "label": "Up to 10 Spectral Projectiles"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -36202,9 +36305,15 @@
         "skill_has_spectral_arrows"
       ],
       "intents": [
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "support_spectral_arrows_maximum_spectral_arrows",
+          "label": "Up to 1 Spectral Projectile"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -36302,9 +36411,15 @@
         "skill_has_spectral_arrows"
       ],
       "intents": [
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "support_spectral_arrows_maximum_spectral_arrows",
+          "label": "Up to 5 Spectral Projectiles"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -36376,7 +36491,14 @@
       "intents": [
         "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "support_spell_cascade_number_of_cascades_per_side",
+          "value": 2,
+          "label": "+2 Cascades"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "lessArea",
@@ -37130,10 +37252,15 @@
         "always_chain_from_shocked_enemies"
       ],
       "intents": [
-        "clearAoe",
-        "controlSynergy"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "chain",
+          "statId": "always_chain_from_shocked_enemies",
+          "label": "Chains from Shocked Targets"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "cannotInflictAilment",
@@ -39321,7 +39448,8 @@
       ],
       "stats": [],
       "intents": [
-        "damage"
+        "damage",
+        "utilityDefense"
       ],
       "effects": [
         {
@@ -39329,6 +39457,12 @@
           "value": 8,
           "statId": "support_uhtred_damage_+%_final_per_different_cooldown_skill_in_last_8_seconds",
           "label": "+8% more Damage"
+        },
+        {
+          "kind": "additionalUses",
+          "value": 2,
+          "statId": "added_cooldown_count_if_not_instant",
+          "label": "+2 Cooldown Uses"
         }
       ],
       "drawbacks": [
@@ -39768,10 +39902,16 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe",
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "base_number_of_additional_fissures",
+          "value": 1,
+          "label": "+1 Fissure"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "lessDamage",
@@ -39836,10 +39976,16 @@
       ],
       "stats": [],
       "intents": [
-        "clearAoe",
-        "utilityDefense"
+        "clearAoe"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalHits",
+          "statId": "base_number_of_additional_fissures",
+          "value": 2,
+          "label": "+2 Fissures"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "lessDamage",

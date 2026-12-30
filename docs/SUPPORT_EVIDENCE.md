@@ -198,6 +198,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 | Erhöhter statt mehr Schaden | 40 % |
 | Mehr maximaler Schaden (Heft) | 50 %, weil nur das obere Ende der Spanne steigt |
 | Weniger Schaden nur bei Wiederholungen (Unleash) | 0 %, die Wiederholungen kommen zum normalen Zauber dazu |
+| Zusätzliche Treffer durch einen Support | jeder zählt halb, siehe [Zusätzliche Treffer](#zusätzliche-treffer-275) |
 | Support wirkt nur auf einen Zweit-Skill | 60 % der Punkte |
 | Effekt ohne vergleichbare Zahl | 60 % der Punkte eines 25-%-Gewinns, Durchdringung 85 % |
 
@@ -206,6 +207,39 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 **Nicht belegter Auslöser:** Der daran hängende Bonus wird nicht beziffert, und ein solcher Support steht nie auf Platz 1. In der Suche gilt das nicht.
 
 **Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232). Der [Abgleich mit echten Builds](BUILD_AUDIT.md#support-ranking-gegen-echte-builds-233) zeigt, welche Wirkungen das Ranking noch übersieht.
+
+### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/path-of-exile-2/issues/275)
+
+Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides zählt zusammen. Die Frage ist, ob ein zusätzlicher Treffer **dasselbe Ziel** trifft oder nur **weitere Ziele** erreicht.
+
+| Art | Dasselbe Ziel | Beleg |
+| --- | --- | --- |
+| Weitere Projektile | nein | Stichwort `Projectile` in [keywords.json](../data/generated/keywords.json): Von gleichzeitig abgefeuerten Projektilen trifft nur eines dasselbe Ziel. |
+| Weitere Projektile eines Armbrust-Skills | ja | Stichwort `Crossbow`: Alle Projektile eines Armbrust-Skills können dasselbe Ziel treffen. Im Kreis abgefeuerte (Burst Nova) zählen trotzdem nicht. |
+| Zweite Explosion derselben Granate (Payload) | ja | Die Granate liegt noch an derselben Stelle. |
+| Kaskaden | nein, vorsichtige Annahme | Laut Beschreibung entstehen sie neben dem Zielgebiet. Ob sie sich überlappen, steht nicht in den Daten. |
+| Weitere Spalten | nein, vorsichtige Annahme | Mehrere Spieler berichten, dass sich gleichzeitig ausbrechende Spalten am selben Ziel nicht addieren ([Test vom Mai 2026](https://www.pathofexile.com/forum/view-thread/3930910), [Upheaval mit Sunder](https://www.pathofexile.com/forum/view-thread/3625180)). Einzelne widersprechen, eine offizielle Aussage fehlt. |
+
+**So wird gerechnet**
+
+- Jeder zusätzliche Treffer zählt halb, also als Mitte zwischen „keiner trifft“ und „alle treffen“. Bei Projektilen zählt er im Verhältnis zu denen, die der Skill schon abfeuert.
+- Am selben Ziel erhöht er den Schaden. Weitere Ziele zählen im Bereich Fläche.
+- Nachteile, die nur für die zusätzlichen Treffer gelten, senken den Skill selbst nicht. Das betrifft Gabelung, Verketten, Durchbohren, abzweigende Spalten und Nachbeben. Der Varianten-Vergleich hält es genauso.
+- Der Varianten-Vergleich zeigt weiterhin den Schaden je Treffer und die zusätzlichen Treffer getrennt.
+
+| Skill × Support | Rechnung | Ergebnis |
+| --- | --- | --- |
+| Flame Wall × Spell Cascade | Fläche 0,8 × (1 + 2 × 0,5 × 0,8 × 1), Schaden 0,7 | +44 % Fläche, −30 % Schaden |
+| Cluster Grenade × Multishot II | Schaden 0,75 × (1 + 2 × 0,5) | +50 % Schaden am selben Ziel |
+| Ice Shot × Multishot II | ein Projektil trifft das Ziel | −25 % Schaden, doppelt so viele Ziele |
+| Entangle × Branching Fissures II | 1 + 2 × 0,5 × 0,65 × 0,7 | +45,5 % Fläche |
+
+**Ohne Zahl:** Doppelte Einsätze (Second Wind) und ihre langsamere Erholung gleichen sich über längere Kämpfe etwa aus, der Vorteil hängt von der Kampfdauer ab. Auch ein höheres Limit (Overabundance), frühere Zündung (Short Fuse) und spektrale Projektile (sie feuern erst in einer Angriffspause) sind nur benannt.
+
+**Bewusst offen**
+
+- **Nachteil in Zahlen, aber kein vergleichbarer Nutzen:** Multitrap (jede Falle verbraucht einen eigenen Einsatz), Skitterbots (Fallen laufen selbst), Splinter Totem I/II (nur noch ein Totem, das sich teilt), Fortress I/II (Wand im Kreis und länger). Ein Test meldet jeden weiteren Support dieser Art.
+- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 98 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Werte, die genau diesen Skill verbessern, etwa bei Remnant Potency, gehören zu [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276).
 
 ### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
 

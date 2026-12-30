@@ -4,6 +4,7 @@ import type {
   SupportDefinition,
   SupportDrawbackKind,
   SupportEffectKind,
+  SupportEffectSummary,
   SupportIntent,
 } from "./data-types.js";
 import {
@@ -20,7 +21,7 @@ import {
 import {
   isAilmentOrStunBuildupStat,
   isConditionalContribution,
-  isRepeatOnlyLessDamage,
+  isExtraHitOnlyDrawback,
   isRestrictedOffTypeLessDamage,
 } from "./support-stat-rules.js";
 
@@ -58,6 +59,9 @@ export type SupportGainReason =
   | "control"
   | "cost"
   | "additionalUses"
+  | "additionalHits"
+  | "higherLimit"
+  | "fasterDetonation"
   | "survival"
   | "unprovenTrigger";
 
@@ -102,6 +106,8 @@ const DAMAGE_BUFF_WEIGHTS: AreaWeights = {
 
 /** A secondary skill is only a part of what the gem does. */
 const SECONDARY_SKILL_SHARE = 0.6;
+/** Middle between no and every extra hit finding a target. */
+const HALF = 0.5;
 /** Effects that depend on a condition do not apply all the time. */
 const CONDITIONAL_SHARE = 0.8;
 /** Low Life covers only the last 35% of a life bar. */
@@ -156,6 +162,12 @@ const LOW_LIFE_STAT_RE = /_low_life/i;
 /** The bonus is a buff that something else has to trigger first. */
 const TRIGGERED_BUFF_STAT_RE = /_buff_grant_|_to_grant_if_|_grant_\w*_on_|_with_momentum|_perfect_timing_/i;
 const EXTRA_HIT_STAT_RE = /(?:extra|additional)_(?:beams|projectiles)/i;
+const ADDITIONAL_PROJECTILES_STAT_ID = "number_of_additional_projectiles";
+/** The same grenade explodes again where it lies. */
+const REPEATED_EXPLOSION_STAT_RE = /_chance_to_explode_twice$/i;
+/** Projectiles fired in a circle spread away from one target. */
+const CIRCLE_STAT_ID = "projectiles_nova";
+const COOLDOWN_SPEED_STAT_RE = /^base_cooldown_speed_/i;
 const ADDITIONAL_USES_STAT_RE = /additional_us(?:es|ages)/i;
 const THORNS_STAT_RE = /thorns/i;
 const RAGE_EXTENDS_BUFF_STAT_RE = /_extend_buff_by_X_ms_per_rage$/i;
@@ -256,6 +268,46 @@ function readCooldownSeconds(table: SkillLevelTable | undefined): number | undef
   return table?.cooldownSeconds === undefined
     ? undefined
     : getLevelValue(table.cooldownSeconds, REFERENCE_GEM_LEVEL);
+}
+
+/** Projectiles one use fires, as far as the data says. */
+function readProjectileCount(skill: SkillDefinition, table: SkillLevelTable | undefined): number {
+  const fromLevels = table?.parts
+    .flatMap((part) => part.stats)
+    .find((stat) => stat.id === "base_number_of_projectiles");
+  const read = (id: string) => skill.constantStats.find((stat) => stat.id === id)?.value;
+  return Math.max(
+    1,
+    (fromLevels
+      ? getLevelValue(fromLevels.values, REFERENCE_GEM_LEVEL)
+      : read("base_number_of_projectiles") ?? 1) + (read(ADDITIONAL_PROJECTILES_STAT_ID) ?? 0),
+  );
+}
+
+/**
+ * Hits a support adds to each hit of the skill. `sameTarget` and `otherTargets`
+ * are the parts that land on the same enemy and on further ones. An extra hit
+ * only counts for the same enemy if the game data allows it, see
+ * docs/SUPPORT_EVIDENCE.md.
+ */
+function readAdditionalHits(
+  { kind, statId = "", value }: SupportEffectSummary,
+  support: SupportDefinition,
+  skill: SkillDefinition,
+  table: SkillLevelTable | undefined,
+): { readonly sameTarget: number; readonly otherTargets: number } | undefined {
+  if (value === undefined) return undefined;
+  if (kind === "additionalHits") {
+    return REPEATED_EXPLOSION_STAT_RE.test(statId)
+      ? { sameTarget: value, otherTargets: 0 }
+      : { sameTarget: 0, otherTargets: value * HALF };
+  }
+  if (kind !== "additionalProjectiles" || statId !== ADDITIONAL_PROJECTILES_STAT_ID) return undefined;
+  const half = (value * HALF) / readProjectileCount(skill, table);
+  // Keywords "Projectile" and "Crossbow".
+  const canShareTarget =
+    skill.weaponRequirements.includes("Crossbow") && !support.stats.includes(CIRCLE_STAT_ID);
+  return { sameTarget: canShareTarget ? half : 0, otherTargets: half };
 }
 
 function readBuffDurations(skill: SkillDefinition) {
@@ -435,6 +487,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   let damageReason: SupportGainReason | undefined;
   let speedPercent = 0;
   let areaPercent = 0;
+  let extraOnTarget = 0;
+  let extraOnOthers = 0;
+  const describedAreas = new Map<SupportGainArea, SupportGainReason>();
 
   const conditionalShare = context.hasUnmetCondition
     ? CONDITIONAL_SHARE / 2
@@ -462,6 +517,12 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
 
   for (const effect of support.effects) {
     const { kind, statId, value } = effect;
+    const extraHits = readAdditionalHits(effect, support, skill, table);
+    if (extraHits) {
+      extraOnTarget += extraHits.sameTarget;
+      extraOnOthers += extraHits.otherTargets;
+      continue;
+    }
     const isTriggeredBuff = statId !== undefined && TRIGGERED_BUFF_STAT_RE.test(statId);
     const isConditional =
       isTriggeredBuff || isConditionalContribution(support, statId);
@@ -561,6 +622,15 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     } else if (statId && ADDITIONAL_USES_STAT_RE.test(statId)) {
       unquantified.add("speed");
       grantsAdditionalUses = true;
+    } else if (kind === "additionalUses") {
+      unquantified.add("speed");
+      grantsAdditionalUses = true;
+    } else if (kind === "higherLimit" || kind === "additionalHits") {
+      unquantified.add("area");
+      describedAreas.set("area", kind);
+    } else if (kind === "fasterDetonation") {
+      unquantified.add("speed");
+      describedAreas.set("speed", kind);
     } else if (kind === "manaEfficiency") {
       if (value !== undefined && statId?.endsWith("_cost_+%_final")) {
         // Costs matter per second, so a long cooldown makes them negligible.
@@ -595,7 +665,16 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     }
   }
 
+  // Damage and area of the extra hits, relative to a normal hit.
+  let extraDamageFactor = 1;
+  let extraAreaFactor = 1;
   for (const drawback of support.drawbacks) {
+    if (isExtraHitOnlyDrawback(drawback.statId)) {
+      const factor = 1 + (drawback.value ?? 0) / 100;
+      if (drawback.kind === "lessDamage") extraDamageFactor *= factor;
+      if (drawback.kind === "lessArea") extraAreaFactor *= factor;
+      continue;
+    }
     const types = readRestrictedTypes(drawback.statId);
     const hitsSkill = types.size === 0 || getDamageShare(types, target) > 0;
     if (drawback.kind === "cannotDealDamageType") {
@@ -606,8 +685,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     if (drawback.value === undefined) continue;
     if (
       drawback.kind === "lessDamage" &&
-      !isAilmentOrStunBuildupStat(drawback.statId) &&
-      !isRepeatOnlyLessDamage(drawback.statId)
+      !isAilmentOrStunBuildupStat(drawback.statId)
     ) {
       if (types.size === 0 && isRestrictedOffTypeLessDamage(drawback.statId)) continue;
       damageBonuses.push({ percent: drawback.value, types });
@@ -616,7 +694,23 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       if (!blocksSpeed) speedPercent += drawback.value;
     } else if (drawback.kind === "lessArea") {
       areaPercent += drawback.value;
+    } else if (
+      drawback.statId &&
+      COOLDOWN_SPEED_STAT_RE.test(drawback.statId) &&
+      target.hasOwnCooldown &&
+      // More uses and a slower recovery balance each other over a longer fight.
+      !grantsAdditionalUses
+    ) {
+      gains.push({ area: "speed", reason: "cooldown", percent: drawback.value });
     }
+  }
+  if (extraOnTarget > 0) {
+    addBonus(extraOnTarget * extraDamageFactor * 100, "additionalHits");
+  }
+  if (extraOnOthers > 0) {
+    // Skills without an area reach further enemies with each extra hit instead.
+    const reach = 1 + extraOnOthers * extraAreaFactor * extraDamageFactor;
+    areaPercent = Math.round(((1 + areaPercent / 100) * reach - 1) * 1e5) / 1e3;
   }
 
   if (conditionalBonus) {
@@ -650,7 +744,11 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     });
   }
   if (areaPercent !== 0) {
-    gains.push({ area: "area", reason: "area", percent: areaPercent });
+    gains.push({
+      area: "area",
+      reason: extraOnOthers > 0 ? "additionalHits" : "area",
+      percent: areaPercent,
+    });
   }
 
   // Speed the skill cannot use is no gain, but still worth saying.
@@ -674,7 +772,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
             ? "rage"
             : area === "speed" && grantsAdditionalUses
               ? "additionalUses"
-              : UNQUANTIFIED_REASON[area],
+              : describedAreas.get(area) ?? UNQUANTIFIED_REASON[area],
     });
   }
   return gains;
