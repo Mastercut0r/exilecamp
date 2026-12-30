@@ -248,7 +248,7 @@ const COMPANION_SUBJECT_RE =
 const WHILE_HAVE_COMPANION_RE = /\bwhile\s+you\s+have\s+a\s+companion\b/i;
 
 const SELF_DEFENSIVE_ON_YOU_RE =
-  /\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
+  /\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\bdefend\s+with\s+\d+%\s+of\s+armour\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
 
 const HITS_AGAINST_YOU_RE = /\bhits\s+against\s+you\b/i;
 
@@ -273,7 +273,7 @@ const TIME_WINDOW_RE =
 const SPECIFIC_UNOWNED_SKILL_RE =
   /\b(?:sand\s+disks?|plant\s+skills?|grenade\s+skills?|hazard\s+skills?|banner\s+skills?|offering\s+skills?|ballista\s+skills?|bolt\s+skills?|fragment\s+skills?|ambushing\s+skills?)\b/i;
 const SHIELD_RE =
-  /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:shield|buckler)\b|\bfrom\s+equipped\s+(?:shield|buckler)\b|\bwith\s+shields?\b|\bwhile\s+blocking\b/i;
+  /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:(?<!energy\s+)shield|buckler)\b|\bfrom\s+equipped\s+(?:(?<!energy\s+)shield|buckler)\b|\bwith\s+(?<!energy\s+)shields?\b|\bwhile\s+blocking\b/i;
 
 const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
   { name: "Quarterstaff", re: /\bquartersta(?:ff|ves)\b/i },
@@ -381,19 +381,19 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
 ];
 
 const SITUATIONAL_STATE_RE =
-  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
+  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|hits\s+from\s+enemies[^,;.]+|critical\s+hits|projectile\s+attacks|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
 
 const UNEXPLAINED_CLAUSE_RE =
   /\b(?:while|if|when|against|after|during|per|for\s+each)\b[^,;.]+/i;
 
 const POSITIVE_REDUCTION_RE =
-  /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
+  /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|magnitude\s+of\s+(?:ignite|bleeding|chill|shock|poison|ailments?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
 
 const DRAWBACK_RE =
   /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?(?:armour|evasion|energy\s+shield|life|mana|(?:[\w\s]*?)?damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed|(?:freeze|chill|shock|ignite|bleeding|poison|stun)\s+duration\s+on\s+enemies)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
 
 const DEFENSIVE_STAT_RE =
-  /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+faster)\b/i;
+  /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster)\b/i;
 
 const UTILITY_STAT_RE =
   /\b(?:strength|dexterity|intelligence|all\s+attributes|maximum\s+mana|mana\s+regeneration|mana\s+leech|mana\s+on\s+kill|mana\s+cost|cost\s+of\s+skills|flask|charm|movement\s+speed|light\s+radius|rarity\s+of\s+items|quantity\s+of\s+items|gold|presence\s+area|spirit|skill\s+gem|attribute\s+requirements|dodge\s+roll|weapon\s+swap|gem\s+quality|jewel|socket)\b/i;
