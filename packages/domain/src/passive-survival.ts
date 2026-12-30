@@ -4,12 +4,14 @@ import type { PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   buildPassiveConditionContext,
+  collectEnemyStates,
   evaluateNodeUnlockCondition,
   parsePassiveStatLine,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
   type PassiveCondition,
   type PassiveConditionState,
+  type PassiveEnemyState,
   type PassiveFit,
   type PassiveFitReason,
   type PassiveFitStatus,
@@ -54,6 +56,8 @@ export interface SurvivalFit {
   readonly pillars: readonly SurvivalPillar[];
   readonly matchedGoals: readonly string[];
   readonly conditions: readonly PassiveCondition[];
+  /** Only for `fits` and `situational`. */
+  readonly enemyStates: readonly PassiveEnemyState[];
   /** Schwächt der Knoten eine Säule, die der Build als Ziel hat? */
   readonly conflictsWithGoals: readonly string[];
   readonly drawbacks: readonly number[];
@@ -538,6 +542,7 @@ export function assessSurvival(
     const metPillars = new Set<SurvivalPillar>();
     const situationalPillars = new Set<SurvivalPillar>();
     const blockedPillars = new Set<SurvivalPillar>();
+    const activeLines: ParsedPassiveStatLine[] = [];
 
     for (const line of effectiveLines) {
       if (line.domain !== "unknown") {
@@ -573,6 +578,7 @@ export function assessSurvival(
       );
       const lineBlocked = lineHasMissing || lineHasOpen;
 
+      if (!lineBlocked) activeLines.push(line);
       const targetSet = lineBlocked
         ? blockedPillars
         : lineHasSituational
@@ -729,6 +735,10 @@ export function assessSurvival(
       pillars,
       matchedGoals,
       conditions: dedupedConditions,
+      enemyStates:
+        status === "fits" || status === "situational"
+          ? collectEnemyStates(activeLines, context)
+          : [],
       conflictsWithGoals,
       drawbacks,
       score,

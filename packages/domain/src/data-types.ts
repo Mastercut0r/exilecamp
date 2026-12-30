@@ -19,6 +19,7 @@ export const MECHANIC_TAGS = [
   "Curse",
   "Daze",
   "Detonate",
+  "Electrocute",
   "Empower",
   "EnduranceCharge",
   "Exposure",

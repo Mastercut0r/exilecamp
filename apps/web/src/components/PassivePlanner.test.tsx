@@ -353,6 +353,20 @@ describe("PassivePlanner search", () => {
     expect(suggestions()).toEqual(before);
   });
 
+  it("explains in suggestions and search when a bonus only works on some enemies", async () => {
+    await render();
+    const texts = () =>
+      [...host.querySelectorAll('[data-testid="passive-enemy-state"]')].map(
+        (element) => element.textContent,
+      );
+    expect(texts().length).toBeGreaterThan(0);
+
+    await search("Spirit of the Bear");
+    expect(texts()).toEqual([
+      "◐ „50% increased Damage against Immobilised Enemies while Shapeshifted“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Arktisches Geheul (Einfrieren).",
+    ]);
+  });
+
   it("does not search for blank input", async () => {
     await render();
     await search("   ");

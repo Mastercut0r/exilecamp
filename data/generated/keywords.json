@@ -1087,6 +1087,17 @@
       }
     },
     {
+      "id": "Immobilised",
+      "term": {
+        "en": "Immobilised",
+        "de": "Immobilisiert"
+      },
+      "description": {
+        "en": "A target is immobilised if it cannot move, for example due to being [Frozen], [Pinned], [HeavyStun|Heavy Stunned], or [Electrocute|Electrocuted].",
+        "de": "Ein Ziel zählt als immobilisiert, wenn es sich nicht bewegen kann. Es ist dabei beispielsweise [Freeze|eingefroren], [Pinned|festgesetzt], [HeavyStun|schwer betäubt] oder [Electrocute|elektrisiert]."
+      }
+    },
+    {
       "id": "Impale",
       "term": {
         "en": "Impale",
