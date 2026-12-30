@@ -7,7 +7,7 @@ import {
 import type { ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
 import { resolvePassiveIconUrl } from "../passive-icons";
-import { InfoTooltip } from "./InfoTooltip";
+import { InfoTooltip, type TooltipSelection } from "./InfoTooltip";
 import { IngameKeywordText } from "./IngameKeywordTooltip";
 import { Callout, InfoTrigger, StatusBadge } from "./ui";
 import { useImageLoadState } from "./useImageLoadState";
@@ -209,7 +209,7 @@ export interface PassiveNotableMarkerProps {
   readonly ariaLabel: string;
   readonly dataTestId?: string;
   readonly className?: string;
-  readonly onTriggerClick?: () => void;
+  readonly selection?: TooltipSelection;
   readonly children: ReactNode;
 }
 
@@ -287,8 +287,8 @@ export interface PassiveNotableBadgeProps {
   readonly size?: PassiveIconSize;
   /** Flows inside a sentence instead of standing alone as a chip. */
   readonly inline?: boolean;
-  /** Runs on click in addition to the tooltip, e.g. to show the notable on the map. */
-  readonly onTriggerClick?: () => void;
+  /** Lets a click select the notable as well, e.g. to show it on the map. */
+  readonly selection?: TooltipSelection;
 }
 
 /** Icon + name + tooltip. The standard way to mention a notable anywhere. */
@@ -297,7 +297,7 @@ export function PassiveNotableBadge({
   locale,
   inline = false,
   size = inline ? "sm" : "md",
-  onTriggerClick,
+  selection,
 }: PassiveNotableBadgeProps) {
   const { node } = info;
   return (
@@ -307,7 +307,7 @@ export function PassiveNotableBadge({
       dataTestId={`passive-notable-trigger-${node.id}`}
       tooltipTestId={`passive-notable-tooltip-${node.id}`}
       tooltipInteractive
-      onTriggerClick={onTriggerClick}
+      tooltipSelection={selection}
       tooltipClassName={NOTABLE_TOOLTIP_CLASSES}
       tooltipContent={<PassiveNotableCard info={info} locale={locale} />}
     >

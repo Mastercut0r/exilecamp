@@ -101,6 +101,11 @@ export function computeTooltipViewportPosition(
  */
 const TooltipAncestryContext = createContext("");
 
+export interface TooltipSelection {
+  readonly selected: boolean;
+  readonly onToggle: () => void;
+}
+
 export interface InfoTooltipProps {
   /** Rich tooltip content (reusable for scaling glossary, socket summaries, and ingame keywords). */
   readonly content: ReactNode;
@@ -116,8 +121,8 @@ export interface InfoTooltipProps {
    * lightweight click drill-down on cross-referenced ingame keywords).
    */
   readonly interactive?: boolean;
-  /** Runs on every click or tap on the trigger, in addition to toggling the tooltip. */
-  readonly onTriggerClick?: () => void;
+  /** Lets a click select something as well. The pinned tooltip then follows the selection. */
+  readonly selection?: TooltipSelection;
   /** Optional initial open state (primarily useful for deterministic SSR/test checks). */
   readonly defaultOpen?: boolean;
 }
@@ -139,7 +144,7 @@ export function InfoTooltip({
   dataTestId,
   tooltipTestId,
   interactive = false,
-  onTriggerClick,
+  selection,
   defaultOpen = false,
 }: InfoTooltipProps) {
   const tooltipId = useId();
@@ -190,6 +195,12 @@ export function InfoTooltip({
   }, [clearHoverCloseTimer]);
 
   useEffect(() => clearHoverCloseTimer, [clearHoverCloseTimer]);
+
+  // The selection can also end elsewhere, e.g. at another trigger for the same thing.
+  const isSelected = selection?.selected ?? false;
+  useEffect(() => {
+    if (isSelected) return () => setPinned(false);
+  }, [isSelected]);
 
   /** True for the trigger, the popover, and every popover nested inside it. */
   const ownsTarget = useCallback(
@@ -375,9 +386,9 @@ export function InfoTooltip({
         }}
         onClick={(event) => {
           event.stopPropagation();
-          if (pinned) closeAll();
+          if (selection ? selection.selected : pinned) closeAll();
           else setPinned(true);
-          onTriggerClick?.();
+          selection?.onToggle();
         }}
         onKeyDown={(event) => {
           // When already closed, let Escape reach an enclosing tooltip or modal.

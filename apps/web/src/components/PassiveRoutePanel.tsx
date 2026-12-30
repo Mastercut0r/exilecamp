@@ -27,6 +27,7 @@ import { getPassiveRouteCopy } from "../i18n/passive-route";
 import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
 import { useBalanceAdvice } from "../state/use-balance-advice";
 import type { PassiveRouteView } from "../state/use-passive-route";
+import type { TooltipSelection } from "./InfoTooltip";
 import { buildPassiveInfo } from "./PassiveDiscoveryCard";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
 import { PassiveRouteMap, scrollMapIntoView } from "./PassiveRouteMap";
@@ -122,18 +123,26 @@ export function PassiveRoutePanel({
   }, [coverage]);
 
   const markedIds = new Set(marks.map((mark) => mark.nodeId));
-  // A new object for every click, so clicking the same notable again scrolls again.
   const [highlight, setHighlight] = useState<{
     readonly nodeId: number;
     readonly wasMarked: boolean;
   }>();
-  const showOnMap = (nodeId: number) =>
-    setHighlight({ nodeId, wasMarked: markedIds.has(nodeId) });
   // Ends when the notable is removed, here or on its card.
   const highlightedId =
     highlight && (!highlight.wasMarked || markedIds.has(highlight.nodeId))
       ? highlight.nodeId
       : undefined;
+  // Clicking the shown notable again, anywhere in the panel, hides it.
+  const getMapSelection = (nodeId: number): TooltipSelection => {
+    const selected = highlightedId === nodeId;
+    return {
+      selected,
+      onToggle: () =>
+        setHighlight(
+          selected ? undefined : { nodeId, wasMarked: markedIds.has(nodeId) },
+        ),
+    };
+  };
   const mapRef = useRef<HTMLElement>(null);
   // Only after a click, never because the map appears again.
   useLayoutEffect(() => {
@@ -233,7 +242,7 @@ export function PassiveRoutePanel({
                     <PassiveNotableBadge
                       inline
                       info={getInfo(progress.next.nodeId)}
-                      onTriggerClick={() => showOnMap(progress.next!.nodeId)}
+                      selection={getMapSelection(progress.next.nodeId)}
                       locale={locale}
                     />
                     {copy.nextAfter(progress.next.missingPoints)}
@@ -254,7 +263,7 @@ export function PassiveRoutePanel({
                   }
                   goalsByNodeId={goalsByNodeId}
                   getInfo={getInfo}
-                  onShowOnMap={showOnMap}
+                  getMapSelection={getMapSelection}
                   locale={locale}
                 />
                 {!route.exact && (
@@ -339,7 +348,7 @@ export function PassiveRoutePanel({
                           nodeId={step.nodeId}
                           order={step.order}
                           highlighted={highlightedId === step.nodeId}
-                          onShowOnMap={showOnMap}
+                          getMapSelection={getMapSelection}
                           text={[
                             plannerCopy.points(step.addedPoints),
                             copy.cumulative(step.cumulativePoints),
@@ -365,7 +374,7 @@ export function PassiveRoutePanel({
                           key={nodeId}
                           size="sm"
                           info={getInfo(nodeId)}
-                          onTriggerClick={() => showOnMap(nodeId)}
+                          selection={getMapSelection(nodeId)}
                           locale={locale}
                         />
                       ))}
@@ -382,7 +391,8 @@ export function PassiveRoutePanel({
                   getInfo,
                   locale,
                   onMark,
-                  onShowOnMap: route && hasSteps ? showOnMap : undefined,
+                  getMapSelection:
+                    route && hasSteps ? getMapSelection : undefined,
                   onGoToProfile,
                 }}
               />
@@ -463,7 +473,7 @@ interface NodeActionProps {
   readonly locale: SupportedLocale;
   readonly onMark: PassiveRoutePanelProps["onMark"];
   /** Missing while there is no map. */
-  readonly onShowOnMap?: (nodeId: number) => void;
+  readonly getMapSelection?: (nodeId: number) => TooltipSelection;
 }
 
 function MarkedNodeRow({
@@ -475,7 +485,7 @@ function MarkedNodeRow({
   locale,
   highlighted = false,
   onMark,
-  onShowOnMap,
+  getMapSelection,
 }: NodeActionProps & {
   readonly nodeId: number;
   /** Shown on the map right now. */
@@ -507,7 +517,7 @@ function MarkedNodeRow({
           info={info}
           locale={locale}
           size="sm"
-          onTriggerClick={onShowOnMap && (() => onShowOnMap(nodeId))}
+          selection={getMapSelection?.(nodeId)}
         />
       ) : (
         <span className="text-xs text-ink-primary">{name}</span>
@@ -564,7 +574,7 @@ function BalanceAndHints({
   getInfo,
   locale,
   onMark,
-  onShowOnMap,
+  getMapSelection,
   onGoToProfile,
 }: NodeActionProps & {
   readonly coverage: SurvivalCoverage;
@@ -655,9 +665,7 @@ function BalanceAndHints({
                     <PassiveNotableBadge
                       inline
                       info={getInfo(suggestion.nodeId)}
-                      onTriggerClick={
-                        onShowOnMap && (() => onShowOnMap(suggestion.nodeId))
-                      }
+                      selection={getMapSelection?.(suggestion.nodeId)}
                       locale={locale}
                     />
                     {suggestion.points !== undefined &&
@@ -723,9 +731,7 @@ function BalanceAndHints({
                       <PassiveNotableBadge
                         inline
                         info={getInfo(hint.nodeId)}
-                        onTriggerClick={
-                          onShowOnMap && (() => onShowOnMap(hint.nodeId))
-                        }
+                        selection={getMapSelection?.(hint.nodeId)}
                         locale={locale}
                       />
                       <span className="block">{text}</span>

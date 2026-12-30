@@ -7,6 +7,7 @@ import {
 } from "@poe2-planner/domain";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
+import type { TooltipSelection } from "./InfoTooltip";
 import {
   PassiveIcon,
   PassiveNotableMarker,
@@ -30,7 +31,7 @@ export interface PassiveRoutePlanProps {
   readonly startLabel: readonly [string, string];
   readonly goalsByNodeId: ReadonlyMap<number, readonly string[]>;
   readonly getInfo: (nodeId: number) => PassiveNotableInfo;
-  readonly onShowOnMap: (nodeId: number) => void;
+  readonly getMapSelection: (nodeId: number) => TooltipSelection;
   readonly locale: SupportedLocale;
 }
 
@@ -64,7 +65,7 @@ export function PassiveRoutePlan({
   startLabel,
   goalsByNodeId,
   getInfo,
-  onShowOnMap,
+  getMapSelection,
   locale,
 }: PassiveRoutePlanProps) {
   const copy = getPassiveRouteCopy(locale);
@@ -164,7 +165,7 @@ export function PassiveRoutePlan({
               >
                 <PassiveNotableMarker
                   info={info}
-                  onTriggerClick={() => onShowOnMap(nodeId)}
+                  selection={getMapSelection(nodeId)}
                   locale={locale}
                   ariaLabel={`${name}, ${copy.onTheWay}`}
                   dataTestId={`passive-route-way-${nodeId}`}
@@ -192,7 +193,7 @@ export function PassiveRoutePlan({
             >
               <PassiveNotableMarker
                 info={info}
-                onTriggerClick={() => onShowOnMap(nodeId)}
+                selection={getMapSelection(nodeId)}
                 locale={locale}
                 ariaLabel={[
                   `${step.order}. ${name}`,
