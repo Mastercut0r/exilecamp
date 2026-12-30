@@ -353,3 +353,40 @@ export function parsePob2TreeJson(
     nodes,
   };
 }
+
+/** English names of class variants that rename their base notable. */
+export function collectNotableVariantNames(
+  nodes: readonly PassiveNode[],
+): Set<string> {
+  const names = new Set<string>();
+  for (const node of nodes) {
+    if (node.kind !== "notable") continue;
+    for (const variant of Object.values(node.classVariants ?? {})) {
+      if (variant.name && variant.name !== node.name) names.add(variant.name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Adds German names to renamed class variants of a notable. RePoE only knows
+ * the base node; variants keeping its name inherit the base translation.
+ */
+export function localizeNotableVariants(
+  node: PassiveNode,
+  germanNames: Readonly<Record<string, string>>,
+): PassiveNode {
+  if (node.kind !== "notable" || !node.classVariants) return node;
+
+  const classVariants = Object.fromEntries(
+    Object.entries(node.classVariants).map(([className, variant]) => {
+      const { name } = variant;
+      const de = name && name !== node.name ? germanNames[name] : undefined;
+      return [
+        className,
+        name && de ? { ...variant, localizedName: { en: name, de } } : variant,
+      ];
+    }),
+  );
+  return { ...node, classVariants };
+}
