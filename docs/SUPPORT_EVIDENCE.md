@@ -171,4 +171,5 @@ Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill der Gemme unter
 
 - **Im Spiel bestätigt:** Kälte-Einstimmung lässt sich in Mondsegen sockeln (PO, 30.12.2026).
 - **Indiz aus den Spieldaten:** Die im Spiel hinterlegten Support-Empfehlungen (`recommended_supports` in RePoE) passen bei den 131 Gemmen mit Zweit-Skill 991-mal zum Hauptskill und 513-mal nur zu einem Zweit-Skill. 88 passen zu keinem von beiden, meist Befehle beschworener Kreaturen.
-- **Offen:** Stichprobe im Spiel an einem weiteren Skill. Die Regel sagt voraus, dass Kältebeherrschung in Zerfetzen passt, und zwar nur über die Eisfragmente.
+- **Im Spiel bestätigt (zweiter Skill):** Der Tooltip von Kältebeherrschung führt Zerfetzen als unterstützbar auf, mit „Eisfragmente“ als passendem Teil (PO, 30.12.2026). Alle zehn dort gelisteten Skills stimmen mit unserer Regel überein, auch Solarsphäre, Kreuzschlitzer und Überwältigende Präsenz als nicht unterstützbar.
+- **Offen:** Bei Sprung listet der Tooltip auch die Zweit-Skills „Mal des Raubtiers“ und „Wolf beschwören“ einzeln, hier beide als nicht unterstützbar. Das Spiel prüft sie also vermutlich auch bei Meta-Skills. Unsere Regel lässt sie dort bewusst außen vor.

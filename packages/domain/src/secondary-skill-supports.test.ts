@@ -127,10 +127,35 @@ describe("supports through secondary skills (#230)", () => {
     }
   });
 
-  it("predicts the open in-game check: Cold Mastery fits Shred only through Ice Fragments", () => {
-    expect(
-      getSupportedSkillEffects(skill("WolfShred"), support("Cold Mastery")),
-    ).toEqual({ main: false, secondaryEffectIds: ["IceFragmentsPlayer"] });
+  // In-game tooltip of Cold Mastery, checked by the PO on 2026-12-30.
+  it.each<[string, boolean, readonly string[]]>([
+    ["HeraldOfIce", true, []],
+    ["WolfArcticHowl", true, []],
+    ["FrostBomb", true, []],
+    ["WolfLunarBlessing", true, [MOONBEAM]],
+    ["LunarAssault", true, []],
+    ["WolfShred", false, ["IceFragmentsPlayer"]],
+    ["SolarOrb", false, []],
+    ["WolfCrossSlash", false, []],
+    ["OverwhelmingPresence", false, []],
+  ])("matches the in-game tooltip: Cold Mastery on %s", (id, main, secondaryEffectIds) => {
+    expect(getSupportedSkillEffects(skill(id), support("Cold Mastery"))).toEqual({
+      main,
+      secondaryEffectIds,
+    });
+  });
+
+  it("matches the in-game tooltip: Cold Mastery on Pounce only through Freezing Mark", () => {
+    const pounce = skill("WolfPounce");
+    const coldMastery = support("Cold Mastery");
+    for (const secondary of pounce.secondarySkills!) {
+      expect(getSupportedSkillEffects(secondary, coldMastery).main).toBe(false);
+    }
+    const { attribution, compatibility } = evaluateSupportTargets(pounce, coldMastery, [
+      skill("FreezingMark"),
+    ]);
+    expect(compatibility.compatible).toBe(true);
+    expect(attribution.scope).toBe("socketedOnly");
   });
 });
 
