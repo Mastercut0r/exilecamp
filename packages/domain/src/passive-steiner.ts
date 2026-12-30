@@ -8,7 +8,7 @@
  */
 
 /** Up to this many targets the solver is exact (Dreyfus-Wagner), above it is heuristic. */
-export const MAX_EXACT_TARGETS = 8;
+export const MAX_EXACT_TARGETS = 9;
 
 /** Highest per-node quality accepted by `createSteinerGraph`. */
 export const MAX_NODE_QUALITY = 1000;
@@ -273,6 +273,108 @@ function sumWeights(graph: SteinerGraph, nodes: ReadonlySet<number>): number {
   return sum;
 }
 
+/** Minimum spanning tree (Prim) over `hubs`, as children per hub position. */
+function buildHubTree(
+  hubs: readonly number[],
+  distances: readonly Int32Array[],
+): { readonly children: readonly (readonly number[])[]; readonly points: number } {
+  const children: number[][] = hubs.map(() => []);
+  const closest = hubs.map((hub) => distances[0]![hub]!);
+  const parent = hubs.map(() => 0);
+  const open = new Set(hubs.keys());
+  open.delete(0);
+  let points = 0;
+  while (open.size > 0) {
+    let next = -1;
+    for (const i of open) {
+      if (next === -1 || closest[i]! < closest[next]!) next = i;
+    }
+    open.delete(next);
+    points += closest[next]!;
+    children[parent[next]!]!.push(next);
+    for (const i of open) {
+      const distance = distances[next]![hubs[i]!]!;
+      if (distance < closest[i]!) {
+        closest[i] = distance;
+        parent[i] = next;
+      }
+    }
+  }
+  return { children, points };
+}
+
+/** Number of steps from `from` to every node. */
+function countSteps(graph: SteinerGraph, from: number): Int32Array {
+  const steps = new Int32Array(graph.nodeCount).fill(graph.nodeCount);
+  steps[from] = 0;
+  const queue = [from];
+  for (let head = 0; head < queue.length; head += 1) {
+    const node = queue[head]!;
+    for (let e = graph.offsets[node]!; e < graph.offsets[node + 1]!; e += 1) {
+      const next = graph.edges[e]!;
+      if (steps[next] !== graph.nodeCount) continue;
+      steps[next] = steps[node]! + 1;
+      queue.push(next);
+    }
+  }
+  return steps;
+}
+
+/**
+ * Finds junctions that are no targets themselves but shorten the overall network (iterated
+ * 1-Steiner): as long as it helps, the node with the largest saving becomes an extra hub.
+ */
+function findJunctions(
+  graph: SteinerGraph,
+  targets: readonly number[],
+): readonly number[] {
+  // The root is always part of the tree, so points equal the steps between connected hubs.
+  const hubs = [graph.root, ...targets];
+  const distances = hubs.map((hub) => countSteps(graph, hub));
+
+  // Three branches can only meet at a node with at least three neighbors.
+  const crossings: number[] = [];
+  for (let node = 0; node < graph.nodeCount; node += 1) {
+    if (graph.offsets[node + 1]! - graph.offsets[node]! >= 3) crossings.push(node);
+  }
+
+  const junctions: number[] = [];
+  for (;;) {
+    const { children, points } = buildHubTree(hubs, distances);
+    let candidate = 0;
+    let total = 0;
+    // Inserts `candidate` into the spanning tree: every cycle this closes loses its longest
+    // edge. Returns the longest edge still connecting the subtree with the candidate.
+    const insert = (hub: number): number => {
+      let link = distances[hub]![candidate]!;
+      for (const child of children[hub]!) {
+        const childLink = insert(child);
+        const edge = distances[hub]![hubs[child]!]!;
+        total += Math.min(childLink, edge);
+        link = Math.min(link, Math.max(childLink, edge));
+      }
+      return link;
+    };
+
+    let best = -1;
+    let bestTotal = points;
+    for (const crossing of crossings) {
+      candidate = crossing;
+      total = 0;
+      const lastLink = insert(0);
+      total += lastLink;
+      if (total < bestTotal) {
+        best = candidate;
+        bestTotal = total;
+      }
+    }
+    if (best === -1) return junctions;
+    junctions.push(best);
+    hubs.push(best);
+    distances.push(countSteps(graph, best));
+  }
+}
+
 function solveHeuristic(
   graph: SteinerGraph,
   targets: readonly number[],
@@ -294,27 +396,34 @@ function solveHeuristic(
     for (const target of order) attachCheapest(graph, tree, new Set([target]));
     return tree;
   });
-  // Additional start: always continue with whichever target is closest to the current tree.
-  const closestFirst = new Set<number>();
-  const open = new Set(targets);
-  while (open.size > 0) open.delete(attachCheapest(graph, closestFirst, open));
-  starts.push(closestFirst);
+  // Additional starts: always continue with whichever point is closest to the current tree,
+  // once with the targets alone and once including shared junctions.
+  for (const junctions of [[], findJunctions(graph, targets)]) {
+    const tree = new Set<number>();
+    const open = new Set([...targets, ...junctions]);
+    while (open.size > 0) open.delete(attachCheapest(graph, tree, open));
+    starts.push(tree);
+  }
 
   let best: ReadonlySet<number> | undefined;
   let bestCost = Infinity;
   for (const start of starts) {
     let tree = prune(graph, start, targetSet);
     let treeCost = sumWeights(graph, tree);
-    for (const target of targets) {
-      const others = new Set(targetSet);
-      others.delete(target);
-      const reduced = prune(graph, tree, others);
-      attachCheapest(graph, reduced, new Set([target]));
-      const candidate = prune(graph, reduced, targetSet);
-      const candidateCost = sumWeights(graph, candidate);
-      if (candidateCost < treeCost) {
-        tree = candidate;
-        treeCost = candidateCost;
+    for (let improved = true; improved; ) {
+      improved = false;
+      for (const target of targets) {
+        const others = new Set(targetSet);
+        others.delete(target);
+        const reduced = prune(graph, tree, others);
+        attachCheapest(graph, reduced, new Set([target]));
+        const candidate = prune(graph, reduced, targetSet);
+        const candidateCost = sumWeights(graph, candidate);
+        if (candidateCost < treeCost) {
+          tree = candidate;
+          treeCost = candidateCost;
+          improved = true;
+        }
       }
     }
     if (treeCost < bestCost) {

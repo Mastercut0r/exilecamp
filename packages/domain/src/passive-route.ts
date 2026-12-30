@@ -63,7 +63,7 @@ export interface PassiveRoute {
     readonly nodeId: number;
     readonly reason: PassiveRouteUnreachableReason;
   }[];
-  /** `false` when the route is a close approximation (more than 8 targets). */
+  /** `false` when the route is a close approximation (more than 9 targets). */
   readonly exact: boolean;
 }
 
@@ -112,10 +112,10 @@ export const PASSIVE_ROUTE_GUIDE = {
 } as const;
 
 /**
- * Beyond the exact range every candidate needs its own route calculation, so only the most
- * promising ones per group are recomputed.
+ * Beyond the exact range every hint needs its own route calculation, so only the most
+ * promising candidates are recomputed.
  */
-const MAX_RECOMPUTED_CANDIDATES = 6;
+const MAX_RECOMPUTED = { onTheWay: 3, cheapAddition: 6, saving: 3 } as const;
 
 // ---------------------------------------------------------------------------
 // Fit Quality
@@ -491,9 +491,20 @@ export function suggestRouteHints(
         a.goalRank - b.goalRank || b.quality - a.quality || a.nodeId - b.nodeId,
     );
 
-  const onTheWay = suggestions
-    .filter(({ nodeId }) => onRoute.has(nodeId))
-    .map(({ nodeId }): PassiveRouteHint => ({ kind: "onTheWay", nodeId }));
+  let free = suggestions.filter(({ nodeId }) => onRoute.has(nodeId));
+  if (targets.length >= MAX_EXACT_TARGETS) {
+    // One more target can shift an approximated route. Only promise what stays free.
+    free = free.slice(0, MAX_RECOMPUTED.onTheWay);
+    const totals = solveWithEachAdded(
+      graph,
+      targets,
+      free.map(({ nodeId }) => indexById.get(nodeId)!),
+    );
+    free = free.filter((_, i) => totals[i]! <= route.totalPoints);
+  }
+  const onTheWay = free.map(
+    ({ nodeId }): PassiveRouteHint => ({ kind: "onTheWay", nodeId }),
+  );
 
   const servesWeakGoal = (goalRank: number) => goalRank < weakGoals.length;
   const nearby = suggestions
@@ -514,11 +525,11 @@ export function suggestRouteHints(
     const closest = nearby
       .filter((entry) => measureDistance(entry.index) <= entry.maxExtraPoints)
       .sort((a, b) => measureDistance(a.index) - measureDistance(b.index));
-    candidates = [true, false].flatMap((forGoal) =>
-      closest
-        .filter((entry) => servesWeakGoal(entry.goalRank) === forGoal)
-        .slice(0, MAX_RECOMPUTED_CANDIDATES),
-    );
+    candidates = [true, false]
+      .flatMap((forGoal) =>
+        closest.filter((entry) => servesWeakGoal(entry.goalRank) === forGoal),
+      )
+      .slice(0, MAX_RECOMPUTED.cheapAddition);
   }
   const totalsWithAdded = solveWithEachAdded(
     graph,
@@ -566,13 +577,13 @@ export function suggestRouteHints(
     const nodeId = nodeIds[index]!;
     return niceNodeIds.has(nodeId) && !neededForGoal.has(nodeId);
   });
-  if (targets.length > MAX_EXACT_TARGETS + 1) {
+  if (targets.length > MAX_EXACT_TARGETS) {
     const branchPoints = new Map(
       removable.map((index) => [index, countOwnBranch(nodeIds[index]!, route)]),
     );
     removable = [...removable]
       .sort((a, b) => branchPoints.get(b)! - branchPoints.get(a)! || a - b)
-      .slice(0, MAX_RECOMPUTED_CANDIDATES);
+      .slice(0, MAX_RECOMPUTED.saving);
   }
   const totalsWithRemoved = solveWithEachRemoved(graph, targets, removable);
   const savings = removable

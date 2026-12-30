@@ -194,7 +194,6 @@ describe("planPassiveRoute – reference build", () => {
     const total = (names: readonly string[]) =>
       planReference(withMarks(REFERENCE_WOLF_BUILD, markNames(names)))
         .totalPoints;
-    // Nine targets use the approximation, which has to match the known optimum here.
     expect(total([...EIGHT, "Hide of the Bear"])).toBe(51);
     expect(total([...EIGHT, "Piercing Claw"])).toBe(48);
   });
@@ -319,6 +318,41 @@ describe("planPassiveRoute – reference build", () => {
         coverage: evaluateSurvivalCoverage([], referenceAssessment.survival, []),
       }),
     ).toEqual([]);
+  });
+
+  it("never charges for a ninth target that already lies on the route", () => {
+    const reachable = realTree.nodes.filter(
+      (n) =>
+        n.kind === "notable" &&
+        !n.ascendancyName &&
+        !n.unlock &&
+        !n.anointOnly &&
+        n.neighbors.length > 0,
+    );
+    let checked = 0;
+    for (let offset = 0; offset < 4; offset += 1) {
+      const marks = reachable
+        .filter((_, i) => i % 97 === offset * 11)
+        .slice(0, 8)
+        .map((n): PassiveMark => ({ nodeId: n.id, priority: "nice" }));
+      expect(marks).toHaveLength(8);
+      const route = planReference(withMarks(REFERENCE_WOLF_BUILD, marks));
+      const free = reachable.find(
+        (n) =>
+          route.nodeIds.includes(n.id) && !marks.some((m) => m.nodeId === n.id),
+      );
+      if (!free) continue;
+      checked += 1;
+      const extended = planReference(
+        withMarks(REFERENCE_WOLF_BUILD, [
+          ...marks,
+          { nodeId: free.id, priority: "nice" },
+        ]),
+      );
+      expect(extended.totalPoints).toBe(route.totalPoints);
+      expect(extended.exact).toBe(true);
+    }
+    expect(checked).toBeGreaterThan(0);
   });
 
   it("stays valid with 20 targets", () => {
@@ -656,7 +690,12 @@ describe("suggestRouteHints", () => {
             : hint.kind === "cheapAddition"
               ? route.totalPoints + hint.extraPoints
               : route.totalPoints;
-        expect(total).toBe(expected);
+        // Beyond the exact range, an extra target may even reveal a cheaper route.
+        if (hint.kind === "onTheWay") {
+          expect(total).toBeLessThanOrEqual(expected);
+        } else {
+          expect(total).toBe(expected);
+        }
       }
     }
   });
