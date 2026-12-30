@@ -41,6 +41,11 @@ export function isRestrictedOffTypeLessDamage(statId?: string): boolean {
   );
 }
 
+/** Repeats come on top of the normal cast, so their malus is no net loss. */
+export function isRepeatOnlyLessDamage(statId?: string): boolean {
+  return statId !== undefined && /_repeat_use_damage_/i.test(statId);
+}
+
 export function isReducedRatherThanLess(drawback: SupportDrawback): boolean {
   return /\breduced\b/i.test(drawback.label);
 }

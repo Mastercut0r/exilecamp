@@ -6,7 +6,6 @@ import type {
   SupportIntent,
 } from "./data-types.js";
 import {
-  compareSkillLevels,
   getLevelValue,
   type SkillLevelIndex,
 } from "./skill-levels.js";
@@ -21,6 +20,7 @@ import {
 import {
   isAilmentOrStunBuildupStat,
   isConditionalContribution,
+  isRepeatOnlyLessDamage,
   isRestrictedOffTypeLessDamage,
 } from "./support-stat-rules.js";
 
@@ -57,6 +57,7 @@ export type SupportGainReason =
   | "area"
   | "control"
   | "cost"
+  | "additionalUses"
   | "survival"
   | "unprovenTrigger";
 
@@ -155,6 +156,7 @@ const LOW_LIFE_STAT_RE = /_low_life/i;
 /** The bonus is a buff that something else has to trigger first. */
 const TRIGGERED_BUFF_STAT_RE = /_buff_grant_|_to_grant_if_|_grant_\w*_on_|_with_momentum|_perfect_timing_/i;
 const EXTRA_HIT_STAT_RE = /(?:extra|additional)_(?:beams|projectiles)/i;
+const ADDITIONAL_USES_STAT_RE = /additional_us(?:es|ages)/i;
 const THORNS_STAT_RE = /thorns/i;
 const RAGE_EXTENDS_BUFF_STAT_RE = /_extend_buff_by_X_ms_per_rage$/i;
 const SKILL_DURATION_STAT_RE = /skill_effect_duration_\+%/i;
@@ -197,23 +199,33 @@ export function estimateGemLevelGain(
 
   const ratios: number[] = [];
   let extraHits = 1;
-  for (const change of compareSkillLevels(
-    { grantedEffectId: effectId },
-    index,
-    REFERENCE_GEM_LEVEL,
-    to,
-  )) {
-    if (change.kind === "damageMultiplier") {
-      if (change.from > 0) ratios.push(change.to / change.from);
-    } else if (change.kind === "stat" && change.statId) {
-      if (GAIN_AS_STAT_RE.test(change.statId)) {
-        ratios.push((100 + change.to) / (100 + change.from));
-      } else if (DAMAGE_VALUE_STAT_RE.test(change.statId)) {
-        if (change.from > 0) ratios.push(change.to / change.from);
-      } else if (EXTRA_HIT_STAT_RE.test(change.statId)) {
-        extraHits = (change.to + 1) / (change.from + 1);
+  const addRatio = (from: number, target: number) => {
+    if (from > 0 && target !== from) ratios.push(target / from);
+  };
+  for (const part of table.parts) {
+    if (part.damageMultiplier !== undefined) {
+      addRatio(
+        getLevelValue(part.damageMultiplier, REFERENCE_GEM_LEVEL),
+        getLevelValue(part.damageMultiplier, to),
+      );
+    }
+    // Minimum and maximum of one damage range count together, because small
+    // rounded values would otherwise jump by half.
+    const ranges = new Map<string, { from: number; to: number }>();
+    for (const { id, values } of part.stats) {
+      const fromValue = getLevelValue(values, REFERENCE_GEM_LEVEL);
+      const toValue = getLevelValue(values, to);
+      if (GAIN_AS_STAT_RE.test(id)) {
+        addRatio(100 + fromValue, 100 + toValue);
+      } else if (DAMAGE_VALUE_STAT_RE.test(id)) {
+        const key = id.replace(/minimum|maximum|min|max/i, "");
+        const range = ranges.get(key) ?? { from: 0, to: 0 };
+        ranges.set(key, { from: range.from + fromValue, to: range.to + toValue });
+      } else if (EXTRA_HIT_STAT_RE.test(id)) {
+        extraHits = (toValue + 1) / (fromValue + 1);
       }
     }
+    for (const range of ranges.values()) addRatio(range.from, range.to);
   }
   if (ratios.length === 0) return undefined;
   const perHit = ratios.reduce((sum, ratio) => sum + ratio, 0) / ratios.length;
@@ -264,12 +276,30 @@ export interface SupportGainContext {
   readonly target: TargetSkillProfile;
   readonly role: SkillRole;
   readonly skillLevels?: SkillLevelIndex | undefined;
-  /** False when a "less damage" drawback misses this skill and build. */
-  readonly lessDamageApplies: boolean;
   /** The support only works after a trigger the skill is not known to cause. */
   readonly hasUnprovenTrigger: boolean;
   /** The support needs a state or resource that nothing in the build provides. */
   readonly hasUnmetCondition: boolean;
+}
+
+/**
+ * Part of the skill's damage that a drawback bound to damage types hits, e.g. 1
+ * for "50% less Elemental Damage" on Spark. Only the skill counts here, not the
+ * damage goals of the build. `undefined` if the stat names no damage type.
+ */
+function getRestrictedDamageShare(
+  statId: string | undefined,
+  target: TargetSkillProfile,
+): number | undefined {
+  const restricted = new Set<DamageElementTag>();
+  if (statId) addDamageTypeFromStatRestriction(statId, restricted);
+  if (restricted.size === 0) return undefined;
+  const own = [...target.primaryDamageTypes];
+  if (own.length === 0) {
+    // Attacks start from weapon damage, which is physical in the data.
+    return target.isPrimaryAttack && restricted.has("physical") ? 1 : 0;
+  }
+  return own.filter((type) => restricted.has(type)).length / own.length;
 }
 
 function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
@@ -299,6 +329,16 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   let penetrates = false;
   let hasLessDamage = false;
   let generatesRage = false;
+  let grantsAdditionalUses = false;
+  const blocksSpeed =
+    (target.isPrimaryAttack &&
+      signals.speedProfile.appliesToAttack &&
+      target.blocksAttackSpeedMod) ||
+    (target.isPrimarySpell &&
+      !target.isPrimaryAttack &&
+      signals.speedProfile.appliesToCast &&
+      target.blocksCastSpeedMod);
+  let hasBlockedSpeed = false;
 
   const matchesDamageType = (statId: string | undefined): boolean => {
     const types = new Set<DamageElementTag>();
@@ -365,7 +405,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       const applies =
         (target.isPrimaryAttack && signals.speedProfile.appliesToAttack) ||
         (target.isPrimarySpell && signals.speedProfile.appliesToCast);
-      if (value === undefined || (statId && PER_UNIT_STAT_RE.test(statId))) {
+      if (blocksSpeed) {
+        hasBlockedSpeed = true;
+      } else if (value === undefined || (statId && PER_UNIT_STAT_RE.test(statId))) {
         unquantified.add("speed");
       } else if (applies) {
         speedPercent += value * (isConditional ? CONDITIONAL_SHARE : 1);
@@ -400,6 +442,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       // Durations of the support's own buff say nothing about the skill.
     } else if (kind === "areaOfEffect" && value !== undefined) {
       areaPercent += value;
+    } else if (statId && ADDITIONAL_USES_STAT_RE.test(statId)) {
+      unquantified.add("speed");
+      grantsAdditionalUses = true;
     } else if (kind === "manaEfficiency") {
       if (value !== undefined && statId?.endsWith("_cost_+%_final")) {
         // Costs matter per second, so a long cooldown makes them negligible.
@@ -435,17 +480,27 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   }
 
   for (const drawback of support.drawbacks) {
+    const typedShare = getRestrictedDamageShare(drawback.statId, target);
+    if (drawback.kind === "cannotDealDamageType") {
+      if (typedShare) {
+        damageFactor *= 1 - typedShare;
+        hasLessDamage = true;
+      }
+      continue;
+    }
     if (drawback.value === undefined) continue;
     if (
       drawback.kind === "lessDamage" &&
-      context.lessDamageApplies &&
       !isAilmentOrStunBuildupStat(drawback.statId) &&
-      !isRestrictedOffTypeLessDamage(drawback.statId)
+      !isRepeatOnlyLessDamage(drawback.statId)
     ) {
-      damageFactor *= Math.max(0, 1 + drawback.value / 100);
+      const share =
+        typedShare ?? (isRestrictedOffTypeLessDamage(drawback.statId) ? 0 : 1);
+      if (share === 0) continue;
+      damageFactor *= Math.max(0, 1 + (drawback.value * share) / 100);
       hasLessDamage = true;
     } else if (drawback.kind === "lessSpeed") {
-      speedPercent += drawback.value;
+      if (!blocksSpeed) speedPercent += drawback.value;
     } else if (drawback.kind === "lessArea") {
       areaPercent += drawback.value;
     }
@@ -476,6 +531,11 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     gains.push({ area: "area", reason: "area", percent: areaPercent });
   }
 
+  // Speed the skill cannot use is no gain, but still worth saying.
+  if (hasBlockedSpeed && gains.length === 0 && unquantified.size === 0) {
+    gains.push({ area: "speed", reason: "speed", percent: 0 });
+  }
+
   // Purely described mechanics: only the category is known.
   if (gains.length === 0 && unquantified.size === 0) {
     for (const intent of support.intents) unquantified.add(INTENT_AREA[intent]);
@@ -490,7 +550,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
           ? "unprovenTrigger"
           : area === "damage" && generatesRage
             ? "rage"
-            : UNQUANTIFIED_REASON[area],
+            : area === "speed" && grantsAdditionalUses
+              ? "additionalUses"
+              : UNQUANTIFIED_REASON[area],
     });
   }
   return gains;

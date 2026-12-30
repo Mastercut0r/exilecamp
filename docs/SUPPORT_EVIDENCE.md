@@ -184,6 +184,8 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 - **Dauer und Abklingzeit** eines Schaden-Buffs zählen nur, bis der Buff dauerhaft läuft. Dauer wirkt nur auf den Basisanteil (siehe #200).
 - **Kosten** zählen je Sekunde. Bei langer Abklingzeit oder kostenlosen Skills bleibt fast nichts übrig.
 - **Rausch aus Nahkampftreffern** zählt als Schaden ohne Zahl, denn jeder Punkt gibt 1 % mehr Angriffsschaden. Ausnahme sind Angriffe mit Abklingzeit im Boss-Fokus.
+- **Nachteile auf Schadensarten** (z. B. 50 % weniger Elementarschaden) zählen mit dem Anteil der eigenen Schadensarten, die sie treffen. Bei mehreren Arten gilt jede gleich viel. Ziele des Builds spielen dabei keine Rolle.
+- **Gesperrtes Tempo** (z. B. Supergeladener Hieb) ergibt keinen Tempo-Gewinn.
 
 **Gesetzte Annahmen, nicht gemessen**
 

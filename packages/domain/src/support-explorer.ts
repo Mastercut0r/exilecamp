@@ -78,6 +78,7 @@ import {
   type TargetSkillProfile,
 } from "./support-ranking.js";
 import { evaluateSupportGain, type SupportGain } from "./support-gain.js";
+import { isRepeatOnlyLessDamage } from "./support-stat-rules.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 
 export {
@@ -896,6 +897,7 @@ function hasRelevantLessDamageDrawback(
   for (const drawback of support.drawbacks) {
     if (drawback.kind !== "lessDamage") continue;
     if (!drawback.statId) return true;
+    if (isRepeatOnlyLessDamage(drawback.statId)) continue;
 
     const restricted = new Set<DamageElementTag>();
     addDamageTypeFromStatRestriction(drawback.statId, restricted);
@@ -2858,7 +2860,6 @@ function scoreSupportForTarget(
     role: ctx.role,
     gemSkill: target.targetKind === "socketed" ? target.skill : ctx.mainTarget.skill,
     skillLevels: ctx.skillLevels,
-    lessDamageApplies: hasRelevantLessDamageDrawback(support, signals, target, ctx),
     hasUnprovenTrigger:
       hasBlockingConflict ||
       reasons.some(({ code }) => code === "unprovenSelfTriggerMechanic"),
@@ -3164,10 +3165,15 @@ function scoreSupportForContext(
       supportTargets.supportsMainSkill
     ) {
       // The main skill decides on conflicts and reasons. Its secondary skill can
-      // only add to the gain.
+      // only add to the gain, or give a further level the value that the data
+      // lacks for the main skill.
+      const providesLevelValue =
+        support.effects.some(({ kind }) => kind === "gemLevel") &&
+        bestResult.gain.gainClass === "unquantified" &&
+        candidate.gain.gainClass !== "unquantified";
       if (
         !bestResult.hasBlockingConflict &&
-        candidate.gainPoints > bestResult.gainPoints
+        (candidate.gainPoints > bestResult.gainPoints || providesLevelValue)
       ) {
         bestResult = {
           ...bestResult,

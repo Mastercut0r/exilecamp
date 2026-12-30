@@ -33,9 +33,9 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     penetration: "Penetrates resistances, so it depends on the enemy.",
     rage: "Generates Rage, which raises attack damage.",
     netLessDamage: "Less damage overall.",
-    gemLevel: "One more level raises this skill's damage.",
+    gemLevel: "A higher gem level raises this skill's damage.",
     gemLevelBreakpoint:
-      "Going from level 20 to 21 raises the damage and adds another beam or projectile.",
+      "From level 20, the higher gem level raises the damage and adds another beam or projectile.",
     buffDuration: "The effect lasts longer.",
     buffUptime: "The buff is active more often.",
     cooldown: "The skill is ready more often.",
@@ -44,6 +44,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     area: "Hits a larger area.",
     control: "Strengthens control or status effects.",
     cost: "Lowers the cost.",
+    additionalUses: "Grants additional uses.",
     survival: "Helps with survival or comfort.",
     unprovenTrigger:
       "The bonus needs a trigger that this skill does not reliably provide.",
@@ -54,9 +55,9 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     penetration: "Durchdringt Widerstände, hängt also vom Gegner ab.",
     rage: "Erzeugt Rausch, der den Angriffsschaden erhöht.",
     netLessDamage: "Unterm Strich weniger Schaden.",
-    gemLevel: "Eine Stufe mehr erhöht den Schaden dieses Skills.",
+    gemLevel: "Eine höhere Stufe erhöht den Schaden dieses Skills.",
     gemLevelBreakpoint:
-      "Von Stufe 20 auf 21 steigt der Schaden, und ein weiterer Strahl oder ein weiteres Projektil kommt dazu.",
+      "Ab Stufe 20 bringt die höhere Stufe mehr Schaden und einen weiteren Strahl oder ein weiteres Projektil.",
     buffDuration: "Die Wirkung hält länger.",
     buffUptime: "Der Buff ist öfter aktiv.",
     cooldown: "Der Skill ist öfter bereit.",
@@ -66,6 +67,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     area: "Trifft eine größere Fläche.",
     control: "Verstärkt Kontrolle oder Zustände.",
     cost: "Senkt die Kosten.",
+    additionalUses: "Gibt zusätzliche Einsätze.",
     survival: "Hilft beim Überleben oder beim Komfort.",
     unprovenTrigger:
       "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",

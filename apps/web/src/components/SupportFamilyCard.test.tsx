@@ -342,8 +342,8 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
           primary: { area: "damage", reason: "gemLevelBreakpoint", percent: 15.7 },
           areas: [],
         },
-        "Mittlerer Gewinn: Von Stufe 20 auf 21 steigt der Schaden",
-        "Medium gain: Going from level 20 to 21 raises the damage",
+        "Mittlerer Gewinn: Ab Stufe 20 bringt die höhere Stufe mehr Schaden",
+        "Medium gain: From level 20, the higher gem level raises the damage",
       ],
       [
         { gainClass: "unquantified", primary: { area: "control", reason: "control" }, areas: [] },

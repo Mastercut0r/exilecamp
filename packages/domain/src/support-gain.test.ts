@@ -10,6 +10,7 @@ import type {
 import type { SkillFocus } from "./skill-categorization.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
+import { buildTargetSkillProfile } from "./support-ranking.js";
 import { amplifiesOwnDamage, estimateGemLevelGain } from "./support-gain.js";
 import { evaluateSupportVariant } from "./variant-comparison.js";
 
@@ -58,6 +59,23 @@ describe("gain of further gem levels", () => {
     expect(moonbeam.hasBreakpoint).toBe(true);
     expect(moonbeam.percent).toBeGreaterThan(6.8);
     expect(moonbeam.percent).toBeLessThan(24.7);
+  });
+
+  it("reads a damage range as one value", () => {
+    // Slicing Winds grants 2 to 4 damage at level 20 and 3 to 4 at level 21.
+    const buff = estimateGemLevelGain("SlicingWindsPlayer", 1, skillLevels);
+    expect(buff?.percent).toBeCloseTo((7 / 6 - 1) * 100, 1);
+  });
+
+  it("uses a secondary skill's values if the main skill has none", () => {
+    const mastery = gain("AncestralCry", "Fire Mastery");
+    expect(mastery.primary?.reason).toBe("gemLevel");
+    const compared = evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: ["FireMasterySupport"] },
+      supports,
+      { skill: skill("AncestralCry"), skillLevels },
+    ).damage.hitPercentDelta;
+    expect(Math.round(mastery.primary!.percent!)).toBe(compared);
   });
 
   it("does not guess without data", () => {
@@ -132,6 +150,57 @@ describe("gain by area", () => {
   it("keeps effects without a comparable number visible as unquantified", () => {
     expect(gain("LunarAssault", "Elemental Penetration").gainClass).toBe("unquantified");
     expect(gain("HeraldOfIce", "Thornskin I").gainClass).toBe("unquantified");
+  });
+
+  it.each([
+    ["Spark", "Brutality II"],
+    ["Spark", "Pure Brutality"],
+    ["Fireball", "Cold Attunement"],
+    ["LunarAssault", "Fire Attunement"],
+  ])("sees no gain if the support cuts the damage of %s (%s)", (skillId, name) => {
+    const result = gain(skillId, name);
+    expect(result.gainClass).toBe("none");
+    expect(result.primary).toMatchObject({ area: "damage", reason: "netLessDamage" });
+  });
+
+  it("keeps the gain if the cut damage type is not the skill's own", () => {
+    expect(gain("WolfShred", "Brutality II").gainClass).toBe("high");
+    expect(gain("LunarAssault", "Cold Attunement").gainClass).toBe("high");
+    expect(gain("WolfShred", "Heavy Swing").primary?.reason).toBe("damage");
+  });
+
+  it("never contradicts a proven conflict on the same card", () => {
+    // Every skill with locked speed plus a spread over all others.
+    const sample = skills.filter(
+      ({ stats }, index) =>
+        index % 12 === 0 || stats.some((id) => /speed_cannot_be|cast_time_cannot_be/.test(id)),
+    );
+    const contradictions: string[] = [];
+    for (const entry of sample) {
+      const profile = buildTargetSkillProfile(entry, "main");
+      const variants = exploreCompatibleSupports(entry, "payoff", supports, {
+        lineage: "include",
+        skillLevels,
+      }).groups.flatMap((group) => group.variants);
+      for (const { support, gain: result, rankingReasons } of variants) {
+        const { area, percent = 0 } = result.primary ?? {};
+        const codes = rankingReasons.map(({ code }) => code);
+        const hasSpeedGain = area === "speed" && percent > 0;
+        // Skills with several damage types can still win through the others.
+        const hasDamageGain =
+          area === "damage" &&
+          (result.gainClass === "high" || result.gainClass === "medium") &&
+          profile.primaryDamageTypes.size === 1;
+        if (
+          (codes.includes("targetBlocksSpeedModification") && hasSpeedGain) ||
+          (codes.includes("supportBlocksTargetDamageType") && hasDamageGain)
+        ) {
+          contradictions.push(`${entry.id} × ${support.name}`);
+        }
+      }
+    }
+    expect(sample.length).toBeGreaterThan(40);
+    expect(contradictions).toEqual([]);
   });
 
   it("counts Rage from melee hits as attack damage of unknown size", () => {

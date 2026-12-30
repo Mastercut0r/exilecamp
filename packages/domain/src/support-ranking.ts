@@ -429,7 +429,9 @@ export function addDamageTypeFromStatRestriction(
   statId: string,
   target: Set<DamageElementTag>,
 ): void {
-  const lower = statId.toLowerCase();
+  // "Rapid fire" is a mechanic, and a speed stat may only name the damage type.
+  const lower = statId.toLowerCase().replaceAll("rapid_fire", "");
+  if (/damage_(?:attack|cast)_speed/.test(lower)) return;
   if (/elemental_damage/.test(lower)) {
     target.add("fire");
     target.add("cold");
