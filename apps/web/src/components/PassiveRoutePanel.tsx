@@ -1,7 +1,7 @@
 import {
   MAX_PASSIVE_POINT_LIMIT,
   MIN_PASSIVE_POINT_LIMIT,
-  collectRouteNodeIds,
+  collectAffordableNodeIds,
   evaluateRouteProgress,
   getDisplayName,
   getFocusTagLabel,
@@ -100,17 +100,17 @@ export function PassiveRoutePanel({
     () => route && layoutPassiveRoute(route, onTheWayNodeIds),
     [route, onTheWayNodeIds],
   );
-  // Moving the slider only repeats this step, never the route itself.
+  // Moving the slider only repeats these steps, never the route itself.
   const progress = useMemo(
     () => route && evaluateRouteProgress(route, pointLimit),
     [route, pointLimit],
   );
   const reachedPath = useMemo(
     () =>
-      route && progress
-        ? collectRouteNodeIds(route, progress.reachedNodeIds)
+      route
+        ? collectAffordableNodeIds(route, pointLimit)
         : new Set<number>(),
-    [route, progress],
+    [route, pointLimit],
   );
   const goalsByNodeId = useMemo(() => {
     const result = new Map<number, string[]>();

@@ -23,6 +23,8 @@ import {
 } from "./notable-advisor.js";
 import { assessPassives, type PassiveFit } from "./passive-fit.js";
 import {
+  collectAffordableNodeIds,
+  collectRouteNodeIds,
   evaluateRouteProgress,
   measureExtraPoints,
   planPassiveRoute,
@@ -118,7 +120,34 @@ function expectValidTree(route: PassiveRoute, tree: PassiveTreeIndex): void {
     if (!parents.has(nodeId)) expect(targets.has(nodeId)).toBe(true);
   }
   for (const target of targets) expect(route.nodeIds).toContain(target);
-  expect(route.steps.at(-1)?.cumulativePoints ?? 0).toBe(route.totalPoints);
+  expectAllocationOrder(route);
+}
+
+/** Allocating step by step from the roots: every step costs points and skips no target. */
+function expectAllocationOrder(route: PassiveRoute): void {
+  const targets = new Set(route.steps.map((step) => step.nodeId));
+  const taken = new Set<number>();
+  route.steps.forEach((step, i) => {
+    const path: number[] = [];
+    let current: number | undefined = step.nodeId;
+    while (route.parentById.has(current!) && !taken.has(current!)) {
+      path.push(current!);
+      current = route.parentById.get(current!);
+    }
+    expect(path.filter((nodeId) => targets.has(nodeId))).toEqual([step.nodeId]);
+    for (const nodeId of path) taken.add(nodeId);
+    expect(step.order).toBe(i + 1);
+    expect(step.addedPoints).toBe(path.length);
+    expect(step.cumulativePoints).toBe(taken.size);
+    expect(collectAffordableNodeIds(route, step.cumulativePoints)).toEqual(taken);
+  });
+  expect(taken.size).toBe(route.totalPoints);
+
+  // Targets on the way are free: all `must` are done after the points they need anyway.
+  const must = route.steps.filter((step) => step.priority === "must");
+  expect(must.at(-1)?.cumulativePoints ?? 0).toBe(
+    collectRouteNodeIds(route, must.map((step) => step.nodeId)).size,
+  );
 }
 
 const SEVEN = [
@@ -214,6 +243,67 @@ describe("planPassiveRoute – reference build", () => {
         );
       }
     }
+  });
+
+  it("numbers the wolf example from #264 in the order it is allocated", () => {
+    // The tree data uses the base names. In brackets: what a Druid sees.
+    const must = [
+      "Bestial Rage",
+      "Spirit of the Wolf",
+      "Piercing Claw",
+      "Battle Fever",
+      "Primal Rage",
+    ];
+    const nice = [
+      "Devoted Protector", // Bastion of the Forest
+      "Bolstering Presence", // Harbinger of Disaster
+      "Sharpened Claw",
+      "Deadly Swarm", // Natural Essence
+      "Swift Claw",
+      "Radial Force",
+      "Cirel of Tarth's Light",
+      "Cruel Fate", // Primal Spirit
+      "Hide of the Bear",
+      "Blood of the Wolf",
+      "Frozen Claw",
+      "Sturdy Metal",
+      "Relentless",
+    ];
+    const route = planReference(
+      withMarks(REFERENCE_WOLF_BUILD, markNames([...must, ...nice], must)),
+    );
+    expect(route.totalPoints).toBe(73);
+    expectValidTree(route, treeIndex);
+    expect(
+      route.steps.map((step) => [
+        treeIndex.getNodeById(step.nodeId)!.name,
+        step.cumulativePoints,
+      ]),
+    ).toEqual([
+      ["Devoted Protector", 5],
+      ["Bolstering Presence", 8],
+      ["Bestial Rage", 17],
+      ["Spirit of the Wolf", 27],
+      ["Sharpened Claw", 35],
+      ["Piercing Claw", 37],
+      ["Battle Fever", 43],
+      ["Primal Rage", 47],
+      ["Deadly Swarm", 49],
+      ["Swift Claw", 50],
+      ["Radial Force", 51],
+      ["Hide of the Bear", 54],
+      ["Cruel Fate", 56],
+      ["Cirel of Tarth's Light", 59],
+      ["Blood of the Wolf", 62],
+      ["Frozen Claw", 64],
+      ["Sturdy Metal", 71],
+      ["Relentless", 73],
+    ]);
+    expect(evaluateRouteProgress(route, 30)).toEqual({
+      reachedNodeIds: route.steps.slice(0, 4).map((step) => step.nodeId),
+      usedPoints: 27,
+      next: { nodeId: idOf("Sharpened Claw"), missingPoints: 5 },
+    });
   });
 
   it("keeps marks on class change and starts the new route elsewhere", () => {
@@ -552,7 +642,9 @@ describe("planPassiveRoute – synthetic graphs", () => {
         syntheticInput({
           tree,
           imported,
-          marks: Object.fromEntries([...targets].map((id) => [id, "nice"])),
+          marks: Object.fromEntries(
+            [...targets].map((id) => [id, id % 2 ? "must" : "nice"]),
+          ),
         }),
       );
       expect(route.totalPoints).toBe(
@@ -599,21 +691,99 @@ describe("planPassiveRoute – synthetic graphs", () => {
     expect(route.steps.map((s) => s.addedPoints)).toEqual([1, 2, 4, 3, 1]);
   });
 
-  it("counts a later target as reached when it lies on a completed path", () => {
+  it("takes marked nodes on the way first, whatever their priority", () => {
+    // 11 - 12 - 13 - 14 with 13 - 21 - 22 as a branch and 31 next to the path.
     const tree = makeTree([
-      [START, 11],
-      [11, 12],
+      [START, 11], [11, 12], [12, 13], [13, 14],
+      [13, 21], [21, 22],
+      [11, 31],
+    ]);
+    const input = syntheticInput({
+      tree,
+      marks: { 11: "nice", 13: "nice", 14: "must", 22: "must", 31: "nice" },
+    });
+    const route = planPassiveRoute(input);
+    expect(
+      route.steps.map((s) => [s.nodeId, s.priority, s.addedPoints]),
+    ).toEqual([
+      [11, "nice", 1],
+      [13, "nice", 2],
+      [14, "must", 1],
+      [22, "must", 2],
+      // One point next to the path, but no detour before the last `must`.
+      [31, "nice", 1],
+    ]);
+    expectValidTree(route, tree);
+
+    const reversed = [...input.buildPlan.passivePlan!.marks].reverse();
+    expect(
+      planPassiveRoute({
+        ...input,
+        buildPlan: withMarks(input.buildPlan, reversed),
+      }),
+    ).toEqual(route);
+  });
+
+  it("starts at imported nodes and leaves out owned targets", () => {
+    const tree = makeTree([
+      [START, 11], [11, 12], [12, 13], [13, 14], [14, 15],
+    ]);
+    const route = planPassiveRoute(
+      syntheticInput({
+        tree,
+        imported: [11, 12],
+        marks: { 12: "nice", 14: "nice", 15: "must" },
+      }),
+    );
+    expect(route.alreadyOwned).toEqual([12]);
+    expect(route.steps.map((s) => [s.nodeId, s.addedPoints])).toEqual([
+      [14, 2],
+      [15, 1],
+    ]);
+    expectValidTree(route, tree);
+  });
+
+  it("counts nodes on the way for the survival rule", () => {
+    const tree = makeTree([
+      [START, 11], [11, 12],
+      [START, 21], [21, 22], [22, 23],
+      [START, 31], [31, 32], [32, 33], [33, 34],
+    ]);
+    const orderWith = (survivalIds: readonly number[]) =>
+      planPassiveRoute(
+        syntheticInput({
+          tree,
+          marks: { 11: "nice", 12: "must", 23: "must", 34: "must" },
+          survival: survivalIds.map((id) => lifeFit(id)),
+        }),
+      ).steps.map((s) => s.nodeId);
+    // 11 and 12 are two offensive targets in a row.
+    expect(orderWith([34])).toEqual([11, 12, 34, 23]);
+    // A survival target on the way interrupts the streak.
+    expect(orderWith([12, 34])).toEqual([11, 12, 23, 34]);
+  });
+
+  it("spends the points of a limit exactly in the recommended order", () => {
+    const tree = makeTree([
+      [START, 11], [11, 12],
       [START, 21], [21, 22], [22, 23],
     ]);
     const route = planPassiveRoute(
       syntheticInput({ tree, marks: { 11: "nice", 12: "must", 23: "must" } }),
     );
-    expect(route.steps.map((s) => s.nodeId)).toEqual([12, 23, 11]);
+    expect(evaluateRouteProgress(route, 1)).toEqual({
+      reachedNodeIds: [11],
+      usedPoints: 1,
+      next: { nodeId: 12, missingPoints: 1 },
+    });
     expect(evaluateRouteProgress(route, 3)).toEqual({
-      reachedNodeIds: [12, 11],
+      reachedNodeIds: [11, 12],
       usedPoints: 2,
       next: { nodeId: 23, missingPoints: 2 },
     });
+    // The third point is the first one on the path to 23.
+    expect([...collectAffordableNodeIds(route, 3)]).toEqual([11, 12, 21]);
+    expect([...collectAffordableNodeIds(route)]).toEqual([11, 12, 21, 22, 23]);
   });
 });
 

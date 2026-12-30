@@ -142,6 +142,12 @@ describe("PassiveRoutePanel", () => {
         `[data-testid="passive-notable-trigger-${idOf("Spirit of the Wolf")}"]`,
       ),
     ).not.toBeNull();
+    // Points left after the third target already go into the path to the next one.
+    expect(
+      find("passive-route-map")!.querySelectorAll(
+        "line.stroke-accent-brass-bright",
+      ),
+    ).toHaveLength(24);
     const balance = text("passive-route-balance");
     expect(balance).toContain("Angriff: 4 Notables");
     expect(balance).toContain("Überleben: 4 Notables");
