@@ -308,6 +308,8 @@ function attachCheapest(
     }
     layer = next;
   }
+  // Callers only pass reachable nodes. Should one slip through, their loops must still end.
+  if (best === -1) best = Math.min(...candidates);
 
   for (let node = best; node !== -1 && node !== root; ) {
     tree.add(node);

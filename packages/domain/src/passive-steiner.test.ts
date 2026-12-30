@@ -55,4 +55,18 @@ describe("solveSteinerTree", () => {
     }
     expect(approximated / optimum).toBeLessThan(1.03);
   });
+
+  it("terminates when a target cannot be reached", () => {
+    const isolated = 13;
+    const adjacency = Array.from({ length: isolated + 1 }, (_, node) =>
+      node === isolated
+        ? []
+        : [node - 1, node + 1].filter((next) => next >= 0 && next < isolated),
+    );
+    const graph = createSteinerGraph(adjacency, 0);
+    const reachable = [1, 2, 3, 4, 5, 6, 7, 8, 9];
+    expect(solveSteinerTree(graph, [...reachable, isolated]).nodes).toEqual(
+      reachable,
+    );
+  });
 });
