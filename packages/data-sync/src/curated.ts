@@ -106,6 +106,8 @@ export const CuratedTranslationsFileSchema = z
     skills: z.record(z.string().min(1), z.string().trim().min(1)),
     supports: z.record(z.string().min(1), z.string().trim().min(1)),
     nodes: z.record(z.string().regex(/^\d+$/, "Node key must be a numeric node ID"), z.string().trim().min(1)),
+    /** German names of class-specific notable variants, keyed by their English name. */
+    notableVariants: z.record(z.string().min(1), z.string().trim().min(1)).default({}),
   })
   .strict();
 
@@ -523,6 +525,7 @@ export function validateCuratedReferences(params: {
   readonly validSkillIds: ReadonlySet<string>;
   readonly validSupportIds: ReadonlySet<string>;
   readonly validNodeIds?: ReadonlySet<number>;
+  readonly validNotableVariantNames?: ReadonlySet<string>;
   readonly validKeywordIds?: ReadonlySet<string>;
 }): void {
   const errors: string[] = [];
@@ -556,6 +559,14 @@ export function validateCuratedReferences(params: {
       const nodeId = Number(nodeKey);
       if (!params.validNodeIds.has(nodeId)) {
         errors.push(`Unknown nodeId in data/curated/translations.de.yaml: "${nodeKey}"`);
+      }
+    }
+  }
+
+  if (params.validNotableVariantNames) {
+    for (const name of Object.keys(params.curated.translationsDe.notableVariants)) {
+      if (!params.validNotableVariantNames.has(name)) {
+        errors.push(`Unknown notable variant in data/curated/translations.de.yaml: "${name}"`);
       }
     }
   }

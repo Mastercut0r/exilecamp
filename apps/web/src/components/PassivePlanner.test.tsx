@@ -215,7 +215,11 @@ describe("PassivePlanner", () => {
       find(`passive-card-${idOf("Hidden Forms")}`)!.textContent,
     ).toContain("Nur mit der Aszendenz Oracle.");
 
-    for (let more = 0; more < 60; more += 1) {
+    const kaomsBlessing = `passive-card-${idOf("Kaom's Blessing")}`;
+    const isShown = () =>
+      find(kaomsBlessing) !== null &&
+      host.textContent!.includes("Senkt dein");
+    for (let more = 0; more < 60 && !isShown(); more += 1) {
       const button = host.querySelector<HTMLElement>(
         '[data-testid^="passive-more-"]',
       );
@@ -223,7 +227,7 @@ describe("PassivePlanner", () => {
       await act(async () => button.click());
     }
     expect(host.textContent).toContain("Senkt dein");
-    const blessing = find(`passive-card-${idOf("Kaom's Blessing")}`)!;
+    const blessing = find(kaomsBlessing)!;
     expect(blessing.textContent).toContain("Nur per Salbung");
     expect(blessing.textContent).toContain("Ferocity · Fear · Isolation");
     expect(

@@ -374,28 +374,39 @@ describe("notable-advisor (real PoE 2 1.0 tree.json BFS integration)", () => {
     expect(reachableNotables).toHaveLength(998);
     expect(reachableKeystones).toHaveLength(38);
 
-    // Every single path must be contiguous and NEVER enter foreign classStart, Ascendancy, or decorative nodes
+    // Every single path must be contiguous and NEVER enter foreign classStart, Ascendancy, or decorative nodes.
+    // Collects violations, because one `expect` per step (tens of thousands) takes seconds.
+    const forbiddenKinds = new Set(["classStart", "ascendancy", "ascendancyStart"]);
+    const violations: string[] = [];
     for (const target of [...reachableNotables, ...reachableKeystones]) {
       const dist = bfs.getDistance(target.id)!;
       const path = bfs.getPath(target.id)!;
-      expect(dist).toBeGreaterThanOrEqual(1);
-      expect(path.pathNodeIds).toHaveLength(dist);
-      expect(path.pathNodeIds[path.pathNodeIds.length - 1]).toBe(target.id);
-      expect(path.anchorNodeId).toBe(61525);
+      if (
+        dist < 1 ||
+        path.pathNodeIds.length !== dist ||
+        path.pathNodeIds.at(-1) !== target.id ||
+        path.anchorNodeId !== 61525
+      ) {
+        violations.push(`${target.id}: wrong length or end points`);
+      }
 
       let prevNode = treeIndex.getNodeById(path.anchorNodeId);
-      expect(prevNode).toBeDefined();
       for (const stepId of path.pathNodeIds) {
         const stepNode = treeIndex.getNodeById(stepId);
-        expect(stepNode).toBeDefined();
-        expect(stepNode?.decorative).toBeUndefined();
-        expect(stepNode?.kind).not.toBe("classStart");
-        expect(stepNode?.kind).not.toBe("ascendancy");
-        expect(stepNode?.kind).not.toBe("ascendancyStart");
-        expect(prevNode?.neighbors).toContain(stepId);
+        if (
+          !stepNode ||
+          stepNode.decorative !== undefined ||
+          forbiddenKinds.has(stepNode.kind)
+        ) {
+          violations.push(`${target.id}: enters forbidden node ${stepId}`);
+        }
+        if (!prevNode?.neighbors.includes(stepId)) {
+          violations.push(`${target.id}: gap before ${stepId}`);
+        }
         prevNode = stepNode;
       }
     }
+    expect(violations).toEqual([]);
 
     // Reference shortest paths from Druid start 61525 (#203)
     const referencePaths: readonly [string, number, number][] = [

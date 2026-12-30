@@ -8,6 +8,9 @@ import { describe, expect, it } from "vitest";
 import { decodeSnapshot } from "./decode.js";
 import { serializeManifest } from "./schema.js";
 
+// `--import tsx` is resolved from the working directory.
+const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+
 function encode(xml: string) {
   return deflateSync(xml).toString("base64url");
 }
@@ -42,7 +45,7 @@ describe("PoB2 snapshot decoding", () => {
       const cli = fileURLToPath(new URL("./decode-cli.ts", import.meta.url));
       const code = build('<Skill><Gem nameSpec="Arc"/></Skill>');
       writeFileSync(path, JSON.stringify(snapshot("sentinel!", code)));
-      const result = spawnSync(process.execPath, ["--import", "tsx", cli, path], { encoding: "utf8" });
+      const result = spawnSync(process.execPath, ["--import", "tsx", cli, path], { cwd: packageDir, encoding: "utf8" });
       expect(result.status).toBe(5);
       expect(result.stdout).toBe(serializeManifest({ schemaVersion: 1, cases: run("sentinel!", code).cases }));
       expect(JSON.parse(result.stderr).results[0]).toEqual({ caseId: "case-000001", error: "base64url" });

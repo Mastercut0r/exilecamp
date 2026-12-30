@@ -6,6 +6,9 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { normalizedCaseSchema, sampleManifestSchema, serializeManifest } from "./schema.js";
 
+// `--import tsx` is resolved from the working directory.
+const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+
 const fixture = fileURLToPath(new URL("./fixtures/sample.json", import.meta.url));
 const json = readFileSync(fixture, "utf8");
 const manifest = sampleManifestSchema.parse(JSON.parse(json));
@@ -75,7 +78,7 @@ describe("offline build samples v1", () => {
 describe("build sample CLI", () => {
   function run(...args: string[]) {
     const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
-    return spawnSync(process.execPath, ["--import", "tsx", cli, ...args], { encoding: "utf8" });
+    return spawnSync(process.execPath, ["--import", "tsx", cli, ...args], { cwd: packageDir, encoding: "utf8" });
   }
 
   it("returns canonical JSON or a safe error without echoing paths or inputs", () => {

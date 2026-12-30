@@ -8,6 +8,9 @@ import { auditBuilds, compareAudits, highlights } from "./audit.js";
 import sample from "./fixtures/sample.json";
 import { sampleManifestSchema } from "./schema.js";
 
+// `--import tsx` is resolved from the working directory.
+const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+
 function fixture() {
   const manifest = sampleManifestSchema.parse(sample);
   const first = manifest.cases[0]!;
@@ -105,7 +108,7 @@ describe("offline build audit", () => {
       const checks = join(dir, "checks.json");
       const cli = fileURLToPath(new URL("./audit-cli.ts", import.meta.url));
       const run = (...args: string[]) => spawnSync(process.execPath,
-        ["--import", "tsx", cli, input, output, ...args], { encoding: "utf8" });
+        ["--import", "tsx", cli, input, output, ...args], { cwd: packageDir, encoding: "utf8" });
       writeFileSync(input, JSON.stringify({ schemaVersion: 1, cases: [] }));
       expect(run().status).toBe(1);
       writeFileSync(input, JSON.stringify(sample));
@@ -116,7 +119,7 @@ describe("offline build audit", () => {
         { schemaVersion: 1, caseId, source, league, patch, snapshot, code: "invalid!" },
       ] }));
       const failed = join(dir, "failed.json");
-      const result = spawnSync(process.execPath, ["--import", "tsx", cli, input, failed], { encoding: "utf8" });
+      const result = spawnSync(process.execPath, ["--import", "tsx", cli, input, failed], { cwd: packageDir, encoding: "utf8" });
       expect(result.status).toBe(5);
       expect(result.stdout + result.stderr + readFileSync(failed, "utf8")).not.toContain("invalid!");
     } finally {
