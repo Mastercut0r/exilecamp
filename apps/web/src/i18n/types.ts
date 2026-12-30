@@ -440,6 +440,11 @@ export interface UiMessages {
     readonly targetScopeMainOnlyPrefix: string;
     readonly targetScopeSocketedOnlyPrefix: string;
     readonly targetScopeMixedPrefix: string;
+    /** Label for secondary skills without a name of their own. */
+    readonly targetScopeUnnamedSecondary: string;
+    readonly targetScopeSecondaryOnly: (main: string, secondary: string) => string;
+    readonly targetScopeMainAndSecondary: (main: string, secondary: string) => string;
+    readonly targetScopeMainWithoutSecondary: (main: string) => string;
     readonly rankingReasonKindProvenConflict: string;
     readonly rankingReasonKindLocalConflict: string;
     readonly rankingReasonKindLocalTradeoff: string;

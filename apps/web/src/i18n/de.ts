@@ -625,6 +625,12 @@ export const DE_MESSAGES: UiMessages = {
     targetScopeMainOnlyPrefix: "Nur",
     targetScopeSocketedOnlyPrefix: "Nur",
     targetScopeMixedPrefix: "Unterstützt",
+    targetScopeUnnamedSecondary: "den Zweit-Skill dieser Gemme",
+    targetScopeSecondaryOnly: (main, secondary) =>
+      `Wirkt nur auf ${secondary}, nicht auf ${main} selbst`,
+    targetScopeMainAndSecondary: (main, secondary) =>
+      `Wirkt auf ${main} und ${secondary}`,
+    targetScopeMainWithoutSecondary: (main) => `Wirkt nur auf ${main} selbst`,
     rankingReasonKindProvenConflict: "Bedingung unerfüllbar",
     rankingReasonKindLocalConflict: "Konflikt",
     rankingReasonKindLocalTradeoff: "Lokaler Trade-off",

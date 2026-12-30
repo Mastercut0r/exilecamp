@@ -1,9 +1,23 @@
-import type { SkillDefinition, SupportDefinition } from "./data-types.js";
+import type {
+  SecondarySkillDefinition,
+  SkillDefinition,
+  SupportDefinition,
+} from "./data-types.js";
 
 export const RPN_OPERATORS = ["AND", "OR", "NOT"] as const;
 export type RpnOperator = (typeof RPN_OPERATORS)[number];
 
-export type SkillCompatibilityInput = Pick<SkillDefinition, "skillTypes">;
+/**
+ * `secondarySkills` are further active skills of the same gem. Pass the whole
+ * skill where available, otherwise only its main effect is checked.
+ */
+export type SkillCompatibilityInput = Pick<SkillDefinition, "skillTypes"> & {
+  readonly secondarySkills?: readonly Pick<
+    SecondarySkillDefinition,
+    "effectId" | "skillTypes"
+  >[];
+  readonly metaSocketRules?: SkillDefinition["metaSocketRules"];
+};
 
 export type SupportCompatibilityInput = Pick<
   SupportDefinition,
@@ -156,23 +170,6 @@ export function matchesExcludeSkillTypes(
   return evaluateSkillTypeRpn(excludeSkillTypes, skillTypes, false);
 }
 
-/**
- * Computes the effective `skillTypes` of an active skill combined with
- * `addSkillTypes` contributed by socketed supports.
- */
-export function getEffectiveSkillTypes(
-  skill: SkillCompatibilityInput,
-  socketedSupports: readonly Pick<SupportDefinition, "addSkillTypes">[] = [],
-): ReadonlySet<string> {
-  const effective = new Set<string>(skill.skillTypes);
-  for (const support of socketedSupports) {
-    for (const addedType of support.addSkillTypes) {
-      effective.add(addedType);
-    }
-  }
-  return effective;
-}
-
 function matchesSupportRpn(
   support: Pick<SupportDefinition, "requireSkillTypes" | "excludeSkillTypes">,
   effectiveSkillTypes: ReadonlySet<string>,
@@ -183,14 +180,142 @@ function matchesSupportRpn(
   );
 }
 
+/** One granted active skill of a gem. `effectId` is absent for the main skill. */
+interface GrantedEffect {
+  readonly effectId?: string;
+  readonly skillTypes: readonly string[];
+}
+
+/**
+ * All active skills of a gem that supports can apply to, main skill first.
+ * Meta skills keep their own socket rules, so only their main skill counts.
+ */
+function getSupportableEffects(
+  skill: SkillCompatibilityInput,
+): readonly [GrantedEffect, ...GrantedEffect[]] {
+  const main = { skillTypes: skill.skillTypes };
+  return skill.metaSocketRules ? [main] : [main, ...(skill.secondarySkills ?? [])];
+}
+
+/**
+ * `skillTypes` of one effect plus the `addSkillTypes` of socketed supports.
+ *
+ * With several effects, a support adds its types only to the effects it can
+ * support (PoB2). Added types can make further supports match, hence the loop.
+ * A gem's only effect receives all of them: its supports either match it or a
+ * skill in its Meta sockets.
+ */
+function getEffectSkillTypes(
+  effect: GrantedEffect,
+  supports: readonly SupportCompatibilityInput[],
+  isOnlyEffect: boolean,
+): ReadonlySet<string> {
+  const types = new Set<string>(effect.skillTypes);
+  let pending = supports.filter((support) => support.addSkillTypes.length > 0);
+  for (;;) {
+    const applied = isOnlyEffect
+      ? pending
+      : pending.filter((support) => matchesSupportRpn(support, types));
+    if (applied.length === 0) {
+      return types;
+    }
+    for (const support of applied) {
+      for (const addedType of support.addSkillTypes) {
+        types.add(addedType);
+      }
+    }
+    pending = pending.filter((support) => !applied.includes(support));
+  }
+}
+
+export interface SupportedSkillEffects {
+  readonly main: boolean;
+  /** Supported secondary skills in gem order. */
+  readonly secondaryEffectIds: readonly string[];
+}
+
+/**
+ * The single decision on which active skills of a gem `candidate` supports next
+ * to `otherSupports`. Every compatibility check in the app derives from it.
+ */
+export function getSupportedSkillEffects(
+  skill: SkillCompatibilityInput,
+  candidate: SupportCompatibilityInput,
+  otherSupports: readonly SupportCompatibilityInput[] = [],
+): SupportedSkillEffects {
+  const effects = getSupportableEffects(skill);
+  const matches = effects.filter((effect) =>
+    matchesSupportRpn(
+      candidate,
+      getEffectSkillTypes(effect, otherSupports, effects.length === 1),
+    ),
+  );
+  return {
+    main: matches.includes(effects[0]),
+    secondaryEffectIds: matches.flatMap((effect) =>
+      effect.effectId !== undefined ? [effect.effectId] : [],
+    ),
+  };
+}
+
+function supportsAnyEffect(effects: SupportedSkillEffects): boolean {
+  return effects.main || effects.secondaryEffectIds.length > 0;
+}
+
+/**
+ * Explains a support that matches no effect. Refers to an effect it would match
+ * without the other supports, otherwise to the main skill.
+ */
+function explainSkillTypeMismatch(
+  skill: SkillCompatibilityInput,
+  candidate: SupportCompatibilityInput,
+  otherSupports: readonly SupportCompatibilityInput[],
+): {
+  readonly reasons: readonly SupportIncompatibilityReason[];
+  /** Supports whose `addSkillTypes` trigger the exclusion on their own. */
+  readonly excludingSupportIds: readonly string[];
+} {
+  const effects = getSupportableEffects(skill);
+  const isOnlyEffect = effects.length === 1;
+  const effect =
+    effects.find((entry) =>
+      matchesSupportRpn(candidate, new Set(entry.skillTypes)),
+    ) ?? effects[0];
+  const types = getEffectSkillTypes(effect, otherSupports, isOnlyEffect);
+  const reasons: SupportIncompatibilityReason[] = [];
+
+  if (!matchesRequireSkillTypes(candidate.requireSkillTypes, types)) {
+    reasons.push("missingRequiredSkillType");
+  }
+  if (!matchesExcludeSkillTypes(candidate.excludeSkillTypes, types)) {
+    return { reasons, excludingSupportIds: [] };
+  }
+  reasons.push("excludedSkillType");
+  if (matchesExcludeSkillTypes(candidate.excludeSkillTypes, effect.skillTypes)) {
+    return { reasons, excludingSupportIds: [] };
+  }
+  return {
+    reasons,
+    excludingSupportIds: otherSupports
+      .filter(
+        (other) =>
+          other.addSkillTypes.length > 0 &&
+          matchesExcludeSkillTypes(
+            candidate.excludeSkillTypes,
+            getEffectSkillTypes(effect, [other], isOnlyEffect),
+          ),
+      )
+      .map((other) => other.id),
+  };
+}
+
 /**
  * Evaluates whether `candidate` can be socketed onto `skill` alongside
  * `socketedSupports`, checking:
  * 1. Already-socketed identity & `gemFamily` mutual exclusivity
- * 2. `requireSkillTypes` and `excludeSkillTypes` RPN rules against
- *    `skill.skillTypes` + `addSkillTypes` of other socketed supports
- * 3. Symmetric conflict check: whether `candidate.addSkillTypes` would
- *    invalidate an already-socketed support
+ * 2. RPN rules against the main skill and each secondary skill, one match is enough
+ * 3. Symmetric conflict check: whether `candidate.addSkillTypes` would leave an
+ *    already-socketed support without any skill to support
  */
 export function checkSupportCompatibility(
   skill: SkillCompatibilityInput,
@@ -222,29 +347,28 @@ export function checkSupportCompatibility(
     }
   }
 
-  const effectiveSkillTypes = getEffectiveSkillTypes(skill, otherSocketed);
-
-  if (!matchesRequireSkillTypes(candidate.requireSkillTypes, effectiveSkillTypes)) {
-    reasons.push("missingRequiredSkillType");
+  if (
+    !supportsAnyEffect(getSupportedSkillEffects(skill, candidate, otherSocketed))
+  ) {
+    reasons.push(
+      ...explainSkillTypeMismatch(skill, candidate, otherSocketed).reasons,
+    );
   }
 
-  if (matchesExcludeSkillTypes(candidate.excludeSkillTypes, effectiveSkillTypes)) {
-    reasons.push("excludedSkillType");
-  }
-
-  if (candidate.addSkillTypes.length > 0 && otherSocketed.length > 0) {
+  if (candidate.addSkillTypes.length > 0) {
     for (const existing of otherSocketed) {
       const othersWithoutExisting = otherSocketed.filter(
         (support) => support.id !== existing.id,
       );
-      const beforeTypes = getEffectiveSkillTypes(skill, othersWithoutExisting);
-      const afterTypes = getEffectiveSkillTypes(skill, [
-        ...othersWithoutExisting,
-        candidate,
-      ]);
-
-      const validBefore = matchesSupportRpn(existing, beforeTypes);
-      const validAfter = matchesSupportRpn(existing, afterTypes);
+      const validBefore = supportsAnyEffect(
+        getSupportedSkillEffects(skill, existing, othersWithoutExisting),
+      );
+      const validAfter = supportsAnyEffect(
+        getSupportedSkillEffects(skill, existing, [
+          ...othersWithoutExisting,
+          candidate,
+        ]),
+      );
 
       if (validBefore && !validAfter) {
         if (!reasons.includes("breaksSocketedSupport")) {
@@ -324,30 +448,13 @@ export function validateSupportSetup(
       otherSupports.push(other);
     }
 
-    const effectiveTypes = getEffectiveSkillTypes(skill, otherSupports);
-
-    if (!matchesRequireSkillTypes(current.requireSkillTypes, effectiveTypes)) {
-      reasons.push("missingRequiredSkillType");
-    }
-
-    if (matchesExcludeSkillTypes(current.excludeSkillTypes, effectiveTypes)) {
-      reasons.push("excludedSkillType");
-      const excludedOnBase = matchesExcludeSkillTypes(
-        current.excludeSkillTypes,
-        skill.skillTypes,
-      );
-      if (!excludedOnBase) {
-        for (const other of otherSupports) {
-          if (
-            other.addSkillTypes.length > 0 &&
-            matchesExcludeSkillTypes(
-              current.excludeSkillTypes,
-              getEffectiveSkillTypes(skill, [other]),
-            )
-          ) {
-            conflictingIds.add(other.id);
-          }
-        }
+    if (
+      !supportsAnyEffect(getSupportedSkillEffects(skill, current, otherSupports))
+    ) {
+      const mismatch = explainSkillTypeMismatch(skill, current, otherSupports);
+      reasons.push(...mismatch.reasons);
+      for (const id of mismatch.excludingSupportIds) {
+        conflictingIds.add(id);
       }
     }
 

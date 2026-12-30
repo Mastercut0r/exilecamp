@@ -203,6 +203,8 @@ export interface SecondarySkillDefinition {
   /** PoB2 effect ID, also the key into `skill-levels.json`. */
   readonly effectId: string;
   readonly name: string;
+  /** Display name without `{0}` placeholders. Absent if the game shows none. */
+  readonly localizedName?: LocalizedText;
   readonly skillTypes: readonly string[];
   readonly castTime?: number;
   readonly constantStats: readonly StatValue[];

@@ -1272,6 +1272,7 @@ export function SupportExplorerWorkbench({
               key={`${slot.id}:${editingVariant?.id ?? "default"}:${group.gemFamily}`}
               group={group}
               mainSkillName={resolvedSkillName}
+              secondarySkills={skill.secondarySkills}
               socketLimit={socketLimit}
               socketedCount={totalOccupiedSockets}
               skillsById={skillsById}

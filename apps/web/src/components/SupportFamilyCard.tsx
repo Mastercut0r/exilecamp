@@ -177,6 +177,7 @@ function formatEffectCondition(
 interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
   readonly mainSkillName?: string;
+  readonly secondarySkills?: SkillDefinition["secondarySkills"];
   readonly socketLimit: number;
   readonly socketedCount: number;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -224,6 +225,7 @@ function formatManaBadge(
 export function SupportFamilyCard({
   group,
   mainSkillName,
+  secondarySkills = [],
   socketLimit,
   socketedCount,
   skillsById,
@@ -388,6 +390,29 @@ export function SupportFamilyCard({
     }
   }
 
+  // Gems with secondary skills (e.g. Lunar Blessing's Moonbeam) always say which
+  // of their skills the support affects.
+  const { supportedSecondaryEffectIds } = supportTargets;
+  if (supportedSecondaryEffectIds?.length) {
+    const secondaryNames = supportedSecondaryEffectIds.map((effectId) => {
+      const name = resolveLocalizedText(
+        secondarySkills.find((entry) => entry.effectId === effectId)
+          ?.localizedName,
+        locale,
+      );
+      return name && name !== resolvedMainLabel
+        ? name
+        : copy.targetScopeUnnamedSecondary;
+    });
+    const secondaryLabel = [...new Set(secondaryNames)].join(" + ");
+    targetScopeTone = supportTargets.supportsMainSkill ? "jade" : "frost";
+    targetScopeLabel = supportTargets.supportsMainSkill
+      ? copy.targetScopeMainAndSecondary(resolvedMainLabel, secondaryLabel)
+      : copy.targetScopeSecondaryOnly(resolvedMainLabel, secondaryLabel);
+  } else if (supportedSecondaryEffectIds && supportTargets.supportsMainSkill) {
+    targetScopeLabel = copy.targetScopeMainWithoutSecondary(resolvedMainLabel);
+  }
+
   return (
     <SurfaceCard
       as="article"
@@ -483,8 +508,8 @@ export function SupportFamilyCard({
           </ScalingGlossaryBadge>
         </div>
 
-        {/* Meta-skill support target attribution (flat Callout, zero button borders) */}
-        {showTargetScopeNotice && (
+        {/* Meta- and secondary-skill support target attribution (flat Callout, zero button borders) */}
+        {targetScopeLabel && (
           <Callout
             tone={targetScopeTone}
             dataTestId="support-target-scope-callout"
@@ -495,7 +520,7 @@ export function SupportFamilyCard({
               className="flex items-center gap-1.5 text-xs font-medium"
             >
               <span aria-hidden="true">
-                {supportTargets.scope === "all" ? "✓" : "↳"}
+                {targetScopeTone === "jade" ? "✓" : "↳"}
               </span>
               <span>{targetScopeLabel}</span>
             </div>

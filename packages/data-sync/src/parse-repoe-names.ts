@@ -44,6 +44,25 @@ export function parseGermanGemNames(
   return names;
 }
 
+/** Removes placeholders for runtime names (e.g. `Command: {0}`). */
+export function cleanSkillDisplayName(raw: string): string {
+  return raw.replace(/:?\s*\{\d+\}/g, "").trim();
+}
+
+/** German display names of active skills, keyed by granted effect ID. */
+export function parseGermanSkillNames(raw: string): Map<string, string> {
+  const entries = JSON.parse(raw) as Record<
+    string,
+    { active_skill?: { display_name?: string | null } | null }
+  >;
+  const names = new Map<string, string>();
+  for (const [effectId, entry] of Object.entries(entries)) {
+    const name = cleanSkillDisplayName(entry.active_skill?.display_name ?? "");
+    if (name) names.set(effectId, name);
+  }
+  return names;
+}
+
 export function parseGermanSupportDescriptions(
   raw: string,
   gems: readonly Pick<RawGemEntry, "gemId" | "grantedEffectId">[],

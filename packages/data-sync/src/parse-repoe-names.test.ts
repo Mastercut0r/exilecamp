@@ -3,6 +3,7 @@ import {
   cleanSupportDescriptionText,
   parseGermanGemNames,
   parseGermanNotableNames,
+  parseGermanSkillNames,
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
 
@@ -75,6 +76,20 @@ describe("German RePoE names", () => {
     for (const entries of [data, reversed]) {
       expect(parseGermanGemNames(JSON.stringify(entries), gems)).toEqual(expected);
     }
+  });
+
+  it("indexes German skill names by effect ID without runtime placeholders", () => {
+    const skill = (display_name: string | null) => ({ active_skill: { display_name } });
+    const names = parseGermanSkillNames(JSON.stringify({
+      WolfLunarBlessingBeamAttackPlayer: skill("Mondstrahl"),
+      CommandPackleaderPlayer: skill("Befehligen: {0}"),
+      Unnamed: skill(null),
+      SomeSupport: { active_skill: null },
+    }));
+    expect(names).toEqual(new Map([
+      ["WolfLunarBlessingBeamAttackPlayer", "Mondstrahl"],
+      ["CommandPackleaderPlayer", "Befehligen"],
+    ]));
   });
 
   it("indexes only named notables by numeric node ID", () => {

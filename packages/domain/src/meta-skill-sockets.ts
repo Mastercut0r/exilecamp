@@ -12,8 +12,10 @@ import {
 } from "./i18n.js";
 import {
   checkSupportCompatibility,
+  getSupportedSkillEffects,
   matchesExcludeSkillTypes,
   matchesRequireSkillTypes,
+  type SkillCompatibilityInput,
   type SupportCompatibilityInput,
   type SupportCompatibilityResult,
 } from "./support-compatibility.js";
@@ -33,6 +35,10 @@ export interface MetaSocketCompatibilityResult {
 
 export type SupportTargetScope =
   | "mainOnly"
+  /** Only secondary skills of the same gem, e.g. Lunar Blessing's Moonbeam. */
+  | "secondaryOnly"
+  /** The main skill and at least one secondary skill of the same gem. */
+  | "mainAndSecondary"
   | "socketedOnly"
   | "all"
   | "mainAndPartial";
@@ -46,6 +52,11 @@ export interface SupportTargetAttribution {
   readonly supportedSocketedSkillIds: readonly string[];
   /** Total number of socketed active skills currently in the slot (0 for standard non-meta slots). */
   readonly totalSocketedSkillCount: number;
+  /**
+   * Effect IDs of this gem's secondary skills that this support affects. Only
+   * present if the gem has secondary skills and is not a Meta skill.
+   */
+  readonly supportedSecondaryEffectIds?: readonly string[];
 }
 
 export interface ExploredMetaSocketSkill {
@@ -475,9 +486,11 @@ export function getEffectiveMetaSocketedSkillTypes(
  * - Only one or more socketed active skills (`socketedOnly`)
  * - Both the main skill and every socketed active skill (`all`)
  * - The main skill and a subset of socketed active skills (`mainAndPartial`)
+ * - Secondary skills of the gem, alone or with the main skill
+ *   (`secondaryOnly`, `mainAndSecondary`)
  */
 export function evaluateSupportTargets(
-  mainSkill: Pick<SkillDefinition, "skillTypes" | "metaSocketRules">,
+  mainSkill: SkillCompatibilityInput,
   candidate: SupportCompatibilityInput,
   socketedActiveSkills: readonly Pick<SkillDefinition, "id" | "skillTypes">[] = [],
   otherSocketedSupports: readonly SupportCompatibilityInput[] = [],
@@ -490,6 +503,33 @@ export function evaluateSupportTargets(
     candidate,
     otherSocketedSupports,
   );
+
+  if (
+    socketedActiveSkills.length === 0 &&
+    mainSkill.secondarySkills?.length &&
+    !mainSkill.metaSocketRules
+  ) {
+    const { main, secondaryEffectIds } = getSupportedSkillEffects(
+      mainSkill,
+      candidate,
+      otherSocketedSupports.filter((support) => support.id !== candidate.id),
+    );
+    return {
+      attribution: {
+        scope:
+          secondaryEffectIds.length === 0
+            ? "mainOnly"
+            : main
+              ? "mainAndSecondary"
+              : "secondaryOnly",
+        supportsMainSkill: main,
+        supportedSocketedSkillIds: [],
+        totalSocketedSkillCount: 0,
+        supportedSecondaryEffectIds: secondaryEffectIds,
+      },
+      compatibility: mainCompat,
+    };
+  }
 
   if (socketedActiveSkills.length === 0) {
     return {

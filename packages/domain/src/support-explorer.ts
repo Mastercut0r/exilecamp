@@ -712,7 +712,7 @@ function buildScoringContext(
       skill,
       support,
       socketedActiveSkills,
-      [],
+      skill.secondarySkills ? resolvedSocketedSupports : [],
     );
     if (attribution.supportsMainSkill) {
       mainSocketedSupports.push(support);
@@ -821,7 +821,7 @@ function buildScoringContext(
         socketedSupportsForOther.set(s.id, []);
       }
       for (const sup of otherSupports) {
-        if (otherSocketedSkills.length === 0) {
+        if (otherSocketedSkills.length === 0 && !otherSkill.secondarySkills) {
           mainSupportsForOther.push(sup);
           continue;
         }
@@ -829,7 +829,7 @@ function buildScoringContext(
           otherSkill,
           sup,
           otherSocketedSkills,
-          [],
+          otherSkill.secondarySkills ? otherSupports : [],
         );
         if (attribution.supportsMainSkill) {
           mainSupportsForOther.push(sup);
@@ -1507,7 +1507,10 @@ function matchesTargetFilter(
   targetFilter: SupportExplorerTargetFilter,
 ): boolean {
   if (targetFilter === "main") {
-    return supportTargets.supportsMainSkill;
+    return (
+      supportTargets.supportsMainSkill ||
+      supportTargets.scope === "secondaryOnly"
+    );
   }
   if (targetFilter === "socketed") {
     return supportTargets.supportedSocketedSkillIds.length > 0;
@@ -3230,7 +3233,10 @@ function scoreSupportForContext(
     : undefined;
   const cardDisplay = evaluateSupportCardDisplay({
     support,
-    rankingReasons: fallback.rankingReasons,
+    // Reasons describe the main skill, so they would be wrong on the card of a
+    // support that only affects a secondary skill.
+    rankingReasons:
+      supportTargets.scope === "secondaryOnly" ? [] : fallback.rankingReasons,
     ...(effectCondition ? { effectCondition } : {}),
     signals,
   });

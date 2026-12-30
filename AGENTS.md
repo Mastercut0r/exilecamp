@@ -36,6 +36,7 @@
 - **Zweit-Skills (`additionalGrantedEffectId1…`):** 131 Gems gewähren weitere aktive Skills als eigene Effekte (z. B. Mondstrahlen von *Lunar Blessing*). Sie stehen in `secondarySkills`, teilen die Gem-Stufe und haben eigene Skilltypen und Stufenwerte. Support-Effekte in denselben Feldern (Sockelregeln) gehören nicht dazu.
 - **Stufenwerte (`skill-levels.json`):** Die Zeile des Skillteils (`statSets[].levels`) überschreibt je Stufe die des Skills. Ein nur auf einzelnen Stufen fehlender `baseMultiplier` bedeutet 100 % (Mondstrahl Stufe 6). Hat ein Skillteil nur eine Zeile, gelten ihre Stats für alle Stufen. `attackSpeedMultiplier` ist ein Zuschlag in Prozent (`-25` = 75 % Tempo).
 - **Support-Kompatibilität (RPN):** `requireSkillTypes` und `excludeSkillTypes` in `sup_*.lua` verwenden Postfix-/RPN-Logik (`SkillType.AND`, `SkillType.OR`, `SkillType.NOT`) – Reihenfolge der Arrays niemals sortieren.
+- **Supports über Zweit-Skills:** Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill unterstützt. Alle Stellen leiten das aus `getSupportedSkillEffects` ab und übergeben den ganzen Skill, nicht nur `skillTypes`. `addSkillTypes` wirkt nur auf den Skill, zu dem der Support passt. Meta-Skills (`metaSocketRules`) zählen nur mit ihrem Hauptskill.
 
 ## Qualitäts-Check vor Abschluss / nach Review-Fixes
 - `pnpm test` (alle Unit- & Daten-Tests grün)

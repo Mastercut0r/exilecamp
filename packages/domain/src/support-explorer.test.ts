@@ -932,7 +932,15 @@ describe("support-explorer domain engine (S4.1)", () => {
         includeUntiered: true,
       },
     );
-    expect(baseline.totalCompatibleFamilies).toBe(170);
+    // 170 through Shred itself, 12 more only through its Ice Fragments (#230).
+    expect(baseline.totalCompatibleFamilies).toBe(182);
+    expect(
+      baseline.groups.filter((group) =>
+        group.variants.every(
+          (variant) => variant.supportTargets.scope === "secondaryOnly",
+        ),
+      ),
+    ).toHaveLength(12);
     expect(baseline.availableDesiredEffects).toEqual([
       "speed",
       "rageGeneration",

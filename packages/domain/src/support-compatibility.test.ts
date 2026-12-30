@@ -12,7 +12,6 @@ import {
   evaluateSkillTypeRpn,
   getCompatibleSupportGroups,
   getCompatibleSupports,
-  getEffectiveSkillTypes,
   groupSupportsByFamily,
   isSupportCompatible,
   matchesExcludeSkillTypes,
@@ -156,9 +155,6 @@ describe("checkSupportCompatibility & validateSupportSetup (synthetic rules)", (
     expect(
       validateSupportSetup(baseSkill, [addsDuration, requiresDuration]).valid,
     ).toBe(true);
-    expect(getEffectiveSkillTypes(baseSkill, [addsDuration]).has("Duration")).toBe(
-      true,
-    );
   });
 
   it("rejects a candidate whose addSkillTypes breaks an already-socketed support", () => {
