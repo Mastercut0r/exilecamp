@@ -104,7 +104,7 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     start: "Start",
     yourTree: ["Dein", "Baum"],
     legend:
-      "Jeder kleine Punkt kostet einen Skillpunkt. Die Zahl zeigt die empfohlene Reihenfolge. Rahmen: durchgezogen = Muss, gestrichelt = Wäre schön.",
+      "Jeder kleine Punkt kostet einen Skillpunkt. Die Zahl zeigt, in welcher Reihenfolge du skillst. Rahmen: durchgezogen = Muss, gestrichelt = Wäre schön.",
     legendOnTheWay: "Kleine Icons ohne Zahl passen auch und liegen am Weg.",
     legendLimit: "Hohle Punkte liegen über deinem Limit.",
     reached: "erreicht",
@@ -186,7 +186,7 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     start: "Start",
     yourTree: ["Your", "tree"],
     legend:
-      "Every small dot costs one skill point. The number shows the recommended order. Frame: solid = must have, dashed = nice to have.",
+      "Every small dot costs one skill point. The numbers show the order in which you take the notables. Frame: solid = must have, dashed = nice to have.",
     legendOnTheWay: "Small icons without a number also fit and are on the way.",
     legendLimit: "Hollow dots are beyond your limit.",
     reached: "reached",

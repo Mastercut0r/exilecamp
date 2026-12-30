@@ -38,7 +38,7 @@ export interface PassiveRouteStep {
   readonly priority: PassiveMarkPriority;
   /** Recommended order, 1..n. */
   readonly order: number;
-  /** Points needed on top of all previous steps. */
+  /** Points needed on top of all previous steps, at least 1. */
   readonly addedPoints: number;
   readonly cumulativePoints: number;
 }
@@ -320,6 +320,10 @@ function collectMissingPath(
   return path;
 }
 
+/**
+ * Orders the targets the way they are allocated from the start: `must` before `nice`, cheapest
+ * first. Other targets on the path to the next one come before it, whatever their priority.
+ */
 function orderSteps(
   marks: readonly PassiveMark[],
   parentById: ReadonlyMap<number, number>,
@@ -328,43 +332,53 @@ function orderSteps(
 ): PassiveRouteStep[] {
   const steps: PassiveRouteStep[] = [];
   const taken = new Set<number>();
+  const openById = new Map(marks.map((mark) => [mark.nodeId, mark]));
   let offenseStreak = 0;
 
-  for (const priority of ["must", "nice"] as const) {
-    let open = marks.filter((mark) => mark.priority === priority);
-    while (open.length > 0) {
-      const openSurvival = open.filter((mark) =>
-        isActiveSurvivalFit(survival.get(mark.nodeId)),
-      );
-      const candidates =
-        offenseStreak >= PASSIVE_ROUTE_GUIDE.maxOffenseStreak &&
-        openSurvival.length > 0
-          ? openSurvival
-          : open;
-      const next = candidates
-        .map(({ nodeId }) => ({
-          nodeId,
-          path: collectMissingPath(nodeId, parentById, taken),
-        }))
-        .sort(
-          (a, b) =>
-            a.path.length - b.path.length ||
-            (qualities.get(b.nodeId) ?? 0) - (qualities.get(a.nodeId) ?? 0) ||
-            a.nodeId - b.nodeId,
-        )[0]!;
+  const findNextPath = (priority: PassiveMarkPriority) => {
+    const open = [...openById.values()].filter(
+      (mark) => mark.priority === priority,
+    );
+    const openSurvival = open.filter((mark) =>
+      isActiveSurvivalFit(survival.get(mark.nodeId)),
+    );
+    const candidates =
+      offenseStreak >= PASSIVE_ROUTE_GUIDE.maxOffenseStreak &&
+      openSurvival.length > 0
+        ? openSurvival
+        : open;
+    return candidates
+      .map(({ nodeId }) => ({
+        nodeId,
+        path: collectMissingPath(nodeId, parentById, taken),
+      }))
+      .sort(
+        (a, b) =>
+          a.path.length - b.path.length ||
+          (qualities.get(b.nodeId) ?? 0) - (qualities.get(a.nodeId) ?? 0) ||
+          a.nodeId - b.nodeId,
+      )[0]?.path;
+  };
 
-      for (const nodeId of next.path) taken.add(nodeId);
-      steps.push({
-        nodeId: next.nodeId,
-        priority,
-        order: steps.length + 1,
-        addedPoints: next.path.length,
-        cumulativePoints: taken.size,
-      });
-      offenseStreak = isActiveSurvivalFit(survival.get(next.nodeId))
-        ? 0
-        : offenseStreak + 1;
-      open = open.filter((mark) => mark.nodeId !== next.nodeId);
+  for (const priority of ["must", "nice"] as const) {
+    let path: number[] | undefined;
+    while ((path = findNextPath(priority))) {
+      for (const nodeId of path.reverse()) {
+        taken.add(nodeId);
+        const mark = openById.get(nodeId);
+        if (!mark) continue;
+        openById.delete(nodeId);
+        steps.push({
+          nodeId,
+          priority: mark.priority,
+          order: steps.length + 1,
+          addedPoints: taken.size - (steps.at(-1)?.cumulativePoints ?? 0),
+          cumulativePoints: taken.size,
+        });
+        offenseStreak = isActiveSurvivalFit(survival.get(nodeId))
+          ? 0
+          : offenseStreak + 1;
+      }
     }
   }
   return steps;
@@ -452,17 +466,9 @@ export function evaluateRouteProgress(
   const next = route.steps[nextIndex];
   const completed = next ? route.steps.slice(0, nextIndex) : route.steps;
 
-  // A later target can lie in the middle of an already completed path.
-  const taken = collectRouteNodeIds(
-    route,
-    completed.map((step) => step.nodeId),
-  );
-
   return {
-    reachedNodeIds: route.steps
-      .map((step) => step.nodeId)
-      .filter((nodeId) => taken.has(nodeId)),
-    usedPoints: taken.size,
+    reachedNodeIds: completed.map((step) => step.nodeId),
+    usedPoints: completed.at(-1)?.cumulativePoints ?? 0,
     ...(next
       ? {
           next: {
@@ -472,6 +478,25 @@ export function evaluateRouteProgress(
         }
       : {}),
   };
+}
+
+/**
+ * Route nodes a point limit pays for in the recommended order. Points left after the last reached
+ * target already go into the path to the next one.
+ */
+export function collectAffordableNodeIds(
+  route: PassiveRoute,
+  pointLimit: number = Infinity,
+): ReadonlySet<number> {
+  const taken = new Set<number>();
+  for (const { nodeId } of route.steps) {
+    const path = collectMissingPath(nodeId, route.parentById, taken).reverse();
+    for (const id of path) {
+      if (taken.size >= pointLimit) return taken;
+      taken.add(id);
+    }
+  }
+  return taken;
 }
 
 /** Route nodes needed to reach `targetNodeIds`, including the targets themselves. */
