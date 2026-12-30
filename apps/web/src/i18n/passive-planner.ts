@@ -12,6 +12,7 @@ import { getMechanicLabel } from "./mechanics";
 
 export interface PassivePlannerCopy {
   readonly title: string;
+  readonly offenseTitle: string;
   readonly loading: string;
   readonly errorTitle: string;
   readonly errorText: string;
@@ -38,7 +39,10 @@ export interface PassivePlannerCopy {
   readonly noSkillsHint: string;
   readonly noSkillsAction: string;
   readonly noFitsHint: string;
+  readonly noGoalFitsHint: string;
   readonly wouldFitTitle: (count: number) => string;
+  /** While a group is still collapsed. */
+  readonly showGroup: (count: number) => string;
   readonly showMore: (remaining: number) => string;
   readonly helpsSkills: (count: number, total: number) => string;
   readonly forGoals: (goals: readonly string[]) => string;
@@ -63,6 +67,7 @@ function joinList(items: readonly string[], locale: SupportedLocale): string {
 const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
   de: {
     title: "Notables für deinen Build",
+    offenseTitle: "Schaden & Skills",
     loading: "Passiver Baum wird geladen …",
     errorTitle: "Der passive Baum konnte nicht geladen werden",
     errorText: "Prüfe deine Verbindung und lade die Seite neu. Dein Build bleibt gespeichert.",
@@ -92,7 +97,9 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       "Noch keine Skills im Build. Füge welche hinzu, um passende Notables für sie zu sehen.",
     noSkillsAction: "Zum Makro-Board",
     noFitsHint: "Für diese Auswahl gibt es keine passenden Notables.",
+    noGoalFitsHint: "Für dieses Ziel gibt es keine weiteren passenden Notables.",
     wouldFitTitle: (count) => `Würde passen, wenn … (${count})`,
+    showGroup: (count) => `Anzeigen (${count})`,
     showMore: (remaining) => `Mehr anzeigen (noch ${remaining})`,
     helpsSkills: (count, total) =>
       `Hilft ${count} von ${total} ${total === 1 ? "Skill" : "Skills"}`,
@@ -113,6 +120,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
   },
   en: {
     title: "Notables for your build",
+    offenseTitle: "Damage & Skills",
     loading: "Loading passive tree …",
     errorTitle: "The passive tree could not be loaded",
     errorText: "Check your connection and reload the page. Your build stays saved.",
@@ -135,6 +143,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     survivalForGoals: (goals) =>
       `Matches ${joinList(goals, "en")} from your build profile`,
     survivalGeneral: "Generally useful, independent of your profile",
+    noGoalFitsHint: "There are no other matching notables for this goal.",
     noGoalsHint:
       "Your profile has no defensive goal yet. Pick one so these suggestions fit you better.",
     noGoalsAction: "Pick a defensive goal",
@@ -143,6 +152,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     noSkillsAction: "Go to Macro Board",
     noFitsHint: "There are no fitting notables for this selection.",
     wouldFitTitle: (count) => `Would fit if … (${count})`,
+    showGroup: (count) => `Show (${count})`,
     showMore: (remaining) => `Show more (${remaining} left)`,
     helpsSkills: (count, total) =>
       `Helps ${count} of ${total} ${total === 1 ? "skill" : "skills"}`,

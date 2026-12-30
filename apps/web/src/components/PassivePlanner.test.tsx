@@ -124,6 +124,35 @@ describe("PassivePlanner", () => {
     expect(cardsIn("passive-group-survival")).toBe(6);
   });
 
+  it("shows survival before damage with one group and level per goal", async () => {
+    await render();
+    const survival = find("passive-group-survival")!;
+    const offense = find("passive-offense")!;
+    expect(
+      survival.compareDocumentPosition(offense) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(offense.contains(find("passive-skill-filter"))).toBe(true);
+    expect(survival.contains(find("passive-skill-filter"))).toBe(false);
+    expect(cardsIn("passive-group-survival-Life")).toBe(3);
+    expect(cardsIn("passive-group-survival-Armour")).toBe(3);
+    expect(cardsIn("passive-group-survival-general")).toBe(0);
+
+    const life = () => find("passive-group-survival-Life")!;
+    const ids = () =>
+      [...life().querySelectorAll<HTMLElement>("[data-node-id]")].map(
+        (card) => card.dataset.nodeId,
+      );
+    const before = ids();
+    expect(life().querySelector('[data-level="open"]')).not.toBeNull();
+    await click(buttonIn(life().querySelector("article")!, "Muss"));
+    expect(life().querySelector('[data-level="thin"]')).not.toBeNull();
+    expect(ids()).toEqual(before);
+
+    await click(find("passive-more-survival-general")!);
+    expect(cardsIn("passive-group-survival-general")).toBeGreaterThan(0);
+  });
+
   it("marks, changes the level, and removes a mark without rating again", async () => {
     await render();
     const card = () => find(`passive-card-${SPIRIT_OF_THE_WOLF}`)!;

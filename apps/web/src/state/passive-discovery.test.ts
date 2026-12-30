@@ -5,10 +5,10 @@ import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
 import {
-  INITIAL_CARD_COUNT,
+  INITIAL_GOAL_CARD_COUNT,
   discoverPassives,
   filterDiscoveryBySlot,
-  keepGoalsVisible,
+  groupSurvivalByGoal,
 } from "./passive-discovery";
 
 const tree = buildPassiveTreeIndex(POE2_TREE);
@@ -56,25 +56,42 @@ describe("discoverPassives (reference build)", () => {
     expect(new Set(all).size).toBe(all.length);
   });
 
-  it("shows both defensive goals among the first cards", () => {
-    const first = discovery.survivalNodeIds.slice(0, INITIAL_CARD_COUNT);
-    expect(first).toHaveLength(6);
-    const goals = first.flatMap(
-      (nodeId) => discovery.survival.get(nodeId)!.matchedGoals,
-    );
-    expect(goals).toEqual(expect.arrayContaining(["Life", "Armour"]));
+  it("groups survival by goal without losing or repeating a node", () => {
+    const { goals, generalNodeIds } = groupSurvivalByGoal(discovery, [
+      "Life",
+      "Armour",
+    ]);
+    expect(goals.map(({ goal }) => goal)).toEqual(["Life", "Armour"]);
+    for (const { nodeIds } of goals) {
+      expect(nodeIds.length).toBeGreaterThanOrEqual(INITIAL_GOAL_CARD_COUNT);
+    }
+    const all = [...goals.flatMap(({ nodeIds }) => nodeIds), ...generalNodeIds];
+    expect(all).toHaveLength(discovery.survivalNodeIds.length);
+    expect(new Set(all)).toEqual(new Set(discovery.survivalNodeIds));
   });
 
   it("filters offense by skill and leaves survival untouched", () => {
     const view = filterDiscoveryBySlot(discovery, "slot-shred");
     expect(view.groups.length).toBeGreaterThan(0);
-    for (const nodeId of [
-      ...view.groups.flatMap((group) => group.nodeIds),
-      ...view.wouldFitNodeIds,
-    ]) {
-      expect(
-        discovery.fits.get(nodeId)!.benefits.map((benefit) => benefit.slotId),
-      ).toContain("slot-shred");
+    const helpsShred = (nodeId: number) =>
+      discovery.fits
+        .get(nodeId)!
+        .benefits.some((benefit) => benefit.slotId === "slot-shred");
+    for (const nodeId of view.groups.flatMap((group) => group.nodeIds)) {
+      expect(helpsShred(nodeId)).toBe(true);
+    }
+    const survivalWouldFit = discovery.wouldFitNodeIds.filter(
+      (nodeId) => discovery.survival.get(nodeId)?.status === "wouldFit",
+    );
+    expect(survivalWouldFit.some((nodeId) => !helpsShred(nodeId))).toBe(true);
+    expect(view.wouldFitNodeIds).toEqual(
+      expect.arrayContaining(survivalWouldFit),
+    );
+    expect(view.wouldFitNodeIds.length).toBeLessThan(
+      discovery.wouldFitNodeIds.length,
+    );
+    for (const nodeId of view.wouldFitNodeIds) {
+      expect(helpsShred(nodeId) || survivalWouldFit.includes(nodeId)).toBe(true);
     }
     for (const group of view.groups) {
       if (group.kind === "skill") expect(group.slotId).toBe("slot-shred");
@@ -83,31 +100,38 @@ describe("discoverPassives (reference build)", () => {
   });
 });
 
-describe("keepGoalsVisible", () => {
-  const fits = (goals: Readonly<Record<number, string[]>>) =>
-    new Map(
-      Object.entries(goals).map(([id, matchedGoals]) => [
-        Number(id),
-        { matchedGoals } as unknown as SurvivalFit,
-      ]),
-    );
+describe("groupSurvivalByGoal", () => {
+  const survival = new Map(
+    Object.entries({
+      1: ["Life", "Armour"],
+      2: ["Life"],
+      3: [],
+      4: ["Armour"],
+      5: ["Life"],
+    }).map(([id, matchedGoals]) => [
+      Number(id),
+      { matchedGoals } as unknown as SurvivalFit,
+    ]),
+  );
+  const nodes = { survival, survivalNodeIds: [1, 2, 3, 4, 5] };
 
-  it("moves the best node of a missing goal up and loses none", () => {
-    const survival = fits({
-      1: ["Life"], 2: ["Life"], 3: ["Life"], 4: ["Life"],
-      5: ["Life"], 6: ["Life"], 7: ["Life"], 8: ["Armour"], 9: ["Armour"],
+  it("puts a node with several goals into the goal with the fewest matches", () => {
+    expect(groupSurvivalByGoal(nodes, ["Life", "Armour"])).toEqual({
+      goals: [
+        { goal: "Life", nodeIds: [2, 5] },
+        { goal: "Armour", nodeIds: [1, 4] },
+      ],
+      generalNodeIds: [3],
     });
-    expect(
-      keepGoalsVisible([1, 2, 3, 4, 5, 6, 7, 8, 9], ["Life", "Armour"], survival),
-    ).toEqual([1, 2, 3, 4, 5, 8, 6, 7, 9]);
   });
 
-  it("never removes the only card of another goal", () => {
-    const survival = fits({
-      1: [], 2: [], 3: [], 4: [], 5: [], 6: ["Life"], 7: ["Armour"],
+  it("treats everything as general without a goal and keeps goals without a match", () => {
+    expect(groupSurvivalByGoal(nodes, [])).toEqual({
+      goals: [],
+      generalNodeIds: [1, 2, 3, 4, 5],
     });
-    expect(
-      keepGoalsVisible([1, 2, 3, 4, 5, 6, 7], ["Life", "Armour"], survival),
-    ).toEqual([1, 2, 3, 4, 6, 7, 5]);
+    expect(groupSurvivalByGoal(nodes, ["Block"]).goals).toEqual([
+      { goal: "Block", nodeIds: [] },
+    ]);
   });
 });

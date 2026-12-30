@@ -23,6 +23,7 @@ import { buildPassiveInfo } from "./PassiveDiscoveryCard";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
 import { PassiveRouteMap } from "./PassiveRouteMap";
 import { PassiveRoutePlan } from "./PassiveRoutePlan";
+import { SurvivalLevelLabel } from "./SurvivalLevelLabel";
 import {
   Button,
   Callout,
@@ -34,12 +35,6 @@ import {
 } from "./ui";
 
 const MAX_VISIBLE_HINTS = 3;
-
-const LEVEL_STYLES = {
-  open: { glyph: "○", className: "text-ink-secondary" },
-  thin: { glyph: "◐", className: "text-accent-brass-bright" },
-  covered: { glyph: "✓", className: "text-accent-jade" },
-} as const;
 
 export interface PassiveRoutePanelProps {
   readonly build: BuildPlan;
@@ -529,10 +524,7 @@ function BalanceAndHints({
             {coverage.goals.map(({ goal, level }) => (
               <li key={goal} data-level={level}>
                 {getFocusTagLabel(goal, locale)}:{" "}
-                <span className={LEVEL_STYLES[level].className}>
-                  <span aria-hidden="true">{LEVEL_STYLES[level].glyph} </span>
-                  {copy.levels[level]}
-                </span>
+                <SurvivalLevelLabel level={level} locale={locale} />
               </li>
             ))}
           </ul>
