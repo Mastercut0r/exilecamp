@@ -12,6 +12,8 @@ export const MAX_SUPPORT_VARIANTS = 3 as const;
 export const MIN_SUPPORT_SOCKETS = 2 as const;
 export const MAX_SUPPORT_SOCKETS = 5 as const;
 export const DEFAULT_SUPPORT_SOCKETS = 5 as const;
+export const MIN_PASSIVE_POINT_LIMIT = 1 as const;
+export const MAX_PASSIVE_POINT_LIMIT = 200 as const;
 
 export const SKILL_ROLES = [...SKILL_FOCUSES, "spirit"] as const;
 export type SkillRole = (typeof SKILL_ROLES)[number];
@@ -112,6 +114,20 @@ export interface BuildPlanMeta {
   readonly importedNodeIds: readonly number[];
 }
 
+export type PassiveMarkPriority = "must" | "nice";
+
+export interface PassiveMark {
+  readonly nodeId: number;
+  readonly priority: PassiveMarkPriority;
+}
+
+export interface PassivePlan {
+  /** Marked passive nodes, sorted by `nodeId`, each ID at most once. */
+  readonly marks: readonly PassiveMark[];
+  /** Simulated passive points (integer 1–200). Omitted when there is no limit. */
+  readonly pointLimit?: number;
+}
+
 export interface BuildPlan {
   readonly schemaVersion: typeof BUILD_PLAN_SCHEMA_VERSION;
   readonly id: string;
@@ -124,6 +140,11 @@ export interface BuildPlan {
    */
   readonly profilePriorities?: BuildProfilePriorities;
   readonly skillSlots: readonly BuildSkillSlot[];
+  /**
+   * Marked passives and optional point limit (Schema v1 backwards-compatible).
+   * Omitted when empty. The route itself is always derived and never stored.
+   */
+  readonly passivePlan?: PassivePlan;
 }
 
 export interface BuildProfilePrioritiesPatch {
@@ -173,7 +194,8 @@ export type BuildPlanValidationErrorCode =
   | "INVALID_IMPORTED_NODE_IDS"
   | "INVALID_FOCUS_TAGS"
   | "INVALID_PROFILE_PRIORITIES"
-  | "INVALID_SKILL_SLOTS";
+  | "INVALID_SKILL_SLOTS"
+  | "INVALID_PASSIVE_PLAN";
 
 export interface BuildPlanValidationIssue {
   readonly code: BuildPlanValidationErrorCode;
