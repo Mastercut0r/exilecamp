@@ -2,6 +2,7 @@ import type {
   SkillDefinition,
   SkillLevelTable,
   SupportDefinition,
+  SupportDrawbackKind,
   SupportEffectKind,
   SupportIntent,
 } from "./data-types.js";
@@ -304,10 +305,16 @@ function readRestrictedTypes(statId = ""): ReadonlySet<DamageElementTag> {
   return readNamedTypes(TYPED_DAMAGE_STAT_RE.exec(statId)?.[1]?.toLowerCase() ?? "");
 }
 
+/** What the data says about the damage types of a skill. */
+export type SkillDamageProfile = Pick<
+  TargetSkillProfile,
+  "damageShares" | "hasKnownConversion" | "isPrimaryAttack"
+>;
+
 /** Part of the skill's damage that has one of these types, from 0 to 1. */
 export function getDamageShare(
   types: ReadonlySet<DamageElementTag>,
-  target: TargetSkillProfile,
+  target: SkillDamageProfile,
 ): number {
   let share = 0;
   for (const [type, part] of target.damageShares) if (types.has(type)) share += part;
@@ -315,7 +322,7 @@ export function getDamageShare(
 }
 
 /** One damage bonus of a support, in percent. */
-interface DamageBonus {
+export interface DamageBonus {
   readonly percent: number;
   /** Extra damage of this type, taken from `types`. Otherwise a "more" bonus. */
   readonly gainedType?: DamageElementTag;
@@ -323,8 +330,8 @@ interface DamageBonus {
   readonly types: ReadonlySet<DamageElementTag>;
 }
 
-function readDamageBonus(
-  kind: SupportEffectKind,
+export function readDamageBonus(
+  kind: SupportEffectKind | SupportDrawbackKind,
   statId: string | undefined,
   percent: number,
 ): DamageBonus {
@@ -342,7 +349,7 @@ function readDamageBonus(
 /** True if a bound bonus works on all damage, as far as the data can tell. */
 function worksOnAllDamage(
   { types, gainedType }: DamageBonus,
-  target: TargetSkillProfile,
+  target: SkillDamageProfile,
 ): boolean {
   if (types.size === 0 || target.damageShares.size === 0) return true;
   // Without conversion values, weapon damage may still be physical.
@@ -355,7 +362,10 @@ function worksOnAllDamage(
 }
 
 /** What a bonus adds to the skill's own damage, in percent. */
-function getEffectivePercent(bonus: DamageBonus, target: TargetSkillProfile): number {
+export function getEffectivePercent(
+  bonus: DamageBonus,
+  target: SkillDamageProfile,
+): number {
   return (
     bonus.percent *
     (worksOnAllDamage(bonus, target) ? 1 : getDamageShare(bonus.types, target))
@@ -366,11 +376,14 @@ function getEffectivePercent(bonus: DamageBonus, target: TargetSkillProfile): nu
  * Damage after all bonuses and cuts, relative to the skill's own damage.
  * Converted and gained damage scales only with its new type, as the in-game
  * keywords "Damage Conversion" and "Damage Gained as extra X" state.
+ *
+ * `shares` holds the part of the damage each bonus works on, from 0 to 1. For
+ * "more" and "less" that includes the extra damage of all bonuses.
  */
-function computeDamageFactor(
+export function computeDamageFactor(
   bonuses: readonly DamageBonus[],
-  target: TargetSkillProfile,
-): number {
+  target: SkillDamageProfile,
+): { readonly factor: number; readonly shares: readonly number[] } {
   const amounts = new Map<DamageElementTag | "unknown", number>(target.damageShares);
   if (amounts.size === 0) amounts.set("unknown", 1);
 
@@ -380,19 +393,25 @@ function computeDamageFactor(
     const amount = getEffectivePercent(bonus, target) / 100;
     amounts.set(bonus.gainedType, (amounts.get(bonus.gainedType) ?? 0) + amount);
   }
-  for (const bonus of bonuses) {
-    if (bonus.gainedType) continue;
+  const sum = (values: Iterable<number>) => [...values].reduce((a, b) => a + b, 0);
+  const base = new Map(amounts);
+  const baseTotal = sum(base.values());
+
+  const shares = bonuses.map((bonus) => {
+    if (bonus.gainedType) {
+      return worksOnAllDamage(bonus, target) ? 1 : getDamageShare(bonus.types, target);
+    }
     const factor = Math.max(0, 1 + bonus.percent / 100);
     // A cut needs proof that the skill deals this type, a bonus does not.
     const appliesToAll =
       bonus.types.size === 0 || (bonus.percent > 0 && worksOnAllDamage(bonus, target));
-    for (const [type, amount] of amounts) {
-      if (appliesToAll || (type !== "unknown" && bonus.types.has(type))) {
-        amounts.set(type, amount * factor);
-      }
-    }
-  }
-  return [...amounts.values()].reduce((sum, amount) => sum + amount, 0);
+    const affected = [...base.keys()].filter(
+      (type) => appliesToAll || (type !== "unknown" && bonus.types.has(type)),
+    );
+    for (const type of affected) amounts.set(type, (amounts.get(type) ?? 0) * factor);
+    return appliesToAll ? 1 : sum(affected.map((type) => base.get(type) ?? 0)) / baseTotal;
+  });
+  return { factor: sum(amounts.values()), shares };
 }
 
 function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
@@ -614,7 +633,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   if (damageReason) {
     // Rounded, so that exact class limits do not depend on float noise.
     const percent =
-      Math.round((computeDamageFactor(damageBonuses, target) - 1) * 1e5) / 1e3;
+      Math.round((computeDamageFactor(damageBonuses, target).factor - 1) * 1e5) / 1e3;
     gains.push({
       area: "damage",
       reason: percent < 0 ? "netLessDamage" : damageReason,

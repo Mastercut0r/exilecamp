@@ -220,3 +220,10 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 - **Ohne Umwandlungswerte** zählt jede genannte Schadensart gleich viel. Angriffe ohne Angabe gelten als physisch. Bei Angriffen mit Element, aber ohne Umwandlungswert zählen physische Boni weiter voll, weil der Waffenschaden unbekannt bleibt.
 - **Grenze der Daten:** Gelesen werden nur die Werte des ersten Skillteils. Die Minigranaten von Cluster Grenade wandeln 40 % statt 20 % um, das fehlt hier.
 - **Nicht enthalten:** Umwandlung durch Ausrüstung, Baum oder andere Supports.
+
+**Varianten-Vergleich [#255](https://github.com/Mastercut0r/path-of-exile-2/issues/255):** Der Treffer-Multiplikator nutzt dieselbe Berechnung (`computeDamageFactor`). Die Aufschlüsselung nennt zu jedem Bonus den Wert des Supports und den Anteil am Schaden, auf den er wirkt. Dieser Anteil bezieht den zusätzlichen Schaden der Supports ein: Bei Cluster Grenade × Brutality II treffen die 50 % weniger Elementarschaden 15 % statt 20 % des Schadens.
+
+- **Dauerhafter Zusatzschaden** in Prozent (z. B. Brutality, Cold Attunement, Extraction) zählt mit. Sonst stünde bei Cluster Grenade × Brutality II ein Verlust statt +20 %.
+- **Zusatzschaden mit Auslöser, je Stapel oder als fester Wert** bleibt ein Hinweis ohne Zahl.
+- **Boni, die nur einem Zweit-Skill helfen,** bleiben ebenfalls ein Hinweis, z. B. Elemental Focus für die Eissplitter von Shred.
+- **Unterschied zu den Karten:** Bedingte Boni zählen im Vergleich voll und sind markiert, die Karten rechnen mit 80 %.

@@ -286,3 +286,96 @@ describe("gain by area", () => {
     expect(gain("LunarAssault", "Heavy Swing").gainClass).toBe("none");
   });
 });
+
+describe("damage types in the variant comparison", () => {
+  const compare = (skillId: string, ...names: string[]) =>
+    evaluateSupportVariant(
+      {
+        id: "v",
+        name: "v",
+        supportIds: names.map((name) => supports.find((s) => s.name === name)!.id),
+      },
+      supports,
+      { skill: skill(skillId), skillLevels },
+    ).damage;
+
+  it("counts bonuses and cuts with the share they work on", () => {
+    const swing = compare("LunarAssault", "Heavy Swing");
+    expect(swing.hitMultiplier).toBe(1.07);
+    expect(swing.breakdown[0]).toMatchObject({
+      percentDelta: 35,
+      damageShare: 0.2,
+      multiplier: 1.07,
+    });
+
+    expect(compare("Spark", "Brutality II").hitMultiplier).toBe(0.8);
+    expect(compare("ClusterGrenade", "Brutality II").hitMultiplier).toBe(1.2);
+    expect(compare("Spark", "Pure Brutality").hitMultiplier).toBe(0);
+  });
+
+  it("names no share for bonuses that work on all damage", () => {
+    const { breakdown } = compare("FuriousSlam", "Heavy Swing", "Concentrated Area");
+    expect(breakdown.map((entry) => entry.damageShare)).toEqual([undefined, undefined, undefined]);
+  });
+
+  it("keeps a cut the skill does not notice out of the calculation", () => {
+    const { hitMultiplier, breakdown } = compare("Comet", "Cold Attunement");
+    expect(hitMultiplier).toBe(1.25);
+    expect(breakdown.map((entry) => entry.glossaryKey)).toEqual(["addedDamage"]);
+  });
+
+  it("combines supports on the damage left for each type", () => {
+    // 0.2 physical * 1.35 + 0.8 cold * 1.25, in any order of the sockets.
+    for (const names of [["Heavy Swing", "Elemental Focus"], ["Elemental Focus", "Heavy Swing"]]) {
+      const damage = compare("LunarAssault", ...names);
+      expect(damage.hitMultiplier).toBe(1.27);
+      expect(damage.moreDamageMultiplier).toBe(1.27);
+    }
+    // The extra fire damage is the only elemental damage of the skill.
+    const extra = compare("FuriousSlam", "Fire Attunement", "Elemental Focus");
+    expect(extra.hitMultiplier).toBe(1.3125);
+    expect(extra.moreDamageMultiplier).toBe(1.05);
+    expect(extra.breakdown.find((e) => e.supportName === "Elemental Focus")?.damageShare).toBe(0.2);
+  });
+
+  it("leaves a bonus for a secondary skill a note", () => {
+    // Only Shred's Ice Fragments deal cold damage.
+    const damage = compare("WolfShred", "Elemental Focus");
+    expect(damage.hitMultiplier).toBe(1);
+    expect(damage.breakdown).toEqual([]);
+    expect(damage.qualitativeNotes).toHaveLength(1);
+  });
+
+  it("agrees with the support cards on real skills", () => {
+    const names = [
+      "Heavy Swing", "Elemental Focus", "Elemental Armament II", "Brutality I", "Brutality II",
+      "Pure Brutality", "Cold Attunement", "Fire Attunement", "Lightning Attunement", "Extraction",
+      "Uul-Netol's Embrace",
+    ];
+    const byName = new Map(names.map((name) => [name, supports.find((s) => s.name === name)!]));
+    const differences: string[] = [];
+    let compared = 0;
+    for (const entry of skills) {
+      const isConverted = buildTargetSkillProfile(entry, "main").hasKnownConversion;
+      if (!isConverted && !["Spark", "Comet", "FuriousSlam", "EssenceDrain"].includes(entry.id)) {
+        continue;
+      }
+      const cards = exploreCompatibleSupports(entry, "payoff", [...byName.values()], {
+        lineage: "include",
+        skillLevels,
+      }).groups.flatMap((group) => group.variants);
+      for (const card of cards) {
+        // The card then shows the gain of a secondary skill.
+        if (entry.secondarySkills?.length) continue;
+        const percent = card.gain.areas.find(({ area }) => area === "damage")?.percent ?? 0;
+        const { hitPercentDelta } = compare(entry.id, card.support.name);
+        compared += 1;
+        if (Math.abs(percent - hitPercentDelta) > 0.1) {
+          differences.push(`${entry.id} x ${card.support.name}: ${percent} / ${hitPercentDelta}`);
+        }
+      }
+    }
+    expect(compared).toBeGreaterThan(100);
+    expect(differences).toEqual([]);
+  });
+});

@@ -249,6 +249,7 @@ export interface UiMessages {
     readonly dimDamageHitLabel: string;
     readonly dimDamageSpeedLabel: string;
     readonly dimDamageQualitativeHeading: string;
+    readonly dimDamageShare: (percent: number) => string;
     readonly dimControlClosesGapBadge: string;
     readonly dimCostsCooldownPrefix: string;
     readonly dimCostsBuildConflictHeading: string;
@@ -625,6 +626,7 @@ export interface UiMessages {
     readonly overflowTooltipHeading: string;
     readonly contributorsHeading: string;
     readonly conditionalBadge: string;
+    readonly damageShare: (percent: number) => string;
     readonly conditionalHint: string;
   };
   readonly boardAssessment: {

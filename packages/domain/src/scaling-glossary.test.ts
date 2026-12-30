@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import type { ScalingGlossaryEntry, SupportDefinition } from "./data-types.js";
+import type {
+  ScalingGlossaryEntry,
+  SkillDefinition,
+  SupportDefinition,
+} from "./data-types.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 import {
   buildScalingGlossaryIndex,
@@ -327,7 +331,28 @@ describe("evaluateSupportVariant gemLevel orientation handling", () => {
       isCurated: false,
     };
 
-    const skill = { grantedEffectId: "FireSlash", skillTypes: ["Attack", "Fire"] };
+    const skill: SkillDefinition = {
+      id: "FireSlash",
+      name: "Fire Slash",
+      localizedName: { en: "Fire Slash" },
+      gemId: "Metadata/Items/Gems/FireSlash",
+      grantedEffectId: "FireSlash",
+      gemType: "Attack",
+      tier: 1,
+      reqStr: 0,
+      reqDex: 0,
+      reqInt: 0,
+      weaponRequirements: [],
+      tags: [],
+      tagString: "",
+      skillTypes: ["Attack", "Fire"],
+      description: "",
+      constantStats: [],
+      stats: [],
+      produces: [],
+      consumes: [],
+      isCurated: false,
+    };
     const skillLevels: SkillLevelIndex = new Map([
       [
         "FireSlash",

@@ -227,7 +227,9 @@ function normalizeDamageAxis(
     RADAR_NORMALIZATION_ANCHORS.damageNegativeMaxPercent,
   );
   const contributorSupportIds = uniqueSupportIds([
-    ...evaluation.damage.breakdown.map((entry) => entry.supportId),
+    ...evaluation.damage.breakdown
+      .filter((entry) => entry.damageShare !== 0)
+      .map((entry) => entry.supportId),
     ...evaluation.damage.qualitativeNotes.map((entry) => entry.supportId),
   ]);
   return {

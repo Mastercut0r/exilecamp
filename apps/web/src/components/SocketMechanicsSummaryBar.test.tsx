@@ -163,6 +163,34 @@ describe("SocketMechanicsSummaryBar (#43)", () => {
     expect(deHtml).toContain("Gem-Stufe");
   });
 
+  it("names the part of the damage a bonus works on instead of a formula (#255)", () => {
+    const summary = summarizeVariantMechanics(
+      {
+        id: "v-types",
+        name: "Types",
+        supportIds: ["MeleePhysicalDamageSupport", "ConcentratedAreaSupport"],
+      },
+      SUPPORTS_BY_ID,
+      { skill: POE2_SKILLS.find((skill) => skill.id === "LunarAssault")! },
+    );
+    const render = (locale: "en" | "de") =>
+      renderToStaticMarkup(
+        <SocketMechanicsSummaryBar
+          summary={summary}
+          supportsById={SUPPORTS_BY_ID}
+          density="workbench"
+          locale={locale}
+          messages={getUiMessages(locale)}
+          defaultOpenBucketId="hitDamage"
+        />,
+      );
+    // 1.07 (Heavy Swing on 20% physical damage) x 1.30 (Concentrated Area)
+    expect(render("en")).toContain("×1.39");
+    expect(render("en")).toContain("applies to 20% of the damage");
+    expect(render("de")).toContain("wirkt auf 20 % des Schadens");
+    expect(render("en")).not.toContain("socket-summary-formula-hitDamage");
+  });
+
   it("integrates into SupportExplorerWorkbench and VariantComparisonCard while leaving MacroBoard SkillSlotCard untouched", () => {
     const skill = POE2_SKILLS.find((s) => s.id === "BearMaul") ?? POE2_SKILLS[0]!;
     const build = createEmptyBuildPlan({

@@ -358,7 +358,8 @@ describe("SupportVariantComparisonPanel", () => {
       'data-radar-variant="var-control"',
     );
     expect(expandedCardHtmlEn).toContain("Active Support Profile");
-    expect(expandedCardHtmlEn).toContain("+38%");
+    // Elemental Armament works on the 80% cold damage: 1.16 x 1.15 speed
+    expect(expandedCardHtmlEn).toContain("+33.4%");
     expect(expandedCardHtmlEn).toContain("+15%");
     expect(expandedCardHtmlEn).toContain("+20% Mana");
     expect(expandedCardHtmlEn).toContain('role="img"');

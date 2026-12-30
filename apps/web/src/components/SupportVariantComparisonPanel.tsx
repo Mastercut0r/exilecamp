@@ -1028,6 +1028,11 @@ function VariantComparisonCard({
                               >
                                 {entry.label}
                               </ScalingGlossaryBadge>
+                              {entry.damageShare !== undefined && (
+                                <span className="ml-1 text-ink-muted">
+                                  ({copy.dimDamageShare(Math.round(entry.damageShare * 100))})
+                                </span>
+                              )}
                               {entry.isConditional && (
                                 <span className="ml-1 rounded-[var(--radius-chip)] bg-accent-brass/[0.15] px-1.5 text-[11px] text-accent-brass-bright">
                                   cond.

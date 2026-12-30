@@ -1,5 +1,6 @@
 import type {
   MechanicTag,
+  SecondarySkillDefinition,
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
@@ -568,6 +569,31 @@ function estimateDamageShares(
   }
   // Attacks start from weapon damage, which is physical in the data.
   return new Map(isPrimaryAttack ? [["physical", 1]] : []);
+}
+
+/** A secondary skill in the shape of a skill, so the same rules can score it. */
+export function toStandaloneSkill(
+  skill: SkillDefinition,
+  secondary: SecondarySkillDefinition,
+): SkillDefinition {
+  const {
+    secondarySkills: _secondarySkills,
+    skillParts: _skillParts,
+    coreEffects: _coreEffects,
+    castTime: _castTime,
+    ...gem
+  } = skill;
+  return {
+    ...gem,
+    grantedEffectId: secondary.effectId,
+    localizedName: secondary.localizedName ?? skill.localizedName,
+    skillTypes: secondary.skillTypes,
+    constantStats: secondary.constantStats,
+    stats: secondary.stats,
+    ...(secondary.skillParts ? { skillParts: secondary.skillParts } : {}),
+    produces: [],
+    consumes: [],
+  };
 }
 
 /**
