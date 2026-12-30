@@ -187,14 +187,20 @@ interface GrantedEffect {
 }
 
 /**
- * All active skills of a gem that supports can apply to, main skill first.
- * Meta skills keep their own socket rules, so only their main skill counts.
+ * Secondary skills of a gem that supports can apply to. Always empty for Meta
+ * skills: they keep their own socket rules, so only their main skill counts.
  */
+export function getSupportableSecondarySkills(
+  skill: SkillCompatibilityInput,
+): NonNullable<SkillCompatibilityInput["secondarySkills"]> {
+  return skill.metaSocketRules ? [] : (skill.secondarySkills ?? []);
+}
+
+/** All active skills of a gem that supports can apply to, main skill first. */
 function getSupportableEffects(
   skill: SkillCompatibilityInput,
 ): readonly [GrantedEffect, ...GrantedEffect[]] {
-  const main = { skillTypes: skill.skillTypes };
-  return skill.metaSocketRules ? [main] : [main, ...(skill.secondarySkills ?? [])];
+  return [{ skillTypes: skill.skillTypes }, ...getSupportableSecondarySkills(skill)];
 }
 
 /**

@@ -237,6 +237,44 @@ describe("unchanged skills (#230)", () => {
     },
   );
 
+  it.each(["WolfPounce", "MirageArcher", "MirageDeadeye"])(
+    "ranks supports for Meta skill %s as if it had no secondary skills",
+    (id) => {
+      const { secondarySkills: _, ...withoutSecondary } = skill(id);
+      const socketed = supports
+        .filter((entry) => isSupportCompatible(skill(id), entry) && !entry.isLineage)
+        .slice(0, 20);
+      // The result embeds the skill itself, so its input field is left out.
+      const explore = (meta: SkillDefinition, entry: SupportDefinition) =>
+        JSON.stringify(
+          exploreCompatibleSupports(meta, "clear", supports, {
+            focusTags: ["Cold", "Freeze"],
+            socketedSupportIds: [entry.id],
+          }).groups,
+          (key, value: unknown) => (key === "secondarySkills" ? undefined : value),
+        );
+      for (const entry of socketed) {
+        expect(
+          explore(skill(id), entry) === explore(withoutSecondary, entry),
+          entry.id,
+        ).toBe(true);
+      }
+    },
+  );
+
+  it("keeps the conflict between Pounce's socketed Biting Frost and Freeze", () => {
+    const { groups } = exploreCompatibleSupports(skill("WolfPounce"), "clear", supports, {
+      focusTags: ["Cold", "Freeze"],
+      socketedSupportIds: [support("Biting Frost I").id],
+    });
+    for (const family of ["Freeze", "Deep Freeze"]) {
+      expect(
+        groups.find((group) => group.gemFamily === family)!.recommendationScore,
+        family,
+      ).toBeLessThan(0);
+    }
+  });
+
   it("adds no secondary attribution to skills without secondary skills", () => {
     const { attribution } = evaluateSupportTargets(
       skill("LunarAssault"),

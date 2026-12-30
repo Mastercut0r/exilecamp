@@ -12,6 +12,7 @@ import {
 } from "./i18n.js";
 import {
   checkSupportCompatibility,
+  getSupportableSecondarySkills,
   getSupportedSkillEffects,
   matchesExcludeSkillTypes,
   matchesRequireSkillTypes,
@@ -506,8 +507,7 @@ export function evaluateSupportTargets(
 
   if (
     socketedActiveSkills.length === 0 &&
-    mainSkill.secondarySkills?.length &&
-    !mainSkill.metaSocketRules
+    getSupportableSecondarySkills(mainSkill).length > 0
   ) {
     const { main, secondaryEffectIds } = getSupportedSkillEffects(
       mainSkill,
