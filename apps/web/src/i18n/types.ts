@@ -60,6 +60,14 @@ export interface UiMessages {
     readonly supportLabEmptyDescription: string;
     readonly supportLabEmptyCta: string;
   };
+  readonly passiveNotable: {
+    readonly keystoneLabel: string;
+    readonly drawbackLabel: string;
+    readonly reasonHeading: string;
+    readonly conditionMet: string;
+    readonly conditionSituational: string;
+    readonly conditionMissing: string;
+  };
   readonly passiveTreePreview: {
     readonly sectionTitle: string;
     readonly comingSoonBadge: string;

@@ -77,7 +77,7 @@ Alle UI-Elemente nutzen exakt **3 Radien**:
 | `--radius-card` | `8px` | `SurfaceCard`, `SectionPanel`, Modals, Popovers (`4px`–`6px` bei kompakten Tooltips) |
 
 **Verbot von ovalen Pills:** `rounded-full` ist im gesamten Frontend **ausschließlich** erlaubt für:
-1. Runde Gem-Orbs (`GemIconOrb`),
+1. Runde Spiel-Icons: Gem-Orbs (`GemIconOrb`) und Notables (`PassiveIcon`),
 2. Kleine runde Status-Punkte (`6px`–`8px`, z. B. gesockelter Punkt),
 3. Runde SVG-Indikatoren (z. B. Radar-Chart-Punkte).
 
@@ -127,6 +127,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 ### 5.5 `InfoTrigger` (Hover / Fokus / Tap)
 - Einheitliche Hülle für `ScalingGlossaryBadge` und `IngameKeywordBadge`.
 - Flacher, **rahmenloser** `3px`-Chip (`bg-[#ece4d4]/[0.05]` bzw. semantische Soft-Tönung) + gepunktete Unterstreichung (`border-b border-dotted`) + `cursor-help`.
+- `leading` setzt ein dekoratives Icon vor den Text, ohne es zu unterstreichen. Notables erscheinen immer als `PassiveNotableBadge` (Icon + Name + Tooltip), nie nur als Name. Keystones tragen einen doppelten Messing-Rahmen.
 - Popover nutzt `--color-surface-elevated` (`#201b14`), Messing-Rahmen (`#7a643d`) und innere dunkle Fuge (`inset 0 0 0 1px #0d0b08`).
 
 ### 5.6 `Callout`

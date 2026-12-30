@@ -5,7 +5,8 @@ import {
   type GemAttributeRequirements,
   type GemSocketColor,
 } from "@poe2-planner/domain";
-import { useCallback, useState, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
+import { useImageLoadState } from "./useImageLoadState";
 
 export interface GemColorTheme {
   readonly orbBackground: string;
@@ -149,40 +150,13 @@ export function GemIconOrb({
   const theme = GEM_COLOR_THEMES[color];
   const fallbackMonogram = monogram ?? getGemSocketMonogram(name);
 
-  // Track status keyed by the exact URL so switching gems resets cleanly without stale state.
-  const [imageState, setImageState] = useState<{
-    readonly url: string;
-    readonly status: "loaded" | "error";
-  } | null>(null);
-
-  const isLoaded =
-    iconUrl !== undefined &&
-    imageState?.url === iconUrl &&
-    imageState.status === "loaded";
-  const hasError =
-    iconUrl !== undefined &&
-    imageState?.url === iconUrl &&
-    imageState.status === "error";
-
-  const handleImageRef = useCallback(
-    (img: HTMLImageElement | null) => {
-      if (!img || !iconUrl || !img.complete) return;
-      const nextStatus = img.naturalWidth > 0 ? "loaded" : "error";
-      setImageState((prev) =>
-        prev?.url === iconUrl && prev.status === nextStatus
-          ? prev
-          : { url: iconUrl, status: nextStatus },
-      );
-    },
-    [iconUrl],
-  );
+  const { status, imageProps } = useImageLoadState(iconUrl);
+  const isLoaded = status === "loaded";
 
   return (
     <span
       data-testid="gem-icon-orb"
-      data-icon-state={
-        !iconUrl || hasError ? "fallback" : isLoaded ? "loaded" : "loading"
-      }
+      data-icon-state={status}
       style={getOrbStyle(theme.orbBackground)}
       className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-full font-bold tracking-tight text-white shadow-[inset_0_2px_4px_rgba(255,255,255,0.28)] ${className}`}
     >
@@ -195,18 +169,15 @@ export function GemIconOrb({
         {fallbackMonogram}
       </span>
 
-      {iconUrl && !hasError && (
+      {status !== "fallback" && (
         <img
-          ref={handleImageRef}
-          src={iconUrl}
+          {...imageProps}
           alt=""
           aria-hidden="true"
           loading="lazy"
           decoding="async"
           draggable={false}
           data-testid="gem-icon-image"
-          onLoad={() => setImageState({ url: iconUrl, status: "loaded" })}
-          onError={() => setImageState({ url: iconUrl, status: "error" })}
           className={`pointer-events-none absolute inset-0 h-full w-full rounded-full bg-surface-canvas object-cover transition-opacity duration-150 ${
             isLoaded ? "opacity-100" : "opacity-0"
           }`}

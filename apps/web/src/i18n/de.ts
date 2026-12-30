@@ -58,6 +58,14 @@ export const DE_MESSAGES: UiMessages = {
       "Weise im Makro-Board mindestens einen aktiven Skill zu, um kompatible Support-Gems zu entdecken, 2–5 Sockets zu bestücken und Varianten zu vergleichen.",
     supportLabEmptyCta: "Zum Makro-Board",
   },
+  passiveNotable: {
+    keystoneLabel: "Keystone",
+    drawbackLabel: "Nachteil",
+    reasonHeading: "Warum passt das?",
+    conditionMet: "Bedingung erfüllt",
+    conditionSituational: "Situativ",
+    conditionMissing: "Bedingung nicht erfüllt",
+  },
   passiveTreePreview: {
     sectionTitle: "Passiver Baum · Notable-Advisor",
     comingSoonBadge: "Meilenstein 2 · In Planung",

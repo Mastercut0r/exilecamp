@@ -17,6 +17,8 @@ export interface InfoTriggerProps
    */
   readonly inline?: boolean;
   readonly children: ReactNode;
+  /** Decorative element (e.g. an icon) before the label, not underlined. */
+  readonly leading?: ReactNode;
   /**
    * Optional popover content. When provided, `InfoTrigger` renders an accessible
    * `InfoTooltip` popover using the Wraeclast Brass elevated frame.
@@ -78,6 +80,7 @@ export function InfoTrigger({
   tone = "neutral",
   inline = false,
   children,
+  leading,
   tooltipContent,
   tooltipPlacement = "top",
   tooltipInteractive = false,
@@ -95,11 +98,22 @@ export function InfoTrigger({
   } ${inline ? INLINE_TONE_CLASSES[tone] : TONE_CLASSES[tone]} ${className}`.trim();
 
   const innerLabel = (
-    <span
-      className={`border-b border-dotted ${inline ? "" : "pb-[1px]"} ${UNDERLINE_TONE_CLASSES[tone]}`.trim()}
-    >
-      {children}
-    </span>
+    <>
+      {leading !== undefined && (
+        <span
+          className={
+            inline ? "mr-1 inline-flex align-middle" : "mr-2 inline-flex shrink-0"
+          }
+        >
+          {leading}
+        </span>
+      )}
+      <span
+        className={`border-b border-dotted ${inline ? "" : "pb-[1px]"} ${UNDERLINE_TONE_CLASSES[tone]}`.trim()}
+      >
+        {children}
+      </span>
+    </>
   );
 
   if (tooltipContent !== undefined) {

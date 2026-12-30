@@ -1,5 +1,7 @@
 import {
+  createContext,
   useCallback,
+  useContext,
   useEffect,
   useId,
   useLayoutEffect,
@@ -92,6 +94,13 @@ export function computeTooltipViewportPosition(
   };
 }
 
+/**
+ * Space-separated ids of all tooltips enclosing the current subtree. Nested
+ * popovers are portaled to `body`, so DOM containment alone cannot tell an
+ * outer tooltip that a pointer/focus target belongs to one of its children.
+ */
+const TooltipAncestryContext = createContext("");
+
 export interface InfoTooltipProps {
   /** Rich tooltip content (reusable for scaling glossary, socket summaries, and ingame keywords). */
   readonly content: ReactNode;
@@ -131,9 +140,11 @@ export function InfoTooltip({
   defaultOpen = false,
 }: InfoTooltipProps) {
   const tooltipId = useId();
+  const ancestry = useContext(TooltipAncestryContext);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const tooltipRef = useRef<HTMLDivElement | null>(null);
   const hoverCloseTimerRef = useRef<number | null>(null);
+  const restoringFocusRef = useRef(false);
 
   const [hovered, setHovered] = useState(defaultOpen);
   const [focused, setFocused] = useState(false);
@@ -176,6 +187,17 @@ export function InfoTooltip({
   }, [clearHoverCloseTimer]);
 
   useEffect(() => clearHoverCloseTimer, [clearHoverCloseTimer]);
+
+  /** True for the trigger, the popover, and every popover nested inside it. */
+  const ownsTarget = useCallback(
+    (target: EventTarget | null): boolean =>
+      target instanceof Node &&
+      (Boolean(triggerRef.current?.contains(target)) ||
+        Boolean(tooltipRef.current?.contains(target)) ||
+        (target instanceof Element &&
+          target.closest(`[data-tooltip-ancestry~="${tooltipId}"]`) !== null)),
+    [tooltipId],
+  );
 
   const updatePosition = useCallback(() => {
     if (
@@ -232,10 +254,7 @@ export function InfoTooltip({
       if (!(target instanceof Node)) {
         return;
       }
-      if (
-        triggerRef.current?.contains(target) ||
-        tooltipRef.current?.contains(target)
-      ) {
+      if (ownsTarget(target)) {
         return;
       }
       closeAll();
@@ -256,7 +275,7 @@ export function InfoTooltip({
       window.removeEventListener("scroll", handleReposition, true);
       document.removeEventListener("pointerdown", handlePointerDown);
     };
-  }, [isOpen, closeAll, updatePosition]);
+  }, [isOpen, closeAll, ownsTarget, updatePosition]);
 
   const tooltipElement = isOpen ? (
     <div
@@ -265,8 +284,12 @@ export function InfoTooltip({
       role="tooltip"
       data-testid={tooltipTestId ?? "info-tooltip-popover"}
       data-placement={position?.placement ?? preferredPlacement}
+      data-tooltip-ancestry={ancestry || undefined}
       onMouseEnter={interactive ? openHover : undefined}
       onMouseLeave={interactive ? scheduleCloseHover : undefined}
+      // Pin on use: drill-down can resize the popover away from the pointer.
+      // Capture phase, so enclosing tooltips are pinned along with this one.
+      onClickCapture={interactive ? () => setPinned(true) : undefined}
       onClick={
         interactive
           ? (event) => {
@@ -277,12 +300,7 @@ export function InfoTooltip({
       onBlur={
         interactive
           ? (event) => {
-              const nextTarget = event.relatedTarget;
-              if (
-                nextTarget instanceof Node &&
-                (tooltipRef.current?.contains(nextTarget) ||
-                  triggerRef.current?.contains(nextTarget))
-              ) {
+              if (ownsTarget(event.relatedTarget)) {
                 return;
               }
               setFocused(false);
@@ -295,7 +313,10 @@ export function InfoTooltip({
               if (event.key === "Escape") {
                 event.stopPropagation();
                 closeAll();
+                // Return focus without letting `onFocus` reopen the tooltip.
+                restoringFocusRef.current = true;
                 triggerRef.current?.focus();
+                restoringFocusRef.current = false;
               }
             }
           : undefined
@@ -318,7 +339,9 @@ export function InfoTooltip({
         interactive ? "pointer-events-auto" : "pointer-events-none"
       } ui-popover-frame z-[60] w-72 max-w-[calc(100vw-24px)] p-3 text-left ${tooltipClassName}`}
     >
-      {content}
+      <TooltipAncestryContext.Provider value={`${ancestry} ${tooltipId}`.trim()}>
+        {content}
+      </TooltipAncestryContext.Provider>
     </div>
   ) : null;
 
@@ -335,14 +358,11 @@ export function InfoTooltip({
         aria-expanded={isOpen}
         onMouseEnter={openHover}
         onMouseLeave={scheduleCloseHover}
-        onFocus={() => setFocused(true)}
+        onFocus={() => {
+          if (!restoringFocusRef.current) setFocused(true);
+        }}
         onBlur={(event) => {
-          const nextTarget = event.relatedTarget;
-          if (
-            interactive &&
-            nextTarget instanceof Node &&
-            tooltipRef.current?.contains(nextTarget)
-          ) {
+          if (interactive && ownsTarget(event.relatedTarget)) {
             return;
           }
           setFocused(false);
@@ -356,7 +376,8 @@ export function InfoTooltip({
           else setPinned(true);
         }}
         onKeyDown={(event) => {
-          if (event.key === "Escape") {
+          // When already closed, let Escape reach an enclosing tooltip or modal.
+          if (event.key === "Escape" && isOpen) {
             event.stopPropagation();
             closeAll();
           }

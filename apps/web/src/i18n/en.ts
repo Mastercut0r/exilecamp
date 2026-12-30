@@ -58,6 +58,14 @@ export const EN_MESSAGES: UiMessages = {
       "Assign at least one active skill on the Macro Board to explore compatible support gems, configure 2–5 sockets, and compare variants.",
     supportLabEmptyCta: "Go to Macro Board",
   },
+  passiveNotable: {
+    keystoneLabel: "Keystone",
+    drawbackLabel: "Drawback",
+    reasonHeading: "Why does this fit?",
+    conditionMet: "Condition met",
+    conditionSituational: "Situational",
+    conditionMissing: "Condition not met",
+  },
   passiveTreePreview: {
     sectionTitle: "Passive Tree · Notable-Advisor",
     comingSoonBadge: "Milestone 2 · Coming Soon",
