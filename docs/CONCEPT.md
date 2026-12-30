@@ -168,6 +168,7 @@ Validiert gegen `PathOfBuildingCommunity/PathOfBuilding-PoE2` (Branch `dev`, **P
 Layer 1 (generiert, nicht manuell editieren):
   data/generated/
     skills.json      # Aktive Skills + normalisierte Tags + abgeleitete Produces/Consumes
+    skill-levels.json # Werte je Gem-Stufe (Schaden, stufenabhängige Stats, Abklingzeit, Mana) für Skills + Zweit-Skills
     supports.json    # Supports + RPN-Regeln + gemFamily + Tier + auto-klassifizierte Effekte
     tree.json        # Kompakter, symmetrisierter Graph + Notables + Keystones + Koordinaten
 
@@ -184,7 +185,9 @@ Layer 2 (kuratiert, PR-freundlich, per Zod-Schema validiert):
 ```ts
 // Statische Spieldaten (Domain-Sicht)
 SkillDefinition     // id, name, gemType, tier, spiritReservation?, weaponReqs[], tags[], skillTypes[],
-                    // produces[], consumes[], description
+                    // produces[], consumes[], description, secondarySkills[]?
+SkillLevelTable     // effectId, maxLevel, cooldownSeconds?, manaCost?, parts[] (damageMultiplier?, stats[]);
+                    // compareSkillLevels vergleicht zwei Gem-Stufen samt Zweit-Skills und Sprüngen
 SupportDefinition   // id, name, gemFamily, tier, isLineage, requireExpr(RPN), excludeExpr(RPN), addSkillTypes[],
                     // manaMultiplier, intents[], effects[], drawbacks[], addsProduces[], curatedNotes?
 PassiveTreeGraph    // classes[], nodesById, adjacencyList (symmetrisch), notableIds[], keystoneIds[], anointOnlyIds[]

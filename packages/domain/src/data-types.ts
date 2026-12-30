@@ -194,6 +194,22 @@ export interface MetaSocketRules {
   readonly addSkillTypes: readonly string[];
 }
 
+/**
+ * A further active skill granted by the same gem that PoB2 models as its own
+ * effect (e.g. Lunar Blessing's Moonbeam). It shares the gem's level and is
+ * supported independently of the main skill.
+ */
+export interface SecondarySkillDefinition {
+  /** PoB2 effect ID, also the key into `skill-levels.json`. */
+  readonly effectId: string;
+  readonly name: string;
+  readonly skillTypes: readonly string[];
+  readonly castTime?: number;
+  readonly constantStats: readonly StatValue[];
+  readonly stats: readonly string[];
+  readonly skillParts?: readonly SkillPartMechanics[];
+}
+
 export interface SkillDefinition {
   readonly id: string;
   readonly name: string;
@@ -219,6 +235,8 @@ export interface SkillDefinition {
   readonly stats: readonly string[];
   /** Structured per-statSet mechanics extracted deterministically from PoB2 statSets. */
   readonly skillParts?: readonly SkillPartMechanics[];
+  /** Further active skills of this gem in PoB2 order, without support effects. */
+  readonly secondarySkills?: readonly SecondarySkillDefinition[];
   /** A timed Chaos DoT and Decay in the same stat set. */
   readonly timedChaosDoT?: true;
   /** Verified launch pattern from complete PoB stat sets, before display deduplication. */
@@ -354,6 +372,44 @@ export interface GeneratedSkillsDataset {
   readonly meta: GeneratedDatasetMeta;
   readonly skillTypes: readonly string[];
   readonly skills: readonly SkillDefinition[];
+}
+
+/**
+ * A value per gem level: a plain number when it never changes, otherwise one
+ * entry per level starting at gem level 1.
+ */
+export type LevelSeries = number | readonly number[];
+
+export interface SkillLevelStat {
+  readonly id: string;
+  readonly values: LevelSeries;
+}
+
+export interface SkillLevelPart {
+  /** PoB2 statSet label, matching `SkillPartMechanics.label`. */
+  readonly label?: string;
+  /** Attack damage as a factor of weapon damage (1.25 = 125%). */
+  readonly damageMultiplier?: LevelSeries;
+  /** Stats that carry a value in the level table, in PoB2 order. */
+  readonly stats: readonly SkillLevelStat[];
+}
+
+export interface SkillLevelTable {
+  readonly effectId: string;
+  /** Highest gem level in the data. Fixed-level skills only have constant values. */
+  readonly maxLevel: number;
+  readonly cooldownSeconds?: LevelSeries;
+  readonly storedUses?: LevelSeries;
+  readonly manaCost?: LevelSeries;
+  /** More or less attack speed than the weapon (-25 = 75% of its speed). */
+  readonly attackSpeedModifierPercent?: LevelSeries;
+  readonly parts: readonly SkillLevelPart[];
+}
+
+export interface GeneratedSkillLevelsDataset {
+  readonly meta: GeneratedDatasetMeta;
+  /** One table per main or secondary skill effect, sorted by `effectId`. */
+  readonly tables: readonly SkillLevelTable[];
 }
 
 export interface GeneratedSupportsDataset {

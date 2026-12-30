@@ -56,6 +56,24 @@ Für den PO-Spieltest wurden ganze Sekunden der beobachteten Buffdauer gemeldet:
 - **Einordnung:** Bei 48 Rausch sprechen die gemessenen `16 s` klar für das Basisdauer-Modell (`16,10 s`) und gegen eine Skalierung des Rauschanteils (`18,98 s`). Bei 0 Rausch unterscheiden sich die beiden Modelle rechnerisch nicht (`6,50 s`). Die alternative Rechnung auf die Gesamtdauer verbleibt ausschließlich hier in der Dokumentation und wird nicht in der Spieleransicht gezeigt.
 - **Grenzen der Evidenz:** Für Verlängerte Dauer II (`+35 %`, rechnerisch `+1,75 s` auf die Basis bzw. `16,35 s` bei 48 Rausch; `19,71 s` bei alternativer Skalierung der Gesamtdauer) liegt noch keine separate Spielmessung vor. Patchstand und Messgenauigkeit (Anzeige/Rundung in ganzen Sekunden im Spiel) wurden nicht dokumentiert. Weitere Dauerboni aus Baum, Ausrüstung oder zusätzlichen Supports werden nicht pauschal aufsummiert.
 
+## Mondsegen × +1 Stufe [#229](https://github.com/Mastercut0r/path-of-exile-2/issues/229)
+
+Kältebeherrschung hebt Mondsegen um eine Stufe. Von 20 auf 21 ändern sich laut PoB2 der Buff (59 → 60 % Schaden als Kälte), der Mondstrahl (235 → 251 %) und seine Zusatzstrahlen (5 → 6). Der Zusatzstrahl kommt nur auf einzelnen Stufen dazu.
+
+Grobe Rechnung für die Referenzfälle in `support-ranking-reference.test.ts`, keine Messung:
+
+- **Annahmen:** Mondsegen mit 22 s Abklingzeit und 48 Rausch hält 14,6 s. Der Hauptangriff verursacht 250 % Waffenschaden pro Sekunde. Der Mondstrahl löst einmal pro Sekunde aus. Mana ist nie knapp.
+- **Spanne:** Untergrenze mit einem treffenden Strahl je Auslösung, Obergrenze mit allen Strahlen (6, ab Stufe 21 7).
+
+| Support | Dauerkampf | Buff läuft ohnehin durch |
+| --- | ---: | ---: |
+| Abklingzeit II | +23 bis 35 % | 0 % |
+| Kältebeherrschung | +3 bis 21 % | +4 bis 22 % |
+| Verlängerte Dauer II (nur Basisdauer) | +7 bis 10 % | 0 % |
+| Effizienz | 0 % | 0 % |
+
+Belastbar ist daraus nur die Reihenfolge zu Effizienz und im Dauerkampf Abklingzeit vor Kältebeherrschung. Zwischen Kältebeherrschung und Verlängerte Dauer entscheidet, wie viele Strahlen treffen.
+
 ## Kleinster Schritt für den Pilot
 
 Den vorhandenen [Rankinggrund aus #148](../packages/domain/src/support-ranking.ts) auf der Karte aus #149 beibehalten. In der Domain die Bedingung mit dem passenden Effekt der **sichtbaren** Stufe verbinden. Für eigenes Einfrieren `selfTriggerMechanics` gegen `blockedMechanics` des Zielskills prüfen. Für Verbrauch `targetStateMechanics` und `explicitConsumes` nutzen. Das Verbot des Supports verhindert das eigene Einfrieren, nicht den Verbrauch. Die [Wirkungsfilter aus #147](../packages/domain/src/support-effects.ts) kennen Tempo, Wut und Nahdistanz. Keiner trifft hier zu.

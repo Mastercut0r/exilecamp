@@ -9,6 +9,7 @@ import {
   type GeneratedSupportsDataset,
   type GeneratedTreeDataset,
   type MechanicTag,
+  type SecondarySkillDefinition,
   type SkillDefinition,
   type SkillPartConversionElement,
   type SkillPartMechanics,
@@ -73,6 +74,10 @@ import {
   type SkippedPassiveIcon,
 } from "./parse-tree-icons.js";
 import {
+  buildSkillLevelsDataset,
+  serializeSkillLevelsDataset,
+} from "./skill-level-tables.js";
+import {
   buildStatTranslationCatalog,
   mapScopeToRepoePaths,
   translateSkillCoreEffects,
@@ -85,6 +90,8 @@ export interface SyncSummary {
   readonly skillIconCount: number;
   readonly supportIconCount: number;
   readonly skillCoreEffectCount: number;
+  readonly secondarySkillCount: number;
+  readonly skillLevelTableCount: number;
   readonly curatedSkillCount: number;
   readonly curatedSupportCount: number;
   readonly scalingGlossaryCount: number;
@@ -93,6 +100,8 @@ export interface SyncSummary {
   readonly supportIntentCounts: Readonly<Record<SupportIntent, number>>;
   readonly unclassifiedSupportCount: number;
   readonly unresolvedGemEffects: readonly string[];
+  /** Secondary effects of active gems that no loaded Lua file defines. */
+  readonly unresolvedSecondaryEffects: readonly string[];
   readonly treeNodeCount: number;
   readonly connectedMainNotables: number;
   readonly anointOnlyNotables: number;
@@ -328,6 +337,28 @@ export function classifyProjectileLaunch(sets: RawSkillEffect["statSets"]): Skil
   }
 }
 
+function extractSecondarySkills(
+  gem: RawGemEntry,
+  effectsById: ReadonlyMap<string, RawSkillEffect>,
+): SecondarySkillDefinition[] {
+  return gem.additionalGrantedEffectIds.flatMap((id) => {
+    const effect = effectsById.get(id);
+    if (!effect || effect.support) return [];
+    const skillParts = extractSkillPartMechanics(effect.statSets);
+    return [
+      {
+        effectId: effect.id,
+        name: effect.name,
+        skillTypes: effect.skillTypes,
+        ...(effect.castTime !== undefined ? { castTime: effect.castTime } : {}),
+        constantStats: effect.constantStats,
+        stats: effect.stats,
+        ...(skillParts ? { skillParts } : {}),
+      },
+    ];
+  });
+}
+
 export function buildSkillsAndSupportsDatasets(params: {
   meta: GeneratedDatasetMeta;
   skillTypes: readonly string[];
@@ -342,10 +373,12 @@ export function buildSkillsAndSupportsDatasets(params: {
   skillsDataset: GeneratedSkillsDataset;
   supportsDataset: GeneratedSupportsDataset;
   unresolvedGemEffects: string[];
+  unresolvedSecondaryEffects: string[];
 } {
   let skills: SkillDefinition[] = [];
   let supports: SupportDefinition[] = [];
   const unresolvedGemEffects: string[] = [];
+  const unresolvedSecondaryEffects: string[] = [];
 
   for (const gem of params.gems) {
     const de = params.germanGemNames?.get(gem.gemId);
@@ -443,6 +476,12 @@ export function buildSkillsAndSupportsDatasets(params: {
 
       const projectileLaunch = classifyProjectileLaunch(effect?.statSets ?? []);
       const skillParts = extractSkillPartMechanics(effect?.statSets ?? []);
+      const secondarySkills = extractSecondarySkills(gem, params.effectsById);
+      unresolvedSecondaryEffects.push(
+        ...gem.additionalGrantedEffectIds.filter(
+          (id) => !params.effectsById.has(id),
+        ),
+      );
       const timedChaosDoT = effect?.statSets.some((set) =>
         set.stats.includes("base_chaos_damage_to_deal_per_minute") &&
         set.stats.includes("base_decay_to_inflict_per_minute") &&
@@ -475,6 +514,7 @@ export function buildSkillsAndSupportsDatasets(params: {
         constantStats,
         stats,
         ...(skillParts ? { skillParts } : {}),
+        ...(secondarySkills.length > 0 ? { secondarySkills } : {}),
         ...(projectileLaunch ? { projectileLaunch } : {}),
         ...(timedChaosDoT ? { timedChaosDoT: true } : {}),
         ...(translatedEffects && translatedEffects.coreEffects.length > 0
@@ -503,6 +543,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   skills.sort((a, b) => a.id.localeCompare(b.id));
   supports.sort((a, b) => a.id.localeCompare(b.id));
   unresolvedGemEffects.sort();
+  unresolvedSecondaryEffects.sort();
 
   const seenSkillIds = new Set<string>();
   for (const s of skills) {
@@ -553,6 +594,7 @@ export function buildSkillsAndSupportsDatasets(params: {
       supports,
     },
     unresolvedGemEffects,
+    unresolvedSecondaryEffects,
   };
 }
 
@@ -692,24 +734,34 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
 
   const curated = await loadCuratedData(config.curatedDir);
 
-  const { skillsDataset, supportsDataset, unresolvedGemEffects } =
-    buildSkillsAndSupportsDatasets({
-      meta,
-      skillTypes,
+  const {
+    skillsDataset,
+    supportsDataset,
+    unresolvedGemEffects,
+    unresolvedSecondaryEffects,
+  } = buildSkillsAndSupportsDatasets({
+    meta,
+    skillTypes,
+    gems,
+    effectsById,
+    gemIcons,
+    germanGemNames: parseGermanGemNames(
+      loadedRepoe.get("data/German/skill_gems.json")!,
       gems,
-      effectsById,
-      gemIcons,
-      germanGemNames: parseGermanGemNames(
-        loadedRepoe.get("data/German/skill_gems.json")!,
-        gems,
-      ),
-      germanSupportDescriptions: parseGermanSupportDescriptions(
-        loadedRepoe.get("data/German/skill_gems.json")!,
-        gems,
-      ),
-      statCatalog,
-      curated,
-    });
+    ),
+    germanSupportDescriptions: parseGermanSupportDescriptions(
+      loadedRepoe.get("data/German/skill_gems.json")!,
+      gems,
+    ),
+    statCatalog,
+    curated,
+  });
+
+  const skillLevelsDataset = buildSkillLevelsDataset(
+    meta,
+    skillsDataset.skills,
+    effectsById,
+  );
 
   const rawTreeJsonText = loaded.get(`src/TreeData/${config.treeVersion}/tree.json`)!;
   const rawTree = JSON.parse(rawTreeJsonText) as RawPob2TreeJson;
@@ -786,6 +838,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   await mkdir(config.outputDir, { recursive: true });
 
   const skillsPath = path.join(config.outputDir, "skills.json");
+  const skillLevelsPath = path.join(config.outputDir, "skill-levels.json");
   const supportsPath = path.join(config.outputDir, "supports.json");
   const treePath = path.join(config.outputDir, "tree.json");
   const scalingGlossaryPath = path.join(
@@ -797,6 +850,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
 
   await Promise.all([
     writeFile(skillsPath, `${JSON.stringify(skillsDataset, null, 2)}\n`, "utf8"),
+    writeFile(
+      skillLevelsPath,
+      serializeSkillLevelsDataset(skillLevelsDataset),
+      "utf8",
+    ),
     writeFile(
       supportsPath,
       `${JSON.stringify(supportsDataset, null, 2)}\n`,
@@ -857,6 +915,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     skillCoreEffectCount: skillsDataset.skills.filter(
       (s) => (s.coreEffects?.length ?? 0) > 0,
     ).length,
+    secondarySkillCount: skillsDataset.skills.reduce(
+      (sum, skill) => sum + (skill.secondarySkills?.length ?? 0),
+      0,
+    ),
+    skillLevelTableCount: skillLevelsDataset.tables.length,
     curatedSkillCount: skillsDataset.skills.filter((s) => s.isCurated).length,
     curatedSupportCount: supportsDataset.supports.filter((s) => s.isCurated)
       .length,
@@ -866,6 +929,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     supportIntentCounts,
     unclassifiedSupportCount,
     unresolvedGemEffects,
+    unresolvedSecondaryEffects,
     treeNodeCount: treeDataset.nodes.length,
     connectedMainNotables,
     anointOnlyNotables,
@@ -877,6 +941,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     skippedPassiveIcons: extractedIcons.skipped,
     outputFiles: [
       skillsPath,
+      skillLevelsPath,
       supportsPath,
       treePath,
       scalingGlossaryPath,

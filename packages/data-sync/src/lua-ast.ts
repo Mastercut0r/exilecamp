@@ -30,6 +30,25 @@ export interface RawQualityStat {
   readonly statSetIndices: readonly number[];
 }
 
+/** One row of a skill effect's `levels` table. */
+export interface RawSkillLevel {
+  readonly level: number;
+  readonly baseMultiplier?: number;
+  readonly cooldown?: number;
+  readonly storedUses?: number;
+  readonly manaCost?: number;
+  readonly attackSpeedMultiplier?: number;
+}
+
+/** One row of a statSet's `levels` table. */
+export interface RawStatSetLevel {
+  readonly level: number;
+  /** Overrides the skill effect's multiplier on this level. */
+  readonly baseMultiplier?: number;
+  /** Values aligned with `stats` (undefined for flag-only stats). */
+  readonly values: readonly (number | undefined)[];
+}
+
 export interface RawSkillStatSet {
   readonly label?: string;
   readonly statDescriptionScope?: string;
@@ -41,6 +60,8 @@ export interface RawSkillStatSet {
   readonly level1Values: readonly (number | undefined)[];
   /** Values at Gem Level 20 (or highest level <= 20) aligned with `stats`. */
   readonly level20Values: readonly (number | undefined)[];
+  /** Every declared gem level, sorted ascending. */
+  readonly levels?: readonly RawStatSetLevel[];
 }
 
 export interface RawSkillEffect {
@@ -64,6 +85,8 @@ export interface RawSkillEffect {
   readonly stats: readonly string[];
   readonly qualityStats: readonly RawQualityStat[];
   readonly statSets: readonly RawSkillStatSet[];
+  /** Every declared gem level, sorted ascending. */
+  readonly levels: readonly RawSkillLevel[];
 }
 
 function decodeLuaString(node: luaparse.StringLiteral): string {
@@ -376,13 +399,19 @@ function readSkillStatSet(setTable: LuaTableConstructor): RawSkillStatSet {
 
   let level1Table: LuaTableConstructor | undefined;
   let level20Table: LuaTableConstructor | undefined;
+  let levels: RawStatSetLevel[] = [];
 
   const levelsExpr = getTableField(setTable, "levels");
   if (levelsExpr?.type === "TableConstructorExpression") {
-    const levelEntries = getSortedNumericTableEntries(levelsExpr).filter(
-      (entry): entry is { readonly index: number; readonly value: LuaTableConstructor } =>
-        entry.value.type === "TableConstructorExpression",
-    );
+    const levelEntries = getLevelRows(levelsExpr);
+    levels = levelEntries.map(({ index, value }) => {
+      const baseMultiplier = readNumberField(value, "baseMultiplier");
+      return {
+        level: index,
+        ...(baseMultiplier !== undefined ? { baseMultiplier } : {}),
+        values: readStatSetLevelValues(value, stats.length, effectiveness),
+      };
+    });
     level1Table =
       levelEntries.find((e) => e.index === 1)?.value ?? levelEntries[0]?.value;
     const upTo20 = levelEntries.filter((e) => e.index <= 20);
@@ -406,6 +435,36 @@ function readSkillStatSet(setTable: LuaTableConstructor): RawSkillStatSet {
       level20Table,
       stats.length,
       effectiveness,
+    ),
+    levels,
+  };
+}
+
+function getLevelRows(
+  table: LuaTableConstructor,
+): { readonly index: number; readonly value: LuaTableConstructor }[] {
+  return getSortedNumericTableEntries(table).filter(
+    (entry): entry is { readonly index: number; readonly value: LuaTableConstructor } =>
+      entry.value.type === "TableConstructorExpression",
+  );
+}
+
+function readSkillLevel(level: number, row: LuaTableConstructor): RawSkillLevel {
+  const costExpr = getTableField(row, "cost");
+  const optional = {
+    baseMultiplier: readNumberField(row, "baseMultiplier"),
+    cooldown: readNumberField(row, "cooldown"),
+    storedUses: readNumberField(row, "storedUses"),
+    manaCost:
+      costExpr?.type === "TableConstructorExpression"
+        ? readNumberField(costExpr, "Mana")
+        : undefined,
+    attackSpeedMultiplier: readNumberField(row, "attackSpeedMultiplier"),
+  };
+  return {
+    level,
+    ...Object.fromEntries(
+      Object.entries(optional).filter(([, value]) => value !== undefined),
     ),
   };
 }
@@ -590,9 +649,13 @@ export function parseSkillsLua(luaSource: string): Map<string, RawSkillEffect> {
     let baseManaCost: number | undefined;
     let spiritReservation: number | undefined;
     let manaMultiplier = 0;
+    let levels: RawSkillLevel[] = [];
 
     const levelsExpr = getTableField(tbl, "levels");
     if (levelsExpr?.type === "TableConstructorExpression") {
+      levels = getLevelRows(levelsExpr).map(({ index, value }) =>
+        readSkillLevel(index, value),
+      );
       const level1 = getNumericTableEntry(levelsExpr, 1);
       if (level1?.type === "TableConstructorExpression") {
         const mult = readNumberField(level1, "manaMultiplier");
@@ -651,6 +714,7 @@ export function parseSkillsLua(luaSource: string): Map<string, RawSkillEffect> {
       stats,
       qualityStats,
       statSets,
+      levels,
     });
   }
 
