@@ -9,6 +9,9 @@ import { describe, expect, it } from "vitest";
 import { convertBuilds } from "./convert.js";
 import sample from "./fixtures/sample.json";
 
+// `--import tsx` is resolved from the working directory.
+const packageDir = fileURLToPath(new URL("../..", import.meta.url));
+
 function snapshot(...groups: string[][]) {
   const skills = groups.map(ids =>
     "<Skill>" + ids.map(id => '<Gem variantId="' + id + '"/>').join("") + "</Skill>").join("");
@@ -109,7 +112,7 @@ describe("offline build conversion", () => {
       raw.cases.push({ ...raw.cases[0]!, caseId: "case-000002", code: "private!" });
       writeFileSync(file, JSON.stringify(raw));
       const cli = fileURLToPath(new URL("./convert-cli.ts", import.meta.url));
-      const run = () => spawnSync(process.execPath, ["--import", "tsx", cli, file, out], { encoding: "utf8" });
+      const run = () => spawnSync(process.execPath, ["--import", "tsx", cli, file, out], { cwd: packageDir, encoding: "utf8" });
       const result = run();
       expect(result.status).toBe(5);
       const json = readFileSync(join(out, "case-000001.json"), "utf8");

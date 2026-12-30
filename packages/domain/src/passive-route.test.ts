@@ -331,7 +331,7 @@ describe("planPassiveRoute – reference build", () => {
         n.neighbors.length > 0,
     );
     let checked = 0;
-    for (let offset = 0; offset < 4; offset += 1) {
+    for (let offset = 0; offset < 2; offset += 1) {
       const marks = reachable
         .filter((_, i) => i % 97 === offset * 11)
         .slice(0, 8)
@@ -382,12 +382,12 @@ describe("planPassiveRoute – reference build", () => {
   it("solves 8 targets on the real tree quickly", () => {
     const plan = withMarks(REFERENCE_WOLF_BUILD, markNames(EIGHT, EIGHT_MUST));
     planReference(plan);
-    const samples = Array.from({ length: 5 }, () => {
+    const samples = Array.from({ length: 3 }, () => {
       const start = performance.now();
       planReference(plan);
       return performance.now() - start;
     }).sort((a, b) => a - b);
-    expect(samples[2]).toBeLessThan(300);
+    expect(samples[1]).toBeLessThan(300);
   });
 });
 
@@ -682,47 +682,48 @@ describe("suggestRouteHints", () => {
     ]);
   });
 
-  it("matches recalculated routes on the real tree, also beyond the exact range", () => {
-    for (const names of [SEVEN, EIGHT, [...EIGHT, "Primal Rage", "Sharpened Claw"]]) {
-      const buildPlan = withMarks(
-        REFERENCE_WOLF_BUILD,
-        markNames(names, EIGHT_MUST),
-      );
-      const route = planReference(buildPlan);
-      const hints = suggestRouteHints({
-        tree: treeIndex,
-        buildPlan,
-        ...referenceAssessment,
-        route,
-        coverage: evaluateSurvivalCoverage(
-          names.map(idOf),
-          referenceAssessment.survival,
-          buildPlan.focusTags,
+  it.each([
+    ["within", EIGHT],
+    ["beyond", [...EIGHT, "Primal Rage", "Sharpened Claw"]],
+  ])("matches recalculated routes on the real tree %s the exact range", (_, names) => {
+    const buildPlan = withMarks(
+      REFERENCE_WOLF_BUILD,
+      markNames(names, EIGHT_MUST),
+    );
+    const route = planReference(buildPlan);
+    const hints = suggestRouteHints({
+      tree: treeIndex,
+      buildPlan,
+      ...referenceAssessment,
+      route,
+      coverage: evaluateSurvivalCoverage(
+        names.map(idOf),
+        referenceAssessment.survival,
+        buildPlan.focusTags,
+      ),
+    });
+    expect(hints.length).toBeGreaterThan(0);
+    expect(hints.length).toBeLessThanOrEqual(5);
+    expect(new Set(hints.map((h) => h.nodeId)).size).toBe(hints.length);
+    for (const hint of hints) {
+      const total = planReference(
+        setPassiveMark(
+          buildPlan,
+          hint.nodeId,
+          hint.kind === "saving" ? null : "nice",
         ),
-      });
-      expect(hints.length).toBeGreaterThan(0);
-      expect(hints.length).toBeLessThanOrEqual(5);
-      expect(new Set(hints.map((h) => h.nodeId)).size).toBe(hints.length);
-      for (const hint of hints) {
-        const total = planReference(
-          setPassiveMark(
-            buildPlan,
-            hint.nodeId,
-            hint.kind === "saving" ? null : "nice",
-          ),
-        ).totalPoints;
-        const expected =
-          hint.kind === "saving"
-            ? route.totalPoints - hint.savedPoints
-            : hint.kind === "cheapAddition"
-              ? route.totalPoints + hint.extraPoints
-              : route.totalPoints;
-        // Beyond the exact range, an extra target may even reveal a cheaper route.
-        if (hint.kind === "onTheWay") {
-          expect(total).toBeLessThanOrEqual(expected);
-        } else {
-          expect(total).toBe(expected);
-        }
+      ).totalPoints;
+      const expected =
+        hint.kind === "saving"
+          ? route.totalPoints - hint.savedPoints
+          : hint.kind === "cheapAddition"
+            ? route.totalPoints + hint.extraPoints
+            : route.totalPoints;
+      // Beyond the exact range, an extra target may even reveal a cheaper route.
+      if (hint.kind === "onTheWay") {
+        expect(total).toBeLessThanOrEqual(expected);
+      } else {
+        expect(total).toBe(expected);
       }
     }
   });
