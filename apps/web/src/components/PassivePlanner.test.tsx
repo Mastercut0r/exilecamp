@@ -148,9 +148,38 @@ describe("PassivePlanner", () => {
     await click(buttonIn(life().querySelector("article")!, "Muss"));
     expect(life().querySelector('[data-level="thin"]')).not.toBeNull();
     expect(ids()).toEqual(before);
+  });
 
+  it("opens and closes the generally useful group next to goals", async () => {
+    await render();
+    const general = () =>
+      find("passive-group-survival-general") as HTMLDetailsElement;
+    const summary = () => general().querySelector("summary")!;
+    expect(general().open).toBe(false);
+    expect(summary().textContent).toMatch(/^Allgemein nützlich \(\d+\)$/);
+
+    await click(summary());
+    expect(general().open).toBe(true);
+    expect(cardsIn("passive-group-survival-general")).toBe(6);
     await click(find("passive-more-survival-general")!);
-    expect(cardsIn("passive-group-survival-general")).toBeGreaterThan(0);
+    expect(cardsIn("passive-group-survival-general")).toBe(18);
+
+    await click(summary());
+    expect(general().open).toBe(false);
+    expect(cardsIn("passive-group-survival-general")).toBe(0);
+  });
+
+  it("follows the goals until the user toggles the generally useful group", async () => {
+    build = { ...REFERENCE_WOLF_BUILD, focusTags: [] };
+    await render();
+    const general = () =>
+      find("passive-group-survival-general") as HTMLDetailsElement;
+    expect(general().open).toBe(true);
+    expect(cardsIn("passive-group-survival-general")).toBe(6);
+
+    build = REFERENCE_WOLF_BUILD;
+    await render();
+    expect(general().open).toBe(false);
   });
 
   it("marks, changes the level, and removes a mark without rating again", async () => {

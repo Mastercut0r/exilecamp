@@ -191,14 +191,13 @@ function PassiveDiscoveryPanel({
     () => groupSurvivalByGoal(discovery, goals),
     [discovery, goals],
   );
+  const [generalToggled, setGeneralToggled] = useState<boolean>();
+  // Starts collapsed next to goal groups, so that the damage section stays close.
+  const generalOpen = generalToggled ?? goals.length === 0;
   /** Groups that do not start with `INITIAL_CARD_COUNT` cards. */
-  const initialCounts: Readonly<Record<string, number>> = {
-    ...Object.fromEntries(
-      goals.map((goal) => [getGoalGroupKey(goal), INITIAL_GOAL_CARD_COUNT]),
-    ),
-    // Collapsed, so that the damage section stays close.
-    [SURVIVAL_GENERAL_GROUP]: goals.length > 0 ? 0 : INITIAL_CARD_COUNT,
-  };
+  const initialCounts: Readonly<Record<string, number>> = Object.fromEntries(
+    goals.map((goal) => [getGoalGroupKey(goal), INITIAL_GOAL_CARD_COUNT]),
+  );
   const takeVisible = (groupKey: string, nodeIds: readonly number[]) =>
     nodeIds.slice(
       0,
@@ -246,7 +245,9 @@ function PassiveDiscoveryPanel({
     ...survivalGroups.goals.flatMap(({ goal, nodeIds }) =>
       takeVisible(getGoalGroupKey(goal), nodeIds),
     ),
-    ...takeVisible(SURVIVAL_GENERAL_GROUP, survivalGroups.generalNodeIds),
+    ...(generalOpen
+      ? takeVisible(SURVIVAL_GENERAL_GROUP, survivalGroups.generalNodeIds)
+      : []),
     ...view.groups.flatMap((group) =>
       takeVisible(getGroupKey(group), group.nodeIds),
     ),
@@ -285,27 +286,25 @@ function PassiveDiscoveryPanel({
     const remaining = nodeIds.length - visible.length;
     return (
       <>
-        {visible.length > 0 && (
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {visible.map((nodeId) => (
-              <li key={nodeId} data-node-id={nodeId} className="min-w-0">
-                <PassiveDiscoveryCard
-                  nodeId={nodeId}
-                  section={section}
-                  tree={tree}
-                  className={meta.className}
-                  discovery={discovery}
-                  skillNameBySlotId={skillNameBySlotId}
-                  locale={locale}
-                  priority={priorityById.get(nodeId) ?? null}
-                  extraPoints={getExtraPoints(nodeId)}
-                  isOwned={ownedNodeIds.has(nodeId)}
-                  onMark={handleMark}
-                />
-              </li>
-            ))}
-          </ul>
-        )}
+        <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {visible.map((nodeId) => (
+            <li key={nodeId} data-node-id={nodeId} className="min-w-0">
+              <PassiveDiscoveryCard
+                nodeId={nodeId}
+                section={section}
+                tree={tree}
+                className={meta.className}
+                discovery={discovery}
+                skillNameBySlotId={skillNameBySlotId}
+                locale={locale}
+                priority={priorityById.get(nodeId) ?? null}
+                extraPoints={getExtraPoints(nodeId)}
+                isOwned={ownedNodeIds.has(nodeId)}
+                onMark={handleMark}
+              />
+            </li>
+          ))}
+        </ul>
         {remaining > 0 && (
           <Button
             size="sm"
@@ -317,9 +316,7 @@ function PassiveDiscoveryPanel({
               }))
             }
           >
-            {visible.length > 0
-              ? copy.showMore(remaining)
-              : copy.showGroup(remaining)}
+            {copy.showMore(remaining)}
           </Button>
         )}
       </>
@@ -381,13 +378,30 @@ function PassiveDiscoveryPanel({
             );
           })}
           {survivalGroups.generalNodeIds.length > 0 && (
-            <NotableGroup id={SURVIVAL_GENERAL_GROUP} title={copy.generallyUseful}>
-              {renderCards(
-                SURVIVAL_GENERAL_GROUP,
-                survivalGroups.generalNodeIds,
-                "survival",
+            <details
+              data-testid="passive-group-survival-general"
+              open={generalOpen}
+              onToggle={(event) => {
+                // Also fires on mount when open. Only a change is the user's choice.
+                const { open } = event.currentTarget;
+                if (open !== generalOpen) setGeneralToggled(open);
+              }}
+            >
+              <summary className="cursor-pointer text-accent-brass-bright">
+                <h3 className="font-display inline text-base font-semibold">
+                  {copy.generallyUsefulTitle(survivalGroups.generalNodeIds.length)}
+                </h3>
+              </summary>
+              {generalOpen && (
+                <div className="mt-3 space-y-3">
+                  {renderCards(
+                    SURVIVAL_GENERAL_GROUP,
+                    survivalGroups.generalNodeIds,
+                    "survival",
+                  )}
+                </div>
               )}
-            </NotableGroup>
+            </details>
           )}
         </SectionPanel>
 
