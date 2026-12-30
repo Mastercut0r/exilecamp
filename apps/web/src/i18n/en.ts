@@ -593,6 +593,12 @@ export const EN_MESSAGES: UiMessages = {
     targetScopeMainOnlyPrefix: "Only",
     targetScopeSocketedOnlyPrefix: "Only",
     targetScopeMixedPrefix: "Supports",
+    targetScopeUnnamedSecondary: "this gem's additional skill",
+    targetScopeSecondaryOnly: (main, secondary) =>
+      `Only affects ${secondary}, not ${main} itself`,
+    targetScopeMainAndSecondary: (main, secondary) =>
+      `Affects ${main} and ${secondary}`,
+    targetScopeMainWithoutSecondary: (main) => `Only affects ${main} itself`,
     rankingReasonKindProvenConflict: "Cannot apply",
     rankingReasonKindLocalConflict: "Conflict",
     rankingReasonKindLocalTradeoff: "Local trade-off",

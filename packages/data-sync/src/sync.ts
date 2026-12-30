@@ -55,8 +55,10 @@ import {
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import {
   cleanSupportDescriptionText,
+  cleanSkillDisplayName,
   parseGermanGemNames,
   parseGermanNotableNames,
+  parseGermanSkillNames,
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
 import {
@@ -342,15 +344,19 @@ export function classifyProjectileLaunch(sets: RawSkillEffect["statSets"]): Skil
 function extractSecondarySkills(
   gem: RawGemEntry,
   effectsById: ReadonlyMap<string, RawSkillEffect>,
+  germanSkillNames?: ReadonlyMap<string, string>,
 ): SecondarySkillDefinition[] {
   return gem.additionalGrantedEffectIds.flatMap((id) => {
     const effect = effectsById.get(id);
     if (!effect || effect.support) return [];
     const skillParts = extractSkillPartMechanics(effect.statSets);
+    const en = cleanSkillDisplayName(effect.name);
+    const de = germanSkillNames?.get(effect.id);
     return [
       {
         effectId: effect.id,
         name: effect.name,
+        ...(en ? { localizedName: de ? { en, de } : { en } } : {}),
         skillTypes: effect.skillTypes,
         ...(effect.castTime !== undefined ? { castTime: effect.castTime } : {}),
         constantStats: effect.constantStats,
@@ -368,6 +374,7 @@ export function buildSkillsAndSupportsDatasets(params: {
   effectsById: ReadonlyMap<string, RawSkillEffect>;
   gemIcons?: GemIconLookup;
   germanGemNames?: ReadonlyMap<string, string>;
+  germanSkillNames?: ReadonlyMap<string, string>;
   germanSupportDescriptions?: ReadonlyMap<string, string>;
   statCatalog?: StatTranslationCatalog;
   curated?: LoadedCuratedData;
@@ -478,7 +485,11 @@ export function buildSkillsAndSupportsDatasets(params: {
 
       const projectileLaunch = classifyProjectileLaunch(effect?.statSets ?? []);
       const skillParts = extractSkillPartMechanics(effect?.statSets ?? []);
-      const secondarySkills = extractSecondarySkills(gem, params.effectsById);
+      const secondarySkills = extractSecondarySkills(
+        gem,
+        params.effectsById,
+        params.germanSkillNames,
+      );
       unresolvedSecondaryEffects.push(
         ...gem.additionalGrantedEffectIds.filter(
           (id) => !params.effectsById.has(id),
@@ -752,6 +763,9 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     germanGemNames: parseGermanGemNames(
       loadedRepoe.get("data/German/skill_gems.json")!,
       gems,
+    ),
+    germanSkillNames: parseGermanSkillNames(
+      loadedRepoe.get("data/German/skills.json")!,
     ),
     germanSupportDescriptions: parseGermanSupportDescriptions(
       loadedRepoe.get("data/German/skill_gems.json")!,

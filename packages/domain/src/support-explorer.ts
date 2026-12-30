@@ -27,6 +27,7 @@ import {
 } from "./meta-skill-sockets.js";
 import {
   getCompatibleSupports,
+  getSupportableSecondarySkills,
   groupSupportsByFamily,
   matchesSupportFilter,
   type LineageFilterMode,
@@ -707,12 +708,13 @@ function buildScoringContext(
   for (const activeSkill of socketedActiveSkills) {
     socketedSupportsBySkillId.set(activeSkill.id, []);
   }
+  const hasSecondarySkills = getSupportableSecondarySkills(skill).length > 0;
   for (const support of resolvedSocketedSupports) {
     const { attribution } = evaluateSupportTargets(
       skill,
       support,
       socketedActiveSkills,
-      [],
+      hasSecondarySkills ? resolvedSocketedSupports : [],
     );
     if (attribution.supportsMainSkill) {
       mainSocketedSupports.push(support);
@@ -820,8 +822,10 @@ function buildScoringContext(
       for (const s of otherSocketedSkills) {
         socketedSupportsForOther.set(s.id, []);
       }
+      const otherHasSecondarySkills =
+        getSupportableSecondarySkills(otherSkill).length > 0;
       for (const sup of otherSupports) {
-        if (otherSocketedSkills.length === 0) {
+        if (otherSocketedSkills.length === 0 && !otherHasSecondarySkills) {
           mainSupportsForOther.push(sup);
           continue;
         }
@@ -829,7 +833,7 @@ function buildScoringContext(
           otherSkill,
           sup,
           otherSocketedSkills,
-          [],
+          otherHasSecondarySkills ? otherSupports : [],
         );
         if (attribution.supportsMainSkill) {
           mainSupportsForOther.push(sup);
@@ -1507,7 +1511,10 @@ function matchesTargetFilter(
   targetFilter: SupportExplorerTargetFilter,
 ): boolean {
   if (targetFilter === "main") {
-    return supportTargets.supportsMainSkill;
+    return (
+      supportTargets.supportsMainSkill ||
+      supportTargets.scope === "secondaryOnly"
+    );
   }
   if (targetFilter === "socketed") {
     return supportTargets.supportedSocketedSkillIds.length > 0;
@@ -3230,7 +3237,10 @@ function scoreSupportForContext(
     : undefined;
   const cardDisplay = evaluateSupportCardDisplay({
     support,
-    rankingReasons: fallback.rankingReasons,
+    // Reasons describe the main skill, so they would be wrong on the card of a
+    // support that only affects a secondary skill.
+    rankingReasons:
+      supportTargets.scope === "secondaryOnly" ? [] : fallback.rankingReasons,
     ...(effectCondition ? { effectCondition } : {}),
     signals,
   });

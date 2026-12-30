@@ -164,3 +164,12 @@ for (const [key,[n,s,t]] of rows) console.log(key,n,s.size,t.size)
 [snipe]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_dex.lua#L7229-L7531
 [charge]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/other.lua#L38865-L39121
 [darts]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L9720-L10014
+
+## Supports über Zweit-Skills [#230](https://github.com/Mastercut0r/path-of-exile-2/issues/230)
+
+Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill der Gemme unterstützt. Bei Mondsegen kommen dadurch 162 Supports ohne Lineage hinzu, darunter Kälte-Einstimmung. Sie wirken nur auf den Mondstrahl.
+
+- **Im Spiel bestätigt:** Kälte-Einstimmung lässt sich in Mondsegen sockeln (PO, 30.12.2026).
+- **Indiz aus den Spieldaten:** Die im Spiel hinterlegten Support-Empfehlungen (`recommended_supports` in RePoE) passen bei den 131 Gemmen mit Zweit-Skill 991-mal zum Hauptskill und 513-mal nur zu einem Zweit-Skill. 88 passen zu keinem von beiden, meist Befehle beschworener Kreaturen.
+- **Im Spiel bestätigt (zweiter Skill):** Der Tooltip von Kältebeherrschung führt Zerfetzen als unterstützbar auf, mit „Eisfragmente“ als passendem Teil (PO, 30.12.2026). Alle zehn dort gelisteten Skills stimmen mit unserer Regel überein, auch Solarsphäre, Kreuzschlitzer und Überwältigende Präsenz als nicht unterstützbar.
+- **Offen:** Bei Sprung listet der Tooltip auch die Zweit-Skills „Mal des Raubtiers“ und „Wolf beschwören“ einzeln, hier beide als nicht unterstützbar. Das Spiel prüft sie also vermutlich auch bei Meta-Skills. Unsere Regel lässt sie dort bewusst außen vor.

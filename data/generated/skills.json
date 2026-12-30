@@ -627,6 +627,10 @@
         {
           "effectId": "AncestralCryShockwavePlayer",
           "name": "Volcanic Steps",
+          "localizedName": {
+            "en": "Volcanic Steps",
+            "de": "Vulkanische Schritte"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -664,6 +668,10 @@
         {
           "effectId": "AncestralCryProjectilePlayer",
           "name": "Volcanic Eruption",
+          "localizedName": {
+            "en": "Volcanic Eruption",
+            "de": "Vulkanausbruch"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -1443,6 +1451,10 @@
         {
           "effectId": "ApocalypseColdPlayer",
           "name": "Hailstorm",
+          "localizedName": {
+            "en": "Hailstorm",
+            "de": "Hagelsturm"
+          },
           "skillTypes": [
             "Area",
             "Cold",
@@ -1489,6 +1501,10 @@
         {
           "effectId": "ApocalypseFirePlayer",
           "name": "Meteor",
+          "localizedName": {
+            "en": "Meteor",
+            "de": "Meteor"
+          },
           "skillTypes": [
             "Area",
             "Fire",
@@ -1521,6 +1537,10 @@
         {
           "effectId": "ApocalypseLightningPlayer",
           "name": "Crash Lightning",
+          "localizedName": {
+            "en": "Crash Lightning",
+            "de": "Blitzeinschlag"
+          },
           "skillTypes": [
             "Area",
             "Hit",
@@ -1784,6 +1804,10 @@
         {
           "effectId": "ArcaneParryExplosionPlayer",
           "name": "Arcane Wave",
+          "localizedName": {
+            "en": "Arcane Wave",
+            "de": "Arkane Welle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -1997,6 +2021,10 @@
         {
           "effectId": "ArchonOfChayulaTornadoPlayer",
           "name": "Chayula's Will",
+          "localizedName": {
+            "en": "Chayula's Will",
+            "de": "Chayulas Wille"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -2478,6 +2506,10 @@
         {
           "effectId": "TriggeredArcticTombPlayer",
           "name": "Arctic Force",
+          "localizedName": {
+            "en": "Arctic Force",
+            "de": "Arktische Kraft"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -2695,6 +2727,10 @@
         {
           "effectId": "ArmourPiercingBoltsPlayer",
           "name": "Armour Piercing Rounds",
+          "localizedName": {
+            "en": "Armour Piercing Rounds",
+            "de": "Rüstungsdurchbohrende Bolzen"
+          },
           "skillTypes": [
             "Attack",
             "CrossbowSkill",
@@ -2899,6 +2935,10 @@
         {
           "effectId": "ArohonguiBloodMoonFragmentsPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -3087,6 +3127,9 @@
         {
           "effectId": "ArtilleryBallistaProjectilePlayer",
           "name": "Ballista Bolt",
+          "localizedName": {
+            "en": "Ballista Bolt"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -3495,6 +3538,10 @@
         {
           "effectId": "BloodstalkerProjectilePlayer",
           "name": "Death's Dagger",
+          "localizedName": {
+            "en": "Death's Dagger",
+            "de": "Todesdolch"
+          },
           "skillTypes": [
             "Attack",
             "Hit",
@@ -3622,6 +3669,10 @@
         {
           "effectId": "CommandCorpseBeetleExplodePlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -5356,6 +5407,10 @@
         {
           "effectId": "CreateShadeScapegoatPlayer",
           "name": "Shade",
+          "localizedName": {
+            "en": "Shade",
+            "de": "Schatten"
+          },
           "skillTypes": [
             "Cooldown",
             "CreatesShades",
@@ -5582,6 +5637,10 @@
         {
           "effectId": "CommandFireDjinnLivingBombPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -5693,6 +5752,10 @@
         {
           "effectId": "CommandInfernalHoundPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -5806,6 +5869,10 @@
         {
           "effectId": "CommandSandDjinnKnifeThrowPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -5905,6 +5972,10 @@
         {
           "effectId": "CommandWaterDjinnBubblePlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -6574,6 +6645,10 @@
         {
           "effectId": "CommandPackleaderPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -8051,6 +8126,10 @@
         {
           "effectId": "BlackPowderBlitzPlayer",
           "name": "Black Powder Blitz",
+          "localizedName": {
+            "en": "Black Powder Blitz",
+            "de": "Schwarzpulver-Blitz"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -8306,6 +8385,10 @@
         {
           "effectId": "EngulfedInDarknessPlayer",
           "name": "Grasp of Darkness",
+          "localizedName": {
+            "en": "Grasp of Darkness",
+            "de": "Griff der Dunkelheit"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -8516,6 +8599,10 @@
         {
           "effectId": "TriggeredBladePillarPlayer",
           "name": "Buried Blade",
+          "localizedName": {
+            "en": "Buried Blade",
+            "de": "Vergrabene Klinge"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -9353,6 +9440,10 @@
         {
           "effectId": "BlessingOfLunarisBeamSpellPlayer",
           "name": "Moonbeam",
+          "localizedName": {
+            "en": "Moonbeam",
+            "de": "Mondstrahl"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -9468,6 +9559,10 @@
         {
           "effectId": "BlinkPlayer",
           "name": "Blink",
+          "localizedName": {
+            "en": "Blink",
+            "de": "Blinzeln"
+          },
           "skillTypes": [
             "CanCancelActions",
             "Cooldown",
@@ -9836,6 +9931,10 @@
         {
           "effectId": "BloodhoundsMarkExplosionPlayer",
           "name": "Blood Explosion",
+          "localizedName": {
+            "en": "Blood Explosion",
+            "de": "Blutexplosion"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -10129,6 +10228,10 @@
         {
           "effectId": "ReadiedStancePlayer",
           "name": "Ready Stance",
+          "localizedName": {
+            "en": "Ready Stance",
+            "de": "Bereitschaftshaltung"
+          },
           "skillTypes": [
             "AppliesCoating",
             "CannotHaveCooldown",
@@ -10400,6 +10503,10 @@
         {
           "effectId": "TriggeredChargedflamePlayer",
           "name": "Volatile Sparks",
+          "localizedName": {
+            "en": "Volatile Sparks",
+            "de": "Explosive Funken"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -10511,6 +10618,10 @@
         {
           "effectId": "TriggeredFrostflamePlayer",
           "name": "Volatile Ice",
+          "localizedName": {
+            "en": "Volatile Ice",
+            "de": "Explosives Eis"
+          },
           "skillTypes": [
             "Cold",
             "Fire",
@@ -11620,6 +11731,10 @@
         {
           "effectId": "BrinerotLivingLightningPlayer",
           "name": "Living Conduit",
+          "localizedName": {
+            "en": "Living Conduit",
+            "de": "Lebendige Leitung"
+          },
           "skillTypes": [
             "Cooldown",
             "Duration",
@@ -11652,6 +11767,10 @@
         {
           "effectId": "BrinerotLivingLightningZapPlayer",
           "name": "Living Bolt",
+          "localizedName": {
+            "en": "Living Bolt",
+            "de": "Lebendiger Blitzeinschlag"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -11690,6 +11809,10 @@
         {
           "effectId": "BrinerotArcingLightningPlayer",
           "name": "Brinerot Arc",
+          "localizedName": {
+            "en": "Brinerot Arc",
+            "de": "Lichtbogen der Gischtfäulnis"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -11967,6 +12090,10 @@
         {
           "effectId": "ByrnabasColdPlayer",
           "name": "Storm Caster",
+          "localizedName": {
+            "en": "Storm Caster",
+            "de": "Sturmbeschwörer"
+          },
           "skillTypes": [
             "Buff",
             "Duration",
@@ -12113,6 +12240,10 @@
         {
           "effectId": "ByrnabasLightningPlayer",
           "name": "Storm Caster",
+          "localizedName": {
+            "en": "Storm Caster",
+            "de": "Sturmbeschwörer"
+          },
           "skillTypes": [
             "Buff",
             "Duration",
@@ -13926,6 +14057,10 @@
         {
           "effectId": "ChargedStaffShockwavePlayer",
           "name": "Charged Shockwave",
+          "localizedName": {
+            "en": "Charged Shockwave",
+            "de": "Aufgeladene Schockwelle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -14694,6 +14829,10 @@
         {
           "effectId": "ClusterTrapPlayer",
           "name": "Cluster Trap",
+          "localizedName": {
+            "en": "Cluster Trap",
+            "de": "Sprengfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -15335,6 +15474,10 @@
         {
           "effectId": "ConcussiveTrapPlayer",
           "name": "Concussive Trap",
+          "localizedName": {
+            "en": "Concussive Trap",
+            "de": "Erschütternde Falle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -15905,6 +16048,10 @@
         {
           "effectId": "ConvalescenceActivePlayer",
           "name": "Convalescence",
+          "localizedName": {
+            "en": "Convalescence",
+            "de": "Rekonvaleszenz"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Buff",
@@ -16418,6 +16565,10 @@
         {
           "effectId": "CrossbowRequiemPlayer",
           "name": "Requiem",
+          "localizedName": {
+            "en": "Requiem",
+            "de": "Requiem"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -17070,6 +17221,10 @@
         {
           "effectId": "CulturalBannerKalguurRunePlayer",
           "name": "Runemark",
+          "localizedName": {
+            "en": "Runemark",
+            "de": "Runenmal"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -17213,6 +17368,10 @@
         {
           "effectId": "CulturalBannerKaruiStonePlayer",
           "name": "Earthen Protrusion",
+          "localizedName": {
+            "en": "Earthen Protrusion",
+            "de": "Erdhügel"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -17341,6 +17500,10 @@
         {
           "effectId": "CulturalBannerMarakethWhirlwindPlayer",
           "name": "Whirlwind",
+          "localizedName": {
+            "en": "Whirlwind",
+            "de": "Wirbelwind"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -17518,6 +17681,10 @@
         {
           "effectId": "CulturalBannerVaalBloodPoolPlayer",
           "name": "Blood Field",
+          "localizedName": {
+            "en": "Blood Field",
+            "de": "Blutfeld"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -18033,6 +18200,10 @@
         {
           "effectId": "DarkEffigyProjectilePlayer",
           "name": "Vile Effusion",
+          "localizedName": {
+            "en": "Vile Effusion",
+            "de": "Niederträchtiger Schwall"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -18264,6 +18435,10 @@
         {
           "effectId": "DefianceBannerPlayer",
           "name": "Defiance Banner",
+          "localizedName": {
+            "en": "Defiance Banner",
+            "de": "Trotzbanner"
+          },
           "skillTypes": [
             "Area",
             "Aura",
@@ -19352,6 +19527,10 @@
         {
           "effectId": "SummonDominatedSpectrePlayer",
           "name": "Dominated Minion",
+          "localizedName": {
+            "en": "Dominated Minion",
+            "de": "Beherrschte Kreatur"
+          },
           "skillTypes": [
             "AttackInPlace",
             "CreatesMinion",
@@ -19466,6 +19645,10 @@
         {
           "effectId": "DreadBannerPlayer",
           "name": "Dread Banner",
+          "localizedName": {
+            "en": "Dread Banner",
+            "de": "Todesbanner"
+          },
           "skillTypes": [
             "Area",
             "Aura",
@@ -19613,6 +19796,10 @@
         {
           "effectId": "EngulfedInDarknessPlayer",
           "name": "Grasp of Darkness",
+          "localizedName": {
+            "en": "Grasp of Darkness",
+            "de": "Griff der Dunkelheit"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -19900,6 +20087,10 @@
         {
           "effectId": "TriggeredBladePillarPlayer",
           "name": "Buried Blade",
+          "localizedName": {
+            "en": "Buried Blade",
+            "de": "Vergrabene Klinge"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -20553,6 +20744,10 @@
         {
           "effectId": "ElectrocutionTrapPlayer",
           "name": "Electrocution Trap",
+          "localizedName": {
+            "en": "Electrocution Trap",
+            "de": "Elektrisierungsfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -22213,6 +22408,10 @@
         {
           "effectId": "EscapeShotIceFragmentPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -23269,6 +23468,10 @@
         {
           "effectId": "ExplosiveShotPlayer",
           "name": "Explosive Shot",
+          "localizedName": {
+            "en": "Explosive Shot",
+            "de": "Explosiver Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -23651,6 +23854,10 @@
         {
           "effectId": "TriggeredExplosiveTransmutationExplosionPlayer",
           "name": "Transmutation Explosion",
+          "localizedName": {
+            "en": "Transmutation Explosion",
+            "de": "Transmutationsexplosion"
+          },
           "skillTypes": [
             "Area",
             "Cascadable",
@@ -25333,6 +25540,10 @@
         {
           "effectId": "FireTrapPlayer",
           "name": "Fire Trap",
+          "localizedName": {
+            "en": "Fire Trap",
+            "de": "Feuerfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -25565,6 +25776,10 @@
         {
           "effectId": "FlameEffigyProjectilePlayer",
           "name": "Molten Effusion",
+          "localizedName": {
+            "en": "Molten Effusion",
+            "de": "Geschmolzener Schwall"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -26379,6 +26594,10 @@
         {
           "effectId": "FortifyingCryShockwavePlayer",
           "name": "Shield Wave",
+          "localizedName": {
+            "en": "Shield Wave",
+            "de": "Schildwelle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -26507,6 +26726,10 @@
         {
           "effectId": "FragmentationRoundsPlayer",
           "name": "Fragmentation Rounds",
+          "localizedName": {
+            "en": "Fragmentation Rounds",
+            "de": "Fragmentierungsbolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -26723,6 +26946,10 @@
         {
           "effectId": "FragmentsOfThePastFragmentPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -27262,6 +27489,10 @@
         {
           "effectId": "FreezingTrapPlayer",
           "name": "Freezing Trap",
+          "localizedName": {
+            "en": "Freezing Trap",
+            "de": "Eisfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -27334,6 +27565,10 @@
         {
           "effectId": "IceFragmentsFreezingTrapPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -28988,6 +29223,10 @@
         {
           "effectId": "GalvanicRoundsPlayer",
           "name": "Galvanic Rounds",
+          "localizedName": {
+            "en": "Galvanic Rounds",
+            "de": "Galvanische Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -29960,6 +30199,10 @@
         {
           "effectId": "GlacialBoltPlayer",
           "name": "Glacial Bolt",
+          "localizedName": {
+            "en": "Glacial Bolt",
+            "de": "Gletscherbolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -30547,6 +30790,10 @@
         {
           "effectId": "ReadiedStancePlayer",
           "name": "Ready Stance",
+          "localizedName": {
+            "en": "Ready Stance",
+            "de": "Bereitschaftshaltung"
+          },
           "skillTypes": [
             "AppliesCoating",
             "CannotHaveCooldown",
@@ -30710,6 +30957,10 @@
         {
           "effectId": "GravenStakesPlayer",
           "name": "Graven Stakes",
+          "localizedName": {
+            "en": "Graven Stakes",
+            "de": "Geschnitzte Pflöcke"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -30932,6 +31183,10 @@
         {
           "effectId": "GrimFeastResummonPlayer",
           "name": "Grim Resurrection",
+          "localizedName": {
+            "en": "Grim Resurrection",
+            "de": "Grimmige Wiederbelebung"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Cooldown",
@@ -31519,6 +31774,10 @@
         {
           "effectId": "HailstormRoundsPlayer",
           "name": "Hailstorm Rounds",
+          "localizedName": {
+            "en": "Hailstorm Rounds",
+            "de": "Hagelsturm-Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -32324,6 +32583,10 @@
         {
           "effectId": "HeraldOfChayulaActivePlayer",
           "name": "Dreamer's Wrath",
+          "localizedName": {
+            "en": "Dreamer's Wrath",
+            "de": "Zorn des Träumers"
+          },
           "skillTypes": [
             "Attack",
             "Chaos",
@@ -32916,6 +33179,10 @@
         {
           "effectId": "HighVelocityRoundsPlayer",
           "name": "High Velocity Rounds",
+          "localizedName": {
+            "en": "High Velocity Rounds",
+            "de": "Hochgeschwindigkeits-Bolzen"
+          },
           "skillTypes": [
             "Attack",
             "ConsumesFullyBrokenArmour",
@@ -33213,6 +33480,10 @@
         {
           "effectId": "TriggeredHisWinnowingFlamePillarPlayer",
           "name": "Grisly Pyre",
+          "localizedName": {
+            "en": "Grisly Pyre",
+            "de": "Grausiger Scheiterhaufen"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -33893,6 +34164,10 @@
         {
           "effectId": "HonourboundBladeShockwavePlayer",
           "name": "Wave of Justice",
+          "localizedName": {
+            "en": "Wave of Justice",
+            "de": "Welle der Gerechtigkeit"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -34383,6 +34658,10 @@
         {
           "effectId": "IceShardsPlayer",
           "name": "Ice Shards",
+          "localizedName": {
+            "en": "Ice Shards",
+            "de": "Eissplitter"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -35043,6 +35322,10 @@
         {
           "effectId": "IceTippedArrowsIceFragmentPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -35344,6 +35627,10 @@
         {
           "effectId": "IncendiaryShotPlayer",
           "name": "Incendiary Shot",
+          "localizedName": {
+            "en": "Incendiary Shot",
+            "de": "Entzündlicher Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -35857,6 +36144,10 @@
         {
           "effectId": "InfernalCryCorpseExplosionPlayer",
           "name": "Combust",
+          "localizedName": {
+            "en": "Combust",
+            "de": "Einäschern"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -36114,6 +36405,10 @@
         {
           "effectId": "TriggeredIntimidateShockwavePlayer",
           "name": "Shockwave",
+          "localizedName": {
+            "en": "Shockwave",
+            "de": "Schockwelle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -36409,6 +36704,10 @@
         {
           "effectId": "IronWardNovaPlayer",
           "name": "Iron Ward",
+          "localizedName": {
+            "en": "Iron Ward",
+            "de": "Eiserner Schutz"
+          },
           "skillTypes": [
             "Area",
             "Hit",
@@ -36523,6 +36822,10 @@
         {
           "effectId": "IzarosPrototypePulsePlayer",
           "name": "Detonating Pulse",
+          "localizedName": {
+            "en": "Detonating Pulse",
+            "de": "Detonierender Impuls"
+          },
           "skillTypes": [
             "AffectedByCooldownRate",
             "Area",
@@ -37139,6 +37442,10 @@
         {
           "effectId": "LeechBearerActivePlayer",
           "name": "Blood Reservoir",
+          "localizedName": {
+            "en": "Blood Reservoir",
+            "de": "Blutreserve"
+          },
           "skillTypes": [
             "Area",
             "DamageOverTime",
@@ -37367,6 +37674,10 @@
         {
           "effectId": "LightlessStalkerEyeSummonPlayer",
           "name": "Foul Eye",
+          "localizedName": {
+            "en": "Foul Eye",
+            "de": "Garstiges Auge"
+          },
           "skillTypes": [
             "AttackInPlace",
             "CreatesMinion",
@@ -38662,6 +38973,10 @@
         {
           "effectId": "MagmaSprayPlayer",
           "name": "Magma Spray",
+          "localizedName": {
+            "en": "Magma Spray",
+            "de": "Magmaspritzer"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -40004,6 +40319,10 @@
         {
           "effectId": "MirageArcherSpawnPlayer",
           "name": "Projected Mirage",
+          "localizedName": {
+            "en": "Projected Mirage",
+            "de": "Projiziertes Phantom"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Buff",
@@ -40103,6 +40422,10 @@
         {
           "effectId": "MirageDeadeyeSpawnPlayer",
           "name": "Mirage Deadeye",
+          "localizedName": {
+            "en": "Mirage Deadeye",
+            "de": "Phantomscharfschützin"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Buff",
@@ -40314,6 +40637,10 @@
         {
           "effectId": "CommandMistRavenPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -40814,6 +41141,10 @@
         {
           "effectId": "MoltenForgeAnvilPlayer",
           "name": "Molten Forge",
+          "localizedName": {
+            "en": "Molten Forge",
+            "de": "Glühender Amboss"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -41541,6 +41872,10 @@
         {
           "effectId": "MutewindTempestSnowballPlayer",
           "name": "Ice Burst",
+          "localizedName": {
+            "en": "Ice Burst",
+            "de": "Eisexplosion"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -41712,6 +42047,10 @@
         {
           "effectId": "NightfallEmbraceTheFallPlayer",
           "name": "Embrace The Fall",
+          "localizedName": {
+            "en": "Embrace The Fall",
+            "de": "Dem Fall hingeben"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -41887,6 +42226,10 @@
         {
           "effectId": "NightmareStrikePlayer",
           "name": "Shade Whip",
+          "localizedName": {
+            "en": "Shade Whip",
+            "de": "Schattenschlag"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -42004,6 +42347,10 @@
         {
           "effectId": "NullTrapPlayer",
           "name": "Null Trap",
+          "localizedName": {
+            "en": "Null Trap",
+            "de": "Leerenfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -42034,6 +42381,10 @@
         {
           "effectId": "EngulfedInDarknessPlayer",
           "name": "Grasp of Darkness",
+          "localizedName": {
+            "en": "Grasp of Darkness",
+            "de": "Griff der Dunkelheit"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -44311,6 +44662,10 @@
         {
           "effectId": "PermafrostBoltsPlayer",
           "name": "Permafrost Bolts",
+          "localizedName": {
+            "en": "Permafrost Bolts",
+            "de": "Permafrostbolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -44887,6 +45242,10 @@
         {
           "effectId": "PlagueBearerNovaPlayer",
           "name": "Plague Bearer",
+          "localizedName": {
+            "en": "Plague Bearer",
+            "de": "Pestbringer"
+          },
           "skillTypes": [
             "Area",
             "Chaos",
@@ -45023,6 +45382,10 @@
         {
           "effectId": "PlasmaBlastPlayer",
           "name": "Plasma Blast",
+          "localizedName": {
+            "en": "Plasma Blast",
+            "de": "Plasma-Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -45685,6 +46048,10 @@
         {
           "effectId": "UnloadAmmoPlayer",
           "name": "Basic Bolt",
+          "localizedName": {
+            "en": "Basic Bolt",
+            "de": "Basis-Bolzen"
+          },
           "skillTypes": [
             "Attack",
             "CrossbowAmmoSkill",
@@ -46761,6 +47128,10 @@
         {
           "effectId": "PoisonTrapPlayer",
           "name": "Poison Trap",
+          "localizedName": {
+            "en": "Poison Trap",
+            "de": "Giftfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -48174,6 +48545,10 @@
         {
           "effectId": "RainOfBladesTriggeredPlayer",
           "name": "Falling Blade",
+          "localizedName": {
+            "en": "Falling Blade",
+            "de": "Fallende Klinge"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -48343,6 +48718,10 @@
         {
           "effectId": "TriggeredBladePillarPlayerHighLimit",
           "name": "Buried Blade",
+          "localizedName": {
+            "en": "Buried Blade",
+            "de": "Vergrabene Klinge"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -48984,6 +49363,10 @@
         {
           "effectId": "RapidShotPlayer",
           "name": "Rapid Shot",
+          "localizedName": {
+            "en": "Rapid Shot",
+            "de": "Schnellfeuer-Bolzen"
+          },
           "skillTypes": [
             "Attack",
             "CrossbowSkill",
@@ -49466,6 +49849,10 @@
         {
           "effectId": "RedbladeForgeFlarePlayer",
           "name": "Redblade Flare",
+          "localizedName": {
+            "en": "Redblade Flare",
+            "de": "Rotklingen-Fackel"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -49514,6 +49901,10 @@
         {
           "effectId": "RedbladeForgeEruptionPlayer",
           "name": "Molten Eruption",
+          "localizedName": {
+            "en": "Molten Eruption",
+            "de": "Geschmolzene Eruption"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -50366,6 +50757,10 @@
         {
           "effectId": "CurseOfRepulsionShockwavePlayer",
           "name": "Repulsion Wave",
+          "localizedName": {
+            "en": "Repulsion Wave",
+            "de": "Abstoßende Welle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -51669,6 +52064,10 @@
         {
           "effectId": "ReadiedStancePlayer",
           "name": "Ready Stance",
+          "localizedName": {
+            "en": "Ready Stance",
+            "de": "Bereitschaftshaltung"
+          },
           "skillTypes": [
             "AppliesCoating",
             "CannotHaveCooldown",
@@ -51905,6 +52304,10 @@
         {
           "effectId": "SavageFuryActivePlayer",
           "name": "Savage Fury",
+          "localizedName": {
+            "en": "Savage Fury",
+            "de": "Wilde Wut"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Buff",
@@ -52353,6 +52756,10 @@
         {
           "effectId": "SeethingMetalProjectilePlayer",
           "name": "Floating Sword Projectile",
+          "localizedName": {
+            "en": "Floating Sword Projectile",
+            "de": "Schwebende Schwertprojektile"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -52591,6 +52998,10 @@
         {
           "effectId": "SerpentBearerNovaPlayer",
           "name": "Serpent Bearer",
+          "localizedName": {
+            "en": "Serpent Bearer",
+            "de": "Schlangenträger"
+          },
           "skillTypes": [
             "Area",
             "Chaos",
@@ -52732,6 +53143,10 @@
         {
           "effectId": "ShadowAssaultShadeStabPlayer",
           "name": "Shade Dash",
+          "localizedName": {
+            "en": "Shade Dash",
+            "de": "Schattenspurt"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -52848,6 +53263,10 @@
         {
           "effectId": "ShadowExtractionBackstabPlayer",
           "name": "Backstab",
+          "localizedName": {
+            "en": "Backstab",
+            "de": "Dolchstoß"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -53202,6 +53621,10 @@
         {
           "effectId": "ShardOfWinterFragmentsPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -53456,6 +53879,10 @@
         {
           "effectId": "ShatteringPalmExplosionPlayer",
           "name": "Freezing Explosion",
+          "localizedName": {
+            "en": "Freezing Explosion",
+            "de": "Einfrierende Explosion"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -54346,6 +54773,10 @@
         {
           "effectId": "ChargedArcBoltsPlayer",
           "name": "Charged Bolts",
+          "localizedName": {
+            "en": "Charged Bolts",
+            "de": "Geladene Bolzen"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -54487,6 +54918,10 @@
         {
           "effectId": "ShockburstShardsPlayer",
           "name": "Shockburst Shards",
+          "localizedName": {
+            "en": "Shockburst Shards",
+            "de": "Schockexplosion-Splitter"
+          },
           "skillTypes": [
             "Attack",
             "Chains",
@@ -55031,6 +55466,10 @@
         {
           "effectId": "ShockwaveTotemQuakePlayer",
           "name": "Shockwave Slam",
+          "localizedName": {
+            "en": "Shockwave Slam",
+            "de": "Schockwellenhieb"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55165,6 +55604,10 @@
         {
           "effectId": "ShrapnelTrapPlayer",
           "name": "Shrapnel Trap",
+          "localizedName": {
+            "en": "Shrapnel Trap",
+            "de": "Schrapnellfalle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55399,6 +55842,9 @@
         {
           "effectId": "SiegeBallistaProjectilePlayer",
           "name": "Artillery",
+          "localizedName": {
+            "en": "Artillery"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55576,6 +56022,10 @@
         {
           "effectId": "SiegeCascadePlayer",
           "name": "Siege Cascade",
+          "localizedName": {
+            "en": "Siege Cascade",
+            "de": "Belagerungskaskade"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55758,6 +56208,10 @@
         {
           "effectId": "CloneSiegeOfSandsDashPlayer",
           "name": "Sand Dash",
+          "localizedName": {
+            "en": "Sand Dash",
+            "de": "Sandspurt"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55917,6 +56371,10 @@
         {
           "effectId": "CloneSiegeOfTimeDashPlayer",
           "name": "Sand Dash",
+          "localizedName": {
+            "en": "Sand Dash",
+            "de": "Sandspurt"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -55953,6 +56411,10 @@
         {
           "effectId": "SiegeOfTimePlayerTimeFreeze",
           "name": "Halt the Flow",
+          "localizedName": {
+            "en": "Halt the Flow",
+            "de": "Zeit anhalten"
+          },
           "skillTypes": [
             "Area",
             "AttackInPlace",
@@ -57520,6 +57982,10 @@
         {
           "effectId": "SlicingWindsShockwavePlayer",
           "name": "Wind Wave",
+          "localizedName": {
+            "en": "Wind Wave",
+            "de": "Windwoge"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -59507,6 +59973,10 @@
         {
           "effectId": "CommandMadFlightPlayer",
           "name": "Command: {0} ",
+          "localizedName": {
+            "en": "Command",
+            "de": "Befehligen"
+          },
           "skillTypes": [
             "CommandsMinions",
             "UsableWhileMoving",
@@ -59752,6 +60222,10 @@
         {
           "effectId": "SpiritsOfSoleraiSpell",
           "name": "Spiritfire",
+          "localizedName": {
+            "en": "Spiritfire",
+            "de": "Geistfeuer"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -60226,6 +60700,10 @@
         {
           "effectId": "StaggeringPalmProjectilePlayer",
           "name": "Projectile",
+          "localizedName": {
+            "en": "Projectile",
+            "de": "Projektil"
+          },
           "skillTypes": [
             "Attack",
             "AttackInPlace",
@@ -60698,6 +61176,10 @@
         {
           "effectId": "StoneWardActivePlayer",
           "name": "Stone Ward",
+          "localizedName": {
+            "en": "Stone Ward",
+            "de": "Steinschutz"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Buff",
@@ -60800,6 +61282,10 @@
         {
           "effectId": "StormblastBoltsPlayer",
           "name": "Stormblast Bolts",
+          "localizedName": {
+            "en": "Stormblast Bolts",
+            "de": "Sturmexplosion-Bolzen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -61141,6 +61627,10 @@
         {
           "effectId": "StormshroudPlayer",
           "name": "Stormshroud",
+          "localizedName": {
+            "en": "Stormshroud",
+            "de": "Sturmhülle"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -61970,6 +62460,10 @@
         {
           "effectId": "SpiritOfNgamahuSpell",
           "name": "Ancestral Flame",
+          "localizedName": {
+            "en": "Ancestral Flame",
+            "de": "Flamme der Ahnen"
+          },
           "skillTypes": [
             "Area",
             "AreaSpell",
@@ -63124,6 +63618,10 @@
         {
           "effectId": "TemperWeaponCombustionPlayer",
           "name": "Combust",
+          "localizedName": {
+            "en": "Combust",
+            "de": "Einäschern"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -63819,6 +64317,10 @@
         {
           "effectId": "TheStarsAnswerCometPlayer",
           "name": "Starfall",
+          "localizedName": {
+            "en": "Starfall",
+            "de": "Sternenregen"
+          },
           "skillTypes": [
             "Area",
             "Cold",
@@ -65058,6 +65560,10 @@
         {
           "effectId": "ToxicDomainPustulePlayer",
           "name": "Toxic Pustule",
+          "localizedName": {
+            "en": "Toxic Pustule",
+            "de": "Toxische Pustel"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -65616,6 +66122,10 @@
         {
           "effectId": "TriggeredTrailOfCaltropsPlayer",
           "name": "Caltrops",
+          "localizedName": {
+            "en": "Caltrops",
+            "de": "Wurfeisen"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -68167,6 +68677,10 @@
         {
           "effectId": "TriggeredManifestRunePlayer",
           "name": "Manifest Rune",
+          "localizedName": {
+            "en": "Manifest Rune",
+            "de": "Rune manifestieren"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Cooldown",
@@ -68717,6 +69231,10 @@
         {
           "effectId": "TriggeredViperStrikeNovaPlayer",
           "name": "Virulent Burst",
+          "localizedName": {
+            "en": "Virulent Burst",
+            "de": "Giftexplosion"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -68957,6 +69475,9 @@
         {
           "effectId": "VoidIllusionSpawnPlayer",
           "name": "Void Illusion",
+          "localizedName": {
+            "en": "Void Illusion"
+          },
           "skillTypes": [
             "Buff",
             "Cooldown",
@@ -69600,6 +70121,10 @@
         {
           "effectId": "VoltaicBarrierTriggeredChainLightningPlayer",
           "name": "Voltaic Beam",
+          "localizedName": {
+            "en": "Voltaic Beam",
+            "de": "Voltaischer Strahl"
+          },
           "skillTypes": [
             "Attack",
             "Chains",
@@ -70024,6 +70549,10 @@
         {
           "effectId": "WalkingCalamityMeteorPlayer",
           "name": "Meteors",
+          "localizedName": {
+            "en": "Meteors",
+            "de": "Meteore"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -70186,6 +70715,10 @@
         {
           "effectId": "WarBannerPlayer",
           "name": "War Banner",
+          "localizedName": {
+            "en": "War Banner",
+            "de": "Kriegsbanner"
+          },
           "skillTypes": [
             "Area",
             "Aura",
@@ -71846,6 +72379,10 @@
         {
           "effectId": "TriggeredWindDancerPlayer",
           "name": "Gale Force",
+          "localizedName": {
+            "en": "Gale Force",
+            "de": "Sturmstärke"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -72753,6 +73290,10 @@
         {
           "effectId": "WolfLunarBlessingBeamAttackPlayer",
           "name": "Moonbeam",
+          "localizedName": {
+            "en": "Moonbeam",
+            "de": "Mondstrahl"
+          },
           "skillTypes": [
             "Area",
             "Attack",
@@ -72977,6 +73518,10 @@
         {
           "effectId": "WolfPounceMarkPlayer",
           "name": "Predator's Mark",
+          "localizedName": {
+            "en": "Predator's Mark",
+            "de": "Mal des Raubtiers"
+          },
           "skillTypes": [
             "AttackInPlace",
             "Duration",
@@ -73028,6 +73573,10 @@
         {
           "effectId": "WolfPounceSummonWolfPlayer",
           "name": "Summon Wolf",
+          "localizedName": {
+            "en": "Summon Wolf",
+            "de": "Wolf beschwören"
+          },
           "skillTypes": [
             "AttackInPlace",
             "CreatesMinion",
@@ -73203,6 +73752,10 @@
         {
           "effectId": "IceFragmentsPlayer",
           "name": "Ice Fragments",
+          "localizedName": {
+            "en": "Ice Fragments",
+            "de": "Eisfragmente"
+          },
           "skillTypes": [
             "Area",
             "Attack",
