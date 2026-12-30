@@ -18,6 +18,7 @@ import { useCallback, useMemo, type ReactNode } from "react";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
+import { useBalanceAdvice } from "../state/use-balance-advice";
 import type { PassiveRouteView } from "../state/use-passive-route";
 import { buildPassiveInfo } from "./PassiveDiscoveryCard";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
@@ -283,14 +284,16 @@ export function PassiveRoutePanel({
           <div className="grid gap-5 border-t border-border-hairline pt-4 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0 space-y-5">
               <BalanceAndHints
-                hints={routeView.hints.filter((hint) =>
-                  hint.kind === "saving"
-                    ? markedIds.has(hint.nodeId)
-                    : !markedIds.has(hint.nodeId),
-                )}
-                getExtraPoints={routeView.getExtraPoints}
-                markedCount={marks.length}
-                {...{ coverage, gap, getInfo, locale, onMark, onGoToProfile }}
+                {...{
+                  routeView,
+                  markedIds,
+                  coverage,
+                  gap,
+                  getInfo,
+                  locale,
+                  onMark,
+                  onGoToProfile,
+                }}
               />
             </div>
             {hasSteps && (
@@ -453,9 +456,8 @@ function MarkedNodeGroup({
 function BalanceAndHints({
   coverage,
   gap,
-  hints,
-  getExtraPoints,
-  markedCount,
+  routeView,
+  markedIds,
   getInfo,
   locale,
   onMark,
@@ -463,34 +465,19 @@ function BalanceAndHints({
 }: NodeActionProps & {
   readonly coverage: SurvivalCoverage;
   readonly gap: SurvivalGap | undefined;
-  readonly hints: readonly PassiveRouteHint[];
-  readonly getExtraPoints: PassiveRouteView["getExtraPoints"];
-  readonly markedCount: number;
+  readonly routeView: PassiveRouteView;
+  readonly markedIds: ReadonlySet<number>;
   readonly onGoToProfile: () => void;
 }) {
   const copy = getPassiveRouteCopy(locale);
   const plannerCopy = getPassivePlannerCopy(locale);
 
-  // The cheapest known way to close the gap. It is not repeated among the hints.
-  const suggestion =
-    gap &&
-    (hints.find(
-      (hint) =>
-        hint.kind === "cheapAddition" &&
-        gap.goal !== undefined &&
-        hint.forGoal === gap.goal,
-    )?.nodeId ??
-      gap.candidateNodeIds
-        .filter((nodeId) => getExtraPoints(nodeId) !== null)
-        .map((nodeId) => ({
-          nodeId,
-          points: getExtraPoints(nodeId) ?? Number.MAX_SAFE_INTEGER,
-        }))
-        .sort((a, b) => a.points - b.points)[0]?.nodeId);
-  const suggestionPoints =
-    suggestion !== undefined ? getExtraPoints(suggestion) : undefined;
-  const visibleHints = hints
-    .filter((hint) => hint.nodeId !== suggestion)
+  const { status, suggestion, hints } = useBalanceAdvice(gap, routeView);
+  // The last hints stay while new ones are calculated, except for those already followed.
+  const visibleHints = (hints ?? [])
+    .filter(
+      (hint) => markedIds.has(hint.nodeId) === (hint.kind === "saving"),
+    )
     .slice(0, MAX_VISIBLE_HINTS);
 
   const renderAction = (nodeId: number, isMarked: boolean) => {
@@ -541,24 +528,52 @@ function BalanceAndHints({
             <p>
               {gap.goal !== undefined
                 ? copy.gapGoal(getFocusTagLabel(gap.goal, locale))
-                : copy.gapShare(coverage.survivalCount, markedCount)}
+                : copy.gapShare(coverage.survivalCount, markedIds.size)}
             </p>
-            {suggestion !== undefined && (
-              <HintLine action={renderAction(suggestion, false)}>
-                {copy.gapSuggestion}{" "}
-                <PassiveNotableBadge
-                  inline
-                  info={getInfo(suggestion)}
-                  locale={locale}
-                />
-                {typeof suggestionPoints === "number" &&
-                  ` (${plannerCopy.points(suggestionPoints)})`}
-              </HintLine>
-            )}
+            {/* Fixed height, so the result never moves the page: on small screens three lines
+                of text above the button, otherwise one line. */}
+            <div
+              data-testid="passive-route-suggestion"
+              className="flex h-[6.25rem] flex-col justify-between sm:h-7 sm:flex-row sm:items-center sm:gap-4"
+            >
+              <div className="min-w-0">
+                {suggestion ? (
+                  <>
+                    {copy.gapSuggestion}{" "}
+                    <PassiveNotableBadge
+                      inline
+                      info={getInfo(suggestion.nodeId)}
+                      locale={locale}
+                    />
+                    {suggestion.points !== undefined &&
+                      ` (${plannerCopy.points(suggestion.points)})`}
+                  </>
+                ) : status === "pending" ? (
+                  copy.gapPending
+                ) : (
+                  copy.gapNoSuggestion
+                )}
+              </div>
+              {suggestion && (
+                <div>{renderAction(suggestion.nodeId, false)}</div>
+              )}
+            </div>
           </Callout>
         )}
       </section>
 
+      {!hints && routeView.route?.steps.length !== 0 && (
+        // As tall as three hints, so the notables below stay in place when they arrive.
+        <section
+          data-testid="passive-route-hints-pending"
+          className="h-[447.5px] space-y-2 sm:h-[222.5px]"
+        >
+          <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+            {copy.hintsTitle}
+          </h3>
+          <p className="text-xs text-ink-secondary">{copy.hintsPending}</p>
+        </section>
+      )}
       {visibleHints.length > 0 && (
         <section data-testid="passive-route-hints" className="space-y-2">
           <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
@@ -569,7 +584,7 @@ function BalanceAndHints({
               const { tone, title, text } = describeHint(hint, locale);
               return (
                 <li key={hint.nodeId} data-hint={hint.kind}>
-                  <Callout tone={tone}>
+                  <Callout tone={tone} className="max-sm:min-h-[134.5px]">
                     <HintLine
                       action={renderAction(hint.nodeId, hint.kind === "saving")}
                     >

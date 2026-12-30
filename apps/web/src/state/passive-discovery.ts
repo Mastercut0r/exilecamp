@@ -3,6 +3,7 @@ import {
   assessPassives,
   assessSurvival,
   buildPassiveConditionContext,
+  isActiveSurvivalFit,
   isPrimarilyDefensiveNode,
   type BuildPlan,
   type ComboCatalog,
@@ -82,6 +83,8 @@ export interface SurvivalGap {
   readonly goal?: string;
   /** Best ranked passives that would help, without marked and owned ones. */
   readonly candidateNodeIds: readonly number[];
+  /** Would marking this passive help? Never true for marked and owned ones. */
+  readonly isClosedBy: (nodeId: number) => boolean;
 }
 
 const MAX_GAP_CANDIDATES = 3;
@@ -98,19 +101,23 @@ export function findSurvivalGap(
   if (goal === undefined && !coverage.needsMoreSurvival) return undefined;
 
   const taken = new Set(takenNodeIds);
-  const candidateNodeIds = discovery.survivalNodeIds
-    .filter((nodeId) => {
-      const fit = discovery.survival.get(nodeId);
-      return (
-        fit !== undefined &&
-        !taken.has(nodeId) &&
-        !tree.getNodeById(nodeId)?.anointOnly &&
-        fit.conflictsWithGoals.length === 0 &&
-        (goal === undefined || fit.matchedGoals.includes(goal))
-      );
-    })
-    .slice(0, MAX_GAP_CANDIDATES);
-  return { ...(goal !== undefined ? { goal } : {}), candidateNodeIds };
+  const isClosedBy = (nodeId: number) => {
+    const fit = discovery.survival.get(nodeId);
+    return (
+      isActiveSurvivalFit(fit) &&
+      !taken.has(nodeId) &&
+      !tree.getNodeById(nodeId)?.anointOnly &&
+      fit.conflictsWithGoals.length === 0 &&
+      (goal === undefined || fit.matchedGoals.includes(goal))
+    );
+  };
+  return {
+    ...(goal !== undefined ? { goal } : {}),
+    candidateNodeIds: discovery.survivalNodeIds
+      .filter(isClosedBy)
+      .slice(0, MAX_GAP_CANDIDATES),
+    isClosedBy,
+  };
 }
 
 const GROUP_ORDER: Readonly<Record<PassiveGroup["kind"], number>> = {
