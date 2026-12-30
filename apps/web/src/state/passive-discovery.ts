@@ -15,6 +15,8 @@ import {
 
 /** Cards shown per group before "Show more". */
 export const INITIAL_CARD_COUNT = 6;
+/** Every defensive goal has its own group, so one row each is enough. */
+export const INITIAL_GOAL_CARD_COUNT = 3;
 export const MORE_CARD_COUNT = 12;
 
 export interface PassiveDiscovery {
@@ -30,37 +32,49 @@ export function getSelectedDefenseGoals(focusTags: readonly string[]): string[] 
   return SURVIVAL_DEFENSE_GOALS.filter((goal) => focusTags.includes(goal));
 }
 
-/** Moves the best node of every otherwise missing goal into the initially visible cards. */
-export function keepGoalsVisible(
-  nodeIds: readonly number[],
+export interface SurvivalGoalGroups {
+  readonly goals: readonly {
+    readonly goal: string;
+    readonly nodeIds: readonly number[];
+  }[];
+  /** Useful for survival, but not for a selected goal. */
+  readonly generalNodeIds: readonly number[];
+}
+
+/**
+ * Lists every survival node once. A node that serves several goals goes to the goal with the
+ * fewest matches. Marks play no role, so cards never move while marking.
+ */
+export function groupSurvivalByGoal(
+  { survivalNodeIds, survival }: Pick<PassiveDiscovery, "survivalNodeIds" | "survival">,
   goals: readonly string[],
-  survival: ReadonlyMap<number, SurvivalFit>,
-): readonly number[] {
+): SurvivalGoalGroups {
   const servesGoal = (nodeId: number, goal: string) =>
     survival.get(nodeId)?.matchedGoals.includes(goal) ?? false;
-  const visible = nodeIds.slice(0, INITIAL_CARD_COUNT);
-  const rest = nodeIds.slice(INITIAL_CARD_COUNT);
-  for (const goal of goals) {
-    if (visible.some((nodeId) => servesGoal(nodeId, goal))) continue;
-    const incoming = rest.findIndex((nodeId) => servesGoal(nodeId, goal));
-    if (incoming === -1) continue;
-    // Replace the lowest ranked card that is not the only one for another goal.
-    const isReplaceable = (nodeId: number) =>
-      goals.every(
-        (other) =>
-          !servesGoal(nodeId, other) ||
-          visible.some((id) => id !== nodeId && servesGoal(id, other)),
-      );
-    const outgoing = visible.lastIndexOf(
-      [...visible].reverse().find(isReplaceable) ?? -1,
-    );
-    if (outgoing === -1) continue;
-    const [added] = rest.splice(incoming, 1);
-    const [removed] = visible.splice(outgoing, 1);
-    visible.push(added!);
-    rest.unshift(removed!);
-  }
-  return [...visible, ...rest];
+  const matchCount = new Map(
+    goals.map((goal) => [
+      goal,
+      survivalNodeIds.filter((nodeId) => servesGoal(nodeId, goal)).length,
+    ]),
+  );
+  const scarcestFirst = [...goals].sort(
+    (a, b) => matchCount.get(a)! - matchCount.get(b)!,
+  );
+  const goalOf = new Map(
+    survivalNodeIds.map((nodeId) => [
+      nodeId,
+      scarcestFirst.find((goal) => servesGoal(nodeId, goal)),
+    ]),
+  );
+  return {
+    goals: goals.map((goal) => ({
+      goal,
+      nodeIds: survivalNodeIds.filter((nodeId) => goalOf.get(nodeId) === goal),
+    })),
+    generalNodeIds: survivalNodeIds.filter(
+      (nodeId) => goalOf.get(nodeId) === undefined,
+    ),
+  };
 }
 
 export interface SurvivalGap {
@@ -130,10 +144,8 @@ export function discoverPassives(
     .sort((a, b) => GROUP_ORDER[a.kind] - GROUP_ORDER[b.kind]);
   const inGroups = new Set(groups.flatMap((group) => group.nodeIds));
 
-  const survivalNodeIds = keepGoalsVisible(
-    survival.rankedNodeIds.filter((nodeId) => !inGroups.has(nodeId)),
-    getSelectedDefenseGoals(buildPlan.focusTags),
-    survival.fits,
+  const survivalNodeIds = survival.rankedNodeIds.filter(
+    (nodeId) => !inGroups.has(nodeId),
   );
 
   const shown = new Set([...inGroups, ...survivalNodeIds]);
