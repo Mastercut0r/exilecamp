@@ -30,6 +30,7 @@ export interface PassiveRoutePlanProps {
   readonly startLabel: readonly [string, string];
   readonly goalsByNodeId: ReadonlyMap<number, readonly string[]>;
   readonly getInfo: (nodeId: number) => PassiveNotableInfo;
+  readonly onShowOnMap: (nodeId: number) => void;
   readonly locale: SupportedLocale;
 }
 
@@ -63,6 +64,7 @@ export function PassiveRoutePlan({
   startLabel,
   goalsByNodeId,
   getInfo,
+  onShowOnMap,
   locale,
 }: PassiveRoutePlanProps) {
   const copy = getPassiveRouteCopy(locale);
@@ -162,6 +164,7 @@ export function PassiveRoutePlan({
               >
                 <PassiveNotableMarker
                   info={info}
+                  onTriggerClick={() => onShowOnMap(nodeId)}
                   locale={locale}
                   ariaLabel={`${name}, ${copy.onTheWay}`}
                   dataTestId={`passive-route-way-${nodeId}`}
@@ -189,6 +192,7 @@ export function PassiveRoutePlan({
             >
               <PassiveNotableMarker
                 info={info}
+                onTriggerClick={() => onShowOnMap(nodeId)}
                 locale={locale}
                 ariaLabel={[
                   `${step.order}. ${name}`,

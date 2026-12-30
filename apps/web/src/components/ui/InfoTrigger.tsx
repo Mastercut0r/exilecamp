@@ -28,6 +28,8 @@ export interface InfoTriggerProps
   readonly tooltipInteractive?: boolean;
   readonly tooltipClassName?: string;
   readonly tooltipTestId?: string;
+  /** Runs on click in addition to toggling the popover. */
+  readonly onTriggerClick?: () => void;
   readonly defaultOpen?: boolean;
   readonly dataTestId?: string;
 }
@@ -86,6 +88,7 @@ export function InfoTrigger({
   tooltipInteractive = false,
   tooltipClassName = "",
   tooltipTestId,
+  onTriggerClick,
   defaultOpen = false,
   className = "",
   dataTestId,
@@ -126,6 +129,7 @@ export function InfoTrigger({
         dataTestId={dataTestId}
         tooltipTestId={tooltipTestId}
         defaultOpen={defaultOpen}
+        onTriggerClick={onTriggerClick}
         className={triggerClassName}
         tooltipClassName={`${POPOVER_OVERRIDE_CLASSES} ${tooltipClassName}`.trim()}
       >

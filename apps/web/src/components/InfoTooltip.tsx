@@ -116,6 +116,8 @@ export interface InfoTooltipProps {
    * lightweight click drill-down on cross-referenced ingame keywords).
    */
   readonly interactive?: boolean;
+  /** Runs on every click or tap on the trigger, in addition to toggling the tooltip. */
+  readonly onTriggerClick?: () => void;
   /** Optional initial open state (primarily useful for deterministic SSR/test checks). */
   readonly defaultOpen?: boolean;
 }
@@ -137,6 +139,7 @@ export function InfoTooltip({
   dataTestId,
   tooltipTestId,
   interactive = false,
+  onTriggerClick,
   defaultOpen = false,
 }: InfoTooltipProps) {
   const tooltipId = useId();
@@ -374,6 +377,7 @@ export function InfoTooltip({
           event.stopPropagation();
           if (pinned) closeAll();
           else setPinned(true);
+          onTriggerClick?.();
         }}
         onKeyDown={(event) => {
           // When already closed, let Escape reach an enclosing tooltip or modal.

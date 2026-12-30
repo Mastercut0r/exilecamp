@@ -9,6 +9,7 @@ export function scrollElementIntoViewBelowHeader(
     readonly block: ScrollLogicalPosition;
     readonly onlyIfObscured?: boolean;
     readonly gapPx?: number;
+    readonly behavior?: ScrollBehavior;
   },
 ): void {
   const header = document.querySelector("header.sticky");
@@ -27,5 +28,8 @@ export function scrollElementIntoViewBelowHeader(
 
   const inset = header?.getBoundingClientRect().height ?? 0;
   element.style.scrollMarginTop = `${inset + gap}px`;
-  element.scrollIntoView({ block: options.block });
+  element.scrollIntoView({
+    block: options.block,
+    ...(options.behavior && { behavior: options.behavior }),
+  });
 }
