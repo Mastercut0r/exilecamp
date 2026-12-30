@@ -269,6 +269,25 @@ describe("last suggestion while calculating", () => {
     expect(texts[0]).not.toContain("Punkte)");
     expect(texts[1]).toContain("+4 Punkte)");
   });
+
+  it("does not disappear when the route fails and recovers", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    hints = [hintFor(HINTED)];
+    await show(before);
+    await settle();
+    seen = [];
+    texts = [];
+    vi.mocked(planPassiveRoute).mockImplementationOnce(() => {
+      throw new Error("broken");
+    });
+    await show(withMarks(offense.slice(0, 3)));
+    await settle();
+    // Points of the outdated route are gone.
+    expect(texts.at(-1)).not.toContain("Punkte)");
+    await show(withMarks(offense.slice(0, 4)));
+    await settle();
+    expect(seen).toEqual([String(HINTED), String(FIRST), String(HINTED)]);
+  });
 });
 
 describe("calculation without a usable result", () => {

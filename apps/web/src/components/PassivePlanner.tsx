@@ -271,7 +271,7 @@ function PassiveDiscoveryPanel({
     [],
   );
 
-  const { getExtraPoints } = routeView;
+  const { getExtraPoints, isMeasured } = routeView;
   const priorityById = new Map(
     marks.map((mark) => [mark.nodeId, mark.priority]),
   );
@@ -299,6 +299,7 @@ function PassiveDiscoveryPanel({
                 locale={locale}
                 priority={priorityById.get(nodeId) ?? null}
                 extraPoints={getExtraPoints(nodeId)}
+                isMeasured={isMeasured(nodeId)}
                 isOwned={ownedNodeIds.has(nodeId)}
                 onMark={handleMark}
               />

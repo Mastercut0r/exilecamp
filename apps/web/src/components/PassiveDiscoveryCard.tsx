@@ -163,8 +163,10 @@ const CONDITION_CLASSES = {
 
 export interface PassiveDiscoveryCardProps extends CardViewInput {
   readonly priority: PassiveMarkPriority | null;
-  /** `null`: no tree path. `undefined`: still being calculated. */
+  /** `null`: no tree path. `undefined`: not known, see `isMeasured`. */
   readonly extraPoints: number | null | undefined;
+  /** Whether the calculation is over. Without `extraPoints` it has failed. */
+  readonly isMeasured: boolean;
   readonly isOwned: boolean;
   readonly onMark: (nodeId: number, priority: PassiveMarkPriority | null) => void;
 }
@@ -172,6 +174,7 @@ export interface PassiveDiscoveryCardProps extends CardViewInput {
 function PassiveDiscoveryCardComponent({
   priority,
   extraPoints,
+  isMeasured,
   isOwned,
   onMark,
   ...viewInput
@@ -184,10 +187,16 @@ function PassiveDiscoveryCardComponent({
 
   let points: string;
   if (isOwned) points = copy.owned;
-  else if (extraPoints === undefined) points = "+…";
+  else if (extraPoints === undefined) points = isMeasured ? "–" : "+…";
   else if (extraPoints === null) points = copy.noPath;
   else if (priority !== null) points = copy.onRoute;
   else points = copy.points(extraPoints);
+  const unknownPoints =
+    isOwned || extraPoints !== undefined
+      ? undefined
+      : isMeasured
+        ? copy.pointsUnavailable
+        : copy.pointsPending;
 
   return (
     <SurfaceCard
@@ -205,13 +214,17 @@ function PassiveDiscoveryCardComponent({
         {!node.anointOnly && (
           <span
             data-testid={`passive-points-${nodeId}`}
-            title={copy.pointsHint}
+            title={
+              unknownPoints === copy.pointsUnavailable
+                ? unknownPoints
+                : copy.pointsHint
+            }
             className="min-w-20 shrink-0 pt-1 text-right font-mono text-[11px] text-ink-muted"
           >
-            {extraPoints === undefined && !isOwned ? (
+            {unknownPoints ? (
               <>
                 <span aria-hidden="true">{points}</span>
-                <span className="sr-only">{copy.pointsPending}</span>
+                <span className="sr-only">{unknownPoints}</span>
               </>
             ) : (
               points

@@ -144,6 +144,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Zustände unterscheiden sich nie nur durch Farbe: „Muss“ = durchgezogener, „Wäre schön“ = gestrichelter Rahmen. Außerhalb des Limits: hohle Punkte, dünne Linien, graue Icons.
 - `RangeSlider` steht immer zusammen mit einem Zahlenfeld.
 - Vorschlag und Hinweise wechseln gemeinsam und erst mit dem fertigen Ergebnis. Solange sie berechnet werden, ist ihr Platz schon reserviert.
+- Schlägt die Berechnung fehl, ersetzt ein `Callout` (`crimson`, `role="alert"`) mit „Erneut versuchen“ die Route. Eine veraltete Route oder veraltete Punkte werden nie gezeigt.
 
 ---
 

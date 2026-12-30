@@ -10,6 +10,11 @@ export interface PassiveRouteCopy {
   readonly title: string;
   readonly empty: string;
   readonly calculating: string;
+  readonly errorTitle: string;
+  readonly errorText: string;
+  readonly retry: string;
+  readonly recalculating: string;
+  readonly markedTitle: string;
   readonly limitLabel: string;
   readonly limitFieldLabel: string;
   readonly noLimit: string;
@@ -72,6 +77,12 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     empty:
       "Noch nichts gemerkt. Wähle unten bei einem Notable „Muss“ oder „Wäre schön“, dann entsteht hier dein Weg.",
     calculating: "Route wird berechnet …",
+    errorTitle: "Route konnte nicht berechnet werden",
+    errorText:
+      "Deine gemerkten Notables bleiben erhalten. Versuch es erneut oder ändere deine Auswahl.",
+    retry: "Erneut versuchen",
+    recalculating: "Route wird neu berechnet …",
+    markedTitle: "Gemerkte Notables",
     limitLabel: "Verfügbare Punkte",
     limitFieldLabel: "Verfügbare Punkte als Zahl",
     noLimit: "Ohne Limit",
@@ -145,6 +156,12 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     empty:
       "Nothing marked yet. Pick “Must have” or “Nice to have” on a notable below and your path appears here.",
     calculating: "Calculating route …",
+    errorTitle: "The route could not be calculated",
+    errorText:
+      "Your marked notables are kept. Try again or change your selection.",
+    retry: "Try again",
+    recalculating: "Calculating the route again …",
+    markedTitle: "Marked notables",
     limitLabel: "Available points",
     limitFieldLabel: "Available points as a number",
     noLimit: "No limit",
