@@ -205,7 +205,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 
 **Nicht belegter Auslöser:** Der daran hängende Bonus wird nicht beziffert, und ein solcher Support steht nie auf Platz 1. In der Suche gilt das nicht.
 
-**Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232), ebenso der Abgleich mit echten Builds (#233).
+**Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232). Der [Abgleich mit echten Builds](BUILD_AUDIT.md#support-ranking-gegen-echte-builds-233) zeigt, welche Wirkungen das Ranking noch übersieht.
 
 ### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
 

@@ -133,6 +133,92 @@ deshalb fließt kein Baum in den Coach ein. DoT hat nur einen engen Treffer.
 Reiner Kältewolf, absichtliche Widersprüche und fehlende Ziele lassen sich aus
 der Auswahl nicht zuverlässig ableiten. Die Hinweise sind keine Sollwerte.
 
+### Support-Ranking gegen echte Builds [#233](https://github.com/Mastercut0r/path-of-exile-2/issues/233)
+
+Der Audit gibt unter `summary.ranking` aus, auf welchem Platz unserer Liste die
+Supports stehen, die in den 34 historischen Builds wirklich im Skill stecken.
+Verglichen sind der Stand vor #231 (`acfa7a2`) und der Stand mit #231, #253, #255
+und #263 (`37a49c6`).
+
+**Die Builds sind eine Gegenprobe und keine Wahrheit.** Sie sind wenige, historisch,
+folgen Trends und nutzen Ausrüstung, die der Audit nicht kennt. Die Zahlen sind
+kein Zielwert, und die Gewichte wurden nicht an sie angepasst.
+
+| 959 Supports in 34 Builds | Vor #231 | Heute | Immer das Beliebteste | Zufall |
+| --- | ---: | ---: | ---: | ---: |
+| Lage in der Liste (0 = vorn, 1 = hinten) | 0,42 | 0,39 | 0,19 | 0,50 |
+| Mittlerer Platz (Median) | 15 | 15 | 7 | – |
+| In den ersten 5 | 18 % | 18 % | 43 % | 12 % |
+| In den ersten 10 | 33 % | 34 % | 63 % | 24 % |
+| In den ersten 20 | 59 % | 59 % | 77 % | 44 % |
+
+| Rolle (Supports) | Lage vorher → heute | Erste 10 vorher → heute | Erste 10 Beliebtheit | Erste 10 Zufall |
+| --- | --- | --- | ---: | ---: |
+| Clear (282) | 0,34 → 0,34 | 33 % → 37 % | 55 % | 20 % |
+| Boss/Payoff (197) | 0,39 → 0,30 | 30 % → 39 % | 59 % | 16 % |
+| Setup (169) | 0,50 → 0,44 | 33 % → 30 % | 57 % | 22 % |
+| Utility (311) | 0,48 → 0,47 | 35 % → 29 % | 75 % | 36 % |
+
+- **Etwas besser als vorher.** In 31 von 34 Builds liegen die gesockelten Supports
+  jetzt weiter vorn, im Schnitt um 0,03 (95-%-Bereich über die Builds 0,02–0,05).
+  Bei den ersten 10 ist kein sicherer Unterschied messbar (+1 Prozentpunkt,
+  Bereich −1 bis +3).
+- **Klar schwächer als reine Beliebtheit.** Eine Liste, die nur zählt, was die
+  anderen 33 Builds nutzen, trifft fast doppelt so oft die ersten 10.
+- **Bei Utility nicht besser als Zufall.** Das sind meist dauerhafte Buffs.
+- Die Rollen sind geraten (`inferDefaultSkillFocus`). Mit derselben Rolle für alle
+  Skills liegen die ersten 10 zwischen 27 % und 41 %. Der Abstand zur Beliebtheit
+  bleibt also in jedem Fall.
+
+**Die zehn größten Abweichungen**, je Support-Familie der am weitesten hinten
+stehende Fall (`summary.ranking.deviations`)
+
+| Fall, Gruppe | Skill × Support | Platz | Einordnung |
+| --- | --- | ---: | --- |
+| 8, 4 | Flame Wall × Spell Cascade | 131/131 | **Fehler.** Die zusätzlichen Kaskaden fehlen als Wirkung, gezählt werden nur weniger Schaden und Fläche. |
+| 8, 5 | Entangle × Upheaval | 127/127 | **Fehler.** Die zusätzlichen Spalten fehlen ebenso. |
+| 1, 9 | Animus Exchange × Second Wind II | 16/16 | **Fehler.** Die doppelten Einsätze fehlen als Wirkung. |
+| 29, 1 | Cluster Grenade × Multishot II | 155/155 | **Fehler.** Zwei weitere Projektile sind erkannt, wiegen den Schadensnachteil aber nicht auf. |
+| 21, 7 | Boneshatter × Impact Shockwave | 171/174 | **Fehler.** Gilt als unmöglich, weil der Skill keine Betäubung aufbaut. Er löst bei vorbereiteten Gegnern aber selbst eine schwere Betäubung aus (#277). |
+| 10, 1 | Maul × Concentrated Area | 171/171 | **Fehlender Kontext.** Der Audit rät Setup, die Gruppe ist vermutlich der Hauptangriff. Mit Boss/Payoff steht der Support auf Platz 20. |
+| 1, 7 | Mana Remnants × Direstrike I | 20/20 | **Fehlender Kontext.** Lohnt nur in einem Build, der dauerhaft bei niedrigem Leben spielt. Das weiß der Audit nicht. |
+| 12, 15 | Herald of Ice × Lightning Attunement | 118/118 | **Spielerentscheidung.** Der Support halbiert den Kälteschaden. Zusammen mit Shock geht es vermutlich ums Schocken und nicht um Schaden. |
+| 5, 3 | Azmerian Wolf × Meat Shield II | 22/22 | **Spielerentscheidung.** Der Begleiter soll überleben. Mit Utility steht der Support auf Platz 12. |
+| 30, 8 | Emergency Reload × Efficiency II | 7/7 | **Spielerentscheidung.** Nur sieben Supports passen, der Gewinn ist klein. |
+
+**Was sich daraus ergibt**
+
+- Der größte Fehler betrifft viele Supports. Bei 65 von 567 normalen Supports liest
+  die Pipeline nur Nachteile und keine Wirkung (`effects` leer). Familien ohne jede gelesene Wirkung,
+  aber mit einem Nachteil außer Manakosten, stecken 52-mal in den Builds und
+  stehen bei uns kein einziges Mal in den ersten 10. Allein Spell Cascade nutzen
+  11 der 34 Builds (#275).
+- Bei 75 von 154 dauerhaften Buffs belegen allgemeine Supports wie Mysticism oder
+  Cool Headed alle ersten fünf Plätze. Supports, die genau diesen Skill verbessern,
+  stehen dahinter, etwa Remnant Potency bei Mana Remnants auf Platz 15 von 20 (#276).
+- Elemental Armament steht bei rein physischen Angriffen weit hinten, wird dort
+  aber oft genutzt. Der Elementarschaden kommt dann von der Waffe. Das bleibt
+  fehlender Kontext.
+
+**Messweise**
+
+- Jeder Slot wird so bewertet, als wäre er noch leer. Der übrige Plan bleibt
+  bestehen. Sonst würden sich die gesockelten Supports gegenseitig nach vorn schieben.
+- Der Platz zählt Support-Familien über die ganze Liste ohne Filter. Es zählen nur
+  Supports, die der Einzelplan übernimmt. 177 Lineage-Supports haben keinen Platz,
+  weil die App sie standardmäßig ausblendet (`lineage`). Zwei passen erst durch
+  einen anderen Support (`notOffered`).
+- `popularity` sortiert nach der Zahl der **anderen** Fälle mit dieser Familie,
+  Gleichstände teilen sich den mittleren Platz. `random` ist der Erwartungswert.
+- Je Fall stehen unter `ranking` nur Slot, Rolle, Listenlänge und Plätze in der
+  Reihenfolge von `supportIds` des Einzelplans, bei Lineage `null`. Gem-Namen
+  enthält der Bericht nicht.
+
+**Wiederholen:** Schritt 2 oben genügt für den heutigen Stand. Für einen älteren Stand
+einen Worktree auf dem alten Commit anlegen, `ranking.ts` und `audit.ts` aus
+`src/build-audit/` sowie `real.json` hineinkopieren und denselben Befehl ausführen.
+Seit #230 lehnt der Audit nur noch 125 statt 206 Support-Links ab.
+
 ### Patchwechsel und Review
 
 Alten Bericht lokal behalten. Nach dem regulären Katalogwechsel mit derselben
@@ -303,6 +389,9 @@ keine Erwartungsverletzungen. `violations` enthält Soll und Ist je geprüftem F
   Belegung geprüft. Ein Konflikt kann daher beide Links betreffen. Ein Link kann
   mehrere Ablehnungsgründe haben. Auslassungen bei der Konvertierung stehen
   gesondert unter `omissions`.
+- `ranking` zeigt die Plätze der gesockelten Supports in unserer Liste, gesamt und
+  je Rolle. Nenner und Vergleichswerte stehen unter
+  [Support-Ranking gegen echte Builds](#support-ranking-gegen-echte-builds-233).
 
 Exit 0 bedeutet alle Fälle mit Plan und alle gesetzten Erwartungen erfüllt.
 Exit 5 meldet mindestens einen Fall ohne Plan (einschließlich Decoderfehler),

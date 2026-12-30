@@ -37,6 +37,17 @@ describe("offline build audit", () => {
     expect(JSON.stringify(report)).not.toMatch(/treeNodeIds|50459|LightningArrow|observed|focusTags|snapshot/);
   });
 
+  it("reports the rank of socketed supports per role without naming gems", () => {
+    const { ranking } = auditBuilds(sample).summary;
+    const [row] = auditBuilds(sample).cases;
+    expect(row?.ranking).toEqual([{ slotId: "slot-1", role: "clear", offered: expect.any(Number), ranks: [expect.any(Number)] }]);
+    const { offered, ranks } = row!.ranking[0]!;
+    expect(ranking).toMatchObject({
+      lineage: 0, notOffered: 0, all: { supports: 1, ranking: { medianRank: ranks[0] } },
+      roles: { clear: { supports: 1 } }, deviations: [{ caseId, slotId: "slot-1", support: 1, rank: ranks[0], offered }],
+    });
+  });
+
   it("counts lost groups and uncheckable links separately from rejection", () => {
     const { manifest, first, group } = fixture();
     group.gems[0] = { enabled: true, socket: 1 };
