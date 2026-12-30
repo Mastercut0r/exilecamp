@@ -73,13 +73,25 @@ describe("discoverPassives (reference build)", () => {
   it("filters offense by skill and leaves survival untouched", () => {
     const view = filterDiscoveryBySlot(discovery, "slot-shred");
     expect(view.groups.length).toBeGreaterThan(0);
-    for (const nodeId of [
-      ...view.groups.flatMap((group) => group.nodeIds),
-      ...view.wouldFitNodeIds,
-    ]) {
-      expect(
-        discovery.fits.get(nodeId)!.benefits.map((benefit) => benefit.slotId),
-      ).toContain("slot-shred");
+    const helpsShred = (nodeId: number) =>
+      discovery.fits
+        .get(nodeId)!
+        .benefits.some((benefit) => benefit.slotId === "slot-shred");
+    for (const nodeId of view.groups.flatMap((group) => group.nodeIds)) {
+      expect(helpsShred(nodeId)).toBe(true);
+    }
+    const survivalWouldFit = discovery.wouldFitNodeIds.filter(
+      (nodeId) => discovery.survival.get(nodeId)?.status === "wouldFit",
+    );
+    expect(survivalWouldFit.some((nodeId) => !helpsShred(nodeId))).toBe(true);
+    expect(view.wouldFitNodeIds).toEqual(
+      expect.arrayContaining(survivalWouldFit),
+    );
+    expect(view.wouldFitNodeIds.length).toBeLessThan(
+      discovery.wouldFitNodeIds.length,
+    );
+    for (const nodeId of view.wouldFitNodeIds) {
+      expect(helpsShred(nodeId) || survivalWouldFit.includes(nodeId)).toBe(true);
     }
     for (const group of view.groups) {
       if (group.kind === "skill") expect(group.slotId).toBe("slot-shred");

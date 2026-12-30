@@ -167,7 +167,8 @@ export function discoverPassives(
 
 /**
  * Narrows the offensive groups to one skill. Nodes from other skills' groups that also help it
- * are listed under the selected skill. Survival is never filtered.
+ * are listed under the selected skill. Survival is never filtered, also not
+ * among the nodes that would fit.
  */
 export function filterDiscoveryBySlot(
   discovery: PassiveDiscovery,
@@ -196,6 +197,10 @@ export function filterDiscoveryBySlot(
   return {
     ...discovery,
     groups,
-    wouldFitNodeIds: discovery.wouldFitNodeIds.filter(helpsSlot),
+    wouldFitNodeIds: discovery.wouldFitNodeIds.filter(
+      (nodeId) =>
+        helpsSlot(nodeId) ||
+        discovery.survival.get(nodeId)?.status === "wouldFit",
+    ),
   };
 }
