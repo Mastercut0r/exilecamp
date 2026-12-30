@@ -1,8 +1,10 @@
 import {
+  evaluateSurvivalCoverage,
   getDisplayName,
   getFocusTagLabel,
   type BuildPlan,
   type PassiveGroup,
+  type PassiveMark,
   type PassiveMarkPriority,
   type PassiveTreeIndex,
   type SkillDefinition,
@@ -26,6 +28,7 @@ import {
   MORE_CARD_COUNT,
   discoverPassives,
   filterDiscoveryBySlot,
+  findSurvivalGap,
   getSelectedDefenseGoals,
 } from "../state/passive-discovery";
 import { usePassiveTree } from "../state/passive-tree-loader";
@@ -34,12 +37,12 @@ import {
   PassiveDiscoveryCard,
   type PassiveCardSection,
 } from "./PassiveDiscoveryCard";
+import { PassiveRoutePanel } from "./PassiveRoutePanel";
 import {
   Button,
   Callout,
   SectionPanel,
   SegmentedControl,
-  StatusBadge,
 } from "./ui";
 
 export interface PassivePlannerProps {
@@ -51,6 +54,8 @@ export interface PassivePlannerProps {
     nodeId: number,
     priority: PassiveMarkPriority | null,
   ) => void;
+  /** `null` removes the limit. */
+  readonly onPointLimit: (limit: number | null) => void;
   readonly onGoToProfile: () => void;
   readonly onGoToMacroBoard: () => void;
   /** Replaces the lazy tree chunk, e.g. in tests. Must be a stable reference. */
@@ -94,6 +99,7 @@ export function PassivePlanner({
   );
 }
 
+const NO_MARKS: readonly PassiveMark[] = [];
 const ALL_SKILLS = "all";
 const SURVIVAL_GROUP = "survival";
 const WOULD_FIT_GROUP = "wouldFit";
@@ -131,6 +137,7 @@ function PassiveDiscoveryPanel({
   supports,
   locale,
   onMark,
+  onPointLimit,
   onGoToProfile,
   onGoToMacroBoard,
   tree,
@@ -178,17 +185,41 @@ function PassiveDiscoveryPanel({
   const takeVisible = (groupKey: string, nodeIds: readonly number[]) =>
     nodeIds.slice(0, shownByGroup[groupKey] ?? INITIAL_CARD_COUNT);
 
+  const marks = build.passivePlan?.marks ?? NO_MARKS;
+  const coverage = useMemo(
+    () =>
+      evaluateSurvivalCoverage(
+        marks.map((mark) => mark.nodeId),
+        discovery.survival,
+        focusTags,
+        discovery.fits,
+      ),
+    [marks, discovery, focusTags],
+  );
+  const gap = useMemo(
+    () =>
+      marks.length > 0
+        ? findSurvivalGap(coverage, discovery, tree, [
+            ...marks.map((mark) => mark.nodeId),
+            ...meta.importedNodeIds,
+          ])
+        : undefined,
+    [marks, coverage, discovery, tree, meta.importedNodeIds],
+  );
+
   const visibleNodeIds = [
     ...view.groups.flatMap((group) =>
       takeVisible(getGroupKey(group), group.nodeIds),
     ),
     ...takeVisible(SURVIVAL_GROUP, view.survivalNodeIds),
     ...(wouldFitOpen ? takeVisible(WOULD_FIT_GROUP, view.wouldFitNodeIds) : []),
+    ...(gap?.candidateNodeIds ?? []),
   ];
-  const { route, getExtraPoints } = usePassiveRoute(
+  const routeView = usePassiveRoute(
     tree,
     build,
     discovery,
+    coverage,
     visibleNodeIds,
   );
 
@@ -201,7 +232,7 @@ function PassiveDiscoveryPanel({
     [],
   );
 
-  const marks = build.passivePlan?.marks ?? [];
+  const { getExtraPoints } = routeView;
   const priorityById = new Map(
     marks.map((mark) => [mark.nodeId, mark.priority]),
   );
@@ -256,105 +287,103 @@ function PassiveDiscoveryPanel({
   const goals = getSelectedDefenseGoals(focusTags);
 
   return (
-    <SectionPanel
-      title={copy.title}
-      headerMeta={
-        <span role="status">
-          <StatusBadge
-            variant="meta"
-            dataTestId="passive-summary"
-            items={[
-              copy.summaryMarked(marks.length),
-              route && copy.summaryPoints(route.totalPoints, route.exact),
-              route &&
-                route.unreachable.length > 0 &&
-                copy.summaryUnreachable(route.unreachable.length),
-            ]}
-          />
-        </span>
-      }
-    >
-      <div className="space-y-7">
-        {skillNameBySlotId.size > 0 ? (
-          <SegmentedControl
-            ariaLabel={copy.filterLabel}
-            dataTestId="passive-skill-filter"
-            value={filteredSlotId ?? ALL_SKILLS}
-            onChange={setFilter}
-            options={[
-              { value: ALL_SKILLS, label: copy.allSkills },
-              ...[...skillNameBySlotId].map(([slotId, name]) => ({
-                value: slotId,
-                label: name,
-              })),
-            ]}
-          />
-        ) : (
-          <Callout tone="brass" dataTestId="passive-no-skills">
-            <p>{copy.noSkillsHint}</p>
-            <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
-              {copy.noSkillsAction}
-            </Button>
-          </Callout>
-        )}
-
-        {view.groups.map((group) => {
-          const key = getGroupKey(group);
-          return (
-            <NotableGroup
-              key={key}
-              id={key}
-              {...describeGroup(group, skillNameBySlotId, locale, copy)}
-            >
-              {renderCards(key, group.nodeIds, "offense")}
-            </NotableGroup>
-          );
-        })}
-        {skillNameBySlotId.size > 0 && view.groups.length === 0 && (
-          <p className="text-sm text-ink-secondary">{copy.noFitsHint}</p>
-        )}
-
-        <NotableGroup
-          id={SURVIVAL_GROUP}
-          title={copy.survivalTitle}
-          subtitle={
-            goals.length > 0
-              ? copy.survivalForGoals(
-                  goals.map((goal) => getFocusTagLabel(goal, locale)),
-                )
-              : copy.survivalGeneral
-          }
-        >
-          {goals.length === 0 && (
-            <Callout tone="brass" dataTestId="passive-no-goals">
-              <p>{copy.noGoalsHint}</p>
-              <Button size="sm" className="mt-2" onClick={onGoToProfile}>
-                {copy.noGoalsAction}
+    <div className="space-y-5">
+      <PassiveRoutePanel
+        build={build}
+        tree={tree}
+        discovery={discovery}
+        coverage={coverage}
+        gap={gap}
+        routeView={routeView}
+        skillNameBySlotId={skillNameBySlotId}
+        locale={locale}
+        onMark={handleMark}
+        onPointLimit={onPointLimit}
+        onGoToProfile={onGoToProfile}
+      />
+      <SectionPanel title={copy.title}>
+        <div className="space-y-7">
+          {skillNameBySlotId.size > 0 ? (
+            <SegmentedControl
+              ariaLabel={copy.filterLabel}
+              dataTestId="passive-skill-filter"
+              value={filteredSlotId ?? ALL_SKILLS}
+              onChange={setFilter}
+              options={[
+                { value: ALL_SKILLS, label: copy.allSkills },
+                ...[...skillNameBySlotId].map(([slotId, name]) => ({
+                  value: slotId,
+                  label: name,
+                })),
+              ]}
+            />
+          ) : (
+            <Callout tone="brass" dataTestId="passive-no-skills">
+              <p>{copy.noSkillsHint}</p>
+              <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+                {copy.noSkillsAction}
               </Button>
             </Callout>
           )}
-          {renderCards(SURVIVAL_GROUP, view.survivalNodeIds, "survival")}
-        </NotableGroup>
 
-        {view.wouldFitNodeIds.length > 0 && (
-          <details
-            data-testid="passive-would-fit"
-            open={wouldFitOpen}
-            onToggle={(event) => setWouldFitOpen(event.currentTarget.open)}
-            className="border-t border-border-hairline pt-4"
+          {view.groups.map((group) => {
+            const key = getGroupKey(group);
+            return (
+              <NotableGroup
+                key={key}
+                id={key}
+                {...describeGroup(group, skillNameBySlotId, locale, copy)}
+              >
+                {renderCards(key, group.nodeIds, "offense")}
+              </NotableGroup>
+            );
+          })}
+          {skillNameBySlotId.size > 0 && view.groups.length === 0 && (
+            <p className="text-sm text-ink-secondary">{copy.noFitsHint}</p>
+          )}
+
+          <NotableGroup
+            id={SURVIVAL_GROUP}
+            title={copy.survivalTitle}
+            subtitle={
+              goals.length > 0
+                ? copy.survivalForGoals(
+                    goals.map((goal) => getFocusTagLabel(goal, locale)),
+                  )
+                : copy.survivalGeneral
+            }
           >
-            <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
-              {copy.wouldFitTitle(view.wouldFitNodeIds.length)}
-            </summary>
-            {wouldFitOpen && (
-              <div className="mt-3 space-y-3">
-                {renderCards(WOULD_FIT_GROUP, view.wouldFitNodeIds, "wouldFit")}
-              </div>
+            {goals.length === 0 && (
+              <Callout tone="brass" dataTestId="passive-no-goals">
+                <p>{copy.noGoalsHint}</p>
+                <Button size="sm" className="mt-2" onClick={onGoToProfile}>
+                  {copy.noGoalsAction}
+                </Button>
+              </Callout>
             )}
-          </details>
-        )}
-      </div>
-    </SectionPanel>
+            {renderCards(SURVIVAL_GROUP, view.survivalNodeIds, "survival")}
+          </NotableGroup>
+
+          {view.wouldFitNodeIds.length > 0 && (
+            <details
+              data-testid="passive-would-fit"
+              open={wouldFitOpen}
+              onToggle={(event) => setWouldFitOpen(event.currentTarget.open)}
+              className="border-t border-border-hairline pt-4"
+            >
+              <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
+                {copy.wouldFitTitle(view.wouldFitNodeIds.length)}
+              </summary>
+              {wouldFitOpen && (
+                <div className="mt-3 space-y-3">
+                  {renderCards(WOULD_FIT_GROUP, view.wouldFitNodeIds, "wouldFit")}
+                </div>
+              )}
+            </details>
+          )}
+        </div>
+      </SectionPanel>
+    </div>
   );
 }
 

@@ -135,6 +135,26 @@ export function buildPassiveCardView({
   };
 }
 
+/** Tooltip data for any existing node, also for one that does not fit the build. */
+export function buildPassiveInfo(
+  input: Omit<CardViewInput, "section">,
+): PassiveNotableInfo {
+  const { nodeId, discovery, tree, className } = input;
+  if (!discovery.fits.has(nodeId) || !discovery.survival.has(nodeId)) {
+    return {
+      node: resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, className),
+    };
+  }
+  return buildPassiveCardView({
+    ...input,
+    section: discovery.survivalNodeIds.includes(nodeId)
+      ? "survival"
+      : discovery.wouldFitNodeIds.includes(nodeId)
+        ? "wouldFit"
+        : "offense",
+  }).info;
+}
+
 const CONDITION_CLASSES = {
   met: { glyph: "✓", className: "text-accent-jade" },
   situational: { glyph: "◐", className: "text-accent-brass-bright" },

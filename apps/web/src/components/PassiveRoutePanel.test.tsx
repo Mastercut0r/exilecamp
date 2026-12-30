@@ -1,0 +1,286 @@
+// @vitest-environment jsdom
+import {
+  buildPassiveTreeIndex,
+  planPassiveRoute,
+  suggestRouteHints,
+  setPassiveMark,
+  setPassivePointLimit,
+  type BuildPlan,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { POE2_TREE } from "virtual:poe2-tree";
+import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import { PassivePlanner } from "./PassivePlanner";
+import { buildMapSection } from "./PassiveRouteMap";
+
+vi.mock("@poe2-planner/domain", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@poe2-planner/domain")>();
+  return {
+    ...original,
+    planPassiveRoute: vi.fn(original.planPassiveRoute),
+    suggestRouteHints: vi.fn(original.suggestRouteHints),
+  };
+});
+
+const tree = buildPassiveTreeIndex(POE2_TREE);
+const loadTree = () => Promise.resolve(tree);
+const idOf = (name: string) =>
+  POE2_TREE.nodes.find((node) => node.name === name && !node.ascendancyName)!
+    .id;
+const MUST = [
+  "Perpetual Freeze",
+  "Resilient Soul",
+  "Swift Claw",
+  "Spirit of the Wolf",
+];
+const NICE = [
+  "Frozen Claw",
+  "Blood of the Wolf",
+  "Insulating Hide",
+  "Heart Tissue",
+];
+
+function withMarks(must: readonly string[], nice: readonly string[] = []) {
+  let plan: BuildPlan = REFERENCE_WOLF_BUILD;
+  for (const name of must) plan = setPassiveMark(plan, idOf(name), "must");
+  for (const name of nice) plan = setPassiveMark(plan, idOf(name), "nice");
+  return plan;
+}
+
+let host: HTMLElement;
+let root: Root;
+let build: BuildPlan;
+const onGoToProfile = vi.fn();
+
+function Harness({ locale }: { readonly locale: SupportedLocale }) {
+  const update = (next: BuildPlan) => {
+    build = next;
+    root.render(<Harness locale={locale} />);
+  };
+  return (
+    <PassivePlanner
+      build={build}
+      skills={POE2_SKILLS}
+      supports={POE2_SUPPORTS}
+      locale={locale}
+      onMark={(nodeId, priority) =>
+        update(setPassiveMark(build, nodeId, priority))
+      }
+      onPointLimit={(limit) => update(setPassivePointLimit(build, limit))}
+      onGoToProfile={onGoToProfile}
+      onGoToMacroBoard={() => {}}
+      loadTree={loadTree}
+    />
+  );
+}
+
+async function settle() {
+  for (let i = 0; i < 5; i += 1) {
+    await act(() => new Promise((done) => setTimeout(done, 5)));
+  }
+}
+async function render(plan: BuildPlan, locale: SupportedLocale = "de") {
+  build = plan;
+  await act(async () => root.render(<Harness locale={locale} />));
+  await settle();
+}
+const find = (testId: string) =>
+  host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+const text = (testId: string) =>
+  find(testId)?.textContent?.replace(/\s+/g, " ") ?? "";
+async function click(element: HTMLElement) {
+  await act(async () => element.click());
+  await settle();
+}
+async function enter(testId: string, value: string) {
+  const input = find(testId) as HTMLInputElement;
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )!.set!.call(input, value);
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("PassiveRoutePanel", () => {
+  it("shows a short note instead of an empty plan", async () => {
+    await render(REFERENCE_WOLF_BUILD);
+    expect(text("passive-route-empty")).toContain("Noch nichts gemerkt");
+    expect(find("passive-route-plan")).toBeNull();
+    expect(find("passive-route-balance")).toBeNull();
+  });
+
+  it("matches the reference case with a limit of 24 points", async () => {
+    await render(setPassivePointLimit(withMarks(MUST, NICE), 24));
+    expect(text("passive-summary")).toContain("8 gemerkt");
+    expect(text("passive-summary")).toContain("48 Punkte gesamt");
+    const progress = text("passive-route-progress");
+    expect(progress).toContain("Damit erreichst du 3 von 8.");
+    expect(progress).toContain("noch 12 Punkte.");
+    expect(
+      find("passive-route-progress")!.querySelector(
+        `[data-testid="passive-notable-trigger-${idOf("Spirit of the Wolf")}"]`,
+      ),
+    ).not.toBeNull();
+    const balance = text("passive-route-balance");
+    expect(balance).toContain("Angriff: 4 Notables");
+    expect(balance).toContain("Überleben: 4 Notables");
+    expect(balance).toMatch(/Leben: ✓ gut abgedeckt/);
+    expect(balance).toMatch(/Rüstung: ◐ noch dünn/);
+    expect(
+      find("passive-route-hints")!.querySelectorAll("[data-hint]").length,
+    ).toBeLessThanOrEqual(3);
+  });
+
+  it("offers focusable stops with a tooltip in the plan and on the map", async () => {
+    await render(withMarks(MUST, NICE));
+    const wolf = idOf("Spirit of the Wolf");
+    for (const testId of [
+      `passive-route-target-${wolf}`,
+      `passive-map-target-${wolf}`,
+    ]) {
+      const stop = find(testId)!;
+      expect(stop.tagName).toBe("BUTTON");
+      expect(stop.getAttribute("aria-label")).toContain("erreicht");
+      await act(async () => stop.focus());
+      expect(
+        document.querySelector(
+          `[data-testid="passive-notable-tooltip-${wolf}"]`,
+        )?.textContent,
+      ).toContain("Penetrates 12%");
+      await act(async () => stop.blur());
+    }
+    const priorityOf = (name: string) =>
+      find(`passive-route-target-${idOf(name)}`)!.querySelector<HTMLElement>(
+        "[data-priority]",
+      )!.className;
+    expect(priorityOf("Swift Claw")).toContain("border-solid");
+    expect(priorityOf("Frozen Claw")).toContain("border-dashed");
+    expect(
+      find(`passive-route-way-${idOf("Sharpened Claw")}`),
+    ).not.toBeNull();
+    expect(find("passive-route-list")!.querySelectorAll("ol > li")).toHaveLength(
+      8,
+    );
+  });
+
+  it("changes the limit without recalculating the route or its hints", async () => {
+    await render(withMarks(MUST, NICE));
+    vi.mocked(planPassiveRoute).mockClear();
+    vi.mocked(suggestRouteHints).mockClear();
+    const slider = () => find("passive-limit-slider") as HTMLInputElement;
+    const input = () => find("passive-limit-input") as HTMLInputElement;
+    expect(slider().getAttribute("aria-valuetext")).toBe("Ohne Limit");
+    expect(input().value).toBe("");
+
+    await enter("passive-limit-slider", "24");
+    await settle();
+    expect(build.passivePlan?.pointLimit).toBe(24);
+    expect(input().value).toBe("24");
+    expect(text("passive-route-progress")).toContain("3 von 8");
+
+    await enter("passive-limit-input", "500");
+    expect(build.passivePlan?.pointLimit).toBe(200);
+    await enter("passive-limit-input", "");
+    expect(build.passivePlan?.pointLimit).toBeUndefined();
+
+    await enter("passive-limit-slider", "10");
+    await click(find("passive-limit-clear")!);
+    expect(build.passivePlan?.pointLimit).toBeUndefined();
+    expect(text("passive-route-progress")).toContain("alle 8");
+    expect(planPassiveRoute).not.toHaveBeenCalled();
+    expect(suggestRouteHints).not.toHaveBeenCalled();
+  });
+
+  it("lists every mark without a path with its reason and removes it", async () => {
+    let plan = withMarks(["Kaom's Blessing", "Hidden Forms", "Swift Claw"]);
+    plan = setPassiveMark(plan, 999_999, "nice");
+    // An owned mark, and one that does not fit this build at all.
+    plan = setPassiveMark(plan, 61525, "nice");
+    await render(plan);
+    const unreachable = text("passive-route-unreachable");
+    expect(unreachable).toContain("Nur per Salbung erreichbar.");
+    expect(unreachable).toContain("Gesperrt.");
+    expect(unreachable).toContain("Unbekannter Knoten 999999");
+    expect(find("passive-route-owned")).not.toBeNull();
+
+    for (const { nodeId } of plan.passivePlan!.marks) {
+      await click(find(`passive-remove-${nodeId}`)!);
+    }
+    expect(build.passivePlan).toBeUndefined();
+    expect(find("passive-route-empty")).not.toBeNull();
+  });
+
+  it("suggests a match for an open goal and marks it", async () => {
+    await render(withMarks(["Swift Claw"]), "en");
+    const gap = find("passive-route-gap")!;
+    expect(gap.textContent).toContain("Nothing is marked for your");
+    expect(gap.textContent).not.toMatch(/weak|safe/i);
+    await click(
+      gap.querySelector<HTMLElement>('[data-testid^="passive-hint-action-"]')!,
+    );
+    expect(build.passivePlan?.marks).toHaveLength(2);
+  });
+
+  it("points to the profile instead of a gap without a defensive goal", async () => {
+    await render({
+      ...withMarks(["Swift Claw", "Frozen Claw", "Perpetual Freeze"]),
+      focusTags: ["Wolf"],
+    });
+    expect(find("passive-route-gap")).toBeNull();
+    await click(find("passive-route-no-goals")!.querySelector("button")!);
+    expect(onGoToProfile).toHaveBeenCalledOnce();
+  });
+
+  it("names the start after the imported tree and says when it is approximate", async () => {
+    await render(withMarks(MUST, NICE));
+    expect(text("passive-route-start")).toBe("Start Druid");
+    expect(find("passive-route-approximate")).toBeNull();
+
+    const plan = withMarks(MUST, [...NICE, "Primal Rage", "Sharpened Claw"]);
+    await render({
+      ...plan,
+      meta: { ...plan.meta, importedNodeIds: [61525] },
+    });
+    expect(text("passive-route-start")).toBe("Dein Baum");
+    expect(text("passive-route-approximate")).toContain(
+      "Weg näherungsweise berechnet",
+    );
+  }, 30_000);
+});
+
+describe("buildMapSection", () => {
+  it("contains the whole route but no decorative or ascendancy nodes", () => {
+    const route = planPassiveRoute({
+      tree,
+      buildPlan: withMarks(MUST, NICE),
+      fits: new Map(),
+      survival: new Map(),
+    });
+    const section = buildMapSection(tree, route)!;
+    const shown = new Set(section.nodes.map((node) => node.id));
+    for (const nodeId of route.nodeIds) expect(shown.has(nodeId)).toBe(true);
+    for (const nodeId of shown) {
+      const node = tree.getNodeById(nodeId)!;
+      expect(node.decorative || node.ascendancyName).toBeFalsy();
+    }
+  });
+});

@@ -1,0 +1,641 @@
+import {
+  MAX_PASSIVE_POINT_LIMIT,
+  MIN_PASSIVE_POINT_LIMIT,
+  collectRouteNodeIds,
+  evaluateRouteProgress,
+  getDisplayName,
+  getFocusTagLabel,
+  layoutPassiveRoute,
+  type BuildPlan,
+  type PassiveMarkPriority,
+  type PassiveRoute,
+  type PassiveRouteHint,
+  type PassiveTreeIndex,
+  type SupportedLocale,
+  type SurvivalCoverage,
+} from "@poe2-planner/domain";
+import { useCallback, useMemo, type ReactNode } from "react";
+import { getPassivePlannerCopy } from "../i18n/passive-planner";
+import { getPassiveRouteCopy } from "../i18n/passive-route";
+import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
+import type { PassiveRouteView } from "../state/use-passive-route";
+import { buildPassiveInfo } from "./PassiveDiscoveryCard";
+import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
+import { PassiveRouteMap } from "./PassiveRouteMap";
+import { PassiveRoutePlan } from "./PassiveRoutePlan";
+import {
+  Button,
+  Callout,
+  RangeSlider,
+  SectionPanel,
+  StatusBadge,
+  TextInput,
+  type CalloutTone,
+} from "./ui";
+
+const MAX_VISIBLE_HINTS = 3;
+
+const LEVEL_STYLES = {
+  open: { glyph: "○", className: "text-ink-secondary" },
+  thin: { glyph: "◐", className: "text-accent-brass-bright" },
+  covered: { glyph: "✓", className: "text-accent-jade" },
+} as const;
+
+export interface PassiveRoutePanelProps {
+  readonly build: BuildPlan;
+  readonly tree: PassiveTreeIndex;
+  readonly discovery: PassiveDiscovery;
+  readonly coverage: SurvivalCoverage;
+  readonly gap: SurvivalGap | undefined;
+  readonly routeView: PassiveRouteView;
+  readonly skillNameBySlotId: ReadonlyMap<string, string>;
+  readonly locale: SupportedLocale;
+  readonly onMark: (
+    nodeId: number,
+    priority: PassiveMarkPriority | null,
+  ) => void;
+  readonly onPointLimit: (limit: number | null) => void;
+  readonly onGoToProfile: () => void;
+}
+
+/** "Your route": how the marked notables connect and what the available points reach. */
+export function PassiveRoutePanel({
+  build,
+  tree,
+  discovery,
+  coverage,
+  gap,
+  routeView,
+  skillNameBySlotId,
+  locale,
+  onMark,
+  onPointLimit,
+  onGoToProfile,
+}: PassiveRoutePanelProps) {
+  const copy = getPassiveRouteCopy(locale);
+  const plannerCopy = getPassivePlannerCopy(locale);
+  const { route, onTheWayNodeIds } = routeView;
+  const { className, importedNodeIds } = build.meta;
+  const marks = build.passivePlan?.marks ?? [];
+  const pointLimit = build.passivePlan?.pointLimit;
+
+  const getInfo = useCallback(
+    (nodeId: number) =>
+      buildPassiveInfo({
+        nodeId,
+        tree,
+        className,
+        discovery,
+        skillNameBySlotId,
+        locale,
+      }),
+    [tree, className, discovery, skillNameBySlotId, locale],
+  );
+  const layout = useMemo(
+    () => route && layoutPassiveRoute(route, onTheWayNodeIds),
+    [route, onTheWayNodeIds],
+  );
+  // Moving the slider only repeats this step, never the route itself.
+  const progress = useMemo(
+    () => route && evaluateRouteProgress(route, pointLimit),
+    [route, pointLimit],
+  );
+  const reachedPath = useMemo(
+    () =>
+      route && progress
+        ? collectRouteNodeIds(route, progress.reachedNodeIds)
+        : new Set<number>(),
+    [route, progress],
+  );
+  const goalsByNodeId = useMemo(() => {
+    const result = new Map<number, string[]>();
+    for (const { goal, markedNodeIds } of coverage.goals) {
+      for (const nodeId of markedNodeIds) {
+        result.set(nodeId, [...(result.get(nodeId) ?? []), goal]);
+      }
+    }
+    return result;
+  }, [coverage]);
+
+  const markedIds = new Set(marks.map((mark) => mark.nodeId));
+  const hasSteps = route !== undefined && route.steps.length > 0;
+
+  return (
+    <SectionPanel
+      title={copy.title}
+      data-testid="passive-route-panel"
+      headerMeta={
+        <span role="status">
+          <StatusBadge
+            variant="meta"
+            dataTestId="passive-summary"
+            items={[
+              plannerCopy.summaryMarked(marks.length),
+              marks.length > 0 &&
+                route &&
+                plannerCopy.summaryPoints(route.totalPoints, route.exact),
+              marks.length > 0 &&
+                route &&
+                route.unreachable.length > 0 &&
+                plannerCopy.summaryUnreachable(route.unreachable.length),
+            ]}
+          />
+        </span>
+      }
+    >
+      {marks.length === 0 ? (
+        <p data-testid="passive-route-empty" className="text-sm text-ink-secondary">
+          {copy.empty}
+        </p>
+      ) : !route || !layout || !progress ? (
+        <p className="text-sm text-ink-secondary">{copy.calculating}</p>
+      ) : (
+        <div className="space-y-5">
+          {hasSteps && (
+            <>
+              <PointLimitControl
+                route={route}
+                pointLimit={pointLimit}
+                locale={locale}
+                onPointLimit={onPointLimit}
+              />
+              <p
+                data-testid="passive-route-progress"
+                className="text-sm text-ink-primary"
+              >
+                {progress.next ? (
+                  <>
+                    {copy.reachedSome(
+                      progress.reachedNodeIds.length,
+                      route.steps.length,
+                    )}{" "}
+                    {copy.nextBefore}{" "}
+                    <PassiveNotableBadge
+                      inline
+                      info={getInfo(progress.next.nodeId)}
+                      locale={locale}
+                    />
+                    {copy.nextAfter(progress.next.missingPoints)}
+                  </>
+                ) : (
+                  copy.reachedAll(route.steps.length, route.totalPoints)
+                )}
+              </p>
+              <div className="space-y-2">
+                <PassiveRoutePlan
+                  route={route}
+                  layout={layout}
+                  reachedNodeIds={reachedPath}
+                  startLabel={
+                    importedNodeIds.length > 0
+                      ? copy.yourTree
+                      : [copy.start, className]
+                  }
+                  goalsByNodeId={goalsByNodeId}
+                  getInfo={getInfo}
+                  locale={locale}
+                />
+                {!route.exact && (
+                  <p
+                    data-testid="passive-route-approximate"
+                    className="text-xs text-ink-secondary"
+                  >
+                    ≈ {copy.approximate}
+                  </p>
+                )}
+                <p className="text-xs text-ink-muted">
+                  {[
+                    copy.legend,
+                    onTheWayNodeIds.length > 0 && copy.legendOnTheWay,
+                    progress.next && copy.legendLimit,
+                  ]
+                    .filter(Boolean)
+                    .join(" ")}
+                </p>
+              </div>
+            </>
+          )}
+
+          <MarkedNodeGroup
+            title={copy.unreachableTitle}
+            dataTestId="passive-route-unreachable"
+            entries={route.unreachable
+              .filter(({ nodeId }) => markedIds.has(nodeId))
+              .map(({ nodeId, reason }) => ({
+                nodeId,
+                text: copy.unreachableReasons[reason],
+              }))}
+            {...{ tree, getInfo, locale, onMark }}
+          />
+          <MarkedNodeGroup
+            title={copy.ownedTitle}
+            dataTestId="passive-route-owned"
+            entries={route.alreadyOwned
+              .filter((nodeId) => markedIds.has(nodeId))
+              .map((nodeId) => ({ nodeId }))}
+            {...{ tree, getInfo, locale, onMark }}
+          />
+
+          {hasSteps && (
+            <details
+              data-testid="passive-route-list"
+              className="border-t border-border-hairline pt-4"
+            >
+              <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
+                {copy.listTitle(route.steps.length)}
+              </summary>
+              <ol className="mt-3 space-y-2">
+                {route.steps
+                  .filter((step) => markedIds.has(step.nodeId))
+                  .map((step) => (
+                    <MarkedNodeRow
+                      key={step.nodeId}
+                      nodeId={step.nodeId}
+                      order={step.order}
+                      text={[
+                        plannerCopy.points(step.addedPoints),
+                        copy.cumulative(step.cumulativePoints),
+                        step.priority === "must"
+                          ? plannerCopy.must
+                          : plannerCopy.nice,
+                        ...(goalsByNodeId.get(step.nodeId) ?? []).map((goal) =>
+                          getFocusTagLabel(goal, locale),
+                        ),
+                        reachedPath.has(step.nodeId)
+                          ? copy.reached
+                          : copy.notReached,
+                      ].join(" · ")}
+                      {...{ tree, getInfo, locale, onMark }}
+                    />
+                  ))}
+              </ol>
+              {onTheWayNodeIds.length > 0 && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                  {copy.onTheWay}:
+                  {onTheWayNodeIds.map((nodeId) => (
+                    <PassiveNotableBadge
+                      key={nodeId}
+                      size="sm"
+                      info={getInfo(nodeId)}
+                      locale={locale}
+                    />
+                  ))}
+                </div>
+              )}
+            </details>
+          )}
+
+          <div className="grid gap-5 border-t border-border-hairline pt-4 lg:grid-cols-[minmax(0,1fr)_300px]">
+            <div className="min-w-0 space-y-5">
+              <BalanceAndHints
+                hints={routeView.hints.filter((hint) =>
+                  hint.kind === "saving"
+                    ? markedIds.has(hint.nodeId)
+                    : !markedIds.has(hint.nodeId),
+                )}
+                getExtraPoints={routeView.getExtraPoints}
+                markedCount={marks.length}
+                {...{ coverage, gap, getInfo, locale, onMark, onGoToProfile }}
+              />
+            </div>
+            {hasSteps && (
+              <div className="max-w-sm lg:max-w-none">
+                <PassiveRouteMap
+                  tree={tree}
+                  route={route}
+                  reachedNodeIds={reachedPath}
+                  getInfo={getInfo}
+                  locale={locale}
+                />
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </SectionPanel>
+  );
+}
+
+function PointLimitControl({
+  route,
+  pointLimit,
+  locale,
+  onPointLimit,
+}: {
+  readonly route: PassiveRoute;
+  readonly pointLimit: number | undefined;
+  readonly locale: SupportedLocale;
+  readonly onPointLimit: (limit: number | null) => void;
+}) {
+  const copy = getPassiveRouteCopy(locale);
+  // More points than the route needs change nothing, so the slider ends there.
+  const max = Math.min(route.totalPoints, MAX_PASSIVE_POINT_LIMIT);
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+      <label
+        htmlFor="passive-point-limit"
+        className="text-sm font-medium text-ink-primary"
+      >
+        {copy.limitLabel}
+      </label>
+      <RangeSlider
+        id="passive-point-limit"
+        data-testid="passive-limit-slider"
+        className="max-w-xl flex-1 basis-40"
+        min={MIN_PASSIVE_POINT_LIMIT}
+        max={max}
+        value={Math.min(pointLimit ?? max, max)}
+        aria-valuetext={
+          pointLimit === undefined ? copy.noLimit : copy.points(pointLimit)
+        }
+        onChange={(event) => onPointLimit(event.currentTarget.valueAsNumber)}
+      />
+      <TextInput
+        type="number"
+        size="sm"
+        fullWidth={false}
+        inputMode="numeric"
+        className="w-28 font-mono"
+        data-testid="passive-limit-input"
+        aria-label={copy.limitFieldLabel}
+        min={MIN_PASSIVE_POINT_LIMIT}
+        max={MAX_PASSIVE_POINT_LIMIT}
+        placeholder={copy.noLimit}
+        value={pointLimit ?? ""}
+        onChange={(event) => {
+          const { value } = event.currentTarget;
+          onPointLimit(value === "" ? null : Number(value));
+        }}
+      />
+      <Button
+        size="sm"
+        variant="ghost"
+        data-testid="passive-limit-clear"
+        disabled={pointLimit === undefined}
+        onClick={() => onPointLimit(null)}
+      >
+        {copy.noLimit}
+      </Button>
+    </div>
+  );
+}
+
+interface NodeActionProps {
+  readonly getInfo: (nodeId: number) => PassiveNotableInfo;
+  readonly locale: SupportedLocale;
+  readonly onMark: PassiveRoutePanelProps["onMark"];
+}
+
+function MarkedNodeRow({
+  nodeId,
+  order,
+  text,
+  tree,
+  getInfo,
+  locale,
+  onMark,
+}: NodeActionProps & {
+  readonly nodeId: number;
+  readonly order?: number;
+  readonly text?: string;
+  readonly tree: PassiveTreeIndex;
+}) {
+  const copy = getPassiveRouteCopy(locale);
+  const info = tree.getNodeById(nodeId) ? getInfo(nodeId) : undefined;
+  const name = info
+    ? getDisplayName(info.node, locale)
+    : copy.unknownNode(nodeId);
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+      {order !== undefined && (
+        <span className="w-5 text-right font-mono text-xs text-ink-muted">
+          {order}.
+        </span>
+      )}
+      {info ? (
+        <PassiveNotableBadge info={info} locale={locale} size="sm" />
+      ) : (
+        <span className="text-xs text-ink-primary">{name}</span>
+      )}
+      {text && <span className="text-xs text-ink-secondary">{text}</span>}
+      <Button
+        size="sm"
+        variant="ghost"
+        data-testid={`passive-remove-${nodeId}`}
+        aria-label={copy.removeLabel(name)}
+        onClick={() => onMark(nodeId, null)}
+      >
+        {copy.remove}
+      </Button>
+    </li>
+  );
+}
+
+function MarkedNodeGroup({
+  title,
+  dataTestId,
+  entries,
+  ...row
+}: NodeActionProps & {
+  readonly title: string;
+  readonly dataTestId: string;
+  readonly entries: readonly { readonly nodeId: number; readonly text?: string }[];
+  readonly tree: PassiveTreeIndex;
+}) {
+  if (entries.length === 0) return null;
+  return (
+    <section data-testid={dataTestId} className="space-y-2">
+      <h3 className="text-sm font-semibold text-ink-primary">{title}</h3>
+      <ul className="space-y-2">
+        {entries.map((entry) => (
+          <MarkedNodeRow key={entry.nodeId} {...entry} {...row} />
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function BalanceAndHints({
+  coverage,
+  gap,
+  hints,
+  getExtraPoints,
+  markedCount,
+  getInfo,
+  locale,
+  onMark,
+  onGoToProfile,
+}: NodeActionProps & {
+  readonly coverage: SurvivalCoverage;
+  readonly gap: SurvivalGap | undefined;
+  readonly hints: readonly PassiveRouteHint[];
+  readonly getExtraPoints: PassiveRouteView["getExtraPoints"];
+  readonly markedCount: number;
+  readonly onGoToProfile: () => void;
+}) {
+  const copy = getPassiveRouteCopy(locale);
+  const plannerCopy = getPassivePlannerCopy(locale);
+
+  // The cheapest known way to close the gap. It is not repeated among the hints.
+  const suggestion =
+    gap &&
+    (hints.find(
+      (hint) =>
+        hint.kind === "cheapAddition" &&
+        gap.goal !== undefined &&
+        hint.forGoal === gap.goal,
+    )?.nodeId ??
+      gap.candidateNodeIds
+        .filter((nodeId) => getExtraPoints(nodeId) !== null)
+        .map((nodeId) => ({
+          nodeId,
+          points: getExtraPoints(nodeId) ?? Number.MAX_SAFE_INTEGER,
+        }))
+        .sort((a, b) => a.points - b.points)[0]?.nodeId);
+  const suggestionPoints =
+    suggestion !== undefined ? getExtraPoints(suggestion) : undefined;
+  const visibleHints = hints
+    .filter((hint) => hint.nodeId !== suggestion)
+    .slice(0, MAX_VISIBLE_HINTS);
+
+  const renderAction = (nodeId: number, isMarked: boolean) => {
+    const name = getDisplayName(getInfo(nodeId).node, locale);
+    return (
+      <Button
+        size="sm"
+        data-testid={`passive-hint-action-${nodeId}`}
+        aria-label={
+          isMarked ? copy.removeLabel(name) : plannerCopy.markLabel(name)
+        }
+        onClick={() => onMark(nodeId, isMarked ? null : "nice")}
+      >
+        {isMarked ? copy.remove : copy.mark}
+      </Button>
+    );
+  };
+
+  return (
+    <>
+      <section data-testid="passive-route-balance" className="space-y-2">
+        <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+          {copy.balanceTitle}
+        </h3>
+        <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-ink-primary">
+          <span>{copy.offense(coverage.offenseCount)}</span>
+          <span>{copy.survival(coverage.survivalCount)}</span>
+        </p>
+        {coverage.goals.length > 0 ? (
+          <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-secondary">
+            {coverage.goals.map(({ goal, level }) => (
+              <li key={goal} data-level={level}>
+                {getFocusTagLabel(goal, locale)}:{" "}
+                <span className={LEVEL_STYLES[level].className}>
+                  <span aria-hidden="true">{LEVEL_STYLES[level].glyph} </span>
+                  {copy.levels[level]}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Callout tone="brass" dataTestId="passive-route-no-goals">
+            <p>{copy.noGoals}</p>
+            <Button size="sm" className="mt-2" onClick={onGoToProfile}>
+              {plannerCopy.noGoalsAction}
+            </Button>
+          </Callout>
+        )}
+        {gap && (
+          <Callout tone="brass" dataTestId="passive-route-gap">
+            <p>
+              {gap.goal !== undefined
+                ? copy.gapGoal(getFocusTagLabel(gap.goal, locale))
+                : copy.gapShare(coverage.survivalCount, markedCount)}
+            </p>
+            {suggestion !== undefined && (
+              <HintLine action={renderAction(suggestion, false)}>
+                {copy.gapSuggestion}{" "}
+                <PassiveNotableBadge
+                  inline
+                  info={getInfo(suggestion)}
+                  locale={locale}
+                />
+                {typeof suggestionPoints === "number" &&
+                  ` (${plannerCopy.points(suggestionPoints)})`}
+              </HintLine>
+            )}
+          </Callout>
+        )}
+      </section>
+
+      {visibleHints.length > 0 && (
+        <section data-testid="passive-route-hints" className="space-y-2">
+          <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+            {copy.hintsTitle}
+          </h3>
+          <ul className="space-y-2">
+            {visibleHints.map((hint) => {
+              const { tone, title, text } = describeHint(hint, locale);
+              return (
+                <li key={hint.nodeId} data-hint={hint.kind}>
+                  <Callout tone={tone}>
+                    <HintLine
+                      action={renderAction(hint.nodeId, hint.kind === "saving")}
+                    >
+                      <span className="font-semibold text-ink-primary">
+                        {title}
+                      </span>{" "}
+                      <PassiveNotableBadge
+                        inline
+                        info={getInfo(hint.nodeId)}
+                        locale={locale}
+                      />
+                      <span className="block">{text}</span>
+                    </HintLine>
+                  </Callout>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </>
+  );
+}
+
+function HintLine({
+  action,
+  children,
+}: {
+  readonly action: ReactNode;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div className="min-w-0">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+function describeHint(
+  hint: PassiveRouteHint,
+  locale: SupportedLocale,
+): { readonly tone: CalloutTone; readonly title: string; readonly text: string } {
+  const copy = getPassiveRouteCopy(locale);
+  if (hint.kind === "onTheWay") {
+    return { tone: "frost", title: copy.hintFree, text: copy.hintFreeText };
+  }
+  if (hint.kind === "saving") {
+    return {
+      tone: "brass",
+      title: copy.hintSaving(hint.savedPoints),
+      text: copy.hintSavingText,
+    };
+  }
+  const goal = hint.forGoal && getFocusTagLabel(hint.forGoal, locale);
+  return {
+    tone: "jade",
+    title: copy.hintCheap(hint.extraPoints, goal),
+    text: goal ? copy.hintGoalText(goal) : copy.hintCheapText,
+  };
+}

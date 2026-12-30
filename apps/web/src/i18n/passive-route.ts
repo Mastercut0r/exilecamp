@@ -1,0 +1,210 @@
+import {
+  type PassiveRouteUnreachableReason,
+  type SupportedLocale,
+  type SurvivalCoverage,
+} from "@poe2-planner/domain";
+
+type GoalLevel = SurvivalCoverage["goals"][number]["level"];
+
+export interface PassiveRouteCopy {
+  readonly title: string;
+  readonly empty: string;
+  readonly calculating: string;
+  readonly limitLabel: string;
+  readonly limitFieldLabel: string;
+  readonly noLimit: string;
+  readonly points: (points: number) => string;
+  readonly reachedAll: (total: number, points: number) => string;
+  readonly reachedSome: (reached: number, total: number) => string;
+  /** Surrounds the notable: "Next: <notable>, 12 points to go." */
+  readonly nextBefore: string;
+  readonly nextAfter: (missing: number) => string;
+  readonly approximate: string;
+  readonly planLabel: string;
+  readonly start: string;
+  readonly yourTree: readonly [string, string];
+  readonly legend: string;
+  readonly legendOnTheWay: string;
+  readonly legendLimit: string;
+  readonly reached: string;
+  readonly notReached: string;
+  readonly onTheWay: string;
+  readonly listTitle: (count: number) => string;
+  readonly cumulative: (points: number) => string;
+  readonly unreachableTitle: string;
+  readonly ownedTitle: string;
+  readonly unreachableReasons: Readonly<
+    Record<PassiveRouteUnreachableReason, string>
+  >;
+  readonly unknownNode: (nodeId: number) => string;
+  readonly offense: (count: number) => string;
+  readonly survival: (count: number) => string;
+  readonly balanceTitle: string;
+  readonly levels: Readonly<Record<GoalLevel, string>>;
+  readonly noGoals: string;
+  readonly gapGoal: (goal: string) => string;
+  readonly gapShare: (survival: number, total: number) => string;
+  readonly gapSuggestion: string;
+  readonly hintsTitle: string;
+  readonly hintFree: string;
+  readonly hintFreeText: string;
+  readonly hintCheap: (points: number, goal?: string) => string;
+  readonly hintCheapText: string;
+  readonly hintGoalText: (goal: string) => string;
+  readonly hintSaving: (points: number) => string;
+  readonly hintSavingText: string;
+  readonly mark: string;
+  readonly remove: string;
+  readonly removeLabel: (name: string) => string;
+  readonly mapTitle: string;
+  readonly mapLabel: string;
+}
+
+const pointsDe = (n: number) => `${n} ${n === 1 ? "Punkt" : "Punkte"}`;
+const pointsEn = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+
+const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
+  de: {
+    title: "Deine Route",
+    empty:
+      "Noch nichts gemerkt. Wähle unten bei einem Notable „Muss“ oder „Wäre schön“, dann entsteht hier dein Weg.",
+    calculating: "Route wird berechnet …",
+    limitLabel: "Verfügbare Punkte",
+    limitFieldLabel: "Verfügbare Punkte als Zahl",
+    noLimit: "Ohne Limit",
+    points: pointsDe,
+    reachedAll: (total, points) =>
+      total === 1
+        ? `Dein Ziel braucht ${pointsDe(points)}.`
+        : `Damit erreichst du alle ${total} Ziele. Dafür brauchst du ${pointsDe(points)}.`,
+    reachedSome: (reached, total) =>
+      `Damit erreichst du ${reached} von ${total}.`,
+    nextBefore: "Als Nächstes:",
+    nextAfter: (missing) => `, noch ${pointsDe(missing)}.`,
+    approximate: "Weg näherungsweise berechnet",
+    planLabel: "Streckenplan",
+    start: "Start",
+    yourTree: ["Dein", "Baum"],
+    legend:
+      "Jeder kleine Punkt kostet einen Skillpunkt. Die Zahl zeigt die empfohlene Reihenfolge. Rahmen: durchgezogen = Muss, gestrichelt = Wäre schön.",
+    legendOnTheWay: "Kleine Icons ohne Zahl passen auch und liegen am Weg.",
+    legendLimit: "Hohle Punkte liegen über deinem Limit.",
+    reached: "erreicht",
+    notReached: "noch nicht erreicht",
+    onTheWay: "Am Weg, nicht gemerkt",
+    listTitle: (count) => `Route als Liste (${count})`,
+    cumulative: (points) => `gesamt ${points}`,
+    unreachableTitle: "Ohne Weg im Baum",
+    ownedTitle: "Schon geskillt",
+    unreachableReasons: {
+      anointOnly: "Nur per Salbung erreichbar.",
+      locked:
+        "Gesperrt. Dafür fehlt die passende Aszendenz oder ein anderer Knoten.",
+      noPath: "Von deinem Start führt kein Weg dorthin.",
+      unknownNode: "Diesen Knoten gibt es im aktuellen Baum nicht.",
+    },
+    unknownNode: (nodeId) => `Unbekannter Knoten ${nodeId}`,
+    offense: (count) =>
+      `Angriff: ${count} ${count === 1 ? "Notable" : "Notables"}`,
+    survival: (count) =>
+      `Überleben: ${count} ${count === 1 ? "Notable" : "Notables"}`,
+    balanceTitle: "Balance",
+    levels: { open: "offen", thin: "noch dünn", covered: "gut abgedeckt" },
+    noGoals:
+      "Wähle im Profil ein Defensivziel. Dann siehst du hier, wie gut deine Notables es abdecken.",
+    gapGoal: (goal) => `Für dein Ziel ${goal} ist noch nichts gemerkt.`,
+    gapShare: (survival, total) =>
+      `Bisher ${survival === 1 ? "hilft" : "helfen"} ${survival} von ${total} gemerkten Notables beim Überleben.`,
+    gapSuggestion: "Dazu passt:",
+    hintsTitle: "Hinweise",
+    hintFree: "Kostet nichts extra:",
+    hintFreeText: "Liegt schon auf deinem Weg.",
+    hintCheap: (points, goal) =>
+      goal
+        ? `Mehr ${goal} für ${pointsDe(points)}:`
+        : `Nur ${pointsDe(points)} mehr:`,
+    hintCheapText: "Passt zu deinem Build und liegt nah an deinem Weg.",
+    hintGoalText: (goal) =>
+      `${goal} ist ein Ziel in deinem Profil und bisher wenig abgedeckt.`,
+    hintSaving: (points) => `${pointsDe(points)} sparen ohne:`,
+    hintSavingText: "Du hast es nur als „Wäre schön“ gemerkt.",
+    mark: "Merken",
+    remove: "Entfernen",
+    removeLabel: (name) => `${name} entfernen`,
+    mapTitle: "Lage im echten Baum",
+    mapLabel: "Karte deiner Route",
+  },
+  en: {
+    title: "Your route",
+    empty:
+      "Nothing marked yet. Pick “Must have” or “Nice to have” on a notable below and your path appears here.",
+    calculating: "Calculating route …",
+    limitLabel: "Available points",
+    limitFieldLabel: "Available points as a number",
+    noLimit: "No limit",
+    points: pointsEn,
+    reachedAll: (total, points) =>
+      total === 1
+        ? `Your target needs ${pointsEn(points)}.`
+        : `This reaches all ${total} targets. You need ${pointsEn(points)}.`,
+    reachedSome: (reached, total) => `This reaches ${reached} of ${total}.`,
+    nextBefore: "Next:",
+    nextAfter: (missing) => `, ${pointsEn(missing)} to go.`,
+    approximate: "Path is an approximation",
+    planLabel: "Route plan",
+    start: "Start",
+    yourTree: ["Your", "tree"],
+    legend:
+      "Every small dot costs one skill point. The number shows the recommended order. Frame: solid = must have, dashed = nice to have.",
+    legendOnTheWay: "Small icons without a number also fit and are on the way.",
+    legendLimit: "Hollow dots are beyond your limit.",
+    reached: "reached",
+    notReached: "not reached yet",
+    onTheWay: "On the way, not marked",
+    listTitle: (count) => `Route as a list (${count})`,
+    cumulative: (points) => `${points} in total`,
+    unreachableTitle: "Without a tree path",
+    ownedTitle: "Already allocated",
+    unreachableReasons: {
+      anointOnly: "Only available by anointing.",
+      locked:
+        "Locked. It needs a specific Ascendancy or another passive first.",
+      noPath: "There is no path to it from your start.",
+      unknownNode: "This passive does not exist in the current tree.",
+    },
+    unknownNode: (nodeId) => `Unknown passive ${nodeId}`,
+    offense: (count) =>
+      `Offense: ${count} ${count === 1 ? "notable" : "notables"}`,
+    survival: (count) =>
+      `Survival: ${count} ${count === 1 ? "notable" : "notables"}`,
+    balanceTitle: "Balance",
+    levels: { open: "open", thin: "still thin", covered: "well covered" },
+    noGoals:
+      "Pick a defensive goal in your profile to see here how well your notables cover it.",
+    gapGoal: (goal) => `Nothing is marked for your ${goal} goal yet.`,
+    gapShare: (survival, total) =>
+      `So far, ${survival} of ${total} marked notables ${survival === 1 ? "helps" : "help"} you survive.`,
+    gapSuggestion: "A good match:",
+    hintsTitle: "Hints",
+    hintFree: "No extra cost:",
+    hintFreeText: "Already on your path.",
+    hintCheap: (points, goal) =>
+      goal
+        ? `More ${goal} for ${pointsEn(points)}:`
+        : `Only ${pointsEn(points)} more:`,
+    hintCheapText: "Fits your build and is close to your path.",
+    hintGoalText: (goal) =>
+      `${goal} is a goal in your profile with little coverage so far.`,
+    hintSaving: (points) => `Save ${pointsEn(points)} without:`,
+    hintSavingText: "You only marked it as “Nice to have”.",
+    mark: "Mark",
+    remove: "Remove",
+    removeLabel: (name) => `Remove ${name}`,
+    mapTitle: "Position in the real tree",
+    mapLabel: "Map of your route",
+  },
+};
+
+export function getPassiveRouteCopy(locale: SupportedLocale): PassiveRouteCopy {
+  return COPY[locale];
+}
