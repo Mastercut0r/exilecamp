@@ -13,6 +13,7 @@ import {
   removeSkillSlot,
   renameSlotVariant,
   resolveLocalizedText,
+  setPassiveMark,
   setSlotActiveVariant,
   setSlotVariantSocketedSkills,
   setSlotVariantSupports,
@@ -37,7 +38,7 @@ import { CreateBuildModal } from "./components/CreateBuildModal";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
-import { PassiveTreePreview } from "./components/PassiveTreePreview";
+import { PassivePlanner } from "./components/PassivePlanner";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
@@ -717,10 +718,17 @@ function PlannerApp() {
               ))}
 
             {activeTab === "tree" && (
-              <PassiveTreePreview
+              <PassivePlanner
+                key={activeBuild.id}
                 build={activeBuild}
+                skills={POE2_SKILLS}
+                supports={POE2_SUPPORTS}
                 locale={locale}
-                messages={messages}
+                onMark={(nodeId, priority) =>
+                  updateActiveBuild((current) =>
+                    setPassiveMark(current, nodeId, priority),
+                  )
+                }
                 onGoToProfile={() => selectWorkspaceTab("profile")}
                 onGoToMacroBoard={() => selectWorkspaceTab("macro")}
               />

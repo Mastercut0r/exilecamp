@@ -14,8 +14,11 @@ export interface SegmentedOption<T extends string = string> {
 
 export interface SegmentedControlProps<T extends string = string> {
   readonly options: readonly SegmentedOption<T>[];
-  readonly value: T;
+  /** `null` when nothing is selected (only useful together with `onClear`). */
+  readonly value: T | null;
   readonly onChange: (value: T) => void;
+  /** Makes the selection optional: pressing the active option again clears it. */
+  readonly onClear?: () => void;
   readonly ariaLabel: string;
   readonly size?: SegmentedControlSize;
   /** Uses `--font-display` serif styling for Roman gem stages (`I / II / III`). */
@@ -44,6 +47,7 @@ export function SegmentedControl<T extends string = string>({
   options,
   value,
   onChange,
+  onClear,
   ariaLabel,
   size = "md",
   roman = false,
@@ -72,9 +76,9 @@ export function SegmentedControl<T extends string = string>({
             disabled={option.disabled}
             data-option-value={option.value}
             onClick={() => {
-              if (!option.disabled && !isSelected) {
-                onChange(option.value);
-              }
+              if (option.disabled) return;
+              if (!isSelected) onChange(option.value);
+              else onClear?.();
             }}
             className={`ui-segmented-thumb inline-flex items-center justify-center gap-1.5 font-semibold select-none disabled:cursor-not-allowed disabled:opacity-45 ${layout === "sectionGrid" ? "min-w-0 px-1 py-2.5 text-sm" : `whitespace-nowrap ${THUMB_SIZE_CLASSES[size]}`} ${roman ? "font-display min-w-[30px] tracking-[0.06em]" : ""} ${fullWidth ? "flex-1" : ""}`.trim()}
           >

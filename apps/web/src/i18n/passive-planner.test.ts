@@ -1,0 +1,65 @@
+import {
+  PASSIVE_REASON_CODES,
+  buildPassiveTreeIndex,
+  type PassiveFitReason,
+} from "@poe2-planner/domain";
+import { describe, expect, it } from "vitest";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { POE2_TREE } from "virtual:poe2-tree";
+import {
+  REFERENCE_BOW_BUILD,
+  REFERENCE_WOLF_BUILD,
+} from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import { discoverPassives } from "../state/passive-discovery";
+import { PASSIVE_REASON_TEXTS, describeReason } from "./passive-planner";
+
+const LOCALES = ["de", "en"] as const;
+
+describe("passive planner texts", () => {
+  it("has a German and an English text for every reason code", () => {
+    expect(Object.keys(PASSIVE_REASON_TEXTS).sort()).toEqual(
+      [...PASSIVE_REASON_CODES].sort(),
+    );
+    for (const code of PASSIVE_REASON_CODES) {
+      const [de, en] = LOCALES.map((locale) =>
+        describeReason(
+          { code, params: { kind: "shield" } },
+          { locale, skillNames: ["A"] },
+        ),
+      );
+      expect(de, code).toBeTruthy();
+      expect(en, code).toBeTruthy();
+      expect(de, code).not.toBe(en);
+    }
+  });
+
+  it("never shows internal ids for the reasons of real builds", () => {
+    const tree = buildPassiveTreeIndex(POE2_TREE);
+    const seen = new Set<string>();
+    for (const build of [REFERENCE_WOLF_BUILD, REFERENCE_BOW_BUILD]) {
+      const { fits, survival } = discoverPassives(tree, build, {
+        skills: POE2_SKILLS,
+        supports: POE2_SUPPORTS,
+      });
+      const reasons: PassiveFitReason[] = [
+        ...fits.values(),
+        ...survival.values(),
+      ].flatMap((fit) => fit.reasons);
+      for (const reason of reasons) {
+        seen.add(reason.code);
+        for (const locale of LOCALES) {
+          const text = describeReason(reason, { locale, skillNames: ["Skill"] });
+          // Quoted effect conditions stay English until #207.
+          const own = text.replace(/[„“].*[“”]/g, "");
+          expect(own, reason.code).not.toMatch(/undefined|[a-z][A-Z]/);
+          // Weapons and forms carry an article only when they are translated.
+          if (locale === "de" && /form|weapon/.test(reason.params.kind ?? "")) {
+            expect(own).not.toMatch(/Du bräuchtest [A-Z]/);
+          }
+        }
+      }
+    }
+    expect([...seen].sort()).toEqual([...PASSIVE_REASON_CODES].sort());
+  });
+});

@@ -1,0 +1,219 @@
+// @vitest-environment jsdom
+import {
+  buildPassiveTreeIndex,
+  parseBuildPlanJson,
+  serializeBuildPlanJson,
+  setPassiveMark,
+  type BuildPlan,
+  type PassiveTreeIndex,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { POE2_TREE } from "virtual:poe2-tree";
+import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import { discoverPassives } from "../state/passive-discovery";
+import { PassivePlanner } from "./PassivePlanner";
+
+vi.mock("../state/passive-discovery", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../state/passive-discovery")>();
+  return { ...original, discoverPassives: vi.fn(original.discoverPassives) };
+});
+
+const tree = buildPassiveTreeIndex(POE2_TREE);
+const loadTree = () => Promise.resolve(tree);
+const idOf = (name: string) =>
+  POE2_TREE.nodes.find((node) => node.name === name)!.id;
+const SPIRIT_OF_THE_WOLF = idOf("Spirit of the Wolf");
+
+let host: HTMLElement;
+let root: Root;
+let build: BuildPlan;
+const onGoToProfile = vi.fn();
+const onGoToMacroBoard = vi.fn();
+const onReload = vi.fn();
+
+interface RenderOptions {
+  readonly locale?: SupportedLocale;
+  readonly load?: () => Promise<PassiveTreeIndex>;
+}
+
+function Harness({ locale = "de", load = loadTree }: RenderOptions) {
+  return (
+    <PassivePlanner
+      build={build}
+      skills={POE2_SKILLS}
+      supports={POE2_SUPPORTS}
+      locale={locale}
+      onMark={(nodeId, priority) => {
+        build = setPassiveMark(build, nodeId, priority);
+        root.render(<Harness locale={locale} load={load} />);
+      }}
+      onGoToProfile={onGoToProfile}
+      onGoToMacroBoard={onGoToMacroBoard}
+      loadTree={load}
+      onReload={onReload}
+    />
+  );
+}
+
+/** Lets the tree promise and the deferred route tasks finish. */
+async function settle() {
+  for (let i = 0; i < 4; i += 1) {
+    await act(() => new Promise((done) => setTimeout(done, 5)));
+  }
+}
+
+async function render(options: RenderOptions = {}) {
+  await act(async () => root.render(<Harness {...options} />));
+  await settle();
+}
+
+const find = (testId: string) =>
+  host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+const cardsIn = (testId: string) =>
+  find(testId)?.querySelectorAll("article").length;
+const buttonIn = (scope: ParentNode, label: string) =>
+  [...scope.querySelectorAll("button")].find(
+    (button) => button.textContent === label,
+  )!;
+async function click(element: HTMLElement) {
+  await act(async () => element.click());
+  await settle();
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  build = REFERENCE_WOLF_BUILD;
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("PassivePlanner", () => {
+  it("shows a loading state and offers a page reload after an error", async () => {
+    let fail: (error: Error) => void = () => {};
+    const load = () =>
+      new Promise<PassiveTreeIndex>((_, reject) => (fail = reject));
+    await render({ load });
+    expect(host.textContent).toContain("wird geladen");
+
+    await act(async () => fail(new Error("offline")));
+    const alert = host.querySelector<HTMLElement>('[role="alert"]')!;
+    await click(buttonIn(alert, "Seite neu laden"));
+    expect(onReload).toHaveBeenCalledOnce();
+  });
+
+  it("shows six cards per group first and more on request", async () => {
+    await render();
+    expect(cardsIn("passive-group-multiSkill")).toBe(6);
+    expect(cardsIn("passive-group-survival")).toBe(6);
+    await click(find("passive-more-multiSkill")!);
+    expect(cardsIn("passive-group-multiSkill")).toBe(18);
+    expect(cardsIn("passive-group-survival")).toBe(6);
+  });
+
+  it("marks, changes the level, and removes a mark without rating again", async () => {
+    await render();
+    const card = () => find(`passive-card-${SPIRIT_OF_THE_WOLF}`)!;
+    const points = () =>
+      find(`passive-points-${SPIRIT_OF_THE_WOLF}`)!.textContent;
+    const startPoints = points();
+    expect(startPoints).toMatch(/^\+\d+ Punkte$/);
+
+    await click(buttonIn(card(), "Muss"));
+    expect(build.passivePlan?.marks).toEqual([
+      { nodeId: SPIRIT_OF_THE_WOLF, priority: "must" },
+    ]);
+    expect(points()).toBe("Auf deiner Route");
+    expect(find("passive-summary")!.textContent).toContain("1 gemerkt");
+    expect(find("passive-summary")!.textContent).toContain(
+      startPoints!.slice(1),
+    );
+
+    await click(buttonIn(card(), "Wäre schön"));
+    expect(build.passivePlan?.marks[0]?.priority).toBe("nice");
+
+    await click(buttonIn(card(), "Wäre schön"));
+    expect(build.passivePlan?.marks ?? []).toEqual([]);
+    expect(points()).toBe(startPoints);
+    expect(discoverPassives).toHaveBeenCalledTimes(1);
+  });
+
+  it("restores marks after an export and import", async () => {
+    const marked = setPassiveMark(build, SPIRIT_OF_THE_WOLF, "nice");
+    const parsed = parseBuildPlanJson(serializeBuildPlanJson(marked));
+    if (!parsed.ok) throw new Error("round trip failed");
+    build = parsed.buildPlan;
+    await render();
+    expect(
+      buttonIn(
+        find(`passive-card-${SPIRIT_OF_THE_WOLF}`)!,
+        "Wäre schön",
+      ).getAttribute("aria-pressed"),
+    ).toBe("true");
+  });
+
+  it("filters by skill and always keeps survival", async () => {
+    await render();
+    const filter = find("passive-skill-filter")!;
+    await click(filter.querySelectorAll("button")[3]!);
+    expect(find("passive-group-skill-slot-shred")).not.toBeNull();
+    expect(find("passive-group-skill-slot-pounce")).toBeNull();
+    expect(cardsIn("passive-group-survival")).toBe(6);
+  });
+
+  it("explains missing conditions, harmed goals, and anoint-only notables", async () => {
+    await render();
+    const details = find("passive-would-fit")!;
+    await act(async () => {
+      (details as HTMLDetailsElement).open = true;
+      details.dispatchEvent(new Event("toggle"));
+    });
+    await settle();
+    expect(
+      find(`passive-card-${idOf("Hidden Forms")}`)!.textContent,
+    ).toContain("Nur mit der Aszendenz Oracle.");
+
+    for (let more = 0; more < 60; more += 1) {
+      const button = host.querySelector<HTMLElement>(
+        '[data-testid^="passive-more-"]',
+      );
+      if (!button) break;
+      await act(async () => button.click());
+    }
+    expect(host.textContent).toContain("Senkt dein");
+    const blessing = find(`passive-card-${idOf("Kaom's Blessing")}`)!;
+    expect(blessing.textContent).toContain("Nur per Salbung");
+    expect(blessing.textContent).toContain("Ferocity · Fear · Isolation");
+    expect(
+      blessing.querySelector('[data-testid^="passive-points-"]'),
+    ).toBeNull();
+  }, 30_000);
+
+  it("guides an empty build to skills and goals and still suggests survival", async () => {
+    build = {
+      ...REFERENCE_WOLF_BUILD,
+      focusTags: [],
+      profilePriorities: undefined,
+      skillSlots: [],
+    };
+    await render({ locale: "en" });
+    expect(find("passive-skill-filter")).toBeNull();
+    await click(buttonIn(find("passive-no-skills")!, "Go to Macro Board"));
+    await click(buttonIn(find("passive-no-goals")!, "Pick a defensive goal"));
+    expect(onGoToMacroBoard).toHaveBeenCalledOnce();
+    expect(onGoToProfile).toHaveBeenCalledOnce();
+    expect(cardsIn("passive-group-survival")).toBe(6);
+  });
+});

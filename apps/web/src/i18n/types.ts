@@ -30,7 +30,8 @@ export interface UiMessages {
     readonly tabTree: string;
     readonly profileTagsSingular: string;
     readonly profileTagsPlural: string;
-    readonly treeSoonMeta: string;
+    readonly editProfileButton: string;
+    readonly treeMarkedSuffix: string;
     readonly treeNodesSuffix: string;
     readonly pulseGapsSingular: string;
     readonly pulseGapsPlural: string;
@@ -67,26 +68,6 @@ export interface UiMessages {
     readonly conditionMet: string;
     readonly conditionSituational: string;
     readonly conditionMissing: string;
-  };
-  readonly passiveTreePreview: {
-    readonly sectionTitle: string;
-    readonly comingSoonBadge: string;
-    readonly heading: string;
-    readonly description: string;
-    readonly buildContextHeading: string;
-    readonly classSummaryLabel: string;
-    readonly focusTagsLabel: string;
-    readonly focusTagsEmpty: string;
-    readonly importedNodesLabel: string;
-    readonly importedNodesEmpty: string;
-    readonly featureBfsTitle: string;
-    readonly featureBfsDescription: string;
-    readonly featurePathTitle: string;
-    readonly featurePathDescription: string;
-    readonly featureSyncTitle: string;
-    readonly featureSyncDescription: string;
-    readonly editProfileButton: string;
-    readonly backToMacroButton: string;
   };
   readonly startscreen: {
     readonly badge: string;

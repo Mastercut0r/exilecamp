@@ -111,6 +111,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Vertiefte Obsidian-Rinne (`#0b0907`, `border: #352c1f`, `shadow-inner`).
 - Aktiver Thumb: Erhabener Messing-Umber-Tab (`#3a2f1d` → `#261e12`, `border: #a6884d`, Text `#f3dc9e`).
 - Unterstützt optional `roman`-Styling für Gem-Stages (`I / II / III`) und einen 6-px-Jade-Indikatorpunkt für den aktuell gesockelten Zustand.
+- Mit `onClear` ist die Auswahl optional: Erneutes Drücken der aktiven Option hebt sie auf (z. B. „Muss“ / „Wäre schön“ bei Notables).
 
 ### 5.3 `ToggleChip`
 - Ersetzt gemischte ovale/eckige Filter- & Focus-Tag-Buttons.

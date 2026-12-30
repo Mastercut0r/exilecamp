@@ -248,6 +248,7 @@ export function WorkspaceNavBar({
 
   const copy = messages.navigation;
   const focusTagsCount = build.focusTags.length;
+  const markedPassivesCount = build.passivePlan?.marks.length ?? 0;
   const importedNodesCount = build.meta.importedNodeIds.length;
   const classSummary = build.meta.ascendancyName
     ? `${build.meta.className} · ${build.meta.ascendancyName}`
@@ -360,16 +361,11 @@ export function WorkspaceNavBar({
       shortcut: "5",
       label: copy.tabTree,
       icon: <PassiveTreeIcon />,
-      subtitle:
-        importedNodesCount > 0 ? (
-          <span className="font-mono text-[11px] text-ink-muted">
-            · {importedNodesCount} {copy.treeNodesSuffix}
-          </span>
-        ) : (
-          <span className="font-mono text-[10px] tracking-wider text-ink-muted/80 uppercase">
-            {copy.treeSoonMeta}
-          </span>
-        ),
+      subtitle: (
+        <span className="font-mono text-[11px] text-ink-muted">
+          · {markedPassivesCount} {copy.treeMarkedSuffix}
+        </span>
+      ),
       tooltipDescription: copy.tooltipTreeDesc,
       tooltipDetail:
         importedNodesCount > 0
