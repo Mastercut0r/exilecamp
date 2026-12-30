@@ -36,12 +36,22 @@ function buildPart(
   const rows = skillLevels.map(
     ({ level }) => rowByLevel.get(level) ?? rowByLevel.get(1),
   );
-  const stats = set.stats.flatMap((id, index) => {
+  const valuesById = new Map<string, number[]>();
+  set.stats.forEach((id, index) => {
     const values = rows.map((row) => row?.values[index]);
-    if (values.every((value) => value === undefined)) return [];
-    // A gap within an otherwise valued stat counts as 1 in PoB2.
-    return [{ id, values: toSeries(values.map((value) => value ?? 1)) }];
+    if (values.every((value) => value === undefined)) return;
+    // PoB2 adds up a stat that is listed repeatedly (Solar Orb's Ignite).
+    const previous = valuesById.get(id);
+    valuesById.set(
+      id,
+      // A gap within an otherwise valued stat counts as 1 in PoB2.
+      values.map((value, row) => (previous?.[row] ?? 0) + (value ?? 1)),
+    );
   });
+  const stats = [...valuesById].map(([id, values]) => ({
+    id,
+    values: toSeries(values),
+  }));
 
   return {
     ...(set.label ? { label: set.label } : {}),

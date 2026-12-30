@@ -119,6 +119,10 @@ describe("skill levels and secondary skills (#229)", () => {
     );
 
     for (const table of levels.tables) {
+      for (const part of table.parts) {
+        const statIds = part.stats.map((stat) => stat.id);
+        expect(new Set(statIds).size, table.effectId).toBe(statIds.length);
+      }
       const series = [
         table.cooldownSeconds,
         table.storedUses,

@@ -66,6 +66,28 @@ skills["Sample"] = {
     });
   });
 
+  it("adds up a stat listed repeatedly in one statSet", () => {
+    const table = tableFor(`
+skills["Sample"] = {
+  levels = { [1] = { }, [2] = { }, },
+  statSets = {
+    [1] = {
+      label = "Ignite",
+      stats = { "fire_damage", "projectiles", "fire_damage", "projectiles", },
+      levels = {
+        [1] = { 10, 0, 100, 3, statInterpolation = { 1, 1, 1, 1, }, actorLevel = 1, },
+        [2] = { 12, 0, 120, 3, statInterpolation = { 1, 1, 1, 1, }, actorLevel = 3, },
+      },
+    },
+  },
+}
+`);
+    expect(table?.parts[0]?.stats).toEqual([
+      { id: "fire_damage", values: [110, 132] },
+      { id: "projectiles", values: 3 },
+    ]);
+  });
+
   it("keeps item skills on one fixed level, rejects gaps and skips effects without levels", () => {
     expect(
       tableFor(`skills["Sample"] = { levels = { [8] = { cooldown = 2, }, }, statSets = { }, }`),

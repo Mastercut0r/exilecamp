@@ -390,7 +390,7 @@ export interface SkillLevelPart {
   readonly label?: string;
   /** Attack damage as a factor of weapon damage (1.25 = 125%). */
   readonly damageMultiplier?: LevelSeries;
-  /** Stats that carry a value in the level table, in PoB2 order. */
+  /** Stats that carry a value in the level table, one entry per ID, in PoB2 order. */
   readonly stats: readonly SkillLevelStat[];
 }
 
