@@ -106,8 +106,13 @@ describe("support ranking reference cases (#229)", () => {
     expect(score("WolfArcticHowl")).toBeGreaterThan(score("LunarAssault"));
   });
 
-  it.fails("Rule: an unproven trigger never takes first place", () => {
-    const [first] = rank("WolfLunarBlessing", "utility").groups;
+  it.fails("Rule: an unproven trigger never takes first place among supports for the main skill", () => {
+    // Supports that only affect the Moonbeams (#230) are still scored against
+    // the main skill, so they must not hide this deviation.
+    const first = rank("WolfLunarBlessing", "utility").groups.find((group) =>
+      group.variants.some((variant) => variant.supportTargets.supportsMainSkill),
+    );
+    expect(first).toBeDefined();
     expect(first?.rankingReasons.map((reason) => reason.code)).not.toContain(
       "unprovenSelfTriggerMechanic",
     );
