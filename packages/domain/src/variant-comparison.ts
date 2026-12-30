@@ -14,11 +14,21 @@ import type {
   SupportEffectSummary,
 } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
+import type { SkillLevelIndex } from "./skill-levels.js";
+import { estimateGemLevelGainForSkill } from "./support-gain.js";
 import {
+  getSupportedSkillEffects,
   validateSupportSetup,
   type SkillCompatibilityInput,
   type SupportSetupValidationResult,
 } from "./support-compatibility.js";
+import {
+  isAilmentOrStunBuildupStat,
+  isConditionalContribution,
+  isCritMultiplierStat,
+  isReducedRatherThanLess,
+  isRestrictedOffTypeLessDamage,
+} from "./support-stat-rules.js";
 
 export type FactorContributionCategory =
   | "hitDamage"
@@ -220,7 +230,9 @@ export interface BuildConflictContext {
 
 export interface EvaluateSupportVariantOptions {
   /** Optional active skill used to run RPN / `gemFamily` setup validation (`S2.1`). */
-  readonly skill?: SkillCompatibilityInput;
+  readonly skill?: SkillCompatibilityInput & { readonly grantedEffectId?: string };
+  /** Values per gem level. Without them, further gem levels stay a note. */
+  readonly skillLevels?: SkillLevelIndex;
   /** Optional build context used to detect build-wide support conflicts in other active slots. */
   readonly buildContext?: BuildConflictContext;
 }
@@ -310,17 +322,6 @@ const CONTROL_SYNERGY_EFFECT_KINDS = new Set<SupportEffectKind>([
   "trigger",
 ]);
 
-const AILMENT_OR_STUN_BUILDUP_STAT_RE =
-  /(?:_|^)(stun|freeze|chill|shock|ignite|electrocute|pin|daze)_(multiplier|damage)/i;
-
-const CRIT_MULTIPLIER_STAT_RE = /critical_damage_multiplier/i;
-
-const RESTRICTED_OFF_TYPE_LESS_DAMAGE_STAT_RE =
-  /(fire_and_lightning|cold_and_lightning|cold_and_fire|steel_infusion_elemental|non_command_skills|advancing_assault_projectile|retreating_assault_melee)_damage/i;
-
-const CONDITIONAL_STAT_RE =
-  /(_vs_|_if_|_while_|_when_|_per_|_recently|_after_|_against_|_from_distance|consume_enemy_|_on_low_life|_on_full_life|_on_heavy_stunning|_weapon_set_)/i;
-
 function roundTo(value: number, decimals: number): number {
   const factor = 10 ** decimals;
   const rounded = Math.round((value + Number.EPSILON) * factor) / factor;
@@ -338,39 +339,6 @@ function toSupportsMap(
     map.set(support.id, support);
   }
   return map;
-}
-
-function isConditionalContribution(
-  support: SupportDefinition,
-  statId?: string,
-): boolean {
-  if (statId && CONDITIONAL_STAT_RE.test(statId)) {
-    return true;
-  }
-  return support.drawbacks.some(
-    (drawback) =>
-      drawback.kind === "usageCondition" ||
-      drawback.kind === "consumesResource",
-  );
-}
-
-function isAilmentOrStunBuildupStat(statId?: string): boolean {
-  return statId !== undefined && AILMENT_OR_STUN_BUILDUP_STAT_RE.test(statId);
-}
-
-function isCritMultiplierStat(statId?: string): boolean {
-  return statId !== undefined && CRIT_MULTIPLIER_STAT_RE.test(statId);
-}
-
-function isRestrictedOffTypeLessDamage(statId?: string): boolean {
-  return (
-    statId !== undefined &&
-    RESTRICTED_OFF_TYPE_LESS_DAMAGE_STAT_RE.test(statId)
-  );
-}
-
-function isReducedRatherThanLess(drawback: SupportDrawback): boolean {
-  return /\breduced\b/i.test(drawback.label);
 }
 
 function classifyFeelRating(speedMultiplier: number): FeelRating {
@@ -768,9 +736,22 @@ export function evaluateSupportVariant(
       }
 
       if (effect.kind === "gemLevel") {
-        if (effect.value !== undefined && effect.value > 0) {
-          // Transparent orientation heuristic: +1 Skill Gem Level ≈ +10% base hit scaling
-          const estimatedPercent = effect.value * 10;
+        const levelGain =
+          effect.value !== undefined && effect.value > 0 && options.skill?.grantedEffectId
+            ? estimateGemLevelGainForSkill(
+                { grantedEffectId: options.skill.grantedEffectId },
+                getSupportedSkillEffects(
+                  options.skill,
+                  support,
+                  resolvedSupports.filter((other) => other.id !== support.id),
+                ),
+                effect.value,
+                options.skillLevels,
+              )
+            : undefined;
+        if (levelGain) {
+          // Whole percent: extra beams or projectiles rest on an assumption.
+          const estimatedPercent = Math.round(levelGain.percent);
           const factor = Math.max(0, 1 + estimatedPercent / 100);
           hitMultiplierRaw *= factor;
           const conditional = isConditionalContribution(support, effect.statId);

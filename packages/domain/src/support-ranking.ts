@@ -165,7 +165,7 @@ export type SupportConditionScope =
 export interface SupportRankingReasonTarget {
   readonly skillId: string;
   readonly skillName: LocalizedText;
-  readonly targetKind: "main" | "socketed";
+  readonly targetKind: "main" | "socketed" | "secondary";
 }
 
 export interface SupportRankingReasonSourceRef {
@@ -326,7 +326,7 @@ export function sortAndDeduplicateRankingReasons(
 
 export interface TargetSkillProfile {
   readonly skill: SkillDefinition;
-  readonly targetKind: "main" | "socketed";
+  readonly targetKind: "main" | "socketed" | "secondary";
   readonly targetRef: SupportRankingReasonTarget;
   readonly rangedClassification: RangedAttackClassification;
   readonly isPrimaryAttack: boolean;
@@ -429,7 +429,9 @@ export function addDamageTypeFromStatRestriction(
   statId: string,
   target: Set<DamageElementTag>,
 ): void {
-  const lower = statId.toLowerCase();
+  // "Rapid fire" is a mechanic, and a speed stat may only name the damage type.
+  const lower = statId.toLowerCase().replaceAll("rapid_fire", "");
+  if (/damage_(?:attack|cast)_speed/.test(lower)) return;
   if (/elemental_damage/.test(lower)) {
     target.add("fire");
     target.add("cold");
@@ -504,7 +506,7 @@ const DAMAGE_SKILL_TYPE_TO_TAG: Readonly<Record<string, DamageElementTag>> = {
  */
 export function buildTargetSkillProfile(
   skill: SkillDefinition,
-  targetKind: "main" | "socketed",
+  targetKind: "main" | "socketed" | "secondary",
   socketedSupportsForTarget: readonly SupportDefinition[] = [],
 ): TargetSkillProfile {
   const rangedClassification = classifyRangedAttackSkill(skill);

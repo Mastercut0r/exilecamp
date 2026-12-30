@@ -173,3 +173,34 @@ Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill der Gemme unter
 - **Indiz aus den Spieldaten:** Die im Spiel hinterlegten Support-Empfehlungen (`recommended_supports` in RePoE) passen bei den 131 Gemmen mit Zweit-Skill 991-mal zum Hauptskill und 513-mal nur zu einem Zweit-Skill. 88 passen zu keinem von beiden, meist Befehle beschworener Kreaturen.
 - **Im Spiel bestätigt (zweiter Skill):** Der Tooltip von Kältebeherrschung führt Zerfetzen als unterstützbar auf, mit „Eisfragmente“ als passendem Teil (PO, 30.12.2026). Alle zehn dort gelisteten Skills stimmen mit unserer Regel überein, auch Solarsphäre, Kreuzschlitzer und Überwältigende Präsenz als nicht unterstützbar.
 - **Offen:** Bei Sprung listet der Tooltip auch die Zweit-Skills „Mal des Raubtiers“ und „Wolf beschwören“ einzeln, hier beide als nicht unterstützbar. Das Spiel prüft sie also vermutlich auch bei Meta-Skills. Unsere Regel lässt sie dort bewusst außen vor.
+
+## Ranking nach Gewinn am Skill [#231](https://github.com/Mastercut0r/path-of-exile-2/issues/231)
+
+Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schaden, Wirkungsdauer, Tempo, Fläche, Kontrolle, Kosten, Überleben). Der Fokus gewichtet nur diese Bereiche, keine einzelnen Supports. Umsetzung in [support-gain.ts](../packages/domain/src/support-gain.ts). Auslöser, Konflikte und Build-Tags aus `support-ranking.ts` kommen wie bisher dazu.
+
+**Aus den Daten**
+
+- **+1 Stufe:** Mittel der Schadenswerte des Skills von Stufe 20 auf 21, z. B. Mondangriff 5 %, Herold des Eises 8 %, Arktisches Geheul 15 %. Der Varianten-Vergleich rechnet mit demselben Wert.
+- **Dauer und Abklingzeit** eines Schaden-Buffs zählen nur, bis der Buff dauerhaft läuft. Dauer wirkt nur auf den Basisanteil (siehe #200).
+- **Kosten** zählen je Sekunde. Bei langer Abklingzeit oder kostenlosen Skills bleibt fast nichts übrig.
+- **Rausch aus Nahkampftreffern** zählt als Schaden ohne Zahl, denn jeder Punkt gibt 1 % mehr Angriffsschaden. Ausnahme sind Angriffe mit Abklingzeit im Boss-Fokus.
+- **Nachteile auf Schadensarten** (z. B. 50 % weniger Elementarschaden) zählen mit dem Anteil der eigenen Schadensarten, die sie treffen. Bei mehreren Arten gilt jede gleich viel. Ziele des Builds spielen dabei keine Rolle.
+- **Gesperrtes Tempo** (z. B. Supergeladener Hieb) ergibt keinen Tempo-Gewinn.
+
+**Gesetzte Annahmen, nicht gemessen**
+
+| Annahme | Wert |
+| --- | --- |
+| Ausgangsstufe / verbrauchter Rausch | 20 / 48 |
+| Zusätzlicher Strahl oder Projektil durch eine Stufe | Mitte zwischen „einer trifft“ und „alle treffen“ (Mondstrahl: 16 %) |
+| Bonus nur unter einer Bedingung | 80 %, bei fehlender Voraussetzung im Build 40 % |
+| Bonus nur bei niedrigem Leben | 40 % |
+| Erhöhter statt mehr Schaden, unpassender Schadenstyp | je 40 % |
+| Support wirkt nur auf einen Zweit-Skill | 60 % der Punkte |
+| Effekt ohne vergleichbare Zahl | 60 % der Punkte eines 25-%-Gewinns, Durchdringung 85 % |
+
+**Klassen auf der Karte:** groß ab 20 %, mittel ab 10 %, klein ab 1 %. Nachteile verringern die Klasse. Zählt ein Bereich im gewählten Fokus kaum, bleibt auch ein hoher Wert klein oder mittel. Ohne belastbare Zahl steht dort „nicht bezifferbar“.
+
+**Nicht belegter Auslöser:** Der daran hängende Bonus wird nicht beziffert, und ein solcher Support steht nie auf Platz 1. In der Suche gilt das nicht.
+
+**Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232), ebenso der Abgleich mit echten Builds (#233).

@@ -60,7 +60,7 @@ describe("support card display & fallback decisions (#189)", () => {
   const pounce = requireSkill("WolfPounce");
   const freezingMark = requireSkill("FreezingMark");
 
-  it("handles Execute I–III on Cross Slash (Boss/Payoff) with separated Low-Life hit bonuses, equal stage ranking, no generic warnings, and no duplicate standalone +30% badges (#189, #190)", () => {
+  it("handles Execute I–III on Cross Slash (Boss/Payoff) with separated Low-Life hit bonuses, ranking by value, no generic warnings, and no duplicate standalone +30% badges (#189, #190)", () => {
     const result = exploreCompatibleSupports(
       crossSlash,
       "payoff",
@@ -82,10 +82,10 @@ describe("support card display & fallback decisions (#189)", () => {
     )!;
 
     // 1. Raw data & grouping stay untouched; III gets no automatic rank advantage
-    //    solely from having two `moreDamage` effects (previously 38/38/44 -> now 38/38/38)
-    expect(stageI.recommendationScore).toBe(38);
-    expect(stageII.recommendationScore).toBe(38);
-    expect(stageIII.recommendationScore).toBe(38);
+    //    solely from having two `moreDamage` effects. Stage II leads through its
+    //    higher value (40% / 50% / 30% against enemies on Low Life, #231)
+    expect(stageII.recommendationScore).toBeGreaterThan(stageI.recommendationScore);
+    expect(stageI.recommendationScore).toBeGreaterThan(stageIII.recommendationScore);
     expect(stageIII.support.effects).toHaveLength(2);
     expect(stageIII.support.effects.map((e) => e.statId)).toEqual([
       "support_executioner_damage_vs_enemies_on_low_life_+%_final",
@@ -299,11 +299,10 @@ describe("support card display & fallback decisions (#189)", () => {
     const eaIII = eaGroup.variants.find(
       (v) => v.support.id === "ElementalArmamentSupportThree",
     )!;
-    // Elemental Armament III has two `moreDamage` effects; without double-counting,
-    // all three stages share the same role bonus from `moreDamage` (48 each on Cross Slash payoff).
-    expect(eaI.recommendationScore).toBe(48);
-    expect(eaII.recommendationScore).toBe(48);
-    expect(eaIII.recommendationScore).toBe(48);
+    // The second effect of Elemental Confluence counts per ailment, so it ranks
+    // like stage I. Stage II leads through its higher value.
+    expect(eaIII.recommendationScore).toBe(eaI.recommendationScore);
+    expect(eaII.recommendationScore).toBeGreaterThan(eaI.recommendationScore);
   });
 
   it("handles Fist of War and Frostfire samples cleanly without blind merging or generic cooldown placeholders", () => {

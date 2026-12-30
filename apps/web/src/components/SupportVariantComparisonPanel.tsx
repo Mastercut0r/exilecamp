@@ -26,6 +26,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
@@ -204,6 +205,7 @@ export function SupportVariantComparisonPanel({
     () =>
       compareSupportVariants(visibleVariants, supports, {
         skill,
+        skillLevels: SKILL_LEVEL_INDEX,
         buildContext: {
           plan: build,
           currentSlotId: slot.id,

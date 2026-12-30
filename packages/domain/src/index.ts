@@ -11,6 +11,7 @@ export * from "./support-effects.js";
 export * from "./skill-levels.js";
 export * from "./lunar-blessing-duration.js";
 export * from "./support-explorer.js";
+export * from "./support-gain.js";
 export * from "./support-card-display.js";
 export * from "./support-card-audit.js";
 export { addBlockedMechanicsFromStat } from "./support-ranking.js";

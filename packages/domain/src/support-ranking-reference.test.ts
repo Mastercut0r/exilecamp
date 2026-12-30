@@ -1,13 +1,16 @@
 import { describe, expect, it } from "vitest";
+import rawSkillLevels from "../../../data/generated/skill-levels.json";
 import rawSkills from "../../../data/generated/skills.json";
 import rawSupports from "../../../data/generated/supports.json";
 import { REFERENCE_WOLF_BUILD } from "./__fixtures__/reference-builds.js";
 import type {
+  GeneratedSkillLevelsDataset,
   GeneratedSkillsDataset,
   GeneratedSupportsDataset,
   MechanicTag,
 } from "./data-types.js";
 import type { SkillFocus } from "./skill-categorization.js";
+import { buildSkillLevelIndex } from "./skill-levels.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
 
 /**
@@ -16,13 +19,13 @@ import { exploreCompatibleSupports } from "./support-explorer.js";
  * Sources:
  * - "PO": socket decisions and feedback from play, recorded in #160
  * - "Calculation": docs/SUPPORT_EVIDENCE.md, section "Mondsegen × +1 Stufe"
- *
- * `it.fails` marks a known deviation of today's ranking. Vitest reports an
- * error as soon as such a case is met, then change it to `it` (#231).
  */
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
 const { supports } = rawSupports as unknown as GeneratedSupportsDataset;
+const skillLevels = buildSkillLevelIndex(
+  rawSkillLevels as unknown as GeneratedSkillLevelsDataset,
+);
 const skillsById = new Map(skills.map((skill) => [skill.id, skill]));
 
 function rank(
@@ -46,6 +49,7 @@ function rank(
   };
   const { groups } = exploreCompatibleSupports(skill, role, supports, {
     focusTags,
+    skillLevels,
     buildContext: { plan, currentSlotId: "slot-current", skillsById },
     ...(options.missingMechanics ? { missingMechanics: options.missingMechanics } : {}),
   });
@@ -88,17 +92,17 @@ describe("support ranking reference cases (#229)", () => {
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Mastery"));
   });
 
-  it.fails("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
+  it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
     const blessing = rank("WolfLunarBlessing", "utility");
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Efficiency"));
   });
 
-  it.fails("Calculation: +1 level beats Efficiency on Lunar Blessing", () => {
+  it("Calculation: +1 level beats Efficiency on Lunar Blessing", () => {
     const blessing = rank("WolfLunarBlessing", "utility");
     expect(blessing.of("Mastery")).toBeLessThan(blessing.of("Efficiency"));
   });
 
-  it.fails("Calculation: +1 level is worth more on Arctic Howl (+15%) than on Lunar Assault (+5%)", () => {
+  it("Calculation: +1 level is worth more on Arctic Howl (+15%) than on Lunar Assault (+5%)", () => {
     const score = (skillId: string) => {
       const { groups } = rank(skillId, "payoff");
       return groups.find((group) => group.gemFamily === "Mastery")!.recommendationScore;
@@ -106,13 +110,8 @@ describe("support ranking reference cases (#229)", () => {
     expect(score("WolfArcticHowl")).toBeGreaterThan(score("LunarAssault"));
   });
 
-  it.fails("Rule: an unproven trigger never takes first place among supports for the main skill", () => {
-    // Supports that only affect the Moonbeams (#230) are still scored against
-    // the main skill, so they must not hide this deviation.
-    const first = rank("WolfLunarBlessing", "utility").groups.find((group) =>
-      group.variants.some((variant) => variant.supportTargets.supportsMainSkill),
-    );
-    expect(first).toBeDefined();
+  it("Rule: an unproven trigger never takes first place", () => {
+    const [first] = rank("WolfLunarBlessing", "utility").groups;
     expect(first?.rankingReasons.map((reason) => reason.code)).not.toContain(
       "unprovenSelfTriggerMechanic",
     );

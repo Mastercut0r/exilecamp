@@ -15,12 +15,14 @@ import {
   type ExploredSupportVariant,
   type SkillDefinition,
   type SupportDefinition,
+  type SupportGainClass,
   type SupportRankingReasonKind,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { Fragment, useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { getSupportGainLabel, getSupportGainText } from "../i18n/support-gain";
 import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
@@ -44,6 +46,14 @@ import {
   type CalloutTone,
   type InfoTriggerTone,
 } from "./ui";
+
+const GAIN_LABEL_CLASSES: Readonly<Record<SupportGainClass, string>> = {
+  high: "text-[#8be0ac]",
+  medium: "text-[#9bd0f0]",
+  low: "text-ink-muted",
+  none: "text-ink-muted",
+  unquantified: "text-ink-muted",
+};
 
 const RANKING_REASON_TONE_BY_KIND: Readonly<
   Record<SupportRankingReasonKind, CalloutTone>
@@ -550,6 +560,20 @@ export function SupportFamilyCard({
             />
           </div>
         )}
+
+        {/* Rough gain for this skill, without numbers that suggest precision (#231) */}
+        <p
+          data-testid="support-gain"
+          data-gain-class={activeVariant.gain.gainClass}
+          className="text-xs leading-snug text-ink-primary"
+        >
+          <span
+            className={`font-semibold ${GAIN_LABEL_CLASSES[activeVariant.gain.gainClass]}`}
+          >
+            {getSupportGainLabel(activeVariant.gain.gainClass, locale)}:
+          </span>{" "}
+          {getSupportGainText(activeVariant.gain, locale)}
+        </p>
 
         {/* Domain-derived ranking explanation for the currently visible support stage */}
         {primaryRankingReason ? (

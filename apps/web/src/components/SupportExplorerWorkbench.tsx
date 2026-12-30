@@ -36,6 +36,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { generateVariantId } from "../storage/build-storage";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { MetaSkillSocketPanel } from "./MetaSkillSocketPanel";
@@ -400,6 +401,7 @@ export function SupportExplorerWorkbench({
         missingMechanics,
         focusTags: build.focusTags,
         buildProducedMechanics: comboAnalysis.producedMechanics,
+        skillLevels: SKILL_LEVEL_INDEX,
         buildContext: {
           plan: build,
           currentSlotId: slot.id,
@@ -449,7 +451,10 @@ export function SupportExplorerWorkbench({
     if (!editingVariant || editingVariant.supportIds.length === 0) {
       return undefined;
     }
-    return summarizeVariantMechanics(editingVariant, supportsById, { skill });
+    return summarizeVariantMechanics(editingVariant, supportsById, {
+      skill,
+      skillLevels: SKILL_LEVEL_INDEX,
+    });
   }, [editingVariant, supportsById, skill]);
 
   const combinedManaMultiplier = resolvedSocketedSupports.reduce(

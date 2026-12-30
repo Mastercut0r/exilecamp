@@ -275,7 +275,7 @@
       },
       "ruleOfThumb": {
         "en": "Check what fraction of your damage comes from ongoing effects.",
-        "de": "Pr�fe, wie viel Schaden deine anhaltenden Effekte verursachen."
+        "de": "Prüfe, wie viel Schaden deine anhaltenden Effekte verursachen."
       }
     },
     {
@@ -323,7 +323,7 @@
       },
       "ruleOfThumb": {
         "en": "Check how often the target meets the condition.",
-        "de": "Pr�fe, wie oft das Ziel die Bedingung erf�llt."
+        "de": "Prüfe, wie oft das Ziel die Bedingung erfüllt."
       }
     },
     {
@@ -354,8 +354,8 @@
         "de": "Erhöht die effektive Stufe des Skills und steigert damit direkt Grundschaden, Ailment-Werte oder Basis-Skalierung."
       },
       "ruleOfThumb": {
-        "en": "Typically feels like ~10% more damage per level (especially huge for Spells), though it can also raise base mana cost.",
-        "de": "Wirkt grob wie ~10 % mehr Schaden pro Stufe (besonders stark bei Zaubern), erhöht aber oft auch die Basis-Manakosten."
+        "en": "How much a level adds depends on the skill: from level 20 to 21 about 5% for Lunar Assault, but about 15% for Arctic Howl. It often raises the base mana cost too.",
+        "de": "Wie viel eine Stufe bringt, hängt vom Skill ab: von Stufe 20 auf 21 rund 5 % bei Mondangriff, aber rund 15 % bei Arktisches Geheul. Oft steigen auch die Basis-Manakosten."
       }
     },
     {
@@ -595,7 +595,7 @@
       },
       "ruleOfThumb": {
         "en": "A chance to fire extra projectiles can vary from hit to hit.",
-        "de": "Bei einer Chance auf zus�tzliche Projektile kann die Anzahl pro Einsatz schwanken."
+        "de": "Bei einer Chance auf zusätzliche Projektile kann die Anzahl pro Einsatz schwanken."
       }
     },
     {
@@ -639,11 +639,11 @@
       },
       "summary": {
         "en": "Changes the time needed to reload a crossbow independently of attack speed.",
-        "de": "Ver�ndert die Nachladezeit der Armbrust unabh�ngig von der Angriffsgeschwindigkeit."
+        "de": "Verändert die Nachladezeit der Armbrust unabhängig von der Angriffsgeschwindigkeit."
       },
       "ruleOfThumb": {
         "en": "Faster reloads help most when you reload frequently.",
-        "de": "Je h�ufiger du nachladen musst, desto mehr bringt dir dieser Bonus."
+        "de": "Je häufiger du nachladen musst, desto mehr bringt dir dieser Bonus."
       }
     },
     {

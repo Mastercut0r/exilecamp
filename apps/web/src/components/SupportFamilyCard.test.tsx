@@ -5,6 +5,7 @@ import {
   type ExploredSupportVariant,
   type SkillDefinition,
   type SupportDefinition,
+  type SupportGain,
   type SupportRankingReason,
   type SupportRankingReasonCode,
   type SupportRankingReasonKind,
@@ -120,6 +121,7 @@ function makeVariant(
     matchedFocusTags: [],
     desiredEffects: [],
     recommendationScore: 40,
+    gain: { gainClass: "none", areas: [] },
     rankingReasons: [],
     supportTargets: {
       supportsMainSkill: true,
@@ -330,6 +332,55 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
 
     expect(host?.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
     expect(host?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
+  });
+
+  it("shows the rough gain of the visible stage without numbers (#231)", () => {
+    const gains: readonly [SupportGain, string, string][] = [
+      [
+        {
+          gainClass: "medium",
+          primary: { area: "damage", reason: "gemLevelBreakpoint", percent: 15.7 },
+          areas: [],
+        },
+        "Mittlerer Gewinn: Ab Stufe 20 bringt die höhere Stufe mehr Schaden",
+        "Medium gain: From level 20, the higher gem level raises the damage",
+      ],
+      [
+        { gainClass: "unquantified", primary: { area: "control", reason: "control" }, areas: [] },
+        "Gewinn nicht bezifferbar: Verstärkt Kontrolle",
+        "Gain not quantifiable: Strengthens control",
+      ],
+      [
+        {
+          gainClass: "none",
+          primary: { area: "duration", reason: "buffUptime", percent: 0 },
+          areas: [],
+        },
+        "Kaum Gewinn: Der Buff hält schon jetzt",
+        "Hardly any gain: The buff already lasts",
+      ],
+      [
+        {
+          gainClass: "none",
+          primary: { area: "damage", reason: "damage", percent: 20 },
+          areas: [],
+        },
+        "Kaum Gewinn: Der Nachteil überwiegt.",
+        "Hardly any gain: The drawback outweighs the benefit.",
+      ],
+    ];
+    for (const [gain, de, en] of gains) {
+      const group = makeGroup([makeVariant(makeSupport(), { gain })]);
+      for (const [locale, expected] of [["de", de], ["en", en]] as const) {
+        mountCard(group, locale);
+        const line = host?.querySelector('[data-testid="support-gain"]');
+        expect(line?.textContent).toContain(expected);
+        expect(line?.getAttribute("data-gain-class")).toBe(gain.gainClass);
+        expect(line?.textContent).not.toMatch(/%|15[.,]7/);
+        act(() => root?.unmount());
+        host?.remove();
+      }
+    }
   });
 
   it("attributes a higher-ranked stage without assigning that stage's reason to a reason-less preview stage", () => {
