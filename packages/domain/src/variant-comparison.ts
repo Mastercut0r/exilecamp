@@ -35,6 +35,7 @@ import {
   isConditionalContribution,
   isCritMultiplierStat,
   isReducedRatherThanLess,
+  isRepeatOnlyLessDamage,
   isRestrictedOffTypeLessDamage,
 } from "./support-stat-rules.js";
 
@@ -1036,7 +1037,8 @@ export function evaluateSupportVariant(
       if (
         drawback.kind === "lessDamage" &&
         drawback.value !== undefined &&
-        !isAilmentOrStunBuildupStat(drawback.statId)
+        !isAilmentOrStunBuildupStat(drawback.statId) &&
+        !isRepeatOnlyLessDamage(drawback.statId)
       ) {
         const bonus = readDamageBonus(drawback.kind, drawback.statId, drawback.value);
         // Limits to e.g. some projectiles name no damage type and stay a note.

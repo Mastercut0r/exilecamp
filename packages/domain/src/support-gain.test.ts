@@ -346,11 +346,37 @@ describe("damage types in the variant comparison", () => {
     expect(damage.qualitativeNotes).toHaveLength(1);
   });
 
+  it("ignores drawbacks that only repeats have", () => {
+    for (const name of ["Unleash", "Zarokh's Revolt"]) {
+      const damage = compare("Spark", name);
+      expect(damage.hitMultiplier).toBe(1);
+      expect(damage.breakdown).toEqual([]);
+    }
+    const { costsAndTradeoffs } = evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: ["UnleashSupport"] },
+      supports,
+      { skill: skill("Spark") },
+    );
+    expect(costsAndTradeoffs.drawbacks.map(({ label }) => label)).toContain(
+      "-50% less Damage on Repeats",
+    );
+  });
+
+  it("counts a higher maximum damage by its average", () => {
+    const { hitMultiplier, breakdown } = compare("FuriousSlam", "Heft");
+    expect(hitMultiplier).toBe(1.15);
+    expect(breakdown).toMatchObject([
+      { percentDelta: 15, label: "+30% more Maximum Physical Damage" },
+    ]);
+    // Only the 20% physical damage left after the conversion.
+    expect(compare("LunarAssault", "Heft").hitMultiplier).toBe(1.03);
+  });
+
   it("agrees with the support cards on real skills", () => {
     const names = [
       "Heavy Swing", "Elemental Focus", "Elemental Armament II", "Brutality I", "Brutality II",
       "Pure Brutality", "Cold Attunement", "Fire Attunement", "Lightning Attunement", "Extraction",
-      "Uul-Netol's Embrace",
+      "Uul-Netol's Embrace", "Heft", "Unleash", "Zarokh's Revolt",
     ];
     const byName = new Map(names.map((name) => [name, supports.find((s) => s.name === name)!]));
     const differences: string[] = [];

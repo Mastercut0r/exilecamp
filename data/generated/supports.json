@@ -19995,7 +19995,7 @@
           "kind": "moreDamage",
           "value": 30,
           "statId": "support_heft_maximum_physical_damage_+%_final",
-          "label": "+30% more Damage"
+          "label": "+30% more Maximum Physical Damage"
         }
       ],
       "drawbacks": [
