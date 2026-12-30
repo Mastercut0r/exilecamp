@@ -281,7 +281,7 @@ describe("support card display & fallback decisions (#189)", () => {
 
   it("does not double-count duplicate effect kinds in other multi-effect families like Elemental Armament (#190)", () => {
     const result = exploreCompatibleSupports(
-      crossSlash,
+      lunarAssault,
       "payoff",
       SUPPORTS_DATA.supports,
       { lineage: "include" },

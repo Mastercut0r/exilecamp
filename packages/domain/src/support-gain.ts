@@ -12,7 +12,6 @@ import {
 import type { SupportedSkillEffects } from "./support-compatibility.js";
 import type { SkillRole } from "./build-plan-types.js";
 import {
-  addDamageTypeFromStatRestriction,
   type DamageElementTag,
   type SupportRankingSignals,
   type TargetSkillProfile,
@@ -69,6 +68,8 @@ export interface SupportAreaGain {
    * an effect but no number that can be compared.
    */
   readonly percent?: number;
+  /** Part of the skill's damage an effect without a number works on. */
+  readonly share?: number;
 }
 
 /** Rough, explainable gain for one skill. Not a DPS estimate. */
@@ -104,8 +105,6 @@ const SECONDARY_SKILL_SHARE = 0.6;
 const CONDITIONAL_SHARE = 0.8;
 /** Low Life covers only the last 35% of a life bar. */
 const LOW_LIFE_SHARE = 0.4;
-/** Damage of a type that neither the skill's own tags nor its data show. */
-const UNMATCHED_DAMAGE_TYPE_SHARE = 0.4;
 /** Position of effects without a comparable number, relative to a 25% gain. */
 const UNQUANTIFIED_SHARE = 0.6;
 /** Penetration always applies, only its size depends on the enemy. */
@@ -282,24 +281,118 @@ export interface SupportGainContext {
   readonly hasUnmetCondition: boolean;
 }
 
-/**
- * Part of the skill's damage that a drawback bound to damage types hits, e.g. 1
- * for "50% less Elemental Damage" on Spark. Only the skill counts here, not the
- * damage goals of the build. `undefined` if the stat names no damage type.
- */
-function getRestrictedDamageShare(
-  statId: string | undefined,
+const DAMAGE_TYPES: readonly DamageElementTag[] = [
+  "physical", "fire", "cold", "lightning", "chaos",
+];
+const ELEMENTS: readonly DamageElementTag[] = ["fire", "cold", "lightning"];
+const TYPED_DAMAGE_STAT_RE =
+  /((?:(?:physical|fire|cold|lightning|chaos|elemental)_(?:and_)?)+)damage/i;
+const GAINED_TYPE_STAT_RE =
+  /gain(?:ed)?_as_(?:extra_)?(physical|fire|cold|lightning|chaos)|(physical|fire|cold|lightning|chaos)_(?:attack_)?damage/i;
+const GAIN_SOURCE_STAT_RE =
+  /(physical|fire|cold|lightning|chaos)_damage_%_to_gain_as_/i;
+
+function readNamedTypes(text: string): ReadonlySet<DamageElementTag> {
+  return new Set([
+    ...DAMAGE_TYPES.filter((type) => text.includes(type)),
+    ...(text.includes("elemental") ? ELEMENTS : []),
+  ]);
+}
+
+/** Types a "more" or "less" stat is bound to. Empty for damage of any type. */
+function readRestrictedTypes(statId = ""): ReadonlySet<DamageElementTag> {
+  return readNamedTypes(TYPED_DAMAGE_STAT_RE.exec(statId)?.[1]?.toLowerCase() ?? "");
+}
+
+/** Part of the skill's damage that has one of these types, from 0 to 1. */
+export function getDamageShare(
+  types: ReadonlySet<DamageElementTag>,
   target: TargetSkillProfile,
-): number | undefined {
-  const restricted = new Set<DamageElementTag>();
-  if (statId) addDamageTypeFromStatRestriction(statId, restricted);
-  if (restricted.size === 0) return undefined;
-  const own = [...target.primaryDamageTypes];
-  if (own.length === 0) {
-    // Attacks start from weapon damage, which is physical in the data.
-    return target.isPrimaryAttack && restricted.has("physical") ? 1 : 0;
+): number {
+  let share = 0;
+  for (const [type, part] of target.damageShares) if (types.has(type)) share += part;
+  return share;
+}
+
+/** One damage bonus of a support, in percent. */
+interface DamageBonus {
+  readonly percent: number;
+  /** Extra damage of this type, taken from `types`. Otherwise a "more" bonus. */
+  readonly gainedType?: DamageElementTag;
+  /** Damage types the bonus works on. Empty for all. */
+  readonly types: ReadonlySet<DamageElementTag>;
+}
+
+function readDamageBonus(
+  kind: SupportEffectKind,
+  statId: string | undefined,
+  percent: number,
+): DamageBonus {
+  if (kind !== "addedDamage" || !statId) {
+    return { percent, types: readRestrictedTypes(statId) };
   }
-  return own.filter((type) => restricted.has(type)).length / own.length;
+  const match = GAINED_TYPE_STAT_RE.exec(statId);
+  const gainedType = DAMAGE_TYPES.find(
+    (type) => type === (match?.[1] ?? match?.[2])?.toLowerCase(),
+  );
+  const source = GAIN_SOURCE_STAT_RE.exec(statId)?.[1]?.toLowerCase() ?? "";
+  return { percent, types: readNamedTypes(source), ...(gainedType ? { gainedType } : {}) };
+}
+
+/** True if a bound bonus works on all damage, as far as the data can tell. */
+function worksOnAllDamage(
+  { types, gainedType }: DamageBonus,
+  target: TargetSkillProfile,
+): boolean {
+  if (types.size === 0 || target.damageShares.size === 0) return true;
+  // Without conversion values, weapon damage may still be physical.
+  return (
+    !gainedType &&
+    types.has("physical") &&
+    target.isPrimaryAttack &&
+    !target.hasKnownConversion
+  );
+}
+
+/** What a bonus adds to the skill's own damage, in percent. */
+function getEffectivePercent(bonus: DamageBonus, target: TargetSkillProfile): number {
+  return (
+    bonus.percent *
+    (worksOnAllDamage(bonus, target) ? 1 : getDamageShare(bonus.types, target))
+  );
+}
+
+/**
+ * Damage after all bonuses and cuts, relative to the skill's own damage.
+ * Converted and gained damage scales only with its new type, as the in-game
+ * keywords "Damage Conversion" and "Damage Gained as extra X" state.
+ */
+function computeDamageFactor(
+  bonuses: readonly DamageBonus[],
+  target: TargetSkillProfile,
+): number {
+  const amounts = new Map<DamageElementTag | "unknown", number>(target.damageShares);
+  if (amounts.size === 0) amounts.set("unknown", 1);
+
+  // Gained damage first, because "more" and "less" also apply to it.
+  for (const bonus of bonuses) {
+    if (!bonus.gainedType) continue;
+    const amount = getEffectivePercent(bonus, target) / 100;
+    amounts.set(bonus.gainedType, (amounts.get(bonus.gainedType) ?? 0) + amount);
+  }
+  for (const bonus of bonuses) {
+    if (bonus.gainedType) continue;
+    const factor = Math.max(0, 1 + bonus.percent / 100);
+    // A cut needs proof that the skill deals this type, a bonus does not.
+    const appliesToAll =
+      bonus.types.size === 0 || (bonus.percent > 0 && worksOnAllDamage(bonus, target));
+    for (const [type, amount] of amounts) {
+      if (appliesToAll || (type !== "unknown" && bonus.types.has(type))) {
+        amounts.set(type, amount * factor);
+      }
+    }
+  }
+  return [...amounts.values()].reduce((sum, amount) => sum + amount, 0);
 }
 
 function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
@@ -316,7 +409,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
 
   const gains: SupportAreaGain[] = [];
   const unquantified = new Set<SupportGainArea>();
-  let damageFactor = 1;
+  const damageBonuses: DamageBonus[] = [];
   let damageReason: SupportGainReason | undefined;
   let speedPercent = 0;
   let areaPercent = 0;
@@ -325,8 +418,8 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     ? CONDITIONAL_SHARE / 2
     : CONDITIONAL_SHARE;
   // Conditional bonuses rarely line up, so only the best one counts.
-  let conditionalPercent = 0;
-  let penetrates = false;
+  let conditionalBonus: DamageBonus | undefined;
+  let penetrationShare: number | undefined;
   let hasLessDamage = false;
   let generatesRage = false;
   let grantsAdditionalUses = false;
@@ -340,15 +433,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       target.blocksCastSpeedMod);
   let hasBlockedSpeed = false;
 
-  const matchesDamageType = (statId: string | undefined): boolean => {
-    const types = new Set<DamageElementTag>();
-    if (statId && !GAIN_AS_STAT_RE.test(statId)) {
-      addDamageTypeFromStatRestriction(statId, types);
-    }
-    if (types.size === 0 || target.allDamageTypes.size === 0) return true;
-    // Attacks start from weapon damage, which is physical in the data.
-    if (types.has("physical") && target.isPrimaryAttack) return true;
-    return [...types].some((type) => target.primaryDamageTypes.has(type));
+  const addBonus = (percent: number, reason: SupportGainReason) => {
+    damageBonuses.push({ percent, types: new Set() });
+    damageReason = reason;
   };
 
   for (const effect of support.effects) {
@@ -376,19 +463,25 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       let percent = value;
       if (kind === "increasedDamage") percent *= INCREASED_DAMAGE_SHARE;
       if (statId?.includes("maximum_physical_damage")) percent /= 2;
-      if (!isTriggeredBuff && !matchesDamageType(statId)) {
-        percent *= UNMATCHED_DAMAGE_TYPE_SHARE;
-      }
-      if (statId && LOW_LIFE_STAT_RE.test(statId)) {
-        conditionalPercent = Math.max(conditionalPercent, percent * LOW_LIFE_SHARE);
-      } else if (isConditional) {
-        conditionalPercent = Math.max(conditionalPercent, percent * conditionalShare);
-      } else {
-        damageFactor *= 1 + percent / 100;
+      const isLowLife = statId !== undefined && LOW_LIFE_STAT_RE.test(statId);
+      if (isLowLife) percent *= LOW_LIFE_SHARE;
+      else if (isConditional) percent *= conditionalShare;
+      const bonus = readDamageBonus(kind, statId, percent);
+      if (!isLowLife && !isConditional) {
+        damageBonuses.push(bonus);
         damageReason = "damage";
+      } else if (
+        !conditionalBonus ||
+        getEffectivePercent(bonus, target) > getEffectivePercent(conditionalBonus, target)
+      ) {
+        conditionalBonus = bonus;
       }
     } else if (kind === "penetration") {
-      penetrates = true;
+      const types = readNamedTypes(statId ?? "");
+      penetrationShare =
+        types.size === 0 || target.damageShares.size === 0
+          ? 1
+          : getDamageShare(types, target);
     } else if (kind === "gemLevel") {
       const levelGain = estimateGemLevelGain(
         skill.grantedEffectId,
@@ -396,8 +489,10 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
         skillLevels,
       );
       if (levelGain) {
-        damageFactor *= 1 + levelGain.percent / 100;
-        damageReason = levelGain.hasBreakpoint ? "gemLevelBreakpoint" : "gemLevel";
+        addBonus(
+          levelGain.percent,
+          levelGain.hasBreakpoint ? "gemLevelBreakpoint" : "gemLevel",
+        );
       } else {
         unquantified.add("damage");
       }
@@ -480,12 +575,11 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   }
 
   for (const drawback of support.drawbacks) {
-    const typedShare = getRestrictedDamageShare(drawback.statId, target);
+    const types = readRestrictedTypes(drawback.statId);
+    const hitsSkill = types.size === 0 || getDamageShare(types, target) > 0;
     if (drawback.kind === "cannotDealDamageType") {
-      if (typedShare) {
-        damageFactor *= 1 - typedShare;
-        hasLessDamage = true;
-      }
+      if (types.size > 0 && hitsSkill) hasLessDamage = true;
+      if (types.size > 0) damageBonuses.push({ percent: -100, types });
       continue;
     }
     if (drawback.value === undefined) continue;
@@ -494,11 +588,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       !isAilmentOrStunBuildupStat(drawback.statId) &&
       !isRepeatOnlyLessDamage(drawback.statId)
     ) {
-      const share =
-        typedShare ?? (isRestrictedOffTypeLessDamage(drawback.statId) ? 0 : 1);
-      if (share === 0) continue;
-      damageFactor *= Math.max(0, 1 + (drawback.value * share) / 100);
-      hasLessDamage = true;
+      if (types.size === 0 && isRestrictedOffTypeLessDamage(drawback.statId)) continue;
+      damageBonuses.push({ percent: drawback.value, types });
+      if (hitsSkill) hasLessDamage = true;
     } else if (drawback.kind === "lessSpeed") {
       if (!blocksSpeed) speedPercent += drawback.value;
     } else if (drawback.kind === "lessArea") {
@@ -506,14 +598,23 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     }
   }
 
-  if (conditionalPercent > 0) {
-    damageFactor *= 1 + conditionalPercent / 100;
+  if (conditionalBonus) {
+    damageBonuses.push(conditionalBonus);
     damageReason ??= "conditionalDamage";
   }
   if (hasLessDamage) damageReason ??= "netLessDamage";
-  if (penetrates) gains.push({ area: "damage", reason: "penetration" });
+  if (penetrationShare !== undefined) {
+    gains.push({
+      area: "damage",
+      reason: "penetration",
+      share: penetrationShare,
+      ...(penetrationShare === 0 ? { percent: 0 } : {}),
+    });
+  }
   if (damageReason) {
-    const percent = (damageFactor - 1) * 100;
+    // Rounded, so that exact class limits do not depend on float noise.
+    const percent =
+      Math.round((computeDamageFactor(damageBonuses, target) - 1) * 1e5) / 1e3;
     gains.push({
       area: "damage",
       reason: percent < 0 ? "netLessDamage" : damageReason,
@@ -611,7 +712,7 @@ export function evaluateSupportGain(
         (gain.percent !== undefined
           ? gainValue(gain.percent)
           : gain.reason === "penetration"
-            ? PENETRATION_SHARE
+            ? PENETRATION_SHARE * (gain.share ?? 1)
             : UNQUANTIFIED_SHARE),
     }))
     .sort((a, b) => b.points - a.points);

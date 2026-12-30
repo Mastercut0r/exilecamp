@@ -169,39 +169,104 @@ describe("gain by area", () => {
     expect(gain("WolfShred", "Heavy Swing").primary?.reason).toBe("damage");
   });
 
+  it("counts a damage type with its share after the skill's own conversion", () => {
+    const shares = (id: string, kind: "main" | "secondary" = "main") =>
+      Object.fromEntries(buildTargetSkillProfile(skill(id), kind).damageShares);
+    expect(shares("ClusterGrenade")).toEqual({ physical: 0.8, fire: 0.2 });
+    expect(shares("LunarAssault")).toEqual({ physical: 0.2, cold: 0.8 });
+    expect(shares("WolfShred")).toEqual({ physical: 1 });
+    // Ammunition uses the values of its shot.
+    expect(shares("ExplosiveShot")).toEqual({ physical: 0.7, fire: 0.3 });
+    // Converts everything to chaos and gains as much again as fire.
+    expect(shares("TearThroughReality")).toEqual({ chaos: 0.5, fire: 0.5 });
+    // Each form converts differently, but the data only has the first one.
+    expect(shares("GeminiSurge")).toEqual({ cold: 0.5, fire: 0.5 });
+  });
+
+  it.each([
+    // 80% physical, 20% fire at half, plus 30% gained as physical.
+    ["ClusterGrenade", "Brutality II", 20],
+    // 80% physical with 30% more, no fire damage left.
+    ["ClusterGrenade", "Pure Brutality", 4],
+    ["ClusterGrenade", "Elemental Focus", 5],
+    // Only the remaining 20% are still physical.
+    ["LunarAssault", "Heavy Swing", 7],
+    ["LunarAssault", "Brutality II", -10],
+    ["LunarAssault", "Elemental Focus", 20],
+    ["Spark", "Brutality II", -20],
+    ["WolfShred", "Heavy Swing", 35],
+    ["WolfCrossSlash", "Elemental Armament II", 0],
+  ])("applies typed bonuses and drawbacks of %s × %s", (skillId, name, percent) => {
+    const damage = gain(skillId, name).areas.find(({ area }) => area === "damage");
+    expect(damage?.percent).toBeCloseTo(percent, 5);
+  });
+
+  it("weighs penetration by the damage it works on", () => {
+    const share = (id: string) =>
+      gain(id, "Elemental Penetration").areas.find(
+        ({ reason }) => reason === "penetration",
+      )?.share;
+    expect(share("ClusterGrenade")).toBeCloseTo(0.2, 5);
+    expect(share("LunarAssault")).toBeCloseTo(0.8, 5);
+  });
+
+  it("names a cut of a small part a trade-off instead of a conflict", () => {
+    const reasons = (skillId: string, name: string, focusTags: readonly string[] = []) =>
+      exploreCompatibleSupports(skill(skillId), "payoff", supports, {
+        lineage: "include",
+        skillLevels,
+        focusTags,
+      })
+        .groups.flatMap((group) => group.variants)
+        .find((entry) => entry.support.name === name)!
+        .rankingReasons.map(({ kind, code }) => `${kind}:${code}`);
+    expect(reasons("ClusterGrenade", "Brutality II")).toContain(
+      "localTradeoff:supportCutsPartOfTargetDamage",
+    );
+    expect(reasons("WolfShred", "Brutality II", ["Cold"])).toContain(
+      "localTradeoff:supportCutsFocusDamageType",
+    );
+    expect(reasons("Spark", "Brutality II")).toContain(
+      "provenConflict:supportBlocksTargetDamageType",
+    );
+  });
+
   it("never contradicts a proven conflict on the same card", () => {
-    // Every skill with locked speed plus a spread over all others.
+    // Every skill with locked speed or conversion plus a spread over all others.
     const sample = skills.filter(
-      ({ stats }, index) =>
-        index % 12 === 0 || stats.some((id) => /speed_cannot_be|cast_time_cannot_be/.test(id)),
+      ({ stats, constantStats, secondarySkills = [] }, index) =>
+        index % 12 === 0 ||
+        stats.some((id) => /speed_cannot_be|cast_time_cannot_be/.test(id)) ||
+        [...constantStats, ...secondarySkills.flatMap((entry) => entry.constantStats)].some(
+          ({ id }) => id.includes("_to_convert_to_"),
+        ),
     );
     const contradictions: string[] = [];
     for (const entry of sample) {
-      const profile = buildTargetSkillProfile(entry, "main");
       const variants = exploreCompatibleSupports(entry, "payoff", supports, {
         lineage: "include",
         skillLevels,
+        focusTags: ["Fire", "Cold"],
       }).groups.flatMap((group) => group.variants);
       for (const { support, gain: result, rankingReasons } of variants) {
-        const { area, percent = 0 } = result.primary ?? {};
+        const { area, percent } = result.primary ?? {};
         const codes = rankingReasons.map(({ code }) => code);
-        const hasSpeedGain = area === "speed" && percent > 0;
-        // Skills with several damage types can still win through the others.
-        const hasDamageGain =
-          area === "damage" &&
-          (result.gainClass === "high" || result.gainClass === "medium") &&
-          profile.primaryDamageTypes.size === 1;
-        if (
-          (codes.includes("targetBlocksSpeedModification") && hasSpeedGain) ||
-          (codes.includes("supportBlocksTargetDamageType") && hasDamageGain)
-        ) {
+        const claimsUnusableSpeed =
+          codes.includes("targetBlocksSpeedModification") &&
+          area === "speed" &&
+          percent !== 0;
+        const claimsBlockedDamage =
+          codes.includes("supportBlocksTargetDamageType") && result.gainClass !== "none";
+        const claimsMissingBenefit =
+          codes.includes("directPrimaryDamageMatch") && area === "damage" && percent === 0;
+        if (claimsUnusableSpeed || claimsBlockedDamage || claimsMissingBenefit) {
           contradictions.push(`${entry.id} × ${support.name}`);
         }
       }
     }
-    expect(sample.length).toBeGreaterThan(40);
+    expect(sample.length).toBeGreaterThan(120);
     expect(contradictions).toEqual([]);
-  });
+  }, 20_000);
 
   it("counts Rage from melee hits as attack damage of unknown size", () => {
     expect(gain("WolfShred", "Rage I")).toMatchObject({
@@ -211,11 +276,13 @@ describe("gain by area", () => {
   });
 
   it("lowers the class when a drawback offsets the benefit", () => {
-    const heavySwing = gain("LunarAssault", "Heavy Swing");
+    const heavySwing = gain("WolfShred", "Heavy Swing");
     expect(heavySwing.primary?.percent).toBeGreaterThan(20);
     expect(
       heavySwing.areas.some(({ area, percent }) => area === "speed" && percent! < 0),
     ).toBe(true);
-    expect(heavySwing.gainClass).not.toBe("high");
+    expect(heavySwing.gainClass).toBe("medium");
+    // With little physical damage left, the lost speed weighs more.
+    expect(gain("LunarAssault", "Heavy Swing").gainClass).toBe("none");
   });
 });
