@@ -45,7 +45,10 @@ export interface PassiveRouteCopy {
   readonly gapGoal: (goal: string) => string;
   readonly gapShare: (survival: number, total: number) => string;
   readonly gapSuggestion: string;
+  readonly gapPending: string;
+  readonly gapNoSuggestion: string;
   readonly hintsTitle: string;
+  readonly hintsPending: string;
   readonly hintFree: string;
   readonly hintFreeText: string;
   readonly hintCheap: (points: number, goal?: string) => string;
@@ -116,7 +119,10 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     gapShare: (survival, total) =>
       `Bisher ${survival === 1 ? "hilft" : "helfen"} ${survival} von ${total} gemerkten Notables beim Überleben.`,
     gapSuggestion: "Dazu passt:",
+    gapPending: "Passendes Notable wird gesucht …",
+    gapNoSuggestion: "Im Moment gibt es keinen passenden Vorschlag.",
     hintsTitle: "Hinweise",
+    hintsPending: "Passende Hinweise werden gesucht …",
     hintFree: "Kostet nichts extra:",
     hintFreeText: "Liegt schon auf deinem Weg.",
     hintCheap: (points, goal) =>
@@ -185,7 +191,10 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     gapShare: (survival, total) =>
       `So far, ${survival} of ${total} marked notables ${survival === 1 ? "helps" : "help"} you survive.`,
     gapSuggestion: "A good match:",
+    gapPending: "Looking for a good match …",
+    gapNoSuggestion: "There is no good match right now.",
     hintsTitle: "Hints",
+    hintsPending: "Looking for hints …",
     hintFree: "No extra cost:",
     hintFreeText: "Already on your path.",
     hintCheap: (points, goal) =>

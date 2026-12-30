@@ -241,6 +241,8 @@ function PassiveDiscoveryPanel({
   }, []);
 
   const visibleNodeIds = [
+    // First among the cards off screen, because the suggestion waits for them.
+    ...(gap?.candidateNodeIds ?? []),
     ...survivalGroups.goals.flatMap(({ goal, nodeIds }) =>
       takeVisible(getGoalGroupKey(goal), nodeIds),
     ),
@@ -249,7 +251,6 @@ function PassiveDiscoveryPanel({
       takeVisible(getGroupKey(group), group.nodeIds),
     ),
     ...(wouldFitOpen ? takeVisible(WOULD_FIT_GROUP, view.wouldFitNodeIds) : []),
-    ...(gap?.candidateNodeIds ?? []),
   ];
   const routeView = usePassiveRoute(
     tree,

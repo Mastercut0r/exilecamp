@@ -143,6 +143,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Linien und Punkte sind ein dekoratives SVG. Die Notables liegen als fokussierbare `PassiveNotableMarker` darüber.
 - Zustände unterscheiden sich nie nur durch Farbe: „Muss“ = durchgezogener, „Wäre schön“ = gestrichelter Rahmen. Außerhalb des Limits: hohle Punkte, dünne Linien, graue Icons.
 - `RangeSlider` steht immer zusammen mit einem Zahlenfeld.
+- Vorschlag und Hinweise wechseln gemeinsam und erst mit dem fertigen Ergebnis. Solange sie berechnet werden, ist ihr Platz schon reserviert.
 
 ---
 
