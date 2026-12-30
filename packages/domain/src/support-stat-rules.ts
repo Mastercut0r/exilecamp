@@ -41,9 +41,15 @@ export function isRestrictedOffTypeLessDamage(statId?: string): boolean {
   );
 }
 
-/** Repeats come on top of the normal cast, so their malus is no net loss. */
-export function isRepeatOnlyLessDamage(statId?: string): boolean {
-  return statId !== undefined && /_repeat_use_damage_/i.test(statId);
+const EXTRA_HIT_ONLY_STAT_RE =
+  /_repeat_use_damage_|_forked_projectile_|_after_chaining|_if_pierced_enemy|_per_pierced_target|branching_fissure_|_for_cascade|_each_splinter|_with_spectral_projectiles|_from_support_dual_cascade_aftershocks/i;
+
+/**
+ * True for drawbacks of hits that come on top of the normal use, e.g. repeats,
+ * forked projectiles or cascades. The use itself loses nothing.
+ */
+export function isExtraHitOnlyDrawback(statId?: string): boolean {
+  return statId !== undefined && EXTRA_HIT_ONLY_STAT_RE.test(statId);
 }
 
 export function isReducedRatherThanLess(drawback: SupportDrawback): boolean {

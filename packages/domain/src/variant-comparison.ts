@@ -35,7 +35,7 @@ import {
   isConditionalContribution,
   isCritMultiplierStat,
   isReducedRatherThanLess,
-  isRepeatOnlyLessDamage,
+  isExtraHitOnlyDrawback,
   isRestrictedOffTypeLessDamage,
 } from "./support-stat-rules.js";
 
@@ -343,6 +343,9 @@ const COMFORT_EFFECT_KINDS = new Set<SupportEffectKind>([
   "manaEfficiency",
   "leechRecovery",
   "defense",
+  "additionalUses",
+  "higherLimit",
+  "fasterDetonation",
 ]);
 
 const CONTROL_SYNERGY_EFFECT_KINDS = new Set<SupportEffectKind>([
@@ -696,6 +699,7 @@ export function evaluateSupportVariant(
   // Dimension 3 accumulators (AoE / Clear)
   let areaPercentDelta = 0;
   let additionalProjectiles = 0;
+  let additionalHitScore = 0;
   let chains = 0;
   let pierces = 0;
   let hasFork = false;
@@ -972,6 +976,19 @@ export function evaluateSupportVariant(
         continue;
       }
 
+      if (effect.kind === "additionalHits") {
+        additionalHitScore += Math.round((effect.value ?? 1) * 4);
+        aoeBreakdown.push({
+          supportId: support.id,
+          supportName: support.name,
+          category: "clear",
+          mode: "qualitative",
+          label: effect.label,
+          ...(effect.statId ? { statId: effect.statId } : {}),
+        });
+        continue;
+      }
+
       if (effect.kind === "aftershock") {
         hasAftershockOrSplash = true;
         aftershockScoreBonus += 5;
@@ -1038,7 +1055,7 @@ export function evaluateSupportVariant(
         drawback.kind === "lessDamage" &&
         drawback.value !== undefined &&
         !isAilmentOrStunBuildupStat(drawback.statId) &&
-        !isRepeatOnlyLessDamage(drawback.statId)
+        !isExtraHitOnlyDrawback(drawback.statId)
       ) {
         const bonus = readDamageBonus(drawback.kind, drawback.statId, drawback.value);
         // Limits to e.g. some projectiles name no damage type and stay a note.
@@ -1093,7 +1110,8 @@ export function evaluateSupportVariant(
         }
       }
 
-      if (drawback.kind === "lessArea") {
+      // The area of the use itself stays the same.
+      if (drawback.kind === "lessArea" && !isExtraHitOnlyDrawback(drawback.statId)) {
         const delta = drawback.value ?? 0;
         areaPercentDelta += delta;
         aoeBreakdown.push({
@@ -1158,6 +1176,7 @@ export function evaluateSupportVariant(
     chains * 5 +
     pierces * 2 +
     (hasFork ? 5 : 0) +
+    additionalHitScore +
     aftershockScoreBonus;
 
   // Finalize Dimension 4 (Control / Synergy)

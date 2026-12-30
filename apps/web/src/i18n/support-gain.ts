@@ -45,6 +45,9 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     control: "Strengthens control or status effects.",
     cost: "Lowers the cost.",
     additionalUses: "Grants additional uses.",
+    additionalHits: "Hits more often or reaches more enemies.",
+    higherLimit: "More of it can be active at once.",
+    fasterDetonation: "Detonates sooner.",
     survival: "Helps with survival or comfort.",
     unprovenTrigger:
       "The bonus needs a trigger that this skill does not reliably provide.",
@@ -68,6 +71,9 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     control: "Verstärkt Kontrolle oder Zustände.",
     cost: "Senkt die Kosten.",
     additionalUses: "Gibt zusätzliche Einsätze.",
+    additionalHits: "Trifft öfter oder erreicht mehr Gegner.",
+    higherLimit: "Davon kann mehr gleichzeitig aktiv sein.",
+    fasterDetonation: "Zündet früher.",
     survival: "Hilft beim Überleben oder beim Komfort.",
     unprovenTrigger:
       "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
@@ -95,15 +101,27 @@ export function getSupportGainLabel(
   return CLASS_LABELS[locale][gainClass];
 }
 
+/** Main effects a card names even if the drawback outweighs them. */
+const NAMED_DESPITE_DRAWBACK: ReadonlySet<SupportGainReason> = new Set([
+  "additionalHits", "additionalUses", "higherLimit", "fasterDetonation",
+]);
+
 export function getSupportGainText(
-  { gainClass, primary }: SupportGain,
+  { gainClass, primary, areas }: SupportGain,
   locale: SupportedLocale,
 ): string {
   if (gainClass === "none" || !primary) {
     if (primary?.reason === "buffUptime") return NO_GAIN_TEXTS[locale].uptime;
     // A gain that still ends up in this class was cancelled out by a drawback.
     const isUnchanged = !primary || Math.abs(primary.percent ?? 1) < 1;
-    return NO_GAIN_TEXTS[locale][isUnchanged ? "none" : "negative"];
+    if (isUnchanged) return NO_GAIN_TEXTS[locale].none;
+    const benefit = areas.find(
+      ({ reason, percent }) => NAMED_DESPITE_DRAWBACK.has(reason) && (percent ?? 1) > 0,
+    );
+    return [
+      ...(benefit ? [REASON_TEXTS[locale][benefit.reason]] : []),
+      NO_GAIN_TEXTS[locale].negative,
+    ].join(" ");
   }
   return REASON_TEXTS[locale][primary.reason];
 }

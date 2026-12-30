@@ -219,6 +219,54 @@ entries:
       en: "Saves casts on utility/setup skills and extends damage windows on DoT or ground-effect builds."
       de: "Spart erneutes Wirken bei Utility-/Setup-Skills und verlängert Schadensfenster bei DoTs oder Bodeneffekten."
 
+  additionalHits:
+    category: mechanic
+    title:
+      en: "Additional Hits"
+      de: "Zusätzliche Treffer"
+    summary:
+      en: "The skill hits more often per use, e.g. through cascades, extra fissures or a second explosion."
+      de: "Der Skill trifft pro Einsatz öfter, z. B. durch Kaskaden, weitere Spalten oder eine zweite Explosion."
+    ruleOfThumb:
+      en: "Strong against groups. A single boss only takes more damage if the extra hits land on the same target."
+      de: "Stark gegen Gruppen. Ein einzelner Boss nimmt nur mehr Schaden, wenn die zusätzlichen Treffer dasselbe Ziel treffen."
+
+  additionalUses:
+    category: mechanic
+    title:
+      en: "Additional Cooldown Uses"
+      de: "Zusätzliche Einsätze"
+    summary:
+      en: "Stores more uses of a skill with a cooldown, so it can be used several times in a row."
+      de: "Speichert mehr Einsätze eines Skills mit Abklingzeit, sodass er mehrmals hintereinander nutzbar ist."
+    ruleOfThumb:
+      en: "Best for short bursts. Over a long fight the cooldown recovery decides."
+      de: "Am besten für kurze Schadensspitzen. In langen Kämpfen entscheidet das Tempo der Abklingzeit."
+
+  higherLimit:
+    category: mechanic
+    title:
+      en: "Higher Limit"
+      de: "Höheres Limit"
+    summary:
+      en: "Allows more effects of the skill to be active at once, e.g. bombs, walls or totems."
+      de: "Erlaubt mehr gleichzeitig aktive Wirkungen des Skills, z. B. Bomben, Wände oder Totems."
+    ruleOfThumb:
+      en: "Only helps if you use the skill often enough to reach the limit."
+      de: "Hilft nur, wenn du den Skill oft genug nutzt, um das Limit zu erreichen."
+
+  fasterDetonation:
+    category: mechanic
+    title:
+      en: "Faster Detonation"
+      de: "Schnellere Zündung"
+    summary:
+      en: "Shortens the delay until bombs, grenades or similar effects explode."
+      de: "Verkürzt die Zeit, bis Bomben, Granaten oder ähnliche Wirkungen explodieren."
+    ruleOfThumb:
+      en: "Makes hits against moving enemies easier. The damage per explosion does not rise."
+      de: "Erleichtert Treffer gegen bewegliche Gegner. Der Schaden pro Explosion steigt nicht."
+
   cooldownRecovery:
     category: additive
     title:

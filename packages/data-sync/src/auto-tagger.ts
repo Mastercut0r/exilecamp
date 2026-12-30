@@ -2,6 +2,7 @@ import type {
   MechanicTag,
   StatValue,
   SupportDrawback,
+  SupportEffectKind,
   SupportEffectSummary,
   SupportIntent,
 } from "@poe2-planner/domain";
@@ -652,6 +653,46 @@ function extractProducedMechanicsFromStat(
   return produced;
 }
 
+/** Flags without a value that are the main effect of their support. */
+const FLAG_EFFECTS: Readonly<
+  Record<string, { kind: SupportEffectKind; label: string; intent: SupportIntent }>
+> = {
+  projectiles_fork: { kind: "fork", label: "Projectiles Fork", intent: "clearAoe" },
+  always_pierce: { kind: "pierce", label: "Always Pierces", intent: "clearAoe" },
+  always_chain_from_shocked_enemies: {
+    kind: "chain", label: "Chains from Shocked Targets", intent: "clearAoe",
+  },
+  projectile_randomly_fork_chain_or_pierce: {
+    kind: "projectileModifier", label: "Randomly Forks, Chains or Pierces", intent: "clearAoe",
+  },
+  support_double_number_of_cooldown_uses: {
+    kind: "additionalUses", label: "Doubles Cooldown Uses", intent: "utilityDefense",
+  },
+};
+
+function readAdditionalHits(
+  statId: string,
+  value: number,
+): { readonly value?: number; readonly label: string } | undefined {
+  if (value <= 0) return undefined;
+  if (/number_of_cascades_per_side$/.test(statId)) {
+    return { value: value * 2, label: `+${value * 2} Cascades` };
+  }
+  if (/number_of_additional_fissures$/.test(statId)) {
+    return { value, label: `+${value} ${value === 1 ? "Fissure" : "Fissures"}` };
+  }
+  if (statId === "number_of_branching_fissures") {
+    return { value, label: `+${value} Branching Fissures` };
+  }
+  if (/%_chance_to_explode_twice$/.test(statId)) {
+    return { value: value / 100, label: `${value}% chance to explode twice` };
+  }
+  if (/maximum_spectral_arrows$/.test(statId)) {
+    return { label: `Up to ${value} Spectral ${value === 1 ? "Projectile" : "Projectiles"}` };
+  }
+  return undefined;
+}
+
 export function classifySupport(input: {
   readonly manaMultiplier: number;
   readonly addSkillTypes: readonly string[];
@@ -1100,7 +1141,7 @@ export function classifySupport(input: {
     }
 
     // Crit
-    if (/critical_strike_chance_\+%|critical_weakness_on_hit|maximum_critical_strike_chance_is/.test(lower) && value > 0) {
+    if (/critical_strike_chance_\+%|_crit_chance_\+%|critical_weakness_on_hit|maximum_critical_strike_chance_is/.test(lower) && value > 0) {
       intents.add("damage");
       addEffectIfNew(effects, {
         kind: "crit",
@@ -1127,6 +1168,31 @@ export function classifySupport(input: {
             : `${value}% more Chains`;
       addEffectIfNew(effects, { kind: "projectileModifier", statId: id, value, label });
       continue;
+    }
+
+    // Cascades, fissures and repeated explosions of the skill itself. The value
+    // is the average number of extra hits, absent if the data only has a maximum.
+    const extraHits = readAdditionalHits(lower, value);
+    if (extraHits) {
+      intents.add("clearAoe");
+      addEffectIfNew(effects, { kind: "additionalHits", statId: id, ...extraHits });
+    }
+    if (/^added_cooldown_count/.test(lower) && value > 0) {
+      intents.add("utilityDefense");
+      addEffectIfNew(effects, {
+        kind: "additionalUses", value, statId: id, label: `+${value} Cooldown Uses`,
+      });
+    }
+    if (lower === "base_limit_+" && value > 0) {
+      intents.add("utilityDefense");
+      addEffectIfNew(effects, { kind: "higherLimit", value, statId: id, label: `+${value} Limit` });
+    }
+    if (/detonation_time_\+%/.test(lower) && value < 0) {
+      intents.add("utilityDefense");
+      addEffectIfNew(effects, {
+        kind: "fasterDetonation", value: -value, statId: id,
+        label: `${-value}% less Detonation Time`,
+      });
     }
 
     // Projectiles / Chain / Fork / Pierce / Aftershock
@@ -1409,7 +1475,11 @@ export function classifySupport(input: {
       intents.add("controlSynergy");
     }
 
-    if (lower === "marks_avoid_consumption_when_first_activated") {
+    const flagEffect = FLAG_EFFECTS[lower];
+    if (flagEffect) {
+      intents.add(flagEffect.intent);
+      addEffectIfNew(effects, { kind: flagEffect.kind, statId, label: flagEffect.label });
+    } else if (lower === "marks_avoid_consumption_when_first_activated") {
       intents.add("controlSynergy");
       addEffectIfNew(effects, {
         kind: "trigger",

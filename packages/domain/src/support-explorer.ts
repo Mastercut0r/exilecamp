@@ -83,7 +83,7 @@ import {
   getDamageShare,
   type SupportGain,
 } from "./support-gain.js";
-import { isRepeatOnlyLessDamage } from "./support-stat-rules.js";
+import { isExtraHitOnlyDrawback } from "./support-stat-rules.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 
 export {
@@ -877,7 +877,7 @@ function hasRelevantLessDamageDrawback(
   for (const drawback of support.drawbacks) {
     if (drawback.kind !== "lessDamage") continue;
     if (!drawback.statId) return true;
-    if (isRepeatOnlyLessDamage(drawback.statId)) continue;
+    if (isExtraHitOnlyDrawback(drawback.statId)) continue;
 
     const restricted = new Set<DamageElementTag>();
     addDamageTypeFromStatRestriction(drawback.statId, restricted);
