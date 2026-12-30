@@ -3,6 +3,7 @@ import {
   buildPassiveTreeIndex,
   planPassiveRoute,
   suggestRouteHints,
+  measureExtraPoints,
   setPassiveMark,
   setPassivePointLimit,
   type BuildPlan,
@@ -24,6 +25,7 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
     ...original,
     planPassiveRoute: vi.fn(original.planPassiveRoute),
     suggestRouteHints: vi.fn(original.suggestRouteHints),
+    measureExtraPoints: vi.fn(original.measureExtraPoints),
   };
 });
 
@@ -264,6 +266,48 @@ describe("PassiveRoutePanel", () => {
     expect(text("passive-route-approximate")).toContain(
       "Weg näherungsweise berechnet",
     );
+  }, 30_000);
+});
+
+describe("order of calculations beyond the exact range", () => {
+  it("measures cards on screen first, then the hints, then all other cards", async () => {
+    const order: string[] = [];
+    vi.mocked(measureExtraPoints).mockImplementation(({ nodeIds }) => {
+      order.push(...nodeIds.map(String));
+      return new Map(nodeIds.map((nodeId) => [nodeId, 1]));
+    });
+    vi.mocked(suggestRouteHints).mockImplementation(() => {
+      order.push("hints");
+      return [];
+    });
+    // Only the survival cards are on screen.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        const top = this.closest('[data-testid="passive-group-survival"]')
+          ? 100
+          : 5000;
+        return new DOMRect(0, top, 100, 100);
+      });
+    try {
+      await render(
+        withMarks(MUST, [...NICE, "Primal Rage", "Sharpened Claw"]),
+      );
+      for (let i = 0; i < 20; i += 1) await settle();
+      const onScreen = [
+        ...find("passive-group-survival")!.querySelectorAll<HTMLElement>(
+          "[data-node-id]",
+        ),
+      ].map((card) => card.dataset.nodeId);
+      expect(order.slice(0, onScreen.length)).toEqual(onScreen);
+      expect(order[onScreen.length]).toBe("hints");
+      expect(order.length).toBeGreaterThan(onScreen.length + 1);
+      expect(new Set(order).size).toBe(order.length);
+    } finally {
+      rect.mockRestore();
+      vi.mocked(measureExtraPoints).mockReset();
+      vi.mocked(suggestRouteHints).mockReset();
+    }
   }, 30_000);
 });
 

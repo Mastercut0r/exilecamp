@@ -21,6 +21,12 @@ interface RouteCalculation {
   readonly extraPoints: ReadonlyMap<number, number | null>;
 }
 
+interface HintResult {
+  readonly route: PassiveRoute;
+  readonly coverage: SurvivalCoverage;
+  readonly hints: readonly PassiveRouteHint[];
+}
+
 export interface PassiveRouteView {
   /** Last finished route. Stays visible while a new one is calculated. */
   readonly route: PassiveRoute | undefined;
@@ -54,6 +60,8 @@ export function usePassiveRoute(
   discovery: PassiveDiscovery,
   coverage: SurvivalCoverage,
   visibleNodeIds: readonly number[],
+  /** First of the given nodes whose card is on screen. Must be a stable reference. */
+  findOnScreen: (nodeIds: readonly number[]) => number | undefined,
 ): PassiveRouteView {
   const key = getRouteKey(build);
   const [calculation, setCalculation] = useState<RouteCalculation>();
@@ -80,49 +88,41 @@ export function usePassiveRoute(
     // `key` covers everything in `build` that affects the route.
   }, [key, current, tree, discovery]);
 
-  const [hints, setHints] = useState(NO_HINTS);
-  const currentRoute = current?.route;
-
-  useEffect(() => {
-    if (!currentRoute) return;
-    const timer = window.setTimeout(() => {
-      setHints(
-        suggestRouteHints({
-          tree,
-          buildPlan: build,
-          fits: discovery.fits,
-          survival: discovery.survival,
-          route: currentRoute,
-          coverage,
-        }),
-      );
-    });
-    return () => window.clearTimeout(timer);
-    // `currentRoute` changes with everything in `build` that affects the hints.
-  }, [currentRoute, tree, discovery, coverage]);
-
+  const [hintResult, setHintResult] = useState<HintResult>();
   const missing = current
     ? visibleNodeIds.filter((nodeId) => !current.extraPoints.has(nodeId))
     : [];
   const missingKey = missing.join();
+  const hintsPending =
+    current !== undefined &&
+    (hintResult?.route !== current.route || hintResult.coverage !== coverage);
 
+  // One task per run: cards on screen first, then the hints, then all other cards.
   useEffect(() => {
-    if (!current || missing.length === 0) return;
-    const { route } = current;
-    // Below the limit, all nodes cost the same as one: later "Show more" is then instant.
-    const nodeIds =
-      route.steps.length < EXTRA_POINTS_BATCH_LIMIT
-        ? [...discovery.fits.keys()]
-        : missing.slice(0, 1);
+    if (!current || (missing.length === 0 && !hintsPending)) return;
     const timer = window.setTimeout(() => {
-      const measured = measureExtraPoints({
+      const { route } = current;
+      const input = {
         tree,
         buildPlan: build,
         fits: discovery.fits,
         survival: discovery.survival,
         route,
-        nodeIds,
-      });
+      };
+      // Below the limit, all nodes cost the same as one: later "Show more" is then instant.
+      const isBatch = route.steps.length < EXTRA_POINTS_BATCH_LIMIT;
+      // Asked anew for every task, so the order follows the user while scrolling.
+      const onScreen = isBatch ? missing[0] : findOnScreen(missing);
+      if (onScreen === undefined && hintsPending) {
+        const hints = suggestRouteHints({ ...input, coverage });
+        setHintResult({ route, coverage, hints });
+        return;
+      }
+
+      const nodeIds = isBatch
+        ? [...discovery.fits.keys()]
+        : [onScreen ?? missing[0]!];
+      const measured = measureExtraPoints({ ...input, nodeIds });
       setCalculation((latest) =>
         latest?.key === key
           ? {
@@ -138,12 +138,12 @@ export function usePassiveRoute(
       );
     });
     return () => window.clearTimeout(timer);
-  }, [key, current, missingKey, tree, discovery]);
+  }, [key, current, missingKey, hintsPending, tree, discovery, coverage, findOnScreen]);
 
   return {
     route: calculation?.route,
     onTheWayNodeIds: calculation?.onTheWayNodeIds ?? NO_NODE_IDS,
-    hints,
+    hints: hintResult?.hints ?? NO_HINTS,
     getExtraPoints: (nodeId) => current?.extraPoints.get(nodeId),
   };
 }
