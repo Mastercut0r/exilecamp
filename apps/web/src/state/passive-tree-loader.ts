@@ -1,5 +1,5 @@
 import { buildPassiveTreeIndex, type PassiveTreeIndex } from "@poe2-planner/domain";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 export type PassiveTreeState =
   | { readonly status: "loading" }
@@ -19,8 +19,7 @@ async function loadPassiveTree(): Promise<PassiveTreeIndex> {
 
 export function usePassiveTree(
   load: () => Promise<PassiveTreeIndex> = loadPassiveTree,
-): { readonly state: PassiveTreeState; readonly retry: () => void } {
-  const [attempt, setAttempt] = useState(0);
+): PassiveTreeState {
   const [state, setState] = useState<PassiveTreeState>(() =>
     loadedTree ? { status: "ready", tree: loadedTree } : { status: "loading" },
   );
@@ -43,11 +42,7 @@ export function usePassiveTree(
     return () => {
       cancelled = true;
     };
-  }, [attempt, load]);
+  }, [load]);
 
-  const retry = useCallback(() => {
-    setState({ status: "loading" });
-    setAttempt((current) => current + 1);
-  }, []);
-  return { state, retry };
+  return state;
 }

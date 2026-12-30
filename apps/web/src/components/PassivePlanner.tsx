@@ -55,11 +55,22 @@ export interface PassivePlannerProps {
   readonly onGoToMacroBoard: () => void;
   /** Replaces the lazy tree chunk, e.g. in tests. Must be a stable reference. */
   readonly loadTree?: () => Promise<PassiveTreeIndex>;
+  readonly onReload?: () => void;
 }
 
+/**
+ * Browsers cache a failed dynamic import, and after a deployment the old chunk is gone. Only a
+ * page load recovers from both. Build and tab survive it (storage and URL hash).
+ */
+const reloadPage = () => window.location.reload();
+
 /** Passive tree workspace. Loads the full tree only when it is first opened. */
-export function PassivePlanner({ loadTree, ...props }: PassivePlannerProps) {
-  const { state, retry } = usePassiveTree(loadTree);
+export function PassivePlanner({
+  loadTree,
+  onReload = reloadPage,
+  ...props
+}: PassivePlannerProps) {
+  const state = usePassiveTree(loadTree);
   const copy = getPassivePlannerCopy(props.locale);
 
   if (state.status === "ready") {
@@ -74,8 +85,8 @@ export function PassivePlanner({ loadTree, ...props }: PassivePlannerProps) {
       ) : (
         <Callout tone="crimson" role="alert" title={copy.errorTitle}>
           <p>{copy.errorText}</p>
-          <Button size="sm" className="mt-2" onClick={retry}>
-            {copy.retry}
+          <Button size="sm" className="mt-2" onClick={onReload}>
+            {copy.reload}
           </Button>
         </Callout>
       )}
@@ -123,7 +134,7 @@ function PassiveDiscoveryPanel({
   onGoToProfile,
   onGoToMacroBoard,
   tree,
-}: Omit<PassivePlannerProps, "loadTree"> & { readonly tree: PassiveTreeIndex }) {
+}: Omit<PassivePlannerProps, "loadTree" | "onReload"> & { readonly tree: PassiveTreeIndex }) {
   const copy = getPassivePlannerCopy(locale);
   const { skillSlots, focusTags, profilePriorities, meta } = build;
 

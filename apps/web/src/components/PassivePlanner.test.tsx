@@ -35,6 +35,7 @@ let root: Root;
 let build: BuildPlan;
 const onGoToProfile = vi.fn();
 const onGoToMacroBoard = vi.fn();
+const onReload = vi.fn();
 
 interface RenderOptions {
   readonly locale?: SupportedLocale;
@@ -55,6 +56,7 @@ function Harness({ locale = "de", load = loadTree }: RenderOptions) {
       onGoToProfile={onGoToProfile}
       onGoToMacroBoard={onGoToMacroBoard}
       loadTree={load}
+      onReload={onReload}
     />
   );
 }
@@ -99,21 +101,17 @@ afterEach(async () => {
 });
 
 describe("PassivePlanner", () => {
-  it("shows a loading state, an error, and recovers on retry", async () => {
+  it("shows a loading state and offers a page reload after an error", async () => {
     let fail: (error: Error) => void = () => {};
-    const load = vi
-      .fn<() => Promise<PassiveTreeIndex>>()
-      .mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)))
-      .mockImplementation(loadTree);
+    const load = () =>
+      new Promise<PassiveTreeIndex>((_, reject) => (fail = reject));
     await render({ load });
     expect(host.textContent).toContain("wird geladen");
 
     await act(async () => fail(new Error("offline")));
-    expect(host.querySelector('[role="alert"]')).not.toBeNull();
-
-    await click(buttonIn(host, "Erneut versuchen"));
-    expect(find("passive-summary")).not.toBeNull();
-    expect(load).toHaveBeenCalledTimes(2);
+    const alert = host.querySelector<HTMLElement>('[role="alert"]')!;
+    await click(buttonIn(alert, "Seite neu laden"));
+    expect(onReload).toHaveBeenCalledOnce();
   });
 
   it("shows six cards per group first and more on request", async () => {

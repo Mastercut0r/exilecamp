@@ -15,7 +15,7 @@ export interface PassivePlannerCopy {
   readonly loading: string;
   readonly errorTitle: string;
   readonly errorText: string;
-  readonly retry: string;
+  readonly reload: string;
   readonly summaryMarked: (count: number) => string;
   readonly summaryPoints: (points: number, exact: boolean) => string;
   readonly summaryUnreachable: (count: number) => string;
@@ -65,8 +65,8 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     title: "Notables für deinen Build",
     loading: "Passiver Baum wird geladen …",
     errorTitle: "Der passive Baum konnte nicht geladen werden",
-    errorText: "Prüfe deine Verbindung und versuche es noch einmal.",
-    retry: "Erneut versuchen",
+    errorText: "Prüfe deine Verbindung und lade die Seite neu. Dein Build bleibt gespeichert.",
+    reload: "Seite neu laden",
     summaryMarked: (count) => `${count} gemerkt`,
     summaryPoints: (points, exact) =>
       `${exact ? "" : "ca. "}${points} ${points === 1 ? "Punkt" : "Punkte"} gesamt`,
@@ -115,8 +115,8 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     title: "Notables for your build",
     loading: "Loading passive tree …",
     errorTitle: "The passive tree could not be loaded",
-    errorText: "Check your connection and try again.",
-    retry: "Try again",
+    errorText: "Check your connection and reload the page. Your build stays saved.",
+    reload: "Reload page",
     summaryMarked: (count) => `${count} marked`,
     summaryPoints: (points, exact) =>
       `${exact ? "" : "approx. "}${points} ${points === 1 ? "point" : "points"} total`,
