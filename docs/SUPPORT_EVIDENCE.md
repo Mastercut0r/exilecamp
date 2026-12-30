@@ -196,6 +196,8 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 | Bonus nur unter einer Bedingung | 80 %, bei fehlender Voraussetzung im Build 40 % |
 | Bonus nur bei niedrigem Leben | 40 % |
 | Erhöhter statt mehr Schaden | 40 % |
+| Mehr maximaler Schaden (Heft) | 50 %, weil nur das obere Ende der Spanne steigt |
+| Weniger Schaden nur bei Wiederholungen (Unleash) | 0 %, die Wiederholungen kommen zum normalen Zauber dazu |
 | Support wirkt nur auf einen Zweit-Skill | 60 % der Punkte |
 | Effekt ohne vergleichbare Zahl | 60 % der Punkte eines 25-%-Gewinns, Durchdringung 85 % |
 

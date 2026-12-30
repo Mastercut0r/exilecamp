@@ -286,6 +286,20 @@ describe("classifySupport", () => {
     );
   });
 
+  it("names the maximum in the label if only the maximum damage rises", () => {
+    const heft = classifySupport({
+      manaMultiplier: 0,
+      addSkillTypes: [],
+      tags: ["physical"],
+      description: "",
+      constantStats: [{ id: "support_heft_maximum_physical_damage_+%_final", value: 30 }],
+      stats: [],
+    });
+    expect(heft.effects).toMatchObject([
+      { kind: "moreDamage", value: 30, label: "+30% more Maximum Physical Damage" },
+    ]);
+  });
+
   it("does not misclassify damage taken, crit chance, or stun multiplier penalties as lessDamage", () => {
     const meatShield = classifySupport({
       manaMultiplier: 0,

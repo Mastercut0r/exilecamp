@@ -330,11 +330,14 @@ export interface DamageBonus {
   readonly types: ReadonlySet<DamageElementTag>;
 }
 
+/** Reads the damage types of a stat and what its value means for an average hit. */
 export function readDamageBonus(
   kind: SupportEffectKind | SupportDrawbackKind,
   statId: string | undefined,
-  percent: number,
+  value: number,
 ): DamageBonus {
+  // Only the upper end of the damage range rises, so the average gains half of it.
+  const percent = statId?.includes("maximum_physical_damage") ? value / 2 : value;
   if (kind !== "addedDamage" || !statId) {
     return { percent, types: readRestrictedTypes(statId) };
   }
@@ -481,7 +484,6 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       }
       let percent = value;
       if (kind === "increasedDamage") percent *= INCREASED_DAMAGE_SHARE;
-      if (statId?.includes("maximum_physical_damage")) percent /= 2;
       const isLowLife = statId !== undefined && LOW_LIFE_STAT_RE.test(statId);
       if (isLowLife) percent *= LOW_LIFE_SHARE;
       else if (isConditional) percent *= conditionalShare;

@@ -996,7 +996,9 @@ export function classifySupport(input: {
           kind: "moreDamage",
           value,
           statId: id,
-          label: `+${value}% more Damage`,
+          label: lower.includes("maximum_physical_damage")
+            ? `+${value}% more Maximum Physical Damage`
+            : `+${value}% more Damage`,
         });
       } else if (value < 0) {
         addDrawbackIfNew(drawbacks, {
