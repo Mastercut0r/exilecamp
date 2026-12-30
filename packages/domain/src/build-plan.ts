@@ -1,8 +1,10 @@
 import {
   BUILD_PLAN_SCHEMA_VERSION,
   DEFAULT_SUPPORT_SOCKETS,
+  MAX_PASSIVE_POINT_LIMIT,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  MIN_PASSIVE_POINT_LIMIT,
   MIN_SUPPORT_SOCKETS,
   SKILL_ROLES,
   getActiveSupportVariant,
@@ -22,6 +24,9 @@ import {
   type BuildSpiritSummary,
   type CreateSlotVariantParams,
   type DuplicateSlotVariantParams,
+  type PassiveMark,
+  type PassiveMarkPriority,
+  type PassivePlan,
   type SetSlotActiveSupportsOptions,
   type SkillRole,
   type SupportVariant,
@@ -52,8 +57,10 @@ import {
 export {
   BUILD_PLAN_SCHEMA_VERSION,
   DEFAULT_SUPPORT_SOCKETS,
+  MAX_PASSIVE_POINT_LIMIT,
   MAX_SUPPORT_SOCKETS,
   MAX_SUPPORT_VARIANTS,
+  MIN_PASSIVE_POINT_LIMIT,
   MIN_SUPPORT_SOCKETS,
   SKILL_ROLES,
   getActiveSupportVariant,
@@ -72,10 +79,15 @@ export {
   type BuildSpiritSummary,
   type CreateSlotVariantParams,
   type DuplicateSlotVariantParams,
+  type PassiveMark,
+  type PassiveMarkPriority,
+  type PassivePlan,
   type SetSlotActiveSupportsOptions,
   type SkillRole,
   type SupportVariant,
 };
+
+export { setPassiveMark, setPassivePointLimit } from "./build-plan-passives.js";
 
 export {
   createSlotVariant,

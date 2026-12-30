@@ -1,6 +1,8 @@
 import {
   BUILD_PLAN_SCHEMA_VERSION,
+  MAX_PASSIVE_POINT_LIMIT,
   MAX_SUPPORT_SOCKETS,
+  MIN_PASSIVE_POINT_LIMIT,
   MIN_SUPPORT_SOCKETS,
   SKILL_ROLE_SET,
   normalizeFocusTags,
@@ -9,9 +11,12 @@ import {
   type BuildPlanParseResult,
   type BuildPlanValidationIssue,
   type BuildSkillSlot,
+  type PassiveMark,
+  type PassivePlan,
   type SkillRole,
   type SupportVariant,
 } from "./build-plan-types.js";
+import { normalizePassivePlan } from "./build-plan-passives.js";
 import {
   sanitizeBuildProfilePriorities,
   type BuildProfilePriorities,
@@ -212,6 +217,89 @@ function validateSkillSlots(
   }
 
   return normalizedSlots;
+}
+
+function validatePassivePlan(
+  rawPlan: unknown,
+  issues: BuildPlanValidationIssue[],
+): PassivePlan | undefined {
+  if (rawPlan === undefined) return undefined;
+
+  if (!isPlainObject(rawPlan)) {
+    issues.push({
+      code: "INVALID_PASSIVE_PLAN",
+      path: "passivePlan",
+      message: {
+        en: "Field 'passivePlan' must be an object when provided.",
+        de: "Das Feld 'passivePlan' muss ein Objekt sein, wenn es angegeben ist.",
+      },
+    });
+    return undefined;
+  }
+
+  const marks: PassiveMark[] = [];
+  if (!Array.isArray(rawPlan.marks)) {
+    issues.push({
+      code: "INVALID_PASSIVE_PLAN",
+      path: "passivePlan.marks",
+      message: {
+        en: "Field 'passivePlan.marks' must be an array.",
+        de: "Das Feld 'passivePlan.marks' muss ein Array sein.",
+      },
+    });
+  } else {
+    const seenNodeIds = new Set<number>();
+    rawPlan.marks.forEach((rawMark: unknown, index) => {
+      if (
+        !isPlainObject(rawMark) ||
+        !isNonNegativeInteger(rawMark.nodeId) ||
+        (rawMark.priority !== "must" && rawMark.priority !== "nice")
+      ) {
+        issues.push({
+          code: "INVALID_PASSIVE_PLAN",
+          path: `passivePlan.marks[${index}]`,
+          message: {
+            en: `Marked passive #${index + 1} needs a non-negative integer 'nodeId' and the priority 'must' or 'nice'.`,
+            de: `Gemerkter Knoten #${index + 1} braucht eine nicht-negative Ganzzahl als 'nodeId' und die Stufe 'must' oder 'nice'.`,
+          },
+        });
+        return;
+      }
+      if (seenNodeIds.has(rawMark.nodeId)) {
+        issues.push({
+          code: "INVALID_PASSIVE_PLAN",
+          path: `passivePlan.marks[${index}].nodeId`,
+          message: {
+            en: `Passive node ${rawMark.nodeId} is marked more than once.`,
+            de: `Der Knoten ${rawMark.nodeId} ist mehrfach gemerkt.`,
+          },
+        });
+        return;
+      }
+      seenNodeIds.add(rawMark.nodeId);
+      marks.push({ nodeId: rawMark.nodeId, priority: rawMark.priority });
+    });
+  }
+
+  const rawLimit = rawPlan.pointLimit;
+  if (
+    rawLimit !== undefined &&
+    (!isNonNegativeInteger(rawLimit) ||
+      rawLimit < MIN_PASSIVE_POINT_LIMIT ||
+      rawLimit > MAX_PASSIVE_POINT_LIMIT)
+  ) {
+    issues.push({
+      code: "INVALID_PASSIVE_PLAN",
+      path: "passivePlan.pointLimit",
+      message: {
+        en: `Field 'passivePlan.pointLimit' must be an integer between ${MIN_PASSIVE_POINT_LIMIT} and ${MAX_PASSIVE_POINT_LIMIT}.`,
+        de: `Das Feld 'passivePlan.pointLimit' muss eine ganze Zahl zwischen ${MIN_PASSIVE_POINT_LIMIT} und ${MAX_PASSIVE_POINT_LIMIT} sein.`,
+      },
+    });
+    return undefined;
+  }
+
+  return normalizePassivePlan(marks, rawLimit);
 }
 
 /**
@@ -434,6 +522,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
   }
 
   const skillSlots = validateSkillSlots(input.skillSlots, issues);
+  const passivePlan = validatePassivePlan(input.passivePlan, issues);
 
   if (issues.length > 0) {
     return {
@@ -457,6 +546,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
       focusTags,
       ...(profilePriorities ? { profilePriorities } : {}),
       skillSlots,
+      ...(passivePlan ? { passivePlan } : {}),
     },
   };
 }

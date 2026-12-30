@@ -237,6 +237,39 @@ function extractSelectedDefenseGoals(
   return result;
 }
 
+function isPillarRelevantForGoals(
+  pillar: SurvivalPillar,
+  selectedGoals: ReadonlySet<string>,
+): boolean {
+  if (selectedGoals.size === 0) return DEFAULT_FALLBACK_PILLARS.has(pillar);
+  const goal = PILLAR_TO_GOAL[pillar];
+  return (
+    (goal !== undefined && selectedGoals.has(goal)) ||
+    UNIVERSAL_PILLARS.has(pillar)
+  );
+}
+
+/** Whether a node currently supports any survival pillar (permanently or situationally). */
+export function isActiveSurvivalFit(
+  fit: SurvivalFit | undefined,
+): fit is SurvivalFit {
+  return (
+    fit !== undefined &&
+    (fit.status === "fits" || fit.status === "situational") &&
+    fit.pillars.length > 0
+  );
+}
+
+/** Whether an active survival fit supports a pillar that matters for the profile goals. */
+export function isRelevantSurvivalFit(
+  fit: SurvivalFit | undefined,
+  focusTags: readonly string[],
+): fit is SurvivalFit {
+  if (!isActiveSurvivalFit(fit)) return false;
+  const selectedGoals = new Set<string>(extractSelectedDefenseGoals(focusTags));
+  return fit.pillars.some((p) => isPillarRelevantForGoals(p, selectedGoals));
+}
+
 /**
  * Extracts positive survival pillars from a single parsed stat line.
  * Strictly ignores non-self targets (enemy, minion, totem, companion) and drawbacks.
@@ -474,7 +507,6 @@ export function assessSurvival(
   const context = buildPassiveConditionContext(buildPlan, catalog);
   const selectedGoals = extractSelectedDefenseGoals(buildPlan.focusTags);
   const selectedGoalSet = new Set<string>(selectedGoals);
-  const hasSelectedDefenseGoals = selectedGoals.length > 0;
 
   const fits = new Map<number, SurvivalFit>();
   const rankedEntries: RankedSurvivalEntry[] = [];
@@ -597,16 +629,8 @@ export function assessSurvival(
     }
     const permanentMatchedGoalCount = permanentMatchedGoalSet.size;
 
-    const isRelevantPillar = (p: SurvivalPillar): boolean => {
-      if (hasSelectedDefenseGoals) {
-        const goal = PILLAR_TO_GOAL[p];
-        return (
-          (goal !== undefined && selectedGoalSet.has(goal)) ||
-          UNIVERSAL_PILLARS.has(p)
-        );
-      }
-      return DEFAULT_FALLBACK_PILLARS.has(p);
-    };
+    const isRelevantPillar = (p: SurvivalPillar): boolean =>
+      isPillarRelevantForGoals(p, selectedGoalSet);
 
     // Relevant pillars for ranking & inclusion:
     // - With selected defense goals: goal-matched pillars + universal pillars (resistance, stability, mitigation)
@@ -759,10 +783,7 @@ export function evaluateSurvivalCoverage(
 
   for (const nodeId of uniqueMarked) {
     const survivalFit = survival.get(nodeId);
-    const isActiveSurvival =
-      survivalFit !== undefined &&
-      (survivalFit.status === "fits" || survivalFit.status === "situational") &&
-      survivalFit.pillars.length > 0;
+    const isActiveSurvival = isActiveSurvivalFit(survivalFit);
     if (isActiveSurvival) {
       survivalCount += 1;
     }

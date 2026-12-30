@@ -179,7 +179,8 @@ interface RawBfsOutput {
   readonly anchor: Int32Array;
 }
 
-function isUnlockSatisfied(
+/** Whether owned nodes or the chosen Ascendancy allow entering an `unlock`-gated node. */
+export function isUnlockSatisfied(
   unlock: PassiveUnlock,
   ownedNodeIds: ReadonlySet<number>,
   normalizedAscendancy: string | undefined,

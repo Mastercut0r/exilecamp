@@ -108,7 +108,7 @@ Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit de
 - Der Baum ist eine optionale Quelle für die Board-Prüfung. Alle Planungsphasen bleiben ohne Baumimport zugänglich. Das verbindliche Gesamtkonzept samt Arbeitspaketen steht in [#209](https://github.com/Mastercut0r/path-of-exile-2/issues/209).
 - **1. Entdecken:** Notables und Keystones stehen mit Icon, Effekt-Tooltip und nachvollziehbarer Begründung im Mittelpunkt – getrennt in **Skill-/Kombo-Passung** (aus den gewählten Skills, aktiven Support-Varianten, Bedingungen und Profilprioritäten) und **Überlebens-Säulen** (aus den Defensivzielen des Profils). Unpassende Knoten bleiben unter *„Würde passen, wenn …“* samt fehlender Bedingung sichtbar.
 - **2. Merken:** Spieler sammeln relevante Knoten in einer Merkliste mit zwei Stufen (*Muss* / *Wäre schön*) und sehen auf einen Blick, ob ihre Defensivziele abgedeckt sind.
-- **3. Route:** Ausgehend vom Klassen-Startknoten (oder importierten Baum) berechnet der Planer per **Multi-Source BFS** den günstigsten gemeinsamen Streckenplan zu den gemerkten Zielen – optional mit **Punktelimit** (z. B. 20, 40 oder alle Punkte) und kompakter Positionskarte statt eines vollständigen Baum-Editors. Keine DPS- oder EHP-Schätzungen; nicht deutbare Effekte bleiben offen.
+- **3. Route:** Ausgehend vom Klassen-Startknoten (oder importierten Baum) berechnet der Planer den günstigsten gemeinsamen Streckenplan zu den gemerkten Zielen (Steinerbaum: bis 8 Ziele exakt, darüber näherungsweise) – optional mit **Punktelimit** (z. B. 20, 40 oder alle Punkte) und kompakter Positionskarte statt eines vollständigen Baum-Editors. Keine DPS- oder EHP-Schätzungen; nicht deutbare Effekte bleiben offen.
 
 ### Fachliche Referenz aus M3
 
@@ -203,7 +203,8 @@ BuildPlan           // Makro-Dokument
                     // erweiterbar für spätere Multi-Fokus-Tags), skillId, activeVariantId,
                     // variants: SupportVariant[1..3]
   ├── comboLinks[]  // automatisch erkannte + manuell gepinnte Producer -> Consumer Links
-  └── plannedNodes  // vorgemerkte Notables im Baum
+  └── passivePlan?  // optional: marks[] (nodeId + "must" | "nice", nach nodeId sortiert), pointLimit? (1–200);
+                    // die Route wird immer berechnet, nie gespeichert (v1-abwärtskompatibel)
 ```
 
 ---

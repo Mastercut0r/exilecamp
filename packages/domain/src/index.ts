@@ -22,6 +22,7 @@ export * from "./gem-attributes.js";
 export * from "./notable-advisor.js";
 export * from "./passive-fit.js";
 export * from "./passive-survival.js";
+export * from "./passive-route.js";
 export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";
 export * from "./ingame-keyword-matcher.js";
