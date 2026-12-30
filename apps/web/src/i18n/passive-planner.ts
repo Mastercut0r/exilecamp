@@ -41,12 +41,11 @@ export interface PassivePlannerCopy {
   readonly noFitsHint: string;
   readonly noGoalFitsHint: string;
   readonly wouldFitTitle: (count: number) => string;
-  /** While a group is still collapsed. */
-  readonly showGroup: (count: number) => string;
   readonly showMore: (remaining: number) => string;
   readonly helpsSkills: (count: number, total: number) => string;
   readonly forGoals: (goals: readonly string[]) => string;
   readonly generallyUseful: string;
+  readonly generallyUsefulTitle: (count: number) => string;
   readonly markLabel: (name: string) => string;
   readonly must: string;
   readonly nice: string;
@@ -99,13 +98,13 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     noFitsHint: "Für diese Auswahl gibt es keine passenden Notables.",
     noGoalFitsHint: "Für dieses Ziel gibt es keine weiteren passenden Notables.",
     wouldFitTitle: (count) => `Würde passen, wenn … (${count})`,
-    showGroup: (count) => `Anzeigen (${count})`,
     showMore: (remaining) => `Mehr anzeigen (noch ${remaining})`,
     helpsSkills: (count, total) =>
       `Hilft ${count} von ${total} ${total === 1 ? "Skill" : "Skills"}`,
     forGoals: (goals) =>
       `Für ${goals.length === 1 ? "dein Ziel" : "deine Ziele"} ${joinList(goals, "de")}`,
     generallyUseful: "Allgemein nützlich",
+    generallyUsefulTitle: (count) => `Allgemein nützlich (${count})`,
     markLabel: (name) => `${name} merken`,
     must: "Muss",
     nice: "Wäre schön",
@@ -152,13 +151,13 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     noSkillsAction: "Go to Macro Board",
     noFitsHint: "There are no fitting notables for this selection.",
     wouldFitTitle: (count) => `Would fit if … (${count})`,
-    showGroup: (count) => `Show (${count})`,
     showMore: (remaining) => `Show more (${remaining} left)`,
     helpsSkills: (count, total) =>
       `Helps ${count} of ${total} ${total === 1 ? "skill" : "skills"}`,
     forGoals: (goals) =>
       `For your ${joinList(goals, "en")} ${goals.length === 1 ? "goal" : "goals"}`,
     generallyUseful: "Generally useful",
+    generallyUsefulTitle: (count) => `Generally useful (${count})`,
     markLabel: (name) => `Mark ${name}`,
     must: "Must have",
     nice: "Nice to have",
