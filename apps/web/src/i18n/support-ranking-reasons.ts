@@ -209,6 +209,10 @@ export function formatSupportRankingReason(
         return `${skillName} übernimmt keine Tempo-Modifikatoren.`;
 
       // localTradeoff
+      case "supportCutsPartOfTargetDamage":
+        return `Verringert einen Teil des Schadens von ${skillName}.`;
+      case "supportCutsFocusDamageType":
+        return "Verringert eine Schadensart aus deinem Profil.";
       case "cooldownLimitedAttackSpeed":
         return `Beschleunigt die Ausführung von ${skillName}, verkürzt die Abklingzeit aber nicht.`;
 
@@ -331,6 +335,10 @@ export function formatSupportRankingReason(
       return `${skillName} cannot benefit from speed modifiers.`;
 
     // localTradeoff
+    case "supportCutsPartOfTargetDamage":
+      return `Reduces part of ${skillName}'s damage.`;
+    case "supportCutsFocusDamageType":
+      return "Reduces a damage type from your profile.";
     case "cooldownLimitedAttackSpeed":
       return `Speeds up ${skillName}'s execution, but does not shorten its cooldown.`;
 

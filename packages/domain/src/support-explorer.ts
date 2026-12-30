@@ -77,7 +77,11 @@ import {
   type SupportRankingSignals,
   type TargetSkillProfile,
 } from "./support-ranking.js";
-import { evaluateSupportGain, type SupportGain } from "./support-gain.js";
+import {
+  evaluateSupportGain,
+  getDamageShare,
+  type SupportGain,
+} from "./support-gain.js";
 import { isRepeatOnlyLessDamage } from "./support-stat-rules.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 
@@ -2230,41 +2234,7 @@ function scoreSupportForTarget(
     }
   }
 
-  // 3. Damage-type & ailment conflicts
-  let hasDamageTypeConflict = false;
-  for (const blocked of signals.blockedDamageTypes) {
-    if (target.primaryDamageTypes.has(blocked)) {
-      hasDamageTypeConflict = true;
-      break;
-    }
-  }
-  if (hasDamageTypeConflict) {
-    score -= 28;
-    reasons.push(
-      createSupportRankingReason({
-        kind: "provenConflict",
-        code: "supportBlocksTargetDamageType",
-        target: target.targetRef,
-        conditionScope: "damageType",
-      }),
-    );
-  } else {
-    for (const blocked of signals.blockedDamageTypes) {
-      if (ctx.focusDamageTypes.has(blocked)) {
-        score -= 16;
-        reasons.push(
-          createSupportRankingReason({
-            kind: "provenConflict",
-            code: "supportBlocksTargetDamageType",
-            target: target.targetRef,
-            conditionScope: "damageType",
-          }),
-        );
-        break;
-      }
-    }
-  }
-
+  // 3. Ailment conflicts
   let blocksFocusedOrSkillAilment = false;
   const targetExternalConsumers = collectSiblingTargetConsumedMechanics(
     target,
@@ -2867,6 +2837,36 @@ function scoreSupportForTarget(
   });
   score += points;
 
+  // 6b. Damage-type conflicts. The gain already contains the lost damage, so
+  //     only a support that mainly takes damage away is a conflict.
+  const blockedShare = getDamageShare(signals.blockedDamageTypes, target);
+  const damagePercent = gain.areas.find(
+    ({ area, percent }) => area === "damage" && percent !== undefined,
+  )?.percent;
+  const hasDamageTypeConflict = blockedShare >= 0.5 && (damagePercent ?? 0) < 1;
+  const blocksFocusDamageType = [...signals.blockedDamageTypes].some((type) =>
+    ctx.focusDamageTypes.has(type),
+  );
+  if (hasDamageTypeConflict) {
+    score -= 28;
+  } else if (blocksFocusDamageType) {
+    score -= 16;
+  }
+  if (blockedShare > 0 || blocksFocusDamageType) {
+    reasons.push(
+      createSupportRankingReason({
+        kind: hasDamageTypeConflict ? "provenConflict" : "localTradeoff",
+        code: hasDamageTypeConflict
+          ? "supportBlocksTargetDamageType"
+          : blockedShare > 0
+            ? "supportCutsPartOfTargetDamage"
+            : "supportCutsFocusDamageType",
+        target: target.targetRef,
+        conditionScope: "damageType",
+      }),
+    );
+  }
+
   // Another skill of the build needs this state itself (e.g. Shred and Freeze),
   // so consuming it here only makes sense if this skill is the payoff.
   if (
@@ -2984,7 +2984,12 @@ function scoreSupportForTarget(
     );
     const matchesPrimaryElementUniversal =
       target.hasPrimaryElementalDamage && signals.isElementalUniversal;
-    if (matchesPrimaryElementDirect || matchesPrimaryElementUniversal) {
+    // E.g. "Gain Lightning Damage as Chaos" names chaos, but a pure chaos skill
+    // has no lightning damage to gain from.
+    if (
+      damagePercent !== 0 &&
+      (matchesPrimaryElementDirect || matchesPrimaryElementUniversal)
+    ) {
       skillAffinityBonus += 10;
       if (!hasBlockingConflict) {
         reasons.push(
