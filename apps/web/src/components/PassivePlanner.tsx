@@ -1,7 +1,10 @@
 import {
+  createPassiveVerdicts,
   evaluateSurvivalCoverage,
   getDisplayName,
   getFocusTagLabel,
+  normalizePassiveQuery,
+  searchPassivesByName,
   type BuildPlan,
   type PassiveGroup,
   type PassiveMark,
@@ -13,6 +16,8 @@ import {
 } from "@poe2-planner/domain";
 import {
   useCallback,
+  useDeferredValue,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -44,8 +49,10 @@ import { SurvivalLevelLabel } from "./SurvivalLevelLabel";
 import {
   Button,
   Callout,
+  SearchIcon,
   SectionPanel,
   SegmentedControl,
+  TextInput,
 } from "./ui";
 
 export interface PassivePlannerProps {
@@ -107,6 +114,8 @@ const ALL_SKILLS = "all";
 const SURVIVAL_GENERAL_GROUP = "survival-general";
 const getGoalGroupKey = (goal: string) => `survival-${goal}`;
 const WOULD_FIT_GROUP = "wouldFit";
+const SEARCH_GROUP = "search";
+const NO_HITS: readonly number[] = [];
 
 function getGroupKey(group: PassiveGroup): string {
   if (group.kind === "combo") return `combo-${group.mechanic}`;
@@ -204,6 +213,35 @@ function PassiveDiscoveryPanel({
       shownByGroup[groupKey] ?? initialCounts[groupKey] ?? INITIAL_CARD_COUNT,
     );
 
+  const [query, setQuery] = useState("");
+  // Typing stays smooth, the cards follow as soon as there is time.
+  const deferredQuery = useDeferredValue(query);
+  const isSearching = normalizePassiveQuery(deferredQuery) !== "";
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const changeQuery = (next: string) => {
+    setQuery(next);
+    setShownByGroup(({ [SEARCH_GROUP]: _previous, ...others }) => others);
+  };
+  // `discovery` changes with everything in `build` that the verdicts depend on.
+  const getVerdict = useMemo(
+    () =>
+      createPassiveVerdicts({
+        tree,
+        buildPlan: build,
+        catalog: { skills, supports },
+        fits: discovery.fits,
+        survival: discovery.survival,
+      }),
+    [discovery],
+  );
+  const hits = useMemo(
+    () =>
+      isSearching
+        ? searchPassivesByName(tree, meta.className, deferredQuery, getVerdict)
+        : NO_HITS,
+    [isSearching, tree, meta.className, deferredQuery, getVerdict],
+  );
+
   const marks = build.passivePlan?.marks ?? NO_MARKS;
   const coverage = useMemo(
     () =>
@@ -239,9 +277,18 @@ function PassiveDiscoveryPanel({
     return undefined;
   }, []);
 
-  const visibleNodeIds = [
-    // First among the cards off screen, because the suggestion waits for them.
-    ...(gap?.candidateNodeIds ?? []),
+  /** "Show more" may vanish with its click, so the focus moves on to the first new card. */
+  const focusNodeIdRef = useRef<number>(undefined);
+  useEffect(() => {
+    const nodeId = focusNodeIdRef.current;
+    if (nodeId === undefined) return;
+    focusNodeIdRef.current = undefined;
+    cardsRef.current
+      ?.querySelector<HTMLElement>(`[data-node-id="${nodeId}"]`)
+      ?.focus({ preventScroll: true });
+  }, [shownByGroup]);
+
+  const suggestedNodeIds = () => [
     ...survivalGroups.goals.flatMap(({ goal, nodeIds }) =>
       takeVisible(getGoalGroupKey(goal), nodeIds),
     ),
@@ -252,6 +299,11 @@ function PassiveDiscoveryPanel({
       takeVisible(getGroupKey(group), group.nodeIds),
     ),
     ...(wouldFitOpen ? takeVisible(WOULD_FIT_GROUP, view.wouldFitNodeIds) : []),
+  ];
+  const visibleNodeIds = [
+    // First among the cards off screen, because the suggestion waits for them.
+    ...(gap?.candidateNodeIds ?? []),
+    ...(isSearching ? takeVisible(SEARCH_GROUP, hits) : suggestedNodeIds()),
   ];
   const routeView = usePassiveRoute(
     tree,
@@ -288,10 +340,16 @@ function PassiveDiscoveryPanel({
       <>
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((nodeId) => (
-            <li key={nodeId} data-node-id={nodeId} className="min-w-0">
+            <li
+              key={nodeId}
+              data-node-id={nodeId}
+              tabIndex={section === "search" ? -1 : undefined}
+              className="min-w-0"
+            >
               <PassiveDiscoveryCard
                 nodeId={nodeId}
                 section={section}
+                verdict={section === "search" ? getVerdict(nodeId) : undefined}
                 tree={tree}
                 className={meta.className}
                 discovery={discovery}
@@ -310,12 +368,15 @@ function PassiveDiscoveryPanel({
           <Button
             size="sm"
             data-testid={`passive-more-${groupKey}`}
-            onClick={() =>
+            onClick={() => {
+              if (section === "search") {
+                focusNodeIdRef.current = nodeIds[visible.length];
+              }
               setShownByGroup((current) => ({
                 ...current,
                 [groupKey]: visible.length + MORE_CARD_COUNT,
-              }))
-            }
+              }));
+            }}
           >
             {copy.showMore(remaining)}
           </Button>
@@ -323,6 +384,134 @@ function PassiveDiscoveryPanel({
       </>
     );
   };
+
+  const suggestions = () => (
+    <>
+      <SectionPanel
+        title={copy.survivalTitle}
+        data-testid="passive-group-survival"
+        bodyClassName="space-y-7"
+      >
+        {goals.length === 0 && (
+          <Callout tone="brass" dataTestId="passive-no-goals">
+            <p>{copy.noGoalsHint}</p>
+            <Button size="sm" className="mt-2" onClick={onGoToProfile}>
+              {copy.noGoalsAction}
+            </Button>
+          </Callout>
+        )}
+        {survivalGroups.goals.map(({ goal, nodeIds }) => {
+          const key = getGoalGroupKey(goal);
+          const level = coverage.goals.find((entry) => entry.goal === goal)?.level;
+          return (
+            <NotableGroup
+              key={key}
+              id={key}
+              title={getFocusTagLabel(goal, locale)}
+              subtitle={copy.goalSubtitle}
+              status={level && <SurvivalLevelLabel level={level} locale={locale} />}
+            >
+              {nodeIds.length > 0 ? (
+                renderCards(key, nodeIds, "survival")
+              ) : (
+                <p className="text-sm text-ink-secondary">{copy.noGoalFitsHint}</p>
+              )}
+            </NotableGroup>
+          );
+        })}
+        {survivalGroups.generalNodeIds.length > 0 && (
+          <details
+            data-testid="passive-group-survival-general"
+            open={generalOpen}
+            onToggle={(event) => {
+              // Also fires on mount when open. Only a change is the user's choice.
+              const { open } = event.currentTarget;
+              if (open !== generalOpen) setGeneralToggled(open);
+            }}
+          >
+            <summary className="cursor-pointer text-accent-brass-bright">
+              <h3 className="font-display inline text-base font-semibold">
+                {copy.generallyUsefulTitle(survivalGroups.generalNodeIds.length)}
+              </h3>
+            </summary>
+            {generalOpen && (
+              <div className="mt-3 space-y-3">
+                {renderCards(
+                  SURVIVAL_GENERAL_GROUP,
+                  survivalGroups.generalNodeIds,
+                  "survival",
+                )}
+              </div>
+            )}
+          </details>
+        )}
+      </SectionPanel>
+
+      <SectionPanel
+        title={copy.offenseTitle}
+        data-testid="passive-offense"
+        bodyClassName="space-y-7"
+      >
+        {skillNameBySlotId.size > 0 ? (
+          <SegmentedControl
+            ariaLabel={copy.filterLabel}
+            dataTestId="passive-skill-filter"
+            value={filteredSlotId ?? ALL_SKILLS}
+            onChange={setFilter}
+            options={[
+              { value: ALL_SKILLS, label: copy.allSkills },
+              ...[...skillNameBySlotId].map(([slotId, name]) => ({
+                value: slotId,
+                label: name,
+              })),
+            ]}
+          />
+        ) : (
+          <Callout tone="brass" dataTestId="passive-no-skills">
+            <p>{copy.noSkillsHint}</p>
+            <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+              {copy.noSkillsAction}
+            </Button>
+          </Callout>
+        )}
+
+        {view.groups.map((group) => {
+          const key = getGroupKey(group);
+          return (
+            <NotableGroup
+              key={key}
+              id={key}
+              {...describeGroup(group, skillNameBySlotId, locale, copy)}
+            >
+              {renderCards(key, group.nodeIds, "offense")}
+            </NotableGroup>
+          );
+        })}
+        {skillNameBySlotId.size > 0 && view.groups.length === 0 && (
+          <p className="text-sm text-ink-secondary">{copy.noFitsHint}</p>
+        )}
+      </SectionPanel>
+
+      {view.wouldFitNodeIds.length > 0 && (
+        <SectionPanel padding="sm">
+          <details
+            data-testid="passive-would-fit"
+            open={wouldFitOpen}
+            onToggle={(event) => setWouldFitOpen(event.currentTarget.open)}
+          >
+            <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
+              {copy.wouldFitTitle(view.wouldFitNodeIds.length)}
+            </summary>
+            {wouldFitOpen && (
+              <div className="mt-3 space-y-3">
+                {renderCards(WOULD_FIT_GROUP, view.wouldFitNodeIds, "wouldFit")}
+              </div>
+            )}
+          </details>
+        </SectionPanel>
+      )}
+    </>
+  );
 
   return (
     <div className="space-y-5">
@@ -339,129 +528,76 @@ function PassiveDiscoveryPanel({
         onPointLimit={onPointLimit}
         onGoToProfile={onGoToProfile}
       />
-      <div ref={cardsRef} className="space-y-5">
-        <SectionPanel
-          title={copy.survivalTitle}
-          data-testid="passive-group-survival"
-          bodyClassName="space-y-7"
-        >
-          {goals.length === 0 && (
-            <Callout tone="brass" dataTestId="passive-no-goals">
-              <p>{copy.noGoalsHint}</p>
-              <Button size="sm" className="mt-2" onClick={onGoToProfile}>
-                {copy.noGoalsAction}
-              </Button>
-            </Callout>
-          )}
-          {survivalGroups.goals.map(({ goal, nodeIds }) => {
-            const key = getGoalGroupKey(goal);
-            const level = coverage.goals.find((entry) => entry.goal === goal)?.level;
-            return (
-              <NotableGroup
-                key={key}
-                id={key}
-                title={getFocusTagLabel(goal, locale)}
-                subtitle={copy.goalSubtitle}
-                status={level && <SurvivalLevelLabel level={level} locale={locale} />}
+      <div role="search" className="space-y-1.5">
+        <TextInput
+          ref={searchInputRef}
+          type="search"
+          data-testid="passive-search"
+          value={query}
+          onChange={(event) => changeQuery(event.target.value)}
+          placeholder={copy.searchPlaceholder}
+          aria-label={copy.searchLabel}
+          autoComplete="off"
+          spellCheck={false}
+          wrapperClassName="max-w-xl"
+          className="[&::-webkit-search-cancel-button]:hidden"
+          leadingIcon={<SearchIcon />}
+          trailingElement={
+            query !== "" ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                aria-label={copy.searchClear}
+                title={copy.searchClear}
+                className="!h-6 !px-1.5"
+                onClick={() => {
+                  changeQuery("");
+                  searchInputRef.current?.focus();
+                }}
               >
-                {nodeIds.length > 0 ? (
-                  renderCards(key, nodeIds, "survival")
-                ) : (
-                  <p className="text-sm text-ink-secondary">{copy.noGoalFitsHint}</p>
-                )}
-              </NotableGroup>
-            );
-          })}
-          {survivalGroups.generalNodeIds.length > 0 && (
-            <details
-              data-testid="passive-group-survival-general"
-              open={generalOpen}
-              onToggle={(event) => {
-                // Also fires on mount when open. Only a change is the user's choice.
-                const { open } = event.currentTarget;
-                if (open !== generalOpen) setGeneralToggled(open);
-              }}
-            >
-              <summary className="cursor-pointer text-accent-brass-bright">
-                <h3 className="font-display inline text-base font-semibold">
-                  {copy.generallyUsefulTitle(survivalGroups.generalNodeIds.length)}
-                </h3>
-              </summary>
-              {generalOpen && (
-                <div className="mt-3 space-y-3">
-                  {renderCards(
-                    SURVIVAL_GENERAL_GROUP,
-                    survivalGroups.generalNodeIds,
-                    "survival",
-                  )}
-                </div>
-              )}
-            </details>
-          )}
-        </SectionPanel>
-
-        <SectionPanel
-          title={copy.offenseTitle}
-          data-testid="passive-offense"
-          bodyClassName="space-y-7"
-        >
-          {skillNameBySlotId.size > 0 ? (
-            <SegmentedControl
-              ariaLabel={copy.filterLabel}
-              dataTestId="passive-skill-filter"
-              value={filteredSlotId ?? ALL_SKILLS}
-              onChange={setFilter}
-              options={[
-                { value: ALL_SKILLS, label: copy.allSkills },
-                ...[...skillNameBySlotId].map(([slotId, name]) => ({
-                  value: slotId,
-                  label: name,
-                })),
-              ]}
-            />
-          ) : (
-            <Callout tone="brass" dataTestId="passive-no-skills">
-              <p>{copy.noSkillsHint}</p>
-              <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
-                {copy.noSkillsAction}
+                <span aria-hidden="true">✕</span>
               </Button>
-            </Callout>
-          )}
-
-          {view.groups.map((group) => {
-            const key = getGroupKey(group);
-            return (
-              <NotableGroup
-                key={key}
-                id={key}
-                {...describeGroup(group, skillNameBySlotId, locale, copy)}
-              >
-                {renderCards(key, group.nodeIds, "offense")}
-              </NotableGroup>
-            );
-          })}
-          {skillNameBySlotId.size > 0 && view.groups.length === 0 && (
-            <p className="text-sm text-ink-secondary">{copy.noFitsHint}</p>
-          )}
-        </SectionPanel>
-
-        {view.wouldFitNodeIds.length > 0 && (
-          <SectionPanel padding="sm">
-            <details
-              data-testid="passive-would-fit"
-              open={wouldFitOpen}
-              onToggle={(event) => setWouldFitOpen(event.currentTarget.open)}
-            >
-              <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
-                {copy.wouldFitTitle(view.wouldFitNodeIds.length)}
-              </summary>
-              {wouldFitOpen && (
-                <div className="mt-3 space-y-3">
-                  {renderCards(WOULD_FIT_GROUP, view.wouldFitNodeIds, "wouldFit")}
-                </div>
-              )}
-            </details>
+            ) : undefined
+          }
+        />
+        {/* Always mounted, so that screen readers announce every change. */}
+        <p
+          role="status"
+          data-testid="passive-search-count"
+          className="min-h-4 text-xs text-ink-secondary"
+        >
+          {isSearching ? copy.searchCount(hits.length) : ""}
+        </p>
+      </div>
+      {/* The minimum height keeps the page from jumping when few hits replace many cards. */}
+      <div
+        ref={cardsRef}
+        className={`space-y-5 ${isSearching ? "min-h-screen" : ""}`}
+      >
+        {isSearching ? (
+          <SectionPanel
+            title={copy.searchTitle}
+            data-testid="passive-search-results"
+            bodyClassName="space-y-3"
+          >
+            {skillNameBySlotId.size === 0 && (
+              <Callout tone="brass" dataTestId="passive-search-no-skills">
+                <p>{copy.searchNoSkills}</p>
+                <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+                  {copy.noSkillsAction}
+                </Button>
+              </Callout>
+            )}
+            {hits.length > 0 ? (
+              renderCards(SEARCH_GROUP, hits, "search")
+            ) : (
+              <p className="text-sm text-ink-secondary">
+                {copy.searchEmpty(deferredQuery.trim())}
+              </p>
+            )}
           </SectionPanel>
+        ) : (
+          suggestions()
         )}
       </div>
     </div>

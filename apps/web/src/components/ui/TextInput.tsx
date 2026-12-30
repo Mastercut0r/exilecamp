@@ -1,9 +1,10 @@
-import type { InputHTMLAttributes, ReactNode } from "react";
+import type { InputHTMLAttributes, ReactNode, Ref } from "react";
 
 export type TextInputSize = "sm" | "md";
 
 export interface TextInputProps
   extends Omit<InputHTMLAttributes<HTMLInputElement>, "size"> {
+  readonly ref?: Ref<HTMLInputElement>;
   readonly size?: TextInputSize;
   readonly fullWidth?: boolean;
   readonly leadingIcon?: ReactNode;

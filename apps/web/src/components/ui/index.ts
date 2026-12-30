@@ -11,6 +11,7 @@ export {
   type InfoTriggerTone,
 } from "./InfoTrigger";
 export { RangeSlider, type RangeSliderProps } from "./RangeSlider";
+export { SearchIcon } from "./SearchIcon";
 export {
   SectionPanel,
   type SectionPanelPadding,

@@ -1,6 +1,7 @@
 import {
   PASSIVE_REASON_CODES,
   buildPassiveTreeIndex,
+  createPassiveVerdicts,
   type PassiveFitReason,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
@@ -37,14 +38,25 @@ describe("passive planner texts", () => {
   it("never shows internal ids for the reasons of real builds", () => {
     const tree = buildPassiveTreeIndex(POE2_TREE);
     const seen = new Set<string>();
-    for (const build of [REFERENCE_WOLF_BUILD, REFERENCE_BOW_BUILD]) {
-      const { fits, survival } = discoverPassives(tree, build, {
-        skills: POE2_SKILLS,
-        supports: POE2_SUPPORTS,
+    const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+    for (const build of [
+      REFERENCE_WOLF_BUILD,
+      REFERENCE_BOW_BUILD,
+      { ...REFERENCE_WOLF_BUILD, focusTags: [] },
+      { ...REFERENCE_WOLF_BUILD, skillSlots: [] },
+    ]) {
+      const { fits, survival } = discoverPassives(tree, build, catalog);
+      const getVerdict = createPassiveVerdicts({
+        tree,
+        buildPlan: build,
+        catalog,
+        fits,
+        survival,
       });
       const reasons: PassiveFitReason[] = [
         ...fits.values(),
         ...survival.values(),
+        ...[...fits.keys()].map((nodeId) => getVerdict(nodeId)!),
       ].flatMap((fit) => fit.reasons);
       for (const reason of reasons) {
         seen.add(reason.code);

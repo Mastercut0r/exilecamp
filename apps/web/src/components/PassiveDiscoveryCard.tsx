@@ -6,7 +6,9 @@ import {
   type PassiveFitReason,
   type PassiveMarkPriority,
   type PassiveTreeIndex,
+  type PassiveVerdict,
   type SupportedLocale,
+  type PassiveVerdictKind,
   type SurvivalFit,
 } from "@poe2-planner/domain";
 import { memo } from "react";
@@ -20,7 +22,7 @@ import type { PassiveDiscovery } from "../state/passive-discovery";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
 import { Callout, SegmentedControl, SurfaceCard } from "./ui";
 
-export type PassiveCardSection = "offense" | "survival" | "wouldFit";
+export type PassiveCardSection = "offense" | "survival" | "wouldFit" | "search";
 
 export interface PassiveCardView {
   readonly info: PassiveNotableInfo;
@@ -28,6 +30,8 @@ export interface PassiveCardView {
   readonly headline?: string;
   readonly benefit?: string;
   readonly conflicts: readonly string[];
+  /** Named in words, because the search shows it next to a good verdict, too. */
+  readonly drawback?: string;
 }
 
 interface CardViewInput {
@@ -38,6 +42,8 @@ interface CardViewInput {
   readonly discovery: PassiveDiscovery;
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
+  /** Only for the section `search`. */
+  readonly verdict?: PassiveVerdict;
 }
 
 function buildCondition(
@@ -69,6 +75,7 @@ export function buildPassiveCardView({
   discovery,
   skillNameBySlotId,
   locale,
+  verdict,
 }: CardViewInput): PassiveCardView {
   const copy = getPassivePlannerCopy(locale);
   const node = resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, className);
@@ -79,11 +86,41 @@ export function buildPassiveCardView({
     (section === "wouldFit" && offenseFit?.status !== "wouldFit");
   const fit = (useSurvival ? survivalFit : offenseFit)!;
 
-  const slotIds = new Set(offenseFit?.benefits.map((benefit) => benefit.slotId));
+  const slotIds = new Set(
+    verdict?.purpose.slotIds ??
+      offenseFit?.benefits.map((benefit) => benefit.slotId),
+  );
   const skillNames = [...skillNameBySlotId]
     .filter(([slotId]) => slotIds.has(slotId))
     .map(([, name]) => name);
   const context: ReasonContext = { locale, skillNames };
+
+  const describeConflicts = (goals: readonly string[] = []) =>
+    goals.map((goal) =>
+      describeReason(
+        { code: "survival.conflictsWithGoal", params: { goal } },
+        context,
+      ),
+    );
+
+  if (verdict) {
+    const text = verdict.reasons
+      .map((reason) => describeReason(reason, context))
+      .join(" ");
+    const { drawbackStatIndexes } = verdict;
+    return {
+      info: { node, reason: text, drawbackStatIndexes },
+      headline: text,
+      conflicts: describeConflicts(verdict.conflictsWithGoals),
+      ...(drawbackStatIndexes.length > 0
+        ? {
+            drawback: copy.drawback(
+              drawbackStatIndexes.map((index) => node.stats[index]!),
+            ),
+          }
+        : {}),
+    };
+  }
 
   const { reasons } = fit;
   const pillars = reasons.filter((r) => r.code === "survival.supportsPillar");
@@ -126,12 +163,7 @@ export function buildPassiveCardView({
       : skillNames.length > 0
         ? copy.helpsSkills(skillNames.length, skillNameBySlotId.size)
         : undefined,
-    conflicts: (survivalFit?.conflictsWithGoals ?? []).map((goal) =>
-      describeReason(
-        { code: "survival.conflictsWithGoal", params: { goal } },
-        context,
-      ),
-    ),
+    conflicts: describeConflicts(survivalFit?.conflictsWithGoals),
   };
 }
 
@@ -161,6 +193,16 @@ const CONDITION_CLASSES = {
   missing: { glyph: "✕", className: "text-[#f09b95]" },
 } as const;
 
+const VERDICT_CLASSES: Readonly<
+  Record<PassiveVerdictKind, { readonly glyph: string; readonly className: string }>
+> = {
+  fits: { glyph: "✓", className: "text-accent-jade" },
+  partial: { glyph: "◐", className: "text-accent-brass-bright" },
+  wouldFit: { glyph: "○", className: "text-[#9bd0f0]" },
+  unknown: { glyph: "?", className: "text-ink-secondary" },
+  noFit: { glyph: "✕", className: "text-[#f09b95]" },
+};
+
 export interface PassiveDiscoveryCardProps extends CardViewInput {
   readonly priority: PassiveMarkPriority | null;
   /** `null`: no tree path. `undefined`: not known, see `isMeasured`. */
@@ -179,9 +221,10 @@ function PassiveDiscoveryCardComponent({
   onMark,
   ...viewInput
 }: PassiveDiscoveryCardProps) {
-  const { nodeId, locale } = viewInput;
+  const { nodeId, locale, verdict } = viewInput;
   const copy = getPassivePlannerCopy(locale);
-  const { info, headline, benefit, conflicts } = buildPassiveCardView(viewInput);
+  const { info, headline, benefit, conflicts, drawback } =
+    buildPassiveCardView(viewInput);
   const { node, condition, drawbackStatIndexes = [] } = info;
   const name = getDisplayName(node, locale);
 
@@ -233,6 +276,16 @@ function PassiveDiscoveryCardComponent({
         )}
       </div>
 
+      {verdict && (
+        <p
+          data-verdict={verdict.verdict}
+          className={`text-sm font-semibold ${VERDICT_CLASSES[verdict.verdict].className}`}
+        >
+          <span aria-hidden="true">{VERDICT_CLASSES[verdict.verdict].glyph} </span>
+          {copy.verdicts[verdict.verdict]}
+        </p>
+      )}
+
       {headline && (
         <p className="text-[13px] leading-snug text-ink-primary">{headline}</p>
       )}
@@ -258,6 +311,10 @@ function PassiveDiscoveryCardComponent({
             {conflicts.join(" · ")}
           </span>
         </Callout>
+      )}
+
+      {drawback && (
+        <p className="text-xs leading-relaxed text-[#f09b95]">{drawback}</p>
       )}
 
       {node.anointOnly && (
