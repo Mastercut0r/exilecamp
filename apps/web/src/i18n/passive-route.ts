@@ -66,6 +66,7 @@ export interface PassiveRouteCopy {
   readonly removeLabel: (name: string) => string;
   readonly mapTitle: string;
   readonly mapLabel: string;
+  readonly mapGroup: (count: number) => string;
 }
 
 const pointsDe = (n: number) => `${n} ${n === 1 ? "Punkt" : "Punkte"}`;
@@ -150,6 +151,7 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     removeLabel: (name) => `${name} entfernen`,
     mapTitle: "Lage im echten Baum",
     mapLabel: "Karte deiner Route",
+    mapGroup: (count) => `${count} Notables an dieser Stelle`,
   },
   en: {
     title: "Your route",
@@ -228,6 +230,7 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     removeLabel: (name) => `Remove ${name}`,
     mapTitle: "Position in the real tree",
     mapLabel: "Map of your route",
+    mapGroup: (count) => `${count} notables at this spot`,
   },
 };
 

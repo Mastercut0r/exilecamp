@@ -103,6 +103,8 @@ const waitForRetry = () =>
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  // Missing in jsdom.
+  Element.prototype.scrollIntoView = vi.fn();
   vi.clearAllMocks();
   vi.spyOn(console, "error").mockImplementation(() => {});
   calculation.broken = false;
@@ -204,16 +206,15 @@ describe("failed route calculation", () => {
     expect(planPassiveRoute).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the route and keeps the focus in it when the new attempt works", async () => {
+  it("shows the route and moves the focus to its heading when the new attempt works", async () => {
     calculation.broken = true;
     await render(PLAN);
     calculation.broken = false;
     await retry();
     await waitForRetry();
     expect(find("passive-route-error")).toBeNull();
-    const plan = find("passive-route-plan")!;
-    expect(document.activeElement).not.toBe(document.body);
-    expect(document.activeElement!.contains(plan)).toBe(true);
+    expect(find("passive-route-plan")).not.toBeNull();
+    expect(document.activeElement!.textContent).toBe("Deine Route");
     expect(planPassiveRoute).toHaveBeenCalledTimes(2);
   });
 
