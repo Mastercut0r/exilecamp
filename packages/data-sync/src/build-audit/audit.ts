@@ -1,7 +1,10 @@
 import { z } from "zod";
-import { MECHANIC_TAGS, PROFILE_FOCUS_STATUSES, PROFILE_PLAUSIBILITY_STATUSES } from "@poe2-planner/domain";
+import {
+  MECHANIC_TAGS, parseBuildPlanJson, PROFILE_FOCUS_STATUSES, PROFILE_PLAUSIBILITY_STATUSES,
+} from "@poe2-planner/domain";
 import { auditCase, catalogPatch, type AuditCase } from "./audit-case.js";
 import { convertBuilds } from "./convert.js";
+import { rankPlan, summarizeRanking } from "./ranking.js";
 import { normalizedCaseSchema } from "./schema.js";
 
 const { caseId } = normalizedCaseSchema.shape;
@@ -75,18 +78,27 @@ export function auditBuilds(input: unknown, edits?: unknown, expectations: unkno
   const checks = z.array(expectation).parse(expectations);
   const byId = new Map(checks.map(e => [e.caseId, e]));
   if (byId.size !== checks.length) throw new Error("Duplicate expectations");
+  const ranked = new Map([...plans].map(([id, json]) => {
+    const parsed = parseBuildPlanJson(json);
+    if (!parsed.ok) throw new Error("Invalid plan");
+    return [id, rankPlan(parsed.buildPlan)];
+  }));
   const cases = report.results.map(result => {
     const row = auditCase(result, plans.get(result.input.caseId));
+    // Positions only. Gem names stay in the converted plan.
+    const ranking = (ranked.get(row.caseId) ?? []).map(({ slotId, role, offered, picks }) =>
+      ({ slotId, role, offered: offered.length, ranks: picks.map(p => p.lineage ? null : p.rank) }));
     const expected = byId.get(row.caseId);
     byId.delete(row.caseId);
-    return { ...row, violations: violations(row, expected) };
+    return { ...row, ranking, violations: violations(row, expected) };
   });
   if (byId.size) throw new Error("Unknown case");
   const failed = (report.decoder?.results ?? []).flatMap(r => r.error ? [{ caseId: r.caseId, error: r.error }] : [])
     .sort((a, b) => a.caseId < b.caseId ? -1 : 1);
   const summary = {
     total: cases.length + failed.length, plans: plans.size, failed: failed.length,
-    ...summarize(cases), expectations: checks.reduce((n, e) => n + Object.keys(e).length - 1, 0),
+    ...summarize(cases), ranking: summarizeRanking([...ranked].map(([id, slots]) => ({ caseId: id, slots }))),
+    expectations: checks.reduce((n, e) => n + Object.keys(e).length - 1, 0),
     violations: cases.reduce((n, r) => n + r.violations.length, 0),
   };
   return { schemaVersion: 1, catalogPatch, summary, cases, failed };
