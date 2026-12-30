@@ -87,6 +87,24 @@ async function click(element: HTMLElement) {
   await settle();
 }
 
+const searchInput = () => find("passive-search") as HTMLInputElement;
+async function search(query: string) {
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      searchInput(),
+      query,
+    );
+    searchInput().dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await settle();
+}
+const hitIds = () =>
+  [
+    ...(find("passive-search-results")?.querySelectorAll<HTMLElement>(
+      "[data-node-id]",
+    ) ?? []),
+  ].map((card) => Number(card.dataset.nodeId));
+
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
@@ -300,5 +318,118 @@ describe("PassivePlanner", () => {
     expect(onGoToMacroBoard).toHaveBeenCalledOnce();
     expect(onGoToProfile).toHaveBeenCalledOnce();
     expect(cardsIn("passive-group-survival")).toBe(6);
+  });
+});
+
+describe("PassivePlanner search", () => {
+  it("replaces the suggestions with judged hits and restores them exactly", async () => {
+    await render();
+    await click(find("passive-more-multiSkill")!);
+    await click(find("passive-group-survival-general")!.querySelector("summary")!);
+    const filter = find("passive-skill-filter")!;
+    await click(filter.querySelectorAll("button")[1]!);
+    const suggestions = () =>
+      [...host.querySelectorAll<HTMLElement>("[data-node-id]")].map(
+        (card) => card.dataset.nodeId,
+      );
+    const before = suggestions();
+
+    await search("Spirit of the Wolf");
+    expect(find("passive-offense")).toBeNull();
+    expect(find("passive-group-survival")).toBeNull();
+    expect(hitIds()).toEqual([SPIRIT_OF_THE_WOLF]);
+    const card = find(`passive-card-${SPIRIT_OF_THE_WOLF}`)!;
+    expect(card.querySelector('[data-verdict="fits"]')!.textContent).toContain(
+      "Passt gut",
+    );
+    expect(card.textContent).toContain("Stärkt ");
+    expect(find(`passive-points-${SPIRIT_OF_THE_WOLF}`)!.textContent).toMatch(
+      /^\+\d+ Punkte$/,
+    );
+
+    await click(host.querySelector<HTMLElement>('[aria-label="Suche leeren"]')!);
+    expect(searchInput().value).toBe("");
+    expect(document.activeElement).toBe(searchInput());
+    expect(suggestions()).toEqual(before);
+  });
+
+  it("does not search for blank input", async () => {
+    await render();
+    await search("   ");
+    expect(find("passive-search-results")).toBeNull();
+    expect(find("passive-offense")).not.toBeNull();
+    expect(find("passive-search-count")!.textContent).toBe("");
+  });
+
+  it("shows six hits first, announces the count, and moves the focus on", async () => {
+    await render();
+    await search("st");
+    const count = Number.parseInt(find("passive-search-count")!.textContent!, 10);
+    expect(count).toBeGreaterThan(18);
+    expect(find("passive-search-count")!.getAttribute("role")).toBe("status");
+    expect(hitIds()).toHaveLength(6);
+    await click(find("passive-more-search")!);
+    expect(hitIds()).toHaveLength(18);
+    expect((document.activeElement as HTMLElement).dataset.nodeId).toBe(
+      String(hitIds()[6]),
+    );
+    await search("str");
+    expect(hitIds()).toHaveLength(6);
+  });
+
+  it.each([
+    ["de", "Keine Treffer", "Durchsucht werden nur Namen"],
+    ["en", "No results", "Only names are searched"],
+  ] as const)("explains an empty result (%s)", async (locale, count, hint) => {
+    await render({ locale });
+    await search("xyzzy");
+    expect(find("passive-search-count")!.textContent).toBe(count);
+    expect(find("passive-search-results")!.textContent).toContain(hint);
+    expect(find("passive-search-results")!.textContent).toContain("xyzzy");
+  });
+
+  it("marks a hit with a bad verdict without moving it or losing the focus", async () => {
+    await render();
+    await search("st");
+    const before = hitIds();
+    const nodeId = before[3]!;
+    const button = buttonIn(find(`passive-card-${nodeId}`)!, "Muss");
+    button.focus();
+    await click(button);
+    expect(build.passivePlan?.marks).toEqual([{ nodeId, priority: "must" }]);
+    expect(find(`passive-card-${nodeId}`)!.dataset.marked).toBe("must");
+    expect(hitIds()).toEqual(before);
+    expect(document.activeElement).toBe(button);
+    await click(button);
+    expect(build.passivePlan?.marks ?? []).toEqual([]);
+    expect(hitIds()).toEqual(before);
+    expect(document.activeElement).toBe(button);
+  });
+
+  it("names drawbacks and harmed goals and recognizes allocated passives", async () => {
+    const inoculation = idOf("Chaos Inoculation");
+    build = {
+      ...REFERENCE_WOLF_BUILD,
+      meta: { ...REFERENCE_WOLF_BUILD.meta, importedNodeIds: [inoculation] },
+    };
+    await render();
+    await search("chaos inoculation");
+    expect(find(`passive-card-${inoculation}`)!.textContent).toContain(
+      "Senkt dein Leben",
+    );
+    expect(find(`passive-points-${inoculation}`)!.textContent).toBe(
+      "Schon geskillt",
+    );
+    await search("mind over matter");
+    expect(find("passive-search-results")!.textContent).toContain("Nachteil: „50% less");
+  });
+
+  it("points to the macro board instead of rejecting without skills", async () => {
+    build = { ...REFERENCE_WOLF_BUILD, skillSlots: [] };
+    await render();
+    await search("st");
+    expect(host.querySelector('[data-verdict="noFit"]')).toBeNull();
+    await click(find("passive-search-no-skills")!.querySelector("button")!);
+    expect(onGoToMacroBoard).toHaveBeenCalledOnce();
   });
 });

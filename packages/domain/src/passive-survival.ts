@@ -107,6 +107,13 @@ const PILLAR_TO_GOAL: Readonly<
   block: "Block",
 };
 
+/** `undefined` for pillars that help every build and cannot be a goal. */
+export function getSurvivalGoalOfPillar(
+  pillar: SurvivalPillar,
+): SurvivalDefenseGoal | undefined {
+  return PILLAR_TO_GOAL[pillar];
+}
+
 const UNIVERSAL_PILLARS: ReadonlySet<SurvivalPillar> = new Set([
   "resistance",
   "stability",
@@ -223,7 +230,7 @@ function sortPillars(pillars: Iterable<SurvivalPillar>): SurvivalPillar[] {
   );
 }
 
-function extractSelectedDefenseGoals(
+export function getSelectedSurvivalGoals(
   focusTags: readonly string[],
 ): SurvivalDefenseGoal[] {
   const result: SurvivalDefenseGoal[] = [];
@@ -266,7 +273,7 @@ export function isRelevantSurvivalFit(
   focusTags: readonly string[],
 ): fit is SurvivalFit {
   if (!isActiveSurvivalFit(fit)) return false;
-  const selectedGoals = new Set<string>(extractSelectedDefenseGoals(focusTags));
+  const selectedGoals = new Set<string>(getSelectedSurvivalGoals(focusTags));
   return fit.pillars.some((p) => isPillarRelevantForGoals(p, selectedGoals));
 }
 
@@ -274,7 +281,7 @@ export function isRelevantSurvivalFit(
  * Extracts positive survival pillars from a single parsed stat line.
  * Strictly ignores non-self targets (enemy, minion, totem, companion) and drawbacks.
  */
-function extractSurvivalPillarsFromLine(
+export function extractSurvivalPillarsFromLine(
   line: ParsedPassiveStatLine,
 ): SurvivalPillar[] {
   if (line.target !== "self" || line.isDrawback) return [];
@@ -338,7 +345,8 @@ function extractConflictingGoalsFromLine(
   return conflicts;
 }
 
-function parseNodeLinesWithHeaderConditions(
+/** Lines after a header such as "Unarmed Attacks ... have:" inherit its conditions. */
+export function parseNodeLinesWithHeaderConditions(
   node: PassiveNode,
   context: BuildConditionContext,
 ): ParsedPassiveStatLine[] {
@@ -505,7 +513,7 @@ export function assessSurvival(
 ): AssessSurvivalResult {
   const { tree, buildPlan, catalog } = input;
   const context = buildPassiveConditionContext(buildPlan, catalog);
-  const selectedGoals = extractSelectedDefenseGoals(buildPlan.focusTags);
+  const selectedGoals = getSelectedSurvivalGoals(buildPlan.focusTags);
   const selectedGoalSet = new Set<string>(selectedGoals);
 
   const fits = new Map<number, SurvivalFit>();
@@ -776,7 +784,7 @@ export function evaluateSurvivalCoverage(
   offenseFits?: ReadonlyMap<number, PassiveFit>,
 ): SurvivalCoverage {
   const uniqueMarked = [...new Set(markedNodeIds)];
-  const selectedGoals = extractSelectedDefenseGoals(focusTags);
+  const selectedGoals = getSelectedSurvivalGoals(focusTags);
 
   let survivalCount = 0;
   let offenseCount = 0;

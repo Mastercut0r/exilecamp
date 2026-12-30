@@ -5,6 +5,9 @@ import {
   type PassiveCondition,
   type PassiveFitReason,
   type PassiveReasonCode,
+  type PassiveSkillTopic,
+  type PassiveUtility,
+  type PassiveVerdictKind,
   type SupportedLocale,
   type SurvivalPillar,
 } from "@poe2-planner/domain";
@@ -57,6 +60,15 @@ export interface PassivePlannerCopy {
   readonly noPath: string;
   readonly anointOnly: string;
   readonly recipe: string;
+  readonly searchLabel: string;
+  readonly searchPlaceholder: string;
+  readonly searchClear: string;
+  readonly searchTitle: string;
+  readonly searchCount: (count: number) => string;
+  readonly searchEmpty: (query: string) => string;
+  readonly searchNoSkills: string;
+  readonly verdicts: Readonly<Record<PassiveVerdictKind, string>>;
+  readonly drawback: (stats: readonly string[]) => string;
 }
 
 function joinList(items: readonly string[], locale: SupportedLocale): string {
@@ -115,6 +127,24 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     noPath: "Kein Weg im Baum",
     anointOnly: "Nur per Salbung",
     recipe: "Rezept",
+    searchLabel: "Notable oder Keystone nach Namen suchen",
+    searchPlaceholder: "Notable nach Namen suchen …",
+    searchClear: "Suche leeren",
+    searchTitle: "Suchergebnisse",
+    searchCount: (count) =>
+      count === 0 ? "Keine Treffer" : count === 1 ? "1 Treffer" : `${count} Treffer`,
+    searchEmpty: (query) =>
+      `Kein Notable und kein Keystone heißt so ähnlich wie „${query}“. Durchsucht werden nur Namen, keine Wirkungen.`,
+    searchNoSkills:
+      "Dein Build hat noch keine Skills. Ob ein Notable zu ihnen passt, kann der Planer erst danach beurteilen.",
+    verdicts: {
+      fits: "Passt gut",
+      partial: "Passt teilweise",
+      wouldFit: "Würde passen, wenn …",
+      unknown: "Nicht beurteilbar",
+      noFit: "Passt nicht",
+    },
+    drawback: (stats) => `Nachteil: ${stats.map((stat) => `„${stat}“`).join(", ")}`,
   },
   en: {
     title: "Notables for your build",
@@ -167,6 +197,24 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     noPath: "No tree path",
     anointOnly: "Anoint only",
     recipe: "Recipe",
+    searchLabel: "Search notables and keystones by name",
+    searchPlaceholder: "Search notables by name …",
+    searchClear: "Clear search",
+    searchTitle: "Search results",
+    searchCount: (count) =>
+      count === 0 ? "No results" : count === 1 ? "1 result" : `${count} results`,
+    searchEmpty: (query) =>
+      `No notable or keystone has a name like “${query}”. Only names are searched, not effects.`,
+    searchNoSkills:
+      "Your build has no skills yet. The planner can only tell whether a notable fits them once you add some.",
+    verdicts: {
+      fits: "Good fit",
+      partial: "Partial fit",
+      wouldFit: "Would fit if …",
+      unknown: "Cannot be judged",
+      noFit: "Does not fit",
+    },
+    drawback: (stats) => `Drawback: ${stats.map((stat) => `“${stat}”`).join(", ")}`,
   },
 };
 
@@ -192,6 +240,58 @@ const PILLAR_LABELS: Readonly<
   resistance: { de: "Widerstände", en: "resistances" },
   stability: { de: "Standfestigkeit", en: "resilience to Stun and ailments" },
   mitigation: { de: "Schadensminderung", en: "damage mitigation" },
+};
+
+type Localized = Readonly<Record<SupportedLocale, string>>;
+
+const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
+  allies: { de: "Verbündete", en: "allies" },
+  area: { de: "Flächenwirkung", en: "area effects" },
+  attack: { de: "Angriffe", en: "Attacks" },
+  ballista: { de: "Ballisten", en: "Ballistas" },
+  banner: { de: "Banner", en: "Banners" },
+  channelling: { de: "kanalisierte Skills", en: "Channelling skills" },
+  companion: { de: "Begleiter", en: "Companions" },
+  cooldown: { de: "Skills mit Abklingzeit", en: "skills with a cooldown" },
+  damageOverTime: { de: "Schaden über Zeit", en: "Damage over Time" },
+  damagingSpell: { de: "Zauber mit Schaden", en: "damaging Spells" },
+  duration: { de: "Skills mit Wirkungsdauer", en: "skills with a duration" },
+  fragment: { de: "Fragmente", en: "Fragments" },
+  grenade: { de: "Granaten", en: "Grenades" },
+  hazard: { de: "Gefahrenbereiche", en: "Hazards" },
+  herald: { de: "Herolde", en: "Heralds" },
+  melee: { de: "Nahkampf", en: "Melee" },
+  minion: { de: "Kreaturen", en: "Minions" },
+  offering: { de: "Opfergaben", en: "Offerings" },
+  plant: { de: "Pflanzen-Skills", en: "Plant skills" },
+  projectile: { de: "Projektile", en: "Projectiles" },
+  ranged: { de: "Fernkampf", en: "ranged attacks" },
+  sandDisk: { de: "Sandscheiben", en: "Sand Disks" },
+  slam: { de: "Slams", en: "Slams" },
+  spell: { de: "Zauber", en: "Spells" },
+  strike: { de: "Strikes", en: "Strikes" },
+  totem: { de: "Totems", en: "Totems" },
+  warcry: { de: "Kriegsschreie", en: "Warcries" },
+};
+
+const DAMAGE_LABELS_DE: Readonly<Record<string, string>> = {
+  Physical: "physischen Schaden",
+  Elemental: "Elementarschaden",
+  Cold: "Kälteschaden",
+  Fire: "Feuerschaden",
+  Lightning: "Blitzschaden",
+  Chaos: "Chaosschaden",
+};
+
+const UTILITY_LABELS: Readonly<Record<PassiveUtility, Localized>> = {
+  mana: { de: "Mana", en: "Mana" },
+  movementSpeed: { de: "Bewegungstempo", en: "Movement Speed" },
+  attributes: { de: "Attribute", en: "attributes" },
+  flasks: { de: "Flasks", en: "Flasks" },
+  charms: { de: "Charms", en: "Charms" },
+  spirit: { de: "Spirit", en: "Spirit" },
+  presence: { de: "deine Präsenz", en: "your Presence" },
+  lightRadius: { de: "Lichtradius", en: "Light Radius" },
 };
 
 const LOWERED_GOALS_DE: Readonly<Record<string, string>> = {
@@ -342,6 +442,45 @@ const describeGoal: ReasonText = ({ goal = "" }, { locale }) =>
 const describeMissingReason: ReasonText = ({ kind = "", value }, { locale }) =>
   describeMissing(kind, value, locale);
 
+const describePillars = (pillar: string, locale: SupportedLocale): string =>
+  joinList(
+    pillar
+      .split(",")
+      .map((id) => PILLAR_LABELS[id as SurvivalPillar]?.[locale] ?? id),
+    locale,
+  );
+
+/** Mechanics that sound wrong in the singular. */
+const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
+  Corpse: { de: "Leichen", en: "Corpses" },
+  Curse: { de: "Flüche", en: "Curses" },
+  EnduranceCharge: { de: "Ausdauer-Ladungen", en: "Endurance Charges" },
+  FrenzyCharge: { de: "Raserei-Ladungen", en: "Frenzy Charges" },
+  Mark: { de: "Male", en: "Marks" },
+  PowerCharge: { de: "Kraft-Ladungen", en: "Power Charges" },
+};
+
+/** Topics arrive as one comma-separated list, e.g. "damage.Fire,damage.Chaos". */
+function describeTopics(topics: string, locale: SupportedLocale): string {
+  const labels = topics.split(",").map((topic) => {
+    const [group, id = ""] = topic.split(".");
+    if (group === "mechanic" && isMechanicTag(id)) {
+      return MECHANIC_PLURALS[id]?.[locale] ?? getMechanicLabel(id, locale);
+    }
+    if (group === "damage") {
+      return locale === "de" ? (DAMAGE_LABELS_DE[id] ?? id) : `${id} Damage`;
+    }
+    return SKILL_TOPIC_LABELS[id as PassiveSkillTopic]?.[locale] ?? id;
+  });
+  return joinList(labels, locale);
+}
+
+/** Picks the wording for one, two, or more topics. */
+const byCount = (list: string, one: string, two: string, more: string) =>
+  [one, two][list.split(",").length - 1] ?? more;
+
+const MAX_QUOTED_LINES = 2;
+
 /** The `Record` type makes a new domain code without a text fail the type check. */
 export const PASSIVE_REASON_TEXTS: Readonly<
   Record<PassiveReasonCode, ReasonText>
@@ -367,21 +506,90 @@ export const PASSIVE_REASON_TEXTS: Readonly<
   "passive.situational": describeSituation,
   "passive.missingCondition": describeMissingReason,
   "survival.matchesGoal": describeGoal,
-  "survival.supportsPillar": ({ pillar = "" }, { locale }) => {
-    // Several pillars arrive as one comma-separated list, see `buildPassiveCardView`.
-    const labels = pillar
-      .split(",")
-      .map((id) => PILLAR_LABELS[id as SurvivalPillar]?.[locale] ?? id);
-    return locale === "de"
-      ? `Verbessert ${joinList(labels, locale)}.`
-      : `Improves ${joinList(labels, locale)}.`;
-  },
+  // Several pillars arrive as one comma-separated list, see `buildPassiveCardView`.
+  "survival.supportsPillar": ({ pillar = "" }, { locale }) =>
+    locale === "de"
+      ? `Verbessert ${describePillars(pillar, locale)}.`
+      : `Improves ${describePillars(pillar, locale)}.`,
   "survival.conflictsWithGoal": ({ goal = "" }, { locale }) =>
     locale === "de"
       ? `Senkt ${LOWERED_GOALS_DE[goal] ?? getFocusTagLabel(goal, locale)}`
       : `Lowers your ${getFocusTagLabel(goal, locale)}`,
   "survival.situational": describeSituation,
   "survival.missingCondition": describeMissingReason,
+  "verdict.atTimes": ({ condition = "" }, { locale }) =>
+    locale === "de"
+      ? `Wirkt nur bedingt: „${condition}“.`
+      : `Only works conditionally: “${condition}”.`,
+  "verdict.notYourGoal": (_params, { locale }) =>
+    locale === "de"
+      ? "Das ist keines deiner Defensivziele."
+      : "That is not one of your defensive goals.",
+  "verdict.noGoals": (_params, { locale }) =>
+    locale === "de"
+      ? "Dein Profil hat noch kein Defensivziel."
+      : "Your profile has no defensive goal yet.",
+  "verdict.wouldSupportPillar": ({ pillar = "" }, { locale }) =>
+    locale === "de"
+      ? `Könnte helfen bei: ${describePillars(pillar, locale)}.`
+      : `Could help with ${describePillars(pillar, locale)}.`,
+  "verdict.needsMechanic": ({ topics = "" }, { locale }) =>
+    locale === "de"
+      ? `Setzt ${describeTopics(topics, locale)} voraus. Keiner deiner Skills ist darauf ausgelegt.`
+      : `Requires ${describeTopics(topics, locale)}. None of your skills is built for it.`,
+  "verdict.dependsOn": ({ condition = "" }, { locale }) => {
+    const isScaling = /^(?:per|for each)\b/i.test(condition);
+    return locale === "de"
+      ? `Hängt ab von: „${condition}“. ${isScaling ? "Wie stark das bei dir wirkt" : "Ob das bei dir zutrifft"}, weiß der Planer nicht.`
+      : `Depends on: “${condition}”. The planner cannot tell ${isScaling ? "how much this gives you" : "whether this applies to you"}.`;
+  },
+  "verdict.unusedDamage": ({ topics = "" }, { locale }) =>
+    locale === "de"
+      ? `Verstärkt ${describeTopics(topics, locale)}. Deine Skills nutzen ${byCount(topics, "das nicht", "beides nicht", "nichts davon")}.`
+      : `Boosts ${describeTopics(topics, locale)}. Your skills ${byCount(topics, "do not use it", "use neither", "use none of them")}.`,
+  "verdict.unusedMechanics": ({ topics = "" }, { locale }) =>
+    locale === "de"
+      ? `Baut auf ${describeTopics(topics, locale)} auf. Keiner deiner Skills ist darauf ausgelegt.`
+      : `Builds on ${describeTopics(topics, locale)}. None of your skills is built for it.`,
+  "verdict.unusedSkills": ({ topics = "" }, { locale }) =>
+    locale === "de"
+      ? `Stärkt ${describeTopics(topics, locale)}. ${byCount(topics, "Das", "Beides", "All das")} fehlt in deinem Build.`
+      : `Boosts ${describeTopics(topics, locale)}. Your build has ${byCount(topics, "none", "neither", "none of them")}.`,
+  "verdict.usableTopics": ({ topics = "" }, { locale }) =>
+    locale === "de"
+      ? `Baut auf ${describeTopics(topics, locale)} auf. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
+      : `Builds on ${describeTopics(topics, locale)}. That is part of your build, but the planner cannot tell yet whether and how much it helps.`,
+  "verdict.unratedUtility": ({ utilities = "" }, { locale }) => {
+    const labels = joinList(
+      utilities
+        .split(",")
+        .map((id) => UTILITY_LABELS[id as PassiveUtility]?.[locale] ?? id),
+      locale,
+    );
+    return locale === "de"
+      ? `Betrifft ${labels}. Das bewertet der Planer nicht.`
+      : `Affects ${labels}. The planner does not rate this.`;
+  },
+  "verdict.openLines": ({ lines = "" }, { locale }) => {
+    const texts = lines.split("\n");
+    const rest = texts.length - MAX_QUOTED_LINES;
+    if (locale === "de") {
+      const quotes = texts.slice(0, MAX_QUOTED_LINES).map((text) => `„${text}“`);
+      if (rest > 0) quotes.push(`${rest} weitere`);
+      return `Offen: ${joinList(quotes, locale)} bewertet der Planer noch nicht.`;
+    }
+    const quotes = texts.slice(0, MAX_QUOTED_LINES).map((text) => `“${text}”`);
+    if (rest > 0) quotes.push(`${rest} more`);
+    return `Open: the planner does not rate ${joinList(quotes, locale)} yet.`;
+  },
+  "verdict.unknown": (_params, { locale }) =>
+    locale === "de"
+      ? "Diesen Effekt kann der Planer noch nicht deuten."
+      : "The planner cannot interpret this effect yet.",
+  "verdict.noSkills": (_params, { locale }) =>
+    locale === "de"
+      ? "Dein Build hat noch keine Skills. Füge sie im Makro-Board hinzu."
+      : "Your build has no skills yet. Add them on the Macro Board.",
 };
 
 export function describeReason(
