@@ -10,7 +10,7 @@ import {
   type PassiveTreeIndex,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { PassiveDiscovery } from "./passive-discovery";
 
 interface RouteCalculation {
@@ -28,12 +28,18 @@ interface HintResult {
 }
 
 export interface PassiveRouteView {
-  /** Last finished route. Stays visible while a new one is calculated. */
+  /**
+   * Last finished route. Stays visible while a new one is calculated, and is dropped when that
+   * fails, because it no longer fits the marks.
+   */
   readonly route: PassiveRoute | undefined;
   /** Fitting passives on `route` that are not marked. */
   readonly onTheWayNodeIds: readonly number[];
-  /** Hints of the last finished calculation. */
-  readonly hints: readonly PassiveRouteHint[];
+  /** Set from a failed calculation until the next successful one. */
+  readonly failure: "failed" | "recalculating" | undefined;
+  readonly retry: () => void;
+  /** Hints of the last finished calculation. `undefined` without a route. */
+  readonly hints: readonly PassiveRouteHint[] | undefined;
   /** Whether `hints` belong to the current build. */
   readonly hintsReady: boolean;
   /** `undefined` while pending, so outdated numbers are never shown. */
@@ -53,6 +59,8 @@ function getRouteKey(build: BuildPlan): string {
 
 const NO_NODE_IDS: readonly number[] = [];
 const NO_HINTS: readonly PassiveRouteHint[] = [];
+/** Otherwise a retry that fails at once would look and sound as if nothing had happened. */
+const RETRY_DELAY_MS = 400;
 
 /** A failed calculation must not keep the others, or the page, waiting. */
 function attempt<T>(calculate: () => T): T | undefined {
@@ -84,9 +92,15 @@ export function usePassiveRoute(
   const [failure, setFailure] = useState<{
     readonly key: string;
     readonly discovery: PassiveDiscovery;
+    readonly isRetrying: boolean;
   }>();
-  const hasFailed =
-    !current && failure?.key === key && failure.discovery === discovery;
+  const isSameInput = failure?.key === key && failure.discovery === discovery;
+  const isRetrying = isSameInput && failure.isRetrying;
+  const hasFailed = !current && isSameInput && !isRetrying;
+  const retry = useCallback(
+    () => setFailure((last) => last && { ...last, isRetrying: true }),
+    [],
+  );
 
   useEffect(() => {
     if (current || hasFailed) return;
@@ -106,12 +120,12 @@ export function usePassiveRoute(
           extraPoints: new Map(),
         };
       });
-      if (next) setCalculation(next);
-      else setFailure({ key, discovery });
-    });
+      setCalculation(next);
+      setFailure(next ? undefined : { key, discovery, isRetrying: false });
+    }, isRetrying ? RETRY_DELAY_MS : 0);
     return () => window.clearTimeout(timer);
     // `key` covers everything in `build` that affects the route.
-  }, [key, current, hasFailed, tree, discovery]);
+  }, [key, current, hasFailed, isRetrying, tree, discovery]);
 
   const [hintResult, setHintResult] = useState<HintResult>();
   const missing = current
@@ -173,7 +187,9 @@ export function usePassiveRoute(
   return {
     route: calculation?.route,
     onTheWayNodeIds: calculation?.onTheWayNodeIds ?? NO_NODE_IDS,
-    hints: hasFailed ? NO_HINTS : (hintResult?.hints ?? NO_HINTS),
+    failure: failure && (hasFailed ? "failed" : "recalculating"),
+    retry,
+    hints: calculation && hintResult?.hints,
     hintsReady: hasFailed || (current !== undefined && !hintsPending),
     getExtraPoints: (nodeId) => current?.extraPoints.get(nodeId),
     isMeasured: (nodeId) =>

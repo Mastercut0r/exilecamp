@@ -14,7 +14,7 @@ import {
   type SupportedLocale,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
@@ -70,7 +70,7 @@ export function PassiveRoutePanel({
 }: PassiveRoutePanelProps) {
   const copy = getPassiveRouteCopy(locale);
   const plannerCopy = getPassivePlannerCopy(locale);
-  const { route, onTheWayNodeIds } = routeView;
+  const { route, onTheWayNodeIds, failure, retry } = routeView;
   const { className, importedNodeIds } = build.meta;
   const marks = build.passivePlan?.marks ?? [];
   const pointLimit = build.passivePlan?.pointLimit;
@@ -116,6 +116,17 @@ export function PassiveRoutePanel({
   const markedIds = new Set(marks.map((mark) => mark.nodeId));
   const hasSteps = route !== undefined && route.steps.length > 0;
 
+  // The retry button disappears once the route is there, so the focus moves on to the route.
+  const contentRef = useRef<HTMLDivElement>(null);
+  const hasRetriedRef = useRef(false);
+  useEffect(() => {
+    if (failure === "recalculating") return;
+    if (!failure && hasRetriedRef.current && document.activeElement === document.body) {
+      contentRef.current?.focus({ preventScroll: true });
+    }
+    hasRetriedRef.current = false;
+  }, [failure]);
+
   return (
     <SectionPanel
       title={copy.title}
@@ -143,11 +154,54 @@ export function PassiveRoutePanel({
         <p data-testid="passive-route-empty" className="text-sm text-ink-secondary">
           {copy.empty}
         </p>
-      ) : !route || !layout || !progress ? (
+      ) : !route && !failure ? (
         <p className="text-sm text-ink-secondary">{copy.calculating}</p>
       ) : (
-        <div className="space-y-5">
-          {hasSteps && (
+        <div
+          ref={contentRef}
+          role="group"
+          aria-label={copy.title}
+          tabIndex={-1}
+          className="space-y-5"
+        >
+          {failure && (
+            <>
+              <Callout
+                tone="crimson"
+                role="alert"
+                dataTestId="passive-route-error"
+                title={
+                  failure === "failed" ? copy.errorTitle : copy.recalculating
+                }
+              >
+                <p>{copy.errorText}</p>
+                {/* Not `disabled` while calculating: that would drop the keyboard focus. */}
+                <Button
+                  size="sm"
+                  className="mt-2"
+                  data-testid="passive-route-retry"
+                  aria-disabled={failure !== "failed"}
+                  onClick={() => {
+                    if (failure !== "failed") return;
+                    hasRetriedRef.current = true;
+                    retry();
+                  }}
+                >
+                  {copy.retry}
+                </Button>
+              </Callout>
+              <MarkedNodeGroup
+                title={copy.markedTitle}
+                dataTestId="passive-route-marked"
+                entries={marks.map(({ nodeId, priority }) => ({
+                  nodeId,
+                  text: priority === "must" ? plannerCopy.must : plannerCopy.nice,
+                }))}
+                {...{ tree, getInfo, locale, onMark }}
+              />
+            </>
+          )}
+          {layout && progress && route && hasSteps && (
             <>
               <PointLimitControl
                 route={route}
@@ -215,7 +269,7 @@ export function PassiveRoutePanel({
           <MarkedNodeGroup
             title={copy.unreachableTitle}
             dataTestId="passive-route-unreachable"
-            entries={route.unreachable
+            entries={(route?.unreachable ?? [])
               .filter(({ nodeId }) => markedIds.has(nodeId))
               .map(({ nodeId, reason }) => ({
                 nodeId,
@@ -226,13 +280,13 @@ export function PassiveRoutePanel({
           <MarkedNodeGroup
             title={copy.ownedTitle}
             dataTestId="passive-route-owned"
-            entries={route.alreadyOwned
+            entries={(route?.alreadyOwned ?? [])
               .filter((nodeId) => markedIds.has(nodeId))
               .map((nodeId) => ({ nodeId }))}
             {...{ tree, getInfo, locale, onMark }}
           />
 
-          {hasSteps && (
+          {route && hasSteps && (
             <details
               data-testid="passive-route-list"
               className="border-t border-border-hairline pt-4"
@@ -296,7 +350,7 @@ export function PassiveRoutePanel({
                 }}
               />
             </div>
-            {hasSteps && (
+            {route && hasSteps && (
               <div className="max-w-sm lg:max-w-none">
                 <PassiveRouteMap
                   tree={tree}
@@ -562,7 +616,7 @@ function BalanceAndHints({
         )}
       </section>
 
-      {!hints && routeView.route?.steps.length !== 0 && (
+      {!hints && routeView.route && routeView.route.steps.length > 0 && (
         // As tall as three hints, so the notables below stay in place when they arrive.
         <section
           data-testid="passive-route-hints-pending"

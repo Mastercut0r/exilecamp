@@ -8,7 +8,7 @@ export interface BalanceAdvice {
   readonly status: "pending" | "ready";
   /** Closes the gap. Points are missing while they are not known for the current route. */
   readonly suggestion?: { readonly nodeId: number; readonly points?: number };
-  /** Hints without the suggestion. `undefined` until the first calculation is done. */
+  /** Hints without the suggestion. `undefined` until there are any for a route. */
   readonly hints?: readonly PassiveRouteHint[];
 }
 
@@ -23,7 +23,7 @@ function findAdvice(
   if (!gap) return { status: "ready", hints };
 
   // The hints know the cheapest way to close the gap.
-  const hint = hints.find(
+  const hint = hints?.find(
     (entry) =>
       entry.kind === "cheapAddition" &&
       gap.goal !== undefined &&
@@ -51,7 +51,7 @@ function findAdvice(
   return {
     status: "ready",
     suggestion,
-    hints: hints.filter((entry) => entry.nodeId !== suggestion?.nodeId),
+    hints: hints?.filter((entry) => entry.nodeId !== suggestion?.nodeId),
   };
 }
 

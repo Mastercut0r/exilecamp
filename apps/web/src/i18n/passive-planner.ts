@@ -51,6 +51,7 @@ export interface PassivePlannerCopy {
   readonly points: (points: number) => string;
   readonly pointsHint: string;
   readonly pointsPending: string;
+  readonly pointsUnavailable: string;
   readonly onRoute: string;
   readonly owned: string;
   readonly noPath: string;
@@ -108,6 +109,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     points: (points) => `+${points} ${points === 1 ? "Punkt" : "Punkte"}`,
     pointsHint: "Zusätzliche Punkte zu deiner aktuellen Route",
     pointsPending: "Punkte werden berechnet",
+    pointsUnavailable: "Punkte konnten nicht berechnet werden",
     onRoute: "Auf deiner Route",
     owned: "Schon geskillt",
     noPath: "Kein Weg im Baum",
@@ -159,6 +161,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     points: (points) => `+${points} ${points === 1 ? "point" : "points"}`,
     pointsHint: "Additional points on top of your current route",
     pointsPending: "Calculating points",
+    pointsUnavailable: "Points could not be calculated",
     onRoute: "On your route",
     owned: "Already allocated",
     noPath: "No tree path",
