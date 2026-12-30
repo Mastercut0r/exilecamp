@@ -89,9 +89,15 @@ function Harness() {
   );
 }
 
+/**
+ * Runs the pending calculation to its end. Each of its steps is a timer that schedules the next.
+ * The timers are fake, so no step runs before this call, however slow the computer is.
+ */
 async function settle() {
-  for (let i = 0; i < 6; i += 1) {
-    await act(() => new Promise((done) => setTimeout(done, 5)));
+  expect(vi.getTimerCount()).toBeGreaterThan(0);
+  for (let step = 0; vi.getTimerCount() > 0; step += 1) {
+    if (step === 20) throw new Error("The calculation does not end.");
+    await act(async () => vi.runOnlyPendingTimers());
   }
 }
 async function render(plan: BuildPlan) {
@@ -120,6 +126,7 @@ const listedIds = () =>
   ].map((button) => button.dataset.testid!);
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // Missing in jsdom.
   Element.prototype.scrollIntoView = vi.fn();
@@ -131,6 +138,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
