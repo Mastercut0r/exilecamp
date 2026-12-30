@@ -32,8 +32,7 @@ export interface PassivePlannerCopy {
   readonly comboProfits: (skills: readonly string[]) => string;
   readonly skillTitle: (skill: string) => string;
   readonly survivalTitle: string;
-  readonly survivalForGoals: (goals: readonly string[]) => string;
-  readonly survivalGeneral: string;
+  readonly goalSubtitle: string;
   readonly noGoalsHint: string;
   readonly noGoalsAction: string;
   readonly noSkillsHint: string;
@@ -86,9 +85,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       `${joinList(skills, "de")} ${skills.length === 1 ? "profitiert" : "profitieren"} davon.`,
     skillTitle: (skill) => `Für ${skill}`,
     survivalTitle: "Überleben",
-    survivalForGoals: (goals) =>
-      `Passend zu ${joinList(goals, "de")} aus deinem Build-Profil`,
-    survivalGeneral: "Allgemein nützlich, unabhängig von deinem Profil",
+    goalSubtitle: "Defensivziel aus deinem Build-Profil",
     noGoalsHint:
       "Dein Profil enthält noch kein Defensivziel. Wähle eines, damit die Vorschläge besser zu dir passen.",
     noGoalsAction: "Defensivziel wählen",
@@ -139,9 +136,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       `${joinList(skills, "en")} ${skills.length === 1 ? "benefits" : "benefit"} from it.`,
     skillTitle: (skill) => `For ${skill}`,
     survivalTitle: "Survival",
-    survivalForGoals: (goals) =>
-      `Matches ${joinList(goals, "en")} from your build profile`,
-    survivalGeneral: "Generally useful, independent of your profile",
+    goalSubtitle: "Defensive goal from your build profile",
     noGoalFitsHint: "There are no other matching notables for this goal.",
     noGoalsHint:
       "Your profile has no defensive goal yet. Pick one so these suggestions fit you better.",

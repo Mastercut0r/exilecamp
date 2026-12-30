@@ -150,6 +150,28 @@ describe("PassivePlanner", () => {
     expect(ids()).toEqual(before);
   });
 
+  it.each([
+    ["de", "Defensivziel aus deinem Build-Profil", "Allgemein nützlich"],
+    ["en", "Defensive goal from your build profile", "Generally useful"],
+  ] as const)(
+    "describes each survival group on its own (%s)",
+    async (locale, goalSubtitle, general) => {
+      const header = () =>
+        find("passive-group-survival")!.querySelector("header")!.textContent;
+      await render({ locale });
+      const title = header();
+      expect(find("passive-group-survival-Life")!.textContent).toContain(goalSubtitle);
+      expect(find("passive-group-survival-Armour")!.textContent).toContain(goalSubtitle);
+      expect(find("passive-group-survival-general")!.textContent).not.toContain(goalSubtitle);
+
+      build = { ...REFERENCE_WOLF_BUILD, focusTags: [] };
+      await render({ locale });
+      expect(header()).toBe(title);
+      expect(header()).not.toContain(general);
+      expect(host.textContent).not.toContain(goalSubtitle);
+    },
+  );
+
   it("opens and closes the generally useful group next to goals", async () => {
     await render();
     const general = () =>
