@@ -181,6 +181,8 @@ export type OffensiveEffectKind =
   | "strike"
   | "slam"
   | "channelling"
+  | "attackAndCastSpeed"
+  | "skillLevel"
   | "mechanic";
 
 export interface ParsedOffensiveEffect {
@@ -188,6 +190,11 @@ export interface ParsedOffensiveEffect {
   readonly damageType?: PassiveDamageType;
   readonly sourceDamageType?: PassiveDamageType;
   readonly mechanic?: MechanicTag;
+  /**
+   * The line names a whole group such as "Ailments" and not this mechanic. That helps the skills,
+   * but it is not specific enough to belong to the combo of the mechanic.
+   */
+  readonly isGroupMember?: true;
 }
 
 export interface PassiveStatScope {
@@ -271,7 +278,8 @@ const MINION_IN_PRESENCE_RE =
 const TOTEM_SUBJECT_RE =
   /^(?:your\s+)?totems?\b|\bwith\s+totems?\b|\btotem\s+(?:damage|life|attack|cast|skill|speed|placement|duration|limit|resistance|armour|activation|range)\b|\bmaximum\s+number\s+of\s+summoned\s+totems?\b|\bsummoned\s+totems?\b/i;
 
-const WHILE_HAVE_TOTEM_RE = /\bwhile\s+you\s+have\s+a\s+totem\b/i;
+const WHILE_HAVE_TOTEM_RE =
+  /\bwhile\s+you\s+have\s+a\s+totem\b|\bif\s+you(?:'ve|\s+have)\s+summoned\s+a\s+totem\b/i;
 
 const COMPANION_SUBJECT_RE =
   /^(?:your\s+)?companions?\b|\bcompanion\s+(?:damage|life|attack|cast|speed|crit|resistance|armour)\b/i;
@@ -341,13 +349,21 @@ const FORM_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
   },
 ];
 
+/** Value of the condition "against Immobilised Enemies". Any of these mechanics meets it. */
+export const IMMOBILISED_STATE = "Immobilised";
+export const IMMOBILISING_MECHANICS = [
+  "Freeze",
+  "Pin",
+  "Stun",
+] as const satisfies readonly MechanicTag[];
+
 const ENEMY_MECHANIC_STATE_RULES: readonly {
-  readonly mechanic: MechanicTag;
+  readonly mechanic: MechanicTag | typeof IMMOBILISED_STATE;
   readonly re: RegExp;
 }[] = [
   {
     mechanic: "Freeze",
-    re: /\bagainst\s+frozen(?:\s+(?:enemies|targets))?\b|\bhitting\s+frozen\b|\bto\s+frozen\s+enemies\b|\benemies\s+frozen\s+by\s+you\b/i,
+    re: /\bagainst\s+frozen(?:\s+(?:enemies|targets))?\b|\bhitting\s+frozen\b|\bto\s+frozen\s+enemies\b|\benemies\s+frozen\s+by\s+you\b|\bof\s+frozen\s+enemies\b/i,
   },
   {
     mechanic: "Chill",
@@ -355,7 +371,7 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
   },
   {
     mechanic: "Ignite",
-    re: /\bagainst\s+(?:ignited|burning)(?:\s+(?:enemies|targets))?\b|\bhitting\s+(?:ignited|burning)\b|\bto\s+(?:ignited|burning)\s+enemies\b/i,
+    re: /\bagainst\s+(?:ignited|burning)(?:\s+(?:enemies|targets))?\b|\bhitting\s+(?:ignited|burning)\b|\bto\s+(?:ignited|burning)\s+enemies\b|\benemies\s+ignited\s+by\s+you\b/i,
   },
   {
     mechanic: "Shock",
@@ -371,7 +387,11 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
   },
   {
     mechanic: "Stun",
-    re: /\bagainst\s+(?:heavy\s+)?stunned(?:\s+(?:enemies|targets))?\b|\bagainst\s+immobilised(?:\s+(?:enemies|targets))?\b/i,
+    re: /\bagainst\s+(?:heavy\s+)?stunned(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: IMMOBILISED_STATE,
+    re: /\bagainst\s+immobilised(?:\s+(?:enemies|targets))?\b/i,
   },
   {
     mechanic: "Mark",
@@ -407,7 +427,7 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
   },
   {
     mechanic: "Exposure",
-    re: /\bagainst\s+exposed(?:\s+(?:enemies|targets))?\b/i,
+    re: /\bagainst\s+(?:exposed(?:\s+(?:enemies|targets))?|enemies\s+with\s+exposure)\b/i,
   },
 ];
 
@@ -827,6 +847,95 @@ function dedupeConditions(
   return [...seen.values()];
 }
 
+const ELEMENT_NAMES: Readonly<Record<string, PassiveDamageType>> = {
+  elemental: "Elemental",
+  cold: "Cold",
+  fire: "Fire",
+  lightning: "Lightning",
+  chaos: "Chaos",
+};
+
+/** Lowering or bypassing an enemy's resistance works like penetration, never as own defence. */
+const ENEMY_RESISTANCE_RE =
+  /(?:\benemies\b.*?\bhave\s+-\d+%\s+to|\btreat\s+enemy\s+monster|\bignore\s+non-negative)\s+(elemental|cold|fire|lightning|chaos)\s+resistances?\b/i;
+
+const SKILL_LEVEL_RE =
+  /\bto\s+level\s+of\s+all\s+(elemental|cold|fire|lightning|chaos)\s+skills\b/i;
+
+const ATTACK_AND_CAST_SPEED_RE =
+  /\b(?:increased|more)\s+attack\s+and\s+cast\s+speed(?:\s+with\s+(elemental|cold|fire|lightning|chaos)\s+skills)?\b/i;
+
+const BOOSTED_MECHANIC_NAMES: Readonly<Record<string, MechanicTag>> = {
+  bleeding: "Bleed",
+  blind: "Blind",
+  chill: "Chill",
+  curse: "Curse",
+  daze: "Daze",
+  freeze: "Freeze",
+  ignite: "Ignite",
+  "parried debuff": "Parried",
+  pin: "Pin",
+  poison: "Poison",
+  shock: "Shock",
+};
+
+/** "Ignite Magnitude", "Duration of Ignite, Shock and Chill", "Ignites you inflict deal Damage 15% faster" */
+const MECHANIC_BOOST_RE = (() => {
+  const name = `(?:${Object.keys(BOOSTED_MECHANIC_NAMES).join("|")})s?`;
+  const names = `(${name}(?:(?:,\\s*|\\s+and\\s+)${name})*)`;
+  return new RegExp(
+    [
+      `\\b(?:increased|more)\\s+${names}\\s+(?:magnitudes?|duration)\\b`,
+      `\\b(?:increased|more)\\s+(?:magnitude|duration)\\s+of\\s+${names}\\b`,
+      `\\b${names}\\s+you\\s+inflict\\s+deals?\\s+damage\\s+\\d+%\\s+faster\\b`,
+    ].join("|"),
+    "i",
+  );
+})();
+
+const AILMENT_BOOST_RE =
+  /\b(?:increased|more)\s+(?:magnitude|duration)\s+of\s+(?:(non-damaging|damaging|elemental)\s+)?ailments\b(?!\s+on\s+beasts)|\bincreased\s+(chance)\s+to\s+inflict\s+ailments\b|\b(damaging)\s+ailments\s+deal\s+damage\s+\d+%\s+faster\b/i;
+
+const AILMENT_GROUPS: Readonly<Record<string, readonly MechanicTag[]>> = {
+  all: ["Bleed", "Chill", "Freeze", "Ignite", "Poison", "Shock"],
+  // Cold hits always chill, and freezing builds up. Neither has a chance.
+  chance: ["Bleed", "Ignite", "Poison", "Shock"],
+  damaging: ["Bleed", "Ignite", "Poison"],
+  elemental: ["Chill", "Freeze", "Ignite", "Shock"],
+  "non-damaging": ["Chill", "Freeze", "Shock"],
+};
+
+/** Not "Ballista Immobilisation buildup", which only boosts one kind of skill. */
+const IMMOBILISATION_BUILDUP_RE =
+  /\bincreased\s+immobilisation\s+buildup\b/i;
+
+/** "Second Trap: ..." only applies to a trap. */
+const TRAP_BONUS_RE = /^\w+\s+trap:/i;
+
+/** Mechanics a line makes stronger, longer, or faster. A line may name several. */
+function extractBoostedMechanics(lower: string): ParsedOffensiveEffect[] {
+  if (TRAP_BONUS_RE.test(lower)) return [];
+  const boost = lower.match(MECHANIC_BOOST_RE);
+  if (boost) {
+    return (boost[1] ?? boost[2] ?? boost[3] ?? "")
+      .split(/,\s*|\s+and\s+/)
+      .flatMap((name) => BOOSTED_MECHANIC_NAMES[name.replace(/s$/, "")] ?? [])
+      .map((mechanic) => ({ kind: "mechanic", mechanic }));
+  }
+  const ailments = lower.match(AILMENT_BOOST_RE);
+  let group: readonly MechanicTag[] = [];
+  if (ailments) {
+    group = AILMENT_GROUPS[ailments.slice(1).find(Boolean) ?? "all"] ?? [];
+  } else if (IMMOBILISATION_BUILDUP_RE.test(lower)) {
+    group = IMMOBILISING_MECHANICS;
+  }
+  return group.map((mechanic) => ({
+    kind: "mechanic",
+    mechanic,
+    isGroupMember: true,
+  }));
+}
+
 function extractOffensiveEffects(
   lower: string,
   isSelfDefensive: boolean,
@@ -900,6 +1009,17 @@ function extractOffensiveEffects(
               : "Elemental";
     effects.push({ kind: "penetration", damageType });
   }
+  const enemyResistance = lower.match(ENEMY_RESISTANCE_RE)?.[1];
+  if (enemyResistance) {
+    effects.push({
+      kind: "penetration",
+      damageType: ELEMENT_NAMES[enemyResistance]!,
+    });
+  }
+  const levelType = lower.match(SKILL_LEVEL_RE)?.[1];
+  if (levelType) {
+    effects.push({ kind: "skillLevel", damageType: ELEMENT_NAMES[levelType]! });
+  }
 
   // 3. Speed
   if (/\b(?:increased|more)\s+skill\s+speed\b/i.test(lower)) {
@@ -911,6 +1031,15 @@ function extractOffensiveEffects(
     if (/\b(?:increased|more)\s+cast\s+speed\b/i.test(lower)) {
       effects.push({ kind: "castSpeed" });
     }
+  }
+
+  const attackAndCastSpeed = lower.match(ATTACK_AND_CAST_SPEED_RE);
+  if (attackAndCastSpeed) {
+    const damageType = ELEMENT_NAMES[attackAndCastSpeed[1] ?? ""];
+    effects.push({
+      kind: "attackAndCastSpeed",
+      ...(damageType !== undefined ? { damageType } : {}),
+    });
   }
 
   // 4. Crit & Accuracy
@@ -1014,7 +1143,7 @@ function extractOffensiveEffects(
     effects.push({ kind: "mechanic", mechanic: "Bleed" });
   }
   if (
-    /\bchance\s+to\s+poison\b|\bmagnitude\s+of\s+poison\b|\bpoison\s+duration\b|\badditional\s+poison\b|\bmaximum\s+number\s+of\s+poisons?\b/i.test(
+    /\bchance\s+to\s+poison\b|\bmagnitude\s+of\s+poison\b|\bpoison\s+duration\b|\badditional\s+poison\b|\baffected\s+by\s+\+\d+\s+of\s+your\s+poisons\b|\bmaximum\s+number\s+of\s+poisons?\b/i.test(
       lower,
     )
   ) {
@@ -1060,17 +1189,25 @@ function extractOffensiveEffects(
   if (/\bchance\s+to\s+maim\b|\bmaimed\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Maim" });
   }
-  if (/\bendurance\s+charge/i.test(lower)) {
-    effects.push({ kind: "mechanic", mechanic: "EnduranceCharge" });
-  }
-  if (/\bfrenzy\s+charge/i.test(lower)) {
-    effects.push({ kind: "mechanic", mechanic: "FrenzyCharge" });
-  }
-  if (/\bpower\s+charge/i.test(lower)) {
-    effects.push({ kind: "mechanic", mechanic: "PowerCharge" });
+  // "Gain Power Charges instead of Frenzy Charges" swaps charges, it does not add any.
+  if (!/\bcharges\s+instead\s+of\b/i.test(lower)) {
+    if (/\bendurance\s+charge/i.test(lower)) {
+      effects.push({ kind: "mechanic", mechanic: "EnduranceCharge" });
+    }
+    if (/\bfrenzy\s+charge/i.test(lower)) {
+      effects.push({ kind: "mechanic", mechanic: "FrenzyCharge" });
+    }
+    if (/\bpower\s+charge/i.test(lower)) {
+      effects.push({ kind: "mechanic", mechanic: "PowerCharge" });
+    }
   }
   if (/\bcorpses?\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Corpse" });
+  }
+  for (const boosted of extractBoostedMechanics(lower)) {
+    if (!effects.some(({ mechanic }) => mechanic === boosted.mechanic)) {
+      effects.push(boosted);
+    }
   }
 
   // 8. Damage modifiers (avoid matching defensive "Damage taken" or already-matched "Extra Damage" / "Penetrates")
@@ -1474,10 +1611,13 @@ function resolveConditionTemplates(
         state = context.hasShieldSkill ? "met" : "open";
         break;
       case "state":
-        state =
-          tpl.value && context.producedMechanics.has(tpl.value as MechanicTag)
-            ? "met"
-            : "missing";
+        state = (
+          tpl.value === IMMOBILISED_STATE
+            ? IMMOBILISING_MECHANICS
+            : [tpl.value as MechanicTag]
+        ).some((mechanic) => context.producedMechanics.has(mechanic))
+          ? "met"
+          : "missing";
         break;
       default:
         state = "missing";
@@ -1617,6 +1757,16 @@ function matchEffectToSlot(
       return slot.isAttack && slot.hasAttackOrCastTime ? "direct" : undefined;
     case "castSpeed":
       return slot.isSpell && slot.hasAttackOrCastTime ? "direct" : undefined;
+    case "attackAndCastSpeed":
+      return (slot.isAttack || slot.isSpell) &&
+        slot.hasAttackOrCastTime &&
+        (!effect.damageType || slot.damageTypes.has(effect.damageType))
+        ? "direct"
+        : undefined;
+    case "skillLevel":
+      return effect.damageType && slot.damageTypes.has(effect.damageType)
+        ? "direct"
+        : undefined;
     case "crit":
       return slot.isDamaging && slot.hasAttackOrCastTime ? "direct" : undefined;
     case "accuracy":
@@ -1686,7 +1836,9 @@ function collectMatchedFocusGoals(
           (e) =>
             (e.kind === "damageType" ||
               e.kind === "extraDamage" ||
-              e.kind === "penetration") &&
+              e.kind === "penetration" ||
+              e.kind === "skillLevel" ||
+              e.kind === "attackAndCastSpeed") &&
             (e.damageType === dt ||
               (e.damageType === "Elemental" &&
                 (dt === "Cold" || dt === "Fire" || dt === "Lightning"))),
@@ -1772,7 +1924,8 @@ function collectMatchedFocusGoals(
           isMatch =
             hasEffectKind("skillSpeed") ||
             hasEffectKind("attackSpeed") ||
-            hasEffectKind("castSpeed");
+            hasEffectKind("castSpeed") ||
+            hasEffectKind("attackAndCastSpeed");
           break;
         case "Warcry":
           isMatch = hasEffectKind("warcry");
@@ -1991,6 +2144,7 @@ export function assessPassives(
           if (
             effect.kind === "mechanic" &&
             effect.mechanic &&
+            !effect.isGroupMember &&
             comboByMechanic.has(effect.mechanic)
           ) {
             targetComboSet.add(effect.mechanic);

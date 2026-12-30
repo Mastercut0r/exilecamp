@@ -55,6 +55,19 @@ const wolf = judge(REFERENCE_WOLF_BUILD);
 const bow = judge(REFERENCE_BOW_BUILD);
 const noSkills = judge({ ...REFERENCE_WOLF_BUILD, skillSlots: [] });
 const noGoals = judge({ ...REFERENCE_WOLF_BUILD, focusTags: [] });
+const withSkills = (...skillIds: string[]) =>
+  judge({
+    ...REFERENCE_BOW_BUILD,
+    skillSlots: skillIds.map((skillId) => ({
+      id: `slot-${skillId}`,
+      role: "payoff",
+      skillId,
+      variants: [],
+    })),
+  });
+/** Chaos damage over time: no hits, no elements, nothing that immobilises. */
+const contagion = withSkills("Contagion");
+const flameWall = withSkills("FlameWall");
 
 const codes = ({ reasons }: PassiveVerdict) => reasons.map(({ code }) => code);
 const paramsOf = ({ reasons }: PassiveVerdict, code: string) =>
@@ -191,6 +204,90 @@ describe("createPassiveVerdicts", () => {
   it("tells what a passive is for, even if it does not fit", () => {
     expect(bow.byName("Growing Swarm").purpose.topics).toEqual(["skill.minion"]);
     expect(bow.byName("Pure Energy").purpose.pillars).toEqual(["energyShield"]);
+  });
+});
+
+describe("effects that are easy to misread (#268)", () => {
+  it.each([
+    // The resistance is the enemy's, not the player's.
+    ["wolf", wolf, "Dimensional Weakspot", "fits", ["passive.supportsSkills"]],
+    ["bow", bow, "Dimensional Weakspot", "fits", ["passive.supportsSkills"]],
+    ["contagion", contagion, "Dimensional Weakspot", "noFit", ["verdict.unusedDamage"]],
+    ["bow", bow, "Heavy Frost", "wouldFit", ["verdict.needsMechanic"]],
+    // Freezing immobilises, too.
+    ["wolf", wolf, "Lockdown", "fits", ["passive.supportsSkills"]],
+    ["wolf", wolf, "Spirit of the Bear", "fits", ["passive.supportsSkills"]],
+    ["contagion", contagion, "Lockdown", "wouldFit", ["verdict.needsMechanic"]],
+    // Skill levels
+    ["wolf", wolf, "Endless Blizzard", "fits", ["passive.supportsSkills"]],
+    ["bow", bow, "Endless Blizzard", "noFit", ["verdict.unusedDamage"]],
+    ["contagion", contagion, "Dark Entries", "fits", ["passive.supportsSkills"]],
+    // Other wordings of known effects
+    ["flame wall", flameWall, "Burnout", "fits", ["passive.supportsSkills"]],
+    ["wolf", wolf, "Burnout", "noFit", ["verdict.unusedMechanics"]],
+    ["flame wall", flameWall, "Immolation", "fits", ["passive.supportsSkills"]],
+    ["wolf", wolf, "Breaking Point", "fits", ["passive.supportsSkills"]],
+    ["bow", bow, "General Electric", "fits", ["passive.supportsSkills"]],
+    ["wolf", wolf, "Master of Hexes", "noFit", ["verdict.unusedMechanics"]],
+    // Needs a totem, no matter when it was summoned
+    ["wolf", wolf, "Ancestral Alacrity", "wouldFit", ["passive.missingCondition"]],
+    // Swaps charges and adds none
+    ["wolf", wolf, "Resonance", "unknown", ["verdict.unknown"]],
+  ] as const)("%s: judges %s as %s", (_build, { byName }, name, kind, expected) => {
+    const verdict = byName(name);
+    expect(verdict.verdict).toBe(kind);
+    expect(codes(verdict)).toEqual(expect.arrayContaining([...expected]));
+  });
+
+  it("raises only the levels of skills of that kind", () => {
+    expect(wolf.byName("Endless Blizzard").purpose.slotIds).toEqual([
+      "slot-lunar-assault",
+      "slot-arctic-howl",
+      "slot-shred",
+      "slot-herald-of-ice",
+    ]);
+  });
+
+  it("names every mechanic that would immobilise", () => {
+    expect(paramsOf(contagion.byName("Lockdown"), "verdict.needsMechanic")).toEqual({
+      topics: "mechanic.Freeze,mechanic.Pin,mechanic.Stun",
+    });
+  });
+
+  it("needs only one of the mechanics a line boosts", () => {
+    // "Duration of Ignite, Shock and Chill": the wolf only chills.
+    expect(wolf.byName("Exploit").purpose.slotIds).toContain("slot-lunar-assault");
+  });
+
+  it("does not put a passive for all ailments into the combo of one of them", () => {
+    // "Magnitude of Ailments you inflict against Marked Enemies" belongs to the mark.
+    expect(paramsOf(wolf.byName("The Noble Wolf"), "passive.supportsCombo")).toEqual({
+      mechanic: "Mark",
+    });
+  });
+
+  it("does not count a weakened effect as a benefit", () => {
+    // "20% reduced Magnitude of Poison you inflict", "20% reduced Poison Duration"
+    for (const [name, statIndex] of [["Stacking Toxins", 1], ["Building Toxins", 0]] as const) {
+      expect(wolf.byName(name).drawbackStatIndexes).toContain(statIndex);
+    }
+  });
+
+  it("offers what the search recommends", () => {
+    const input = { tree, buildPlan: REFERENCE_WOLF_BUILD, catalog };
+    const offered = assessPassives(input).groups.flatMap(({ nodeIds }) =>
+      nodeIds.map(nameOf),
+    );
+    expect(offered).toEqual(
+      expect.arrayContaining([
+        "Dimensional Weakspot",
+        "Lockdown",
+        "Spirit of the Bear",
+        "Endless Blizzard",
+        "Breaking Point",
+      ]),
+    );
+    expect(offered).not.toContain("Resonance");
   });
 });
 

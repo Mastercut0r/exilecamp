@@ -35,6 +35,23 @@ describe("passive planner texts", () => {
     }
   });
 
+  it("names all mechanics that immobilise as alternatives", () => {
+    const describe = (locale: (typeof LOCALES)[number], reason: PassiveFitReason) =>
+      describeReason(reason, { locale, skillNames: [] });
+    const card: PassiveFitReason = {
+      code: "passive.missingCondition",
+      params: { kind: "state", value: "Immobilised" },
+    };
+    const search: PassiveFitReason = {
+      code: "verdict.needsMechanic",
+      params: { topics: "mechanic.Freeze,mechanic.Pin,mechanic.Stun" },
+    };
+    for (const reason of [card, search]) {
+      expect(describe("de", reason)).toMatch(/, .+ oder /);
+      expect(describe("en", reason)).toMatch(/Freeze, .+, or /);
+    }
+  });
+
   it("never shows internal ids for the reasons of real builds", () => {
     const tree = buildPassiveTreeIndex(POE2_TREE);
     const seen = new Set<string>();

@@ -1,4 +1,6 @@
 import {
+  IMMOBILISED_STATE,
+  IMMOBILISING_MECHANICS,
   MECHANIC_TAGS,
   getFocusTagLabel,
   type MechanicTag,
@@ -71,8 +73,12 @@ export interface PassivePlannerCopy {
   readonly drawback: (stats: readonly string[]) => string;
 }
 
-function joinList(items: readonly string[], locale: SupportedLocale): string {
-  return new Intl.ListFormat(locale, { type: "conjunction" }).format(items);
+function joinList(
+  items: readonly string[],
+  locale: SupportedLocale,
+  type: Intl.ListFormatType = "conjunction",
+): string {
+  return new Intl.ListFormat(locale, { type }).format(items);
 }
 
 const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
@@ -385,8 +391,14 @@ function describeMissing(
         : "Only after other passives unlock it.";
     case "timeWindow":
     case "state":
-      if (value && isMechanicTag(value)) {
-        const mechanic = getMechanicLabel(value, locale);
+      if (value === IMMOBILISED_STATE || (value && isMechanicTag(value))) {
+        const mechanic = joinList(
+          (value === IMMOBILISED_STATE ? IMMOBILISING_MECHANICS : [value]).map(
+            (id) => getMechanicLabel(id, locale),
+          ),
+          locale,
+          "disjunction",
+        );
         return de
           ? `Dein Build erzeugt noch nicht: ${mechanic}.`
           : `Your build does not create this yet: ${mechanic}.`;
@@ -461,7 +473,11 @@ const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
 };
 
 /** Topics arrive as one comma-separated list, e.g. "damage.Fire,damage.Chaos". */
-function describeTopics(topics: string, locale: SupportedLocale): string {
+function describeTopics(
+  topics: string,
+  locale: SupportedLocale,
+  type?: Intl.ListFormatType,
+): string {
   const labels = topics.split(",").map((topic) => {
     const [group, id = ""] = topic.split(".");
     if (group === "mechanic" && isMechanicTag(id)) {
@@ -472,7 +488,7 @@ function describeTopics(topics: string, locale: SupportedLocale): string {
     }
     return SKILL_TOPIC_LABELS[id as PassiveSkillTopic]?.[locale] ?? id;
   });
-  return joinList(labels, locale);
+  return joinList(labels, locale, type);
 }
 
 /** Picks the wording for one, two, or more topics. */
@@ -533,10 +549,11 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     locale === "de"
       ? `Könnte helfen bei: ${describePillars(pillar, locale)}.`
       : `Could help with ${describePillars(pillar, locale)}.`,
+  // Several mechanics mean that any one of them is enough.
   "verdict.needsMechanic": ({ topics = "" }, { locale }) =>
     locale === "de"
-      ? `Setzt ${describeTopics(topics, locale)} voraus. Keiner deiner Skills ist darauf ausgelegt.`
-      : `Requires ${describeTopics(topics, locale)}. None of your skills is built for it.`,
+      ? `Setzt ${describeTopics(topics, locale, "disjunction")} voraus. Keiner deiner Skills ist darauf ausgelegt.`
+      : `Requires ${describeTopics(topics, locale, "disjunction")}. None of your skills is built for it.`,
   "verdict.dependsOn": ({ condition = "" }, { locale }) => {
     const isScaling = /^(?:per|for each)\b/i.test(condition);
     return locale === "de"
