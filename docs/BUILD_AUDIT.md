@@ -179,7 +179,7 @@ stehende Fall (`summary.ranking.deviations`)
 | 8, 5 | Entangle × Upheaval | 127/127 | **Fehler.** Die zusätzlichen Spalten fehlen ebenso. |
 | 1, 9 | Animus Exchange × Second Wind II | 16/16 | **Fehler.** Die doppelten Einsätze fehlen als Wirkung. |
 | 29, 1 | Cluster Grenade × Multishot II | 155/155 | **Fehler.** Zwei weitere Projektile sind erkannt, wiegen den Schadensnachteil aber nicht auf. |
-| 21, 7 | Boneshatter × Impact Shockwave | 171/174 | **Fehler.** Gilt als unmöglich, weil der Skill keine Betäubung aufbaut. Er löst bei vorbereiteten Gegnern aber selbst eine schwere Betäubung aus. |
+| 21, 7 | Boneshatter × Impact Shockwave | 171/174 | **Fehler.** Gilt als unmöglich, weil der Skill keine Betäubung aufbaut. Er löst bei vorbereiteten Gegnern aber selbst eine schwere Betäubung aus (#277). |
 | 10, 1 | Maul × Concentrated Area | 171/171 | **Fehlender Kontext.** Der Audit rät Setup, die Gruppe ist vermutlich der Hauptangriff. Mit Boss/Payoff steht der Support auf Platz 20. |
 | 1, 7 | Mana Remnants × Direstrike I | 20/20 | **Fehlender Kontext.** Lohnt nur in einem Build, der dauerhaft bei niedrigem Leben spielt. Das weiß der Audit nicht. |
 | 12, 15 | Herald of Ice × Lightning Attunement | 118/118 | **Spielerentscheidung.** Der Support halbiert den Kälteschaden. Zusammen mit Shock geht es vermutlich ums Schocken und nicht um Schaden. |
@@ -192,10 +192,10 @@ stehende Fall (`summary.ranking.deviations`)
   die Pipeline nur Nachteile und keine Wirkung (`effects` leer). Familien ohne jede gelesene Wirkung,
   aber mit einem Nachteil außer Manakosten, stecken 52-mal in den Builds und
   stehen bei uns kein einziges Mal in den ersten 10. Allein Spell Cascade nutzen
-  11 der 34 Builds.
+  11 der 34 Builds (#275).
 - Bei 75 von 154 dauerhaften Buffs belegen allgemeine Supports wie Mysticism oder
   Cool Headed alle ersten fünf Plätze. Supports, die genau diesen Skill verbessern,
-  stehen dahinter, etwa Remnant Potency bei Mana Remnants auf Platz 15 von 20.
+  stehen dahinter, etwa Remnant Potency bei Mana Remnants auf Platz 15 von 20 (#276).
 - Elemental Armament steht bei rein physischen Angriffen weit hinten, wird dort
   aber oft genutzt. Der Elementarschaden kommt dann von der Waffe. Das bleibt
   fehlender Kontext.
