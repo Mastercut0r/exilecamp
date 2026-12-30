@@ -1,0 +1,107 @@
+import type {
+  SupportGain,
+  SupportGainClass,
+  SupportGainReason,
+  SupportedLocale,
+} from "@poe2-planner/domain";
+
+type Texts<Key extends string> = Readonly<
+  Record<SupportedLocale, Readonly<Record<Key, string>>>
+>;
+
+const CLASS_LABELS: Texts<SupportGainClass> = {
+  en: {
+    high: "Large gain",
+    medium: "Medium gain",
+    low: "Small gain",
+    none: "Hardly any gain",
+    unquantified: "Gain not quantifiable",
+  },
+  de: {
+    high: "Großer Gewinn",
+    medium: "Mittlerer Gewinn",
+    low: "Kleiner Gewinn",
+    none: "Kaum Gewinn",
+    unquantified: "Gewinn nicht bezifferbar",
+  },
+};
+
+const REASON_TEXTS: Texts<SupportGainReason> = {
+  en: {
+    damage: "More damage.",
+    conditionalDamage: "More damage, but only under a condition.",
+    penetration: "Penetrates resistances, so it depends on the enemy.",
+    rage: "Generates Rage, which raises attack damage.",
+    netLessDamage: "Less damage overall.",
+    gemLevel: "One more level raises this skill's damage.",
+    gemLevelBreakpoint:
+      "Going from level 20 to 21 raises the damage and adds another beam or projectile.",
+    buffDuration: "The effect lasts longer.",
+    buffUptime: "The buff is active more often.",
+    cooldown: "The skill is ready more often.",
+    speed: "The skill is used faster.",
+    cooldownLimitedSpeed: "Faster to use, but the cooldown limits the benefit.",
+    area: "Hits a larger area.",
+    control: "Strengthens control or status effects.",
+    cost: "Lowers the cost.",
+    survival: "Helps with survival or comfort.",
+    unprovenTrigger:
+      "The bonus needs a trigger that this skill does not reliably provide.",
+  },
+  de: {
+    damage: "Mehr Schaden.",
+    conditionalDamage: "Mehr Schaden, aber nur unter einer Bedingung.",
+    penetration: "Durchdringt Widerstände, hängt also vom Gegner ab.",
+    rage: "Erzeugt Rausch, der den Angriffsschaden erhöht.",
+    netLessDamage: "Unterm Strich weniger Schaden.",
+    gemLevel: "Eine Stufe mehr erhöht den Schaden dieses Skills.",
+    gemLevelBreakpoint:
+      "Von Stufe 20 auf 21 steigt der Schaden, und ein weiterer Strahl oder ein weiteres Projektil kommt dazu.",
+    buffDuration: "Die Wirkung hält länger.",
+    buffUptime: "Der Buff ist öfter aktiv.",
+    cooldown: "Der Skill ist öfter bereit.",
+    speed: "Der Skill wird schneller ausgeführt.",
+    cooldownLimitedSpeed:
+      "Schneller ausgeführt, aber die Abklingzeit begrenzt den Nutzen.",
+    area: "Trifft eine größere Fläche.",
+    control: "Verstärkt Kontrolle oder Zustände.",
+    cost: "Senkt die Kosten.",
+    survival: "Hilft beim Überleben oder beim Komfort.",
+    unprovenTrigger:
+      "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
+  },
+};
+
+/** Texts for gains that turn out to be zero or negative. */
+const NO_GAIN_TEXTS: Texts<"none" | "negative" | "uptime"> = {
+  en: {
+    none: "Changes nothing that counts for this skill.",
+    negative: "The drawback outweighs the benefit.",
+    uptime: "The buff already lasts until the cooldown is over.",
+  },
+  de: {
+    none: "Ändert nichts, was bei diesem Skill zählt.",
+    negative: "Der Nachteil überwiegt.",
+    uptime: "Der Buff hält schon jetzt bis zum Ende der Abklingzeit.",
+  },
+};
+
+export function getSupportGainLabel(
+  gainClass: SupportGainClass,
+  locale: SupportedLocale,
+): string {
+  return CLASS_LABELS[locale][gainClass];
+}
+
+export function getSupportGainText(
+  { gainClass, primary }: SupportGain,
+  locale: SupportedLocale,
+): string {
+  if (gainClass === "none" || !primary) {
+    if (primary?.reason === "buffUptime") return NO_GAIN_TEXTS[locale].uptime;
+    // A gain that still ends up in this class was cancelled out by a drawback.
+    const isUnchanged = !primary || Math.abs(primary.percent ?? 1) < 1;
+    return NO_GAIN_TEXTS[locale][isUnchanged ? "none" : "negative"];
+  }
+  return REASON_TEXTS[locale][primary.reason];
+}

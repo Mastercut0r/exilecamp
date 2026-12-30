@@ -26,6 +26,12 @@ declare module "virtual:poe2-skills" {
   export const POE2_SKILLS: readonly SkillDefinition[];
 }
 
+declare module "virtual:poe2-skill-levels" {
+  import type { GeneratedSkillLevelsDataset } from "@poe2-planner/domain";
+
+  export const POE2_SKILL_LEVELS: GeneratedSkillLevelsDataset;
+}
+
 declare module "virtual:poe2-supports" {
   import type { SupportDefinition } from "@poe2-planner/domain";
 

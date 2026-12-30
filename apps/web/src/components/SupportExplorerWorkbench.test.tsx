@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { getUiMessages } from "../i18n/messages";
+import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { SupportExplorerWorkbench } from "./SupportExplorerWorkbench";
 
 /**
@@ -829,6 +830,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         focusTags: [],
         buildProducedMechanics: ["Freeze", "Chill"],
         locale: "de",
+        skillLevels: SKILL_LEVEL_INDEX,
       },
     ).groupsByCategory.recommended;
     expect(getRenderedCardHeadings()).toHaveLength(domainRecommended.length);

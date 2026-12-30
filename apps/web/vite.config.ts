@@ -12,6 +12,8 @@ const VIRTUAL_TREE_ID = "virtual:poe2-tree";
 const RESOLVED_VIRTUAL_TREE_ID = `\0${VIRTUAL_TREE_ID}`;
 const VIRTUAL_SKILLS_ID = "virtual:poe2-skills";
 const RESOLVED_VIRTUAL_SKILLS_ID = `\0${VIRTUAL_SKILLS_ID}`;
+const VIRTUAL_SKILL_LEVELS_ID = "virtual:poe2-skill-levels";
+const RESOLVED_VIRTUAL_SKILL_LEVELS_ID = `\0${VIRTUAL_SKILL_LEVELS_ID}`;
 const VIRTUAL_SUPPORTS_ID = "virtual:poe2-supports";
 const RESOLVED_VIRTUAL_SUPPORTS_ID = `\0${VIRTUAL_SUPPORTS_ID}`;
 const VIRTUAL_SCALING_GLOSSARY_ID = "virtual:poe2-scaling-glossary";
@@ -27,6 +29,10 @@ const TREE_JSON_PATH = resolve(CURRENT_DIR, "../../data/generated/tree.json");
 const SKILLS_JSON_PATH = resolve(
   CURRENT_DIR,
   "../../data/generated/skills.json",
+);
+const SKILL_LEVELS_JSON_PATH = resolve(
+  CURRENT_DIR,
+  "../../data/generated/skill-levels.json",
 );
 const SUPPORTS_JSON_PATH = resolve(
   CURRENT_DIR,
@@ -53,6 +59,7 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === VIRTUAL_SKILLS_ID) {
         return RESOLVED_VIRTUAL_SKILLS_ID;
       }
+      if (id === VIRTUAL_SKILL_LEVELS_ID) return RESOLVED_VIRTUAL_SKILL_LEVELS_ID;
       if (id === VIRTUAL_SUPPORTS_ID) {
         return RESOLVED_VIRTUAL_SUPPORTS_ID;
       }
@@ -92,6 +99,10 @@ function poe2DataVirtualModulesPlugin(): Plugin {
         const raw = readFileSync(SKILLS_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as { skills: unknown };
         return `export const POE2_SKILLS = ${JSON.stringify(parsed.skills)};\n`;
+      }
+      if (id === RESOLVED_VIRTUAL_SKILL_LEVELS_ID) {
+        const raw = JSON.stringify(JSON.parse(readFileSync(SKILL_LEVELS_JSON_PATH, "utf8")));
+        return `export const POE2_SKILL_LEVELS = JSON.parse(${JSON.stringify(raw)});\n`;
       }
       if (id === RESOLVED_VIRTUAL_SUPPORTS_ID) {
         const raw = readFileSync(SUPPORTS_JSON_PATH, "utf8");

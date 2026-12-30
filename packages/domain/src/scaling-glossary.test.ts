@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ScalingGlossaryEntry, SupportDefinition } from "./data-types.js";
+import type { SkillLevelIndex } from "./skill-levels.js";
 import {
   buildScalingGlossaryIndex,
   getScalingGlossaryCategoryLabel,
@@ -288,7 +289,7 @@ describe("scaling glossary key resolution & lookups", () => {
 });
 
 describe("evaluateSupportVariant gemLevel orientation handling", () => {
-  it("keeps transparent ~10% per level hit orientation while preserving gemLevel glossaryKey", () => {
+  it("uses the skill's own level values while preserving gemLevel glossaryKey", () => {
     const fireMastery: SupportDefinition = {
       id: "FireMasterySupport",
       name: "Fire Mastery",
@@ -326,6 +327,17 @@ describe("evaluateSupportVariant gemLevel orientation handling", () => {
       isCurated: false,
     };
 
+    const skill = { grantedEffectId: "FireSlash", skillTypes: ["Attack", "Fire"] };
+    const skillLevels: SkillLevelIndex = new Map([
+      [
+        "FireSlash",
+        {
+          effectId: "FireSlash",
+          maxLevel: 21,
+          parts: [{ damageMultiplier: [...Array<number>(20).fill(2), 2.1], stats: [] }],
+        },
+      ],
+    ]);
     const evaluation = evaluateSupportVariant(
       {
         id: "v1",
@@ -333,17 +345,18 @@ describe("evaluateSupportVariant gemLevel orientation handling", () => {
         supportIds: [fireMastery.id],
       },
       [fireMastery],
+      { skill, skillLevels },
     );
 
-    expect(evaluation.damage.hitMultiplier).toBe(1.1);
-    expect(evaluation.damage.hitPercentDelta).toBe(10);
+    expect(evaluation.damage.hitMultiplier).toBe(1.05);
+    expect(evaluation.damage.hitPercentDelta).toBe(5);
     expect(evaluation.damage.breakdown).toHaveLength(1);
     expect(evaluation.damage.breakdown[0]).toMatchObject({
       supportId: "FireMasterySupport",
       label: "+1 to Skill Gem Level",
       glossaryKey: "gemLevel",
-      percentDelta: 10,
-      multiplier: 1.1,
+      percentDelta: 5,
+      multiplier: 1.05,
     });
 
     const glossary = buildScalingGlossaryIndex(SAMPLE_GLOSSARY);

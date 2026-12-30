@@ -97,6 +97,7 @@ Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit de
   - *Komfort & Defensive* (Mana, Leech, schnellerer Wind-up, Movement)
   - Gruppierung nach `gemFamily` (z. B. *Rapid Attacks I / II* zusammengefasst, um Duplikat-Rauschen zu vermeiden).
   - Kontext-Priorisierung: Für einen `Setup`-Skill rücken Buildup/Speed/AoE nach oben, für einen `Payoff`-Skill Burst/Multiplikatoren – unabhängig davon, ob es ein aktiver Skill oder ein offensiver Spirit-Skill (z. B. *Herald of Ice*) ist.
+  - **Gewinn am Skill:** Die Reihenfolge folgt dem geschätzten relativen Gewinn für genau diesen Skill, der Fokus gewichtet nur die Bereiche. Die Karte zeigt eine grobe Klasse mit kurzem Grund, keine DPS. Modell und Annahmen stehen in `docs/SUPPORT_EVIDENCE.md` (#231).
 - **Side-by-Side Varianten-Vergleich (2–3 Varianten):**
   - Vergleich über mehrere Dimensionen: *relativer Schadens-Faktor (Orientierungswert)*, *Speed/Spielgefühl*, *AoE/Clear*, *Kontrolle/Synergie*, *Mana-Kosten & Trade-offs*.
 - **Rückkopplung ins Makro-Board:**

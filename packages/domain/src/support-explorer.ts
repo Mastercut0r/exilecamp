@@ -8,6 +8,7 @@ import {
 } from "./build-plan.js";
 import type {
   MechanicTag,
+  SecondarySkillDefinition,
   SkillDefinition,
   SupportDefinition,
   SupportEffectKind,
@@ -76,6 +77,8 @@ import {
   type SupportRankingSignals,
   type TargetSkillProfile,
 } from "./support-ranking.js";
+import { evaluateSupportGain, type SupportGain } from "./support-gain.js";
+import type { SkillLevelIndex } from "./skill-levels.js";
 
 export {
   DEFAULT_SUPPORT_SOCKETS,
@@ -264,6 +267,8 @@ export interface SupportExplorerQueryOptions {
   readonly buildProducedMechanics?: readonly MechanicTag[];
   /** Optional build context used to flag supports already used in other skill slots. */
   readonly buildContext?: SupportExplorerBuildContext;
+  /** Values per gem level. Without them, further gem levels are not quantified. */
+  readonly skillLevels?: SkillLevelIndex;
 }
 
 type ConditionRule = (typeof CONDITION_RULES)[number];
@@ -414,6 +419,8 @@ export interface ExploredSupportVariant {
   readonly desiredEffects: readonly SupportDesiredEffect[];
   /** Transparent role- and context-aware recommendation score for this specific variant. */
   readonly recommendationScore: number;
+  /** Rough gain for the supported skill, the main part of the score. */
+  readonly gain: SupportGain;
   /** Deterministically prioritized, typed ranking reasons derived from the scoring rules for this variant. */
   readonly rankingReasons: readonly SupportRankingReason[];
   /** Highest-priority ranking reason for this variant, if any. */
@@ -506,107 +513,7 @@ export interface SupportExplorerResult {
   };
 }
 
-const ROLE_INTENT_WEIGHTS: Readonly<
-  Record<SkillRole, Readonly<Record<SupportIntent, number>>>
-> = {
-  clear: {
-    clearAoe: 34,
-    damage: 28,
-    controlSynergy: 18,
-    utilityDefense: 16,
-  },
-  setup: {
-    controlSynergy: 40,
-    utilityDefense: 18,
-    clearAoe: 16,
-    damage: 6,
-  },
-  payoff: {
-    damage: 42,
-    controlSynergy: 16,
-    clearAoe: 8,
-    utilityDefense: 6,
-  },
-  utility: {
-    utilityDefense: 40,
-    controlSynergy: 26,
-    clearAoe: 10,
-    damage: 4,
-  },
-  spirit: {
-    utilityDefense: 34,
-    controlSynergy: 28,
-    damage: 20,
-    clearAoe: 14,
-  },
-};
-
-const ROLE_BONUS_EFFECT_KINDS: Readonly<
-  Record<SkillRole, ReadonlySet<SupportEffectKind>>
-> = {
-  clear: new Set<SupportEffectKind>([
-    "areaOfEffect",
-    "additionalProjectiles",
-    "projectileModifier",
-    "chain",
-    "fork",
-    "pierce",
-    "aftershock",
-    "moreSpeed",
-    "increasedSpeed",
-    "moreDamage",
-    "gemLevel",
-    "penetration",
-  ]),
-  setup: new Set<SupportEffectKind>([
-    "ailmentBuildup",
-    "armourBreak",
-    "stunBuildup",
-    "chargeGeneration",
-    "moreSpeed",
-    "increasedSpeed",
-    "areaOfEffect",
-  ]),
-  payoff: new Set<SupportEffectKind>([
-    "moreDamage",
-    "gemLevel",
-    "comboPayoff",
-    "damageOverTime",
-    "enemyDamageTaken",
-    "penetration",
-    "crit",
-    "addedDamage",
-  ]),
-  utility: new Set<SupportEffectKind>([
-    "duration",
-    "cooldownRecovery",
-    "reloadSpeed",
-    "manaEfficiency",
-    "defense",
-    "leechRecovery",
-  ]),
-  spirit: new Set<SupportEffectKind>([
-    "trigger",
-    "manaEfficiency",
-    "defense",
-    "ailmentBuildup",
-    "duration",
-  ]),
-};
-
 const RECOMMENDED_SCORE_THRESHOLD = 30;
-
-const DIRECT_DAMAGE_EFFECT_KINDS: ReadonlySet<SupportEffectKind> = new Set([
-  "moreDamage",
-  "increasedDamage",
-  "addedDamage",
-  "crit",
-  "penetration",
-  "damageOverTime",
-  "enemyDamageTaken",
-  "gemLevel",
-  "comboPayoff",
-]);
 
 const CHARGE_MECHANICS: readonly MechanicTag[] = [
   "PowerCharge",
@@ -617,8 +524,12 @@ const CHARGE_MECHANICS: readonly MechanicTag[] = [
 interface ScoringContext {
   readonly mainTarget: TargetSkillProfile;
   readonly socketedTargets: readonly TargetSkillProfile[];
+  /** Secondary skills of the main gem, keyed by effect ID. */
+  readonly secondaryTargets: ReadonlyMap<string, TargetSkillProfile>;
+  readonly skillLevels: SkillLevelIndex | undefined;
   readonly mainSocketedSupports: readonly SupportDefinition[];
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
+  /** Keyed by skill ID, or by effect ID for secondary skills. */
   readonly socketedSupportsBySkillId: ReadonlyMap<string, readonly SupportDefinition[]>;
   readonly role: SkillRole;
   readonly missingMechanicsSet: ReadonlySet<MechanicTag>;
@@ -658,6 +569,31 @@ interface ScoringContext {
   readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
 }
 
+/** A secondary skill in the shape of a skill, so the same rules can score it. */
+function toStandaloneSkill(
+  skill: SkillDefinition,
+  secondary: SecondarySkillDefinition,
+): SkillDefinition {
+  const {
+    secondarySkills: _secondarySkills,
+    skillParts: _skillParts,
+    coreEffects: _coreEffects,
+    castTime: _castTime,
+    ...gem
+  } = skill;
+  return {
+    ...gem,
+    grantedEffectId: secondary.effectId,
+    localizedName: secondary.localizedName ?? skill.localizedName,
+    skillTypes: secondary.skillTypes,
+    constantStats: secondary.constantStats,
+    stats: secondary.stats,
+    ...(secondary.skillParts ? { skillParts: secondary.skillParts } : {}),
+    produces: [],
+    consumes: [],
+  };
+}
+
 function buildScoringContext(
   skill: SkillDefinition,
   role: SkillRole,
@@ -668,6 +604,7 @@ function buildScoringContext(
   buildContext: SupportExplorerBuildContext | undefined,
   supportsById: ReadonlyMap<string, SupportDefinition>,
   socketedActiveSkills: readonly SkillDefinition[] = [],
+  skillLevels?: SkillLevelIndex,
 ): ScoringContext {
   const focusTagSetLower = new Set(
     focusTags.map((tag) => tag.trim().toLowerCase()).filter(Boolean),
@@ -709,6 +646,10 @@ function buildScoringContext(
     socketedSupportsBySkillId.set(activeSkill.id, []);
   }
   const hasSecondarySkills = getSupportableSecondarySkills(skill).length > 0;
+  const secondarySkills = hasSecondarySkills ? (skill.secondarySkills ?? []) : [];
+  for (const secondary of secondarySkills) {
+    socketedSupportsBySkillId.set(secondary.effectId, []);
+  }
   for (const support of resolvedSocketedSupports) {
     const { attribution } = evaluateSupportTargets(
       skill,
@@ -722,12 +663,25 @@ function buildScoringContext(
     for (const targetSkillId of attribution.supportedSocketedSkillIds) {
       socketedSupportsBySkillId.get(targetSkillId)?.push(support);
     }
+    for (const effectId of attribution.supportedSecondaryEffectIds ?? []) {
+      socketedSupportsBySkillId.get(effectId)?.push(support);
+    }
   }
 
   const mainTarget = buildTargetSkillProfile(
     skill,
     "main",
     mainSocketedSupports,
+  );
+  const secondaryTargets = new Map(
+    secondarySkills.map((secondary) => [
+      secondary.effectId,
+      buildTargetSkillProfile(
+        toStandaloneSkill(skill, secondary),
+        "secondary",
+        socketedSupportsBySkillId.get(secondary.effectId) ?? [],
+      ),
+    ]),
   );
   const socketedTargets = socketedActiveSkills.map((socketedSkill) =>
     buildTargetSkillProfile(
@@ -872,6 +826,8 @@ function buildScoringContext(
   return {
     mainTarget,
     socketedTargets,
+    secondaryTargets,
+    skillLevels,
     mainSocketedSupports,
     supportsById,
     socketedSupportsBySkillId,
@@ -2133,6 +2089,9 @@ interface SupportTargetScoreResult {
   readonly lunarDurationModel?: LunarBlessingDurationModel;
   readonly cardDisplay?: SupportCardDisplayDecision;
   readonly score: number;
+  readonly gain: SupportGain;
+  /** Part of `score` that comes from `gain`. */
+  readonly gainPoints: number;
   readonly fillsMissingMechanics: readonly MechanicTag[];
   readonly matchedFocusTags: readonly string[];
   readonly rankingReasons: readonly SupportRankingReason[];
@@ -2186,7 +2145,7 @@ function collectSiblingTargetConsumedMechanics(
 ): ReadonlySet<MechanicTag> {
   const consumed = new Set<MechanicTag>(ctx.otherSlotsConsumedMechanics);
   const siblingTargets =
-    target.targetKind === "main"
+    target.targetKind !== "socketed"
       ? ctx.socketedTargets
       : [
           ctx.mainTarget,
@@ -2215,47 +2174,8 @@ function scoreSupportForTarget(
   let hasBlockingConflict = false;
   const conflictedMechanics = new Set<MechanicTag>();
 
-  // 1. Role intent & effect alignment (#38 baseline)
-  // On cooldown-gated Boss/Payoff attacks, pure speed supports (without a direct
-  // hit/damage multiplier) speed up execution without shortening the cooldown,
-  // so their `"damage"` intent is weighted more conservatively than direct damage.
   const isCooldownPayoffAttack =
     ctx.role === "payoff" && target.hasOwnCooldown && target.isPrimaryAttack;
-  const hasDirectDamageEffect = support.effects.some((effect) =>
-    DIRECT_DAMAGE_EFFECT_KINDS.has(effect.kind),
-  );
-  const isSpeedOnlyDamageIntentOnCooldownPayoff =
-    isCooldownPayoffAttack &&
-    signals.speedProfile.hasPositiveSpeed &&
-    !hasDirectDamageEffect;
-
-  const intentWeights = ROLE_INTENT_WEIGHTS[ctx.role];
-  let bestIntentWeight = 0;
-  let secondaryIntentBonus = 0;
-  for (const intent of support.intents) {
-    const weight =
-      intent === "damage" && isSpeedOnlyDamageIntentOnCooldownPayoff
-        ? signals.speedProfile.isConditional
-          ? 14
-          : 24
-        : intentWeights[intent];
-    if (weight > bestIntentWeight) {
-      secondaryIntentBonus += Math.floor(bestIntentWeight * 0.25);
-      bestIntentWeight = weight;
-    } else {
-      secondaryIntentBonus += Math.floor(weight * 0.25);
-    }
-  }
-  score += bestIntentWeight + Math.min(secondaryIntentBonus, 10);
-
-  const bonusKinds = ROLE_BONUS_EFFECT_KINDS[ctx.role];
-  const matchedBonusKinds = new Set<SupportEffectKind>();
-  for (const effect of support.effects) {
-    if (bonusKinds.has(effect.kind)) {
-      matchedBonusKinds.add(effect.kind);
-    }
-  }
-  score += Math.min(matchedBonusKinds.size, 2) * 6;
 
   // 2. Open macro combo gaps (#38 baseline)
   if (ctx.role === "setup" && support.addsProduces.length > 0) {
@@ -2930,7 +2850,34 @@ function scoreSupportForTarget(
     }
   }
 
-  // 6. Build Focus-Tag matching (transparent & reflected in UI badges)
+  // 6. Relative gain of the skill in the areas this role cares about (#231)
+  const { gain, points } = evaluateSupportGain({
+    support,
+    signals,
+    target,
+    role: ctx.role,
+    gemSkill: target.targetKind === "socketed" ? target.skill : ctx.mainTarget.skill,
+    skillLevels: ctx.skillLevels,
+    lessDamageApplies: hasRelevantLessDamageDrawback(support, signals, target, ctx),
+    hasUnprovenTrigger:
+      hasBlockingConflict ||
+      reasons.some(({ code }) => code === "unprovenSelfTriggerMechanic"),
+    hasUnmetCondition: unmetExplicitTargetState > 0 || unmetImplicitTargetState > 0,
+  });
+  score += points;
+
+  // Another skill of the build needs this state itself (e.g. Shred and Freeze),
+  // so consuming it here only makes sense if this skill is the payoff.
+  if (
+    ctx.role !== "payoff" &&
+    [...signals.explicitConsumes].some((mechanic) =>
+      ctx.otherSlotsConsumedMechanics.has(mechanic),
+    )
+  ) {
+    score -= 16;
+  }
+
+  // 7. Build Focus-Tag matching (transparent & reflected in UI badges)
   const matchedFocusTags: string[] = [];
   let focusBonus = 0;
   let matchedSynergyFocusCount = 0;
@@ -3014,9 +2961,13 @@ function scoreSupportForTarget(
       }
     }
   }
-  score += Math.min(focusBonus, 34);
+  // Matching tags are worth little if the skill may never trigger the bonus.
+  const matchShare = gain.areas.some(({ reason }) => reason === "unprovenTrigger")
+    ? 0.5
+    : 1;
+  score += Math.round(Math.min(focusBonus, 34) * matchShare);
 
-  // 7. Target Skill affinity (separates primary damage types from secondary sub-effects)
+  // 8. Target Skill affinity (separates primary damage types from secondary sub-effects)
   let skillAffinityBonus = 0;
   if (!hasDamageTypeConflict) {
     const matchesPrimaryElementDirect = [...target.primaryDamageTypes].some(
@@ -3080,18 +3031,7 @@ function scoreSupportForTarget(
       skillAffinityBonus += ctx.role === "setup" ? 12 : 10;
     }
   }
-  score += Math.min(skillAffinityBonus, 20);
-
-  // 8. Role-specific trade-off sensitivity
-  if (hasPayoffLessDamage) {
-    score -= 18;
-  }
-  if (
-    ctx.role === "clear" &&
-    support.drawbacks.some((drawback) => drawback.kind === "lessArea")
-  ) {
-    score -= 18;
-  }
+  score += Math.round(Math.min(skillAffinityBonus, 20) * matchShare);
 
   // Low-friction zero-mana tie-in (subtle)
   if (support.manaMultiplier === 0) {
@@ -3100,6 +3040,8 @@ function scoreSupportForTarget(
 
   return {
     score,
+    gain,
+    gainPoints: points,
     fillsMissingMechanics,
     matchedFocusTags,
     rankingReasons: sortAndDeduplicateRankingReasons(reasons),
@@ -3115,6 +3057,12 @@ function resolveEligibleTargetsForSupport(
   const targets: TargetSkillProfile[] = [];
   if (targetFilter !== "socketed" && supportTargets.supportsMainSkill) {
     targets.push(ctx.mainTarget);
+  }
+  if (targetFilter !== "socketed") {
+    for (const effectId of supportTargets.supportedSecondaryEffectIds ?? []) {
+      const target = ctx.secondaryTargets.get(effectId);
+      if (target) targets.push(target);
+    }
   }
   if (
     targetFilter !== "main" &&
@@ -3141,7 +3089,11 @@ function resolveTargetBaselineWithoutCandidateFamily(
   const rawSocketedForTarget =
     target.targetKind === "main"
       ? ctx.mainSocketedSupports
-      : (ctx.socketedSupportsBySkillId.get(target.skill.id) ?? []);
+      : (ctx.socketedSupportsBySkillId.get(
+          target.targetKind === "secondary"
+            ? target.skill.grantedEffectId
+            : target.skill.id,
+        ) ?? []);
 
   const containsCandidateFamily = rawSocketedForTarget.some(
     (entry) =>
@@ -3190,10 +3142,13 @@ function scoreSupportForContext(
 
   let bestResult: SupportTargetScoreResult | undefined;
   let uniqueBaselineTarget: TargetSkillProfile | undefined;
+  const ownTargetCount = eligibleTargets.filter(
+    (target) => target.targetKind !== "secondary",
+  ).length;
   for (const target of eligibleTargets) {
     const { baselineTarget, otherSameSlotDependencies } =
       resolveTargetBaselineWithoutCandidateFamily(target, support, ctx);
-    if (eligibleTargets.length === 1) {
+    if (ownTargetCount === 1 && target.targetKind !== "secondary") {
       uniqueBaselineTarget = baselineTarget;
     }
     const candidate = scoreSupportForTarget(
@@ -3204,6 +3159,24 @@ function scoreSupportForContext(
       otherSameSlotDependencies,
     );
     if (
+      bestResult !== undefined &&
+      target.targetKind === "secondary" &&
+      supportTargets.supportsMainSkill
+    ) {
+      // The main skill decides on conflicts and reasons. Its secondary skill can
+      // only add to the gain.
+      if (
+        !bestResult.hasBlockingConflict &&
+        candidate.gainPoints > bestResult.gainPoints
+      ) {
+        bestResult = {
+          ...bestResult,
+          score: bestResult.score - bestResult.gainPoints + candidate.gainPoints,
+          gain: candidate.gain,
+          gainPoints: candidate.gainPoints,
+        };
+      }
+    } else if (
       bestResult === undefined ||
       candidate.score > bestResult.score
     ) {
@@ -3281,6 +3254,25 @@ function compareExploredGroups(
   }
 
   return a.gemFamily.localeCompare(b.gemFamily, "en");
+}
+
+/**
+ * Sorts groups by rank. A support whose trigger the skill is not known to cause
+ * never leads the list while another one is available. Search order is kept.
+ */
+function sortExploredGroups(
+  groups: readonly ExploredSupportGroup[],
+): readonly ExploredSupportGroup[] {
+  const sorted = [...groups].sort(compareExploredGroups);
+  const isUnproven = (group: ExploredSupportGroup) =>
+    group.rankingReasons.some(
+      (reason) => reason.code === "unprovenSelfTriggerMechanic",
+    );
+  const firstProven = sorted.findIndex((group) => !isUnproven(group));
+  if (firstProven > 0 && !sorted[0]!.searchMatch) {
+    sorted.unshift(...sorted.splice(firstProven, 1));
+  }
+  return sorted;
 }
 
 /**
@@ -3409,6 +3401,7 @@ export function exploreCompatibleSupports(
     options.buildContext,
     supportsById,
     socketedActiveSkills,
+    options.skillLevels,
   );
 
   const normalizedSearchQuery =
@@ -3535,6 +3528,7 @@ export function exploreCompatibleSupports(
         fillsMissingMechanics,
         matchedFocusTags,
         rankingReasons,
+        gain,
         effectCondition,
         lunarDurationModel,
         cardDisplay,
@@ -3580,6 +3574,7 @@ export function exploreCompatibleSupports(
           ...(lunarDurationModel ? { lunarDurationModel } : {}),
           ...(cardDisplay ? { cardDisplay } : {}),
           recommendationScore: score,
+          gain,
           rankingReasons,
           ...(primaryRankingReason ? { primaryRankingReason } : {}),
           supportTargets,
@@ -3833,21 +3828,12 @@ export function exploreCompatibleSupports(
     0,
   );
 
-  const sortedAllGroups = [...exploredGroups].sort(compareExploredGroups);
-
-  const recommended = [...categoryGroupBuckets.recommended].sort(
-    compareExploredGroups,
-  );
-  const damage = [...categoryGroupBuckets.damage].sort(compareExploredGroups);
-  const clearAoe = [...categoryGroupBuckets.clearAoe].sort(
-    compareExploredGroups,
-  );
-  const controlSynergy = [...categoryGroupBuckets.controlSynergy].sort(
-    compareExploredGroups,
-  );
-  const utilityDefense = [...categoryGroupBuckets.utilityDefense].sort(
-    compareExploredGroups,
-  );
+  const sortedAllGroups = sortExploredGroups(exploredGroups);
+  const recommended = sortExploredGroups(categoryGroupBuckets.recommended);
+  const damage = sortExploredGroups(categoryGroupBuckets.damage);
+  const clearAoe = sortExploredGroups(categoryGroupBuckets.clearAoe);
+  const controlSynergy = sortExploredGroups(categoryGroupBuckets.controlSynergy);
+  const utilityDefense = sortExploredGroups(categoryGroupBuckets.utilityDefense);
 
   const groupsByCategory: Record<
     SupportExplorerCategory,

@@ -23,6 +23,7 @@ import {
 import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
 import { VariantRadarChart } from "./VariantRadarChart";
@@ -161,6 +162,7 @@ export function SkillSlotCard({
     };
     const evaluation = evaluateSupportVariant(variantForRadar, supportsById, {
       ...(skill ? { skill } : {}),
+      skillLevels: SKILL_LEVEL_INDEX,
     });
     return normalizeVariantToRadarProfile(evaluation);
   }, [
