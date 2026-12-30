@@ -74,6 +74,7 @@ import {
   type SupportRankingReasonKind,
   type SupportRankingReasonSourceRef,
   type SupportRankingReasonTarget,
+  toStandaloneSkill,
   type SupportRankingSignals,
   type TargetSkillProfile,
 } from "./support-ranking.js";
@@ -572,31 +573,6 @@ interface ScoringContext {
    * active support variants (plus other active skills socketed in the same Meta slot).
    */
   readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
-}
-
-/** A secondary skill in the shape of a skill, so the same rules can score it. */
-function toStandaloneSkill(
-  skill: SkillDefinition,
-  secondary: SecondarySkillDefinition,
-): SkillDefinition {
-  const {
-    secondarySkills: _secondarySkills,
-    skillParts: _skillParts,
-    coreEffects: _coreEffects,
-    castTime: _castTime,
-    ...gem
-  } = skill;
-  return {
-    ...gem,
-    grantedEffectId: secondary.effectId,
-    localizedName: secondary.localizedName ?? skill.localizedName,
-    skillTypes: secondary.skillTypes,
-    constantStats: secondary.constantStats,
-    stats: secondary.stats,
-    ...(secondary.skillParts ? { skillParts: secondary.skillParts } : {}),
-    produces: [],
-    consumes: [],
-  };
 }
 
 function buildScoringContext(

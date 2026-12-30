@@ -308,6 +308,7 @@ export const EN_MESSAGES: UiMessages = {
     dimDamageHitLabel: "Hit Damage",
     dimDamageSpeedLabel: "Speed",
     dimDamageQualitativeHeading: "Qualitative scaling (unweighted)",
+    dimDamageShare: (percent) => `applies to ${percent}% of the damage`,
     dimControlClosesGapBadge: "Closes Gap",
     dimCostsCooldownPrefix: "Cooldown:",
     dimCostsBuildConflictHeading: "Already active in another slot:",
@@ -791,6 +792,7 @@ export const EN_MESSAGES: UiMessages = {
     overflowTooltipHeading: "Additional active mechanics",
     contributorsHeading: "Contributing Supports",
     conditionalBadge: "cond.",
+    damageShare: (percent) => `applies to ${percent}% of the damage`,
     conditionalHint: "Includes conditional bonuses",
   },
   boardAssessment: {

@@ -102,7 +102,9 @@ function BucketContributorsBreakdown({
     bucket.valueDisplay !== undefined &&
     bucket.contributors.length >= 2 &&
     bucket.contributors.every(
-      (contributor) => contributor.percentDelta !== undefined,
+      (contributor) =>
+        contributor.percentDelta !== undefined &&
+        contributor.damageShare === undefined,
     );
 
   return (
@@ -154,6 +156,11 @@ function BucketContributorsBreakdown({
                 {!hasSeparateNumericBadge && (
                   <span className="text-ink-secondary">
                     : {contributor.label}
+                  </span>
+                )}
+                {contributor.damageShare !== undefined && (
+                  <span className="ml-1 text-ink-muted">
+                    ({copy.damageShare(Math.round(contributor.damageShare * 100))})
                   </span>
                 )}
                 {contributor.isConditional && (

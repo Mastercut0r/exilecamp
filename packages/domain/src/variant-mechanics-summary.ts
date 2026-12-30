@@ -71,6 +71,8 @@ export interface MechanicSummaryContributor {
   readonly numericValue?: number;
   readonly percentDelta?: number;
   readonly multiplier?: number;
+  /** Part of the damage the bonus works on, see `FactorContribution`. */
+  readonly damageShare?: number;
   readonly label: string;
   readonly statId?: string;
   readonly isConditional?: boolean;
@@ -217,6 +219,7 @@ function fromFactorContribution(
       ? { percentDelta: entry.percentDelta }
       : {}),
     ...(entry.multiplier !== undefined ? { multiplier: entry.multiplier } : {}),
+    ...(entry.damageShare !== undefined ? { damageShare: entry.damageShare } : {}),
     label: entry.label,
     ...(entry.statId ? { statId: entry.statId } : {}),
     ...(entry.isConditional ? { isConditional: true } : {}),
@@ -297,18 +300,16 @@ export function summarizeVariantEvaluationMechanics(
 
   const buckets: MechanicSummaryBucket[] = [];
 
-  // 1) Pure More / Less Hit Damage (excluding gemLevel heuristic entries)
+  // 1) Pure More / Less Hit Damage. Gem levels and extra damage have own buckets.
   const hitDamageEntries = evaluation.damage.breakdown.filter(
     (entry) =>
-      entry.category === "hitDamage" && entry.glossaryKey !== "gemLevel",
+      entry.category === "hitDamage" &&
+      entry.glossaryKey !== "gemLevel" &&
+      entry.glossaryKey !== "addedDamage" &&
+      entry.damageShare !== 0,
   );
   if (hitDamageEntries.length > 0) {
-    const rawHitMultiplier = hitDamageEntries.reduce(
-      (product, entry) =>
-        product * Math.max(0, 1 + (entry.percentDelta ?? 0) / 100),
-      1,
-    );
-    const roundedMult = roundTo(rawHitMultiplier, 2);
+    const roundedMult = roundTo(evaluation.damage.moreDamageMultiplier, 2);
     if (roundedMult !== 1) {
       const negativeEntries = hitDamageEntries.filter(
         (entry) => (entry.percentDelta ?? 0) < 0,

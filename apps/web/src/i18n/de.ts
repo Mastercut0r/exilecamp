@@ -309,6 +309,7 @@ export const DE_MESSAGES: UiMessages = {
     dimDamageHitLabel: "Treffer-Schaden",
     dimDamageSpeedLabel: "Tempo",
     dimDamageQualitativeHeading: "Qualitative Skalierung (ungewichtet)",
+    dimDamageShare: (percent) => `wirkt auf ${percent} % des Schadens`,
     dimControlClosesGapBadge: "Schließt Lücke",
     dimCostsCooldownPrefix: "Cooldown:",
     dimCostsBuildConflictHeading: "Bereits in anderem Slot aktiv:",
@@ -824,6 +825,7 @@ export const DE_MESSAGES: UiMessages = {
     overflowTooltipHeading: "Weitere aktive Mechaniken",
     contributorsHeading: "Beitragende Supports",
     conditionalBadge: "bed.",
+    damageShare: (percent) => `wirkt auf ${percent} % des Schadens`,
     conditionalHint: "Enthält bedingte Boni",
   },
   boardAssessment: {

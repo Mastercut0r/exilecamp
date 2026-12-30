@@ -7,6 +7,7 @@ import {
 import type {
   MechanicTag,
   ScalingGlossaryKey,
+  SkillDefinition,
   SupportDefinition,
   SupportDrawback,
   SupportDrawbackKind,
@@ -15,11 +16,18 @@ import type {
 } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
-import { estimateGemLevelGainForSkill } from "./support-gain.js";
+import {
+  computeDamageFactor,
+  estimateGemLevelGainForSkill,
+  getEffectivePercent,
+  readDamageBonus,
+  type DamageBonus,
+  type SkillDamageProfile,
+} from "./support-gain.js";
+import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
 import {
   getSupportedSkillEffects,
   validateSupportSetup,
-  type SkillCompatibilityInput,
   type SupportSetupValidationResult,
 } from "./support-compatibility.js";
 import {
@@ -54,6 +62,11 @@ export interface FactorContribution {
   readonly mode: FactorContributionMode;
   readonly percentDelta?: number;
   readonly multiplier?: number;
+  /**
+   * Part of the damage a bonus bound to damage types works on, from 0 to 1.
+   * Absent if it works on all damage.
+   */
+  readonly damageShare?: number;
   readonly label: string;
   readonly statId?: string;
   readonly glossaryKey?: ScalingGlossaryKey;
@@ -76,8 +89,10 @@ export interface DamageOrientationProfile {
   readonly combinedMultiplier: number;
   /** Combined DPS tendency delta in percent (e.g. `24.5` for `+24.5%`), rounded to 1 decimal. */
   readonly combinedPercentDelta: number;
-  /** Pure hit-damage multiplier (`moreDamage` / `lessDamage` only). */
+  /** Hit-damage multiplier: more and less damage, gem levels and constant extra damage. */
   readonly hitMultiplier: number;
+  /** Part of `hitMultiplier` that comes from more and less damage alone. */
+  readonly moreDamageMultiplier: number;
   /** Hit-damage delta in percent, rounded to 1 decimal. */
   readonly hitPercentDelta: number;
   /** Speed multiplier contributing to the DPS tendency (`moreSpeed` / `lessSpeed` / `increasedSpeed`). */
@@ -88,7 +103,7 @@ export interface DamageOrientationProfile {
   readonly hasConditionalModifiers: boolean;
   /** Per-support breakdown of all numeric contributors to `combinedMultiplier`. */
   readonly breakdown: readonly FactorContribution[];
-  /** Non-multiplicative damage effects (`crit`, `penetration`, `addedDamage`, `increasedDamage`, `comboPayoff`) listed qualitatively without invented weights. */
+  /** Damage effects without a comparable number (e.g. `crit`, `penetration`, triggered or flat `addedDamage`, `increasedDamage`) listed qualitatively without invented weights. */
   readonly qualitativeNotes: readonly VariantSupportEffectRef[];
 }
 
@@ -229,8 +244,11 @@ export interface BuildConflictContext {
 }
 
 export interface EvaluateSupportVariantOptions {
-  /** Optional active skill used to run RPN / `gemFamily` setup validation (`S2.1`). */
-  readonly skill?: SkillCompatibilityInput & { readonly grantedEffectId?: string };
+  /**
+   * Skill the supports are socketed in. Used for setup validation and to weigh
+   * bonuses by the skill's damage types.
+   */
+  readonly skill?: SkillDefinition;
   /** Values per gem level. Without them, further gem levels stay a note. */
   readonly skillLevels?: SkillLevelIndex;
   /** Optional build context used to detect build-wide support conflicts in other active slots. */
@@ -304,6 +322,18 @@ const QUALITATIVE_DAMAGE_KINDS = new Set<SupportEffectKind>([
   "crit",
   "comboPayoff",
 ]);
+
+/**
+ * Extra damage in percent of the skill's own damage that needs no trigger, e.g.
+ * from Brutality. Buffs, stacks and flat values stay notes.
+ */
+const CONSTANT_GAIN_AS_STAT_RE = /^non_skill_base_\w+_damage_%_to_gain_as_/;
+
+const UNKNOWN_DAMAGE: SkillDamageProfile = {
+  damageShares: new Map(),
+  hasKnownConversion: false,
+  isPrimaryAttack: false,
+};
 
 const COMFORT_EFFECT_KINDS = new Set<SupportEffectKind>([
   "duration",
@@ -604,12 +634,59 @@ export function evaluateSupportVariant(
     ? validateSupportSetup(options.skill, rawResolvedForValidation)
     : undefined;
 
+  const { skill } = options;
+  const damageProfile = skill ? buildTargetSkillProfile(skill, "main") : UNKNOWN_DAMAGE;
+  /** The bonus does nothing for the main skill, but helps a secondary skill. */
+  const helpsOnlySecondarySkill = (support: SupportDefinition, bonus: DamageBonus) => {
+    if (!skill?.secondarySkills || getEffectivePercent(bonus, damageProfile) !== 0) {
+      return false;
+    }
+    const { secondaryEffectIds } = getSupportedSkillEffects(
+      skill,
+      support,
+      resolvedSupports.filter((other) => other.id !== support.id),
+    );
+    return skill.secondarySkills.some(
+      (secondary) =>
+        secondaryEffectIds.includes(secondary.effectId) &&
+        getEffectivePercent(
+          bonus,
+          buildTargetSkillProfile(toStandaloneSkill(skill, secondary), "secondary"),
+        ) > 0,
+    );
+  };
+
   // Dimension 1 & 2 accumulators
-  let hitMultiplierRaw = 1;
+  const hitModifiers: { bonus: DamageBonus; entry: FactorContribution }[] = [];
+  const addHitModifier = (
+    support: SupportDefinition,
+    source: { readonly label: string; readonly statId?: string },
+    bonus: DamageBonus,
+    glossaryKey: ScalingGlossaryKey,
+  ) => {
+    hitModifiers.push({
+      bonus,
+      entry: {
+        supportId: support.id,
+        supportName: support.name,
+        category: "hitDamage",
+        mode:
+          glossaryKey === "addedDamage" || glossaryKey === "reducedDamage"
+            ? "additive"
+            : "multiplicative",
+        percentDelta: bonus.percent,
+        label: source.label,
+        glossaryKey,
+        ...(source.statId ? { statId: source.statId } : {}),
+        ...(isConditionalContribution(support, source.statId)
+          ? { isConditional: true }
+          : {}),
+      },
+    });
+  };
   let moreSpeedMultiplierRaw = 1;
   let increasedSpeedPercentSum = 0;
 
-  const hitBreakdown: FactorContribution[] = [];
   const speedBreakdown: FactorContribution[] = [];
   const qualitativeDamageNotes: VariantSupportEffectRef[] = [];
   const feelNotes: CuratedFeelNote[] = [];
@@ -714,21 +791,12 @@ export function evaluateSupportVariant(
         }
 
         if (effect.value !== undefined) {
-          const factor = Math.max(0, 1 + effect.value / 100);
-          hitMultiplierRaw *= factor;
-          const conditional = isConditionalContribution(support, effect.statId);
-          hitBreakdown.push({
-            supportId: support.id,
-            supportName: support.name,
-            category: "hitDamage",
-            mode: "multiplicative",
-            percentDelta: effect.value,
-            multiplier: roundTo(factor, 4),
-            label: effect.label,
-            glossaryKey: "moreDamage",
-            ...(effect.statId ? { statId: effect.statId } : {}),
-            ...(conditional ? { isConditional: true } : {}),
-          });
+          const bonus = readDamageBonus(effect.kind, effect.statId, effect.value);
+          if (helpsOnlySecondarySkill(support, bonus)) {
+            qualitativeDamageNotes.push(makeEffectRef(support, effect));
+          } else {
+            addHitModifier(support, effect, bonus, "moreDamage");
+          }
         } else {
           qualitativeDamageNotes.push(makeEffectRef(support, effect));
         }
@@ -737,11 +805,11 @@ export function evaluateSupportVariant(
 
       if (effect.kind === "gemLevel") {
         const levelGain =
-          effect.value !== undefined && effect.value > 0 && options.skill?.grantedEffectId
+          effect.value !== undefined && effect.value > 0 && skill
             ? estimateGemLevelGainForSkill(
-                { grantedEffectId: options.skill.grantedEffectId },
+                skill,
                 getSupportedSkillEffects(
-                  options.skill,
+                  skill,
                   support,
                   resolvedSupports.filter((other) => other.id !== support.id),
                 ),
@@ -752,25 +820,31 @@ export function evaluateSupportVariant(
         if (levelGain) {
           // Whole percent: extra beams or projectiles rest on an assumption.
           const estimatedPercent = Math.round(levelGain.percent);
-          const factor = Math.max(0, 1 + estimatedPercent / 100);
-          hitMultiplierRaw *= factor;
-          const conditional = isConditionalContribution(support, effect.statId);
-          hitBreakdown.push({
-            supportId: support.id,
-            supportName: support.name,
-            category: "hitDamage",
-            mode: "multiplicative",
-            percentDelta: estimatedPercent,
-            multiplier: roundTo(factor, 4),
-            label: effect.label,
-            glossaryKey: "gemLevel",
-            ...(effect.statId ? { statId: effect.statId } : {}),
-            ...(conditional ? { isConditional: true } : {}),
-          });
+          addHitModifier(
+            support,
+            effect,
+            { percent: estimatedPercent, types: new Set() },
+            "gemLevel",
+          );
         } else {
           qualitativeDamageNotes.push(makeEffectRef(support, effect));
         }
         continue;
+      }
+
+      // Its part in the damage is only known together with the skill.
+      if (
+        skill &&
+        effect.kind === "addedDamage" &&
+        effect.value !== undefined &&
+        effect.statId !== undefined &&
+        CONSTANT_GAIN_AS_STAT_RE.test(effect.statId)
+      ) {
+        const bonus = readDamageBonus(effect.kind, effect.statId, effect.value);
+        if (!helpsOnlySecondarySkill(support, bonus)) {
+          addHitModifier(support, effect, bonus, "addedDamage");
+          continue;
+        }
       }
 
       if (QUALITATIVE_DAMAGE_KINDS.has(effect.kind)) {
@@ -962,25 +1036,25 @@ export function evaluateSupportVariant(
       if (
         drawback.kind === "lessDamage" &&
         drawback.value !== undefined &&
-        !isAilmentOrStunBuildupStat(drawback.statId) &&
-        !isRestrictedOffTypeLessDamage(drawback.statId)
+        !isAilmentOrStunBuildupStat(drawback.statId)
       ) {
-        const factor = Math.max(0, 1 + drawback.value / 100);
-        hitMultiplierRaw *= factor;
-        const conditional = isConditionalContribution(support, drawback.statId);
-        const reduced = isReducedRatherThanLess(drawback);
-        hitBreakdown.push({
-          supportId: support.id,
-          supportName: support.name,
-          category: "hitDamage",
-          mode: reduced ? "additive" : "multiplicative",
-          percentDelta: drawback.value,
-          multiplier: roundTo(factor, 4),
-          label: drawback.label,
-          glossaryKey: reduced ? "reducedDamage" : "lessDamage",
-          ...(drawback.statId ? { statId: drawback.statId } : {}),
-          ...(conditional ? { isConditional: true } : {}),
-        });
+        const bonus = readDamageBonus(drawback.kind, drawback.statId, drawback.value);
+        // Limits to e.g. some projectiles name no damage type and stay a note.
+        if (bonus.types.size > 0 || !isRestrictedOffTypeLessDamage(drawback.statId)) {
+          addHitModifier(
+            support,
+            drawback,
+            bonus,
+            isReducedRatherThanLess(drawback) ? "reducedDamage" : "lessDamage",
+          );
+        }
+      }
+
+      if (drawback.kind === "cannotDealDamageType") {
+        const bonus = readDamageBonus(drawback.kind, drawback.statId, -100);
+        if (bonus.types.size > 0) {
+          addHitModifier(support, drawback, bonus, "cannotDealDamageType");
+        }
       }
 
       if (drawback.kind === "lessSpeed" && drawback.value !== undefined) {
@@ -1036,6 +1110,28 @@ export function evaluateSupportVariant(
   // Finalize Dimension 1 & 2
   const increasedSpeedFactor = Math.max(0.1, 1 + increasedSpeedPercentSum / 100);
   const speedMultiplierRaw = moreSpeedMultiplierRaw * increasedSpeedFactor;
+
+  const { factor: hitMultiplierRaw, shares } = computeDamageFactor(
+    hitModifiers.map(({ bonus }) => bonus),
+    damageProfile,
+  );
+  const hitBreakdown = hitModifiers.flatMap(({ bonus, entry }, index) => {
+    const share = shares[index] ?? 1;
+    // A drawback on damage the skill does not deal stays in the trade-offs.
+    if (share === 0 && bonus.percent < 0) return [];
+    return {
+      ...entry,
+      multiplier: roundTo(Math.max(0, 1 + (bonus.percent * share) / 100), 4),
+      ...(share < 0.9999 ? { damageShare: roundTo(share, 4) } : {}),
+    };
+  });
+  const extraDamage = hitModifiers.filter(({ bonus }) => bonus.gainedType);
+  const withoutGemLevels = hitModifiers.filter(
+    ({ entry }) => entry.glossaryKey !== "gemLevel",
+  );
+  const moreDamageMultiplierRaw =
+    computeDamageFactor(withoutGemLevels.map(({ bonus }) => bonus), damageProfile).factor /
+    computeDamageFactor(extraDamage.map(({ bonus }) => bonus), damageProfile).factor;
   const combinedDamageRaw = hitMultiplierRaw * speedMultiplierRaw;
 
   const hitMultiplier = roundTo(hitMultiplierRaw, 4);
@@ -1101,6 +1197,7 @@ export function evaluateSupportVariant(
       combinedMultiplier,
       combinedPercentDelta,
       hitMultiplier,
+      moreDamageMultiplier: roundTo(moreDamageMultiplierRaw, 4),
       hitPercentDelta,
       speedMultiplier,
       speedPercentDelta,
