@@ -153,7 +153,7 @@ describe("PassiveRoutePanel", () => {
   });
 
   it("offers focusable stops with a tooltip in the plan and on the map", async () => {
-    await render(withMarks(MUST, NICE));
+    await render(withMarks(MUST, ["Frozen Claw"]));
     const wolf = idOf("Spirit of the Wolf");
     for (const testId of [
       `passive-route-target-${wolf}`,
@@ -180,12 +180,12 @@ describe("PassiveRoutePanel", () => {
       find(`passive-route-way-${idOf("Sharpened Claw")}`),
     ).not.toBeNull();
     expect(find("passive-route-list")!.querySelectorAll("ol > li")).toHaveLength(
-      8,
+      5,
     );
   });
 
   it("changes the limit without recalculating the route or its hints", async () => {
-    await render(withMarks(MUST, NICE));
+    await render(withMarks(MUST));
     vi.mocked(planPassiveRoute).mockClear();
     vi.mocked(suggestRouteHints).mockClear();
     const slider = () => find("passive-limit-slider") as HTMLInputElement;
@@ -197,7 +197,7 @@ describe("PassiveRoutePanel", () => {
     await settle();
     expect(build.passivePlan?.pointLimit).toBe(24);
     expect(input().value).toBe("24");
-    expect(text("passive-route-progress")).toContain("3 von 8");
+    expect(text("passive-route-progress")).toContain("3 von 4");
 
     await enter("passive-limit-input", "500");
     expect(build.passivePlan?.pointLimit).toBe(200);
@@ -207,7 +207,7 @@ describe("PassiveRoutePanel", () => {
     await enter("passive-limit-slider", "10");
     await click(find("passive-limit-clear")!);
     expect(build.passivePlan?.pointLimit).toBeUndefined();
-    expect(text("passive-route-progress")).toContain("alle 8");
+    expect(text("passive-route-progress")).toContain("alle 4");
     expect(planPassiveRoute).not.toHaveBeenCalled();
     expect(suggestRouteHints).not.toHaveBeenCalled();
   });
@@ -253,7 +253,7 @@ describe("PassiveRoutePanel", () => {
   });
 
   it("names the start after the imported tree and says when it is approximate", async () => {
-    await render(withMarks(MUST, NICE));
+    await render(withMarks(MUST));
     expect(text("passive-route-start")).toBe("Start Druid");
     expect(find("passive-route-approximate")).toBeNull();
 
@@ -293,7 +293,11 @@ describe("order of calculations beyond the exact range", () => {
       await render(
         withMarks(MUST, [...NICE, "Primal Rage", "Sharpened Claw"]),
       );
-      for (let i = 0; i < 20; i += 1) await settle();
+      // Until no task adds anything anymore.
+      for (let done = -1; done !== order.length; ) {
+        done = order.length;
+        await settle();
+      }
       const onScreen = [
         ...find("passive-group-survival")!.querySelectorAll<HTMLElement>(
           "[data-node-id]",

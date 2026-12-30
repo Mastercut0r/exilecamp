@@ -108,6 +108,8 @@ function expectReadable(layout: RouteLayout, route: PassiveRoute): void {
   expect(layout.stops).toHaveLength(route.nodeIds.length + 1);
   expect(layout.links).toHaveLength(route.nodeIds.length);
 
+  // Collected, because one `expect` per pair of lines takes seconds.
+  const crossings: string[] = [];
   const segments = toSegments(layout);
   for (const a of segments) {
     for (const b of segments) {
@@ -121,9 +123,10 @@ function expectReadable(layout: RouteLayout, route: PassiveRoute): void {
       }
       const touches =
         a.x1 <= b.x2 && b.x1 <= a.x2 && a.y1 <= b.y2 && b.y1 <= a.y2;
-      expect(touches, `${a.linkTo} crosses ${b.linkTo}`).toBe(false);
+      if (touches) crossings.push(`${a.linkTo} crosses ${b.linkTo}`);
     }
   }
+  expect(crossings).toEqual([]);
 
   // Nothing is drawn to the right of a target in its row, so labels stay free.
   const targets = layout.stops.filter((stop) => stop.kind === "target");

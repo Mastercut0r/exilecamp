@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   SCALING_GLOSSARY_KEYS,
@@ -401,9 +401,8 @@ describe("summarizeVariantMechanics", () => {
   });
 
   it("summarizes real generated PoE 2 supports with valid glossary keys and deterministic order", () => {
-    const supportsPath = resolve(
-      process.cwd(),
-      "../../data/generated/supports.json",
+    const supportsPath = fileURLToPath(
+      new URL("../../../data/generated/supports.json", import.meta.url),
     );
     const dataset = JSON.parse(
       readFileSync(supportsPath, "utf8"),
