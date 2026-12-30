@@ -4,13 +4,15 @@ import {
   type PassiveNode,
   type SupportedLocale,
 } from "@poe2-planner/domain";
+import type { ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
 import { resolvePassiveIconUrl } from "../passive-icons";
+import { InfoTooltip } from "./InfoTooltip";
 import { IngameKeywordText } from "./IngameKeywordTooltip";
 import { Callout, InfoTrigger, StatusBadge } from "./ui";
 import { useImageLoadState } from "./useImageLoadState";
 
-export type PassiveIconSize = "sm" | "md" | "lg";
+export type PassiveIconSize = "xs" | "sm" | "md" | "lg";
 export type PassiveConditionTone = "met" | "situational" | "missing";
 
 export interface PassiveNotableInfo {
@@ -34,6 +36,7 @@ export interface PassiveNotableInfo {
 const ICON_SIZES: Readonly<
   Record<PassiveIconSize, { readonly px: number; readonly className: string }>
 > = {
+  xs: { px: 18, className: "h-[18px] w-[18px] text-[7px]" },
   sm: { px: 24, className: "h-6 w-6 text-[9px]" },
   md: { px: 40, className: "h-10 w-10 text-xs" },
   lg: { px: 44, className: "h-11 w-11 text-sm" },
@@ -109,6 +112,9 @@ export interface PassiveNotableCardProps {
   readonly info: PassiveNotableInfo;
   readonly locale: SupportedLocale;
 }
+
+const NOTABLE_TOOLTIP_CLASSES =
+  "w-80 max-h-[calc(100dvh-24px)] overflow-y-auto";
 
 /** Tooltip content; usable standalone, e.g. for targets in an SVG route plan. */
 export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
@@ -196,6 +202,36 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
   );
 }
 
+export interface PassiveNotableMarkerProps {
+  readonly info: PassiveNotableInfo;
+  readonly locale: SupportedLocale;
+  /** Replaces the visible content for screen readers, so it must include the name. */
+  readonly ariaLabel: string;
+  readonly dataTestId?: string;
+  readonly className?: string;
+  readonly children: ReactNode;
+}
+
+/** Free-form trigger with the notable tooltip, e.g. for stops in the route plan. */
+export function PassiveNotableMarker({
+  info,
+  locale,
+  children,
+  ...trigger
+}: PassiveNotableMarkerProps) {
+  return (
+    <InfoTooltip
+      {...trigger}
+      interactive
+      tooltipTestId={`passive-notable-tooltip-${info.node.id}`}
+      tooltipClassName={NOTABLE_TOOLTIP_CLASSES}
+      content={<PassiveNotableCard info={info} locale={locale} />}
+    >
+      {children}
+    </InfoTooltip>
+  );
+}
+
 export interface PassiveNotableBadgeProps {
   readonly info: PassiveNotableInfo;
   readonly locale: SupportedLocale;
@@ -220,7 +256,7 @@ export function PassiveNotableBadge({
       dataTestId={`passive-notable-trigger-${node.id}`}
       tooltipTestId={`passive-notable-tooltip-${node.id}`}
       tooltipInteractive
-      tooltipClassName="w-80 max-h-[calc(100dvh-24px)] overflow-y-auto"
+      tooltipClassName={NOTABLE_TOOLTIP_CLASSES}
       tooltipContent={<PassiveNotableCard info={info} locale={locale} />}
     >
       {getDisplayName(node, locale)}

@@ -7,14 +7,20 @@ import {
   type PassivePlan,
 } from "./build-plan-types.js";
 
-/** Sorted by `nodeId`; `undefined` when neither marks nor a limit remain. */
+/**
+ * Sorted by `nodeId`; `undefined` when neither marks nor a limit remain. Sorted input keeps its
+ * identity, so changing only the limit does not invalidate anything derived from the marks.
+ */
 export function normalizePassivePlan(
   marks: readonly PassiveMark[],
   pointLimit: number | undefined,
 ): PassivePlan | undefined {
   if (marks.length === 0 && pointLimit === undefined) return undefined;
+  const isSorted = marks.every(
+    (mark, i) => i === 0 || marks[i - 1]!.nodeId <= mark.nodeId,
+  );
   return {
-    marks: [...marks].sort((a, b) => a.nodeId - b.nodeId),
+    marks: isSorted ? marks : [...marks].sort((a, b) => a.nodeId - b.nodeId),
     ...(pointLimit !== undefined ? { pointLimit } : {}),
   };
 }

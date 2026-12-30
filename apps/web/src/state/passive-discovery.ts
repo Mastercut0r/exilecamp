@@ -9,6 +9,7 @@ import {
   type PassiveFit,
   type PassiveGroup,
   type PassiveTreeIndex,
+  type SurvivalCoverage,
   type SurvivalFit,
 } from "@poe2-planner/domain";
 
@@ -60,6 +61,42 @@ export function keepGoalsVisible(
     rest.unshift(removed!);
   }
   return [...visible, ...rest];
+}
+
+export interface SurvivalGap {
+  /** The first open defensive goal. Missing when only the overall share is low. */
+  readonly goal?: string;
+  /** Best ranked passives that would help, without marked and owned ones. */
+  readonly candidateNodeIds: readonly number[];
+}
+
+const MAX_GAP_CANDIDATES = 3;
+
+/** Without a selected defensive goal there is nothing to measure against, so no gap. */
+export function findSurvivalGap(
+  coverage: SurvivalCoverage,
+  discovery: PassiveDiscovery,
+  tree: PassiveTreeIndex,
+  takenNodeIds: readonly number[],
+): SurvivalGap | undefined {
+  if (coverage.goals.length === 0) return undefined;
+  const goal = coverage.goals.find((entry) => entry.level === "open")?.goal;
+  if (goal === undefined && !coverage.needsMoreSurvival) return undefined;
+
+  const taken = new Set(takenNodeIds);
+  const candidateNodeIds = discovery.survivalNodeIds
+    .filter((nodeId) => {
+      const fit = discovery.survival.get(nodeId);
+      return (
+        fit !== undefined &&
+        !taken.has(nodeId) &&
+        !tree.getNodeById(nodeId)?.anointOnly &&
+        fit.conflictsWithGoals.length === 0 &&
+        (goal === undefined || fit.matchedGoals.includes(goal))
+      );
+    })
+    .slice(0, MAX_GAP_CANDIDATES);
+  return { ...(goal !== undefined ? { goal } : {}), candidateNodeIds };
 }
 
 const GROUP_ORDER: Readonly<Record<PassiveGroup["kind"], number>> = {

@@ -14,7 +14,7 @@ Das zentrale Problem historischer Ad-hoc-Styles war ein Einheits-Look (*„dunkl
 | Element-Klasse | Interaktion | Visuelle Signatur | Radius | Primitive (`components/ui/`) |
 | :--- | :--- | :--- | :--- | :--- |
 | **1. Action Buttons** | **Klickbar** (führt Aktion aus) | Solide/deckende Fläche, **PoE-2-Doppelrahmen-Signatur** (äußerer Messing-/Crimson-Rand + dunkle Innenfuge + feiner Top-Glanz), Schatten, `cursor: pointer`, `active:translate-y-px` | `4 px` (`--radius-control`) | `Button` |
-| **2. Controls & Toggles** | **Klickbar** (schaltet Zustand um) | **Track & Thumb:** Gruppen in vertiefter Obsidian-Rinne mit erhabenem Messing-Thumb. Einzelschalter (`ToggleChip`) mit quadratischer Checkbox-Optik (`✓`) + feiner Innenfuge | `4 px` (Container/Chip), `3 px` (Thumb) | `SegmentedControl`, `ToggleChip`, `Select`, `TextInput` |
+| **2. Controls & Toggles** | **Klickbar** (schaltet Zustand um) | **Track & Thumb:** Gruppen in vertiefter Obsidian-Rinne mit erhabenem Messing-Thumb. Einzelschalter (`ToggleChip`) mit quadratischer Checkbox-Optik (`✓`) + feiner Innenfuge | `4 px` (Container/Chip), `3 px` (Thumb) | `SegmentedControl`, `ToggleChip`, `Select`, `TextInput`, `RangeSlider` |
 | **3. Status, Meta & Callouts** | **Nicht klickbar** | **Komplett flach & rahmenlos:** Status über leuchtenden 6-px-Punkt + Text; Metadaten (`Tier 1`, `Schema v1`) als schlichte Mono-Typografie mit Trennpunkt (`·`); Hinweise als Callout mit **linker Akzent-Leiste** (`border-l-2`), niemals 4-seitiger Rahmen | `0` (Inline) / `0 3px 3px 0` (Callout) | `StatusBadge`, `Callout` |
 | **4. Hover-Erklärungen** | **Hover / Fokus / Tap** (Tooltip, keine Mutation) | **Kein Button-Rahmen:** Flacher, sanft getönter 3-px-Chip ohne Border mit **gold-/ton-gepunkteter Unterstreichung** (angelehnt an PoE 2s unterstrichene Begriffe) und `cursor: help` | `3 px` (`--radius-chip`) | `InfoTrigger` (genutzt von `ScalingGlossaryTooltip` & `IngameKeywordTooltip`) |
 
@@ -138,6 +138,11 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 ### 5.7 `SurfaceCard` & `SectionPanel`
 - `SectionPanel`: Umrahmt größere Bereiche mit optionaler Smoked-Bronze-Kopfzeile (`#241e16` → `#19150f`, Serif-Überschrift in `#e3c888`).
 - `SurfaceCard`: Einheitliche Karte (`#171410`, `border: #3b3123`, `8px` Radius) mit Varianten `default`, `socketed` (subtiler Jade-Oberlauf + Jade-Rand), `empty` (gestrichelter Rahmen).
+
+### 5.8 Streckenplan (`PassiveRoutePlan`, `PassiveRouteMap`)
+- Linien und Punkte sind ein dekoratives SVG. Die Notables liegen als fokussierbare `PassiveNotableMarker` darüber.
+- Zustände unterscheiden sich nie nur durch Farbe: „Muss“ = durchgezogener, „Wäre schön“ = gestrichelter Rahmen. Außerhalb des Limits: hohle Punkte, dünne Linien, graue Icons.
+- `RangeSlider` steht immer zusammen mit einem Zahlenfeld.
 
 ---
 

@@ -453,12 +453,10 @@ export function evaluateRouteProgress(
   const completed = next ? route.steps.slice(0, nextIndex) : route.steps;
 
   // A later target can lie in the middle of an already completed path.
-  const taken = new Set<number>();
-  for (const step of completed) {
-    for (const id of collectMissingPath(step.nodeId, route.parentById, taken)) {
-      taken.add(id);
-    }
-  }
+  const taken = collectRouteNodeIds(
+    route,
+    completed.map((step) => step.nodeId),
+  );
 
   return {
     reachedNodeIds: route.steps
@@ -476,19 +474,46 @@ export function evaluateRouteProgress(
   };
 }
 
+/** Route nodes needed to reach `targetNodeIds`, including the targets themselves. */
+export function collectRouteNodeIds(
+  route: PassiveRoute,
+  targetNodeIds: readonly number[],
+): ReadonlySet<number> {
+  const taken = new Set<number>();
+  for (const nodeId of targetNodeIds) {
+    for (const id of collectMissingPath(nodeId, route.parentById, taken)) {
+      taken.add(id);
+    }
+  }
+  return taken;
+}
+
+/** Fitting passives on the route that are not marked yet, sorted by ID. */
+export function findPassivesOnTheWay(
+  input: PlanPassiveRouteInput & {
+    /** Result of `planPassiveRoute` for the same input. */
+    readonly route: PassiveRoute;
+  },
+): readonly number[] {
+  const qualities = buildFitQualities(input);
+  const targets = new Set(input.route.steps.map((step) => step.nodeId));
+  return input.route.nodeIds.filter(
+    (nodeId) => qualities.has(nodeId) && !targets.has(nodeId),
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Hints
 // ---------------------------------------------------------------------------
 
 /** Points on the current route that only this target needs. */
 function countOwnBranch(nodeId: number, route: PassiveRoute): number {
-  const taken = new Set<number>();
-  for (const step of route.steps) {
-    if (step.nodeId === nodeId) continue;
-    for (const id of collectMissingPath(step.nodeId, route.parentById, taken)) {
-      taken.add(id);
-    }
-  }
+  const taken = collectRouteNodeIds(
+    route,
+    route.steps
+      .map((step) => step.nodeId)
+      .filter((stepNodeId) => stepNodeId !== nodeId),
+  );
   return collectMissingPath(nodeId, route.parentById, taken).length;
 }
 

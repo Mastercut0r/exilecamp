@@ -14,6 +14,7 @@ import {
   renameSlotVariant,
   resolveLocalizedText,
   setPassiveMark,
+  setPassivePointLimit,
   setSlotActiveVariant,
   setSlotVariantSocketedSkills,
   setSlotVariantSupports,
@@ -727,6 +728,11 @@ function PlannerApp() {
                 onMark={(nodeId, priority) =>
                   updateActiveBuild((current) =>
                     setPassiveMark(current, nodeId, priority),
+                  )
+                }
+                onPointLimit={(limit) =>
+                  updateActiveBuild((current) =>
+                    setPassivePointLimit(current, limit),
                   )
                 }
                 onGoToProfile={() => selectWorkspaceTab("profile")}

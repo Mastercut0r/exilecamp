@@ -10,6 +10,7 @@ export {
   type InfoTriggerProps,
   type InfoTriggerTone,
 } from "./InfoTrigger";
+export { RangeSlider, type RangeSliderProps } from "./RangeSlider";
 export {
   SectionPanel,
   type SectionPanelPadding,
