@@ -494,12 +494,31 @@ describe("assessSurvival – real PoE 2 tree (Reference Wolf & Bow builds)", () 
     expect(impenetrable.matchedGoals).toContain("Armour");
   });
 
-  it("does not misclassify offensive per-defense scaling (Lay Siege, Greatest Defence) as survival", () => {
-    for (const name of ["Lay Siege", "Greatest Defence"]) {
+  it("does not misclassify offensive per-defense scaling (Lay Siege, Greatest Defence, Mighty Tower) as survival", () => {
+    for (const name of ["Lay Siege", "Greatest Defence", "Mighty Tower"]) {
       const id = findMainNotableIdByName(name);
       const fit = wolfResult.fits.get(id)!;
       expect(fit.pillars).toEqual([]);
     }
+  });
+
+  it.each<[string, string, SurvivalPillar]>([
+    ["Vengeful Fury", "Every Rage also grants 1% increased Armour", "armour"],
+    ["Grace of the Ancestors", "Every Rage also grants 1% increased Evasion Rating", "evasion"],
+    ["Made to Last", "5% of Physical Damage prevented Recouped as Life", "recovery"],
+    ["Urgent Call", "Recover 2% of maximum Life and Mana when you use a Warcry", "recovery"],
+    ["Guts", "Recover 3% of maximum Life for each Endurance Charge consumed", "recovery"],
+    ["Flip the Script", "Recover 50% of maximum Life when you Heavy Stun a Rare or Unique Enemy", "recovery"],
+    ["Invigorating Hate", "Consume all Rage when Shapeshifting to Human form to recover 1% of maximum life per Rage Consumed", "recovery"],
+  ])("keeps defensive line of %s even when it mentions an offensive mechanic", (name, stat, pillar) => {
+    const node = treeIndex.getNodeById(findMainNotableIdByName(name))!;
+    expect(node.stats.map((s) => s.replace(/\s+/g, " "))).toContain(stat);
+    const result = assessSurvival({
+      tree: buildPassiveTreeIndex(makeSingleNodeTree([stat])),
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+    expect(result.fits.get(100)!.pillars).toEqual([pillar]);
   });
 
   it("ranks permanent goal pillars ahead of situational ones and keeps score monotonic with base order", () => {

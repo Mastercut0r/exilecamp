@@ -132,6 +132,10 @@ const PILLAR_ORDER: ReadonlyMap<SurvivalPillar, number> = new Map(
 const NON_SELF_CONSTRUCT_RE =
   /^(?:your\s+)?(?:shades?|offerings?)\b|\b(?:shades?|offerings?)\s+(?:have|gain|deal|recover|take|are|recoup)\b/i;
 
+/** Damage that merely scales with a defence, e.g. "1% increased Damage per 1% Chance to Block". */
+const DAMAGE_PER_DEFENCE_RE =
+  /\b\d+%\s+(?:increased|more)\s+(?:[\w\s]*?)?damage\b[^,;.]*\bper\b/i;
+
 const LIFE_POOL_RE =
   /(?:\+\d+\s+to|\d+%\s+(?:increased|more))\s+maximum\s+life\b|\bmaximum\s+life,\s*mana\b/i;
 
@@ -240,17 +244,17 @@ function extractSelectedDefenseGoals(
 function extractSurvivalPillarsFromLine(
   line: ParsedPassiveStatLine,
 ): SurvivalPillar[] {
-  if (
-    line.target !== "self" ||
-    line.isDrawback ||
-    line.domain === "offensive"
-  ) {
-    return [];
-  }
+  if (line.target !== "self" || line.isDrawback) return [];
   const lower = line.lower;
 
-  // Exclude non-self constructs (Shades, Offerings) and offensive penetration
-  if (NON_SELF_CONSTRUCT_RE.test(lower) || /\bpenetrates?\b/i.test(lower)) {
+  // Exclude non-self constructs (Shades, Offerings), damage scaling and penetration.
+  // `line.domain` is no substitute: "offensive" also covers lines such as
+  // "Every Rage also grants 1% increased Armour".
+  if (
+    NON_SELF_CONSTRUCT_RE.test(lower) ||
+    DAMAGE_PER_DEFENCE_RE.test(lower) ||
+    /\bpenetrates?\b/i.test(lower)
+  ) {
     return [];
   }
 
