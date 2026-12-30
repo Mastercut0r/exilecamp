@@ -13918,7 +13918,9 @@
       ],
       "effects": [],
       "drawbacks": [],
-      "addsProduces": [],
+      "addsProduces": [
+        "Electrocute"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },
@@ -15017,7 +15019,9 @@
           "label": "Never Shock"
         }
       ],
-      "addsProduces": [],
+      "addsProduces": [
+        "Electrocute"
+      ],
       "addsConsumes": [],
       "isCurated": false
     },

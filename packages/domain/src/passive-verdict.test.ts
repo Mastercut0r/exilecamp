@@ -250,8 +250,27 @@ describe("effects that are easy to misread (#268)", () => {
 
   it("names every mechanic that would immobilise", () => {
     expect(paramsOf(contagion.byName("Lockdown"), "verdict.needsMechanic")).toEqual({
-      topics: "mechanic.Freeze,mechanic.Pin,mechanic.Stun",
+      topics: "mechanic.Electrocute,mechanic.Freeze,mechanic.Pin,mechanic.Stun",
     });
+  });
+
+  it.each(["EnervatingNova", "ElectrocutingArrow", "ShockGrenade"])(
+    "counts electrocuting with %s as immobilising",
+    (skillId) => {
+      const lockdown = withSkills(skillId).byName("Lockdown");
+      expect(lockdown.verdict).toBe("fits");
+      expect(lockdown.enemyStates).toEqual([
+        {
+          value: "Immobilised",
+          statIndexes: [0],
+          sources: [{ mechanic: "Electrocute", slotIds: [`slot-${skillId}`] }],
+        },
+      ]);
+    },
+  );
+
+  it("does not demand electrocution for a passive that enables it", () => {
+    expect(bow.byName("Coursing Energy").verdict).toBe("wouldFit");
   });
 
   it("needs only one of the mechanics a line boosts", () => {
@@ -288,6 +307,46 @@ describe("effects that are easy to misread (#268)", () => {
       ]),
     );
     expect(offered).not.toContain("Resonance");
+  });
+});
+
+describe("states of the enemy (#278)", () => {
+  const freeze = {
+    mechanic: "Freeze",
+    slotIds: ["slot-lunar-assault", "slot-arctic-howl"],
+  };
+
+  it.each([
+    ["Spirit of the Bear", "Immobilised", [0], freeze],
+    ["Lockdown", "Immobilised", [0], freeze],
+    ["Thin Ice", "Freeze", [1], freeze],
+    ["Sigil of Ice", "Chill", [0], { mechanic: "Chill", slotIds: ["slot-lunar-assault"] }],
+    ["Marked for Sickness", "Mark", [1], { mechanic: "Mark", slotIds: ["slot-pounce"] }],
+  ])("%s: names the state, the stat lines, and the skills", (name, value, statIndexes, source) => {
+    expect(wolf.byName(name).enemyStates).toEqual([
+      { value, statIndexes, sources: [source] },
+    ]);
+  });
+
+  it("stays silent without a state or if the build cannot cause it", () => {
+    expect(wolf.byName("Spirit of the Wolf").enemyStates).toEqual([]);
+    expect(contagion.byName("Lockdown").enemyStates).toEqual([]);
+  });
+
+  it.each([
+    ["wolf", REFERENCE_WOLF_BUILD, wolf],
+    ["bow", REFERENCE_BOW_BUILD, bow],
+  ] as const)("%s: suggestions and search explain the same", (_name, buildPlan, { getVerdict }) => {
+    const { fits, groups } = assessPassives({ tree, buildPlan, catalog });
+    const explained = groups
+      .flatMap(({ nodeIds }) => nodeIds)
+      .filter((nodeId) => fits.get(nodeId)!.enemyStates.length > 0);
+    expect(explained.length).toBeGreaterThan(0);
+    for (const nodeId of explained) {
+      expect(getVerdict(nodeId)!.enemyStates, nameOf(nodeId)).toEqual(
+        fits.get(nodeId)!.enemyStates,
+      );
+    }
   });
 });
 

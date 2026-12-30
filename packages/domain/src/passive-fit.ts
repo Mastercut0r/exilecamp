@@ -43,6 +43,19 @@ export interface PassiveCondition {
   readonly state: PassiveConditionState;
 }
 
+/** A state of the enemy that a benefit depends on, although the build can cause it. */
+export interface PassiveEnemyState {
+  /** A `MechanicTag` such as "Freeze" for frozen enemies, or `IMMOBILISED_STATE`. */
+  readonly value: string;
+  /** The helpful stat lines that need the state. */
+  readonly statIndexes: readonly number[];
+  /** What causes the state in this build. Never empty. */
+  readonly sources: readonly {
+    readonly mechanic: MechanicTag;
+    readonly slotIds: readonly string[];
+  }[];
+}
+
 export interface PassiveSkillBenefit {
   readonly slotId: string;
   readonly skillId: string;
@@ -93,6 +106,8 @@ export interface PassiveFit {
   readonly benefits: readonly PassiveSkillBenefit[];
   readonly matchedGoals: readonly string[];
   readonly conditions: readonly PassiveCondition[];
+  /** Only for `fits` and `situational`. */
+  readonly enemyStates: readonly PassiveEnemyState[];
   readonly drawbacks: readonly number[];
   readonly score: number;
   readonly reasons: readonly PassiveFitReason[];
@@ -228,7 +243,8 @@ export interface BuildConditionContext {
   readonly hasTotemSkill: boolean;
   readonly hasMinionSkill: boolean;
   readonly hasCompanionSkill: boolean;
-  readonly producedMechanics: ReadonlySet<MechanicTag>;
+  /** With the skill slots that cause each mechanic, in the order of the build. */
+  readonly producedMechanics: ReadonlyMap<MechanicTag, readonly string[]>;
   readonly consumedMechanics: ReadonlySet<MechanicTag>;
 }
 
@@ -352,6 +368,7 @@ const FORM_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
 /** Value of the condition "against Immobilised Enemies". Any of these mechanics meets it. */
 export const IMMOBILISED_STATE = "Immobilised";
 export const IMMOBILISING_MECHANICS = [
+  "Electrocute",
   "Freeze",
   "Pin",
   "Stun",
@@ -388,6 +405,10 @@ const ENEMY_MECHANIC_STATE_RULES: readonly {
   {
     mechanic: "Stun",
     re: /\bagainst\s+(?:heavy\s+)?stunned(?:\s+(?:enemies|targets))?\b/i,
+  },
+  {
+    mechanic: "Electrocute",
+    re: /\bagainst\s+electrocuted(?:\s+(?:enemies|targets))?\b|\benemies\s+you\s+electrocute\b/i,
   },
   {
     mechanic: IMMOBILISED_STATE,
@@ -611,7 +632,7 @@ function buildSlotProfiles(
   const slots: ResolvedSlotProfile[] = [];
   const allForms = new Set<string>();
   const allWeapons = new Set<string>();
-  const allProduced = new Set<MechanicTag>();
+  const allProduced = new Map<MechanicTag, string[]>();
   const allConsumed = new Set<MechanicTag>();
   let hasShapeshiftDamageSkill = false;
   let hasShieldSkill = false;
@@ -637,7 +658,9 @@ function buildSlotProfiles(
     if (resolvedMechanics) {
       for (const p of resolvedMechanics.produces) {
         produces.add(p.mechanic);
-        allProduced.add(p.mechanic);
+        const producers = allProduced.get(p.mechanic);
+        if (producers) producers.push(slot.id);
+        else allProduced.set(p.mechanic, [slot.id]);
       }
       for (const c of resolvedMechanics.consumes) {
         consumes.add(c.mechanic);
@@ -1180,6 +1203,12 @@ function extractOffensiveEffects(
   if (/\bpin\s+buildup\b|\bpinned\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Pin" });
   }
+  // "Lightning damage Contributes to Electrocution Buildup" makes it possible in the first place.
+  if (
+    /(?<!\bcontributes\s+to\s+)\belectrocut(?:e|ion)\s+(?:buildup|duration)\b/i.test(lower)
+  ) {
+    effects.push({ kind: "mechanic", mechanic: "Electrocute" });
+  }
   if (/\bdaze\s+buildup\b|\bdazed\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Daze" });
   }
@@ -1565,6 +1594,34 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
   return parsed;
 }
 
+/** Every mechanic that puts an enemy into the state. */
+const getStateMechanics = (
+  value: string | undefined,
+): readonly MechanicTag[] =>
+  value === IMMOBILISED_STATE ? IMMOBILISING_MECHANICS : [value as MechanicTag];
+
+/** The states of the enemy that these lines depend on, with the skills that cause them. */
+export function collectEnemyStates(
+  lines: readonly ParsedPassiveStatLine[],
+  { producedMechanics }: BuildConditionContext,
+): PassiveEnemyState[] {
+  const statIndexes = new Map<string, number[]>();
+  for (const line of lines) {
+    for (const { kind, value, state } of line.conditions) {
+      if (kind !== "state" || state !== "met" || value === undefined) continue;
+      statIndexes.set(value, [...(statIndexes.get(value) ?? []), line.statIndex]);
+    }
+  }
+  return [...statIndexes].map(([value, indexes]) => ({
+    value,
+    statIndexes: indexes,
+    sources: getStateMechanics(value).flatMap((mechanic) => {
+      const slotIds = producedMechanics.get(mechanic);
+      return slotIds ? [{ mechanic, slotIds }] : [];
+    }),
+  }));
+}
+
 function resolveConditionTemplates(
   templates: readonly StaticConditionTemplate[],
   context: BuildConditionContext,
@@ -1611,11 +1668,9 @@ function resolveConditionTemplates(
         state = context.hasShieldSkill ? "met" : "open";
         break;
       case "state":
-        state = (
-          tpl.value === IMMOBILISED_STATE
-            ? IMMOBILISING_MECHANICS
-            : [tpl.value as MechanicTag]
-        ).some((mechanic) => context.producedMechanics.has(mechanic))
+        state = getStateMechanics(tpl.value).some((mechanic) =>
+          context.producedMechanics.has(mechanic),
+        )
           ? "met"
           : "missing";
         break;
@@ -2326,6 +2381,10 @@ export function assessPassives(
       benefits,
       matchedGoals,
       conditions: dedupedConditions,
+      enemyStates:
+        status === "fits" || status === "situational"
+          ? collectEnemyStates(effectiveBenefitLines, context)
+          : [],
       drawbacks,
       score,
       reasons,

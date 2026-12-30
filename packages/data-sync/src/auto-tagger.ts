@@ -202,6 +202,17 @@ export function classifySkillMechanics(input: {
   if (/\b(pins?|pinning)\b/i.test(desc)) {
     produces.add("Pin");
   }
+  // Only what causes Electrocution. Voltaic Mark or Stormhunt merely add to buildup from elsewhere.
+  if (
+    /(?:^| )(?:base_lightning_damage_can_electrocute|active_skill_electrocutes_as_though)/i.test(
+      statIds,
+    ) ||
+    /\belectrocuting\s+(?:them|enemies|targets|rod)\b|\bapply(?:ing)?\s+electrocution\s+buildup\b/i.test(
+      desc,
+    )
+  ) {
+    produces.add("Electrocute");
+  }
   if (/\b(hinders?|hindering)\b/i.test(desc)) {
     produces.add("Hinder");
   }
@@ -623,6 +634,9 @@ function extractProducedMechanicsFromStat(
   }
   if (/_can_pin(?:_|$)|buildup_pin_instead_of_stun/.test(effectClause)) {
     produced.push("Pin");
+  }
+  if (/base_lightning_damage_can_electrocute/.test(effectClause)) {
+    produced.push("Electrocute");
   }
   if (/hinder_on_hit|inflict_hinder|applies_hinder/.test(effectClause)) {
     produced.push("Hinder");

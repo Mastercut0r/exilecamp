@@ -13,13 +13,18 @@ import {
 } from "@poe2-planner/domain";
 import { memo } from "react";
 import {
+  describeEnemyState,
   describeMetCondition,
   describeReason,
   getPassivePlannerCopy,
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { PassiveDiscovery } from "../state/passive-discovery";
-import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
+import {
+  PassiveEnemyStates,
+  PassiveNotableBadge,
+  type PassiveNotableInfo,
+} from "./PassiveNotable";
 import { Callout, SegmentedControl, SurfaceCard } from "./ui";
 
 export type PassiveCardSection = "offense" | "survival" | "wouldFit" | "search";
@@ -60,7 +65,11 @@ function buildCondition(
     return { tone: "situational", text: describeReason(situational, context) };
   }
   const met = fit.conditions.find(
-    (condition) => condition.state === "met" && condition.kind !== "ascendancy",
+    (condition) =>
+      condition.state === "met" &&
+      condition.kind !== "ascendancy" &&
+      // `enemyStates` explains these.
+      condition.kind !== "state",
   );
   const text = met && describeMetCondition(met, context.locale);
   return text ? { tone: "met", text } : undefined;
@@ -103,13 +112,25 @@ export function buildPassiveCardView({
       ),
     );
 
+  const describeEnemyStates = ({
+    enemyStates,
+  }: Pick<PassiveFit, "enemyStates">) =>
+    enemyStates.map((state) =>
+      describeEnemyState(state, node.stats, skillNameBySlotId, locale),
+    );
+
   if (verdict) {
     const text = verdict.reasons
       .map((reason) => describeReason(reason, context))
       .join(" ");
     const { drawbackStatIndexes } = verdict;
     return {
-      info: { node, reason: text, drawbackStatIndexes },
+      info: {
+        node,
+        reason: text,
+        enemyStates: describeEnemyStates(verdict),
+        drawbackStatIndexes,
+      },
       headline: text,
       conflicts: describeConflicts(verdict.conflictsWithGoals),
       ...(drawbackStatIndexes.length > 0
@@ -148,6 +169,7 @@ export function buildPassiveCardView({
           .filter(Boolean)
           .join(" ") || undefined,
       condition: buildCondition(fit, context),
+      enemyStates: describeEnemyStates(fit),
       drawbackStatIndexes: [
         ...new Set([
           ...(offenseFit?.drawbacks ?? []),
@@ -225,7 +247,7 @@ function PassiveDiscoveryCardComponent({
   const copy = getPassivePlannerCopy(locale);
   const { info, headline, benefit, conflicts, drawback } =
     buildPassiveCardView(viewInput);
-  const { node, condition, drawbackStatIndexes = [] } = info;
+  const { node, condition, enemyStates = [], drawbackStatIndexes = [] } = info;
   const name = getDisplayName(node, locale);
 
   let points: string;
@@ -338,6 +360,8 @@ function PassiveDiscoveryCardComponent({
           {condition.text}
         </p>
       )}
+
+      <PassiveEnemyStates texts={enemyStates} />
 
       <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
         <SegmentedControl<PassiveMarkPriority>

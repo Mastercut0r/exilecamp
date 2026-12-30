@@ -20,6 +20,20 @@ const ALL_RULE_KEYWORD_INDEX = makeKeywordIndex(
 );
 
 describe("segmentInlineIngameKeywords", () => {
+  it("detects Immobilised and Electrocute in stat lines (#278)", () => {
+    const keywordsOf = (text: string, locale: "en" | "de") =>
+      segmentInlineIngameKeywords(text, locale, ALL_RULE_KEYWORD_INDEX).flatMap(
+        (segment) => (segment.kind === "keyword" ? [segment.keywordId] : []),
+      );
+    expect(keywordsOf("60% increased Damage against Immobilised Enemies", "en")).toEqual([
+      "Immobilised",
+    ]);
+    expect(keywordsOf("Trifft immobilisierte oder elektrisierte Ziele", "de")).toEqual([
+      "Immobilised",
+      "Electrocute",
+    ]);
+  });
+
   it("detects Low Life in EN and inflected forms in DE", () => {
     const enText =
       "Supports any Skill that Hits, dealing more damage against targets on Low Life and while you are on Low Life.";

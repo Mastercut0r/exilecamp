@@ -5,6 +5,7 @@ import {
   getFocusTagLabel,
   type MechanicTag,
   type PassiveCondition,
+  type PassiveEnemyState,
   type PassiveFitReason,
   type PassiveReasonCode,
   type PassiveSkillTopic,
@@ -350,6 +351,37 @@ const MET_LABELS: Readonly<
   Demon: { de: "Dämonenform", en: "Demon form" },
 };
 
+/** Enemies in a state, after "Wirkt nur bei" / "Only works on". */
+const ENEMY_STATE_LABELS: Readonly<
+  Record<string, Readonly<Record<SupportedLocale, string>>>
+> = {
+  ArmourBreak: {
+    de: "Gegnern mit vollständig gebrochener Rüstung",
+    en: "enemies with Fully Broken Armour",
+  },
+  Bleed: { de: "blutenden Gegnern", en: "Bleeding enemies" },
+  Blind: { de: "geblendeten Gegnern", en: "Blinded enemies" },
+  Chill: { de: "unterkühlten Gegnern", en: "Chilled enemies" },
+  Curse: { de: "verfluchten Gegnern", en: "Cursed enemies" },
+  Daze: { de: "benommenen Gegnern", en: "Dazed enemies" },
+  Electrocute: { de: "elektrisierten Gegnern", en: "Electrocuted enemies" },
+  Exposure: { de: "Gegnern mit Exposure", en: "enemies with Exposure" },
+  Freeze: { de: "eingefrorenen Gegnern", en: "Frozen enemies" },
+  Hinder: { de: "gelähmten Gegnern", en: "Hindered enemies" },
+  Ignite: { de: "entzündeten Gegnern", en: "Ignited enemies" },
+  [IMMOBILISED_STATE]: {
+    de: "immobilisierten Gegnern",
+    en: "Immobilised enemies",
+  },
+  Maim: { de: "verstümmelten Gegnern", en: "Maimed enemies" },
+  Mark: { de: "markierten Gegnern", en: "Marked enemies" },
+  Parried: { de: "parierten Gegnern", en: "Parried enemies" },
+  Pin: { de: "festgenagelten Gegnern", en: "Pinned enemies" },
+  Poison: { de: "vergifteten Gegnern", en: "Poisoned enemies" },
+  Shock: { de: "geschockten Gegnern", en: "Shocked enemies" },
+  Stun: { de: "betäubten Gegnern", en: "Stunned enemies" },
+};
+
 function isMechanicTag(value: string): value is MechanicTag {
   return (MECHANIC_TAGS as readonly string[]).includes(value);
 }
@@ -614,6 +646,57 @@ export function describeReason(
   context: ReasonContext,
 ): string {
   return PASSIVE_REASON_TEXTS[code](params, context);
+}
+
+/**
+ * "Only works on Immobilised enemies. Provided by Lunar Assault (Freeze)." Quotes the stat lines
+ * if the passive has others that do not depend on the state.
+ */
+export function describeEnemyState(
+  { value, statIndexes, sources }: PassiveEnemyState,
+  stats: readonly string[],
+  skillNameBySlotId: ReadonlyMap<string, string>,
+  locale: SupportedLocale,
+): string {
+  const de = locale === "de";
+  const enemies =
+    ENEMY_STATE_LABELS[value]?.[locale] ??
+    (de ? `Gegnern mit „${value}“` : `enemies with “${value}”`);
+  const isWholePassive = statIndexes.length === stats.length;
+  const quotes = statIndexes.map((index) =>
+    de ? `„${stats[index]}“` : `“${stats[index]}”`,
+  );
+  const plural = quotes.length > 1;
+  const effect = isWholePassive
+    ? de
+      ? `Wirkt nur bei ${enemies}.`
+      : `Only works on ${enemies}.`
+    : de
+      ? `${joinList(quotes, locale)} ${plural ? "wirken" : "wirkt"} nur bei ${enemies}.`
+      : `${joinList(quotes, locale)} only ${plural ? "work" : "works"} on ${enemies}.`;
+
+  const namesOf = (slotIds: readonly string[]) => [
+    ...new Set(slotIds.flatMap((id) => skillNameBySlotId.get(id) ?? [])),
+  ];
+  const named = sources
+    .map(({ mechanic, slotIds }) => ({ mechanic, names: namesOf(slotIds) }))
+    .filter(({ names }) => names.length > 0);
+  if (named.length === 0) return effect;
+  const parts = named.map(({ mechanic, names }) => {
+    const skills = describeSkills({ locale, skillNames: names });
+    // "Frozen enemies ... (Freeze)" would say the same twice.
+    return mechanic === value
+      ? skills
+      : `${skills} (${getMechanicLabel(mechanic, locale)})`;
+  });
+  const last = parts.pop()!;
+  const list =
+    parts.length > 0
+      ? `${parts.join(", ")} ${de ? "sowie" : "as well as"} ${last}`
+      : last;
+  if (!de) return `${effect} Provided by ${list}.`;
+  const verb = named.length > 1 || named[0]!.names.length > 1 ? "sorgen" : "sorgt";
+  return `${effect} Dafür ${verb} ${list}.`;
 }
 
 export function describeMetCondition(
