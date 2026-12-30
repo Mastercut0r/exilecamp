@@ -8,6 +8,8 @@ import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   buildPassiveConditionContext,
   evaluateNodeUnlockCondition,
+  IMMOBILISED_STATE,
+  IMMOBILISING_MECHANICS,
   type AssessPassivesInput,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
@@ -313,7 +315,7 @@ function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
  * conversions, "Deal no ... Damage", parried hits, and effects of enemies' hits on the player.
  */
 const NOT_A_BOOST_RE =
-  /\bconvert(?:s|ed)?\b|\bdeals?\s+no\b|\bhits\s+taken\b|\byour\s+heavy\s+stun\s+buildup\b|\btreat\b|\bparrying\b/i;
+  /\bconvert(?:s|ed)?\b|\bdeals?\s+no\b|\bhits\s+taken\b|\byour\s+heavy\s+stun\s+buildup\b|\bparrying\b/i;
 /** Damage that does not come from the skills themselves, so their damage types do not matter. */
 const OWN_DAMAGE_RE = /\bexplode\b|\badds\s+\d+\s+to\s+\d+\b/i;
 /** Rage strengthens attacks by itself, no skill has to use it. */
@@ -351,40 +353,51 @@ function isMechanicTag(value: string | undefined): value is MechanicTag {
   return (MECHANIC_TAGS as readonly (string | undefined)[]).includes(value);
 }
 
-/** Topics of a condition that stands for something the build has or lacks. */
-function getConditionTopic(
-  condition: PassiveCondition,
-): PassiveTopic | undefined {
+/** Topics that can stand in for each other: the build needs only one of them. */
+type TopicGroup = readonly PassiveTopic[];
+
+const canUseAny = (group: TopicGroup, build: BuildTraits) =>
+  group.some((topic) => canUseTopic(topic, build));
+
+/** Topics of a condition that stands for something the build has or lacks. Any one meets it. */
+function getConditionTopics(condition: PassiveCondition): TopicGroup {
   switch (condition.kind) {
     case "minion":
     case "totem":
     case "companion":
-      return `skill.${condition.kind}`;
+      return [`skill.${condition.kind}`];
     case "state":
+      if (condition.value === IMMOBILISED_STATE) {
+        return IMMOBILISING_MECHANICS.map((m) => `mechanic.${m}` as const);
+      }
       return isMechanicTag(condition.value)
-        ? `mechanic.${condition.value}`
-        : undefined;
+        ? [`mechanic.${condition.value}`]
+        : [];
     default:
-      return undefined;
+      return [];
   }
 }
 
-/** Everything a line builds on, as far as the planner can tell. Empty if it cannot. */
+/**
+ * Everything a line builds on, as far as the planner can tell. Empty if it cannot. The build needs
+ * one topic of each group.
+ */
 function getLineTopics(
   line: ParsedPassiveStatLine,
   build: BuildTraits,
-): PassiveTopic[] {
+): TopicGroup[] {
   const { lower, scope, offensiveEffects } = line;
   // For allies nothing else matters, e.g. not whether a skill deals the damage type.
-  if (/\ballies\s+in\s+your\s+presence\b/i.test(lower)) return ["skill.allies"];
+  if (/\ballies\s+in\s+your\s+presence\b/i.test(lower)) return [["skill.allies"]];
   if (
     line.target === "minion" ||
     line.target === "totem" ||
     line.target === "companion"
   ) {
-    return [`skill.${line.target}`];
+    const targetTopic: PassiveTopic = `skill.${line.target}`;
+    return [[targetTopic]];
   }
-  if (/\btotems?\b/i.test(lower)) return ["skill.totem"];
+  if (/\btotems?\b/i.test(lower)) return [["skill.totem"]];
 
   const spellTopic: PassiveTopic = build.traces.has("spell")
     ? "skill.damagingSpell"
@@ -393,19 +406,24 @@ function getLineTopics(
   if (scope.requiresSpell || SPELL_SUBJECT_RE.test(lower)) {
     topics.add(spellTopic);
   }
-  if (NOT_A_BOOST_RE.test(lower)) return [...topics];
+  const toGroups = (): TopicGroup[] => [...topics].map((topic) => [topic]);
+  if (NOT_A_BOOST_RE.test(lower)) return toGroups();
 
   if (scope.requiresAttack) topics.add("skill.attack");
   if (scope.requiresMelee) topics.add("skill.melee");
   for (const [re, topic] of SKILL_SUBJECT_RULES) {
     if (re.test(lower)) topics.add(`skill.${topic}`);
   }
+  const anyOf: TopicGroup[] = [];
   for (const condition of line.conditions) {
-    const topic = getConditionTopic(condition);
-    if (topic) topics.add(topic);
+    const conditionTopics = getConditionTopics(condition);
+    if (conditionTopics.length > 1) anyOf.push(conditionTopics);
+    else for (const topic of conditionTopics) topics.add(topic);
   }
-  if (OWN_DAMAGE_RE.test(lower)) return [...topics];
+  if (OWN_DAMAGE_RE.test(lower)) return [...toGroups(), ...anyOf];
 
+  /** Boosted mechanics, e.g. "Duration of Ignite, Shock and Chill": one is enough. */
+  const boosted = new Set<PassiveTopic>();
   for (const effect of offensiveEffects) {
     switch (effect.kind) {
       case "attackDamage":
@@ -447,6 +465,8 @@ function getLineTopics(
         break;
       case "damageType":
       case "penetration":
+      case "skillLevel":
+      case "attackAndCastSpeed":
         if (effect.damageType) topics.add(`damage.${effect.damageType}`);
         break;
       case "extraDamage":
@@ -461,7 +481,7 @@ function getLineTopics(
           !GRANTS_MECHANIC_RE.test(lower) &&
           !(effect.mechanic === "Rage" && GRANTS_RAGE_RE.test(lower))
         ) {
-          topics.add(`mechanic.${effect.mechanic}`);
+          boosted.add(`mechanic.${effect.mechanic}`);
         }
         break;
       case "mark":
@@ -479,10 +499,16 @@ function getLineTopics(
   if (offensiveEffects.length > 0) {
     // The parser only sees the last one in "Endurance, Frenzy and Power Charge".
     for (const [re, mechanic] of CHARGE_RULES) {
-      if (re.test(lower)) topics.add(`mechanic.${mechanic}`);
+      if (re.test(lower)) boosted.add(`mechanic.${mechanic}`);
     }
   }
-  return [...topics];
+  // What a condition already asks for is no alternative.
+  const alternatives = [...boosted].filter((topic) => !topics.has(topic));
+  return [
+    ...toGroups(),
+    ...anyOf,
+    ...(alternatives.length > 0 ? [alternatives] : []),
+  ];
 }
 
 const UTILITY_RULES: readonly (readonly [RegExp, PassiveUtility])[] = [
@@ -546,6 +572,8 @@ interface AnalyzedLine {
   readonly text: string;
   readonly isDrawback: boolean;
   readonly pillars: readonly SurvivalPillar[];
+  /** The build needs one topic of each group. */
+  readonly topicGroups: readonly TopicGroup[];
   readonly topics: readonly PassiveTopic[];
   readonly utilities: readonly PassiveUtility[];
 }
@@ -566,6 +594,8 @@ function analyzeLines(
       }
       const text = statIndexes.map((index) => node.stats[index]).join(" ");
       const drawback = isDrawback(line);
+      const topicGroups =
+        drawback || line.domain === "unknown" ? [] : getLineTopics(line, build);
       return {
         line,
         statIndexes,
@@ -575,10 +605,8 @@ function analyzeLines(
         text,
         isDrawback: drawback,
         pillars: extractSurvivalPillarsFromLine(line),
-        topics:
-          drawback || line.domain === "unknown"
-            ? []
-            : getLineTopics(line, build),
+        topicGroups,
+        topics: unique(topicGroups.flat()),
         utilities:
           drawback || line.target !== "self"
             ? []
@@ -589,17 +617,16 @@ function analyzeLines(
   // A passive that grants Rage itself needs no skill for it, only what brings the Rage.
   const source = lines.find(({ line }) => GRANTS_RAGE_RE.test(line.lower));
   if (!source) return lines;
-  return lines.map((entry) =>
-    entry.topics.includes("mechanic.Rage")
-      ? {
-          ...entry,
-          topics: unique([
-            ...entry.topics.filter((topic) => topic !== "mechanic.Rage"),
-            ...source.topics,
-          ]),
-        }
-      : entry,
-  );
+  return lines.map((entry) => {
+    if (!entry.topics.includes("mechanic.Rage")) return entry;
+    const topicGroups = [
+      ...entry.topicGroups
+        .map((group) => group.filter((topic) => topic !== "mechanic.Rage"))
+        .filter((group) => group.length > 0),
+      ...source.topicGroups,
+    ];
+    return { ...entry, topicGroups, topics: unique(topicGroups.flat()) };
+  });
 }
 
 /** What the lines with a benefit still need. The line that needs the least decides. */
@@ -613,14 +640,12 @@ function findMissing(
 } {
   const options = lines.map(({ line, text, unratedSubject }) => {
     const blocking = line.conditions.filter(isBlocking);
-    const usedTopics = blocking.flatMap((condition) => {
-      const topic = getConditionTopic(condition);
-      return topic && canUseTopic(topic, build) ? [topic] : [];
-    });
-    const missing = blocking.filter((condition) => {
-      const topic = getConditionTopic(condition);
-      return !topic || !canUseTopic(topic, build);
-    });
+    const usedTopics = blocking.flatMap((condition) =>
+      getConditionTopics(condition).filter((topic) => canUseTopic(topic, build)),
+    );
+    const missing = blocking.filter(
+      (condition) => !canUseAny(getConditionTopics(condition), build),
+    );
     return { missing, usedTopics, text, unratedSubject };
   });
   const [best] = options
@@ -638,10 +663,10 @@ function findMissing(
   const isNamed = ({ kind, value, state }: PassiveCondition) =>
     state === "missing" || kind === "shield" || isMechanicTag(value);
   for (const condition of best.missing.filter(isNamed)) {
-    const topic = getConditionTopic(condition);
+    const topics = getConditionTopics(condition);
     reasons.push(
-      topic?.startsWith("mechanic.")
-        ? { code: "verdict.needsMechanic", params: { topics: topic } }
+      topics[0]?.startsWith("mechanic.")
+        ? { code: "verdict.needsMechanic", params: { topics: topics.join() } }
         : {
             code: "passive.missingCondition",
             params: {
@@ -665,42 +690,33 @@ function findMissing(
   return { reasons, usedTopics: [] };
 }
 
-/** What a line builds on and the build lacks. One charge is enough if a line names several. */
-function getAbsentTopics(
-  topics: readonly PassiveTopic[],
+/** What a line builds on and the build lacks. */
+const getAbsentGroups = (
+  { topicGroups }: AnalyzedLine,
   build: BuildTraits,
-): PassiveTopic[] {
-  const isCharge = (topic: PassiveTopic) => topic.endsWith("Charge");
-  const hasCharge = topics.some(
-    (topic) => isCharge(topic) && canUseTopic(topic, build),
-  );
-  return topics.filter(
-    (topic) => !canUseTopic(topic, build) && !(hasCharge && isCharge(topic)),
-  );
-}
+): TopicGroup[] => topicGroups.filter((group) => !canUseAny(group, build));
 
 /** Whether the build could use the line if its conditions were met. */
-function isUsable(
-  { topics, line }: AnalyzedLine,
-  build: BuildTraits,
-): boolean {
-  const conditionTopics = line.conditions.map(getConditionTopic);
-  return getAbsentTopics(topics, build).every((topic) =>
-    conditionTopics.includes(topic),
+function isUsable(entry: AnalyzedLine, build: BuildTraits): boolean {
+  const conditionTopics = entry.line.conditions.flatMap(getConditionTopics);
+  return getAbsentGroups(entry, build).every((group) =>
+    group.every((topic) => conditionTopics.includes(topic)),
   );
 }
 
 /** Whether the line reaches this skill. Mechanics may come from any other skill. */
 function reachesSlot(
-  { topics }: AnalyzedLine,
+  { topicGroups }: AnalyzedLine,
   slotId: string,
   build: BuildTraits,
 ): boolean {
   const slot = build.slots.get(slotId);
   return (
     slot !== undefined &&
-    topics.every((topic) =>
-      canUseTopic(topic, topic.startsWith("skill.") ? slot : build),
+    topicGroups.every((group) =>
+      group.some((topic) =>
+        canUseTopic(topic, topic.startsWith("skill.") ? slot : build),
+      ),
     )
   );
 }
@@ -882,7 +898,7 @@ function assessNode(
           ? []
           : unique(lines.flatMap((entry) => entry.topics));
       const absent = unique(
-        lines.flatMap((entry) => getAbsentTopics(entry.topics, build)),
+        lines.flatMap((entry) => getAbsentGroups(entry, build).flat()),
       ).filter((topic) => topics.includes(topic));
       // A line only counts as usable if the build has everything it builds on.
       usedTopics = unique([
@@ -893,7 +909,7 @@ function assessNode(
               .filter(
                 (entry) =>
                   entry.topics.length > 0 &&
-                  getAbsentTopics(entry.topics, build).length === 0,
+                  getAbsentGroups(entry, build).length === 0,
               )
               .flatMap((entry) => entry.topics)
               .filter((topic) => canUseTopic(topic, build))),
