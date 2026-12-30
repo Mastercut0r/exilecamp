@@ -33,6 +33,8 @@ const REASON_KIND_BY_CODE: Readonly<
   targetBlocksSpeedModification: "provenConflict",
   supportBlocksTargetOwnAilmentTradeoff: "localTradeoff",
   supportBlocksTargetPrimedFreezeTradeoff: "localTradeoff",
+  supportCutsPartOfTargetDamage: "localTradeoff",
+  supportCutsFocusDamageType: "localTradeoff",
   cooldownLimitedAttackSpeed: "localTradeoff",
   conditionalSpeedWhileNotAtMaxRage: "openCondition",
   cooldownLimitedRageGeneration: "openCondition",

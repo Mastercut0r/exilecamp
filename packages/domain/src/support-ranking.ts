@@ -120,6 +120,8 @@ export const SUPPORT_RANKING_REASON_CODES = [
   // localTradeoff
   "supportBlocksTargetOwnAilmentTradeoff",
   "supportBlocksTargetPrimedFreezeTradeoff",
+  "supportCutsPartOfTargetDamage",
+  "supportCutsFocusDamageType",
   "cooldownLimitedAttackSpeed",
   // openCondition
   "conditionalSpeedWhileNotAtMaxRage",
@@ -203,6 +205,8 @@ const REASON_PRIORITY_BY_CODE: Readonly<
   // 1xx: localTradeoff & openCondition
   supportBlocksTargetOwnAilmentTradeoff: 105,
   supportBlocksTargetPrimedFreezeTradeoff: 105,
+  supportCutsPartOfTargetDamage: 106,
+  supportCutsFocusDamageType: 107,
   cooldownLimitedAttackSpeed: 108,
   conditionalSpeedWhileNotAtMaxRage: 110,
   unprovenSelfTriggerMechanic: 120,
@@ -346,6 +350,13 @@ export interface TargetSkillProfile {
   readonly primaryDamageTypes: ReadonlySet<DamageElementTag>;
   readonly secondaryDamageTypes: ReadonlySet<DamageElementTag>;
   readonly allDamageTypes: ReadonlySet<DamageElementTag>;
+  /**
+   * Parts of the skill's damage by type after its own conversion, adding up to
+   * 1, e.g. 0.8 cold and 0.2 physical for Lunar Assault. Empty if unknown.
+   */
+  readonly damageShares: ReadonlyMap<DamageElementTag, number>;
+  /** The shares come from conversion values instead of the skill's types. */
+  readonly hasKnownConversion: boolean;
   readonly hasPrimaryElementalDamage: boolean;
   readonly hasAnyElementalDamage: boolean;
   readonly blockedMechanics: ReadonlySet<MechanicTag>;
@@ -499,6 +510,66 @@ const DAMAGE_SKILL_TYPE_TO_TAG: Readonly<Record<string, DamageElementTag>> = {
   Chaos: "chaos",
 };
 
+const INHERENT_GAIN_STAT_RE =
+  /^active_skill_base_(all|physical|fire|cold|lightning|chaos)_damage_%_to_gain_as_(physical|fire|cold|lightning|chaos)$/;
+
+/**
+ * Splits the skill's damage by type from its own conversion and "gain as"
+ * values. `undefined` without a conversion, or if it does not explain every
+ * element of the skill, e.g. when each form of the skill converts differently.
+ */
+function readConvertedDamageShares(
+  skill: SkillDefinition,
+): ReadonlyMap<DamageElementTag, number> | undefined {
+  // Crossbow ammunition only loads the shot, which carries the damage values.
+  const shot = skill.skillTypes.includes("CrossbowAmmoSkill")
+    ? skill.secondarySkills?.[0]
+    : undefined;
+  const { constantStats, skillTypes } = shot ?? skill;
+  const conversion = readSkillConversions({ ...skill, constantStats }).find(
+    ({ from }) => from === "Physical",
+  );
+  if (!conversion) return undefined;
+
+  const amounts = new Map<DamageElementTag, number>();
+  const add = (type: DamageElementTag | undefined, amount: number) => {
+    if (type && amount > 0) amounts.set(type, (amounts.get(type) ?? 0) + amount);
+  };
+  add("physical", conversion.remainingPercent / 100);
+  for (const { to, percent } of conversion.targets) {
+    add(DAMAGE_SKILL_TYPE_TO_TAG[to], percent / 100);
+  }
+  const converted = new Map(amounts);
+  for (const { id, value } of constantStats) {
+    const match = INHERENT_GAIN_STAT_RE.exec(id);
+    if (!match) continue;
+    const source =
+      match[1] === "all" ? 1 : (converted.get(match[1] as DamageElementTag) ?? 0);
+    add(match[2] as DamageElementTag, (source * value) / 100);
+  }
+  const isIncomplete = skillTypes.some((skillType) => {
+    const type = DAMAGE_SKILL_TYPE_TO_TAG[skillType];
+    return type !== undefined && type !== "physical" && !amounts.has(type);
+  });
+  if (isIncomplete) return undefined;
+
+  const total = [...amounts.values()].reduce((sum, amount) => sum + amount, 0);
+  return new Map([...amounts].map(([type, amount]) => [type, amount / total]));
+}
+
+/** Shares for skills without conversion values: every named type counts the same. */
+function estimateDamageShares(
+  primaryDamageTypes: ReadonlySet<DamageElementTag>,
+  isPrimaryAttack: boolean,
+): ReadonlyMap<DamageElementTag, number> {
+  if (primaryDamageTypes.size > 0) {
+    const share = 1 / primaryDamageTypes.size;
+    return new Map([...primaryDamageTypes].map((type) => [type, share]));
+  }
+  // Attacks start from weapon damage, which is physical in the data.
+  return new Map(isPrimaryAttack ? [["physical", 1]] : []);
+}
+
 /**
  * Derives an objective primary execution & damage profile for a single target
  * skill (never mixing unrelated skills from a Meta slot and never inspecting
@@ -630,6 +701,7 @@ export function buildTargetSkillProfile(
   const hasPhysicalHit = isPrimaryHit && (physicalConversion
     ? physicalConversion.remainingPercent > 0
     : primaryDamageTypes.has("physical"));
+  const convertedShares = readConvertedDamageShares(skill);
 
   const socketedBlockedMechanics = new Set<MechanicTag>();
   for (const support of socketedSupportsForTarget) {
@@ -846,6 +918,9 @@ export function buildTargetSkillProfile(
     primaryDamageTypes,
     secondaryDamageTypes,
     allDamageTypes,
+    damageShares:
+      convertedShares ?? estimateDamageShares(primaryDamageTypes, isPrimaryAttack),
+    hasKnownConversion: convertedShares !== undefined,
     hasPrimaryElementalDamage,
     hasAnyElementalDamage,
     blockedMechanics,

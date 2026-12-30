@@ -184,7 +184,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 - **Dauer und Abklingzeit** eines Schaden-Buffs zählen nur, bis der Buff dauerhaft läuft. Dauer wirkt nur auf den Basisanteil (siehe #200).
 - **Kosten** zählen je Sekunde. Bei langer Abklingzeit oder kostenlosen Skills bleibt fast nichts übrig.
 - **Rausch aus Nahkampftreffern** zählt als Schaden ohne Zahl, denn jeder Punkt gibt 1 % mehr Angriffsschaden. Ausnahme sind Angriffe mit Abklingzeit im Boss-Fokus.
-- **Nachteile auf Schadensarten** (z. B. 50 % weniger Elementarschaden) zählen mit dem Anteil der eigenen Schadensarten, die sie treffen. Bei mehreren Arten gilt jede gleich viel. Ziele des Builds spielen dabei keine Rolle.
+- **Schadensarten** zählen mit ihrem Anteil nach der eigenen Umwandlung des Skills (siehe unten). Ziele des Builds spielen dabei keine Rolle.
 - **Gesperrtes Tempo** (z. B. Supergeladener Hieb) ergibt keinen Tempo-Gewinn.
 
 **Gesetzte Annahmen, nicht gemessen**
@@ -195,7 +195,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 | Zusätzlicher Strahl oder Projektil durch eine Stufe | Mitte zwischen „einer trifft“ und „alle treffen“ (Mondstrahl: 16 %) |
 | Bonus nur unter einer Bedingung | 80 %, bei fehlender Voraussetzung im Build 40 % |
 | Bonus nur bei niedrigem Leben | 40 % |
-| Erhöhter statt mehr Schaden, unpassender Schadenstyp | je 40 % |
+| Erhöhter statt mehr Schaden | 40 % |
 | Support wirkt nur auf einen Zweit-Skill | 60 % der Punkte |
 | Effekt ohne vergleichbare Zahl | 60 % der Punkte eines 25-%-Gewinns, Durchdringung 85 % |
 
@@ -204,3 +204,19 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 **Nicht belegter Auslöser:** Der daran hängende Bonus wird nicht beziffert, und ein solcher Support steht nie auf Platz 1. In der Suche gilt das nicht.
 
 **Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232), ebenso der Abgleich mit echten Builds (#233).
+
+### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
+
+**Beleg aus dem Spiel:** Das Stichwort „Schadensumwandlung“ (`Conversion` in [keywords.json](../data/generated/keywords.json)) sagt, dass umgewandelter Schaden mit Modifikatoren der neuen Art skaliert und nicht mehr mit denen der alten. „Schadenserhalt als extra X“ (`Gain`) skaliert ebenfalls nur mit der neuen Art. Umwandlung und Erhalt durch den Skill kommen vor allen anderen Quellen. PoB2 rechnet genauso (`calcConvertedDamage` und `calcDamage` in `CalcOffence.lua`, Stand `1c42e59`).
+
+| Skill × Support | Anteile | Rechnung | Schaden |
+| --- | --- | --- | ---: |
+| Cluster Grenade × Brutality II | 80 % physisch, 20 % Feuer | 0,8 + 0,2 × 0,5 + 0,3 | +20 % |
+| Mondangriff × Heavy Swing | 20 % physisch, 80 % Kälte | 0,2 × 1,35 + 0,8 | +7 % |
+| Mondangriff × Brutality II | 20 % physisch, 80 % Kälte | 0,2 + 0,8 × 0,5 + 0,3 | −10 % |
+| Funken × Brutality II | 100 % Blitz | 0,5 + 0,3 | −20 % |
+
+- **Konflikt:** „Unterdrückt eine primäre Schadensart“ gilt erst, wenn der Support mindestens die Hälfte des Schadens trifft und unterm Strich keiner dazukommt. Sonst steht dort ein Nachteil, der den betroffenen Teil nennt.
+- **Ohne Umwandlungswerte** zählt jede genannte Schadensart gleich viel. Angriffe ohne Angabe gelten als physisch. Bei Angriffen mit Element, aber ohne Umwandlungswert zählen physische Boni weiter voll, weil der Waffenschaden unbekannt bleibt.
+- **Grenze der Daten:** Gelesen werden nur die Werte des ersten Skillteils. Die Minigranaten von Cluster Grenade wandeln 40 % statt 20 % um, das fehlt hier.
+- **Nicht enthalten:** Umwandlung durch Ausrüstung, Baum oder andere Supports.
