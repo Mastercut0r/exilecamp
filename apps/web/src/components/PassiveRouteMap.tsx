@@ -4,14 +4,18 @@ import {
   type PassiveTreeIndex,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useState, type Ref } from "react";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import {
+  PassiveIcon,
   PassiveNotableGroupMarker,
   PassiveNotableMarker,
   type PassiveNotableInfo,
 } from "./PassiveNotable";
+import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
+import { Button } from "./ui";
+import { FOCUS_HEADING } from "./useFocusFallback";
 
 /** Width / height of the map. */
 const ASPECT = 4 / 3;
@@ -27,15 +31,18 @@ export interface MapSection {
   readonly edges: readonly (readonly [number, number])[];
 }
 
-/** Cuts the part of the main tree around the route. */
+/** Cuts the part of the main tree around the route, and around `extraNodeId` if it is outside. */
 export function buildMapSection(
   tree: PassiveTreeIndex,
   route: PassiveRoute,
+  extraNodeId?: number,
 ): MapSection | undefined {
   if (route.nodeIds.length === 0) return undefined;
-  const shown = [...route.nodeIds, ...route.parentById.values()].map(
-    (nodeId) => tree.getNodeById(nodeId)!,
-  );
+  const shown = [
+    ...route.nodeIds,
+    ...route.parentById.values(),
+    ...(extraNodeId === undefined ? [] : [extraNodeId]),
+  ].map((nodeId) => tree.getNodeById(nodeId)!);
   const xs = shown.map((node) => node.x);
   const ys = shown.map((node) => node.y);
   const [minX, maxX] = [Math.min(...xs), Math.max(...xs)];
@@ -76,10 +83,19 @@ export function buildMapSection(
   };
 }
 
+function isInside(
+  { x, y }: { readonly x: number; readonly y: number },
+  { left, top, width, height }: MapSection,
+) {
+  return x >= left && x <= left + width && y >= top && y <= top + height;
+}
+
 /** Width of the map on the smallest screens. Markers that fit there also fit on wider maps. */
 const SMALLEST_MAP_PX = 240;
 const MARKER_PX = 24;
 const MAX_GROUP_COLUMNS = 3;
+/** Same gap as `scrollElementIntoViewBelowHeader`. */
+const STICKY_GAP_PX = 12;
 
 export interface MapMarker {
   /** Center as a share of the map's width and height. */
@@ -151,11 +167,45 @@ export function groupMapMarkers(
   }));
 }
 
+/** Scrolls as little as possible, and not at all when the map is already in view. */
+export function scrollMapIntoView(map: HTMLElement): void {
+  const { top, bottom } = map.getBoundingClientRect();
+  const headerBottom =
+    document.querySelector("header.sticky")?.getBoundingClientRect().bottom ?? 0;
+  if (top >= headerBottom && bottom <= window.innerHeight) return;
+  scrollElementIntoViewBelowHeader(map, {
+    block: "nearest",
+    behavior: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+      ? "auto"
+      : "smooth",
+  });
+}
+
+/** Height of the sticky workspace header. It wraps, so it depends on the width. */
+function useHeaderHeight() {
+  const [height, setHeight] = useState(0);
+  useLayoutEffect(() => {
+    const header = document.querySelector("header.sticky");
+    if (!header) return;
+    const update = () => setHeight(header.getBoundingClientRect().height);
+    update();
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(update);
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+  return height;
+}
+
 export interface PassiveRouteMapProps {
   readonly tree: PassiveTreeIndex;
   readonly route: PassiveRoute;
   readonly reachedNodeIds: ReadonlySet<number>;
   readonly getInfo: (nodeId: number) => PassiveNotableInfo;
+  /** Passive to point at. It does not have to be on the route. */
+  readonly highlightedId: number | undefined;
+  readonly onClearHighlight: () => void;
+  readonly ref?: Ref<HTMLElement>;
   readonly locale: SupportedLocale;
 }
 
@@ -164,11 +214,30 @@ export function PassiveRouteMap({
   route,
   reachedNodeIds,
   getInfo,
+  highlightedId,
+  onClearHighlight,
+  ref,
   locale,
 }: PassiveRouteMapProps) {
   const copy = getPassiveRouteCopy(locale);
   const plannerCopy = getPassivePlannerCopy(locale);
-  const section = useMemo(() => buildMapSection(tree, route), [tree, route]);
+  const headerHeight = useHeaderHeight();
+  const highlighted = highlightedId === undefined ? undefined : tree.getNodeById(highlightedId);
+  const routeSection = useMemo(
+    () => buildMapSection(tree, route),
+    [tree, route],
+  );
+  const outsideId =
+    highlighted && routeSection && !isInside(highlighted, routeSection)
+      ? highlighted.id
+      : undefined;
+  const section = useMemo(
+    () =>
+      outsideId === undefined
+        ? routeSection
+        : buildMapSection(tree, route, outsideId),
+    [tree, route, routeSection, outsideId],
+  );
   const background = useMemo(() => {
     if (!section) return null;
     const toLine = ([from, to]: readonly [number, number]) => {
@@ -239,12 +308,23 @@ export function PassiveRouteMap({
   );
 
   return (
-    <figure className="m-0 min-w-0">
+    <figure
+      ref={ref}
+      data-focus-region="map"
+      // On small screens the map only follows once it shows something the user asked for.
+      // The shadow covers the gap to the header. Flat screens have no room for a fixed map.
+      className={`m-0 min-w-0 self-start bg-surface-panel lg:sticky ${
+        highlighted
+          ? "z-10 shadow-[0_-12px_0_var(--color-surface-panel)] lg:shadow-none [@media(min-height:640px)]:sticky"
+          : ""
+      }`}
+      style={{ top: headerHeight + STICKY_GAP_PX }}
+    >
       <div
         role="group"
         aria-label={copy.mapLabel}
         data-testid="passive-route-map"
-        className="relative overflow-hidden rounded-[var(--radius-control)] border border-border-hairline bg-surface-inset"
+        className="relative max-w-sm overflow-hidden rounded-[var(--radius-control)] border lg:max-w-none border-border-hairline bg-surface-inset"
         style={{ aspectRatio: ASPECT }}
       >
         <svg
@@ -297,7 +377,7 @@ export function PassiveRouteMap({
           return (
             <div
               key={nodeIds.join()}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2"
+              className={`absolute flex -translate-x-1/2 -translate-y-1/2 transition-opacity ${highlighted ? "opacity-40 focus-within:opacity-100 hover:opacity-100" : ""}`}
               style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
             >
               {entries.length === 1 ? (
@@ -331,10 +411,76 @@ export function PassiveRouteMap({
             </div>
           );
         })}
+        {highlighted && (
+          <HighlightPointer
+            info={getInfo(highlighted.id)}
+            x={(highlighted.x - left) / width}
+            y={(highlighted.y - top) / height}
+          />
+        )}
       </div>
-      <figcaption className="mt-1.5 text-xs text-ink-muted">
-        {copy.mapTitle}
+      <figcaption className="mt-1.5 flex min-h-7 max-w-sm flex-wrap items-center justify-between gap-x-3 text-xs text-ink-muted lg:max-w-none">
+        <span {...FOCUS_HEADING} role="status">
+          {highlighted ? (
+            <>
+              {copy.mapHighlighted}{" "}
+              <span className="font-semibold text-[#9bd0f0]">
+                {getDisplayName(getInfo(highlighted.id).node, locale)}
+              </span>
+            </>
+          ) : (
+            `${copy.mapTitle}. ${copy.mapPrompt}`
+          )}
+        </span>
+        {highlighted && (
+          <Button
+            size="sm"
+            variant="ghost"
+            data-testid="passive-map-clear"
+            onClick={onClearHighlight}
+          >
+            {copy.mapClear}
+          </Button>
+        )}
       </figcaption>
     </figure>
+  );
+}
+
+/** Icon at the exact position of the notable, with an arrow that always fits into the frame. */
+function HighlightPointer({
+  info,
+  x,
+  y,
+}: {
+  readonly info: PassiveNotableInfo;
+  readonly x: number;
+  readonly y: number;
+}) {
+  const fromBelow = y < 0.4;
+  return (
+    <div
+      aria-hidden="true"
+      data-testid={`passive-map-highlight-${info.node.id}`}
+      className="pointer-events-none absolute"
+      style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
+    >
+      <span className="absolute inline-flex -translate-x-1/2 -translate-y-1/2 rounded-full bg-surface-panel ring-[3px] ring-accent-frost">
+        <PassiveIcon node={info.node} size="sm" />
+      </span>
+      <svg
+        width={24}
+        height={40}
+        viewBox="0 0 24 40"
+        className={`absolute -left-3 ${fromBelow ? "top-[18px] rotate-180" : "bottom-[18px]"}`}
+      >
+        <path
+          d="M9 2h6v20h7L12 38 2 22h7z"
+          strokeWidth={1.5}
+          strokeLinejoin="round"
+          className="fill-accent-frost stroke-surface-inset"
+        />
+      </svg>
+    </div>
   );
 }

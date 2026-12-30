@@ -66,6 +66,9 @@ export interface PassiveRouteCopy {
   readonly removeLabel: (name: string) => string;
   readonly mapTitle: string;
   readonly mapLabel: string;
+  readonly mapPrompt: string;
+  readonly mapHighlighted: string;
+  readonly mapClear: string;
   readonly mapGroup: (count: number) => string;
 }
 
@@ -151,6 +154,9 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     removeLabel: (name) => `${name} entfernen`,
     mapTitle: "Lage im echten Baum",
     mapLabel: "Karte deiner Route",
+    mapPrompt: "Klicke auf ein Notable, um es hier zu sehen.",
+    mapHighlighted: "Markiert:",
+    mapClear: "Markierung aufheben",
     mapGroup: (count) => `${count} Notables an dieser Stelle`,
   },
   en: {
@@ -230,6 +236,9 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     removeLabel: (name) => `Remove ${name}`,
     mapTitle: "Position in the real tree",
     mapLabel: "Map of your route",
+    mapPrompt: "Click a notable to find it here.",
+    mapHighlighted: "Highlighted:",
+    mapClear: "Clear highlight",
     mapGroup: (count) => `${count} notables at this spot`,
   },
 };

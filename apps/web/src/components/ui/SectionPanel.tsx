@@ -47,7 +47,8 @@ export function SectionPanel({
   return (
     <Tag
       data-ui="section-panel"
-      className={`overflow-hidden rounded-[var(--radius-card)] border border-border-card bg-surface-panel shadow-[0_4px_16px_rgba(0,0,0,0.42)] ${className}`.trim()}
+      // `clip` instead of `hidden`, so content can be sticky.
+      className={`overflow-clip rounded-[var(--radius-card)] border border-border-card bg-surface-panel shadow-[0_4px_16px_rgba(0,0,0,0.42)] ${className}`.trim()}
       {...rest}
     >
       {hasHeader && (

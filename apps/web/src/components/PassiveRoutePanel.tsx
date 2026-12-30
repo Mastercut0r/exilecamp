@@ -14,7 +14,14 @@ import {
   type SupportedLocale,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
-import { useCallback, useMemo, type ReactNode } from "react";
+import {
+  useCallback,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
@@ -22,7 +29,7 @@ import { useBalanceAdvice } from "../state/use-balance-advice";
 import type { PassiveRouteView } from "../state/use-passive-route";
 import { buildPassiveInfo } from "./PassiveDiscoveryCard";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
-import { PassiveRouteMap } from "./PassiveRouteMap";
+import { PassiveRouteMap, scrollMapIntoView } from "./PassiveRouteMap";
 import { PassiveRoutePlan } from "./PassiveRoutePlan";
 import { SurvivalLevelLabel } from "./SurvivalLevelLabel";
 import {
@@ -115,6 +122,23 @@ export function PassiveRoutePanel({
   }, [coverage]);
 
   const markedIds = new Set(marks.map((mark) => mark.nodeId));
+  // A new object for every click, so clicking the same notable again scrolls again.
+  const [highlight, setHighlight] = useState<{
+    readonly nodeId: number;
+    readonly wasMarked: boolean;
+  }>();
+  const showOnMap = (nodeId: number) =>
+    setHighlight({ nodeId, wasMarked: markedIds.has(nodeId) });
+  // Ends when the notable is removed, here or on its card.
+  const highlightedId =
+    highlight && (!highlight.wasMarked || markedIds.has(highlight.nodeId))
+      ? highlight.nodeId
+      : undefined;
+  const mapRef = useRef<HTMLElement>(null);
+  // Only after a click, never because the map appears again.
+  useLayoutEffect(() => {
+    if (highlight && mapRef.current) scrollMapIntoView(mapRef.current);
+  }, [highlight]);
   const hasSteps = route !== undefined && route.steps.length > 0;
 
   const focusProps = useFocusFallback();
@@ -209,6 +233,7 @@ export function PassiveRoutePanel({
                     <PassiveNotableBadge
                       inline
                       info={getInfo(progress.next.nodeId)}
+                      onTriggerClick={() => showOnMap(progress.next!.nodeId)}
                       locale={locale}
                     />
                     {copy.nextAfter(progress.next.missingPoints)}
@@ -229,6 +254,7 @@ export function PassiveRoutePanel({
                   }
                   goalsByNodeId={goalsByNodeId}
                   getInfo={getInfo}
+                  onShowOnMap={showOnMap}
                   locale={locale}
                 />
                 {!route.exact && (
@@ -272,61 +298,81 @@ export function PassiveRoutePanel({
             {...{ tree, getInfo, locale, onMark }}
           />
 
-          {route && hasSteps && (
-            <details
-              data-testid="passive-route-list"
-              data-focus-region="list"
-              className="border-t border-border-hairline pt-4"
-            >
-              <summary
-                data-focus-heading=""
-                className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright"
-              >
-                {copy.listTitle(route.steps.length)}
-              </summary>
-              <ol className="mt-3 space-y-2">
-                {route.steps
-                  .filter((step) => markedIds.has(step.nodeId))
-                  .map((step) => (
-                    <MarkedNodeRow
-                      key={step.nodeId}
-                      nodeId={step.nodeId}
-                      order={step.order}
-                      text={[
-                        plannerCopy.points(step.addedPoints),
-                        copy.cumulative(step.cumulativePoints),
-                        step.priority === "must"
-                          ? plannerCopy.must
-                          : plannerCopy.nice,
-                        ...(goalsByNodeId.get(step.nodeId) ?? []).map((goal) =>
-                          getFocusTagLabel(goal, locale),
-                        ),
-                        reachedPath.has(step.nodeId)
-                          ? copy.reached
-                          : copy.notReached,
-                      ].join(" · ")}
-                      {...{ tree, getInfo, locale, onMark }}
-                    />
-                  ))}
-              </ol>
-              {onTheWayNodeIds.length > 0 && (
-                <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
-                  {copy.onTheWay}:
-                  {onTheWayNodeIds.map((nodeId) => (
-                    <PassiveNotableBadge
-                      key={nodeId}
-                      size="sm"
-                      info={getInfo(nodeId)}
-                      locale={locale}
-                    />
-                  ))}
-                </div>
+          {/* The map comes first on small screens and follows on the right on large ones. */}
+          <div
+            className={`grid gap-5 border-t border-border-hairline pt-4 ${
+              route && hasSteps
+                ? "lg:grid-cols-[minmax(0,1fr)_300px] xl:grid-cols-[minmax(0,11fr)_minmax(0,9fr)]"
+                : ""
+            }`}
+          >
+            {route && hasSteps && (
+              <PassiveRouteMap
+                ref={mapRef}
+                tree={tree}
+                route={route}
+                reachedNodeIds={reachedPath}
+                getInfo={getInfo}
+                highlightedId={highlightedId}
+                onClearHighlight={() => setHighlight(undefined)}
+                locale={locale}
+              />
+            )}
+            <div className="min-w-0 space-y-5 lg:order-first">
+              {route && hasSteps && (
+                <details
+                  data-testid="passive-route-list"
+                  data-focus-region="list"
+                >
+                  <summary
+                    data-focus-heading=""
+                    className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright"
+                  >
+                    {copy.listTitle(route.steps.length)}
+                  </summary>
+                  <ol className="mt-3 space-y-2">
+                    {route.steps
+                      .filter((step) => markedIds.has(step.nodeId))
+                      .map((step) => (
+                        <MarkedNodeRow
+                          key={step.nodeId}
+                          nodeId={step.nodeId}
+                          order={step.order}
+                          highlighted={highlightedId === step.nodeId}
+                          onShowOnMap={showOnMap}
+                          text={[
+                            plannerCopy.points(step.addedPoints),
+                            copy.cumulative(step.cumulativePoints),
+                            step.priority === "must"
+                              ? plannerCopy.must
+                              : plannerCopy.nice,
+                            ...(goalsByNodeId.get(step.nodeId) ?? []).map((goal) =>
+                              getFocusTagLabel(goal, locale),
+                            ),
+                            reachedPath.has(step.nodeId)
+                              ? copy.reached
+                              : copy.notReached,
+                          ].join(" · ")}
+                          {...{ tree, getInfo, locale, onMark }}
+                        />
+                      ))}
+                  </ol>
+                  {onTheWayNodeIds.length > 0 && (
+                    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs text-ink-secondary">
+                      {copy.onTheWay}:
+                      {onTheWayNodeIds.map((nodeId) => (
+                        <PassiveNotableBadge
+                          key={nodeId}
+                          size="sm"
+                          info={getInfo(nodeId)}
+                          onTriggerClick={() => showOnMap(nodeId)}
+                          locale={locale}
+                        />
+                      ))}
+                    </div>
+                  )}
+                </details>
               )}
-            </details>
-          )}
-
-          <div className="grid gap-5 border-t border-border-hairline pt-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="min-w-0 space-y-5">
               <BalanceAndHints
                 {...{
                   routeView,
@@ -336,21 +382,11 @@ export function PassiveRoutePanel({
                   getInfo,
                   locale,
                   onMark,
+                  onShowOnMap: route && hasSteps ? showOnMap : undefined,
                   onGoToProfile,
                 }}
               />
             </div>
-            {route && hasSteps && (
-              <div className="max-w-sm lg:max-w-none">
-                <PassiveRouteMap
-                  tree={tree}
-                  route={route}
-                  reachedNodeIds={reachedPath}
-                  getInfo={getInfo}
-                  locale={locale}
-                />
-              </div>
-            )}
           </div>
         </div>
       )}
@@ -426,6 +462,8 @@ interface NodeActionProps {
   readonly getInfo: (nodeId: number) => PassiveNotableInfo;
   readonly locale: SupportedLocale;
   readonly onMark: PassiveRoutePanelProps["onMark"];
+  /** Missing while there is no map. */
+  readonly onShowOnMap?: (nodeId: number) => void;
 }
 
 function MarkedNodeRow({
@@ -435,9 +473,13 @@ function MarkedNodeRow({
   tree,
   getInfo,
   locale,
+  highlighted = false,
   onMark,
+  onShowOnMap,
 }: NodeActionProps & {
   readonly nodeId: number;
+  /** Shown on the map right now. */
+  readonly highlighted?: boolean;
   readonly order?: number;
   readonly text?: string;
   readonly tree: PassiveTreeIndex;
@@ -450,7 +492,10 @@ function MarkedNodeRow({
   return (
     <li
       data-focus-item={`remove-${nodeId}`}
-      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+      aria-current={highlighted || undefined}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-chip)] ${
+        highlighted ? "bg-accent-frost/[0.13] shadow-[inset_2px_0_0_var(--color-accent-frost)]" : ""
+      }`}
     >
       {order !== undefined && (
         <span className="w-5 text-right font-mono text-xs text-ink-muted">
@@ -458,7 +503,12 @@ function MarkedNodeRow({
         </span>
       )}
       {info ? (
-        <PassiveNotableBadge info={info} locale={locale} size="sm" />
+        <PassiveNotableBadge
+          info={info}
+          locale={locale}
+          size="sm"
+          onTriggerClick={onShowOnMap && (() => onShowOnMap(nodeId))}
+        />
       ) : (
         <span className="text-xs text-ink-primary">{name}</span>
       )}
@@ -514,6 +564,7 @@ function BalanceAndHints({
   getInfo,
   locale,
   onMark,
+  onShowOnMap,
   onGoToProfile,
 }: NodeActionProps & {
   readonly coverage: SurvivalCoverage;
@@ -604,6 +655,9 @@ function BalanceAndHints({
                     <PassiveNotableBadge
                       inline
                       info={getInfo(suggestion.nodeId)}
+                      onTriggerClick={
+                        onShowOnMap && (() => onShowOnMap(suggestion.nodeId))
+                      }
                       locale={locale}
                     />
                     {suggestion.points !== undefined &&
@@ -669,6 +723,9 @@ function BalanceAndHints({
                       <PassiveNotableBadge
                         inline
                         info={getInfo(hint.nodeId)}
+                        onTriggerClick={
+                          onShowOnMap && (() => onShowOnMap(hint.nodeId))
+                        }
                         locale={locale}
                       />
                       <span className="block">{text}</span>

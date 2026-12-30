@@ -209,6 +209,38 @@ describe("PassiveRoutePanel", () => {
     },
   );
 
+  it("shows a clicked notable on the map until it is cleared or removed", async () => {
+    await render(withMarks(MUST));
+    const [wolf, claw] = [idOf("Spirit of the Wolf"), idOf("Swift Claw")];
+    const highlights = () =>
+      [
+        ...host.querySelectorAll<HTMLElement>(
+          '[data-testid^="passive-map-highlight-"]',
+        ),
+      ].map((element) => Number(element.dataset.testid!.split("-").pop()));
+    expect(highlights()).toEqual([]);
+
+    await click(find(`passive-route-target-${wolf}`)!);
+    expect(highlights()).toEqual([wolf]);
+    const list = find("passive-route-list")!;
+    expect(list.querySelector("[aria-current]")?.textContent).toContain(
+      "Geist des Wolfs",
+    );
+
+    await click(
+      list.querySelector<HTMLElement>(
+        `[data-testid="passive-notable-trigger-${claw}"]`,
+      )!,
+    );
+    expect(highlights()).toEqual([claw]);
+    await click(find("passive-map-clear")!);
+    expect(highlights()).toEqual([]);
+
+    await click(find(`passive-route-target-${claw}`)!);
+    await click(find(`passive-remove-${claw}`)!);
+    expect(highlights()).toEqual([]);
+  });
+
   it("changes the limit without recalculating the route or its hints", async () => {
     await render(withMarks(MUST));
     vi.mocked(planPassiveRoute).mockClear();
@@ -355,6 +387,25 @@ describe("buildMapSection", () => {
       const node = tree.getNodeById(nodeId)!;
       expect(node.decorative || node.ascendancyName).toBeFalsy();
     }
+  });
+
+  it("grows to include a notable outside the route", () => {
+    const route = planPassiveRoute({
+      tree,
+      buildPlan: withMarks(["Swift Claw"]),
+      fits: new Map(),
+      survival: new Map(),
+    });
+    const { left, width } = buildMapSection(tree, route)!;
+    const far = POE2_TREE.nodes.find(
+      (node) =>
+        node.kind === "notable" &&
+        !node.ascendancyName &&
+        !node.anointOnly &&
+        (node.x < left || node.x > left + width),
+    )!;
+    const { nodes } = buildMapSection(tree, route, far.id)!;
+    expect(nodes.map((node) => node.id)).toContain(far.id);
   });
 });
 

@@ -228,6 +228,51 @@ describe("focus after removing from the route", () => {
   });
 });
 
+describe("notable shown on the map", () => {
+  const isShown = () => find(`passive-map-highlight-${CLAW}`) !== null;
+  const show = () => press(find(`passive-route-target-${CLAW}`)!);
+
+  it("keeps the focus at the map after clearing", async () => {
+    await render(mark(REFERENCE_WOLF_BUILD, WOLF, CLAW));
+    await show();
+    await press(find("passive-map-clear")!);
+    expect(focusedText()).toContain("Lage im echten Baum");
+  });
+
+  it("disappears when its mark is removed outside the panel", async () => {
+    await render(mark(REFERENCE_WOLF_BUILD, WOLF, CLAW));
+    await show();
+    expect(isShown()).toBe(true);
+    await render(setPassiveMark(build, CLAW, null));
+    expect(isShown()).toBe(false);
+  });
+
+  it("does not scroll when the map comes back after a failure", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    // Always outside the window.
+    const rect = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockReturnValue(new DOMRect(0, 5000, 100, 100));
+    try {
+      await render(mark(REFERENCE_WOLF_BUILD, WOLF, CLAW));
+      await show();
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+      // Otherwise the fallback for the lost focus would scroll.
+      await act(async () => (document.activeElement as HTMLElement).blur());
+      calculation.broken = true;
+      await render(mark(build, FROZEN));
+      expect(find("passive-route-map")).toBeNull();
+      calculation.broken = false;
+      await render(mark(build, BLOOD));
+      expect(isShown()).toBe(true);
+      expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
+    } finally {
+      rect.mockRestore();
+      vi.mocked(console.error).mockRestore();
+    }
+  });
+});
+
 describe("focus after following a hint", () => {
   it("moves to the next hint and survives the new ones", async () => {
     calculation.hints = [cheap(CLAW), cheap(FROZEN), cheap(BLOOD)];
