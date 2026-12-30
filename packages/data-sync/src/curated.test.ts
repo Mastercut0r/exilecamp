@@ -118,6 +118,9 @@ skills:
 supports: {}
 nodes:
   "9999999": "Falscher Knoten"
+notableVariants:
+  Primal Spirit: "Urzeitlicher Geist"
+  Renamed Variant: "Veralteter Name"
 `);
 
     const scalingGlossary = parseCuratedScalingGlossaryYaml(`
@@ -168,10 +171,11 @@ rules:
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),
         validNodeIds: new Set([61525]),
+        validNotableVariantNames: new Set(["Primal Spirit"]),
         validKeywordIds: new Set(["Shock"]),
       }),
     ).toThrow(
-      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999[\s\S]*NonExistentRuleSupport[\s\S]*NonExistentKeyword/,
+      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999[\s\S]*Unknown notable variant[^\n]*"Renamed Variant"[\s\S]*NonExistentRuleSupport[\s\S]*NonExistentKeyword/,
     );
   });
 
