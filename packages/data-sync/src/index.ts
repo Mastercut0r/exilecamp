@@ -12,7 +12,7 @@ async function main(): Promise<void> {
     );
     const summary = await runDataSync(config);
     console.log(
-      `[data-sync] Done: ${summary.skillCount} skills (${summary.skillIconCount} icons, ${summary.skillCoreEffectCount} core effects, ${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.supportIconCount} icons, ${summary.curatedSupportCount} curated), ${summary.scalingGlossaryCount} scaling glossary entries, ${summary.profileRuleCount} profile rules, ${summary.keywordCount} ingame keywords, ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
+      `[data-sync] Done: ${summary.skillCount} skills (${summary.skillIconCount} icons, ${summary.skillCoreEffectCount} core effects, ${summary.secondarySkillCount} secondary skills, ${summary.skillLevelTableCount} level tables, ${summary.curatedSkillCount} curated), ${summary.supportCount} supports (${summary.supportIconCount} icons, ${summary.curatedSupportCount} curated), ${summary.scalingGlossaryCount} scaling glossary entries, ${summary.profileRuleCount} profile rules, ${summary.keywordCount} ingame keywords, ${summary.treeNodeCount} tree nodes (${summary.connectedMainNotables} connected notables, ${summary.anointOnlyNotables} anoint-only, ${summary.keystoneCount} keystones).`,
     );
     console.log(
       `[data-sync] Support intents: damage=${summary.supportIntentCounts.damage}, clearAoe=${summary.supportIntentCounts.clearAoe}, controlSynergy=${summary.supportIntentCounts.controlSynergy}, utilityDefense=${summary.supportIntentCounts.utilityDefense}, unclassified=${summary.unclassifiedSupportCount}.`,
@@ -28,6 +28,11 @@ async function main(): Promise<void> {
     if (summary.unresolvedGemEffects.length > 0) {
       console.warn(
         `[data-sync] Warning: ${summary.unresolvedGemEffects.length} gems had no matching effect definition.`,
+      );
+    }
+    if (summary.unresolvedSecondaryEffects.length > 0) {
+      console.warn(
+        `[data-sync] Warning: ${summary.unresolvedSecondaryEffects.length} secondary effects have no definition in the loaded files: ${summary.unresolvedSecondaryEffects.join(", ")}.`,
       );
     }
     return;

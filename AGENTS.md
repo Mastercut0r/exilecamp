@@ -33,6 +33,8 @@
 - **Anoint-Only Notables:** 17 Main-Tree-Notables haben keine Graph-Kanten und sind nur per Liquid-Emotion-`recipe` erreichbar (`anointOnly: true`).
 - **BFS-Grenzen:** Multi-Source BFS darf niemals fremde `classesStart`-Knoten oder Ascendancy-Inseln durchqueren.
 - **`Gems.lua` Duplikat-Keys:** PoB2 erzeugt teils doppelte `Metadata/...`-Keys in `Gems.lua` – beim Parsen zwingend Lua-Tabellen-Semantik (*last key wins*) anwenden.
+- **Zweit-Skills (`additionalGrantedEffectId1…`):** 131 Gems gewähren weitere aktive Skills als eigene Effekte (z. B. Mondstrahlen von *Lunar Blessing*). Sie stehen in `secondarySkills`, teilen die Gem-Stufe und haben eigene Skilltypen und Stufenwerte. Support-Effekte in denselben Feldern (Sockelregeln) gehören nicht dazu.
+- **Stufenwerte (`skill-levels.json`):** Die Zeile des Skillteils (`statSets[].levels`) überschreibt je Stufe die des Skills. Ein nur auf einzelnen Stufen fehlender `baseMultiplier` bedeutet 100 % (Mondstrahl Stufe 6). Hat ein Skillteil nur eine Zeile, gelten ihre Stats für alle Stufen. `attackSpeedMultiplier` ist ein Zuschlag in Prozent (`-25` = 75 % Tempo).
 - **Support-Kompatibilität (RPN):** `requireSkillTypes` und `excludeSkillTypes` in `sup_*.lua` verwenden Postfix-/RPN-Logik (`SkillType.AND`, `SkillType.OR`, `SkillType.NOT`) – Reihenfolge der Arrays niemals sortieren.
 
 ## Qualitäts-Check vor Abschluss / nach Review-Fixes
