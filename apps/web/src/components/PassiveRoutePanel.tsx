@@ -14,7 +14,7 @@ import {
   type SupportedLocale,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
@@ -34,6 +34,7 @@ import {
   TextInput,
   type CalloutTone,
 } from "./ui";
+import { FOCUS_HEADING, useFocusFallback } from "./useFocusFallback";
 
 const MAX_VISIBLE_HINTS = 3;
 
@@ -116,20 +117,13 @@ export function PassiveRoutePanel({
   const markedIds = new Set(marks.map((mark) => mark.nodeId));
   const hasSteps = route !== undefined && route.steps.length > 0;
 
-  // The retry button disappears once the route is there, so the focus moves on to the route.
-  const contentRef = useRef<HTMLDivElement>(null);
-  const hasRetriedRef = useRef(false);
-  useEffect(() => {
-    if (failure === "recalculating") return;
-    if (!failure && hasRetriedRef.current && document.activeElement === document.body) {
-      contentRef.current?.focus({ preventScroll: true });
-    }
-    hasRetriedRef.current = false;
-  }, [failure]);
+  const focusProps = useFocusFallback();
 
   return (
     <SectionPanel
+      {...focusProps}
       title={copy.title}
+      titleProps={FOCUS_HEADING}
       data-testid="passive-route-panel"
       headerMeta={
         <span role="status">
@@ -157,13 +151,7 @@ export function PassiveRoutePanel({
       ) : !route && !failure ? (
         <p className="text-sm text-ink-secondary">{copy.calculating}</p>
       ) : (
-        <div
-          ref={contentRef}
-          role="group"
-          aria-label={copy.title}
-          tabIndex={-1}
-          className="space-y-5"
-        >
+        <div className="space-y-5">
           {failure && (
             <>
               <Callout
@@ -182,9 +170,7 @@ export function PassiveRoutePanel({
                   data-testid="passive-route-retry"
                   aria-disabled={failure !== "failed"}
                   onClick={() => {
-                    if (failure !== "failed") return;
-                    hasRetriedRef.current = true;
-                    retry();
+                    if (failure === "failed") retry();
                   }}
                 >
                   {copy.retry}
@@ -289,9 +275,13 @@ export function PassiveRoutePanel({
           {route && hasSteps && (
             <details
               data-testid="passive-route-list"
+              data-focus-region="list"
               className="border-t border-border-hairline pt-4"
             >
-              <summary className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright">
+              <summary
+                data-focus-heading=""
+                className="font-display cursor-pointer text-sm font-semibold text-accent-brass-bright"
+              >
                 {copy.listTitle(route.steps.length)}
               </summary>
               <ol className="mt-3 space-y-2">
@@ -458,7 +448,10 @@ function MarkedNodeRow({
     ? getDisplayName(info.node, locale)
     : copy.unknownNode(nodeId);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <li
+      data-focus-item={`remove-${nodeId}`}
+      className="flex flex-wrap items-center gap-x-3 gap-y-1"
+    >
       {order !== undefined && (
         <span className="w-5 text-right font-mono text-xs text-ink-muted">
           {order}.
@@ -496,8 +489,14 @@ function MarkedNodeGroup({
 }) {
   if (entries.length === 0) return null;
   return (
-    <section data-testid={dataTestId} className="space-y-2">
-      <h3 className="text-sm font-semibold text-ink-primary">{title}</h3>
+    <section
+      data-testid={dataTestId}
+      data-focus-region={dataTestId}
+      className="space-y-2"
+    >
+      <h3 {...FOCUS_HEADING} className="text-sm font-semibold text-ink-primary">
+        {title}
+      </h3>
       <ul className="space-y-2">
         {entries.map((entry) => (
           <MarkedNodeRow key={entry.nodeId} {...entry} {...row} />
@@ -552,8 +551,15 @@ function BalanceAndHints({
 
   return (
     <>
-      <section data-testid="passive-route-balance" className="space-y-2">
-        <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+      <section
+        data-testid="passive-route-balance"
+        data-focus-region="balance"
+        className="space-y-2"
+      >
+        <h3
+          {...FOCUS_HEADING}
+          className="font-display text-sm font-semibold text-accent-brass-bright"
+        >
           {copy.balanceTitle}
         </h3>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-ink-primary">
@@ -588,6 +594,7 @@ function BalanceAndHints({
                 of text above the button, otherwise one line. */}
             <div
               data-testid="passive-route-suggestion"
+              data-focus-item={suggestion && `mark-${suggestion.nodeId}`}
               className="flex h-[6.25rem] flex-col justify-between sm:h-7 sm:flex-row sm:items-center sm:gap-4"
             >
               <div className="min-w-0">
@@ -620,28 +627,42 @@ function BalanceAndHints({
         // As tall as three hints, so the notables below stay in place when they arrive.
         <section
           data-testid="passive-route-hints-pending"
+          data-focus-region="hints"
           className="h-[447.5px] space-y-2 sm:h-[222.5px]"
         >
-          <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+          <h3
+            {...FOCUS_HEADING}
+            className="font-display text-sm font-semibold text-accent-brass-bright"
+          >
             {copy.hintsTitle}
           </h3>
           <p className="text-xs text-ink-secondary">{copy.hintsPending}</p>
         </section>
       )}
       {visibleHints.length > 0 && (
-        <section data-testid="passive-route-hints" className="space-y-2">
-          <h3 className="font-display text-sm font-semibold text-accent-brass-bright">
+        <section
+          data-testid="passive-route-hints"
+          data-focus-region="hints"
+          className="space-y-2"
+        >
+          <h3
+            {...FOCUS_HEADING}
+            className="font-display text-sm font-semibold text-accent-brass-bright"
+          >
             {copy.hintsTitle}
           </h3>
           <ul className="space-y-2">
             {visibleHints.map((hint) => {
               const { tone, title, text } = describeHint(hint, locale);
+              const isMarked = hint.kind === "saving";
               return (
-                <li key={hint.nodeId} data-hint={hint.kind}>
+                <li
+                  key={hint.nodeId}
+                  data-hint={hint.kind}
+                  data-focus-item={`${isMarked ? "remove" : "mark"}-${hint.nodeId}`}
+                >
                   <Callout tone={tone} className="max-sm:min-h-[134.5px]">
-                    <HintLine
-                      action={renderAction(hint.nodeId, hint.kind === "saving")}
-                    >
+                    <HintLine action={renderAction(hint.nodeId, isMarked)}>
                       <span className="font-semibold text-ink-primary">
                         {title}
                       </span>{" "}

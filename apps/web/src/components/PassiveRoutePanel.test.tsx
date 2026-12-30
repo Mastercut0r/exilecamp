@@ -17,7 +17,7 @@ import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
 import { PassivePlanner } from "./PassivePlanner";
-import { buildMapSection } from "./PassiveRouteMap";
+import { buildMapSection, groupMapMarkers } from "./PassiveRouteMap";
 
 vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
@@ -153,7 +153,7 @@ describe("PassiveRoutePanel", () => {
   });
 
   it("offers focusable stops with a tooltip in the plan and on the map", async () => {
-    await render(withMarks(MUST, ["Frozen Claw"]));
+    await render(withMarks(MUST));
     const wolf = idOf("Spirit of the Wolf");
     for (const testId of [
       `passive-route-target-${wolf}`,
@@ -170,6 +170,7 @@ describe("PassiveRoutePanel", () => {
       ).toContain("Penetrates 12%");
       await act(async () => stop.blur());
     }
+    await render(withMarks(MUST, ["Frozen Claw"]));
     const priorityOf = (name: string) =>
       find(`passive-route-target-${idOf(name)}`)!.querySelector<HTMLElement>(
         "[data-priority]",
@@ -183,6 +184,30 @@ describe("PassiveRoutePanel", () => {
       5,
     );
   });
+
+  it.each([
+    { locale: "de", names: ["Geist des Wolfs", "Gefrorene Klaue", "Blut des Wolfs"], count: "3 Notables an dieser Stelle", nice: "Wäre schön, noch nicht erreicht" },
+    { locale: "en", names: ["Spirit of the Wolf", "Frozen Claw", "Blood of the Wolf"], count: "3 notables at this spot", nice: "Nice to have, not reached yet" },
+  ] as const)(
+    "combines overlapping map markers into one that names them all ($locale)",
+    async ({ locale, names, count, nice }) => {
+      await render(setPassivePointLimit(withMarks(MUST, NICE), 24), locale);
+      const groups = [
+        ...find("passive-route-map")!.querySelectorAll<HTMLElement>("button"),
+      ].filter((marker) => names.some((name) => marker.ariaLabel!.includes(name)));
+      expect(groups).toHaveLength(1);
+      const label = groups[0]!.getAttribute("aria-label")!;
+      expect(label).toContain(count);
+      expect(label).toContain(nice);
+      expect(groups[0]!.querySelectorAll(".border-solid")).toHaveLength(1);
+      expect(groups[0]!.querySelectorAll(".border-dashed")).toHaveLength(2);
+      await act(async () => groups[0]!.focus());
+      const tooltip = document.querySelector(
+        '[data-testid="passive-notable-group-tooltip"]',
+      )!;
+      for (const name of names) expect(tooltip.textContent).toContain(name);
+    },
+  );
 
   it("changes the limit without recalculating the route or its hints", async () => {
     await render(withMarks(MUST));
@@ -330,5 +355,40 @@ describe("buildMapSection", () => {
       const node = tree.getNodeById(nodeId)!;
       expect(node.decorative || node.ascendancyName).toBeFalsy();
     }
+  });
+});
+
+describe("groupMapMarkers", () => {
+  const section = { left: 0, top: 0, width: 2400, height: 1800, nodes: [], edges: [] };
+  const at = (positions: readonly (readonly [number, number])[]) => {
+    const nodes = positions.map(([x, y], id) => ({ id, x, y }));
+    return groupMapMarkers(
+      { getNodeById: (id: number) => nodes[id] } as unknown as typeof tree,
+      section,
+      nodes.map(({ id }) => id),
+    );
+  };
+  const idsAt = (...positions: (readonly [number, number])[]) =>
+    at(positions).map(({ nodeIds }) => nodeIds);
+
+  // One marker is a tenth of the map wide: 240 units.
+  it("keeps markers that only touch apart and combines overlapping ones", () => {
+    expect(idsAt([600, 600], [840, 600])).toEqual([[0], [1]]);
+    expect(idsAt([600, 600], [830, 600])).toEqual([[0, 1]]);
+  });
+
+  it("takes in markers that only the larger group would cover", () => {
+    // 2 is apart from both 0 and 1, but not from the group.
+    expect(idsAt([600, 600], [600, 800], [850, 700], [2000, 600])).toEqual([
+      [0, 1, 2],
+      [3],
+    ]);
+  });
+
+  it("keeps groups inside the frame", () => {
+    const [group] = at([[0, 0], [10, 0], [20, 0], [30, 0]]);
+    expect(group).toMatchObject({ columns: 3, nodeIds: [0, 1, 2, 3] });
+    expect(group!.x * 240).toBeCloseTo(28);
+    expect(group!.y * 180).toBeCloseTo(20);
   });
 });

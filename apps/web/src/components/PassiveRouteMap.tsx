@@ -5,8 +5,10 @@ import {
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useMemo } from "react";
+import { getPassivePlannerCopy } from "../i18n/passive-planner";
 import { getPassiveRouteCopy } from "../i18n/passive-route";
 import {
+  PassiveNotableGroupMarker,
   PassiveNotableMarker,
   type PassiveNotableInfo,
 } from "./PassiveNotable";
@@ -74,6 +76,81 @@ export function buildMapSection(
   };
 }
 
+/** Width of the map on the smallest screens. Markers that fit there also fit on wider maps. */
+const SMALLEST_MAP_PX = 240;
+const MARKER_PX = 24;
+const MAX_GROUP_COLUMNS = 3;
+
+export interface MapMarker {
+  /** Center as a share of the map's width and height. */
+  readonly x: number;
+  readonly y: number;
+  /** Points next to each other. */
+  readonly columns: number;
+  readonly nodeIds: readonly number[];
+}
+
+/** Combines targets whose markers would overlap, until all markers are apart. */
+export function groupMapMarkers(
+  tree: PassiveTreeIndex,
+  section: MapSection,
+  /** In the order of the route. */
+  nodeIds: readonly number[],
+): readonly MapMarker[] {
+  const height = SMALLEST_MAP_PX / ASPECT;
+  const place = (ids: readonly number[]) => {
+    const nodes = ids.map((id) => tree.getNodeById(id)!);
+    const average = (values: readonly number[]) =>
+      values.reduce((sum, value) => sum + value, 0) / values.length;
+    // Points of 12 px with gaps of 4 px and a padding of 6 px.
+    const toSize = (count: number) => MARKER_PX + (count - 1) * 16;
+    const columns = Math.min(ids.length, MAX_GROUP_COLUMNS);
+    const halfX = toSize(columns) / 2;
+    const halfY = toSize(Math.ceil(ids.length / columns)) / 2;
+    const x =
+      average(nodes.map((node) => (node.x - section.left) / section.width)) *
+      SMALLEST_MAP_PX;
+    const y =
+      average(nodes.map((node) => (node.y - section.top) / section.height)) *
+      height;
+    return {
+      ids,
+      columns,
+      halfX,
+      halfY,
+      // Never cut off by the frame.
+      x: Math.min(Math.max(x, halfX), SMALLEST_MAP_PX - halfX),
+      y: Math.min(Math.max(y, halfY), height - halfY),
+    };
+  };
+
+  const markers = nodeIds.map((nodeId) => place([nodeId]));
+  for (let i = 0; i < markers.length; ) {
+    const a = markers[i]!;
+    const other = markers.findIndex(
+      (b, index) =>
+        index > i &&
+        Math.abs(a.x - b.x) < a.halfX + b.halfX &&
+        Math.abs(a.y - b.y) < a.halfY + b.halfY,
+    );
+    if (other < 0) {
+      i += 1;
+      continue;
+    }
+    const merged = new Set([...a.ids, ...markers[other]!.ids]);
+    markers.splice(other, 1);
+    markers[i] = place(nodeIds.filter((nodeId) => merged.has(nodeId)));
+    // The group is larger and elsewhere, so it can touch markers that were apart before.
+    i = 0;
+  }
+  return markers.map(({ ids, columns, x, y }) => ({
+    x: x / SMALLEST_MAP_PX,
+    y: y / height,
+    columns,
+    nodeIds: ids,
+  }));
+}
+
 export interface PassiveRouteMapProps {
   readonly tree: PassiveTreeIndex;
   readonly route: PassiveRoute;
@@ -90,6 +167,7 @@ export function PassiveRouteMap({
   locale,
 }: PassiveRouteMapProps) {
   const copy = getPassiveRouteCopy(locale);
+  const plannerCopy = getPassivePlannerCopy(locale);
   const section = useMemo(() => buildMapSection(tree, route), [tree, route]);
   const background = useMemo(() => {
     if (!section) return null;
@@ -117,8 +195,20 @@ export function PassiveRouteMap({
       </>
     );
   }, [section, tree]);
+  const markers = useMemo(
+    () =>
+      section
+        ? groupMapMarkers(
+            tree,
+            section,
+            route.steps.map((step) => step.nodeId),
+          )
+        : [],
+    [tree, route, section],
+  );
   if (!section) return null;
 
+  const stepById = new Map(route.steps.map((step) => [step.nodeId, step]));
   const { left, top, width, height } = section;
   const lines = [...route.parentById]
     .sort(
@@ -177,33 +267,67 @@ export function PassiveRouteMap({
             );
           })}
         </svg>
-        {route.steps.map(({ nodeId, order, priority }) => {
-          const info = getInfo(nodeId);
-          const reached = reachedNodeIds.has(nodeId);
+        {markers.map(({ x, y, columns, nodeIds }) => {
+          const entries = nodeIds.map((nodeId) => {
+            const { order, priority } = stepById.get(nodeId)!;
+            const reached = reachedNodeIds.has(nodeId);
+            const state = `${priority === "must" ? plannerCopy.must : plannerCopy.nice}, ${reached ? copy.reached : copy.notReached}`;
+            return { info: getInfo(nodeId), order, priority, reached, state };
+          });
+          const label = entries
+            .map(
+              ({ info, order, state }) =>
+                `${order}. ${getDisplayName(info.node, locale)}, ${state}`,
+            )
+            .join("; ");
+          const dots = entries.map(({ info, priority, reached }) => (
+            <span
+              key={info.node.id}
+              className={`h-3 w-3 rounded-full border-2 ${priority === "must" ? "border-solid" : "border-dashed"} ${
+                reached
+                  ? "border-[#120e08] bg-ink-primary shadow-[0_0_0_1.5px_#ece4d4]"
+                  : "border-ink-secondary bg-surface-inset"
+              }`}
+            />
+          ));
+          const trigger = {
+            locale,
+            dataTestId: `passive-map-target-${nodeIds.join("-")}`,
+          };
           return (
             <div
-              key={nodeId}
+              key={nodeIds.join()}
               className="absolute flex -translate-x-1/2 -translate-y-1/2"
-              style={{
-                left: `${((info.node.x - left) / width) * 100}%`,
-                top: `${((info.node.y - top) / height) * 100}%`,
-              }}
+              style={{ left: `${x * 100}%`, top: `${y * 100}%` }}
             >
-              <PassiveNotableMarker
-                info={info}
-                locale={locale}
-                ariaLabel={`${order}. ${getDisplayName(info.node, locale)}, ${reached ? copy.reached : copy.notReached}`}
-                dataTestId={`passive-map-target-${nodeId}`}
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full"
-              >
-                <span
-                  className={`h-3 w-3 rounded-full border-2 ${priority === "must" ? "border-solid" : "border-dashed"} ${
-                    reached
-                      ? "border-[#120e08] bg-ink-primary shadow-[0_0_0_1.5px_#ece4d4]"
-                      : "border-ink-secondary bg-surface-inset"
-                  }`}
-                />
-              </PassiveNotableMarker>
+              {entries.length === 1 ? (
+                <PassiveNotableMarker
+                  {...trigger}
+                  info={entries[0]!.info}
+                  ariaLabel={label}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full"
+                >
+                  {dots}
+                </PassiveNotableMarker>
+              ) : (
+                <PassiveNotableGroupMarker
+                  {...trigger}
+                  title={copy.mapGroup(entries.length)}
+                  ariaLabel={`${copy.mapGroup(entries.length)}: ${label}`}
+                  entries={entries.map(({ info, order, state }) => ({
+                    info,
+                    note: `${order}. ${state}`,
+                  }))}
+                  className="inline-flex rounded-[var(--radius-chip)] bg-border-card p-1.5"
+                >
+                  <span
+                    className="grid gap-1"
+                    style={{ gridTemplateColumns: `repeat(${columns}, 12px)` }}
+                  >
+                    {dots}
+                  </span>
+                </PassiveNotableGroupMarker>
+              )}
             </div>
           );
         })}

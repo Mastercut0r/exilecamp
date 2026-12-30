@@ -5,6 +5,7 @@ export type SectionPanelPadding = "none" | "sm" | "md";
 export interface SectionPanelProps
   extends Omit<HTMLAttributes<HTMLElement>, "title"> {
   readonly title?: ReactNode;
+  readonly titleProps?: HTMLAttributes<HTMLHeadingElement>;
   readonly subtitle?: ReactNode;
   readonly headerMeta?: ReactNode;
   readonly headerAction?: ReactNode;
@@ -26,6 +27,7 @@ const PADDING_CLASSES: Readonly<Record<SectionPanelPadding, string>> = {
  */
 export function SectionPanel({
   title,
+  titleProps,
   subtitle,
   headerMeta,
   headerAction,
@@ -53,7 +55,10 @@ export function SectionPanel({
           <div className="min-w-0 space-y-0.5">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {title !== undefined && (
-                <h2 className="font-display text-xs font-semibold tracking-[0.08em] text-accent-brass-bright uppercase sm:text-[13px]">
+                <h2
+                  {...titleProps}
+                  className="font-display text-xs font-semibold tracking-[0.08em] text-accent-brass-bright uppercase sm:text-[13px]"
+                >
                   {title}
                 </h2>
               )}

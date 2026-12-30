@@ -232,6 +232,53 @@ export function PassiveNotableMarker({
   );
 }
 
+export interface PassiveNotableGroupMarkerProps
+  extends Omit<PassiveNotableMarkerProps, "info"> {
+  readonly title: string;
+  readonly entries: readonly {
+    readonly info: PassiveNotableInfo;
+    /** Short line above the notable, e.g. its position in the route. */
+    readonly note: string;
+  }[];
+}
+
+/** One trigger for several notables. Its tooltip shows them all, without the reasons. */
+export function PassiveNotableGroupMarker({
+  title,
+  entries,
+  locale,
+  children,
+  ...trigger
+}: PassiveNotableGroupMarkerProps) {
+  return (
+    <InfoTooltip
+      {...trigger}
+      interactive
+      tooltipTestId="passive-notable-group-tooltip"
+      tooltipClassName={NOTABLE_TOOLTIP_CLASSES}
+      content={
+        <div className="space-y-3">
+          <p className="text-xs font-semibold text-ink-primary">{title}</p>
+          {entries.map(({ info, note }) => (
+            <div
+              key={info.node.id}
+              className="space-y-1.5 border-t border-border-card pt-2.5"
+            >
+              <p className="text-[11px] text-ink-secondary">{note}</p>
+              <PassiveNotableCard
+                info={{ ...info, reason: undefined }}
+                locale={locale}
+              />
+            </div>
+          ))}
+        </div>
+      }
+    >
+      {children}
+    </InfoTooltip>
+  );
+}
+
 export interface PassiveNotableBadgeProps {
   readonly info: PassiveNotableInfo;
   readonly locale: SupportedLocale;

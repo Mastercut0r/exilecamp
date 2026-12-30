@@ -142,6 +142,8 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 ### 5.8 Streckenplan (`PassiveRoutePlan`, `PassiveRouteMap`)
 - Linien und Punkte sind ein dekoratives SVG. Die Notables liegen als fokussierbare `PassiveNotableMarker` darüber.
 - Zustände unterscheiden sich nie nur durch Farbe: „Muss“ = durchgezogener, „Wäre schön“ = gestrichelter Rahmen. Außerhalb des Limits: hohle Punkte, dünne Linien, graue Icons.
+- Ziele, deren Marker sich auf der Karte überdecken würden, teilen sich einen Marker. Er zeigt jeden Punkt mit seinem Zustand, der Tooltip alle Notables. Marker sind mindestens 24 × 24 px groß.
+- Verschwindet das fokussierte Element, setzt `useFocusFallback` den Fokus auf den nächsten Eintrag, sonst auf die Überschrift des Bereichs. Neue Bereiche und Einträge tragen dafür `data-focus-region` und `data-focus-item`.
 - `RangeSlider` steht immer zusammen mit einem Zahlenfeld.
 - Vorschlag und Hinweise wechseln gemeinsam und erst mit dem fertigen Ergebnis. Solange sie berechnet werden, ist ihr Platz schon reserviert.
 - Schlägt die Berechnung fehl, ersetzt ein `Callout` (`crimson`, `role="alert"`) mit „Erneut versuchen“ die Route. Eine veraltete Route oder veraltete Punkte werden nie gezeigt.
