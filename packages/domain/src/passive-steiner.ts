@@ -63,13 +63,11 @@ function toPoints(cost: number): number {
  *
  * Every step costs exactly one point, so nodes can be settled point by point without a
  * priority queue. Only the root is free: it is settled last within its point layer.
- * With `stopAt`, propagation ends once the layer containing one of those nodes is settled.
  */
 function propagate(
   graph: SteinerGraph,
   cost: Float64Array,
   previous: Int32Array,
-  stopAt?: ReadonlySet<number>,
 ): void {
   const { nodeCount, root, offsets, edges, weights } = graph;
   const layers: number[][] = [];
@@ -101,13 +99,11 @@ function propagate(
   for (let points = 0; points < layers.length; points += 1) {
     const layer = layers[points];
     if (!layer) continue;
-    let foundStop = false;
     // `layer` may still receive the root while it is being processed.
     for (let i = 0; i < layer.length; i += 1) {
       const node = layer[i]!;
       if (node === root || settled[node] === 1) continue;
       settle(node);
-      if (stopAt?.has(node)) foundStop = true;
     }
     if (
       settled[root] === 0 &&
@@ -116,7 +112,6 @@ function propagate(
     ) {
       settle(root);
     }
-    if (foundStop) return;
   }
 }
 
@@ -229,40 +224,101 @@ function prune(
   return kept;
 }
 
-/** Cheapest connections from the existing tree to the closest of `wanted`. */
+/** Cheapest connections from the existing tree to every node. */
 function searchFromTree(
   graph: SteinerGraph,
   tree: ReadonlySet<number>,
-  wanted?: ReadonlySet<number>,
-): { readonly cost: Float64Array; readonly previous: Int32Array } {
+): Float64Array {
   const cost = new Float64Array(graph.nodeCount).fill(Infinity);
   const previous = new Int32Array(graph.nodeCount).fill(-1);
   cost[graph.root] = 0;
   for (const node of tree) cost[node] = 0;
-  propagate(graph, cost, previous, wanted);
-  return { cost, previous };
+  propagate(graph, cost, previous);
+  return cost;
 }
 
-/** Attaches the cheapest of `candidates` to `tree` and returns it. */
+/** Buffers of `attachCheapest`. Between two calls every entry has its start value. */
+interface SearchBuffers {
+  readonly cost: Float64Array;
+  readonly previous: Int32Array;
+  readonly settled: Uint8Array;
+}
+
+const searchBuffers = new WeakMap<SteinerGraph, SearchBuffers>();
+
+function getSearchBuffers(graph: SteinerGraph): SearchBuffers {
+  let buffers = searchBuffers.get(graph);
+  if (!buffers) {
+    buffers = {
+      cost: new Float64Array(graph.nodeCount).fill(Infinity),
+      previous: new Int32Array(graph.nodeCount).fill(-1),
+      settled: new Uint8Array(graph.nodeCount),
+    };
+    searchBuffers.set(graph, buffers);
+  }
+  return buffers;
+}
+
+/**
+ * Attaches the cheapest of `candidates` to `tree` and returns it.
+ *
+ * The heuristic calls this hundreds of times per route and mostly finds a close connection. So
+ * unlike `propagate`, it only ever touches the nodes around the tree. The tree already contains
+ * the root, which leaves plain point layers.
+ */
 function attachCheapest(
   graph: SteinerGraph,
   tree: Set<number>,
   candidates: ReadonlySet<number>,
 ): number {
-  const { cost, previous } = searchFromTree(graph, tree, candidates);
+  const { root, offsets, edges, weights } = graph;
+  const { cost, previous, settled } = getSearchBuffers(graph);
+  const touched = [...Int32Array.from(tree).sort()];
+  touched.push(root);
+  for (const node of touched) cost[node] = 0;
+
   let best = -1;
-  for (const candidate of candidates) {
-    if (
-      best === -1 ||
-      cost[candidate]! < cost[best]! ||
-      (cost[candidate]! === cost[best]! && candidate < best)
-    ) {
-      best = candidate;
+  let layer: number[] = touched.slice();
+  while (layer.length > 0 && best === -1) {
+    const next: number[] = [];
+    for (const node of layer) {
+      if (settled[node] === 1) continue;
+      settled[node] = 1;
+      const base = cost[node]!;
+      if (
+        candidates.has(node) &&
+        (best === -1 ||
+          base < cost[best]! ||
+          (base === cost[best]! && node < best))
+      ) {
+        best = node;
+      }
+      for (let e = offsets[node]!; e < offsets[node + 1]!; e += 1) {
+        const neighbor = edges[e]!;
+        const candidate = base + weights[neighbor]!;
+        const current = cost[neighbor]!;
+        if (candidate >= current) continue;
+        if (current === Infinity) {
+          touched.push(neighbor);
+          next.push(neighbor);
+        }
+        cost[neighbor] = candidate;
+        previous[neighbor] = node;
+      }
     }
+    layer = next;
   }
-  for (let node = best; node !== -1 && node !== graph.root; ) {
+  // Callers only pass reachable nodes. Should one slip through, their loops must still end.
+  if (best === -1) best = Math.min(...candidates);
+
+  for (let node = best; node !== -1 && node !== root; ) {
     tree.add(node);
     node = previous[node]!;
+  }
+  for (const node of touched) {
+    cost[node] = Infinity;
+    previous[node] = -1;
+    settled[node] = 0;
   }
   return best;
 }
@@ -273,12 +329,21 @@ function sumWeights(graph: SteinerGraph, nodes: ReadonlySet<number>): number {
   return sum;
 }
 
-/** Minimum spanning tree (Prim) over `hubs`, as children per hub position. */
+interface HubTree {
+  /** Hub positions without the first one, every parent before its children. */
+  readonly order: readonly number[];
+  /** Parent position and length of the edge to it, per hub position. */
+  readonly parent: readonly number[];
+  readonly edge: readonly number[];
+  readonly points: number;
+}
+
+/** Minimum spanning tree (Prim) over `hubs`. */
 function buildHubTree(
   hubs: readonly number[],
   distances: readonly Int32Array[],
-): { readonly children: readonly (readonly number[])[]; readonly points: number } {
-  const children: number[][] = hubs.map(() => []);
+): HubTree {
+  const order: number[] = [];
   const closest = hubs.map((hub) => distances[0]![hub]!);
   const parent = hubs.map(() => 0);
   const open = new Set(hubs.keys());
@@ -291,7 +356,7 @@ function buildHubTree(
     }
     open.delete(next);
     points += closest[next]!;
-    children[parent[next]!]!.push(next);
+    order.push(next);
     for (const i of open) {
       const distance = distances[next]![hubs[i]!]!;
       if (distance < closest[i]!) {
@@ -300,7 +365,7 @@ function buildHubTree(
       }
     }
   }
-  return { children, points };
+  return { order, parent, edge: closest, points };
 }
 
 /** Number of steps from `from` to every node. */
@@ -340,31 +405,28 @@ function findJunctions(
 
   const junctions: number[] = [];
   for (;;) {
-    const { children, points } = buildHubTree(hubs, distances);
-    let candidate = 0;
-    let total = 0;
-    // Inserts `candidate` into the spanning tree: every cycle this closes loses its longest
-    // edge. Returns the longest edge still connecting the subtree with the candidate.
-    const insert = (hub: number): number => {
-      let link = distances[hub]![candidate]!;
-      for (const child of children[hub]!) {
-        const childLink = insert(child);
-        const edge = distances[hub]![hubs[child]!]!;
-        total += Math.min(childLink, edge);
-        link = Math.min(link, Math.max(childLink, edge));
-      }
-      return link;
-    };
-
+    const { order, parent, edge, points } = buildHubTree(hubs, distances);
+    const links = new Int32Array(hubs.length);
     let best = -1;
     let bestTotal = points;
     for (const crossing of crossings) {
-      candidate = crossing;
-      total = 0;
-      const lastLink = insert(0);
-      total += lastLink;
+      // Inserts the crossing into the spanning tree: every cycle this closes loses its longest
+      // edge. `links` holds the longest edge still connecting each subtree with the crossing.
+      for (let hub = 0; hub < links.length; hub += 1) {
+        links[hub] = distances[hub]![crossing]!;
+      }
+      let total = 0;
+      for (let i = order.length - 1; i >= 0; i -= 1) {
+        const hub = order[i]!;
+        const link = links[hub]!;
+        const length = edge[hub]!;
+        total += Math.min(link, length);
+        const longest = Math.max(link, length);
+        if (longest < links[parent[hub]!]!) links[parent[hub]!] = longest;
+      }
+      total += links[0]!;
       if (total < bestTotal) {
-        best = candidate;
+        best = crossing;
         bestTotal = total;
       }
     }
@@ -380,7 +442,7 @@ function solveHeuristic(
   targets: readonly number[],
 ): readonly number[] {
   const targetSet = new Set(targets);
-  const { cost: fromRoot } = searchFromTree(graph, new Set());
+  const fromRoot = searchFromTree(graph, new Set());
   const byDistance = [...targets].sort(
     (a, b) => fromRoot[a]! - fromRoot[b]! || a - b,
   );
@@ -405,23 +467,47 @@ function solveHeuristic(
     starts.push(tree);
   }
 
+  // Different starts soon meet in the same trees, where reconnecting a target always gives the
+  // same result. Every pair of tree and target is therefore only calculated once.
+  const reconnected = new Map<string, Map<number, ReadonlySet<number>>>();
+  const reconnect = (
+    tree: ReadonlySet<number>,
+    known: Map<number, ReadonlySet<number>>,
+    target: number,
+  ): ReadonlySet<number> => {
+    let result = known.get(target);
+    if (!result) {
+      const others = new Set(targetSet);
+      others.delete(target);
+      const reduced = prune(graph, tree, others);
+      attachCheapest(graph, reduced, new Set([target]));
+      result = prune(graph, reduced, targetSet);
+      known.set(target, result);
+    }
+    return result;
+  };
+  const getKnown = (tree: ReadonlySet<number>) => {
+    const key = Int32Array.from(tree).sort().join();
+    let known = reconnected.get(key);
+    if (!known) reconnected.set(key, (known = new Map()));
+    return known;
+  };
+
   let best: ReadonlySet<number> | undefined;
   let bestCost = Infinity;
   for (const start of starts) {
-    let tree = prune(graph, start, targetSet);
+    let tree: ReadonlySet<number> = prune(graph, start, targetSet);
     let treeCost = sumWeights(graph, tree);
+    let known = getKnown(tree);
     for (let improved = true; improved; ) {
       improved = false;
       for (const target of targets) {
-        const others = new Set(targetSet);
-        others.delete(target);
-        const reduced = prune(graph, tree, others);
-        attachCheapest(graph, reduced, new Set([target]));
-        const candidate = prune(graph, reduced, targetSet);
+        const candidate = reconnect(tree, known, target);
         const candidateCost = sumWeights(graph, candidate);
         if (candidateCost < treeCost) {
           tree = candidate;
           treeCost = candidateCost;
+          known = getKnown(tree);
           improved = true;
         }
       }
@@ -499,6 +585,6 @@ export function measureDistancesFromTree(
   graph: SteinerGraph,
   tree: ReadonlySet<number>,
 ): (node: number) => number {
-  const { cost } = searchFromTree(graph, tree);
+  const cost = searchFromTree(graph, tree);
   return (node) => toPoints(cost[node]!);
 }

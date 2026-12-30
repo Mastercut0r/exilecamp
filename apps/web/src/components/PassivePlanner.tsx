@@ -207,6 +207,19 @@ function PassiveDiscoveryPanel({
     [marks, coverage, discovery, tree, meta.importedNodeIds],
   );
 
+  const cardsRef = useRef<HTMLDivElement>(null);
+  const findOnScreen = useCallback((nodeIds: readonly number[]) => {
+    const wanted = new Set(nodeIds);
+    const cards = cardsRef.current?.querySelectorAll<HTMLElement>("[data-node-id]");
+    for (const card of cards ?? []) {
+      const nodeId = Number(card.dataset.nodeId);
+      if (!wanted.has(nodeId)) continue;
+      const { top, bottom } = card.getBoundingClientRect();
+      if (bottom > 0 && top < window.innerHeight) return nodeId;
+    }
+    return undefined;
+  }, []);
+
   const visibleNodeIds = [
     ...view.groups.flatMap((group) =>
       takeVisible(getGroupKey(group), group.nodeIds),
@@ -221,6 +234,7 @@ function PassiveDiscoveryPanel({
     discovery,
     coverage,
     visibleNodeIds,
+    findOnScreen,
   );
 
   // Keeps memoized cards from re-rendering when only the callback changes.
@@ -249,7 +263,7 @@ function PassiveDiscoveryPanel({
       <>
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {visible.map((nodeId) => (
-            <li key={nodeId} className="min-w-0">
+            <li key={nodeId} data-node-id={nodeId} className="min-w-0">
               <PassiveDiscoveryCard
                 nodeId={nodeId}
                 section={section}
@@ -302,7 +316,7 @@ function PassiveDiscoveryPanel({
         onGoToProfile={onGoToProfile}
       />
       <SectionPanel title={copy.title}>
-        <div className="space-y-7">
+        <div ref={cardsRef} className="space-y-7">
           {skillNameBySlotId.size > 0 ? (
             <SegmentedControl
               ariaLabel={copy.filterLabel}
