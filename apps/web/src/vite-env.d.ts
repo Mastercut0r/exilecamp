@@ -13,6 +13,13 @@ declare module "virtual:poe2-classes" {
   export const POE2_CLASSES: readonly PassiveClassDefinition[];
 }
 
+/** Full passive tree. Import dynamically so it stays in its own chunk. */
+declare module "virtual:poe2-tree" {
+  import type { GeneratedTreeDataset } from "@poe2-planner/domain";
+
+  export const POE2_TREE: GeneratedTreeDataset;
+}
+
 declare module "virtual:poe2-skills" {
   import type { SkillDefinition } from "@poe2-planner/domain";
 

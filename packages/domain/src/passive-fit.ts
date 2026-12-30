@@ -51,8 +51,25 @@ export interface PassiveSkillBenefit {
   readonly statIndex: number;
 }
 
+/** Every reason code from #204 and #211. The web app must provide a text for each one. */
+export const PASSIVE_REASON_CODES = [
+  "passive.supportsCombo",
+  "passive.supportsSkills",
+  "passive.matchesPrimaryGoal",
+  "passive.matchesGoal",
+  "passive.situational",
+  "passive.missingCondition",
+  "survival.matchesGoal",
+  "survival.supportsPillar",
+  "survival.conflictsWithGoal",
+  "survival.situational",
+  "survival.missingCondition",
+] as const;
+
+export type PassiveReasonCode = (typeof PASSIVE_REASON_CODES)[number];
+
 export interface PassiveFitReason {
-  readonly code: string;
+  readonly code: PassiveReasonCode;
   readonly params: Readonly<Record<string, string>>;
 }
 

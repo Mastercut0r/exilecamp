@@ -24,6 +24,7 @@ import {
 import { assessPassives, type PassiveFit } from "./passive-fit.js";
 import {
   evaluateRouteProgress,
+  measureExtraPoints,
   planPassiveRoute,
   suggestRouteHints,
   type PassiveRoute,
@@ -613,6 +614,32 @@ describe("planPassiveRoute – synthetic graphs", () => {
       usedPoints: 2,
       next: { nodeId: 23, missingPoints: 2 },
     });
+  });
+});
+
+describe("measureExtraPoints", () => {
+  it("returns the distance from the start without marks and the real extra with marks", () => {
+    const targets = ["Hide of the Bear", "Piercing Claw", "Primal Rage"].map(idOf);
+    const anoint = realTree.nodes.find((n) => n.anointOnly)!.id;
+    for (const names of [[], EIGHT, [...EIGHT, "Sharpened Claw"]]) {
+      const buildPlan = withMarks(REFERENCE_WOLF_BUILD, markNames(names));
+      const route = planReference(buildPlan);
+      const extra = measureExtraPoints({
+        tree: treeIndex,
+        buildPlan,
+        ...referenceAssessment,
+        route,
+        nodeIds: [...targets, anoint, DRUID_START],
+      });
+      expect(extra.has(anoint)).toBe(false);
+      expect(extra.get(DRUID_START)).toBe(0);
+      for (const nodeId of targets) {
+        expect(extra.get(nodeId)).toBe(
+          planReference(setPassiveMark(buildPlan, nodeId, "nice")).totalPoints -
+            route.totalPoints,
+        );
+      }
+    }
   });
 });
 

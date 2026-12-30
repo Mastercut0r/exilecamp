@@ -255,6 +255,52 @@ function findUnreachableReason(
 // Route Planning
 // ---------------------------------------------------------------------------
 
+/**
+ * Routes with fewer targets answer `measureExtraPoints` for any number of nodes in a single
+ * calculation. From here on every node costs its own one, so callers should ask in small steps.
+ */
+export const EXTRA_POINTS_BATCH_LIMIT = MAX_EXACT_TARGETS;
+
+/**
+ * Points the recalculated route needs on top of the current one when each of `nodeIds` is added
+ * on its own. Nodes that cannot be reached by the tree path are missing from the result.
+ */
+export function measureExtraPoints(
+  input: PlanPassiveRouteInput & {
+    /** Result of `planPassiveRoute` for the same input. */
+    readonly route: PassiveRoute;
+    readonly nodeIds: readonly number[];
+  },
+): ReadonlyMap<number, number> {
+  const { route, nodeIds } = input;
+  const { graph, bfs, indexById } = buildRouteGraph(
+    input,
+    buildFitQualities(input),
+  );
+  const extraPoints = new Map<number, number>();
+  const onRoute = new Set(route.nodeIds);
+  const candidates: number[] = [];
+  for (const nodeId of new Set(nodeIds)) {
+    if (onRoute.has(nodeId) || bfs.getDistance(nodeId) === 0) {
+      extraPoints.set(nodeId, 0);
+    } else if (indexById.has(nodeId)) {
+      candidates.push(nodeId);
+    }
+  }
+  const totals = solveWithEachAdded(
+    graph,
+    route.steps
+      .map((step) => indexById.get(step.nodeId)!)
+      .sort((a, b) => a - b),
+    candidates.map((nodeId) => indexById.get(nodeId)!),
+  );
+  candidates.forEach((nodeId, i) => {
+    // An approximated route can even get shorter with one more target.
+    extraPoints.set(nodeId, Math.max(0, totals[i]! - route.totalPoints));
+  });
+  return extraPoints;
+}
+
 /** New nodes between `nodeId` (inclusive) and the already taken part of the route. */
 function collectMissingPath(
   nodeId: number,

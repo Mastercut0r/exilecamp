@@ -19,7 +19,8 @@ export const DE_MESSAGES: UiMessages = {
     tabTree: "Passiver Baum",
     profileTagsSingular: "Tag",
     profileTagsPlural: "Tags",
-    treeSoonMeta: "Bald",
+    editProfileButton: "Build-Profil bearbeiten",
+    treeMarkedSuffix: "gemerkt",
     treeNodesSuffix: "Nodes",
     pulseGapsSingular: "Setup-Lücke",
     pulseGapsPlural: "Setup-Lücken",
@@ -52,7 +53,7 @@ export const DE_MESSAGES: UiMessages = {
     tooltipSupportsSocketsSuffix: "Supports gesockelt",
     tooltipSupportsEmpty: "Weise zuerst im Makro-Board einen Skill zu",
     tooltipTreeDesc:
-      "Meilenstein-2-Vorschau: Multi-Source-BFS-Pfadsuche und Notable-Empfehlungen für dein Build.",
+      "Notables entdecken, die deine Skills stützen und dich am Leben halten, und auf die Merkliste setzen.",
     supportLabEmptyTitle: "Noch kein aktiver Skill ausgewählt",
     supportLabEmptyDescription:
       "Weise im Makro-Board mindestens einen aktiven Skill zu, um kompatible Support-Gems zu entdecken, 2–5 Sockets zu bestücken und Varianten zu vergleichen.",
@@ -65,30 +66,6 @@ export const DE_MESSAGES: UiMessages = {
     conditionMet: "Bedingung erfüllt",
     conditionSituational: "Situativ",
     conditionMissing: "Bedingung nicht erfüllt",
-  },
-  passiveTreePreview: {
-    sectionTitle: "Passiver Baum · Notable-Advisor",
-    comingSoonBadge: "Meilenstein 2 · In Planung",
-    heading: "Passiver Skillbaum & Notable-Advisor",
-    description:
-      "Dieser Bereich empfiehlt passende Notables & Keystones auf Basis deiner Fokus-Tags und aktiven Skills – inklusive minimaler Punktkosten inkl. Travel-Nodes und interaktivem Einplanen.",
-    buildContextHeading: "Aktiver Build-Kontext für die Baum-Analyse",
-    classSummaryLabel: "Klasse & Ascendancy",
-    focusTagsLabel: "Fokus-Tags",
-    focusTagsEmpty: "Noch keine gewählt – im Build-Profil ergänzen",
-    importedNodesLabel: "Importierte Baum-Nodes",
-    importedNodesEmpty: "0 (PoB2-Import folgt in Meilenstein 2)",
-    featureBfsTitle: "Multi-Source-BFS-Pfadsuche",
-    featureBfsDescription:
-      "Berechnet exakte Punktkosten und Effizienz pro Punkt ab Klassen-Startknoten oder importiertem PoB2-Baum.",
-    featurePathTitle: "SVG-Pfad-Vorschau & Einplanen",
-    featurePathDescription:
-      "Zeigt kürzeste Wege kompakt im Browser und aktualisiert Distanzen beim Vormerken von Notables live.",
-    featureSyncTitle: "Direkt mit dem Build verknüpft",
-    featureSyncDescription:
-      "Nutzt deine Fokus-Tags und Makro-Board-Skills automatisch, damit Vorschläge exakt zu deinem Kombo-Loop passen.",
-    editProfileButton: "Build-Profil bearbeiten",
-    backToMacroButton: "Zurück zum Makro-Board",
   },
   startscreen: {
     badge: "100 % Clientseitig · Kein Account nötig",

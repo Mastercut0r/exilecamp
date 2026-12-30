@@ -8,6 +8,8 @@ import { defineConfig, type Plugin } from "vite";
 
 const VIRTUAL_CLASSES_ID = "virtual:poe2-classes";
 const RESOLVED_VIRTUAL_CLASSES_ID = `\0${VIRTUAL_CLASSES_ID}`;
+const VIRTUAL_TREE_ID = "virtual:poe2-tree";
+const RESOLVED_VIRTUAL_TREE_ID = `\0${VIRTUAL_TREE_ID}`;
 const VIRTUAL_SKILLS_ID = "virtual:poe2-skills";
 const RESOLVED_VIRTUAL_SKILLS_ID = `\0${VIRTUAL_SKILLS_ID}`;
 const VIRTUAL_SUPPORTS_ID = "virtual:poe2-supports";
@@ -47,6 +49,7 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === VIRTUAL_CLASSES_ID) {
         return RESOLVED_VIRTUAL_CLASSES_ID;
       }
+      if (id === VIRTUAL_TREE_ID) return RESOLVED_VIRTUAL_TREE_ID;
       if (id === VIRTUAL_SKILLS_ID) {
         return RESOLVED_VIRTUAL_SKILLS_ID;
       }
@@ -80,6 +83,11 @@ function poe2DataVirtualModulesPlugin(): Plugin {
           }));
         return `export const POE2_PASSIVES = ${JSON.stringify(passives)}; export const POE2_CLASSES = ${JSON.stringify(parsed.classes)};\n`;
       }
+      if (id === RESOLVED_VIRTUAL_TREE_ID) {
+        // Only ever imported dynamically. Parsing JSON is faster than a huge object literal.
+        const raw = JSON.stringify(JSON.parse(readFileSync(TREE_JSON_PATH, "utf8")));
+        return `export const POE2_TREE = JSON.parse(${JSON.stringify(raw)});\n`;
+      }
       if (id === RESOLVED_VIRTUAL_SKILLS_ID) {
         const raw = readFileSync(SKILLS_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as { skills: unknown };
@@ -111,6 +119,7 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (id.includes(VIRTUAL_TREE_ID)) return "poe2-tree";
           if (id.includes("virtual:poe2-")) {
             return "poe2-data";
           }

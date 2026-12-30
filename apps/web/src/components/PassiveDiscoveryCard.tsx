@@ -1,0 +1,272 @@
+import {
+  getDisplayName,
+  getFocusTagLabel,
+  resolvePassiveNodeForClass,
+  type PassiveFit,
+  type PassiveFitReason,
+  type PassiveMarkPriority,
+  type PassiveTreeIndex,
+  type SupportedLocale,
+  type SurvivalFit,
+} from "@poe2-planner/domain";
+import { memo } from "react";
+import {
+  describeMetCondition,
+  describeReason,
+  getPassivePlannerCopy,
+  type ReasonContext,
+} from "../i18n/passive-planner";
+import type { PassiveDiscovery } from "../state/passive-discovery";
+import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
+import { Callout, SegmentedControl, SurfaceCard } from "./ui";
+
+export type PassiveCardSection = "offense" | "survival" | "wouldFit";
+
+export interface PassiveCardView {
+  readonly info: PassiveNotableInfo;
+  /** One sentence for the card. The tooltip shows `info.reason`. */
+  readonly headline?: string;
+  readonly benefit?: string;
+  readonly conflicts: readonly string[];
+}
+
+interface CardViewInput {
+  readonly nodeId: number;
+  readonly section: PassiveCardSection;
+  readonly tree: PassiveTreeIndex;
+  readonly className: string;
+  readonly discovery: PassiveDiscovery;
+  readonly skillNameBySlotId: ReadonlyMap<string, string>;
+  readonly locale: SupportedLocale;
+}
+
+function buildCondition(
+  fit: PassiveFit | SurvivalFit,
+  context: ReasonContext,
+): PassiveNotableInfo["condition"] {
+  const find = (suffix: string): PassiveFitReason | undefined =>
+    fit.reasons.find((reason) => reason.code.endsWith(suffix));
+  const missing = find(".missingCondition");
+  if (missing) return { tone: "missing", text: describeReason(missing, context) };
+
+  const situational = find(".situational");
+  if (situational) {
+    return { tone: "situational", text: describeReason(situational, context) };
+  }
+  const met = fit.conditions.find(
+    (condition) => condition.state === "met" && condition.kind !== "ascendancy",
+  );
+  const text = met && describeMetCondition(met, context.locale);
+  return text ? { tone: "met", text } : undefined;
+}
+
+/** Turns language-neutral fits into the texts of one card. */
+export function buildPassiveCardView({
+  nodeId,
+  section,
+  tree,
+  className,
+  discovery,
+  skillNameBySlotId,
+  locale,
+}: CardViewInput): PassiveCardView {
+  const copy = getPassivePlannerCopy(locale);
+  const node = resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, className);
+  const offenseFit = discovery.fits.get(nodeId);
+  const survivalFit = discovery.survival.get(nodeId);
+  const useSurvival =
+    section === "survival" ||
+    (section === "wouldFit" && offenseFit?.status !== "wouldFit");
+  const fit = (useSurvival ? survivalFit : offenseFit)!;
+
+  const slotIds = new Set(offenseFit?.benefits.map((benefit) => benefit.slotId));
+  const skillNames = [...skillNameBySlotId]
+    .filter(([slotId]) => slotIds.has(slotId))
+    .map(([, name]) => name);
+  const context: ReasonContext = { locale, skillNames };
+
+  const { reasons } = fit;
+  const pillars = reasons.filter((r) => r.code === "survival.supportsPillar");
+  const main: PassiveFitReason | undefined =
+    pillars.length > 0
+      ? {
+          code: "survival.supportsPillar",
+          params: { pillar: pillars.map((r) => r.params.pillar).join() },
+        }
+      : (reasons.find((r) => r.code === "passive.supportsCombo") ??
+        reasons.find((r) => r.code === "passive.supportsSkills"));
+  const goals = reasons.filter((r) =>
+    /\.matches(?:Primary)?Goal$/.test(r.code),
+  );
+  const headline = main && describeReason(main, context);
+  const goalLabels = (survivalFit?.matchedGoals ?? []).map((goal) =>
+    getFocusTagLabel(goal, locale),
+  );
+
+  return {
+    info: {
+      node,
+      reason:
+        [headline, ...goals.map((goal) => describeReason(goal, context))]
+          .filter(Boolean)
+          .join(" ") || undefined,
+      condition: buildCondition(fit, context),
+      drawbackStatIndexes: [
+        ...new Set([
+          ...(offenseFit?.drawbacks ?? []),
+          ...(survivalFit?.drawbacks ?? []),
+        ]),
+      ],
+    },
+    headline,
+    benefit: useSurvival
+      ? goalLabels.length > 0
+        ? copy.forGoals(goalLabels)
+        : copy.generallyUseful
+      : skillNames.length > 0
+        ? copy.helpsSkills(skillNames.length, skillNameBySlotId.size)
+        : undefined,
+    conflicts: (survivalFit?.conflictsWithGoals ?? []).map((goal) =>
+      describeReason(
+        { code: "survival.conflictsWithGoal", params: { goal } },
+        context,
+      ),
+    ),
+  };
+}
+
+const CONDITION_CLASSES = {
+  met: { glyph: "✓", className: "text-accent-jade" },
+  situational: { glyph: "◐", className: "text-accent-brass-bright" },
+  missing: { glyph: "✕", className: "text-[#f09b95]" },
+} as const;
+
+export interface PassiveDiscoveryCardProps extends CardViewInput {
+  readonly priority: PassiveMarkPriority | null;
+  /** `null`: no tree path. `undefined`: still being calculated. */
+  readonly extraPoints: number | null | undefined;
+  readonly isOwned: boolean;
+  readonly onMark: (nodeId: number, priority: PassiveMarkPriority | null) => void;
+}
+
+function PassiveDiscoveryCardComponent({
+  priority,
+  extraPoints,
+  isOwned,
+  onMark,
+  ...viewInput
+}: PassiveDiscoveryCardProps) {
+  const { nodeId, locale } = viewInput;
+  const copy = getPassivePlannerCopy(locale);
+  const { info, headline, benefit, conflicts } = buildPassiveCardView(viewInput);
+  const { node, condition, drawbackStatIndexes = [] } = info;
+  const name = getDisplayName(node, locale);
+
+  let points: string;
+  if (isOwned) points = copy.owned;
+  else if (extraPoints === undefined) points = "+…";
+  else if (extraPoints === null) points = copy.noPath;
+  else if (priority !== null) points = copy.onRoute;
+  else points = copy.points(extraPoints);
+
+  return (
+    <SurfaceCard
+      as="article"
+      padding="sm"
+      aria-label={name}
+      data-testid={`passive-card-${nodeId}`}
+      data-marked={priority ?? undefined}
+      className={`flex h-full min-w-0 flex-col gap-2 ${priority !== null ? "!border-border-brass" : ""}`}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <PassiveNotableBadge info={info} locale={locale} />
+        </div>
+        {!node.anointOnly && (
+          <span
+            data-testid={`passive-points-${nodeId}`}
+            title={copy.pointsHint}
+            className="min-w-20 shrink-0 pt-1 text-right font-mono text-[11px] text-ink-muted"
+          >
+            {extraPoints === undefined && !isOwned ? (
+              <>
+                <span aria-hidden="true">{points}</span>
+                <span className="sr-only">{copy.pointsPending}</span>
+              </>
+            ) : (
+              points
+            )}
+          </span>
+        )}
+      </div>
+
+      {headline && (
+        <p className="text-[13px] leading-snug text-ink-primary">{headline}</p>
+      )}
+
+      {/* Stats are only available in English so far (#207). */}
+      <ul lang="en" className="space-y-0.5 text-xs leading-relaxed text-ink-secondary">
+        {node.stats.map((stat, index) => (
+          <li
+            key={index}
+            className={
+              drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined
+            }
+          >
+            {stat}
+          </li>
+        ))}
+      </ul>
+
+      {conflicts.length > 0 && (
+        <Callout tone="crimson">
+          <span className="font-semibold text-[#f09b95]">
+            <span aria-hidden="true">⚠ </span>
+            {conflicts.join(" · ")}
+          </span>
+        </Callout>
+      )}
+
+      {node.anointOnly && (
+        <Callout tone="frost" title={copy.anointOnly}>
+          {node.recipe && (
+            <>
+              {copy.recipe}: <span lang="en">{node.recipe.join(" · ")}</span>
+            </>
+          )}
+        </Callout>
+      )}
+
+      {condition && (
+        <p
+          data-condition={condition.tone}
+          className={`text-xs leading-relaxed ${CONDITION_CLASSES[condition.tone].className}`}
+        >
+          <span aria-hidden="true">
+            {CONDITION_CLASSES[condition.tone].glyph}{" "}
+          </span>
+          {condition.text}
+        </p>
+      )}
+
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-1">
+        <SegmentedControl<PassiveMarkPriority>
+          size="sm"
+          ariaLabel={copy.markLabel(name)}
+          value={priority}
+          onChange={(next) => onMark(nodeId, next)}
+          onClear={() => onMark(nodeId, null)}
+          options={[
+            { value: "must", label: copy.must },
+            { value: "nice", label: copy.nice },
+          ]}
+        />
+        {benefit && (
+          <span className="text-[11px] text-ink-muted">{benefit}</span>
+        )}
+      </div>
+    </SurfaceCard>
+  );
+}
+
+export const PassiveDiscoveryCard = memo(PassiveDiscoveryCardComponent);

@@ -19,7 +19,8 @@ export const EN_MESSAGES: UiMessages = {
     tabTree: "Passive Tree",
     profileTagsSingular: "Tag",
     profileTagsPlural: "Tags",
-    treeSoonMeta: "Soon",
+    editProfileButton: "Edit Build Profile",
+    treeMarkedSuffix: "marked",
     treeNodesSuffix: "Nodes",
     pulseGapsSingular: "Setup Gap",
     pulseGapsPlural: "Setup Gaps",
@@ -52,7 +53,7 @@ export const EN_MESSAGES: UiMessages = {
     tooltipSupportsSocketsSuffix: "supports socketed",
     tooltipSupportsEmpty: "Assign a skill on the Macro Board first",
     tooltipTreeDesc:
-      "Milestone 2 preview: Multi-source BFS pathing and Notable recommendations for your build.",
+      "Discover notables that support your skills and keep you alive, and collect them on your list.",
     supportLabEmptyTitle: "No active skill selected yet",
     supportLabEmptyDescription:
       "Assign at least one active skill on the Macro Board to explore compatible support gems, configure 2–5 sockets, and compare variants.",
@@ -65,30 +66,6 @@ export const EN_MESSAGES: UiMessages = {
     conditionMet: "Condition met",
     conditionSituational: "Situational",
     conditionMissing: "Condition not met",
-  },
-  passiveTreePreview: {
-    sectionTitle: "Passive Tree · Notable-Advisor",
-    comingSoonBadge: "Milestone 2 · Coming Soon",
-    heading: "Passive Tree pathing & Notable-Advisor",
-    description:
-      "The Passive Tree workspace will recommend high-value Notables & Keystones based on your build's focus tags and active skills — including minimal travel-point cost and interactive planning.",
-    buildContextHeading: "Active Build Context Ready for Tree Analysis",
-    classSummaryLabel: "Class & Ascendancy",
-    focusTagsLabel: "Focus Tags",
-    focusTagsEmpty: "None selected yet — add tags in Build Profile",
-    importedNodesLabel: "Imported Passive Nodes",
-    importedNodesEmpty: "0 (PoB2 import coming in Milestone 2)",
-    featureBfsTitle: "Multi-Source BFS Pathing",
-    featureBfsDescription:
-      "Calculates exact point costs and efficiency per point from your class start or imported PoB2 tree.",
-    featurePathTitle: "SVG Path Preview & Pinning",
-    featurePathDescription:
-      "Inspect shortest travel routes directly in-browser and pin target Notables with live distance recalculation.",
-    featureSyncTitle: "Synced with Your Build",
-    featureSyncDescription:
-      "Automatically reads your Focus Tags and Macro Board skills so recommendations match your real combo loop.",
-    editProfileButton: "Edit Build Profile",
-    backToMacroButton: "Back to Macro Board",
   },
   startscreen: {
     badge: "100% Client-Side · No Account Required",
