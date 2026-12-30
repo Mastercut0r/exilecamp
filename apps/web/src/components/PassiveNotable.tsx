@@ -1,0 +1,229 @@
+import {
+  getDisplayName,
+  getGemSocketMonogram,
+  type PassiveNode,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
+import { getUiMessages } from "../i18n/messages";
+import { resolvePassiveIconUrl } from "../passive-icons";
+import { IngameKeywordText } from "./IngameKeywordTooltip";
+import { Callout, InfoTrigger, StatusBadge } from "./ui";
+import { useImageLoadState } from "./useImageLoadState";
+
+export type PassiveIconSize = "sm" | "md" | "lg";
+export type PassiveConditionTone = "met" | "situational" | "missing";
+
+export interface PassiveNotableInfo {
+  /** Already resolved for the character class (`resolvePassiveNodeForClass`). */
+  readonly node: PassiveNode;
+  /** Translated sentence answering "Why does this fit?". */
+  readonly reason?: string;
+  /**
+   * `met` / `situational`: short condition name, shown after a state label
+   * ("Condition met: Wolf form"). `missing`: a full sentence that stands alone
+   * ("You would need a Totem in your build").
+   */
+  readonly condition?: {
+    readonly tone: PassiveConditionTone;
+    readonly text: string;
+  };
+  /** Indexes into `node.stats` that are drawbacks for this build. */
+  readonly drawbackStatIndexes?: readonly number[];
+}
+
+const ICON_SIZES: Readonly<
+  Record<PassiveIconSize, { readonly px: number; readonly className: string }>
+> = {
+  sm: { px: 24, className: "h-6 w-6 text-[9px]" },
+  md: { px: 40, className: "h-10 w-10 text-xs" },
+  lg: { px: 44, className: "h-11 w-11 text-sm" },
+};
+
+export interface PassiveIconProps {
+  readonly node: PassiveNode;
+  readonly size: PassiveIconSize;
+  readonly dimmed?: boolean;
+}
+
+/**
+ * Round passive artwork in a fixed-size frame. Initials stay visible while the
+ * icon loads and whenever it is missing. Purely decorative: always show the
+ * node's name next to it.
+ */
+export function PassiveIcon({ node, size, dimmed = false }: PassiveIconProps) {
+  const { status, imageProps } = useImageLoadState(
+    resolvePassiveIconUrl(node.iconFile),
+  );
+  const isLoaded = status === "loaded";
+  const { px, className } = ICON_SIZES[size];
+  const frameClass =
+    node.kind === "keystone"
+      ? "border-[3px] border-double border-accent-brass-bright"
+      : "border border-border-brass";
+
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="passive-icon"
+      data-icon-state={status}
+      data-kind={node.kind}
+      className={`relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-inset font-semibold text-ink-secondary ${className} ${frameClass} ${
+        dimmed ? "opacity-50 grayscale" : ""
+      }`.trim()}
+    >
+      {!isLoaded && (
+        <span data-testid="passive-icon-monogram" className="select-none">
+          {getGemSocketMonogram(node.name)}
+        </span>
+      )}
+      {status !== "fallback" && (
+        <img
+          {...imageProps}
+          alt=""
+          width={px}
+          height={px}
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={`pointer-events-none absolute inset-0 h-full w-full rounded-full object-cover transition-opacity duration-150 ${
+            isLoaded ? "opacity-100" : "opacity-0"
+          }`}
+        />
+      )}
+    </span>
+  );
+}
+
+const CONDITION_STYLES: Readonly<
+  Record<
+    PassiveConditionTone,
+    { readonly glyph: string; readonly className: string }
+  >
+> = {
+  met: { glyph: "✓", className: "text-accent-jade" },
+  situational: { glyph: "◐", className: "text-accent-brass-bright" },
+  missing: { glyph: "✕", className: "text-[#f09b95]" },
+};
+
+export interface PassiveNotableCardProps {
+  readonly info: PassiveNotableInfo;
+  readonly locale: SupportedLocale;
+}
+
+/** Tooltip content; usable standalone, e.g. for targets in an SVG route plan. */
+export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
+  const { node, reason, condition, drawbackStatIndexes = [] } = info;
+  const messages = getUiMessages(locale);
+  const copy = messages.passiveNotable;
+  const displayName = getDisplayName(node, locale);
+  const conditionLabel =
+    condition &&
+    {
+      met: copy.conditionMet,
+      situational: copy.conditionSituational,
+      missing: copy.conditionMissing,
+    }[condition.tone];
+
+  return (
+    <div data-testid={`passive-notable-card-${node.id}`} className="space-y-2.5">
+      <div className="flex items-center gap-2.5">
+        <PassiveIcon node={node} size="lg" />
+        <div className="min-w-0">
+          <div className="font-display text-sm font-semibold leading-snug tracking-[0.02em] text-accent-brass-bright">
+            {displayName}
+          </div>
+          {displayName !== node.name && (
+            <div lang="en" className="text-[11px] text-ink-muted">
+              {node.name}
+            </div>
+          )}
+          {node.kind === "keystone" && (
+            <StatusBadge variant="meta" items={[copy.keystoneLabel]} />
+          )}
+        </div>
+      </div>
+
+      <ul className="space-y-1 text-xs leading-relaxed text-ink-primary">
+        {node.stats.map((stat, index) => {
+          const isDrawback = drawbackStatIndexes.includes(index);
+          return (
+            <li
+              key={index}
+              data-drawback={isDrawback || undefined}
+              className={isDrawback ? "text-[#f09b95]" : undefined}
+            >
+              {isDrawback && (
+                <span className="font-semibold">{copy.drawbackLabel}: </span>
+              )}
+              {/* Stats are only available in English so far (#207). */}
+              <span lang="en">
+                <IngameKeywordText
+                  text={stat}
+                  locale={locale}
+                  textLocale="en"
+                  messages={messages}
+                  tone={isDrawback ? "crimson" : "brass"}
+                />
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {reason && (
+        <Callout tone="brass" title={copy.reasonHeading}>
+          {reason}
+        </Callout>
+      )}
+
+      {condition && (
+        <p
+          data-condition={condition.tone}
+          className={`text-xs leading-relaxed ${CONDITION_STYLES[condition.tone].className}`}
+        >
+          <span aria-hidden="true">
+            {CONDITION_STYLES[condition.tone].glyph}{" "}
+          </span>
+          <span
+            className={condition.tone === "missing" ? "sr-only" : "font-semibold"}
+          >
+            {conditionLabel}:{" "}
+          </span>
+          {condition.text}
+        </p>
+      )}
+    </div>
+  );
+}
+
+export interface PassiveNotableBadgeProps {
+  readonly info: PassiveNotableInfo;
+  readonly locale: SupportedLocale;
+  /** Defaults to `md`, or `sm` when `inline`. */
+  readonly size?: PassiveIconSize;
+  /** Flows inside a sentence instead of standing alone as a chip. */
+  readonly inline?: boolean;
+}
+
+/** Icon + name + tooltip. The standard way to mention a notable anywhere. */
+export function PassiveNotableBadge({
+  info,
+  locale,
+  inline = false,
+  size = inline ? "sm" : "md",
+}: PassiveNotableBadgeProps) {
+  const { node } = info;
+  return (
+    <InfoTrigger
+      inline={inline}
+      leading={<PassiveIcon node={node} size={size} />}
+      dataTestId={`passive-notable-trigger-${node.id}`}
+      tooltipTestId={`passive-notable-tooltip-${node.id}`}
+      tooltipInteractive
+      tooltipClassName="w-80 max-h-[calc(100dvh-24px)] overflow-y-auto"
+      tooltipContent={<PassiveNotableCard info={info} locale={locale} />}
+    >
+      {getDisplayName(node, locale)}
+    </InfoTrigger>
+  );
+}

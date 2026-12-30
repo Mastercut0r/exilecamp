@@ -1,4 +1,11 @@
+import type { PassiveNode, SupportedLocale } from "@poe2-planner/domain";
 import { useState } from "react";
+import {
+  PassiveIcon,
+  PassiveNotableBadge,
+  PassiveNotableCard,
+  type PassiveNotableInfo,
+} from "../PassiveNotable";
 import {
   Button,
   Callout,
@@ -40,6 +47,220 @@ const ACCENT_SWATCHES = [
   { name: "Frost Hint", hex: "#72b4de" },
   { name: "Lineage Violet", hex: "#c084d4" },
 ] as const;
+
+function demoNode(
+  id: number,
+  name: string,
+  de: string | undefined,
+  iconFile: string | undefined,
+  stats: readonly string[],
+  kind: PassiveNode["kind"] = "notable",
+): PassiveNode {
+  return {
+    id,
+    name,
+    ...(de ? { localizedName: { en: name, de } } : {}),
+    ...(iconFile ? { iconFile } : {}),
+    kind,
+    stats,
+    neighbors: [],
+    x: 0,
+    y: 0,
+  };
+}
+
+/** Real tree nodes covering every `PassiveNotable` state. */
+function getPassiveNotableDemos(
+  locale: SupportedLocale,
+): readonly { readonly label: string; readonly info: PassiveNotableInfo }[] {
+  const t = (en: string, de: string) => (locale === "de" ? de : en);
+  return [
+    {
+      label: "Condition met",
+      info: {
+        node: demoNode(
+          3348,
+          "Spirit of the Wolf",
+          "Geist des Wolfs",
+          "druidshapeshiftwolfnotable.png",
+          [
+            "Damage Penetrates 12% of Enemy Elemental Resistances while Shapeshifted",
+            "6% increased Skill Speed while Shapeshifted",
+          ],
+        ),
+        reason: t(
+          "Strengthens all of your wolf skills.",
+          "Stärkt alle deine Wolf-Skills.",
+        ),
+        condition: { tone: "met", text: t("Wolf form", "Wolfsform") },
+      },
+    },
+    {
+      label: "Situational + ingame terms",
+      info: {
+        node: demoNode(
+          4627,
+          "Climate Change",
+          "Klimawandel",
+          "colddamage.png",
+          [
+            "Gain 25% of Cold Damage as Extra Fire Damage against Frozen targets",
+            "20% increased Freeze Buildup",
+          ],
+        ),
+        reason: t(
+          "Supports your Freeze combo.",
+          "Stützt deine Einfrieren-Kombo.",
+        ),
+        condition: {
+          tone: "situational",
+          text: t("against frozen enemies", "gegen eingefrorene Gegner"),
+        },
+      },
+    },
+    {
+      label: "Condition missing",
+      info: {
+        node: demoNode(
+          19249,
+          "Valako's Tempest",
+          "Valakos Sturm",
+          "totemandbranddamage.png",
+          [
+            "Gain 10% of Damage as Extra Lightning Damage while you have a Totem",
+            "50% reduced duration of Shock inflicted on you while you have a Totem",
+          ],
+        ),
+        condition: {
+          tone: "missing",
+          text: t(
+            "You would need a Totem in your build",
+            "Du bräuchtest ein Totem im Build",
+          ),
+        },
+      },
+    },
+    {
+      label: "Keystone + drawback",
+      info: {
+        node: demoNode(
+          56349,
+          "Chaos Inoculation",
+          undefined,
+          "keystonechaosinoculation.png",
+          ["Maximum Life is 1", "Immune to Chaos Damage and Bleeding"],
+          "keystone",
+        ),
+        drawbackStatIndexes: [0],
+      },
+    },
+    {
+      label: "Keystone without icon",
+      info: {
+        node: demoNode(
+          33369,
+          "Vaal Pact",
+          undefined,
+          undefined,
+          [
+            "50% more amount of Life Leeched",
+            "Leech Life 67% less quickly",
+            "Cannot Recover Life other than from Leech",
+            "Life Leech effects are not removed when Unreserved Life is Filled",
+          ],
+          "keystone",
+        ),
+        drawbackStatIndexes: [1, 2],
+      },
+    },
+    {
+      label: "Icon fails to load",
+      info: {
+        node: demoNode(
+          2863,
+          "Perpetual Freeze",
+          "Ewiger Frost",
+          "missing-demo-icon.png",
+          [
+            "20% increased Freeze Buildup",
+            "15% increased Chill and Freeze Duration on Enemies",
+            "15% increased Magnitude of Chill you inflict",
+          ],
+        ),
+      },
+    },
+  ];
+}
+
+function PassiveNotablePanel() {
+  const [locale, setLocale] = useState<SupportedLocale>("de");
+  const demos = getPassiveNotableDemos(locale);
+  const wolf = demos[0]!.info;
+  const chaosInoculation = demos[3]!.info;
+  const vaalPact = demos[4]!.info;
+
+  return (
+    <SectionPanel
+      title="Passive Notables"
+      subtitle="Icon + name + tooltip. A notable never appears as a bare name; keystones carry a double brass frame."
+      headerMeta={
+        <SegmentedControl<SupportedLocale>
+          ariaLabel="Notable demo language"
+          size="sm"
+          value={locale}
+          onChange={setLocale}
+          options={[
+            { value: "de", label: "DE" },
+            { value: "en", label: "EN" },
+          ]}
+        />
+      }
+    >
+      <div data-testid="ui-kit-passive-notables" className="space-y-5">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {demos.map(({ label, info }) => (
+            <div key={info.node.id} className="space-y-1.5">
+              <StatusBadge variant="meta" items={[label]} />
+              <div>
+                <PassiveNotableBadge info={info} locale={locale} />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="space-y-2 border-t border-border-hairline pt-3">
+          <StatusBadge
+            variant="meta"
+            items={["sm 24 px", "md 40 px", "lg 44 px", "dimmed"]}
+          />
+          {[wolf, chaosInoculation, vaalPact].map(({ node }) => (
+            <div key={node.id} className="flex items-center gap-3">
+              <PassiveIcon node={node} size="sm" />
+              <PassiveIcon node={node} size="md" />
+              <PassiveIcon node={node} size="lg" />
+              <PassiveIcon node={node} size="lg" dimmed />
+              <span className="text-xs text-ink-secondary">{node.name}</span>
+            </div>
+          ))}
+        </div>
+
+        <p className="border-t border-border-hairline pt-3 text-sm leading-loose text-ink-secondary">
+          {locale === "de" ? "Als Nächstes: " : "Up next: "}
+          <PassiveNotableBadge info={wolf} locale={locale} inline />
+          {locale === "de" ? ", noch 12 Punkte." : ", 12 points to go."}
+        </p>
+
+        <div className="grid items-start gap-4 border-t border-border-hairline pt-3 md:grid-cols-2 lg:grid-cols-3">
+          {demos.map(({ info }) => (
+            <div key={info.node.id} className="ui-popover-frame p-3">
+              <PassiveNotableCard info={info} locale={locale} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </SectionPanel>
+  );
+}
 
 function SearchIcon() {
   return (
@@ -662,6 +883,8 @@ export function UiKitShowcase() {
             </div>
           </SectionPanel>
         </div>
+
+        <PassiveNotablePanel />
 
         {/* Panel 5: SurfaceCards & Realistic Mini-Composition */}
         <SectionPanel

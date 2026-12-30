@@ -274,6 +274,11 @@ export function IngameKeywordBadge({
 export interface IngameKeywordTextProps {
   readonly text: string;
   readonly locale: SupportedLocale;
+  /**
+   * Language `text` is written in, if it differs from the UI `locale` (e.g.
+   * English passive stats in the German UI). Explanations stay in `locale`.
+   */
+  readonly textLocale?: SupportedLocale;
   readonly messages: UiMessages;
   readonly preferredPlacement?: TooltipPlacement;
   readonly tone?: InfoTriggerTone;
@@ -288,13 +293,14 @@ export interface IngameKeywordTextProps {
 export function IngameKeywordText({
   text,
   locale,
+  textLocale = locale,
   messages,
   preferredPlacement = "top",
   tone = "brass",
 }: IngameKeywordTextProps) {
   const segments = segmentInlineIngameKeywords(
     text,
-    locale,
+    textLocale,
     INGAME_KEYWORD_INDEX,
   );
 
