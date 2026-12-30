@@ -60,7 +60,9 @@ import {
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
 import {
+  collectNotableVariantNames,
   collectRequiredPassiveIconPaths,
+  localizeNotableVariants,
   parsePob2TreeJson,
   type RawPob2TreeJson,
 } from "./parse-tree.js";
@@ -623,6 +625,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
+    validNotableVariantNames: collectNotableVariantNames(treeDataset.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
@@ -632,7 +635,8 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
     germanNameCount:
       Object.keys(curated.translationsDe.skills).length +
       Object.keys(curated.translationsDe.supports).length +
-      Object.keys(curated.translationsDe.nodes).length,
+      Object.keys(curated.translationsDe.nodes).length +
+      Object.keys(curated.translationsDe.notableVariants).length,
     scalingGlossaryCount: Object.keys(curated.scalingGlossary.entries).length,
     profileRuleCount: Object.keys(curated.profileRules.rules).length,
   };
@@ -810,6 +814,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
+    validNotableVariantNames: collectNotableVariantNames(parsedTree.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
@@ -818,7 +823,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   );
   const treeDataset: GeneratedTreeDataset = {
     ...parsedTree,
-    nodes: parsedTree.nodes.map((node) => {
+    nodes: parsedTree.nodes.map((rawNode) => {
+      const node = localizeNotableVariants(
+        rawNode,
+        curated.translationsDe.notableVariants,
+      );
       const de = curated.translationsDe.nodes[String(node.id)] ??
         (node.kind === "notable" ? notableNames.get(node.id) : undefined);
       return de ? { ...node, localizedName: { en: node.name, de } } : node;

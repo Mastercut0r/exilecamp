@@ -823,6 +823,7 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(nodeById.get(5777)?.name).toBe("Deadly Swarm");
     expect(nodeById.get(5777)?.classVariants?.Druid).toEqual({
       name: "Natural Essence",
+      localizedName: { en: "Natural Essence", de: "Natürliche Essenz" },
       stats: [
         "16% increased Armour",
         "16% increased maximum Energy Shield",
@@ -830,6 +831,16 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       ],
       iconFile: "armourandenergyshieldnode.png",
     });
+    // Every class variant that renames its notable needs a German name in translations.de.yaml
+    const untranslatedVariants = mainVariantNodes
+      .filter((n) => n.kind === "notable")
+      .flatMap((n) =>
+        Object.values(n.classVariants ?? {}).filter(
+          (v) => v.name !== n.name && !v.localizedName?.de,
+        ),
+      )
+      .map((v) => v.name);
+    expect(untranslatedVariants).toEqual([]);
 
     // Newline artifact removed from Tawhoa's Overgrowth (23557)
     const tawhoa = nodeById.get(23557);
