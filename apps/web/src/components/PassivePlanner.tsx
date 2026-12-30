@@ -341,13 +341,6 @@ function PassiveDiscoveryPanel({
       <div ref={cardsRef} className="space-y-5">
         <SectionPanel
           title={copy.survivalTitle}
-          subtitle={
-            goals.length > 0
-              ? copy.survivalForGoals(
-                  goals.map((goal) => getFocusTagLabel(goal, locale)),
-                )
-              : copy.survivalGeneral
-          }
           data-testid="passive-group-survival"
           bodyClassName="space-y-7"
         >
@@ -367,6 +360,7 @@ function PassiveDiscoveryPanel({
                 key={key}
                 id={key}
                 title={getFocusTagLabel(goal, locale)}
+                subtitle={copy.goalSubtitle}
                 status={level && <SurvivalLevelLabel level={level} locale={locale} />}
               >
                 {nodeIds.length > 0 ? (
