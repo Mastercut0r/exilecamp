@@ -13,7 +13,11 @@ import {
   REFERENCE_WOLF_BUILD,
 } from "../../../../packages/domain/src/__fixtures__/reference-builds";
 import { discoverPassives } from "../state/passive-discovery";
-import { PASSIVE_REASON_TEXTS, describeReason } from "./passive-planner";
+import {
+  PASSIVE_REASON_TEXTS,
+  describeEnemyState,
+  describeReason,
+} from "./passive-planner";
 
 const LOCALES = ["de", "en"] as const;
 
@@ -50,6 +54,38 @@ describe("passive planner texts", () => {
       expect(describe("de", reason)).toMatch(/, .+ oder /);
       expect(describe("en", reason)).toMatch(/Freeze, .+, or /);
     }
+  });
+
+  it("explains states of the enemy and what causes them", () => {
+    const names = new Map([
+      ["a", "Mondangriff"],
+      ["b", "Heulen"],
+      ["c", "Falle"],
+    ]);
+    const freeze = { mechanic: "Freeze", slotIds: ["a"] } as const;
+    const single = { value: "Immobilised", statIndexes: [0], sources: [freeze] };
+    expect(describeEnemyState(single, ["X"], names, "de")).toBe(
+      "Wirkt nur bei immobilisierten Gegnern. Dafür sorgt Mondangriff (Einfrieren).",
+    );
+    expect(describeEnemyState(single, ["X"], names, "en")).toBe(
+      "Only works on Immobilised enemies. Provided by Mondangriff (Freeze).",
+    );
+    // Other lines work without the state, so it has to be clear which one is meant.
+    const several = {
+      value: "Immobilised",
+      statIndexes: [1],
+      sources: [
+        { mechanic: "Freeze", slotIds: ["a", "b"] },
+        { mechanic: "Pin", slotIds: ["c"] },
+      ],
+    } as const;
+    expect(describeEnemyState(several, ["X", "Y"], names, "de")).toBe(
+      "„Y“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Heulen (Einfrieren) sowie Falle (Festnageln).",
+    );
+    // The mechanic would only repeat the state.
+    expect(
+      describeEnemyState({ ...single, value: "Freeze" }, ["X"], names, "de"),
+    ).toBe("Wirkt nur bei eingefrorenen Gegnern. Dafür sorgt Mondangriff.");
   });
 
   it("never shows internal ids for the reasons of real builds", () => {

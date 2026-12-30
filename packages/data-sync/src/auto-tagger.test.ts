@@ -22,6 +22,27 @@ describe("classifySkillMechanics", () => {
     );
   });
 
+  it("tags what causes Electrocution, not what merely supports it (#278)", () => {
+    const tag = (description: string, stats: string[] = []) =>
+      classifySkillMechanics({ skillTypes: [], description, constantStats: [], stats })
+        .produces;
+    for (const produces of [
+      tag("", ["base_lightning_damage_can_electrocute"]),
+      tag("Hitting an enemy will attach an Electrocuting Rod to them."),
+      tag("exploding to deal Attack damage and apply Electrocution buildup."),
+    ]) {
+      expect(produces).toContain("Electrocute");
+    }
+    for (const description of [
+      "Mark a target, making them more susceptible to being Electrocuted.",
+      "While in the Storm you and Allies cause more Electrocute buildup.",
+      "Consumes Shock from enemies it Hits, but not Electrocution.",
+      "Hitting enemies that are Primed for Stun, Electrocution, or Freeze",
+    ]) {
+      expect(tag(description), description).not.toContain("Electrocute");
+    }
+  });
+
   it("extracts Rage and Power Charge generation from description when SkillType omits them", () => {
     const maul = classifySkillMechanics({
       skillTypes: ["Bear", "Shapeshift"],

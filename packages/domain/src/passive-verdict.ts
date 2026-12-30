@@ -7,6 +7,7 @@ import {
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   buildPassiveConditionContext,
+  collectEnemyStates,
   evaluateNodeUnlockCondition,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
@@ -15,6 +16,7 @@ import {
   type ParsedPassiveStatLine,
   type PassiveCondition,
   type PassiveDamageType,
+  type PassiveEnemyState,
   type PassiveFit,
   type PassiveFitReason,
 } from "./passive-fit.js";
@@ -106,6 +108,8 @@ export interface PassiveVerdict {
     readonly pillars: readonly SurvivalPillar[];
     readonly topics: readonly PassiveTopic[];
   };
+  /** States of the enemy that the helpful lines depend on. Empty if nothing helps. */
+  readonly enemyStates: readonly PassiveEnemyState[];
   readonly conflictsWithGoals: readonly string[];
   readonly drawbackStatIndexes: readonly number[];
 }
@@ -984,6 +988,12 @@ function assessNode(
       pillars: pillarsOf(survivalLines),
       topics: unique(lines.flatMap((entry) => entry.topics)),
     },
+    enemyStates: collectEnemyStates(
+      lines
+        .filter((entry) => activeOffense.includes(entry) || active.includes(entry))
+        .map(({ line }) => line),
+      context,
+    ),
     conflictsWithGoals: survival.conflictsWithGoals,
     drawbackStatIndexes: lines
       .filter((entry) => entry.isDrawback)
