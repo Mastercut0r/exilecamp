@@ -19,7 +19,7 @@ import {
   buildPassiveTreeIndex,
   computePassiveTreeBfs,
 } from "./notable-advisor.js";
-import { buildPassiveConditionContext } from "./passive-fit.js";
+import { assessPassives, buildPassiveConditionContext } from "./passive-fit.js";
 import {
   SURVIVAL_GUIDE,
   assessSurvival,
@@ -428,6 +428,135 @@ describe("assessSurvival – real PoE 2 tree (Reference Wolf & Bow builds)", () 
     // Breakage has 1 offensive stat (Break Armour) and 1 defensive stat (Defend with 200% Armour)
     expect(isPrimarilyDefensiveNode(breakage, wolfContext)).toBe(false);
   });
+
+  it("flags keystone conversion/cap conflicts: Chaos Inoculation (Life), Iron Reflexes (Evasion), Eldritch Battery (EnergyShield)", () => {
+    const ciId = findMainNotableIdByName("Chaos Inoculation");
+    expect(wolfResult.fits.get(ciId)?.conflictsWithGoals).toEqual(["Life"]);
+
+    const evasionRes = assessSurvival({
+      tree: treeIndex,
+      buildPlan: { ...REFERENCE_BOW_BUILD, focusTags: ["Bow", "Evasion"] },
+      catalog: realCatalog,
+    });
+    const irId = findMainNotableIdByName("Iron Reflexes");
+    expect(evasionRes.fits.get(irId)?.conflictsWithGoals).toEqual(["Evasion"]);
+
+    const esRes = assessSurvival({
+      tree: treeIndex,
+      buildPlan: { ...REFERENCE_BOW_BUILD, focusTags: ["Bow", "EnergyShield"] },
+      catalog: realCatalog,
+    });
+    const ebId = findMainNotableIdByName("Eldritch Battery");
+    expect(esRes.fits.get(ebId)?.conflictsWithGoals).toEqual(["EnergyShield"]);
+  });
+
+  it("never counts Shade or Offering life stats (Dissimulation, Substitution, Stigmata) as player lifePool", () => {
+    for (const name of ["Dissimulation", "Substitution", "Stigmata"]) {
+      const id = findMainNotableIdByName(name);
+      const fit = wolfResult.fits.get(id)!;
+      expect(fit.pillars).not.toContain("lifePool");
+      expect(fit.status).not.toBe("fits");
+    }
+  });
+
+  it("recognizes single-element Armour application on Redblade Discipline, Brinerot Ferocity, and Mutewind Agility", () => {
+    for (const name of [
+      "Redblade Discipline",
+      "Brinerot Ferocity",
+      "Mutewind Agility",
+    ]) {
+      const id = findMainNotableIdByName(name);
+      const fit = wolfResult.fits.get(id)!;
+      expect(fit.status).toBe("fits");
+      expect(fit.pillars).toContain("armour");
+      expect(fit.matchedGoals).toContain("Armour");
+    }
+  });
+
+  it("recognizes Waning Hindrances and One With Flame as stability, and Impenetrable Shell as armour", () => {
+    const waning = wolfResult.fits.get(
+      findMainNotableIdByName("Waning Hindrances"),
+    )!;
+    expect(waning.status).toBe("fits");
+    expect(waning.pillars).toContain("stability");
+
+    const oneWithFlame = wolfResult.fits.get(
+      findMainNotableIdByName("One With Flame"),
+    )!;
+    expect(oneWithFlame.status).toBe("fits");
+    expect(oneWithFlame.pillars).toContain("stability");
+
+    const impenetrable = wolfResult.fits.get(
+      findMainNotableIdByName("Impenetrable Shell"),
+    )!;
+    expect(impenetrable.status).toBe("situational");
+    expect(impenetrable.pillars).toContain("armour");
+    expect(impenetrable.matchedGoals).toContain("Armour");
+  });
+
+  it("does not misclassify offensive per-defense scaling (Lay Siege, Greatest Defence) as survival", () => {
+    for (const name of ["Lay Siege", "Greatest Defence"]) {
+      const id = findMainNotableIdByName(name);
+      const fit = wolfResult.fits.get(id)!;
+      expect(fit.pillars).toEqual([]);
+    }
+  });
+
+  it("ranks permanent goal pillars ahead of situational ones and keeps score monotonic with base order", () => {
+    // Bloodthirsty & Fortifying Blood have permanent Life Leech but situational Armour ("while Leeching").
+    // A synthetic node with both Life & Armour permanent must outscore them.
+    const bloodthirstyId = findMainNotableIdByName("Bloodthirsty");
+    const fortifyingId = findMainNotableIdByName("Fortifying Blood");
+    const bloodthirstyFit = wolfResult.fits.get(bloodthirstyId)!;
+    const fortifyingFit = wolfResult.fits.get(fortifyingId)!;
+    expect(bloodthirstyFit.matchedGoals).toEqual(["Life", "Armour"]);
+    expect(fortifyingFit.matchedGoals).toEqual(["Life", "Armour"]);
+
+    const singleGoalRes = assessSurvival({
+      tree: treeIndex,
+      buildPlan: { ...REFERENCE_WOLF_BUILD, focusTags: ["Wolf", "Armour"] },
+      catalog: realCatalog,
+    });
+    for (let i = 1; i < singleGoalRes.rankedNodeIds.length; i += 1) {
+      const prev = singleGoalRes.fits.get(singleGoalRes.rankedNodeIds[i - 1]!)!;
+      const curr = singleGoalRes.fits.get(singleGoalRes.rankedNodeIds[i]!)!;
+      expect(prev.score).toBeGreaterThanOrEqual(curr.score);
+    }
+
+    // Synthetic check: permanent Life+Armour beats Bloodthirsty (Life permanent, Armour situational)
+    const synthTree = makeSyntheticTree([
+      {
+        id: 201,
+        name: "Permanent Both",
+        kind: "notable",
+        stats: ["20% increased Life Regeneration rate", "20% increased Armour"],
+        neighbors: [1],
+        x: 10,
+        y: 10,
+      },
+      {
+        id: 202,
+        name: "Bloodthirsty Copy",
+        kind: "notable",
+        stats: [
+          "20% increased amount of Life Leeched",
+          "30% increased Armour and Evasion Rating while Leeching",
+        ],
+        neighbors: [1],
+        x: 20,
+        y: 10,
+      },
+    ]);
+    const synthRes = assessSurvival({
+      tree: buildPassiveTreeIndex(synthTree),
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+    expect(synthRes.rankedNodeIds).toEqual([201, 202]);
+    expect(synthRes.fits.get(201)!.score).toBeGreaterThan(
+      synthRes.fits.get(202)!.score,
+    );
+  });
 });
 
 describe("evaluateSurvivalCoverage", () => {
@@ -542,5 +671,43 @@ describe("evaluateSurvivalCoverage", () => {
     expect(armourGoal.markedNodeIds).toEqual([]);
     expect(blockGoal.level).toBe("thin");
     expect(blockGoal.markedNodeIds).toEqual([wideBarrierId]);
+  });
+
+  it("counts dual offense+survival notables in both offenseCount and survivalCount when offenseFits is provided", () => {
+    const offenseRes = assessPassives({
+      tree: treeIndex,
+      buildPlan: REFERENCE_WOLF_BUILD,
+      catalog: realCatalog,
+    });
+
+    const dualNodeIds = realTree.nodes
+      .filter((n) => {
+        if (n.ascendancyName || (n.kind !== "notable" && n.kind !== "keystone")) {
+          return false;
+        }
+        const off = offenseRes.fits.get(n.id);
+        const surv = wolfResult.fits.get(n.id);
+        return (
+          off !== undefined &&
+          (off.status === "fits" || off.status === "situational") &&
+          surv !== undefined &&
+          (surv.status === "fits" || surv.status === "situational") &&
+          surv.pillars.length > 0
+        );
+      })
+      .slice(0, 3)
+      .map((n) => n.id);
+
+    expect(dualNodeIds.length).toBe(3);
+
+    const cov = evaluateSurvivalCoverage(
+      dualNodeIds,
+      wolfResult.fits,
+      REFERENCE_WOLF_BUILD.focusTags,
+      offenseRes.fits,
+    );
+    expect(cov.offenseCount).toBe(3);
+    expect(cov.survivalCount).toBe(3);
+    expect(cov.needsMoreSurvival).toBe(false);
   });
 });

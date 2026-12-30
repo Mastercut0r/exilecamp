@@ -129,6 +129,9 @@ const PILLAR_ORDER: ReadonlyMap<SurvivalPillar, number> = new Map(
 // Survival Pillar & Conflict Patterns (self-targeted lines only)
 // ---------------------------------------------------------------------------
 
+const NON_SELF_CONSTRUCT_RE =
+  /^(?:your\s+)?(?:shades?|offerings?)\b|\b(?:shades?|offerings?)\s+(?:have|gain|deal|recover|take|are|recoup)\b/i;
+
 const LIFE_POOL_RE =
   /(?:\+\d+\s+to|\d+%\s+(?:increased|more))\s+maximum\s+life\b|\bmaximum\s+life,\s*mana\b/i;
 
@@ -136,7 +139,7 @@ const RECOVERY_RE =
   /\blife\s+regeneration\b|\bregenerate\s+\d+(?:\.\d+)?%?\s+(?:of\s+(?:maximum\s+)?)?life\b|\blife\s+leech(?:ed)?\b|\bleech\s+\d+(?:\.\d+)?%?\s+of\b.*?\bas\s+life\b|\brecouped\s+as\s+life\b|\brecover\s+\d+(?:\.\d+)?%?\s+of\s+(?:maximum\s+)?life\b|\bgain\s+\d+\s+life\s+(?:per\s+enemy\s+killed|on\s+(?:kill|hit))\b|\blife\s+on\s+(?:kill|hit)\b|\blife\s+recovery\s+rate\b/i;
 
 const ARMOUR_POSITIVE_RE =
-  /(?:\+\d+\s+to|\d+%\s+(?:increased|more))\s+(?:global\s+)?armour\b|\barmour,\s*evasion(?:\s+and\s+energy\s+shield)?\b|\barmour\s+and\s+(?:evasion|energy\s+shield)\b|\bof\s+armour\s+also\s+applies\s+to\s+elemental\s+damage\b|\bdefend\s+with\s+\d+%\s+of\s+armour\b|\breduced\s+armour\s+break\s+taken\b|\barmour\s+from\s+equipped\b/i;
+  /(?:\+\d+\s+to|\d+%\s+(?:increased|more))\s+(?:global\s+)?armour\b|\barmour,\s*evasion(?:\s+and\s+energy\s+shield)?\b|\barmour\s+and\s+(?:evasion|energy\s+shield)\b|\bof\s+armour\s+also\s+applies\s+to\s+(?:elemental|fire|cold|lightning|chaos)\s+damage\b|\bdefend\s+with\s+\d+%\s+of\s+armour\b|\breduced\s+armour\s+break\s+taken\b|\barmour\s+from\s+equipped\b/i;
 
 const ARMOUR_BREAK_OFFENSE_RE =
   /\bbreak\s+\d+%\s+increased\s+armour\b|\barmour\s+break\s+(?:duration|buildup)\b|\bfully\s+broken\s+armour\b/i;
@@ -154,7 +157,7 @@ const RESISTANCE_POSITIVE_RE =
   /\+\d+%?\s+to\s+(?:maximum\s+)?(?:all\s+)?(?:elemental|fire|cold|lightning|chaos)\s+resistances?\b|\+\d+%?\s+to\s+all\s+resistances\b/i;
 
 const STABILITY_POSITIVE_RE =
-  /\b(?:stun|heavy\s+stun|freeze|ailment|elemental\s+ailment)\s+threshold\b|\bstun\s+recovery\b|\bchance\s+to\s+avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments?|ailments?)\b|\bimmune\s+to\b|\bunaffected\s+by\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b|\bcannot\s+inflict\b.*?\bon\s+you\b|\breduced\s+duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you\b|\breduced\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you\b|\breduced\s+effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you\b|\breduced\s+slowing\s+potency\b|\bdebuffs?\s+on\s+you\s+expire\s+faster\b/i;
+  /\b(?:stun|heavy\s+stun|freeze|ailment|elemental\s+ailment)\s+threshold\b|\bstun\s+recovery\b|\bchance\s+to\s+avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments?|ailments?)\b|\bimmune\s+to\b|\bunaffected\s+by\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b|\bcannot\s+inflict\b.*?\bon\s+you\b|\breduced\s+duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you\b|\breduced\s+magnitude\s+of\s+(?:ignite|bleeding|chill|shock|poison|ailments?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you\b|\breduced\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you\b|\breduced\s+effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you\b|\breduced\s+slowing\s+potency\b|\bdebuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster\b/i;
 
 const MITIGATION_POSITIVE_RE =
   /\b\d+%\s+(?:reduced|less)\s+(?:[\w\s]*?)?damage\s+taken\b|\btake\s+\d+%\s+less\s+(?:[\w\s]*?)?damage\b|\btake\s+-\d+\s+(?:[\w\s]*?)?damage\b|\badditional\s+physical\s+damage\s+reduction\b|\breduced\s+extra\s+damage\s+from\s+critical\b|\bhits\s+against\s+you\s+have\s+\d+%\s+(?:reduced|less)\b|\bdamage\s+(?:from\s+hits\s+)?taken\s+as\b/i;
@@ -166,7 +169,7 @@ const CONFLICT_PATTERNS: readonly {
 }[] = [
   {
     goal: "Life",
-    re: /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+life|life\s+regeneration|life\s+recovery)\b|\b-\d+%?\s+to\s+maximum\s+life\b|\bcannot\s+(?:regenerate|recover)\s+life\b|\bcannot\s+leech\s+life\b/i,
+    re: /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+life|life\s+regeneration|life\s+recovery)\b|\b-\d+%?\s+to\s+maximum\s+life\b|\bmaximum\s+life\s+is\s+1\b|\bcannot\s+(?:regenerate|recover)\s+life\b|\bcannot\s+leech\s+life\b/i,
   },
   {
     goal: "Armour",
@@ -174,11 +177,11 @@ const CONFLICT_PATTERNS: readonly {
   },
   {
     goal: "Evasion",
-    re: /\b\d+%\s+(?:reduced|less)\s+(?:evasion|deflection)\b|\bevasion\s+is\s+(?:zero|0)\b|\bcannot\s+evade\b/i,
+    re: /\b\d+%\s+(?:reduced|less)\s+(?:evasion|deflection)\b|\bevasion\s+is\s+(?:zero|0)\b|\bconverts?\s+all\s+evasion(?:\s+rating)?\s+to\b|\bcannot\s+evade\b/i,
   },
   {
     goal: "EnergyShield",
-    re: /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?energy\s+shield\b|\benergy\s+shield\s+(?:is\s+(?:zero|0)|does\s+not\s+recharge)\b|\bcannot\s+(?:recover|recharge)\s+energy\s+shield\b/i,
+    re: /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?energy\s+shield\b|\benergy\s+shield\s+(?:is\s+(?:zero|0)|does\s+not\s+recharge)\b|\bconverts?\s+(?:all|100%\s+of)\s+(?:maximum\s+)?energy\s+shield\s+to\b|\bcannot\s+(?:recover|recharge)\s+energy\s+shield\b/i,
   },
   {
     goal: "Block",
@@ -237,11 +240,19 @@ function extractSelectedDefenseGoals(
 function extractSurvivalPillarsFromLine(
   line: ParsedPassiveStatLine,
 ): SurvivalPillar[] {
-  if (line.target !== "self" || line.isDrawback) return [];
+  if (
+    line.target !== "self" ||
+    line.isDrawback ||
+    line.domain === "offensive"
+  ) {
+    return [];
+  }
   const lower = line.lower;
 
-  // Exclude offensive penetration / enemy resistance debuffs even if mis-targeted
-  if (/\bpenetrates?\b/i.test(lower)) return [];
+  // Exclude non-self constructs (Shades, Offerings) and offensive penetration
+  if (NON_SELF_CONSTRUCT_RE.test(lower) || /\bpenetrates?\b/i.test(lower)) {
+    return [];
+  }
 
   const pillars: SurvivalPillar[] = [];
 
@@ -348,7 +359,9 @@ interface RankedSurvivalEntry {
   readonly fit: SurvivalFit;
   readonly hasConflict: boolean;
   readonly matchedGoalCount: number;
+  readonly permanentMatchedGoalCount: number;
   readonly relevantPillarCount: number;
+  readonly permanentRelevantPillarCount: number;
   readonly totalPillarCount: number;
   readonly permanentCondition: boolean;
   readonly universalPillarCount: number;
@@ -363,14 +376,20 @@ function compareSurvivalEntries(
     return a.hasConflict ? 1 : -1;
   }
 
-  // 1. Passt zu gewählten Defensivzielen
+  // 1. Passt zu gewählten Defensivzielen (dauerhaft erfüllte Ziele vor situativen)
   if (b.matchedGoalCount !== a.matchedGoalCount) {
     return b.matchedGoalCount - a.matchedGoalCount;
   }
+  if (b.permanentMatchedGoalCount !== a.permanentMatchedGoalCount) {
+    return b.permanentMatchedGoalCount - a.permanentMatchedGoalCount;
+  }
 
-  // 2. Mehrere Säulen (zuerst relevante Säulen, dann Gesamtzahl)
+  // 2. Mehrere Säulen (zuerst relevante Säulen, dauerhaft vor situativ, dann Gesamtzahl)
   if (b.relevantPillarCount !== a.relevantPillarCount) {
     return b.relevantPillarCount - a.relevantPillarCount;
+  }
+  if (b.permanentRelevantPillarCount !== a.permanentRelevantPillarCount) {
+    return b.permanentRelevantPillarCount - a.permanentRelevantPillarCount;
   }
   if (b.totalPillarCount !== a.totalPillarCount) {
     return b.totalPillarCount - a.totalPillarCount;
@@ -552,7 +571,7 @@ export function assessSurvival(
       status = "noFit";
     }
 
-    // Determine matched goals (in selectedGoals order)
+    // Determine matched goals (in selectedGoals order), distinguishing permanent vs situational
     const matchedGoalSet = new Set<string>();
     for (const pillar of pillars) {
       const goal = PILLAR_TO_GOAL[pillar];
@@ -563,40 +582,59 @@ export function assessSurvival(
     const matchedGoals = selectedGoals.filter((g) => matchedGoalSet.has(g));
     const conflictsWithGoals = selectedGoals.filter((g) => conflictSet.has(g));
 
+    const permanentMatchedGoalSet = new Set<string>();
+    if (!unlockBlocked) {
+      for (const pillar of metPillars) {
+        const goal = PILLAR_TO_GOAL[pillar];
+        if (goal && selectedGoalSet.has(goal)) {
+          permanentMatchedGoalSet.add(goal);
+        }
+      }
+    }
+    const permanentMatchedGoalCount = permanentMatchedGoalSet.size;
+
+    const isRelevantPillar = (p: SurvivalPillar): boolean => {
+      if (hasSelectedDefenseGoals) {
+        const goal = PILLAR_TO_GOAL[p];
+        return (
+          (goal !== undefined && selectedGoalSet.has(goal)) ||
+          UNIVERSAL_PILLARS.has(p)
+        );
+      }
+      return DEFAULT_FALLBACK_PILLARS.has(p);
+    };
+
     // Relevant pillars for ranking & inclusion:
     // - With selected defense goals: goal-matched pillars + universal pillars (resistance, stability, mitigation)
     // - Without defense goals: universal pillars + lifePool + recovery
-    const relevantPillars = pillars.filter((p) => {
-      if (hasSelectedDefenseGoals) {
-        const goal = PILLAR_TO_GOAL[p];
-        return (goal !== undefined && selectedGoalSet.has(goal)) || UNIVERSAL_PILLARS.has(p);
-      }
-      return DEFAULT_FALLBACK_PILLARS.has(p);
-    });
+    const relevantPillars = pillars.filter(isRelevantPillar);
+    const permanentRelevantPillarCount = unlockBlocked
+      ? 0
+      : [...metPillars].filter(isRelevantPillar).length;
 
     const universalPillarCount = pillars.filter((p) =>
       UNIVERSAL_PILLARS.has(p),
     ).length;
 
-    // Monotonic numeric score aligned with ranking priorities
+    // Strictly monotonic score matching `compareSurvivalEntries` (base ranking order
+    // before multi-goal top-slot interleaving in `balanceTopGoals`).
     let score = 0;
     if (status === "fits" || status === "situational" || status === "wouldFit") {
-      const statusBase =
-        status === "fits"
-          ? 1_000_000
-          : status === "situational"
-            ? 500_000
-            : 100_000;
-      const conflictPenalty = conflictsWithGoals.length > 0 ? -750_000 : 0;
+      const conflictFreeBase =
+        conflictsWithGoals.length === 0 ? 100_000_000 : 0;
+      const activeBase = status === "wouldFit" ? 0 : 50_000_000;
       score = Math.max(
         1,
-        statusBase +
-          conflictPenalty +
-          matchedGoals.length * 100_000 +
-          relevantPillars.length * 10_000 +
-          pillars.length * 1_000 +
+        conflictFreeBase +
+          activeBase +
+          matchedGoals.length * 5_000_000 +
+          permanentMatchedGoalCount * 800_000 +
+          relevantPillars.length * 80_000 +
+          permanentRelevantPillarCount * 8_000 +
+          pillars.length * 800 +
+          (status === "fits" ? 400 : 0) +
           universalPillarCount * 100 -
-          drawbacks.length * 10,
+          Math.min(drawbacks.length, 9) * 10,
       );
     }
 
@@ -672,7 +710,9 @@ export function assessSurvival(
         fit,
         hasConflict: conflictsWithGoals.length > 0,
         matchedGoalCount: matchedGoals.length,
+        permanentMatchedGoalCount,
         relevantPillarCount: relevantPillars.length,
+        permanentRelevantPillarCount,
         totalPillarCount: pillars.length,
         permanentCondition: status === "fits",
         universalPillarCount,
@@ -696,11 +736,16 @@ export function assessSurvival(
 /**
  * Evaluates how well the marked notables cover each selected defensive profile goal
  * and whether the overall survival share is below `SURVIVAL_GUIDE.minShareOfMarked`.
+ *
+ * When `offenseFits` (#204) is supplied, notables that support both offense and survival
+ * are counted in both `offenseCount` and `survivalCount`, while `minShareOfMarked`
+ * continues to divide `survivalCount` by the total number of distinct marked notables.
  */
 export function evaluateSurvivalCoverage(
   markedNodeIds: readonly number[],
   survival: ReadonlyMap<number, SurvivalFit>,
   focusTags: readonly string[],
+  offenseFits?: ReadonlyMap<number, PassiveFit>,
 ): SurvivalCoverage {
   const uniqueMarked = [...new Set(markedNodeIds)];
   const selectedGoals = extractSelectedDefenseGoals(focusTags);
@@ -709,14 +754,24 @@ export function evaluateSurvivalCoverage(
   let offenseCount = 0;
 
   for (const nodeId of uniqueMarked) {
-    const fit = survival.get(nodeId);
+    const survivalFit = survival.get(nodeId);
     const isActiveSurvival =
-      fit !== undefined &&
-      (fit.status === "fits" || fit.status === "situational") &&
-      fit.pillars.length > 0;
+      survivalFit !== undefined &&
+      (survivalFit.status === "fits" || survivalFit.status === "situational") &&
+      survivalFit.pillars.length > 0;
     if (isActiveSurvival) {
       survivalCount += 1;
-    } else {
+    }
+
+    if (offenseFits) {
+      const offenseFit = offenseFits.get(nodeId);
+      const isActiveOffense =
+        offenseFit !== undefined &&
+        (offenseFit.status === "fits" || offenseFit.status === "situational");
+      if (isActiveOffense || !isActiveSurvival) {
+        offenseCount += 1;
+      }
+    } else if (!isActiveSurvival) {
       offenseCount += 1;
     }
   }
