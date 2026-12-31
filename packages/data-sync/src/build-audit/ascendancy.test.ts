@@ -17,8 +17,12 @@ async function readGenerated<T>(fileName: string): Promise<T> {
   return JSON.parse(await readFile(file, "utf8")) as T;
 }
 
-const plan = (ascendancyName: string, skillIds: readonly string[]): BuildPlan => {
-  const empty = createEmptyBuildPlan({ id: "sample", name: "Sample", className: "Druid" });
+const plan = (
+  ascendancyName: string,
+  skillIds: readonly string[],
+  className = "Druid",
+): BuildPlan => {
+  const empty = createEmptyBuildPlan({ id: "sample", name: "Sample", className });
   return {
     ...empty,
     meta: { ...empty.meta, ascendancyName },
@@ -36,20 +40,29 @@ describe("measureAscendancySuggestions", () => {
     const tree = buildPassiveTreeIndex(await readGenerated<GeneratedTreeDataset>("tree.json"));
     const { skills } = await readGenerated<GeneratedSkillsDataset>("skills.json");
     const { supports } = await readGenerated<GeneratedSupportsDataset>("supports.json");
+    const slams = ["Earthquake", "Sunder"];
     const wolf = ["WolfShred", "WolfPounce"];
     const result = measureAscendancySuggestions(
       [
-        plan("Shaman", wolf),
-        plan("Oracle", [...wolf, "AscendancyAlignFate", "AscendancyMomentOfVulnerability"]),
+        plan("Titan", slams, "Warrior"),
+        plan("Warbringer", slams, "Warrior"),
+        // Without the granted skill the planner makes no suggestion.
+        plan("Oracle", [...wolf, "AscendancyAlignFate"]),
         // Not measurable
         plan("Nobody", wolf),
       ],
       tree,
       { skills, supports },
     );
-    expect(result).toMatchObject({ builds: 2, random: 1 });
-    // Both plans look the same now, so exactly one of two played ascendancies is named.
-    expect(result.withoutGranted.expected).toBe(1);
-    expect(result.withGranted.expected).toBeGreaterThan(1);
+    expect(result).toMatchObject({ builds: 3, random: 1.17 });
+    expect(result.withoutGranted).toMatchObject({
+      sole: 1,
+      expected: 1,
+      suggested: 2,
+      silent: 1,
+      random: 0.67,
+      needed: 2,
+    });
+    expect(result.withGranted).toMatchObject({ sole: 2, suggested: 3, silent: 0 });
   });
 });

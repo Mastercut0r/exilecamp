@@ -244,6 +244,39 @@ wirklich gespielte nennt (`sole` allein, `tied` als eine von mehreren gleichwert
 Maßgeblich ist `withoutGranted`. Dort fehlen die Skills, die nur eine Aszendenz
 gewährt, denn sie verraten die Lösung. Die Ausgabe enthält keine einzelnen Builds.
 
+Seit #334 darf der Planer schweigen (`silent`). Dann zählen nur die übrigen Builds
+(`suggested`), und `random` in derselben Gruppe ist das Raten bei genau diesen Builds.
+`needed` liegt zwei Standardabweichungen darüber. Erst ab so vielen Treffern (`expected`)
+ist der Vorschlag kaum noch Zufall und darf in der Oberfläche erscheinen (#335).
+
+| Stand, ohne gewährte Skills | Vorschläge | Treffer | Raten | Nötig |
+| --- | ---: | ---: | ---: | ---: |
+| Vor #323 | 34 | 10,17 | 12,08 | 18 |
+| Nach #323 | 34 | 11,67 | 12,08 | 18 |
+| Nach #334 | 24 | 10,5 | 8,42 | 14 |
+
+**Die Grenze ist verfehlt, der Vorschlag bleibt unsichtbar.**
+
+Warum der Vorschlag vor #334 falsch lag:
+
+- **Feste Punktzahl je Aszendenz.** Invoker bekam bei jedem Monk 7 Punkte, Smith of Kitava bei
+  jedem Warrior 8, Amazon bei jeder Huntress 6. 75 der 251 Punkte aller Vorschläge kamen von
+  reiner Verteidigung, die jedem Build hilft. Smith erreicht mit 8 Punkten acht solche Knoten.
+- **Breite Knoten zählten wie gezielte.** *Turning of the Seasons* (Shaman) stützt etwa 90 % aller
+  Schadensskills, zählte aber so viel wie ein Knoten nur für Slams.
+- **Gewährte Zauber zählten bei jedem Zauber-Build,** auch wenn sie keinem Skill helfen,
+  z. B. *Time Snap* (Chronomancer).
+
+Was jetzt noch fehlt:
+
+- **Offene Knoten (#336).** Bei Stormweaver, Disciple of Varashta, Tactician, Ritualist und
+  Infernalist versteht der Planer oft über die Hälfte der Notables nicht.
+- **Gründe außerhalb der Skills.** Smith of Kitava, Ritualist oder Gemling Legionnaire wählt man
+  oft wegen Ausrüstung, Verteidigung oder Gems. Das steht nicht im Plan.
+
+Die Regeln in `ascendancy-relevance.ts` sind fachlich begründet und nicht an diese Builds
+angepasst. Wer sie ändert, begründet das ohne die Stichprobe und misst erst danach.
+
 ### Patchwechsel und Review
 
 Alten Bericht lokal behalten. Nach dem regulären Katalogwechsel mit derselben
