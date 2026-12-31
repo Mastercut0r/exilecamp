@@ -206,6 +206,8 @@ const PER_UNIT_STAT_RE = /_per_|_for_X_hits/i;
 const LOW_LIFE_STAT_RE = /_low_life/i;
 /** The bonus is a buff that something else has to trigger first. */
 const TRIGGERED_BUFF_STAT_RE = /_buff_grant_|_to_grant_if_|_grant_\w*_on_|_with_momentum|_perfect_timing_/i;
+/** Buffs like Practical Magic accept every hit but only raise spell damage. */
+const SPELL_DAMAGE_STAT_RE = /_spell_damage_\+%/i;
 const EXTRA_HIT_STAT_RE = /(?:extra|additional)_(?:beams|projectiles)/i;
 const ADDITIONAL_PROJECTILES_STAT_ID = "number_of_additional_projectiles";
 /** The same grenade explodes again where it lies. */
@@ -746,6 +748,10 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       (kind === "moreDamage" || kind === "addedDamage" || kind === "increasedDamage") &&
       !isAilmentOrStunBuildupStat(statId)
     ) {
+      if (statId && SPELL_DAMAGE_STAT_RE.test(statId) && !target.isPrimarySpell) {
+        gains.push({ area: "damage", reason: "conditionalDamage", percent: 0 });
+        continue;
+      }
       const isRelative =
         kind !== "addedDamage" || (statId && ADDED_PERCENT_STAT_RE.test(statId));
       if (

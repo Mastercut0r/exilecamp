@@ -213,6 +213,21 @@ function formatEffectCondition(
       return copy.eternalMark(skill, condition.markKind, condition.durationSeconds);
     case "heavyStunEnduranceCharge":
       return copy.heavyStunEnduranceCharge(skill, condition.hasKnockback, condition.state);
+    case "heavyStunDamageBuff":
+      return copy.heavyStunDamageBuff(
+        skill,
+        [
+          ...new Set(
+            condition.triggeredBy.map(
+              ({ localizedName, name }) => resolveLocalizedText(localizedName, locale) ?? name,
+            ),
+          ),
+        ],
+        condition.value,
+        condition.bonus,
+        condition.durationSeconds,
+        condition.state,
+      );
     case "fullArmourBreakEnduranceCharge":
       return copy.fullArmourBreakEnduranceCharge(
         skill,

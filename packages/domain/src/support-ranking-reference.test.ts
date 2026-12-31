@@ -94,6 +94,11 @@ describe("support ranking reference cases (#229)", () => {
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Mastery"));
   });
 
+  it("PO: Overpowering Fury is no top pick for Lunar Blessing, which hardly stuns", () => {
+    const blessing = rank("WolfLunarBlessing", "utility", { focusTags: ["Physical"] });
+    expect(blessing.of("Overpowering Fury")).toBeGreaterThan(10);
+  });
+
   it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
     const blessing = rank("WolfLunarBlessing", "utility");
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Efficiency"));

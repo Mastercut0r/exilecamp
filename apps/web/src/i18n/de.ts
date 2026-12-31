@@ -462,12 +462,29 @@ export const DE_MESSAGES: UiMessages = {
           return `${skill} kann selbst nicht schwer betäuben und löst die Chance auf eine Widerstands-Ladung daher nicht aus.`;
         }
         if (state === "proven") {
-          return `Nur wenn der unterstützte Treffer von ${skill} eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung.`;
+          return `Nur wenn der unterstützte Treffer von ${skill} eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung. Der Gegner muss dafür für Betäubung vorbereitet sein.`;
         }
         const insufficient = hasKnockback
           ? "Rückstoß oder ein gewöhnlicher Treffer genügen dafür nicht."
           : "Ein gewöhnlicher Treffer genügt dafür nicht.";
         return `Nur wenn der unterstützte Treffer von ${skill} selbst eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung. ${insufficient} Fehlende Angaben im Skilltext schließen das nicht aus, reichen aber nicht als Beleg.`;
+      },
+      heavyStunDamageBuff: (skill, triggeredBy, value, bonus, durationSeconds, state) => {
+        const effect =
+          bonus === "gainAsPhysical"
+            ? `${value} % deines Schadens zusätzlich als physischen Schaden`
+            : `${value} % mehr Zauberschaden`;
+        if (state === "blocked") {
+          return `${skill} kann selbst nicht schwer betäuben und löst den Bonus (${effect}) daher nicht aus.`;
+        }
+        const names = new Intl.ListFormat("de", { type: "disjunction" }).format(triggeredBy);
+        const text = `Nur wenn ${names} einen Gegner schwer betäubt, erhältst du ${durationSeconds} s lang ${effect}.`;
+        const noHit = triggeredBy.includes(skill)
+          ? ""
+          : ` ${skill} selbst trifft nicht und kann das nicht auslösen.`;
+        return state === "proven"
+          ? `${text}${noHit} Der Gegner muss dafür für Betäubung vorbereitet sein.`
+          : `${text}${noHit} Treffer bauen Betäubung je nach Schaden auf. Wie oft das reicht, kann die App nicht sagen.`;
       },
       fullArmourBreakEnduranceCharge: (
         skill,

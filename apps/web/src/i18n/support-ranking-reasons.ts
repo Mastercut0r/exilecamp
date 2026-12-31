@@ -287,6 +287,9 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
           ? `Liefert fehlendes ${mechanicLabel} für die offene Build-Kombo.`
           : "Schließt eine offene Kombo-Lücke im Build.";
       case "provenSelfTriggerMechanic":
+        if (reason.mechanic === "Stun") {
+          return `${skillName} betäubt Gegner schwer, die für Betäubung vorbereitet sind.`;
+        }
         return mechanicLabel
           ? `${skillName} kann ${mechanicLabel} selbst auslösen.`
           : `${skillName} erfüllt die Auslösebedingung selbst.`;
@@ -413,6 +416,9 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
         ? `Supplies missing ${mechanicLabel} for an open build combo.`
         : "Covers an open build combo gap.";
     case "provenSelfTriggerMechanic":
+      if (reason.mechanic === "Stun") {
+        return `${skillName} inflicts a Heavy Stun on enemies that are Primed for Stun.`;
+      }
       return mechanicLabel
         ? `${skillName} can trigger ${mechanicLabel} on its own.`
         : `${skillName} satisfies the trigger condition on its own.`;
