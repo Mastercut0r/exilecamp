@@ -446,9 +446,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalRemnants",
+          "label": "25% chance to create an additional Remnant",
+          "value": 25,
+          "statId": "chance_%_to_create_additional_remnant"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -494,9 +501,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "additionalRemnants",
+          "label": "35% chance to create an additional Remnant",
+          "value": 35,
+          "statId": "chance_%_to_create_additional_remnant"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -17781,9 +17795,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantPickupRange",
+          "label": "+40% Remnant Pickup Range",
+          "value": 40,
+          "statId": "remnant_pickup_range_+%"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -17829,9 +17850,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantPickupRange",
+          "label": "+60% Remnant Pickup Range",
+          "value": 60,
+          "statId": "remnant_pickup_range_+%"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -24824,9 +24852,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantPickupRange",
+          "label": "+35% Remnant Pickup Range",
+          "value": 35,
+          "statId": "remnant_pickup_range_+%"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",
@@ -32659,9 +32694,16 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantEffect",
+          "label": "+25% Remnant Effect",
+          "value": 25,
+          "statId": "remnant_effect_+%"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],
@@ -32711,10 +32753,24 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
-      "drawbacks": [],
+      "effects": [
+        {
+          "kind": "remnantEffect",
+          "label": "+40% Remnant Effect",
+          "value": 40,
+          "statId": "remnant_effect_+%"
+        }
+      ],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 3000,
+          "statId": "remnant_delay_X_ms",
+          "label": "Remnant effect delayed by 3s"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -32763,10 +32819,24 @@
       ],
       "stats": [],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
-      "drawbacks": [],
+      "effects": [
+        {
+          "kind": "remnantEffect",
+          "label": "+40% Remnant Effect",
+          "value": 40,
+          "statId": "remnant_effect_+%"
+        }
+      ],
+      "drawbacks": [
+        {
+          "kind": "other",
+          "value": 5000,
+          "statId": "remnant_delay_X_ms",
+          "label": "Remnant effect delayed by 5s"
+        }
+      ],
       "addsProduces": [],
       "addsConsumes": [],
       "isCurated": false
@@ -34794,9 +34864,15 @@
         "remnants_affect_allies_in_presence_instead"
       ],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantsForAllies",
+          "statId": "remnants_affect_allies_in_presence_instead",
+          "label": "Remnants affect Allies instead of you"
+        }
+      ],
       "drawbacks": [],
       "addsProduces": [],
       "addsConsumes": [],

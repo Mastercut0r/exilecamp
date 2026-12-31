@@ -356,6 +356,31 @@ describe("bonuses that do not depend on the skill (#276)", () => {
   });
 });
 
+describe("remnants (#303)", () => {
+  it.each([
+    ["Remnant Potency", { reason: "strongerRemnants", remnantIncrease: 25 }],
+    ["Abundant Remnants II", { reason: "additionalRemnants", remnantIncrease: 35 }],
+    ["Harmonic Remnants I", { reason: "remnantPickupRange" }],
+    ["Magnetic Remnants", { reason: "remnantPickupRange" }],
+  ])("names what %s does", (name, expected) => {
+    const result = gain("ManaRemnants", name, "utility");
+    expect(result.gainClass).toBe("unquantified");
+    expect(result.areas).toEqual([{ area: "remnants", ...expected }]);
+  });
+
+  it("sees no gain for the player if the remnants affect allies instead", () => {
+    expect(gain("ManaRemnants", "Selfless Remnants")).toMatchObject({
+      gainClass: "none",
+      primary: { reason: "remnantsForAllies" },
+    });
+  });
+
+  it("sees no gain in pickup range where it is already infinite", () => {
+    expect(gain("FrostBomb", "Harmonic Remnants I").gainClass).toBe("none");
+    expect(gain("LightningWarp", "Harmonic Remnants I").gainClass).toBe("unquantified");
+  });
+});
+
 describe("extra hits (#275)", () => {
   const area = (skillId: string, supportName: string, role: SkillFocus, name: string) =>
     gain(skillId, supportName, role).areas.find((entry) => entry.area === name);

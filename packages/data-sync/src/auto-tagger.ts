@@ -682,7 +682,28 @@ const FLAG_EFFECTS: Readonly<
   support_double_number_of_cooldown_uses: {
     kind: "additionalUses", label: "Doubles Cooldown Uses", intent: "utilityDefense",
   },
+  remnants_affect_allies_in_presence_instead: {
+    kind: "remnantsForAllies", label: "Remnants affect Allies instead of you", intent: "utilityDefense",
+  },
 };
+
+/** What a support changes about the Remnants of a skill. */
+function readRemnantEffect(
+  statId: string,
+  value: number,
+): { readonly kind: SupportEffectKind; readonly label: string } | undefined {
+  if (value <= 0) return undefined;
+  switch (statId) {
+    case "remnant_effect_+%":
+      return { kind: "remnantEffect", label: `+${value}% Remnant Effect` };
+    case "chance_%_to_create_additional_remnant":
+      return { kind: "additionalRemnants", label: `${value}% chance to create an additional Remnant` };
+    case "remnant_pickup_range_+%":
+      return { kind: "remnantPickupRange", label: `+${value}% Remnant Pickup Range` };
+    default:
+      return undefined;
+  }
+}
 
 function readAdditionalHits(
   statId: string,
@@ -1207,6 +1228,19 @@ export function classifySupport(input: {
         kind: "fasterDetonation", value: -value, statId: id,
         label: `${-value}% less Detonation Time`,
       });
+    }
+
+    const remnantEffect = readRemnantEffect(lower, value);
+    if (remnantEffect) {
+      intents.add("utilityDefense");
+      addEffectIfNew(effects, { ...remnantEffect, value, statId: id });
+      continue;
+    }
+    if (lower === "remnant_delay_x_ms" && value > 0) {
+      addDrawbackIfNew(drawbacks, {
+        kind: "other", value, statId: id, label: `Remnant effect delayed by ${value / 1000}s`,
+      });
+      continue;
     }
 
     // Projectiles / Chain / Fork / Pierce / Aftershock
