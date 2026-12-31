@@ -170,7 +170,7 @@ const BLOCK_POSITIVE_RE =
   /(?:\+\d+%?\s+to|\d+%\s+(?:increased|more))\s+(?:maximum\s+)?block\s+chance\b|\bchance\s+to\s+block\b/i;
 
 const RESISTANCE_POSITIVE_RE =
-  /\+\d+%?\s+to\s+(?:maximum\s+)?(?:all\s+)?(?:elemental|fire|cold|lightning|chaos)\s+resistances?\b|\+\d+%?\s+to\s+all\s+resistances\b/i;
+  /\+\d+%?\s+to\s+(?:maximum\s+)?(?:all\s+)?(?:elemental|fire|cold|lightning|chaos)\s+resistances?\b|\+\d+%?\s+to\s+(?:all|maximum)\s+resistances\b/i;
 
 const STABILITY_POSITIVE_RE =
   /\b(?:stun|heavy\s+stun|freeze|ailment|elemental\s+ailment)\s+threshold\b|\bstun\s+recovery\b|\bchance\s+to\s+avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments?|ailments?)\b|\bimmune\s+to\b|\bunaffected\s+by\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b|\bcannot\s+inflict\b.*?\bon\s+you\b|\breduced\s+duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you\b|\breduced\s+magnitude\s+of\s+(?:ignite|bleeding|chill|shock|poison|ailments?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you\b|\breduced\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you\b|\breduced\s+effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you\b|\breduced\s+slowing\s+potency\b|\bdebuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster\b/i;

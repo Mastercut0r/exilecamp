@@ -497,7 +497,7 @@ const DRAWBACK_RE =
   /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?(?:armour|evasion|energy\s+shield|life|mana|(?:[\w\s]*?)?damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed|(?:freeze|chill|shock|ignite|bleeding|poison|stun)\s+duration\s+on\s+enemies)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
 
 const DEFENSIVE_STAT_RE =
-  /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster)\b/i;
+  /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|resistances\b)|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster)\b/i;
 
 const UTILITY_STAT_RE =
   /\b(?:strength|dexterity|intelligence|all\s+attributes|maximum\s+mana|mana\s+regeneration|mana\s+leech|mana\s+on\s+kill|mana\s+cost|cost\s+of\s+skills|flask|charm|movement\s+speed|light\s+radius|rarity\s+of\s+items|quantity\s+of\s+items|gold|presence\s+area|spirit|skill\s+gem|attribute\s+requirements|dodge\s+roll|weapon\s+swap|gem\s+quality|jewel|socket)\b/i;
@@ -1348,7 +1348,8 @@ function extractOffensiveEffects(
       effects.push({ kind: "damageType", damageType: "Physical" });
       matchedSpecificDamage = true;
     }
-    if (/\belemental\s+damage\b/i.test(lower)) {
+    // "Maximum Resistances of each Elemental Damage Type ..." only names the types.
+    if (/\belemental\s+damage\b(?!\s+types?\b)/i.test(lower)) {
       effects.push({ kind: "damageType", damageType: "Elemental" });
       matchedSpecificDamage = true;
     }

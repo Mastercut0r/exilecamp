@@ -502,7 +502,7 @@ describe("skills a suggestion names (#258)", () => {
       ["Giantslayer", offense, "against Rare and Unique Enemies"],
       ["Dynamism", offense, "if you've Triggered a Skill Recently"],
       ["Shockwaves", offense, "if you've Stunned an Enemy with a Two Handed Melee Weapon Recently"],
-      ["Adaptive Skin", offense, "you have been Hit with Recently"],
+      ["Adaptive Skin", survival, "you have been Hit with Recently"],
       ["Stand Ground", survival, "while affected by any Damaging Ailment"],
       ["Escape Strategy", survival, "if you have been Hit Recently"],
     ])("%s: quotes the whole condition", (name, fits, condition) => {
@@ -549,6 +549,37 @@ describe("skills a suggestion names (#258)", () => {
       }
       expect(checked).toBeGreaterThan(50);
     });
+  });
+
+  it("Adaptive Skin: raises the player's resistances, not damage (#307)", () => {
+    const { nodeId } = wolf.byName("Adaptive Skin");
+    for (const [buildPlan, { byName }] of [
+      [REFERENCE_WOLF_BUILD, wolf],
+      [REFERENCE_BOW_BUILD, bow],
+    ] as const) {
+      const input = { tree, buildPlan, catalog };
+      expect(assessPassives(input).fits.get(nodeId)).toMatchObject({
+        status: "noFit",
+        benefits: [],
+      });
+      expect(assessSurvival(input).fits.get(nodeId)).toMatchObject({
+        status: "situational",
+        pillars: ["resistance"],
+      });
+      const verdict = byName("Adaptive Skin");
+      expect(verdict.verdict).toBe("partial");
+      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [] });
+      expect(paramsOf(verdict, "verdict.atTimes")).toEqual({
+        condition: "you have been Hit with Recently",
+      });
+    }
+  });
+
+  it("still counts lower enemy resistances as damage (#307)", () => {
+    // "Damage Penetrates 15% Cold Resistance"
+    const { slotIds } = suggestWolf("Piercing Ice");
+    expect(slotIds.length).toBeGreaterThan(0);
+    expect(wolf.byName("Piercing Ice").purpose).toMatchObject({ slotIds, pillars: [] });
   });
 
   describe("Empowered Attacks (#293)", () => {
