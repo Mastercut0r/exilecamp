@@ -480,6 +480,17 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
         "Der Buff hält schon jetzt bis zum Ende der Abklingzeit. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
         "The buff already lasts until the cooldown is over. Less gain, because the passive tree already improves the uptime.",
       ],
+      [
+        {
+          gainClass: "independent",
+          primary: { area: "damage", reason: "damage", percent: 20, reducedByTreeIncrease: true },
+          areas: [
+            { area: "damage", reason: "damage", percent: 20, reducedByTreeIncrease: true },
+          ],
+        },
+        "Allgemeiner Bonus: Hängt nicht von diesem Skill ab. Jeder andere dauerhafte Buff gibt ihn genauso.",
+        "General bonus: Does not depend on this skill. Any other persistent buff provides it, too.",
+      ],
     ];
     for (const [gain, de, en] of gains) {
       const group = makeGroup([makeVariant(makeSupport(), { gain })]);

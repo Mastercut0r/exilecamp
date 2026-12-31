@@ -16,6 +16,7 @@ import {
   amplifiesOwnDamage,
   computeDamageFactor,
   estimateGemLevelGain,
+  grantsSkillIndependentBonus,
 } from "./support-gain.js";
 import { collectBuildGainBuffs, readOwnBuffGainSources } from "./damage-gain-sources.js";
 import { evaluateSupportVariant } from "./variant-comparison.js";
@@ -155,7 +156,7 @@ describe("gain by area", () => {
 
   it("keeps effects without a comparable number visible as unquantified", () => {
     expect(gain("LunarAssault", "Elemental Penetration").gainClass).toBe("unquantified");
-    expect(gain("HeraldOfIce", "Thornskin I").gainClass).toBe("unquantified");
+    expect(gain("ManaRemnants", "Remnant Potency").gainClass).toBe("unquantified");
   });
 
   it.each([
@@ -290,6 +291,45 @@ describe("gain by area", () => {
     expect(heavySwing.gainClass).toBe("medium");
     // With little physical damage left, the lost speed weighs more.
     expect(gain("LunarAssault", "Heavy Swing").gainClass).toBe("none");
+  });
+});
+
+describe("bonuses that do not depend on the skill (#276)", () => {
+  const isIndependent = (name: string) =>
+    grantsSkillIndependentBonus(supports.find((support) => support.name === name)!);
+
+  it("tells them from supports that ask for a property of the skill", () => {
+    for (const name of ["Mysticism I", "Cool Headed", "Clarity I", "Healing Runes"]) {
+      expect(isIndependent(name), name).toBe(true);
+    }
+    for (const name of [
+      "Remnant Potency", "Refraction I", "Cooldown Recovery I", "Last Gasp", "Atziri's Communion",
+    ]) {
+      expect(isIndependent(name), name).toBe(false);
+    }
+  });
+
+  it("only covers supports whose description names no other kind of skill", () => {
+    const found = supports.filter(grantsSkillIndependentBonus);
+    expect(found.length).toBeGreaterThan(15);
+    for (const { name, description } of found) {
+      expect(description, name).toMatch(/^Supports Persistent Buff Skills, /);
+    }
+  });
+
+  it("marks them on the card, whatever number they carry", () => {
+    expect(gain("GhostDance", "Mysticism I").gainClass).toBe("independent");
+    expect(gain("ManaRemnants", "Upwelling I").gainClass).toBe("independent");
+  });
+
+  it("counts cooldown recovery for skills that repeat in an interval", () => {
+    expect(gain("GhostDance", "Cooldown Recovery I", "utility").primary).toEqual({
+      area: "speed",
+      reason: "repeatInterval",
+      percent: 30,
+    });
+    // There are no uses to double, only a slower interval.
+    expect(gain("GhostDance", "Second Wind I", "utility").gainClass).toBe("none");
   });
 });
 

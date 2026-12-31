@@ -41,7 +41,14 @@ export type SupportGainArea =
   | "cost"
   | "survival";
 
-export type SupportGainClass = "high" | "medium" | "low" | "none" | "unquantified";
+export type SupportGainClass =
+  | "high"
+  | "medium"
+  | "low"
+  | "none"
+  | "unquantified"
+  /** A bonus for the player that says nothing about the supported skill. */
+  | "independent";
 
 export type SupportGainReason =
   | "damage"
@@ -54,6 +61,7 @@ export type SupportGainReason =
   | "buffDuration"
   | "buffUptime"
   | "cooldown"
+  | "repeatInterval"
   | "speed"
   | "cooldownLimitedSpeed"
   | "area"
@@ -197,6 +205,33 @@ const RAGE_EXTENDS_BUFF_STAT_RE = /_extend_buff_by_X_ms_per_rage$/i;
 const SKILL_DURATION_STAT_RE = /skill_effect_duration_\+%/i;
 const AILMENT_DURATION_STAT_RE =
   /^(?:freeze|chill|shock|ignite|base_bleed|bleed|poison|daze|electrocute)\w*_duration_\+%/i;
+
+/** The skill repeats its effect in an interval that cooldown recovery shortens. */
+const COOLDOWN_REPEAT_INTERVAL_STAT_ID =
+  "cooldown_recovery_modifiers_also_apply_to_repeat_interval";
+
+/** True for skills like Ghost Dance, which is no skill with a cooldown itself. */
+function repeatsWithCooldownRecovery(target: TargetSkillProfile): boolean {
+  return !target.hasOwnCooldown && target.skill.stats.includes(COOLDOWN_REPEAT_INTERVAL_STAT_ID);
+}
+
+/**
+ * True for supports that only use the skill as the carrier of their own bonus,
+ * e.g. Mysticism. They accept every persistent buff and ask for nothing else, so
+ * they cannot improve what a certain buff does. Supports that do, name the
+ * property they work on, e.g. `GeneratesRemnants` or `Banner`.
+ */
+export function grantsSkillIndependentBonus(
+  support: Pick<SupportDefinition, "requireSkillTypes">,
+): boolean {
+  const [first, second, operator, ...rest] = support.requireSkillTypes;
+  return (
+    rest.length === 0 &&
+    operator === "AND" &&
+    ((first === "Persistent" && second === "Buff") ||
+      (first === "Buff" && second === "Persistent"))
+  );
+}
 
 /** True for timed buffs that raise the player's own damage. */
 export function amplifiesOwnDamage(
@@ -649,6 +684,8 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   let hasBlockedSpeed = false;
 
   const buffUptime = readBuffUptime(skill, table, treeUptime);
+  const repeatsInInterval = repeatsWithCooldownRecovery(target);
+  const cooldownReason = repeatsInInterval ? "repeatInterval" : "cooldown";
   /** `getPercent` gives the gain next to these bonuses of the tree. */
   const addUptimeGain = (
     reason: "buffUptime" | "buffDuration",
@@ -753,7 +790,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
         speedPercent += value * (isConditional ? CONDITIONAL_SHARE : 1);
       }
     } else if (kind === "cooldownRecovery") {
-      if (value === undefined || !target.hasOwnCooldown) {
+      if (value === undefined || !(target.hasOwnCooldown || repeatsInInterval)) {
         unquantified.add("speed");
       } else if (isDamageBuff && buffUptime !== undefined) {
         addUptimeGain("buffUptime", (tree) => {
@@ -763,7 +800,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
           return Math.min(value / toFactor(tree.cooldownRecovery), (1 / uptime - 1) * 100);
         });
       } else {
-        gains.push({ area: "speed", reason: "cooldown", percent: value });
+        gains.push({ area: "speed", reason: cooldownReason, percent: value });
       }
     } else if (kind === "duration") {
       if (statId && AILMENT_DURATION_STAT_RE.test(statId)) {
@@ -777,10 +814,12 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       // Durations of the support's own buff say nothing about the skill.
     } else if (kind === "areaOfEffect" && value !== undefined) {
       areaPercent += value;
-    } else if (statId && ADDITIONAL_USES_STAT_RE.test(statId)) {
-      unquantified.add("speed");
-      grantsAdditionalUses = true;
-    } else if (kind === "additionalUses") {
+    } else if (
+      kind === "additionalUses" ||
+      (statId && ADDITIONAL_USES_STAT_RE.test(statId))
+    ) {
+      // An interval has no uses that could be stored.
+      if (repeatsInInterval) continue;
       unquantified.add("speed");
       grantsAdditionalUses = true;
     } else if (kind === "higherLimit" || kind === "additionalHits") {
@@ -855,11 +894,11 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     } else if (
       drawback.statId &&
       COOLDOWN_SPEED_STAT_RE.test(drawback.statId) &&
-      target.hasOwnCooldown &&
+      (target.hasOwnCooldown || repeatsInInterval) &&
       // More uses and a slower recovery balance each other over a longer fight.
       !grantsAdditionalUses
     ) {
-      gains.push({ area: "speed", reason: "cooldown", percent: drawback.value });
+      gains.push({ area: "speed", reason: cooldownReason, percent: drawback.value });
     }
   }
   if (extraOnTarget > 0) {

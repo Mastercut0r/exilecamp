@@ -239,7 +239,17 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 **Bewusst offen**
 
 - **Nachteil in Zahlen, aber kein vergleichbarer Nutzen:** Multitrap (jede Falle verbraucht einen eigenen Einsatz), Skitterbots (Fallen laufen selbst), Splinter Totem I/II (nur noch ein Totem, das sich teilt), Fortress I/II (Wand im Kreis und länger). Ein Test meldet jeden weiteren Support dieser Art.
-- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 98 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Werte, die genau diesen Skill verbessern, etwa bei Remnant Potency, gehören zu [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276).
+- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 98 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
+
+### Dauerhafte Buffs [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276)
+
+Manche Supports verbessern den Buff selbst, andere nutzen ihn nur als Träger für einen eigenen Bonus (z. B. Mysticism).
+
+- **Regel:** Verlangt ein Support genau „dauerhaft“ und „Buff“ (`requireSkillTypes: Persistent, Buff, AND`), passt er zu jedem dauerhaften Buff. Er kann also nichts verbessern, was einen bestimmten Buff ausmacht. Wer den Skill verbessert, verlangt eine weitere Eigenschaft, etwa `GeneratesRemnants` oder `Banner`.
+- **Rang:** Allgemeine Boni zählen ein Viertel der Punkte, höchstens 9. Das liegt unter einem Effekt ohne Zahl an einem Buff wie Mana Remnants, auch wenn die Ziele des Builds zum Bonus passen. Beide Werte sind gesetzt, nicht gemessen.
+- **Karte:** Sie nennt den „allgemeinen Bonus“ statt eines Gewinns.
+- **Empfohlen:** Dauerhafte Buffs zeigen dort mindestens die fünf besten Familien mit positiver Punktzahl. Sonst bliebe die Liste oft leer, denn manche Buffs haben nur allgemeine Supports.
+- **Abklingzeit:** Trägt ein Skill `cooldown_recovery_modifiers_also_apply_to_repeat_interval` (z. B. Ghost Dance), verkürzt Abklingzeiterholung den Abstand seiner Wirkung und zählt voll. Zusätzliche Einsätze (Second Wind) bringen dort nichts, nur die langsamere Erholung bleibt.
 
 ### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
 

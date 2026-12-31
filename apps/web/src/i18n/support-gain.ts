@@ -19,6 +19,7 @@ const CLASS_LABELS: Texts<SupportGainClass> = {
     low: "Small gain",
     none: "Hardly any gain",
     unquantified: "Gain not quantifiable",
+    independent: "General bonus",
   },
   de: {
     high: "Großer Gewinn",
@@ -26,6 +27,7 @@ const CLASS_LABELS: Texts<SupportGainClass> = {
     low: "Kleiner Gewinn",
     none: "Kaum Gewinn",
     unquantified: "Gewinn nicht bezifferbar",
+    independent: "Allgemeiner Bonus",
   },
 };
 
@@ -42,6 +44,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     buffDuration: "The effect lasts longer.",
     buffUptime: "The buff is active more often.",
     cooldown: "The skill is ready more often.",
+    repeatInterval: "The effect repeats more often.",
     speed: "The skill is used faster.",
     cooldownLimitedSpeed: "Faster to use, but the cooldown limits the benefit.",
     area: "Hits a larger area.",
@@ -67,6 +70,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     buffDuration: "Die Wirkung hält länger.",
     buffUptime: "Der Buff ist öfter aktiv.",
     cooldown: "Der Skill ist öfter bereit.",
+    repeatInterval: "Die Wirkung wiederholt sich öfter.",
     speed: "Der Skill wird schneller ausgeführt.",
     cooldownLimitedSpeed:
       "Schneller ausgeführt, aber die Abklingzeit begrenzt den Nutzen.",
@@ -81,6 +85,11 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     unprovenTrigger:
       "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
   },
+};
+
+const INDEPENDENT_BONUS_TEXTS: Readonly<Record<SupportedLocale, string>> = {
+  en: "Does not depend on this skill. Any other persistent buff provides it, too.",
+  de: "Hängt nicht von diesem Skill ab. Jeder andere dauerhafte Buff gibt ihn genauso.",
 };
 
 /** Texts for gains that turn out to be zero or negative. */
@@ -196,6 +205,7 @@ const NAMED_DESPITE_DRAWBACK: ReadonlySet<SupportGainReason> = new Set([
 ]);
 
 export function getSupportGainText(gain: SupportGain, locale: SupportedLocale): string {
+  if (gain.gainClass === "independent") return INDEPENDENT_BONUS_TEXTS[locale];
   const change = gain.areas
     .map((area) => getChangedGainText(area, locale))
     .find((entry) => entry !== undefined);
