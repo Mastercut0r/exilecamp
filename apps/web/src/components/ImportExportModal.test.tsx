@@ -356,7 +356,10 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
     expect(alertText()).toContain("Third");
     expect(alertText()).toContain({ en: "must be an array", de: "muss ein Array" }[locale]);
     expect(dialog().textContent).toContain(text.importExport.backupImported(1));
-    expect(document.activeElement?.textContent).toBe(text.importExport.close);
+    // The focus moves in an effect, which may run after the alert is visible.
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toBe(text.importExport.close),
+    );
     await vi.waitFor(() => expect(saved().builds).toEqual([FULL_BUILD]));
   });
 
