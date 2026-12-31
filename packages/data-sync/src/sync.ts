@@ -68,13 +68,15 @@ import {
   cleanSupportDescriptionText,
   cleanSkillDisplayName,
   parseGermanGemNames,
-  parseGermanNotableNames,
+  parseGermanPassiveNames,
   parseGermanSkillNames,
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
 import {
+  collectCuratedAscendancyNames,
   collectNotableVariantNames,
   collectRequiredPassiveIconPaths,
+  localizeAscendancyNode,
   localizeNotableVariants,
   parsePob2TreeJson,
   type RawPob2TreeJson,
@@ -651,6 +653,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
     validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
     passiveNodes: treeDataset.nodes,
     validNotableVariantNames: collectNotableVariantNames(treeDataset.nodes),
+    validAscendancyNames: collectCuratedAscendancyNames(treeDataset.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
@@ -661,7 +664,8 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
       Object.keys(curated.translationsDe.skills).length +
       Object.keys(curated.translationsDe.supports).length +
       Object.keys(curated.translationsDe.nodes).length +
-      Object.keys(curated.translationsDe.notableVariants).length,
+      Object.keys(curated.translationsDe.notableVariants).length +
+      Object.keys(curated.translationsDe.ascendancyNames).length,
     scalingGlossaryCount: Object.keys(curated.scalingGlossary.entries).length,
     profileRuleCount: Object.keys(curated.profileRules.rules).length,
     passiveCount: curated.passives.passives.length,
@@ -845,21 +849,32 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
     passiveNodes: parsedTree.nodes,
     validNotableVariantNames: collectNotableVariantNames(parsedTree.nodes),
+    validAscendancyNames: collectCuratedAscendancyNames(parsedTree.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
 
-  const notableNames = parseGermanNotableNames(
+  const passiveNames = parseGermanPassiveNames(
     loadedRepoe.get("data/German/passive_skill_trees/Default.json")!,
   );
+  for (const [id, name] of Object.entries(curated.translationsDe.nodes)) {
+    passiveNames.set(Number(id), name);
+  }
   const treeDataset: GeneratedTreeDataset = {
     ...parsedTree,
     nodes: parsedTree.nodes.map((rawNode) => {
+      if (rawNode.kind === "ascendancy") {
+        return localizeAscendancyNode(
+          rawNode,
+          passiveNames,
+          curated.translationsDe.ascendancyNames,
+        );
+      }
       const node = localizeNotableVariants(
         rawNode,
         curated.translationsDe.notableVariants,
       );
       const de = curated.translationsDe.nodes[String(node.id)] ??
-        (node.kind === "notable" ? notableNames.get(node.id) : undefined);
+        (node.kind === "notable" ? passiveNames.get(node.id) : undefined);
       return de ? { ...node, localizedName: { en: node.name, de } } : node;
     }),
     statEffects: parseModCache(

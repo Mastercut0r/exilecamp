@@ -357,6 +357,7 @@ export interface PassiveChoice {
    */
   readonly ownNode?: true;
   readonly name: string;
+  readonly localizedName?: LocalizedText;
   readonly stats: readonly string[];
   /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
   readonly iconFile?: string;
