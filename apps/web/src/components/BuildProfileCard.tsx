@@ -5,8 +5,11 @@ import {
   type PassiveClassDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import type { loadPassiveTree } from "../state/passive-tree-loader";
+import { useAscendancyChange } from "../state/use-ascendancy-change";
+import { AscendancyChangeNotice } from "./AscendancyChangeNotice";
 import { Button, SectionPanel, Select, StatusBadge, TextInput } from "./ui";
 
 import { ProfileOverview } from "./ProfileOverview";
@@ -15,6 +18,9 @@ import { ProfileEditor } from "./ProfileEditor";
 interface BuildProfileCardProps {
   readonly catalog: ProfilePlausibilityCatalogIndex;
   readonly onGoToBoard: () => void;
+  readonly onGoToAscendancies: () => void;
+  /** Replaces the lazy tree chunk in tests. */
+  readonly loadTree?: typeof loadPassiveTree;
   readonly build: BuildPlan;
   readonly classes: readonly PassiveClassDefinition[];
   readonly locale: SupportedLocale;
@@ -33,6 +39,8 @@ interface BuildProfileCardProps {
 export function BuildProfileCard({
   build,
   onGoToBoard,
+  onGoToAscendancies,
+  loadTree,
   catalog,
   classes,
   locale,
@@ -45,6 +53,13 @@ export function BuildProfileCard({
 }: BuildProfileCardProps) {
   const [nameDraft, setNameDraft] = useState(build.meta.name);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const { request, pending, confirm, cancel } = useAscendancyChange(
+    build,
+    onUpdateMeta,
+    loadTree,
+  );
+  /** The field that asked for the pending change gets the focus back. */
+  const askingFieldRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     setNameDraft(build.meta.name);
@@ -73,9 +88,9 @@ export function BuildProfileCard({
       build.meta.ascendancyName !== undefined &&
       (nextClassDef?.ascendancies.includes(build.meta.ascendancyName) ?? false);
 
-    onUpdateMeta({
+    void request({
       className: nextClassName,
-      ascendancyName: keepAscendancy ? build.meta.ascendancyName : null,
+      ascendancyName: (keepAscendancy && build.meta.ascendancyName) || null,
     });
   }
 
@@ -170,7 +185,10 @@ export function BuildProfileCard({
             id="profile-build-class"
             fullWidth
             value={build.meta.className}
-            onChange={(event) => handleClassChange(event.target.value)}
+            onChange={(event) => {
+              askingFieldRef.current = event.currentTarget;
+              handleClassChange(event.target.value);
+            }}
           >
             {!selectedClass && (
               <option value={build.meta.className}>
@@ -196,12 +214,11 @@ export function BuildProfileCard({
             id="profile-build-ascendancy"
             fullWidth
             value={build.meta.ascendancyName ?? ""}
-            onChange={(event) =>
-              onUpdateMeta({
-                ascendancyName:
-                  event.target.value.length > 0 ? event.target.value : null,
-              })
-            }
+            aria-describedby="profile-ascendancy-hint"
+            onChange={(event) => {
+              askingFieldRef.current = event.currentTarget;
+              void request({ ascendancyName: event.target.value || null });
+            }}
           >
             <option value="">{messages.profile.ascendancyNone}</option>
             {build.meta.ascendancyName &&
@@ -217,6 +234,37 @@ export function BuildProfileCard({
             ))}
           </Select>
         </div>
+      </div>
+
+      {pending && (
+        <div className="mt-4">
+          <AscendancyChangeNotice
+            build={build}
+            pending={pending}
+            locale={locale}
+            onConfirm={() => {
+              confirm();
+              askingFieldRef.current?.focus();
+            }}
+            onCancel={() => {
+              cancel();
+              askingFieldRef.current?.focus();
+            }}
+          />
+        </div>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <p id="profile-ascendancy-hint" className="max-w-3xl text-xs text-ink-secondary">
+          {build.meta.ascendancyName
+            ? messages.profile.ascendancyChosenHint
+            : messages.profile.ascendancyHint}
+        </p>
+        <Button size="sm" onClick={onGoToAscendancies}>
+          {build.meta.ascendancyName
+            ? messages.profile.ascendancyChosenAction
+            : messages.profile.ascendancyHintAction}
+        </Button>
       </div>
 
       <ProfileOverview

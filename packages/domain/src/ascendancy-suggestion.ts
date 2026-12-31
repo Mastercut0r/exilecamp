@@ -10,8 +10,9 @@ import {
   weighSkills,
   type NotableRelevance,
 } from "./ascendancy-relevance.js";
-import type { AscendancyPick } from "./build-plan-types.js";
+import type { AscendancyPick, BuildPlan } from "./build-plan-types.js";
 import { resolveSlotMechanics } from "./combo-graph.js";
+import type { ComboCatalog } from "./combo-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { buildSlotProfiles } from "./passive-fit.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
@@ -323,7 +324,7 @@ function findDifferences(
 // ---------------------------------------------------------------------------
 
 /** Skills that deal damage themselves, through a creature, or through a socketed skill. */
-function readSkills({ tree, buildPlan, catalog }: AssessAscendancyInput) {
+function readSkills({ buildPlan, catalog }: Pick<AssessAscendancyInput, "buildPlan" | "catalog">) {
   const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
   const supportsById = new Map(catalog.supports.map((support) => [support.id, support]));
   const socketed = buildPlan.skillSlots.flatMap((slot) =>
@@ -339,7 +340,7 @@ function readSkills({ tree, buildPlan, catalog }: AssessAscendancyInput) {
   const { slots } = buildSlotProfiles(
     { ...buildPlan, skillSlots: [...buildPlan.skillSlots, ...socketed] },
     catalog,
-    tree,
+    undefined,
   );
   // The notables are rated for the slots of the plan, not for socketed skills.
   const weights = weighSkills(
@@ -351,6 +352,11 @@ function readSkills({ tree, buildPlan, catalog }: AssessAscendancyInput) {
     totalWeight: [...weights.values()].reduce((sum, weight) => sum + weight, 0),
     sideSkillIds: [...weights].filter(([, weight]) => weight <= SIDE_SKILL_WEIGHT).map(([id]) => id),
   };
+}
+
+/** Whether a skill of the build deals damage. Works without the passive tree. */
+export function hasDamageSkill(buildPlan: BuildPlan, catalog: ComboCatalog): boolean {
+  return readSkills({ buildPlan, catalog }).hasDamage;
 }
 
 /**

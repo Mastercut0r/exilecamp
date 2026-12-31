@@ -41,6 +41,7 @@ import {
 } from "../state/passive-discovery";
 import { usePassiveTree } from "../state/passive-tree-loader";
 import { usePassiveRoute } from "../state/use-passive-route";
+import { AscendancyPanel } from "./AscendancyPanel";
 import {
   PassiveDiscoveryCard,
   type PassiveCardSection,
@@ -68,8 +69,13 @@ export interface PassivePlannerProps {
   ) => void;
   /** `null` removes the limit. */
   readonly onPointLimit: (limit: number | null) => void;
+  /** Changes the ascendancy or its point plan. */
+  readonly onUpdateBuild: (update: (build: BuildPlan) => BuildPlan) => void;
   readonly onGoToProfile: () => void;
   readonly onGoToMacroBoard: () => void;
+  /** Starts at the ascendancies, after a link from another tab. */
+  readonly startAtAscendancy?: boolean;
+  readonly onStarted?: () => void;
   /** Replaces the lazy tree chunk, e.g. in tests. Must be a stable reference. */
   readonly loadTree?: () => Promise<PassiveTreeIndex>;
   readonly onReload?: () => void;
@@ -153,8 +159,11 @@ function PassiveDiscoveryPanel({
   locale,
   onMark,
   onPointLimit,
+  onUpdateBuild,
   onGoToProfile,
   onGoToMacroBoard,
+  startAtAscendancy,
+  onStarted,
   tree,
 }: Omit<PassivePlannerProps, "loadTree" | "onReload"> & { readonly tree: PassiveTreeIndex }) {
   const copy = getPassivePlannerCopy(locale);
@@ -532,6 +541,18 @@ function PassiveDiscoveryPanel({
 
   return (
     <div className="space-y-5">
+      <AscendancyPanel
+        build={build}
+        tree={tree}
+        skills={skills}
+        supports={supports}
+        skillNameBySlotId={skillNameBySlotId}
+        locale={locale}
+        onUpdateBuild={onUpdateBuild}
+        onGoToMacroBoard={onGoToMacroBoard}
+        isJumpTarget={startAtAscendancy}
+        onJumped={onStarted}
+      />
       <PassiveRoutePanel
         build={build}
         tree={tree}

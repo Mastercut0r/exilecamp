@@ -67,6 +67,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
         build = setPassiveMark(build, nodeId, priority);
         root.render(<Harness locale={locale} />);
       }}
+      onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={() => {}}
       onGoToMacroBoard={() => {}}

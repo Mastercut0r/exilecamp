@@ -1,0 +1,417 @@
+// @vitest-environment jsdom
+import {
+  assessAscendancies,
+  buildPassiveTreeIndex,
+  createProfilePlausibilityCatalogIndex,
+  setAscendancyPick,
+  updateBuildPlanMeta,
+  type BuildPlan,
+  type PassiveTreeIndex,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POE2_CLASSES } from "virtual:poe2-classes";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { POE2_TREE } from "virtual:poe2-tree";
+import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import { getUiMessages } from "../i18n/messages";
+import { AscendancyPanel } from "./AscendancyPanel";
+import { BuildProfileCard } from "./BuildProfileCard";
+
+vi.mock("@poe2-planner/domain", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@poe2-planner/domain")>();
+  return {
+    ...original,
+    assessAscendancies: vi.fn(original.assessAscendancies),
+    assessAscendancy: vi.fn(original.assessAscendancy),
+  };
+});
+
+const tree = buildPassiveTreeIndex(POE2_TREE);
+const idOf = (name: string, ascendancyName: string) =>
+  POE2_TREE.nodes.find(
+    (node) => node.name === name && node.ascendancyName === ascendancyName,
+  )!.id;
+const PATHS = idOf("Converging Paths", "Oracle");
+const EXIT = POE2_TREE.nodes.find(
+  (node) =>
+    node.ascendancyName === "Oracle" && node.localizedName?.de === "Erzwungener Ausgang",
+)!.id;
+
+const withoutAscendancy = updateBuildPlanMeta(REFERENCE_WOLF_BUILD, { ascendancyName: null });
+const oracle = updateBuildPlanMeta(REFERENCE_WOLF_BUILD, { ascendancyName: "Oracle" });
+
+let host: HTMLElement;
+let root: Root;
+let build: BuildPlan;
+
+const find = (testId: string) => host.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
+const buttonWith = (label: string, scope: ParentNode = host) =>
+  [...scope.querySelectorAll("button")].find(
+    (button) => (button.getAttribute("aria-label") ?? button.textContent) === label,
+  )!;
+async function settle() {
+  await act(() => new Promise((done) => setTimeout(done, 5)));
+}
+async function click(element: HTMLElement) {
+  await act(async () => {
+    element.focus();
+    element.click();
+  });
+  await settle();
+}
+
+function Panel({ locale }: { readonly locale: SupportedLocale }) {
+  return (
+    <AscendancyPanel
+      build={build}
+      tree={tree}
+      skills={POE2_SKILLS}
+      supports={POE2_SUPPORTS}
+      skillNameBySlotId={
+        new Map(
+          build.skillSlots.map((slot) => [
+            slot.id,
+            POE2_SKILLS.find(({ id }) => id === slot.skillId)!.name,
+          ]),
+        )
+      }
+      locale={locale}
+      onUpdateBuild={(update) => {
+        build = update(build);
+        root.render(<Panel locale={locale} />);
+      }}
+      onGoToMacroBoard={() => {}}
+    />
+  );
+}
+async function renderPanel(plan: BuildPlan, locale: SupportedLocale = "de") {
+  build = plan;
+  await act(async () => root.render(<Panel locale={locale} />));
+}
+const nodeOrder = () =>
+  [...host.querySelectorAll<HTMLElement>("[data-testid^='ascendancy-node-']")].map(
+    (node) => node.dataset.testid,
+  );
+const pickedNames = () =>
+  [...find("ascendancy-picks")!.children].map((item) => item.getAttribute("data-focus-item"));
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.clearAllMocks();
+  Element.prototype.scrollIntoView ??= () => {};
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("comparison of ascendancies (#321)", () => {
+  it.each(["de", "en"] as const)("shows neither suggestion nor score (%s)", async (locale) => {
+    const warrior: BuildPlan = {
+      ...updateBuildPlanMeta(withoutAscendancy, { className: "Warrior" }),
+      focusTags: ["Melee", "Physical", "Fire", "Armour", "Life"],
+      skillSlots: ["MoltenBlast", "Earthquake", "Sunder", "InfernallCry"].map((skillId) => ({
+        id: skillId,
+        skillId,
+        role: "payoff",
+        variants: [],
+      })),
+    };
+    const { suggestion, ascendancies } = assessAscendancies({
+      tree,
+      buildPlan: warrior,
+      catalog: { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+    });
+    // The domain does have an opinion about this build.
+    expect(suggestion.kind).toBe("suggested");
+    vi.clearAllMocks();
+
+    await renderPanel(warrior, locale);
+    expect(assessAscendancies).not.toHaveBeenCalled();
+    const text = host.textContent!;
+    expect(text).not.toMatch(
+      /vorschlag|vorgeschlagen|empf(ehl|ohl)|punktzahl|suggest|recommend|score|\bbest\b|beste/i,
+    );
+    for (const { score } of ascendancies) {
+      if (!Number.isInteger(score)) expect(text).not.toContain(String(score));
+    }
+    // No count of fitting nodes.
+    expect(text).not.toMatch(/\d+ (von \d+ )?(passende|Knoten|fitting|nodes)/i);
+    // All cards look the same and stand in the order of the game data.
+    const cards = [...host.querySelectorAll("article")];
+    expect(cards.map(({ dataset }) => dataset.testid)).toEqual(
+      POE2_CLASSES.find(({ name }) => name === "Warrior")!.ascendancies.map(
+        (name) => `ascendancy-card-${name}`,
+      ),
+    );
+    expect(new Set(cards.map(({ className }) => className)).size).toBe(1);
+    expect(
+      new Set([...host.querySelectorAll("[data-choose]")].map((b) => b.className)).size,
+    ).toBe(1);
+  });
+
+  it("keeps ascendancies and nodes in an order that ignores the build", async () => {
+    await renderPanel(withoutAscendancy);
+    const cardsOf = () =>
+      [...host.querySelectorAll("article")].map(({ dataset }) => dataset.testid);
+    const cards = cardsOf();
+    const order = nodeOrder();
+    await renderPanel({
+      ...withoutAscendancy,
+      focusTags: ["Fire", "Spell", "Totem", "EnergyShield"],
+      profilePriorities: undefined,
+      skillSlots: [{ id: "a", skillId: "FrostBomb", role: "payoff", variants: [] }],
+    } as BuildPlan);
+    expect(cardsOf()).toEqual(cards);
+    // Useful nodes stand before the others, but each group keeps the order.
+    expect(new Set(nodeOrder())).toEqual(new Set(order));
+    for (const list of host.querySelectorAll("article ul")) {
+      const points = [
+        ...list.querySelectorAll<HTMLElement>(":scope > li > [data-testid^='ascendancy-node-']"),
+      ].map((node) => Number(/(\d) Punkte/.exec(node.textContent!)![1]));
+      expect(points).toEqual([...points].sort((a, b) => a - b));
+    }
+  });
+
+  it("shows reasons, granted skills, ways, and the original text of open nodes", async () => {
+    await renderPanel(withoutAscendancy);
+    const shaman = find("ascendancy-card-Shaman")!;
+    expect(shaman.textContent).toContain("Stärkt ");
+    expect(shaman.textContent).toContain("Gibt dir den Skill Apokalypse");
+    expect(shaman.textContent).toContain("Der Weg führt über");
+    const open = shaman.querySelector('[data-testid="ascendancy-other-nodes"] [data-status="open"]')!;
+    expect(open.querySelector("ul[lang=en]")!.textContent!.length).toBeGreaterThan(5);
+    expect(open.querySelector("details")).toBeNull();
+  });
+
+  it("says that the notes only follow the goals while there are no skills", async () => {
+    await renderPanel({ ...withoutAscendancy, skillSlots: [], focusTags: ["Cold"] });
+    expect(find("ascendancy-no-skills")!.textContent).toContain(
+      "richten sich bisher nur nach deinem Ziel Kälte",
+    );
+    expect(host.querySelectorAll("[data-choose]")).toHaveLength(2);
+    await renderPanel(withoutAscendancy);
+    expect(find("ascendancy-no-skills")).toBeNull();
+  });
+
+  it("chooses only on click and writes the field of the profile", async () => {
+    await renderPanel(withoutAscendancy);
+    expect(build.meta.ascendancyName).toBeUndefined();
+    await click(buttonWith("Oracle wählen"));
+    expect(build.meta.ascendancyName).toBe("Oracle");
+    expect(find("ascendancy-points")!.textContent).toBe("0 von 8 Punkten geplant");
+  });
+
+  it("names lost nodes before a change and changes only after a yes", async () => {
+    await renderPanel(setAscendancyPick(oracle, PATHS));
+    await click(buttonWith("Aszendenzen vergleichen"));
+    await click(buttonWith("Shaman wählen"));
+    expect(find("ascendancy-lost-nodes")!.textContent).toContain("Konvergierende Wege");
+    expect(build.meta.ascendancyName).toBe("Oracle");
+
+    await click(buttonWith("Nicht wechseln"));
+    expect(find("ascendancy-change-notice")).toBeNull();
+    expect(build.meta.ascendancyName).toBe("Oracle");
+    expect(document.activeElement).toBe(buttonWith("Shaman wählen"));
+
+    await click(buttonWith("Shaman wählen"));
+    await click(buttonWith("Wechseln"));
+    expect(build.meta.ascendancyName).toBe("Shaman");
+    // Saved for changing back, but not part of this plan.
+    expect(build.ascendancyPlan!.picks).toEqual([{ nodeId: PATHS }]);
+    expect(pickedNames()).toEqual([]);
+  });
+});
+
+describe("plan of ascendancy points (#321)", () => {
+  it("marks, orders, and removes nodes and shows the state after 2, 4, 6, and 8 points", async () => {
+    await renderPanel(oracle);
+    await click(buttonWith("Erzwungener Ausgang merken, 4 Punkte"));
+    await click(buttonWith("Konvergierende Wege merken, 2 Punkte"));
+    expect(find("ascendancy-points")!.textContent).toBe("6 von 8 Punkten geplant");
+    const stage = (points: number) => find(`ascendancy-stage-${points}`)!.textContent!;
+    expect(stage(4)).toContain("Erzwungener Ausgang");
+    expect(stage(6)).toContain("Konvergierende Wege");
+    expect(stage(8)).toContain("Noch frei");
+    expect(find(`ascendancy-node-${idOf("The Lesser Harm", "Oracle")}`)!.textContent).toContain(
+      "Liegt schon auf deinem Weg",
+    );
+
+    await click(buttonWith("Konvergierende Wege früher nehmen"));
+    expect(pickedNames()).toEqual([String(PATHS), String(EXIT)]);
+    expect(stage(2)).toContain("Konvergierende Wege");
+    // Already first, so the focus moves to the other arrow.
+    expect(document.activeElement).toBe(buttonWith("Konvergierende Wege später nehmen"));
+
+    await click(buttonWith("Erzwungener Ausgang entfernen", find("ascendancy-picks")!));
+    expect(build.ascendancyPlan!.picks).toEqual([{ nodeId: PATHS }]);
+    expect(stage(4)).toContain("Noch frei");
+  });
+
+  it("offers no node that costs more than the points left", async () => {
+    await renderPanel(oracle);
+    for (;;) {
+      const next = [...host.querySelectorAll("button")].find((button) =>
+        button.textContent!.startsWith("Merken"),
+      );
+      if (!next) break;
+      await click(next);
+    }
+    expect(find("ascendancy-points")!.textContent).toBe("8 von 8 Punkten geplant");
+    expect(host.textContent).toContain("So viele hast du nicht mehr frei.");
+    expect(
+      [...find("ascendancy-picks")!.children].every(
+        (item) => (item as HTMLElement).dataset.status === "planned",
+      ),
+    ).toBe(true);
+  });
+
+  it("switches between options of the same notable", async () => {
+    const duelist = updateBuildPlanMeta(withoutAscendancy, {
+      className: "Duelist",
+      ascendancyName: "Master at Arms",
+    });
+    await renderPanel(duelist, "en");
+    const options = () =>
+      [...host.querySelectorAll("button")].filter((button) =>
+        /^Mark Pit Fighter|^Mark Blackguard|^Switch to the option/.test(
+          button.getAttribute("aria-label") ?? "",
+        ),
+      );
+    await click(options()[0]!);
+    const [pick] = build.ascendancyPlan!.picks;
+    expect(pick!.choiceId).toBeDefined();
+    await click(
+      options().find((button) => button.getAttribute("aria-label")!.startsWith("Switch"))!,
+    );
+    expect(build.ascendancyPlan!.picks).toHaveLength(1);
+    expect(build.ascendancyPlan!.picks[0]).toMatchObject({ nodeId: pick!.nodeId });
+    expect(build.ascendancyPlan!.picks[0]!.choiceId).not.toBe(pick!.choiceId);
+  });
+});
+
+describe("change of class or ascendancy in the profile (#321)", () => {
+  const catalog = createProfilePlausibilityCatalogIndex({
+    skills: POE2_SKILLS,
+    supports: POE2_SUPPORTS,
+  });
+  const noop = () => {};
+  async function renderProfile(
+    plan: BuildPlan,
+    loadTree: () => Promise<PassiveTreeIndex> = () => Promise.resolve(tree),
+  ) {
+    build = plan;
+    const draw = () =>
+      root.render(
+        <BuildProfileCard
+          build={build}
+          catalog={catalog}
+          classes={POE2_CLASSES}
+          locale="de"
+          messages={getUiMessages("de")}
+          loadTree={loadTree}
+          onGoToBoard={noop}
+          onGoToAscendancies={noop}
+          onUpdateMeta={(patch) => {
+            build = updateBuildPlanMeta(build, patch);
+            draw();
+          }}
+          onUpdateProfile={noop}
+          onDuplicateBuild={noop}
+          onExportBuild={noop}
+          onDeleteBuild={noop}
+        />,
+      );
+    await act(async () => draw());
+  }
+  async function select(id: string, value: string) {
+    const field = host.querySelector<HTMLSelectElement>(`#${id}`)!;
+    await act(async () => {
+      field.value = value;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await settle();
+    return field;
+  }
+
+  it("offers to decide later and points to the comparison without promising a suggestion", async () => {
+    await renderProfile(withoutAscendancy);
+    expect(host.querySelector("#profile-build-ascendancy")!.textContent).toContain(
+      "Später entscheiden",
+    );
+    const hint = host.querySelector("#profile-ascendancy-hint")!.textContent!;
+    expect(hint).toContain("Passiver Baum");
+    expect(hint).not.toMatch(/vorschl|empf/i);
+  });
+
+  it("changes at once without planned nodes", async () => {
+    const loadTree = vi.fn(() => Promise.resolve(tree));
+    await renderProfile(oracle, loadTree);
+    await select("profile-build-ascendancy", "Shaman");
+    expect(build.meta.ascendancyName).toBe("Shaman");
+    expect(loadTree).not.toHaveBeenCalled();
+  });
+
+  it("asks before planned nodes drop out, for ascendancy and class", async () => {
+    await renderProfile(setAscendancyPick(oracle, PATHS));
+    const field = await select("profile-build-ascendancy", "Shaman");
+    expect(find("ascendancy-lost-nodes")!.textContent).toContain("Konvergierende Wege");
+    expect(field.value).toBe("Oracle");
+    await click(buttonWith("Nicht wechseln"));
+    expect(document.activeElement).toBe(field);
+    expect(build.meta.ascendancyName).toBe("Oracle");
+
+    await select("profile-build-class", "Witch");
+    expect(find("ascendancy-change-notice")!.textContent).toContain("Zur Klasse Witch wechseln?");
+    await click(buttonWith("Wechseln"));
+    expect(build.meta).toMatchObject({ className: "Witch" });
+    expect(build.meta.ascendancyName).toBeUndefined();
+  });
+
+  it("names nodes that only change their effect", async () => {
+    const node = POE2_TREE.nodes.find(
+      ({ ascendancyName, ascendancyNotable, classVariants }) =>
+        ascendancyName === "Lich" && ascendancyNotable && classVariants?.["Abyssal Lich"],
+    )!;
+    const lich = updateBuildPlanMeta(withoutAscendancy, {
+      className: "Witch",
+      ascendancyName: "Lich",
+    });
+    await renderProfile(setAscendancyPick(lich, node.id));
+    await select("profile-build-ascendancy", "Abyssal Lich");
+    expect(find("ascendancy-changed-nodes")).not.toBeNull();
+    expect(find("ascendancy-lost-nodes")).toBeNull();
+  });
+
+  it("asks as well if the tree cannot be loaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(noop);
+    await renderProfile(setAscendancyPick(oracle, PATHS), () =>
+      Promise.reject(new Error("offline")),
+    );
+    await select("profile-build-ascendancy", "Shaman");
+    expect(find("ascendancy-change-notice")!.textContent).toContain("konnte der Planer nicht laden");
+    expect(build.meta.ascendancyName).toBe("Oracle");
+  });
+
+  it("does not change another build that was opened while the tree was loading", async () => {
+    let finish: (loaded: PassiveTreeIndex) => void = () => {};
+    const loadTree = () => new Promise<PassiveTreeIndex>((done) => (finish = done));
+    const shamanPick = idOf("Reactive Growth", "Shaman");
+    // Nothing would drop out, so the change needs no question.
+    await renderProfile(setAscendancyPick(oracle, shamanPick), loadTree);
+    await select("profile-build-ascendancy", "Shaman");
+    await renderProfile({ ...oracle, id: "other" }, loadTree);
+    await act(async () => finish(tree));
+    await settle();
+    expect(build).toMatchObject({ id: "other", meta: { ascendancyName: "Oracle" } });
+    expect(find("ascendancy-change-notice")).toBeNull();
+  });
+});

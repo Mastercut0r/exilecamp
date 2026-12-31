@@ -76,7 +76,7 @@ export interface PassivePlannerCopy {
   readonly drawback: (stats: readonly string[]) => string;
 }
 
-function joinList(
+export function joinList(
   items: readonly string[],
   locale: SupportedLocale,
   type: Intl.ListFormatType = "conjunction",
@@ -346,6 +346,17 @@ const REQUIREMENT_LABELS: Readonly<
   },
 };
 
+/** "eine Axt, eine Klaue oder ein Schwert" */
+export const describeAnyWeapon = (
+  weapons: readonly string[],
+  locale: SupportedLocale,
+): string =>
+  joinList(
+    weapons.map((weapon) => REQUIREMENT_LABELS[weapon]?.[locale] ?? weapon),
+    locale,
+    "disjunction",
+  );
+
 const MET_LABELS: Readonly<
   Record<string, Readonly<Record<SupportedLocale, string>>>
 > = {
@@ -516,7 +527,7 @@ const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
 };
 
 /** Topics arrive as one comma-separated list, e.g. "damage.Fire,damage.Chaos". */
-function describeTopics(
+export function describeTopics(
   topics: string,
   locale: SupportedLocale,
   type?: Intl.ListFormatType,

@@ -68,6 +68,7 @@ describe("web UI render smoke checks", () => {
       <BuildProfileCard
         catalog={createProfilePlausibilityCatalogIndex({ skills: POE2_SKILLS, supports: POE2_SUPPORTS })}
         onGoToBoard={() => {}}
+        onGoToAscendancies={() => {}}
         build={build}
         classes={POE2_CLASSES}
         locale="de"
