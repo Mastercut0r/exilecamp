@@ -9,6 +9,7 @@ import {
   resolveSkillFocus,
   resolveSlotSocketLimit,
   SKILL_FOCUSES,
+  type BuildPlan,
   type BuildSkillSlot,
   type ComboLink,
   type ComboMechanicSource,
@@ -44,6 +45,7 @@ export interface SlotComboSummary {
 }
 
 interface SkillSlotCardProps {
+  readonly build: BuildPlan;
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition | undefined;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -133,6 +135,7 @@ function uniqueStrings(values: readonly string[]): readonly string[] {
 }
 
 export function SkillSlotCard({
+  build,
   slot,
   skill,
   skillsById,
@@ -163,6 +166,7 @@ export function SkillSlotCard({
     const evaluation = evaluateSupportVariant(variantForRadar, supportsById, {
       ...(skill ? { skill } : {}),
       skillLevels: SKILL_LEVEL_INDEX,
+      buildContext: { plan: build, currentSlotId: slot.id, skillsById },
     });
     return normalizeVariantToRadarProfile(evaluation);
   }, [
@@ -170,6 +174,8 @@ export function SkillSlotCard({
     slot.id,
     activeVariant,
     supportsById,
+    skillsById,
+    build,
     skill,
     messages.supportExplorer.defaultVariantName,
   ]);

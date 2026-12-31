@@ -370,6 +370,30 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
         "Kaum Gewinn: Der Nachteil überwiegt.",
         "Hardly any gain: The drawback outweighs the benefit.",
       ],
+      [
+        {
+          gainClass: "medium",
+          primary: { area: "damage", reason: "damage", percent: 18 },
+          areas: [
+            {
+              area: "damage",
+              reason: "damage",
+              percent: 18,
+              reducedBy: [
+                {
+                  percent: 39,
+                  gainedType: "cold",
+                  types: new Set(),
+                  origin: "buildBuff",
+                  skillName: { en: "Lunar Blessing", de: "Mondsegen" },
+                },
+              ],
+            },
+          ],
+        },
+        "Mehr Schaden. Weniger Schadensgewinn, weil Mondsegen schon Schaden als Kälte gibt.",
+        "More damage. Less damage gain, because Lunar Blessing already grants damage as Cold.",
+      ],
     ];
     for (const [gain, de, en] of gains) {
       const group = makeGroup([makeVariant(makeSupport(), { gain })]);

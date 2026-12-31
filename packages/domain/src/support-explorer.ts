@@ -85,6 +85,11 @@ import {
   getDamageShare,
   type SupportGain,
 } from "./support-gain.js";
+import {
+  collectBuildGainBuffs,
+  readGainSources,
+  type GainBuff,
+} from "./damage-gain-sources.js";
 import { isExtraHitOnlyDrawback } from "./support-stat-rules.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 
@@ -575,6 +580,8 @@ interface ScoringContext {
    * active support variants (plus other active skills socketed in the same Meta slot).
    */
   readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
+  /** Extra damage that buffs of other slots grant. */
+  readonly buildGainBuffs: readonly GainBuff[];
 }
 
 function buildScoringContext(
@@ -827,6 +834,7 @@ function buildScoringContext(
     buildActiveProducers,
     externalBuildProducers,
     freezeBuildupSources,
+    buildGainBuffs: collectBuildGainBuffs(buildContext, skillLevels),
   };
 }
 
@@ -2810,12 +2818,15 @@ function scoreSupportForTarget(
   }
 
   // 6. Relative gain of the skill in the areas this role cares about (#231)
+  const gemSkill =
+    target.targetKind === "socketed" ? target.skill : ctx.mainTarget.skill;
   const { gain, points } = evaluateSupportGain({
     support,
     signals,
     target,
     role: ctx.role,
-    gemSkill: target.targetKind === "socketed" ? target.skill : ctx.mainTarget.skill,
+    gemSkill,
+    gainSources: readGainSources(gemSkill, target, ctx.buildGainBuffs, ctx.skillLevels),
     skillLevels: ctx.skillLevels,
     hasUnprovenTrigger:
       hasBlockingConflict ||

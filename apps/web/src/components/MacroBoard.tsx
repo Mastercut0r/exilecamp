@@ -386,6 +386,7 @@ export function MacroBoard({
                   {categorySlots.map((slot) => (
                     <SkillSlotCard
                       key={slot.id}
+                      build={build}
                       slot={slot}
                       skill={
                         slot.skillId ? skillsById.get(slot.skillId) : undefined

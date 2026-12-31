@@ -19,11 +19,18 @@ import type { SkillLevelIndex } from "./skill-levels.js";
 import {
   computeDamageFactor,
   estimateGemLevelGainForSkill,
+  findReducingSources,
   getEffectivePercent,
   readDamageBonus,
   type DamageBonus,
+  type DamageGainSource,
   type SkillDamageProfile,
 } from "./support-gain.js";
+import {
+  collectBuildGainBuffs,
+  readGainSources,
+  readOwnBuffGainSources,
+} from "./damage-gain-sources.js";
 import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
 import {
   getSupportedSkillEffects,
@@ -106,6 +113,8 @@ export interface DamageOrientationProfile {
   readonly breakdown: readonly FactorContribution[];
   /** Damage effects without a comparable number (e.g. `crit`, `penetration`, triggered or flat `addedDamage`, `increasedDamage`) listed qualitatively without invented weights. */
   readonly qualitativeNotes: readonly VariantSupportEffectRef[];
+  /** Extra damage the skill already has, if it noticeably lowers `hitMultiplier`. */
+  readonly reducedBy?: readonly DamageGainSource[];
 }
 
 export type FeelRating = "slower" | "neutral" | "faster" | "snappy";
@@ -242,6 +251,8 @@ export interface BuildConflictContext {
   readonly plan: Pick<BuildPlan, "skillSlots">;
   /** Slot ID of the variant being evaluated (excluded from self-conflict). */
   readonly currentSlotId: string;
+  /** Needed to count buffs of the other slots, as in the support list. */
+  readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
 }
 
 export interface EvaluateSupportVariantOptions {
@@ -252,7 +263,7 @@ export interface EvaluateSupportVariantOptions {
   readonly skill?: SkillDefinition;
   /** Values per gem level. Without them, further gem levels stay a note. */
   readonly skillLevels?: SkillLevelIndex;
-  /** Optional build context used to detect build-wide support conflicts in other active slots. */
+  /** Optional build context used to detect build-wide support conflicts and buffs in other active slots. */
   readonly buildContext?: BuildConflictContext;
 }
 
@@ -594,6 +605,30 @@ export function detectBuildSupportConflicts(
 }
 
 /**
+ * What the damage bonuses work on, with the extra damage it already has. Usually
+ * the main skill. A pure buff such as Lunar Blessing deals its damage only with
+ * the skill it triggers.
+ */
+function resolveDamageTarget(
+  skill: SkillDefinition,
+  { skillLevels, buildContext }: EvaluateSupportVariantOptions,
+): { readonly profile: SkillDamageProfile; readonly gainSources: readonly DamageGainSource[] } {
+  const triggeredByBuff = skill.skillTypes.includes("Hit")
+    ? undefined
+    : (skill.secondarySkills ?? [])
+        .map((secondary) =>
+          buildTargetSkillProfile(toStandaloneSkill(skill, secondary), "secondary"),
+        )
+        .find((target) => readOwnBuffGainSources(skill, target, skillLevels).length > 0);
+  const profile = triggeredByBuff ?? buildTargetSkillProfile(skill, "main");
+  const buildBuffs = collectBuildGainBuffs(buildContext, skillLevels);
+  return {
+    profile,
+    gainSources: readGainSources(skill, profile, buildBuffs, skillLevels),
+  };
+}
+
+/**
  * Evaluates a single `SupportVariant` (typically 2–5 supports) across all five
  * comparison dimensions:
  * 1. Relative Damage Orientation Factor (`isApproximation: true`, Hit × Speed + breakdown)
@@ -639,10 +674,18 @@ export function evaluateSupportVariant(
     : undefined;
 
   const { skill } = options;
-  const damageProfile = skill ? buildTargetSkillProfile(skill, "main") : UNKNOWN_DAMAGE;
+  const { profile: damageProfile, gainSources } = skill
+    ? resolveDamageTarget(skill, options)
+    : { profile: UNKNOWN_DAMAGE, gainSources: [] };
+  const getDamageFactor = (bonuses: readonly DamageBonus[]) =>
+    computeDamageFactor(bonuses, damageProfile, gainSources).factor;
   /** The bonus does nothing for the main skill, but helps a secondary skill. */
   const helpsOnlySecondarySkill = (support: SupportDefinition, bonus: DamageBonus) => {
-    if (!skill?.secondarySkills || getEffectivePercent(bonus, damageProfile) !== 0) {
+    if (
+      !skill?.secondarySkills ||
+      getEffectivePercent(bonus, damageProfile) !== 0 ||
+      Math.abs(getDamageFactor([bonus]) - 1) > 1e-9
+    ) {
       return false;
     }
     const { secondaryEffectIds } = getSupportedSkillEffects(
@@ -1134,6 +1177,12 @@ export function evaluateSupportVariant(
   const { factor: hitMultiplierRaw, shares } = computeDamageFactor(
     hitModifiers.map(({ bonus }) => bonus),
     damageProfile,
+    gainSources,
+  );
+  const reducedBy = findReducingSources(
+    hitModifiers.map(({ bonus }) => bonus),
+    damageProfile,
+    gainSources,
   );
   const hitBreakdown = hitModifiers.flatMap(({ bonus, entry }, index) => {
     const share = shares[index] ?? 1;
@@ -1141,7 +1190,12 @@ export function evaluateSupportVariant(
     if (share === 0 && bonus.percent < 0) return [];
     return {
       ...entry,
-      multiplier: roundTo(Math.max(0, 1 + (bonus.percent * share) / 100), 4),
+      multiplier: roundTo(
+        bonus.gainedType
+          ? getDamageFactor([bonus])
+          : Math.max(0, 1 + (bonus.percent * share) / 100),
+        4,
+      ),
       ...(share < 0.9999 ? { damageShare: roundTo(share, 4) } : {}),
     };
   });
@@ -1150,8 +1204,8 @@ export function evaluateSupportVariant(
     ({ entry }) => entry.glossaryKey !== "gemLevel",
   );
   const moreDamageMultiplierRaw =
-    computeDamageFactor(withoutGemLevels.map(({ bonus }) => bonus), damageProfile).factor /
-    computeDamageFactor(extraDamage.map(({ bonus }) => bonus), damageProfile).factor;
+    getDamageFactor(withoutGemLevels.map(({ bonus }) => bonus)) /
+    getDamageFactor(extraDamage.map(({ bonus }) => bonus));
   const combinedDamageRaw = hitMultiplierRaw * speedMultiplierRaw;
 
   const hitMultiplier = roundTo(hitMultiplierRaw, 4);
@@ -1225,6 +1279,7 @@ export function evaluateSupportVariant(
       hasConditionalModifiers,
       breakdown: damageBreakdown,
       qualitativeNotes: qualitativeDamageNotes,
+      ...(reducedBy.length > 0 ? { reducedBy } : {}),
     },
     speedFeel: {
       speedMultiplier,

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import rawSkillLevels from "../../../data/generated/skill-levels.json";
 import rawSkills from "../../../data/generated/skills.json";
 import rawSupports from "../../../data/generated/supports.json";
+import { REFERENCE_WOLF_BUILD } from "./__fixtures__/reference-builds.js";
 import type {
   GeneratedSkillLevelsDataset,
   GeneratedSkillsDataset,
@@ -15,8 +16,8 @@ import {
   amplifiesOwnDamage,
   computeDamageFactor,
   estimateGemLevelGain,
-  readOwnBuffGainSources,
 } from "./support-gain.js";
+import { collectBuildGainBuffs, readOwnBuffGainSources } from "./damage-gain-sources.js";
 import { evaluateSupportVariant } from "./variant-comparison.js";
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
@@ -495,7 +496,13 @@ describe("extra damage from the skill's own buff (#285)", () => {
 
   it("reads the buff at the reference level", () => {
     expect(sources("WolfLunarBlessing")).toEqual([
-      { percent: 59, gainedType: "cold", types: new Set(), origin: "ownBuff" },
+      {
+        percent: 59,
+        gainedType: "cold",
+        types: new Set(),
+        origin: "ownBuff",
+        skillName: { en: "Lunar Blessing", de: "Mondsegen" },
+      },
     ]);
     expect(sources("BlessingOfLunaris")).toMatchObject([{ percent: 53, gainedType: "cold" }]);
     // The same on every level, so it is not part of the level data.
@@ -529,10 +536,160 @@ describe("extra damage from the skill's own buff (#285)", () => {
       computeDamageFactor(
         [{ percent: 50, types: new Set([type]) }],
         { damageShares: new Map([["physical", 1]]), hasKnownConversion: true, isPrimaryAttack: true },
-        [{ percent: 25, gainedType: "cold", types: new Set(), origin: "ownBuff" }],
+        [
+          {
+            percent: 25,
+            gainedType: "cold",
+            types: new Set(),
+            origin: "ownBuff",
+            skillName: { en: "Buff" },
+          },
+        ],
       );
     expect(factor("physical").factor).toBeCloseTo(1.75 / 1.25, 10);
     expect(factor("cold").factor).toBeCloseTo(1.375 / 1.25, 10);
     expect(factor("cold").shares[0]).toBeCloseTo(0.2, 10);
+  });
+});
+
+describe("extra damage from buffs of other skills in the build (#286)", () => {
+  const skillsById = new Map(skills.map((entry) => [entry.id, entry]));
+  const context = (skillId: string, others: readonly string[]) => ({
+    plan: {
+      ...REFERENCE_WOLF_BUILD,
+      skillSlots: [skillId, ...others].map((id, index) => ({
+        id: `slot-${index}`,
+        role: "payoff" as const,
+        skillId: id,
+        variants: [],
+      })),
+    },
+    currentSlotId: "slot-0",
+    skillsById,
+  });
+  const explore = (skillId: string, others: readonly string[]) =>
+    exploreCompatibleSupports(skill(skillId), "payoff", supports, {
+      lineage: "include",
+      skillLevels,
+      buildContext: context(skillId, others),
+    });
+  const gainIn = (skillId: string, supportName: string, others: readonly string[]) =>
+    explore(skillId, others)
+      .groups.flatMap((group) => group.variants)
+      .find((entry) => entry.support.name === supportName)!.gain;
+  const compare = (skillId: string, supportNames: readonly string[], others: readonly string[]) =>
+    evaluateSupportVariant(
+      {
+        id: "v",
+        name: "v",
+        supportIds: supportNames.map(
+          (name) => supports.find((support) => support.name === name)!.id,
+        ),
+      },
+      supports,
+      { skill: skill(skillId), skillLevels, buildContext: context(skillId, others) },
+    ).damage;
+
+  it("averages a buff over its cooldown and skips unproven conditions", () => {
+    const buffs = collectBuildGainBuffs(
+      { ...context("LunarAssault", skills.map(({ id }) => id)), currentSlotId: "slot-0" },
+      skillLevels,
+    );
+    expect(buffs.map((buff) => [buff.skill.id, buff.reach, buff.gainedType])).toEqual([
+      ["BlessingOfLunaris", "spell", "cold"],
+      ["WolfLunarBlessing", "all", "cold"],
+    ]);
+    // 10 of 20 seconds, and 5 + 48 × 0.2 of 22 seconds.
+    expect(buffs[0]!.percent).toBeCloseTo(53 / 2, 10);
+    expect(buffs[1]!.percent).toBeCloseTo((59 * 14.6) / 22, 10);
+  });
+
+  it("makes Elemental Focus gain more than Cold Attunement on Lunar Assault with Lunar Blessing", () => {
+    const others = ["WolfLunarBlessing"];
+    const buff = (0.59 * 14.6) / 22;
+    expect(gainIn("LunarAssault", "Cold Attunement", [])).toMatchObject({
+      gainClass: "high",
+      primary: { percent: 25 },
+    });
+    // 80% of its damage is Cold.
+    expect(gainIn("LunarAssault", "Elemental Focus", [])).toMatchObject({
+      primary: { percent: 20 },
+    });
+
+    const attunement = gainIn("LunarAssault", "Cold Attunement", others);
+    expect(attunement.gainClass).toBe("medium");
+    expect(attunement.primary!.percent).toBeCloseTo(25 / (1 + buff), 2);
+    expect(attunement.primary!.reducedBy).toMatchObject([
+      { origin: "buildBuff", gainedType: "cold", skillName: { de: "Mondsegen" } },
+    ]);
+    const focus = gainIn("LunarAssault", "Elemental Focus", others);
+    expect(focus.gainClass).toBe("high");
+    expect(focus.primary!.percent).toBeCloseTo((25 * (0.8 + buff)) / (1 + buff), 2);
+    expect(focus.primary).not.toHaveProperty("reducedBy");
+
+    const score = (family: string, slots: readonly string[]) =>
+      explore("LunarAssault", slots).groups.find((group) => group.gemFamily === family)!
+        .recommendationScore;
+    // Elemental Focus still ranks lower, because it prevents the skill's own Freeze.
+    expect(score("Cold Attunement", others)).toBeLessThan(score("Cold Attunement", []));
+    expect(score("Elemental Focus", others)).toBeGreaterThan(score("Elemental Focus", []));
+  });
+
+  it("names the skill's own buff as the reason, too", () => {
+    expect(gainIn("WolfLunarBlessing", "Cold Attunement", []).primary).toMatchObject({
+      percent: 15.723,
+      reducedBy: [{ origin: "ownBuff", skillName: { en: "Lunar Blessing" } }],
+    });
+  });
+
+  it("does not count a second slot with the same skill", () => {
+    expect(gainIn("WolfLunarBlessing", "Cold Attunement", ["WolfLunarBlessing"])).toEqual(
+      gainIn("WolfLunarBlessing", "Cold Attunement", []),
+    );
+  });
+
+  it("only counts a spell buff for spells", () => {
+    expect(gainIn("LunarAssault", "Cold Attunement", ["BlessingOfLunaris"])).toEqual(
+      gainIn("LunarAssault", "Cold Attunement", []),
+    );
+    expect(gainIn("Comet", "Cold Attunement", ["BlessingOfLunaris"]).primary!.percent).toBeCloseTo(
+      25 / 1.265,
+      2,
+    );
+  });
+
+  it("changes nothing without a proven buff in the build", () => {
+    for (const id of ["FreezingMark", "WalkingCalamity", "ManaTempest", "WolfShred"]) {
+      for (const name of ["Cold Attunement", "Elemental Focus"]) {
+        expect(gainIn("LunarAssault", name, [id])).toEqual(gainIn("LunarAssault", name, []));
+        expect(compare("LunarAssault", [name], [id])).toEqual(compare("LunarAssault", [name], []));
+      }
+    }
+  });
+
+  it.each([
+    ["LunarAssault", ["WolfLunarBlessing"]],
+    ["WolfLunarBlessing", []],
+    ["Comet", ["BlessingOfLunaris", "WolfLunarBlessing"]],
+  ] as const)("agrees with the variant comparison for %s with %j", (skillId, others) => {
+    for (const name of ["Cold Attunement", "Elemental Focus"]) {
+      const listed = gainIn(skillId, name, others).primary!;
+      const compared = compare(skillId, [name], others);
+      expect(compared.hitPercentDelta).toBeCloseTo(listed.percent!, 1);
+      expect(compared.reducedBy).toEqual(listed.reducedBy);
+    }
+  });
+
+  it("lets bonuses to Cold work on the extra damage of a physical skill", () => {
+    // Shred itself deals none, only its Ice Fragments do.
+    const buff = (0.59 * 14.6) / 22;
+    expect(compare("WolfShred", ["Elemental Focus"], []).hitPercentDelta).toBe(0);
+    const { hitPercentDelta, breakdown } = compare(
+      "WolfShred",
+      ["Elemental Focus"],
+      ["WolfLunarBlessing"],
+    );
+    expect(hitPercentDelta).toBeCloseTo((25 * buff) / (1 + buff), 1);
+    expect(breakdown).toHaveLength(1);
   });
 });
