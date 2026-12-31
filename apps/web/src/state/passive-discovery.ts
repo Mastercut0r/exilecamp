@@ -134,7 +134,7 @@ export function discoverPassives(
 ): PassiveDiscovery {
   const offense = assessPassives({ tree, buildPlan, catalog });
   const survival = assessSurvival({ tree, buildPlan, catalog });
-  const context = buildPassiveConditionContext(buildPlan, catalog);
+  const context = buildPassiveConditionContext(buildPlan, catalog, tree);
 
   // Nodes that serve both sides appear where most of their effects belong.
   const survivalRanked = new Set(survival.rankedNodeIds);

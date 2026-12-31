@@ -335,8 +335,31 @@ const SKILL_SUBJECT_RULES: readonly (readonly [RegExp, PassiveSkillTopic])[] = [
   [/\bballista\s+skills?\b/i, "ballista"],
   [/\bfragment\s+skills?\b/i, "fragment"],
   [/\bherald\s+skills?\b/i, "herald"],
-  [/\bwarcry\b/i, "warcry"],
+  [/\bwarcr(?:y|ies|ied)\b/i, "warcry"],
 ];
+
+/** Topic of a skill type that PoB2 names as a requirement. */
+const TOPIC_BY_SKILL_TYPE: ReadonlyMap<string, PassiveSkillTopic> = new Map(
+  (
+    [
+      "area",
+      "attack",
+      "ballista",
+      "banner",
+      "channelling",
+      "companion",
+      "grenade",
+      "hazard",
+      "herald",
+      "minion",
+      "slam",
+      "spell",
+      "warcry",
+    ] as const
+  ).flatMap((topic) =>
+    SKILL_TOPIC_TRACES[topic].map((type) => [type, topic] as const),
+  ),
+);
 
 const CHARGE_RULES: readonly (readonly [RegExp, MechanicTag])[] = [
   [/\bendurance\b[^.]*\bcharge/i, "EnduranceCharge"],
@@ -414,6 +437,10 @@ function getLineTopics(
   for (const [re, topic] of SKILL_SUBJECT_RULES) {
     if (re.test(lower)) topics.add(`skill.${topic}`);
   }
+  for (const type of scope.skillTypes) {
+    const topic = TOPIC_BY_SKILL_TYPE.get(type.toLowerCase());
+    if (topic) topics.add(topic === "spell" ? spellTopic : `skill.${topic}`);
+  }
   const anyOf: TopicGroup[] = [];
   for (const condition of line.conditions) {
     const conditionTopics = getConditionTopics(condition);
@@ -426,8 +453,11 @@ function getLineTopics(
   const boosted = new Set<PassiveTopic>();
   for (const effect of offensiveEffects) {
     switch (effect.kind) {
-      case "attackDamage":
       case "attackSpeed":
+        topics.add("skill.attack");
+        if (effect.damageType) topics.add(`damage.${effect.damageType}`);
+        break;
+      case "attackDamage":
       case "attackAreaDamage":
       case "attackAreaOfEffect":
       case "accuracy":
@@ -438,6 +468,7 @@ function getLineTopics(
         break;
       case "castSpeed":
         topics.add("skill.spell");
+        if (effect.damageType) topics.add(`damage.${effect.damageType}`);
         break;
       case "meleeDamage":
         topics.add("skill.melee");
@@ -610,7 +641,12 @@ function analyzeLines(
         utilities:
           drawback || line.target !== "self"
             ? []
-            : UTILITY_RULES.filter(([re]) => re.test(text)).map(([, id]) => id),
+            : unique([
+                ...UTILITY_RULES.filter(([re]) => re.test(text)).map(
+                  ([, id]) => id,
+                ),
+                ...(line.known?.utilities ?? []),
+              ]),
       };
     });
 
@@ -998,7 +1034,11 @@ function assessNode(
 export function createPassiveVerdicts(
   input: PassiveVerdictInput,
 ): (nodeId: number) => PassiveVerdict | undefined {
-  const context = buildPassiveConditionContext(input.buildPlan, input.catalog);
+  const context = buildPassiveConditionContext(
+    input.buildPlan,
+    input.catalog,
+    input.tree,
+  );
   const build = collectBuildTraits(input);
   const cache = new Map<number, PassiveVerdict>();
   return (nodeId) => {

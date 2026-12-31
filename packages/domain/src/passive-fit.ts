@@ -2,14 +2,22 @@ import type { BuildPlan, BuildSkillSlot } from "./build-plan-types.js";
 import { analyzeMacroCombos, resolveSlotMechanics } from "./combo-graph.js";
 import type { ComboCatalog } from "./combo-types.js";
 import type {
+  GeneratedTreeDataset,
   MechanicTag,
   PassiveNode,
+  PassiveStatEffect,
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
 import { resolveBuildProfilePriorities } from "./focus-tags.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import {
+  readPassiveStatEffects,
+  type PassiveLineReading,
+} from "./passive-stat-effects.js";
+import type { SurvivalPillar } from "./passive-survival.js";
+import type { PassiveUtility } from "./passive-verdict.js";
 import { resolveSkillFocus, type SkillFocus } from "./skill-categorization.js";
 
 // ---------------------------------------------------------------------------
@@ -203,6 +211,8 @@ export interface PassiveStatScope {
   readonly requiresMelee: boolean;
   readonly requiresRanged: boolean;
   readonly requiresProjectile: boolean;
+  /** PoB2 skill types. A skill needs all of them. */
+  readonly skillTypes: readonly string[];
 }
 
 export interface ParsedPassiveStatLine {
@@ -215,9 +225,16 @@ export interface ParsedPassiveStatLine {
   readonly scope: PassiveStatScope;
   readonly conditions: readonly PassiveCondition[];
   readonly offensiveEffects: readonly ParsedOffensiveEffect[];
+  /** Only for lines that PoB2 interprets. For the others the text decides. */
+  readonly known?: {
+    readonly pillars: readonly SurvivalPillar[];
+    readonly utilities: readonly PassiveUtility[];
+  };
 }
 
 export interface BuildConditionContext {
+  /** What PoB2 reads from the stat lines of the tree. Every rating has to use the same. */
+  readonly statEffects: GeneratedTreeDataset["statEffects"];
   readonly className: string;
   readonly ascendancyName?: string;
   readonly importedNodeIds: ReadonlySet<number>;
@@ -595,6 +612,7 @@ function extractSkillDamageTypes(
 function buildSlotProfiles(
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
+  tree: PassiveTreeIndex,
 ): {
   readonly slots: readonly ResolvedSlotProfile[];
   readonly context: BuildConditionContext;
@@ -666,7 +684,7 @@ function buildSlotProfiles(
     const isCurse = typesLower.has("curse") || tagsLower.has("curse");
     const isHerald = typesLower.has("herald") || tagsLower.has("herald");
     const isChannelling =
-      typesLower.has("channelled") || tagsLower.has("channelling");
+      typesLower.has("channel") || tagsLower.has("channelling");
     const hasDuration =
       typesLower.has("duration") || tagsLower.has("duration");
     const hasCooldown =
@@ -759,6 +777,7 @@ function buildSlotProfiles(
   }
 
   const context: BuildConditionContext = {
+    statEffects: tree.dataset.statEffects,
     className: buildPlan.meta.className,
     ...(buildPlan.meta.ascendancyName !== undefined
       ? { ascendancyName: buildPlan.meta.ascendancyName }
@@ -779,7 +798,7 @@ function buildSlotProfiles(
 }
 
 /**
- * Builds the `BuildConditionContext` from a `BuildPlan` and `ComboCatalog`.
+ * Builds the `BuildConditionContext` from a `BuildPlan`, `ComboCatalog`, and tree.
  * Exported so #211 (`passive-survival.ts`) can evaluate the exact same
  * conditions (forms, weapons, shield, totem, minion, companion, ascendancy)
  * without duplicating logic.
@@ -787,8 +806,9 @@ function buildSlotProfiles(
 export function buildPassiveConditionContext(
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
+  tree: PassiveTreeIndex,
 ): BuildConditionContext {
-  return buildSlotProfiles(buildPlan, catalog).context;
+  return buildSlotProfiles(buildPlan, catalog, tree).context;
 }
 
 // ---------------------------------------------------------------------------
@@ -1305,9 +1325,15 @@ interface StaticParsedStatLine {
   readonly scope: PassiveStatScope;
   readonly conditionTemplates: readonly StaticConditionTemplate[];
   readonly offensiveEffects: readonly ParsedOffensiveEffect[];
+  readonly known?: ParsedPassiveStatLine["known"];
 }
 
-const STATIC_STAT_PARSE_CACHE = new Map<string, StaticParsedStatLine>();
+/** Per tree, because the same line may be interpreted in one and not in another. */
+const STATIC_STAT_PARSE_CACHE = new WeakMap<
+  NonNullable<GeneratedTreeDataset["statEffects"]>,
+  Map<string, StaticParsedStatLine>
+>();
+const NO_STAT_EFFECTS: NonNullable<GeneratedTreeDataset["statEffects"]> = {};
 
 function extractStatScope(lower: string): PassiveStatScope {
   const requiresSpell =
@@ -1331,6 +1357,7 @@ function extractStatScope(lower: string): PassiveStatScope {
     requiresMelee,
     requiresRanged,
     requiresProjectile,
+    skillTypes: [],
   };
 }
 
@@ -1430,10 +1457,8 @@ function extractStaticConditionTemplates(
   return templates;
 }
 
-function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
-  const cached = STATIC_STAT_PARSE_CACHE.get(raw);
-  if (cached) return cached;
-
+/** Text patterns: the only source for conditions, and for effects that PoB2 does not know. */
+function parseStatLineText(raw: string): StaticParsedStatLine {
   const lower = raw.toLowerCase();
   const scope = extractStatScope(lower);
 
@@ -1561,7 +1586,122 @@ function getStaticParsedStatLine(raw: string): StaticParsedStatLine {
     };
   }
 
-  STATIC_STAT_PARSE_CACHE.set(raw, parsed);
+  return parsed;
+}
+
+/** Limits that PoB2 leaves out, e.g. "60% chance for Lightning Skills to Chain ...". */
+const DAMAGE_TYPE_SKILLS_RE =
+  /\b(?:elemental|cold|fire|lightning|chaos|physical)\s+(?:skills|spells?)\b/i;
+
+/** PoB2 does not always say which skills or enemies an effect is limited to. */
+function isLimitLost(
+  text: StaticParsedStatLine,
+  reading: PassiveLineReading,
+  effects: readonly PassiveStatEffect[],
+): boolean {
+  if (reading.isDrawback) return false;
+  if (
+    reading.skillTypes.length === 0 &&
+    SPECIFIC_UNOWNED_SKILL_RE.test(text.lower)
+  ) {
+    return true;
+  }
+  if (
+    DAMAGE_TYPE_SKILLS_RE.test(text.lower) &&
+    reading.offense.length > 0 &&
+    reading.offense.every(({ damageType }) => damageType === undefined)
+  ) {
+    return true;
+  }
+  // "Enemies you Electrocute have ...": the planner does not know this state.
+  return (
+    text.conditionTemplates.length === 0 &&
+    effects.some(({ actor }) => actor === "enemy") &&
+    reading.offense.some(({ kind }) => kind !== "mechanic")
+  );
+}
+
+const EFFECT_GROUP_RE = /\b(?:ailments|immobilisation)\b/i;
+
+/**
+ * PoB2 knows better than the patterns what a line does. The patterns still tell when it applies, and
+ * which mechanics it builds on, e.g. "against Frozen Enemies" or "Every Rage also grants ...".
+ */
+function applyReading(
+  text: StaticParsedStatLine,
+  reading: PassiveLineReading,
+): StaticParsedStatLine {
+  const { pillars, utilities } = reading;
+  const known = { pillars, utilities };
+  const scope = { ...text.scope, skillTypes: reading.skillTypes };
+  if (reading.isDrawback) {
+    return {
+      ...text,
+      scope,
+      domain: "drawback",
+      isDrawback: true,
+      offensiveEffects: [],
+      known,
+    };
+  }
+
+  const isGroup = EFFECT_GROUP_RE.test(text.lower);
+  const offensiveEffects = reading.offense.map((effect) =>
+    isGroup && effect.kind === "mechanic"
+      ? { ...effect, isGroupMember: true as const }
+      : effect,
+  );
+  for (const effect of text.offensiveEffects) {
+    if (
+      effect.kind === "mechanic" &&
+      !offensiveEffects.some(({ mechanic }) => mechanic === effect.mechanic)
+    ) {
+      offensiveEffects.push(effect);
+    }
+  }
+  return {
+    ...text,
+    // "... when you kill an Enemy" still protects the player.
+    target:
+      text.target === "enemy" && pillars.length > 0 ? "self" : text.target,
+    scope,
+    conditionTemplates: text.conditionTemplates.some((c) => c.kind === "weapon")
+      ? text.conditionTemplates
+      : [
+          ...text.conditionTemplates,
+          ...reading.weapons.map((value) => ({ kind: "weapon" as const, value })),
+        ],
+    domain:
+      offensiveEffects.length > 0
+        ? "offensive"
+        : pillars.length > 0
+          ? "defensive"
+          : "utility",
+    isDrawback: false,
+    offensiveEffects,
+    known,
+  };
+}
+
+function getStaticParsedStatLine(
+  raw: string,
+  statEffects = NO_STAT_EFFECTS,
+): StaticParsedStatLine {
+  let cache = STATIC_STAT_PARSE_CACHE.get(statEffects);
+  if (!cache) {
+    cache = new Map();
+    STATIC_STAT_PARSE_CACHE.set(statEffects, cache);
+  }
+  let parsed = cache.get(raw);
+  if (!parsed) {
+    parsed = parseStatLineText(raw);
+    const effects = statEffects[raw];
+    const reading = effects && readPassiveStatEffects(effects);
+    if (reading && !isLimitLost(parsed, reading, effects)) {
+      parsed = applyReading(parsed, reading);
+    }
+    cache.set(raw, parsed);
+  }
   return parsed;
 }
 
@@ -1644,7 +1784,7 @@ export function parsePassiveStatLine(
   statIndex: number,
   context: BuildConditionContext,
 ): ParsedPassiveStatLine {
-  const staticParsed = getStaticParsedStatLine(raw);
+  const staticParsed = getStaticParsedStatLine(raw, context.statEffects);
   const conditions = resolveConditionTemplates(
     staticParsed.conditionTemplates,
     context,
@@ -1660,12 +1800,17 @@ export function parsePassiveStatLine(
     scope: staticParsed.scope,
     conditions,
     offensiveEffects: staticParsed.offensiveEffects,
+    ...(staticParsed.known ? { known: staticParsed.known } : {}),
   };
 }
 
 // ---------------------------------------------------------------------------
 // Skill Matching & Focus Goal Matching
 // ---------------------------------------------------------------------------
+
+const CONDITION_OF_SKILL_TYPE: Readonly<
+  Record<string, PassiveConditionKind | undefined>
+> = { Shapeshift: "form", ShieldSkill: "shield" };
 
 function lineMatchesSlotConstraints(
   line: ParsedPassiveStatLine,
@@ -1682,6 +1827,13 @@ function lineMatchesSlotConstraints(
   if (line.scope.requiresMelee && !slot.isMelee) return false;
   if (line.scope.requiresRanged && !slot.isRanged) return false;
   if (line.scope.requiresProjectile && !slot.isProjectile) return false;
+  const lacksSkillType = line.scope.skillTypes.some((type) => {
+    if (slot.skill.skillTypes.includes(type)) return false;
+    // Without any such skill in the build, the unmet condition already says so.
+    const kind = CONDITION_OF_SKILL_TYPE[type];
+    return !line.conditions.some((c) => c.kind === kind && c.state !== "met");
+  });
+  if (lacksSkillType) return false;
 
   // Form constraints: specific forms ("in Wolf form") restrict to slots of that form,
   // while generic "while Shapeshifted" is a player state active across all skills while transformed.
@@ -1754,11 +1906,10 @@ function matchEffectToSlot(
     case "skillSpeed":
       return "direct";
     case "attackSpeed":
-      return slot.isAttack && slot.hasAttackOrCastTime ? "direct" : undefined;
     case "castSpeed":
-      return slot.isSpell && slot.hasAttackOrCastTime ? "direct" : undefined;
     case "attackAndCastSpeed":
-      return (slot.isAttack || slot.isSpell) &&
+      return ((slot.isAttack && effect.kind !== "castSpeed") ||
+        (slot.isSpell && effect.kind !== "attackSpeed")) &&
         slot.hasAttackOrCastTime &&
         (!effect.damageType || slot.damageTypes.has(effect.damageType))
         ? "direct"
@@ -1838,6 +1989,8 @@ function collectMatchedFocusGoals(
               e.kind === "extraDamage" ||
               e.kind === "penetration" ||
               e.kind === "skillLevel" ||
+              e.kind === "attackSpeed" ||
+              e.kind === "castSpeed" ||
               e.kind === "attackAndCastSpeed") &&
             (e.damageType === dt ||
               (e.damageType === "Elemental" &&
@@ -2002,7 +2155,7 @@ export function assessPassives(
   input: AssessPassivesInput,
 ): AssessPassivesResult {
   const { tree, buildPlan, catalog } = input;
-  const { slots, context } = buildSlotProfiles(buildPlan, catalog);
+  const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
   const slotById = new Map<string, ResolvedSlotProfile>(
     slots.map((s) => [s.slot.id, s]),
   );

@@ -52,6 +52,11 @@ import {
   resolveGemIconPath,
   type GemIconLookup,
 } from "./parse-repoe-icons.js";
+import {
+  collectPlannerStatLines,
+  parseModCache,
+  parseModNames,
+} from "./parse-mod-cache.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import {
   cleanSupportDescriptionText,
@@ -846,6 +851,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
         (node.kind === "notable" ? notableNames.get(node.id) : undefined);
       return de ? { ...node, localizedName: { en: node.name, de } } : node;
     }),
+    statEffects: parseModCache(
+      loaded.get("src/Data/ModCache.lua")!,
+      collectPlannerStatLines(parsedTree.nodes),
+      parseModNames(loaded.get("src/Data/Global.lua")!),
+    ),
   };
 
   const scalingGlossaryDataset = buildScalingGlossaryDataset(

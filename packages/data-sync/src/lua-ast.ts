@@ -112,7 +112,7 @@ function decodeLuaString(node: luaparse.StringLiteral): string {
   });
 }
 
-function evalScalar(node: LuaExpression): string | number | boolean | null | undefined {
+export function evalScalar(node: LuaExpression): string | number | boolean | null | undefined {
   switch (node.type) {
     case "StringLiteral":
       return decodeLuaString(node);
