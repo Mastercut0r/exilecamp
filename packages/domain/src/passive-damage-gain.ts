@@ -422,8 +422,10 @@ export function createPassiveDamageGains({
       // A part of the bonus would be missing, so there is no upper bound.
       if (line === "unclear") return [];
       const { conditions } = parsePassiveStatLine(stat, index, context);
+      // `coversWeapon` checks "with Bows" for each skill, but not "while Dual Wielding".
       const isMissing = conditions.some(
-        ({ kind, state }) => state === "missing" && kind !== "weapon",
+        ({ kind, state }) =>
+          state === "missing" && !(kind === "weapon" && line.weapon !== undefined),
       );
       if (!isMissing) own.push(line);
     }

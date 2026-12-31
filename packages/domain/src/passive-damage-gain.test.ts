@@ -319,6 +319,10 @@ describe("createPassiveDamageGains (#279)", () => {
     expect(measure({ own, route: [LIFE], build: withSkill("Contagion") })).toEqual([]);
     // Nothing in this build shapeshifts
     expect(measure({ own: [BEAR], route: [LIFE], build: fireball })).toEqual([]);
+    // A talisman takes both hands
+    expect(
+      measure({ own: ["20% increased Attack Damage while Dual Wielding"], route: [LIFE] }),
+    ).toEqual([]);
     // Lines of other passives still count for imported nodes alone.
     expect(single({ own, imported: ["25% increased Damage"] }).fromRoute).toBe(25);
   });

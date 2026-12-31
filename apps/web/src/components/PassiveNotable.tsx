@@ -287,7 +287,7 @@ export interface PassiveNotableGroupMarkerProps
   }[];
 }
 
-/** One trigger for several notables. Its tooltip shows them all, without the reasons. */
+/** One trigger for several notables. Its tooltip shows them all, without the reasons and gains. */
 export function PassiveNotableGroupMarker({
   title,
   entries,
@@ -311,7 +311,7 @@ export function PassiveNotableGroupMarker({
             >
               <p className="text-[11px] text-ink-secondary">{note}</p>
               <PassiveNotableCard
-                info={{ ...info, reason: undefined }}
+                info={{ ...info, reason: undefined, damageGains: undefined }}
                 locale={locale}
               />
             </div>
