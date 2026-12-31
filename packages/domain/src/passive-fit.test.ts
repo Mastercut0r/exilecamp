@@ -160,6 +160,49 @@ describe("parsePassiveStatLine (target, sign, drawback, and domain table tests)"
   });
 });
 
+describe("drawbacks (#259)", () => {
+  const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, realCatalog, treeIndex);
+  // Without PoB2's reading only the text patterns are left. Both have to agree.
+  const textOnly = { ...context, statEffects: undefined };
+
+  it.each([
+    ["Never deal Critical Hits", true],
+    ["-10% to all Elemental Resistances", true],
+    ["You have no Spirit", true],
+    ["Energy Shield does not Recharge", true],
+    ["You deal no Damage over Time", true],
+    ["50% reduced bonuses gained from Equipped Focus", true],
+    ["No inherent Mana Regeneration", true],
+    ["30% less effects of Rage", true],
+    ["10% reduced Flask Charges used", false],
+    ["4% reduced Flask Charges used from Mana Flasks", false],
+    ["Enemies you Curse are Hindered, with 15% reduced Movement Speed", false],
+    ["-1 second to base Energy Shield Recharge delay", false],
+  ])("%s: %s", (raw, expected) => {
+    for (const lineContext of [context, textOnly]) {
+      const line = parsePassiveStatLine(raw, 0, lineContext);
+      expect(line.isDrawback).toBe(expected);
+      if (expected) expect(line).toMatchObject({ domain: "drawback", offensiveEffects: [] });
+    }
+  });
+
+  it("does not recommend a passive for what it takes away", () => {
+    // Its other lines do not help this build, "You deal no Damage over Time" hurts it.
+    const withering = treeIndex.dataset.nodes.find(
+      ({ name }) => name === "Withering Disintegration",
+    )!;
+    const { fits } = assessPassives({
+      tree: treeIndex,
+      catalog: realCatalog,
+      buildPlan: {
+        ...REFERENCE_WOLF_BUILD,
+        skillSlots: [{ id: "a", role: "payoff", skillId: "EssenceDrain", variants: [] }],
+      },
+    });
+    expect(fits.get(withering.id)?.benefits ?? []).toEqual([]);
+  });
+});
+
 describe("lines of ascendancy notables (#319)", () => {
   const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, realCatalog, treeIndex);
   const kinds = (raw: string) =>

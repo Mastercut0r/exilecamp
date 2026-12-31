@@ -102,25 +102,13 @@ const UTILITY_RULES: readonly (readonly [RegExp, PassiveUtility])[] = [
 // Drawbacks
 // ---------------------------------------------------------------------------
 
-/** Downsides that the shared parser does not flag. It also drives the order of suggestions. */
-const FURTHER_DRAWBACK_RE =
-  /^-\d+(?:\.\d+)?%?\s+(?:to|increased)\b|\bincreased\s+life\s+cost\s+of\s+skills\b|\bslower\s+start\s+of\b|\bis\s+halved\b|\b(?:less|reduced)\s+(?:spirit|presence\s+area)\b|\byou\s+have\s+no\s+(?:spirit|mana)\b|\bcosts\s+are\s+doubled\b|\b(?:less|reduced)\s+reservation\s+efficiency\b|\bnever\s+deal\b|\bdeal\s+no\b|\bno\s+rage\s+effect\b|\bchance\s+to\s+evade\s+is\s+unlucky\b|\bdoes\s+not\s+recharge\b|^lose\s+\d+%|^leech\s+life\s+.*\b(?:slower|less\s+quickly)\b|\btriple\s+attribute\s+requirements\b|\bcannot\s+avoid\s+damage\b|\breduced\s+(?:magnitude\s+of\s+)?poison\b|\breduced\s+curse\s+duration\b|\bdouble\s+activation\s+delay\b|\brecovery\s+period\s+expires\s+\d+%\s+slower\b|\bless\s+effect\s+of\s+archon\b|\bless\s+bonuses\s+gained\b|\bdo\s+not\s+affect\s+allies\b|\breflected\s+back\s+to\s+you\b|\balso\s+applied\s+to\s+you\b|\bincreased\s+movement\s+speed\s+penalty\b|\bless\s+(?:recovery|duration)\b|\bfaster\s+start\s+of\s+inherent\s+rage\s+loss\b/i;
-/** Flagged by the shared parser, but they weaken enemies or save charges. */
-const NOT_A_DRAWBACK_RE =
-  /\breduced\s+flask\s+charges\s+used\b|\bof\s+targets\b|\benemies\s+you\s+curse\b/i;
-
-const isDrawback = (line: ParsedPassiveStatLine) =>
-  line.isDrawback
-    ? !NOT_A_DRAWBACK_RE.test(line.lower)
-    : line.target !== "enemy" && FURTHER_DRAWBACK_RE.test(line.lower);
-
-/** Every stat line that is a downside. `PassiveVerdict` only lists those that start a sentence. */
+/** Every stat line that is a downside, as the shared parser flags it. */
 export function findDrawbackStatIndexes(
   stats: readonly string[],
   context: BuildConditionContext,
 ): number[] {
   return parsePassiveStatLines(stats, context)
-    .filter(isDrawback)
+    .filter(({ isDrawback }) => isDrawback)
     .map(({ statIndex }) => statIndex);
 }
 
@@ -132,7 +120,6 @@ const isBlocking = ({ state }: PassiveCondition) =>
   state === "missing" || state === "open";
 
 interface AnalyzedLine extends PassiveSentence {
-  readonly isDrawback: boolean;
   readonly pillars: readonly SurvivalPillar[];
   readonly utilities: readonly PassiveUtility[];
 }
@@ -148,14 +135,12 @@ function analyzeLines(
     build,
   ).map((sentence) => {
     const { line, text } = sentence;
-    const drawback = isDrawback(line);
     return {
       ...sentence,
-      ...(drawback ? { topicGroups: [], topics: [] } : {}),
-      isDrawback: drawback,
+      ...(line.isDrawback ? { topicGroups: [], topics: [] } : {}),
       pillars: extractSurvivalPillarsFromLine(line),
       utilities:
-        drawback || line.target !== "self"
+        line.isDrawback || line.target !== "self"
           ? []
           : unique([
               ...UTILITY_RULES.filter(([re]) => re.test(text)).map(([, id]) => id),
@@ -472,14 +457,13 @@ function assessNode(
       ({
         line,
         statIndexes,
-        isDrawback: harmful,
         pillars,
         topics,
         utilities,
         unratedSubject,
         isOffensive,
       }) =>
-        !harmful &&
+        !line.isDrawback &&
         !(unratedSubject && isOffensive) &&
         pillars.length === 0 &&
         topics.length === 0 &&
@@ -515,9 +499,8 @@ function assessNode(
       context,
     ),
     conflictsWithGoals: survival.conflictsWithGoals,
-    drawbackStatIndexes: lines
-      .filter((entry) => entry.isDrawback)
-      .map(({ line }) => line.statIndex),
+    // Not from `lines`, which leave out what goes on in lower case below a heading.
+    drawbackStatIndexes: findDrawbackStatIndexes(node.stats, context),
   };
 }
 

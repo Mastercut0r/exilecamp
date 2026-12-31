@@ -24,7 +24,6 @@ import { assessSurvival } from "./passive-survival.js";
 import {
   PASSIVE_VERDICTS,
   createPassiveVerdicts,
-  findDrawbackStatIndexes,
   normalizePassiveQuery,
   searchPassivesByName,
   type PassiveVerdict,
@@ -810,28 +809,28 @@ describe("searchPassivesByName", () => {
   });
 });
 
-describe("findDrawbackStatIndexes (#321)", () => {
-  it("finds all lines the verdicts list, and only a few more", () => {
-    const input = { tree, buildPlan: REFERENCE_WOLF_BUILD, catalog };
-    const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, catalog, tree);
-    const getVerdict = createPassiveVerdicts({
-      ...input,
-      fits: assessPassives(input).fits,
-      survival: assessSurvival(input).fits,
-    });
+describe("drawbacks (#259)", () => {
+  it.each([
+    ["wolf", REFERENCE_WOLF_BUILD],
+    ["bow", REFERENCE_BOW_BUILD],
+  ] as const)("are the same in the suggestions and in the search (%s)", (_, buildPlan) => {
+    const input = { tree, buildPlan, catalog };
+    const offense = assessPassives(input).fits;
+    const survival = assessSurvival(input).fits;
+    const getVerdict = createPassiveVerdicts({ ...input, fits: offense, survival });
     let found = 0;
-    const further: string[] = [];
-    for (const node of mainNodes) {
-      const verdict = getVerdict(node.id);
-      // Nodes with a variant for the class have other lines.
-      if (!verdict || node.classVariants) continue;
-      const indexes = findDrawbackStatIndexes(node.stats, context);
-      expect(indexes, node.name).toEqual(expect.arrayContaining([...verdict.drawbackStatIndexes]));
-      if (indexes.length > verdict.drawbackStatIndexes.length) further.push(node.name);
-      found += indexes.length;
+    for (const { id, name } of mainNodes) {
+      const verdict = getVerdict(id);
+      if (!verdict) continue;
+      expect(offense.get(id)?.drawbacks, name).toEqual(verdict.drawbackStatIndexes);
+      expect(survival.get(id)?.drawbacks, name).toEqual(verdict.drawbackStatIndexes);
+      found += verdict.drawbackStatIndexes.length;
     }
-    expect(found).toBeGreaterThan(0);
-    // Its last line goes on in lower case.
-    expect(further).toEqual(["Wildsurge Incantation"]);
+    expect(found).toBeGreaterThan(50);
+  });
+
+  it("include lines that go on in lower case below a heading", () => {
+    // "Storm and Plant Spells:" ... "have 75% less duration"
+    expect(wolf.byName("Wildsurge Incantation").drawbackStatIndexes).toEqual([3]);
   });
 });
