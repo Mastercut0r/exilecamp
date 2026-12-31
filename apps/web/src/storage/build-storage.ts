@@ -1,8 +1,6 @@
-import {
-  BUILD_PLAN_SCHEMA_VERSION,
-  validateBuildPlan,
-  type BuildPlan,
-} from "@poe2-planner/domain";
+import { BUILD_PLAN_SCHEMA_VERSION, type BuildPlan } from "@poe2-planner/domain";
+import { addBackup, readBackups, removeBackups } from "./builds-backup";
+import { readStoredBuilds } from "./stored-builds";
 
 export const BUILDS_STORAGE_KEY = "poe2-planner:builds:v1";
 export const SUPPORT_LAB_SLOTS_STORAGE_KEY =
@@ -13,11 +11,19 @@ export type RememberedSupportSlotsByBuildId = Readonly<Record<string, string>>;
 export interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem(key: string): void;
 }
 
 export interface PersistedBuildsState {
   readonly builds: readonly BuildPlan[];
   readonly activeBuildId: string | null;
+}
+
+export interface UnreadableBuilds {
+  /** The original texts from the storage, oldest first. */
+  readonly rawTexts: readonly string[];
+  /** False while the backup failed. The stored builds are not overwritten then. */
+  readonly secured: boolean;
 }
 
 interface StoredEnvelope {
@@ -69,64 +75,35 @@ export function generateVariantId(): string {
 }
 
 /**
- * Loads builds from localStorage safely.
- * Corrupt JSON or invalid individual build entries are skipped rather than crashing the app.
+ * What this session wrote last. Its own state may always be replaced, which
+ * also saves checking it again on every change.
+ */
+let lastWrittenRaw: string | null = null;
+
+function canBeReplaced(raw: string): boolean {
+  return raw === lastWrittenRaw || readStoredBuilds(raw).complete;
+}
+
+/**
+ * Loads the readable builds from localStorage without changing it. Builds that
+ * cannot be read are backed up by `savePersistedBuilds` before it overwrites them.
  */
 export function loadPersistedBuilds(
   storage: StorageLike | null = getDefaultStorage(),
 ): PersistedBuildsState {
-  if (!storage) {
-    return { builds: [], activeBuildId: null };
-  }
-
   let raw: string | null = null;
   try {
-    raw = storage.getItem(BUILDS_STORAGE_KEY);
+    raw = storage?.getItem(BUILDS_STORAGE_KEY) ?? null;
   } catch {
-    return { builds: [], activeBuildId: null };
+    // Same as an empty storage. Saving fails as well while it cannot be read.
   }
-
-  if (!raw) {
-    return { builds: [], activeBuildId: null };
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { builds: [], activeBuildId: null };
-  }
-
-  if (typeof parsed !== "object" || parsed === null) {
-    return { builds: [], activeBuildId: null };
-  }
-
-  const record = parsed as Record<string, unknown>;
-  const rawBuilds = Array.isArray(record.builds) ? record.builds : [];
-  const validBuilds: BuildPlan[] = [];
-  const seenIds = new Set<string>();
-
-  for (const entry of rawBuilds) {
-    const result = validateBuildPlan(entry);
-    if (!result.ok) continue;
-    if (seenIds.has(result.buildPlan.id)) continue;
-    seenIds.add(result.buildPlan.id);
-    validBuilds.push(result.buildPlan);
-  }
-
-  const rawActiveId =
-    typeof record.activeBuildId === "string" ? record.activeBuildId : null;
-  const activeBuildId =
-    rawActiveId !== null && seenIds.has(rawActiveId)
-      ? rawActiveId
-      : (validBuilds[0]?.id ?? null);
-
-  return {
-    builds: validBuilds,
-    activeBuildId,
-  };
+  return raw ? readStoredBuilds(raw).state : { builds: [], activeBuildId: null };
 }
 
+/**
+ * Saves the builds. If the storage holds builds that cannot be read, they are
+ * backed up first. Without a backup nothing is overwritten.
+ */
 export function savePersistedBuilds(
   state: PersistedBuildsState,
   storage: StorageLike | null = getDefaultStorage(),
@@ -140,7 +117,52 @@ export function savePersistedBuilds(
   };
 
   try {
-    storage.setItem(BUILDS_STORAGE_KEY, JSON.stringify(envelope));
+    const current = storage.getItem(BUILDS_STORAGE_KEY);
+    if (current && !canBeReplaced(current) && !addBackup(storage, current)) {
+      return false;
+    }
+    const next = JSON.stringify(envelope);
+    storage.setItem(BUILDS_STORAGE_KEY, next);
+    lastWrittenRaw = next;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Returns the backed up builds and those that still need a backup. */
+export function getUnreadableBuilds(
+  storage: StorageLike | null = getDefaultStorage(),
+): UnreadableBuilds | null {
+  if (!storage) return null;
+  try {
+    const backups = readBackups(storage);
+    const current = storage.getItem(BUILDS_STORAGE_KEY);
+    if (current && !backups.includes(current) && !canBeReplaced(current)) {
+      return { rawTexts: [...backups, current], secured: false };
+    }
+    return backups.length > 0 ? { rawTexts: backups, secured: true } : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Deletes exactly this data, from the backup and, if it could not be backed
+ * up, from the stored state. Only for an explicit choice of the user. Readable
+ * builds in that state have to be saved again afterwards.
+ */
+export function discardUnreadableBuilds(
+  unreadable: UnreadableBuilds,
+  storage: StorageLike | null = getDefaultStorage(),
+): boolean {
+  if (!storage) return false;
+  try {
+    removeBackups(storage, unreadable.rawTexts);
+    const current = storage.getItem(BUILDS_STORAGE_KEY);
+    if (current && unreadable.rawTexts.includes(current)) {
+      storage.removeItem(BUILDS_STORAGE_KEY);
+    }
     return true;
   } catch {
     return false;

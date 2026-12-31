@@ -14,6 +14,7 @@
   - `data/generated/`: Im Repo eingecheckt für Zero-Setup-Offline-Start, **niemals manuell editieren** – nur durch `pnpm sync-data` erzeugen. Keine volatilen Zeitstempel in generierten JSONs; alle Listen deterministisch sortieren.
   - `data/curated/`: Menschenlesbare YAML-Overrides (PR-freundlich, per Schema validiert).
   - `apps/web`: React + TypeScript + Vite + Tailwind CSS v4 SPA. Alle neuen UI-Features und Umbauten nutzen verpflichtend die zentralen Tokens aus `apps/web/src/index.css` und die UI-Primitives aus `apps/web/src/components/ui/` gemäß `docs/DESIGN_SYSTEM.md` (keine neuen Ad-hoc-Button-Styles oder ovalen `rounded-full`-Text-Pills).
+- **Gespeicherte Builds nie still verwerfen:** Builds nur über `loadPersistedBuilds` und `savePersistedBuilds` lesen und schreiben. Nicht lesbare Daten sichert `savePersistedBuilds` vor dem Überschreiben (`builds-backup.ts`). Wer `BUILD_PLAN_SCHEMA_VERSION` erhöht, ergänzt eine Migration in `apps/web/src/storage/stored-builds.ts`.
 - **Keine exakte PoB-DPS-Engine nachbauen:** Support-Vergleiche nutzen transparente, erklärbare Orientierungsfaktoren und mehrdimensionale Spielgefühl-Profile.
 
 ## Monorepo- & Code-Konventionen
@@ -53,3 +54,4 @@
 - `pnpm typecheck` & `pnpm build` (alle Packages + Produktions-Bundle grün)
 - Bei Daten-Pipeline-Änderungen: `pnpm sync-data --offline` (nutzt lokalen Cache unter `packages/data-sync/.cache/`) und Determinismus prüfen
 - Bei Änderungen an `data/curated/`: `pnpm validate-curated`
+- **PR-Check:** Bei jedem Pull Request gegen `main` führt `.github/workflows/checks.yml` `pnpm test`, `pnpm build` und `pnpm validate-curated` aus. Erst mergen, wenn alle drei Jobs grün sind (`gh pr checks <nr>`). Der Deploy auf `main` ruft denselben Workflow auf und veröffentlicht nur, wenn er grün ist. Neue Prüfungen deshalb nur dort ergänzen.

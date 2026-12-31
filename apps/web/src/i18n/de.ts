@@ -923,6 +923,17 @@ export const DE_MESSAGES: UiMessages = {
   storage: {
     saveErrorBanner:
       "Änderungen konnten nicht im Browser-Speicher gesichert werden (localStorage evtl. voll oder blockiert).",
+    unreadableTitle: "Gespeicherte Builds konnten nicht geladen werden",
+    unreadableSecured:
+      "Der Planer kann deine gespeicherten Builds ganz oder teilweise nicht lesen. Die ursprünglichen Daten sind in diesem Browser gesichert. Dieser Hinweis erscheint bei jedem Start, bis du die Sicherung löschst.",
+    unreadableNotSecured:
+      "Der Planer kann deine gespeicherten Builds ganz oder teilweise nicht lesen und die ursprünglichen Daten nicht sichern. Vermutlich ist der Browser-Speicher voll. Damit sie erhalten bleiben, werden neue Änderungen nicht gespeichert. Lade die Rohdaten herunter und lösche sie danach hier, um wieder zu speichern.",
+    unreadableDownload: "Rohdaten herunterladen",
+    unreadableDeleteBackup: "Sicherung löschen",
+    unreadableDeleteRaw: "Rohdaten löschen",
+    unreadableDeletePrompt: "Nicht lesbare Daten endgültig löschen?",
+    unreadableClose: "Schließen",
+    unreadableDeletedToast: "Nicht lesbare Daten gelöscht.",
     buildCreatedToast: "Build angelegt.",
     buildDuplicatedToast: "Build dupliziert.",
     buildDeletedToast: "Build gelöscht.",

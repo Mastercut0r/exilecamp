@@ -46,12 +46,14 @@ import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { PassivePlanner } from "./components/PassivePlanner";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
+import { UnreadableBuildsNotice } from "./components/UnreadableBuildsNotice";
 import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
 import { WorkspaceTabPanel } from "./components/WorkspaceTabPanel";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
+import { useBuildPersistence } from "./state/use-build-persistence";
 import { useGrantedSkills } from "./state/use-granted-skills";
 import { usePlannedPassives } from "./state/use-planned-passives";
 import {
@@ -69,7 +71,6 @@ import {
   generateSlotId,
   loadPersistedBuilds,
   loadRememberedSupportSlots,
-  savePersistedBuilds,
   saveRememberedSupportSlots,
   type PersistedBuildsState,
   type RememberedSupportSlotsByBuildId,
@@ -119,7 +120,7 @@ function PlannerApp() {
   const [store, setStore] = useState<PersistedBuildsState>(() =>
     loadPersistedBuilds(),
   );
-  const [storageSaveError, setStorageSaveError] = useState(false);
+  const persistence = useBuildPersistence(store);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [importExportTab, setImportExportTab] = useState<
     "import" | "export" | null
@@ -152,11 +153,6 @@ function PlannerApp() {
     () => new Set(POE2_SKILLS.map((skill) => skill.id)),
     [],
   );
-
-  useEffect(() => {
-    const saved = savePersistedBuilds(store);
-    setStorageSaveError(!saved);
-  }, [store]);
 
   useEffect(() => {
     saveRememberedSupportSlots(rememberedSupportSlots);
@@ -482,7 +478,20 @@ function PlannerApp() {
         }
       />
 
-      {storageSaveError && (
+      {persistence.unreadableBuilds !== null && (
+        <UnreadableBuildsNotice
+          unreadableBuilds={persistence.unreadableBuilds}
+          messages={messages}
+          onDiscard={() => {
+            if (persistence.discardUnreadable()) {
+              showToast(messages.storage.unreadableDeletedToast);
+            }
+          }}
+          onClose={persistence.dismissUnreadable}
+        />
+      )}
+
+      {persistence.saveFailed && (
         <div
           role="alert"
           className="border-b border-accent-crimson-rim/60 bg-[#2e0f0f]/85 px-4 py-2 text-center text-xs font-medium text-[#f8d8d4]"
