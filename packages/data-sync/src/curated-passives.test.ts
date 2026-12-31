@@ -26,7 +26,7 @@ describe("passives.yaml (#323)", () => {
 
   it.each([
     ["no English text", 'nodeId: 1, name: A, lines: [x], fitsWhen: { de: "Text" }'],
-    ["no lines", 'nodeId: 1, name: A, lines: [], fitsWhen: { en: "Text" }'],
+    ["no lines", 'nodeId: 1, name: A, fitsWhen: { en: "Text" }'],
     ["an unknown topic", `${VALID}, requires: [[skill.dance]]`],
     ["an unknown goal", `${VALID}, helps: { goals: [Dance] }`],
     ["help that names nothing", `${VALID}, helps: { atTimes: true }`],
@@ -40,6 +40,16 @@ describe("passives.yaml (#323)", () => {
     expect(() =>
       parseCuratedPassivesYaml(`schemaVersion: 1\npassives:\n  - { ${VALID} }\n  - { ${VALID} }`),
     ).toThrow(/Duplicate entry/);
+  });
+
+  it("tells options with the same name apart by choiceId", () => {
+    const options = [2, 3].map((id) => `  - { ${VALID}, choiceId: ${id} }`);
+    const file = (...lines: string[]) =>
+      parseCuratedPassivesYaml(["schemaVersion: 1", "passives:", ...lines].join("\n"));
+    expect(buildCuratedPassives(file(options[1]!, options[0]!)).map((e) => e.choiceId)).toEqual([
+      2, 3,
+    ]);
+    expect(() => file(options[0]!, options[0]!)).toThrow(/Duplicate entry.*option 2/);
   });
 
   it("sorts entries regardless of their order in the file", () => {
@@ -79,7 +89,27 @@ describe("passives.yaml (#323)", () => {
     ).not.toThrow();
   });
 
+  it("accepts empty lines only if the data has none", () => {
+    const entry = VALID.replace("[x]", "[]");
+    expect(() => validate(entry, [{ ...node, stats: [] }])).not.toThrow();
+    expect(() => validate(entry, [node])).toThrow(/Missing lines.*1 "A"/);
+  });
+
+  const twins = {
+    ...node,
+    choices: [
+      { id: 2, name: "A", stats: ["x"] },
+      { id: 3, name: "A", stats: ["y"] },
+    ],
+  };
+  it("checks the lines of exactly the chosen option", () => {
+    expect(() => validate(`${VALID}, choiceId: 2`, [twins])).not.toThrow();
+  });
+
   it.each<[string, string, Partial<PassiveNode>[], RegExp]>([
+    ["a line of another option", `${VALID}, choiceId: 3`, [twins], /Unknown stat line.*option 3/],
+    ["a missing option", `${VALID}, choiceId: 4`, [twins], /Unknown choiceId/],
+    ["an option of a node without any", `${VALID}, choiceId: 2`, [node], /Unknown choiceId/],
     ["a missing node", VALID, [], /Unknown nodeId.*1 "A"/],
     ["a renamed node", VALID, [{ ...node, name: "B" }], /Unknown name/],
     ["a changed line", VALID, [{ ...node, stats: ["y"] }], /Unknown stat line.*"x"/],

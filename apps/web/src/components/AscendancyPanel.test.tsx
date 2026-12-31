@@ -97,6 +97,8 @@ async function renderPanel(plan: BuildPlan, locale: SupportedLocale = "de") {
   build = plan;
   await act(async () => root.render(<Panel locale={locale} />));
 }
+const HEIST = idOf("The Grand Heist", "Infiltrator");
+const PERFECTION = 15108;
 const nodeOrder = () =>
   [...host.querySelectorAll<HTMLElement>("[data-testid^='ascendancy-node-']")].map(
     (node) => node.dataset.testid,
@@ -195,6 +197,22 @@ describe("comparison of ascendancies (#321)", () => {
     const open = shaman.querySelector('[data-testid="ascendancy-other-nodes"] [data-status="open"]')!;
     expect(open.querySelector("ul[lang=en]")!.textContent!.length).toBeGreaterThan(5);
     expect(open.querySelector("details")).toBeNull();
+  });
+
+  it("explains an option that grants an item instead of stat lines (#341)", async () => {
+    const infiltrator = updateBuildPlanMeta(withoutAscendancy, {
+      className: "Shadow",
+      ascendancyName: "Infiltrator",
+    });
+    await renderPanel({
+      ...infiltrator,
+      skillSlots: [{ id: "a", skillId: "WhirlingBlades", role: "payoff", variants: [] }],
+    });
+    const node = find(`ascendancy-node-${HEIST}-${PERFECTION}`)!;
+    expect(node.dataset.status).toBe("partial");
+    expect(node.textContent).toContain("Du spießt Gegner oft auf.");
+    // There is no original text to unfold.
+    expect(node.querySelector("details")).toBeNull();
   });
 
   it("says that the notes only follow the goals while there are no skills", async () => {

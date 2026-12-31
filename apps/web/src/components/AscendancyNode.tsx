@@ -222,7 +222,7 @@ export function AscendancyNode({
           isDrawback
         />
       )}
-      {isSupporting(view) ? (
+      {node.stats.length === 0 ? null : isSupporting(view) ? (
         <details className="text-xs">
           <summary className="w-fit cursor-pointer py-1 text-ink-secondary">
             {copy.originalText}

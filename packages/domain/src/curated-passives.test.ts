@@ -179,4 +179,38 @@ describe("passives rated by hand (#323)", () => {
     expect(rateBanner("Bannerlord of the Karui")).toBe("wouldFit");
     expect(rateBanner("Bannerlord of the Ezomyte")).toBe("wouldFit");
   });
+
+  // #341
+  it.each([
+    ["Assassin", "Dark Fortune", ["Into The Shadows", "Lightning Arrow"], ["Lightning Arrow"], "skill.stealth"],
+    ["Infiltrator", "Target: Maligaro's Workshop", ["Whirling Blades"], ["Whirling Blades"], "skill.impale"],
+    ["Infiltrator", "Maligaro's Perfection", ["Bonestorm"], ["Bonestorm"], "skill.impale"],
+    ["Infiltrator", "Leave No Trace", ["Gas Arrow", "Fireball"], ["Gas Arrow"], "skill.detonatable"],
+  ])("%s: %s fits partly with the right skills", (ascendancyName, name, skills, helped, topic) => {
+    const fit = rate(ascendancyName, name, skills);
+    expect(fit.status).toBe("partial");
+    expect(fit.offense.benefits.map(({ slotId }) => slotId)).toEqual(helped);
+
+    const without = rate(ascendancyName, name, ["Lightning Arrow", "Fireball"]);
+    expect(without.status).toBe("wouldFit");
+    expect(without.verdict.reasons[0]?.params.topics).toBe(topic);
+  });
+
+  it("need something that detonates", () => {
+    const fit = rate("Infiltrator", "Leave No Trace", ["Stormblast Bolts"]);
+    expect(fit.status).toBe("wouldFit");
+    expect(fit.verdict.reasons[0]?.params.topics).toBe("skill.detonator,damage.Fire");
+  });
+
+  it("have a text of their own for options with the same name", () => {
+    const plan = { tree, buildPlan: makePlan(["Fireball"]), catalog };
+    const forge = assessAscendancyNodes(plan, "Infiltrator").filter(
+      ({ nodeId }) => tree.getNodeById(nodeId)!.name === "Target: Cadigan's Forge",
+    );
+    expect(forge).toHaveLength(4);
+    expect(new Set(forge.map(({ curated }) => curated?.fitsWhen.en)).size).toBe(4);
+    for (const { curated, grantedSkills } of forge) {
+      expect(curated?.sources).toContain(`skill:${grantedSkills[0]?.skillId}`);
+    }
+  });
 });

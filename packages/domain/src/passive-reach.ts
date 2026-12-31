@@ -23,12 +23,15 @@ export const PASSIVE_SKILL_TOPICS = [
   "cooldown",
   "damageOverTime",
   "damagingSpell",
+  "detonatable",
+  "detonator",
   "duration",
   "empoweredAttack",
   "fragment",
   "grenade",
   "hazard",
   "herald",
+  "impale",
   "limitedElemental",
   "melee",
   "minion",
@@ -41,6 +44,7 @@ export const PASSIVE_SKILL_TOPICS = [
   "sandDisk",
   "slam",
   "spell",
+  "stealth",
   "strike",
   "totem",
   "warcry",
@@ -80,6 +84,26 @@ export const IMMOBILISING_MECHANICS = [
 // What the build has
 // ---------------------------------------------------------------------------
 
+/**
+ * Topics that the skill types do not or not always tell, so the description decides. A test lists
+ * every skill and support found this way.
+ */
+const TOPIC_TEXTS = {
+  /**
+   * Leaves something behind that Detonator Skills set off: gas, Oil, or explosives. Grenades only
+   * with a support, as their fuse sets them off.
+   */
+  detonatable:
+    /\bdetonator\s+skills?\b|\bdetonated\b|\bto\s+be\s+detonatable\b|\b(?:creating|in)\s+oil\b/i,
+  /** Inflicts Impale on enemies. Extracting it is something else. */
+  impale:
+    /\bimpal(?:es?|ing)\s+(?:nearby\s+)?(?:enemies|targets|them)\b|\bto\s+impale\s+on\s+hit\b|\binflict(?:s|ing)?\s+(?:\w+\s+){0,2}impales?\b|\band\s+impale\b/i,
+  /** Attacks count as Ambushing without the player entering Stealth. */
+  stealth: /\bcounts?\s+as\s+(?:being\s+used|attacking)\s+from\s+stealth\b/i,
+} as const satisfies Partial<Record<PassiveSkillTopic, RegExp>>;
+type TextTopic = keyof typeof TOPIC_TEXTS;
+const TEXT_TOPICS = Object.keys(TOPIC_TEXTS) as TextTopic[];
+
 export interface BuildTraits {
   readonly hasSkills: boolean;
   /**
@@ -98,6 +122,8 @@ export interface BuildTraits {
    * if the build empowers none yet.
    */
   readonly hasEmpoweredAttack: boolean;
+  /** From the descriptions of skills, socketed skills, and active supports. */
+  readonly textTopics: ReadonlySet<PassiveSkillTopic>;
   /** The same per skill slot. */
   readonly slots: ReadonlyMap<string, BuildTraits>;
 }
@@ -160,6 +186,14 @@ export function collectBuildTraits({
       hasRepeatableSpell ||=
         own.has("spell") && ["cascadable", "multicastable"].some((type) => own.has(type));
     }
+    const descriptions = [
+      resolved.skill,
+      ...resolved.activeSocketedSkills,
+      ...resolved.activeSupports,
+    ].map(({ description }) => description);
+    const textTopics = new Set(
+      TEXT_TOPICS.filter((topic) => descriptions.some((text) => TOPIC_TEXTS[topic].test(text))),
+    );
     for (const type of slotTraces) traces.add(type);
     for (const mechanic of slotMechanics) mechanics.add(mechanic);
     slots.set(slot.id, {
@@ -170,6 +204,7 @@ export function collectBuildTraits({
       hasLimitedElemental,
       hasRepeatableSpell,
       hasEmpoweredAttack: empoweredSlotIds.has(slot.id),
+      textTopics,
       slots: EMPTY_SLOTS,
     });
   }
@@ -181,6 +216,7 @@ export function collectBuildTraits({
     hasLimitedElemental: [...slots.values()].some((s) => s.hasLimitedElemental),
     hasRepeatableSpell: [...slots.values()].some((s) => s.hasRepeatableSpell),
     hasEmpoweredAttack: empowered.size > 0,
+    textTopics: new Set([...slots.values()].flatMap((s) => [...s.textTopics])),
     slots,
   };
 }
@@ -208,11 +244,14 @@ const SKILL_TOPIC_TRACES: Readonly<
   cooldown: ["cooldown", "dynamiccooldown"],
   // Fire damage can ignite.
   damageOverTime: ["damageovertime", "degenonlyspelldamage", "fire"],
+  detonatable: ["createsgascloud"],
+  detonator: ["detonator"],
   duration: ["duration", "auraduration"],
   fragment: ["fragment", "icefragment"],
   grenade: ["grenade"],
   hazard: ["hazard"],
   herald: ["herald"],
+  impale: [],
   melee: ["melee", "meleesingletarget"],
   minion: [
     "minion",
@@ -233,6 +272,7 @@ const SKILL_TOPIC_TRACES: Readonly<
   sandDisk: ["createssanddisk"],
   slam: ["slam"],
   spell: ["spell"],
+  stealth: ["grantsstealth"],
   strike: ["strike"],
   totem: [
     "totem",
@@ -298,6 +338,7 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
   }
   return (
     hasAny(SKILL_TOPIC_TRACES[skillTopic]) ||
+    build.textTopics.has(skillTopic) ||
     (skillTopic === "damageOverTime" &&
       (["Bleed", "Poison", "Ignite"] as const).some((m) => mechanics.has(m)))
   );

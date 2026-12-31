@@ -34,7 +34,12 @@ export interface CuratedPassive extends CuratedPassiveNotes {
   readonly nodeId: number;
   /** English name of the node, of a class variant, or of an option of the node. */
   readonly name: string;
-  /** The stat lines that the entry explains, word for word. The others stay open. */
+  /** Only for options that share their name with another one. */
+  readonly choiceId?: number;
+  /**
+   * The stat lines that the entry explains, word for word. The others stay open. Empty only if the
+   * data has none, e.g. for an option that grants an item.
+   */
   readonly lines: readonly string[];
   /** The build needs one topic of each group. */
   readonly requires?: readonly TopicGroup[];
@@ -56,25 +61,35 @@ export interface CuratedPassive extends CuratedPassiveNotes {
 
 const ENTRIES = new WeakMap<GeneratedTreeDataset, ReadonlyMap<string, CuratedPassive>>();
 
-export const curatedPassiveKey = (nodeId: number, name: string) => `${nodeId}:${name}`;
+export const curatedPassiveKey = ({
+  nodeId,
+  name,
+  choiceId,
+}: Pick<CuratedPassive, "nodeId" | "name" | "choiceId">) =>
+  [nodeId, name, ...(choiceId !== undefined ? [choiceId] : [])].join(":");
 
-/** `name` as the class or ascendancy sees the node, or the name of the option. */
+/**
+ * `name` as the class or ascendancy sees the node, or the name of the option. An entry for exactly
+ * this option goes before one for all options of that name.
+ */
 export function findCuratedPassive(
   dataset: GeneratedTreeDataset,
   nodeId: number,
   name: string,
+  choiceId?: number,
 ): CuratedPassive | undefined {
   let entries = ENTRIES.get(dataset);
   if (!entries) {
     entries = new Map(
-      (dataset.curatedPassives ?? []).map((entry) => [
-        curatedPassiveKey(entry.nodeId, entry.name),
-        entry,
-      ]),
+      (dataset.curatedPassives ?? []).map((entry) => [curatedPassiveKey(entry), entry]),
     );
     ENTRIES.set(dataset, entries);
   }
-  return entries.get(curatedPassiveKey(nodeId, name));
+  return (
+    (choiceId !== undefined
+      ? entries.get(curatedPassiveKey({ nodeId, name, choiceId }))
+      : undefined) ?? entries.get(curatedPassiveKey({ nodeId, name }))
+  );
 }
 
 export interface PassiveRating {
@@ -112,7 +127,7 @@ export function rateCuratedPassive(
 ): PassiveRating {
   const { traits, focusTags } = build;
   const { nodeId } = automatic.verdict;
-  const statIndex = Math.max(0, stats.indexOf(lines[0]!));
+  const statIndex = Math.max(0, stats.indexOf(lines[0] ?? ""));
 
   const skillTopics = helps?.skills ?? [];
   const reached = build.slots.filter(({ slot }) => {

@@ -414,7 +414,7 @@ export function assessAscendancyNodes(
       offense: fits.get(key)!,
       survival: survival.get(key)!,
     };
-    const curated = findCuratedPassive(dataset, option.nodeId, option.name);
+    const curated = findCuratedPassive(dataset, option.nodeId, option.name, option.choiceId);
     const rating = curated
       ? rateCuratedPassive(curated, option.stats, automatic, {
           traits: build.traits,

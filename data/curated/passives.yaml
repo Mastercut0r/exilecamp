@@ -3,7 +3,9 @@
 # Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
 #
 # nodeId, name  English name of the node, of a class variant (Abyssal Lich), or of an option.
+# choiceId      Only for options that share their name with another one (Target: Cadigan's Forge).
 # lines         The stat lines that the entry explains, word for word. Others stay open.
+#               Empty only if the data has none, e.g. for an option that grants an item.
 # requires      The build needs one topic of each group. Otherwise the passive "would fit".
 # helps         What gains from it. Leave it out if that depends on something the planner does not
 #               know, e.g. equipment. The passive then stays open, but the text is still shown.
@@ -1343,34 +1345,86 @@ passives:
     sources: ["skill:AscendancyScapegoat"]
   - nodeId: 15622
     name: "Target: Cadigan's Forge"
+    choiceId: 9043
     lines:
       - "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour"
       - "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour"
       - "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+      - "Grants Skill: Conductive Runes"
     fitsWhen:
-      en: "Your body armour has high defences. They decide how much Runic Ward you gain, and the planner does not know them."
-      de: "Deine Körperrüstung hat hohe Verteidigungswerte. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+      en: "You want to spend Runic Ward on Hazards that deal Lightning damage and Electrocute. Their damage does not depend on your weapon."
+      de: "Du willst mit Runenschutz Gefahrenbereiche legen, die Blitzschaden verursachen und elektrisieren. Ihr Schaden hängt nicht von deiner Waffe ab."
     needs:
-      en: "You choose one of four skills. Three of them spend or drain Runic Ward, Remnants of Kalguur restores it."
-      de: "Du wählst einen von vier Skills. Drei davon verbrauchen Runenschutz, „Relikte der Kalguur“ stellt ihn wieder her."
+      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
     drawback:
-      en: "Runic Ward that a skill spends no longer saves you from fatal damage."
-      de: "Runenschutz, den ein Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
-    sources:
-      - "https://poe2db.tw/us/Runic_Ward"
-      - "skill:Leylines"
-      - "skill:RemnantsOfKalguur"
-      - "skill:ConductiveRunes"
-      - "skill:FragmentsOfThePast"
+      en: "Runic Ward that the skill spends no longer saves you from fatal damage."
+      de: "Runenschutz, den der Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
+    sources: ["https://poe2db.tw/us/Runic_Ward", "skill:ConductiveRunes"]
+  - nodeId: 15622
+    name: "Target: Cadigan's Forge"
+    choiceId: 51605
+    lines:
+      - "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour"
+      - "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour"
+      - "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+      - "Grants Skill: Remnants of Kalguur"
+    fitsWhen:
+      en: "You kill or Immobilise many enemies and want to stay alive longer. Both can leave Remnants that restore Runic Ward, even above its maximum."
+      de: "Du tötest oder immobilisierst viele Gegner und willst länger überleben. Beides kann Überreste hinterlassen, die Runenschutz wiederherstellen, auch über das Maximum hinaus."
+    needs:
+      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+    drawback:
+      en: "You have to pick up the Remnants. Against a single enemy, only Immobilising creates them."
+      de: "Du musst die Überreste einsammeln. Gegen einen einzelnen Gegner entstehen sie nur durch Immobilisieren."
+    sources: ["https://poe2db.tw/us/Runic_Ward", "skill:RemnantsOfKalguur"]
+  - nodeId: 15622
+    name: "Target: Cadigan's Forge"
+    choiceId: 53147
+    lines:
+      - "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour"
+      - "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour"
+      - "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+      - "Grants Skill: Leylines"
+    fitsWhen:
+      en: "You can fight from one spot. While you stand on a leyline, you deal more damage."
+      de: "Du kannst von einer Stelle aus kämpfen. Solange du auf einer Ley-Linie stehst, verursachst du mehr Schaden."
+    needs:
+      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+    drawback:
+      en: "Leylines constantly drain Runic Ward, which then no longer saves you from fatal damage. Without Runic Ward they vanish for a while."
+      de: "Ley-Linien verbrauchen ständig Runenschutz, der dich dann nicht mehr vor tödlichem Schaden bewahrt. Ohne Runenschutz verschwinden sie eine Zeit lang."
+    sources: ["https://poe2db.tw/us/Runic_Ward", "skill:Leylines"]
+  - nodeId: 15622
+    name: "Target: Cadigan's Forge"
+    choiceId: 53928
+    lines:
+      - "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour"
+      - "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour"
+      - "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+      - "Grants Skill: Fragments Of The Past"
+    fitsWhen:
+      en: "You want to spend Runic Ward on a volcano that keeps firing Ice Fragments for a few seconds."
+      de: "Du willst mit Runenschutz einen Vulkan erschaffen, der einige Sekunden lang Eisfragmente verschießt."
+    needs:
+      en: "A martial weapon or no weapon. Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
+      de: "Eine Kampfwaffe oder keine Waffe. Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+    drawback:
+      en: "Runic Ward that the skill spends no longer saves you from fatal damage."
+      de: "Runenschutz, den der Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
+    sources: ["https://poe2db.tw/us/Runic_Ward", "skill:FragmentsOfThePast"]
   - nodeId: 29322
     name: "Target: Maligaro's Workshop"
     lines:
       - "Impales inflicted are Spectral"
       - "Chaos area damage dealt when Extracting Impales inflicts Neurotoxin"
-    requires: [[skill.attack]]
+    requires: [[skill.impale], [skill.attack]]
+    helps: { skills: [skill.impale], atTimes: true }
     fitsWhen:
-      en: "You Impale enemies and Extract the Impales with attacks. The planner does not check whether your skills Impale."
-      de: "Du spießt Gegner auf und entfernst die Spieße mit Angriffen. Ob deine Skills aufspießen, prüft der Planer nicht."
+      en: "You Impale enemies and Extract the Impales with attacks. That also deals Chaos damage around the target, which can Immobilise enemies over time."
+      de: "Du spießt Gegner auf und entfernst die Spieße mit Angriffen. Das verursacht auch Chaosschaden um das Ziel herum, der Gegner mit der Zeit immobilisieren kann."
     needs:
       en: "One skill that Impales and another attack that Extracts. The same Hit cannot do both."
       de: "Einen Skill, der aufspießt, und einen anderen Angriff, der die Spieße entfernt. Derselbe Treffer kann nicht beides."
@@ -1394,6 +1448,25 @@ passives:
       en: "The darts have a cooldown, so many Hazards at once gain less."
       de: "Die Pfeile haben eine Abklingzeit, viele Gefahrenbereiche auf einmal bringen also weniger."
     sources: ["skill:AscendancyReleaseDarts"]
+  - nodeId: 42151
+    name: Maligaro's Perfection
+    # Grants an item instead of stat lines.
+    lines: []
+    requires: [[skill.impale]]
+    helps: { skills: [skill.impale], atTimes: true }
+    fitsWhen:
+      en: "You Impale enemies often. You gain an arm whose skill rips many Impales out at once and fires them as blades. Your other attacks Extract one more Impale per Hit."
+      de: "Du spießt Gegner oft auf. Du erhältst einen Arm, dessen Skill viele Spieße auf einmal herausreißt und als Klingen verschießt. Deine anderen Angriffe entfernen pro Treffer einen Spieß mehr."
+    needs:
+      en: "Another skill that Impales, and a martial weapon for the skill of the arm."
+      de: "Einen anderen Skill, der aufspießt, und eine Kampfwaffe für den Skill des Arms."
+    drawback:
+      en: "The skill of the arm cannot Impale, and you move much slower while you channel it."
+      de: "Der Skill des Arms spießt nicht selbst auf, und beim Kanalisieren bewegst du dich viel langsamer."
+    sources:
+      - "https://poe2db.tw/us/Maligaros_Perfection"
+      - "skill:MaligarosPerfection"
+      - "keyword:Impale"
   - nodeId: 42151
     name: Izaro's Prototype
     lines: ["Grants Skill: Izaro's Prototype"]
@@ -1423,9 +1496,11 @@ passives:
     lines:
       - "Non-Persistent Area Fire Skills are Detonators"
       - "Skills detonated by Detonators deal 20% more Damage"
+    requires: [[skill.detonatable], [skill.detonator, damage.Fire]]
+    helps: { skills: [skill.detonatable], atTimes: true }
     fitsWhen:
-      en: "You create gas, Oil or explosives and set them off. The planner does not check which of your skills can be detonated."
-      de: "Du erzeugst Gas, Öl oder Sprengstoff und zündest sie. Welche deiner Skills sich zünden lassen, prüft der Planer nicht."
+      en: "You create gas, Oil or explosives and set them off."
+      de: "Du erzeugst Gas, Öl oder Sprengstoff und zündest sie."
     needs:
       en: "A skill that can be detonated. Any Fire Skill with an area then sets it off."
       de: "Einen Skill, der sich zünden lässt. Jeder Feuer-Skill mit Fläche löst ihn dann aus."
@@ -1656,13 +1731,14 @@ passives:
     lines:
       - "Regenerate 3 Darkness per second"
       - "Darkness Remnants you create also grant 5 Shadowcloak"
-    requires: [[skill.attack]]
+    requires: [[skill.stealth], [skill.attack]]
+    helps: { skills: [skill.attack], atTimes: true }
     fitsWhen:
-      en: "You regularly attack from Stealth. Those attacks use up Darkness for more damage. The planner does not check Stealth."
-      de: "Du greifst regelmäßig aus der Verstohlenheit an. Diese Angriffe verbrauchen Dunkelheit für mehr Schaden. Verstohlenheit prüft der Planer nicht."
+      en: "You regularly attack from Stealth. Those attacks use up Darkness for more damage."
+      de: "Du greifst regelmäßig aus der Verstohlenheit an. Diese Angriffe verbrauchen Dunkelheit für mehr Schaden."
     needs:
-      en: "Skills that create Darkness Remnants for the protection from Physical Hits."
-      de: "Skills, die Überreste der Dunkelheit erzeugen, für den Schutz vor physischen Treffern."
+      en: "A skill that brings you into Stealth, e.g. Into The Shadows from this ascendancy. The protection from Physical Hits needs skills that create Darkness Remnants."
+      de: "Einen Skill, der dich in Verstohlenheit bringt, z. B. „In die Schatten“ aus dieser Aszendenz. Für den Schutz vor physischen Treffern brauchst du Skills, die Überreste der Dunkelheit erzeugen."
     drawback:
       en: "Darkness and Rage displace each other."
       de: "Dunkelheit und Rage verdrängen sich gegenseitig."
