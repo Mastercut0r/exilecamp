@@ -1,6 +1,6 @@
 import { createEmptyBuildPlan, serializeBuildPlanJson } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
-import { readBuildsBackup } from "./read-builds-backup";
+import { leaveOutPresentBuilds, readBuildsBackup } from "./read-builds-backup";
 
 const build = (id: string, name = id) =>
   createEmptyBuildPlan({ id, name, className: "Druid" });
@@ -91,5 +91,43 @@ describe("readBuildsBackup", () => {
     expect(read(first).activeBuildId).toBe("b");
     expect(read(first, state([build("a")], { activeBuildId: "a" })).activeBuildId).toBe("a");
     expect(read(state([build("a")], { activeBuildId: "gone" })).activeBuildId).toBe("a");
+  });
+});
+
+describe("leaveOutPresentBuilds", () => {
+  const leaveOut = (existing: Parameters<typeof leaveOutPresentBuilds>[1], ...lines: readonly string[]) =>
+    leaveOutPresentBuilds(read(...lines), existing);
+
+  it("ignores the order of keys and empty optional fields", () => {
+    const { meta, ...rest } = build("a");
+    const { name, ...otherMeta } = meta;
+    const existing = {
+      passivePlan: { marks: [] },
+      ...rest,
+      meta: { ascendancyName: undefined, ...otherMeta, name },
+    };
+    expect(leaveOut([existing], state([build("a")]))).toMatchObject({
+      builds: [],
+      alreadyPresent: [build("a")],
+    });
+  });
+
+  it("keeps builds that differ in the ID or anywhere in the content", () => {
+    const changed = { ...build("a"), focusTags: ["Cold", "Wolf"] };
+    const reordered = { ...changed, focusTags: ["Wolf", "Cold"] };
+    const existing = [build("a"), changed, build("b", "a")];
+    expect(leaveOut(existing, state([reordered]))).toMatchObject({
+      builds: [reordered],
+      alreadyPresent: [],
+    });
+  });
+
+  it("also leaves out older versions", () => {
+    const lines = ["one", "two", "three"].map((name) => state([build("a", name)]));
+    expect(leaveOut([build("a", "one")], ...lines)).toMatchObject({
+      builds: [build("a", "three")],
+      olderVersions: [{ build: build("a", "two"), line: 2 }],
+      alreadyPresent: [build("a", "one")],
+    });
   });
 });

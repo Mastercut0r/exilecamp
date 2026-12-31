@@ -201,3 +201,39 @@ export function readBuildsBackup(text: string): BuildsBackup | null {
     })),
   };
 }
+
+/** A backup without the builds that need no import. */
+export interface NewBuildsBackup extends BuildsBackup {
+  /** Left out, because the planner already has them with the same content. */
+  readonly alreadyPresent: readonly BuildPlan[];
+}
+
+/**
+ * Takes out every build of the backup that is among `existing` with the same
+ * ID and the same content.
+ */
+export function leaveOutPresentBuilds(
+  backup: BuildsBackup,
+  existing: readonly BuildPlan[],
+): NewBuildsBackup {
+  // The validation gives both sides the same order of keys and omits the same
+  // empty fields. The builds of the backup have already been through it.
+  const existingVersions = new Set(
+    existing.map((build) => {
+      const result = validateBuildPlan(build);
+      return JSON.stringify(result.ok ? result.buildPlan : build);
+    }),
+  );
+  const isPresent = (build: BuildPlan) =>
+    existingVersions.has(JSON.stringify(build));
+
+  return {
+    ...backup,
+    builds: backup.builds.filter((build) => !isPresent(build)),
+    olderVersions: backup.olderVersions.filter(({ build }) => !isPresent(build)),
+    alreadyPresent: [
+      ...backup.builds,
+      ...backup.olderVersions.map(({ build }) => build),
+    ].filter(isPresent),
+  };
+}

@@ -807,6 +807,7 @@ function PlannerApp() {
       {importExportTab !== null && (
         <ImportExportModal
           activeBuild={activeBuild}
+          builds={store.builds}
           initialTab={importExportTab}
           locale={locale}
           messages={messages}

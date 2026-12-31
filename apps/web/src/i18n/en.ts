@@ -243,6 +243,9 @@ export const EN_MESSAGES: UiMessages = {
         : `${count} builds imported successfully.`,
     backupImported: (count) =>
       count === 1 ? "1 build imported" : `${count} builds imported`,
+    backupPresentTitle: "Already in the planner",
+    backupPresentHint:
+      "These builds are already there with the same content and were not added again.",
     backupProblems: "Could not be imported",
     backupEmpty: "The file contains no builds.",
     backupBuildPosition: (position) => `Build no. ${position}`,
@@ -250,10 +253,10 @@ export const EN_MESSAGES: UiMessages = {
       `${count === 1 ? "line" : "lines"} ${lines}`,
     backupWholeLine: "Saved builds",
     backupImportedInstead: (line) =>
-      `The readable version from line ${line} was imported instead.`,
+      `The planner has the readable version from line ${line} instead.`,
     backupOlderTitle: "Older versions with different content",
     backupOlderHint:
-      "The file contains these builds more than once. The most recent readable version was imported. You can add the older ones as separate builds.",
+      "The file contains these builds more than once. The planner now has the most recent readable version. You can add the older ones as separate builds.",
     backupAddOlder: (count) =>
       count === 1 ? "Add older version" : `Add ${count} older versions`,
     backupOlderAdded: "The older versions were added.",
