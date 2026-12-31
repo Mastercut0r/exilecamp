@@ -160,6 +160,37 @@ describe("parsePassiveStatLine (target, sign, drawback, and domain table tests)"
   });
 });
 
+describe("lines of ascendancy notables (#319)", () => {
+  const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, realCatalog, treeIndex);
+  const kinds = (raw: string) =>
+    parsePassiveStatLine(raw, 0, context).offensiveEffects.map(({ kind }) => kind);
+
+  it("does not take leech for damage", () => {
+    expect(kinds("20% of Spell Damage Leeched as Life")).toEqual([]);
+    expect(kinds("20% increased Spell Damage")).toEqual(["spellDamage"]);
+  });
+
+  it("reads the attribute that a gem has to require", () => {
+    expect(
+      parsePassiveStatLine("+2 to Level of all Skills with a Strength requirement", 0, context)
+        .offensiveEffects,
+    ).toEqual([expect.objectContaining({ kind: "skillLevel", requiredAttribute: "str" })]);
+  });
+
+  it("knows that not every target is close enough", () => {
+    const line = (suffix: string) =>
+      parsePassiveStatLine(
+        `Projectiles deal 20% more Hit damage${suffix}`,
+        0,
+        context,
+      );
+    expect(JSON.stringify(line(" to targets in the first 3.5 metres of their movement"))).toContain(
+      "situational",
+    );
+    expect(JSON.stringify(line(""))).not.toContain("situational");
+  });
+});
+
 describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
   it("ranks Spirit of the Wolf, Swift Claw, and Perpetual Freeze in the top 15 of their respective groups (and reports exact ranks)", () => {
     const result = assessPassives({

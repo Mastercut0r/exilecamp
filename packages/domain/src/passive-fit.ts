@@ -12,6 +12,7 @@ import type {
 } from "./data-types.js";
 import { resolveBuildProfilePriorities } from "./focus-tags.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
+import type { GemAttribute } from "./gem-attributes.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
 import {
   readPassiveStatEffects,
@@ -226,6 +227,8 @@ export interface ParsedOffensiveEffect {
   readonly damageType?: PassiveDamageType;
   readonly sourceDamageType?: PassiveDamageType;
   readonly mechanic?: MechanicTag;
+  /** Only skills whose gem requires this attribute. */
+  readonly requiredAttribute?: GemAttribute;
   /**
    * The line names a whole group such as "Ailments" and not this mechanic. That helps the skills,
    * but it is not specific enough to belong to the combo of the mechanic.
@@ -306,6 +309,8 @@ export interface SkillEffectProfile {
   readonly isCompanion: boolean;
   readonly forms: ReadonlySet<string>;
   readonly weapons: ReadonlySet<string>;
+  /** What the gem requires. */
+  readonly attributes: ReadonlySet<GemAttribute>;
   readonly damageTypes: ReadonlySet<PassiveDamageType>;
   readonly produces: ReadonlySet<MechanicTag>;
   readonly consumes: ReadonlySet<MechanicTag>;
@@ -484,7 +489,7 @@ export const ENEMY_MECHANIC_STATE_RULES: readonly {
 ];
 
 const SITUATIONAL_STATE_RE =
-  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|hits\s+from\s+enemies[^,;.]+|critical\s+hits|projectile\s+attacks|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b/i;
+  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|hits\s+from\s+enemies[^,;.]+|critical\s+hits|projectile\s+attacks|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bto\s+targets\s+in\s+the\s+first\s+[\d.]+\s+metres\b.*$/i;
 
 const EMPOWERED_ATTACKS_RE = /\b(?:during\s+)?empowered\s+attacks?\b/i;
 
@@ -662,10 +667,10 @@ const COMPANION_TYPES: readonly string[] = [
   "createspackcompanion",
 ];
 
-/** Forms, weapons, and mechanics are those of the gem. */
+/** Forms, weapons, attributes, and mechanics are those of the gem. */
 function profileSecondarySkill(
   { skillTypes, skillParts }: SecondarySkillDefinition,
-  gem: Pick<SkillEffectProfile, "forms" | "weapons" | "produces" | "consumes">,
+  gem: Pick<SkillEffectProfile, "forms" | "weapons" | "attributes" | "produces" | "consumes">,
 ): SkillEffectProfile {
   const types = normalizeLowerSet(skillTypes);
   const hasAny = (...names: readonly string[]) =>
@@ -819,6 +824,11 @@ export function buildSlotProfiles(
 
     const forms = extractSkillForms(skill);
     const weapons = extractSkillWeapons(skill);
+    const attributes = new Set<GemAttribute>([
+      ...(skill.reqStr > 0 ? (["str"] as const) : []),
+      ...(skill.reqDex > 0 ? (["dex"] as const) : []),
+      ...(skill.reqInt > 0 ? (["int"] as const) : []),
+    ]);
     const damageTypes = extractSkillDamageTypes(skill, isAttack);
 
     for (const f of forms) allForms.add(f);
@@ -829,7 +839,7 @@ export function buildSlotProfiles(
     if (isShield) hasShieldSkill = true;
 
     const secondaryEffects = (skill.secondarySkills ?? []).map((secondary) =>
-      profileSecondarySkill(secondary, { forms, weapons, produces, consumes }),
+      profileSecondarySkill(secondary, { forms, weapons, attributes, produces, consumes }),
     );
     const effects = [{ isTotem, isMinion, isCompanion }, ...secondaryEffects];
     hasTotemSkill ||= effects.some((effect) => effect.isTotem);
@@ -866,6 +876,7 @@ export function buildSlotProfiles(
       isCompanion,
       forms,
       weapons,
+      attributes,
       damageTypes,
       produces,
       consumes,
@@ -979,6 +990,15 @@ const ENEMY_RESISTANCE_RE =
 const SKILL_LEVEL_RE =
   /\bto\s+level\s+of\s+all\s+(elemental|cold|fire|lightning|chaos)\s+skills\b/i;
 
+/** "+2 to Level of all Skills with a Strength requirement" */
+const SKILL_LEVEL_BY_ATTRIBUTE_RE =
+  /\bto\s+level\s+of\s+all\s+skills\s+with\s+an?\s+(strength|dexterity|intelligence)\s+requirement\b/i;
+const ATTRIBUTE_BY_NAME: Readonly<Record<string, GemAttribute>> = {
+  strength: "str",
+  dexterity: "dex",
+  intelligence: "int",
+};
+
 const ATTACK_AND_CAST_SPEED_RE =
   /\b(?:increased|more)\s+attack\s+and\s+cast\s+speed(?:\s+with\s+(elemental|cold|fire|lightning|chaos)\s+skills)?\b/i;
 
@@ -1067,6 +1087,9 @@ function extractOffensiveEffects(
     return [];
   }
 
+  // "20% of Spell Damage Leeched as Life" names damage, but does not raise it.
+  if (/\bleeched\s+as\b|\bleech\s+recovers\s+based\s+on\b/i.test(lower)) return [];
+
   const effects: ParsedOffensiveEffect[] = [];
 
   // 1. Extra Damage ("Gain X% of [SourceType] Damage as Extra Cold/Fire/Lightning/Physical/Chaos/random Element")
@@ -1136,6 +1159,13 @@ function extractOffensiveEffects(
   const levelType = lower.match(SKILL_LEVEL_RE)?.[1];
   if (levelType) {
     effects.push({ kind: "skillLevel", damageType: ELEMENT_NAMES[levelType]! });
+  }
+  const levelAttribute = lower.match(SKILL_LEVEL_BY_ATTRIBUTE_RE)?.[1];
+  if (levelAttribute) {
+    effects.push({
+      kind: "skillLevel",
+      requiredAttribute: ATTRIBUTE_BY_NAME[levelAttribute]!,
+    });
   }
 
   // 3. Speed
@@ -1548,7 +1578,7 @@ function extractStaticConditionTemplates(
 
   // Strip benign non-condition phrases like "per second" / "hits against you" before catch-all check
   remaining = remaining.replace(/\bper\s+second\b/gi, " ");
-  remaining = remaining.replace(/\bhits\s+against\s+you\b/gi, " ");
+  remaining = remaining.replace(/\b(?:hits\s+)?against\s+you\b/gi, " ");
 
   // Catch-all safety net: any remaining unexplained conditional clause must never evaluate to "fits"
   const openMatch = remaining.match(UNEXPLAINED_CLAUSE_RE);
@@ -2151,6 +2181,9 @@ function matchEffectToSlot(
         ? "direct"
         : undefined;
     case "skillLevel":
+      if (effect.requiredAttribute) {
+        return slot.attributes.has(effect.requiredAttribute) ? "direct" : undefined;
+      }
       return effect.damageType && slot.damageTypes.has(effect.damageType)
         ? "direct"
         : undefined;

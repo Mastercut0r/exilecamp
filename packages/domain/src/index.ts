@@ -38,6 +38,8 @@ export * from "./passive-survival.js";
 export * from "./passive-verdict.js";
 export * from "./passive-route.js";
 export * from "./ascendancy-points.js";
+export * from "./ascendancy-fit.js";
+export * from "./ascendancy-suggestion.js";
 export * from "./passive-damage-gain.js";
 export * from "./passive-gain-sources.js";
 export * from "./passive-route-layout.js";

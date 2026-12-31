@@ -230,6 +230,20 @@ einen Worktree auf dem alten Commit anlegen, `ranking.ts` und `audit.ts` aus
 `src/build-audit/` sowie `real.json` hineinkopieren und denselben Befehl ausführen.
 Seit #230 lehnt der Audit nur noch 125 statt 206 Support-Links ab.
 
+### Aszendenz-Vorschlag gegen echte Builds [#319](https://github.com/Mastercut0r/path-of-exile-2/issues/319)
+
+```sh
+pnpm builds:ascendancy packages/data-sync/reports/real
+```
+
+Der Befehl nimmt jedem Plan seine Aszendenz und zählt, wie oft der Vorschlag die
+wirklich gespielte nennt (`sole` allein, `tied` als eine von mehreren gleichwertigen,
+`ties` alle Gleichstände). `expected` teilt einen Gleichstand anteilig auf und ist mit
+`random` vergleichbar, dem Ergebnis beim Raten innerhalb der Klasse.
+
+Maßgeblich ist `withoutGranted`. Dort fehlen die Skills, die nur eine Aszendenz
+gewährt, denn sie verraten die Lösung. Die Ausgabe enthält keine einzelnen Builds.
+
 ### Patchwechsel und Review
 
 Alten Bericht lokal behalten. Nach dem regulären Katalogwechsel mit derselben

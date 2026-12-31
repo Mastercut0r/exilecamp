@@ -80,7 +80,16 @@ function buildDamageTypeMeanings(): Record<string, EffectMeaning> {
     meanings[`${type}Resist`] = pillar("resistance");
     meanings[`${type}ResistMax`] = pillar("resistance");
     meanings[`ArmourAppliesTo${type}DamageTaken`] = pillar("armour");
+    meanings[`EvasionAppliesTo${type}DamageTaken`] = pillar("evasion");
     meanings[`${type}DamageTaken`] = less(pillar("mitigation"));
+    meanings[`${type}DamageTakenFromManaBeforeLife`] = pillar("mitigation");
+    meanings[`${type}EnergyShieldBypass`] = less(pillar("energyShield"));
+    for (const takenAs of DAMAGE_TYPES) {
+      meanings[`${type}DamageTakenAs${takenAs}`] = pillar("mitigation");
+      meanings[`${type}DamageFromHitsTakenAs${takenAs}`] = pillar("mitigation");
+      meanings[`${type}ResConvertTo${takenAs}`] = pillar("resistance");
+      meanings[`${type}MaxResConvertTo${takenAs}`] = pillar("resistance");
+    }
     meanings[`${type}LifeRecoup`] = pillar("recovery");
     meanings[`${type}EnergyShieldRecoup`] = pillar("energyShield");
     meanings[`${type}ExposureEffect`] = mechanics("Exposure");
@@ -97,7 +106,17 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   Speed: { ...kind("attackAndCastSpeed"), types: PERCENT_TYPES },
   CritChance: kind("crit"),
   CritMultiplier: kind("crit"),
+  // "Base Critical Hit Chance for Spells is 15%"
+  CritChanceBase: { ...kind("crit"), types: ["OVERRIDE"] },
+  InevitableCriticalHits: flag(kind("crit")),
+  ApplyCriticalWeakness: flag(kind("crit")),
+  IgnoreNonNegativeEleRes: flag(kind("penetration", "Elemental")),
+  PhysicalLuckyHitsChance: kind("damageType", "Physical"),
+  // Comes with the 30% more spell damage of the same line.
+  EldritchEmpowerment: flag(kind("spellDamage")),
   Accuracy: kind("accuracy"),
+  // "Chance to Hit with Attacks can exceed 100%"
+  "Condition:HitChanceCanExceed100": flag(kind("accuracy")),
   AreaOfEffect: kind("areaOfEffect"),
   ProjectileSpeed: kind("projectile"),
   ProjectileCount: kind("projectile"),
@@ -112,7 +131,11 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   CooldownRecovery: kind("cooldown"),
   Duration: { ...kind("duration"), ambiguousWhenReduced: true },
   WarcrySpeed: kind("warcry"),
+  // One more totem attacks as well.
+  ActiveTotemLimit: kind("genericDamage"),
   AftershockChance: kind("slam"),
+  AncestralEmpowerment: flag(kind("slam")),
+  "Condition:AncestrallyBoosted": flag(kind("slam")),
   // The condition says that it only applies to empowered attacks.
   EmpoweredIncrease: kind("attackDamage"),
   // Only attacks that warcries empower, not e.g. those of Barrage.
@@ -123,9 +146,17 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   EnemyFreezeDuration: mechanics("Freeze"),
   EnemyChillMagnitude: mechanics("Chill"),
   EnemyChillDuration: mechanics("Chill"),
+  // "All Damage from Hits Contributes to Chill Magnitude"
+  CanChill: flag(mechanics("Chill")),
+  ChillCanStack: flag(mechanics("Chill")),
+  ChillStacksMax: { ...mechanics("Chill"), types: ["OVERRIDE"] },
+  ChillMax: { ...mechanics("Chill"), types: ["OVERRIDE"] },
   EnemyShockMagnitude: mechanics("Shock"),
   EnemyShockDuration: mechanics("Shock"),
   EnemyShockChance: mechanics("Shock"),
+  CanShock: flag(mechanics("Shock")),
+  ShockCanStack: flag(mechanics("Shock")),
+  ShockStacksMax: { ...mechanics("Shock"), types: ["OVERRIDE"] },
   EnemyIgniteChance: mechanics("Ignite"),
   EnemyIgniteDuration: mechanics("Ignite"),
   IgniteFaster: mechanics("Ignite"),
@@ -159,10 +190,14 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   AilmentChance: mechanics("Bleed", "Ignite", "Poison", "Shock"),
   EnemyHeavyStunBuildup: mechanics("Stun"),
   EnemyPinBuildup: mechanics("Pin"),
+  CanPin: flag(mechanics("Pin")),
   EnemyElectrocuteBuildup: mechanics("Electrocute"),
   EnemyImmobilisationBuildup: mechanics("Electrocute", "Freeze", "Pin", "Stun"),
   ArmourBreakPerHit: mechanics("ArmourBreak"),
   FullyBrokenArmourEffect: mechanics("ArmourBreak"),
+  FullyBrokenArmourIncreasesAllDamageFromHits: flag(mechanics("ArmourBreak")),
+  "Condition:CanArmourBreak": flag(mechanics("ArmourBreak")),
+  "Condition:CanArmourBreakBelowZero": flag(mechanics("ArmourBreak")),
   BlindEffect: mechanics("Blind"),
   ExtraExposure: mechanics("Exposure"),
   CurseEffect: mechanics("Curse"),
@@ -173,11 +208,15 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   MaximumRage: mechanics("Rage"),
   RageEffect: mechanics("Rage"),
   RageRegen: mechanics("Rage"),
+  RageRegenPercent: mechanics("Rage"),
+  ManaRegenAppliesToRageRegen: flag(mechanics("Rage")),
   InherentRageLoss: less(mechanics("Rage")),
+  InherentRageLossIsPrevented: flag(mechanics("Rage")),
   EnduranceChargesMax: mechanics("EnduranceCharge"),
   EnduranceChargesDuration: mechanics("EnduranceCharge"),
   FrenzyChargesMax: mechanics("FrenzyCharge"),
   FrenzyChargesDuration: mechanics("FrenzyCharge"),
+  "Multiplier:ConsumedFrenzyChargeEffect": mechanics("FrenzyCharge"),
   PowerChargesMax: mechanics("PowerCharge"),
   PowerChargesDuration: mechanics("PowerCharge"),
 
@@ -190,6 +229,10 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   PhysicalLifeRecoup: pillar("recovery"),
   LifeLeechAmount: pillar("recovery"),
   LifeLeechRate: pillar("recovery"),
+  // "20% of Spell Damage Leeched as Life", "Life Leech recovers based on your Fire damage ..."
+  DamageLifeLeech: pillar("recovery"),
+  LifeLeechBasedOnElementalDamage: flag(pillar("recovery")),
+  LifeLeechBasedOnFireDamage: flag(pillar("recovery")),
   LifeOnBlock: pillar("recovery"),
   LifeOnHit: pillar("recovery"),
   LifeOnKill: pillar("recovery"),
@@ -200,7 +243,10 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   Evasion: pillar("evasion"),
   DeflectionRating: pillar("evasion"),
   EvasionGainAsDeflection: pillar("evasion"),
+  ArmourGainAsDeflection: pillar("evasion"),
   DeflectEffect: pillar("evasion"),
+  EnemyAccuracyDistancePenalty: flag(pillar("evasion")),
+  EvadeChanceMax: { ...pillar("evasion"), types: ["MAX"], harmful: true },
   DeflectIsLucky: flag(pillar("evasion")),
   UnluckyEvade: { ...flag(pillar("evasion")), harmful: true },
   EnergyShield: pillar("energyShield"),
@@ -224,6 +270,7 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   BleedImmune: flag(pillar("stability")),
   BlindImmune: flag(pillar("stability")),
   ChillImmune: flag(pillar("stability")),
+  CorruptedBloodImmune: flag(pillar("stability")),
   ExposureImmune: flag(pillar("stability")),
   HinderImmune: flag(pillar("stability")),
   IgniteImmune: flag(pillar("stability")),
@@ -239,6 +286,8 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   SelfShockDuration: less(pillar("stability")),
   SelfShockEffect: less(pillar("stability")),
   SelfBleedEffect: less(pillar("stability")),
+  SelfPoisonEffect: less(pillar("stability")),
+  UnaffectedBySlows: flag(pillar("stability")),
   CurseEffectOnSelf: less(pillar("stability")),
   WitherEffectOnSelf: less(pillar("stability")),
   SlowEffectOnSelf: less(pillar("stability")),
@@ -247,6 +296,12 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   DamageTakenWhenHit: less(pillar("mitigation")),
   DamageTakenFromManaBeforeLife: pillar("mitigation"),
   PhysicalDamageReduction: pillar("mitigation"),
+  PhysicalDamageReductionMax: { ...pillar("mitigation"), types: ["MAX"], harmful: true },
+  LifeLossPrevented: pillar("mitigation"),
+  ReduceCritExtraDamage: pillar("mitigation"),
+  EnemyUnluckyCrit: flag(pillar("mitigation")),
+  // "You take 15% of damage from Blocked Hits"
+  BlockEffect: less(pillar("block")),
 
   // --- Known, but not rated ---
   Mana: utility("mana"),
@@ -258,7 +313,9 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   ManaOnBlock: utility("mana"),
   ManaLeechAmount: utility("mana"),
   ManaLeechRate: utility("mana"),
+  ManaDegenPercent: less(utility("mana")),
   ManaCost: less(utility("mana")),
+  Cost: less(utility("mana")),
   ManaCostEfficiency: utility("mana"),
   CostEfficiency: utility("mana"),
   MovementSpeed: utility("movementSpeed"),
@@ -287,6 +344,7 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   CharmChargesGained: utility("charms"),
   CharmChargesGenerated: utility("charms"),
   Spirit: utility("spirit"),
+  Reserved: less(utility("spirit")),
   ReservationEfficiency: utility("spirit"),
   SpiritReservationEfficiency: utility("spirit"),
   PresenceArea: utility("presence"),
@@ -297,6 +355,9 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
 const ENEMY_EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   BlindEffect: mechanics("Blind"),
   DamageTaken: { ...kind("genericDamage"), types: PERCENT_TYPES },
+  ColdExposure: mechanics("Exposure"),
+  FireExposure: mechanics("Exposure"),
+  LightningExposure: mechanics("Exposure"),
   ...Object.fromEntries(
     DAMAGE_TYPES.flatMap((type) => [
       [
@@ -403,6 +464,9 @@ function resolveOffense(
   return offense;
 }
 
+/** "All Damage from Hits Contributes to Shock Chance". PoB2 lists what cannot shock by itself. */
+const ANY_DAMAGE_SHOCKS = ["PhysicalCanShock", "FireCanShock", "ColdCanShock", "ChaosCanShock"];
+
 /** What a stat line does, if the planner understands every effect of it. */
 export interface PassiveLineReading {
   readonly offense: readonly ParsedOffensiveEffect[];
@@ -460,11 +524,16 @@ export function readPassiveStatEffects(
   const isSkillSpeed =
     effects.some(({ name }) => name === "Speed") &&
     effects.some(({ name }) => name === "WarcrySpeed");
+  const anyDamageShocks = ANY_DAMAGE_SHOCKS.every((wanted) =>
+    effects.some(({ name }) => name === wanted),
+  );
   const relevant = isSkillSpeed
     ? effects.filter(
         ({ name }) => name !== "WarcrySpeed" && name !== "TotemPlacementSpeed",
       )
-    : effects;
+    : anyDamageShocks
+      ? [{ name: "CanShock", type: "FLAG", value: true }]
+      : effects;
 
   const offense = new Map<string, ParsedOffensiveEffect>();
   const pillars = new Set<SurvivalPillar>();

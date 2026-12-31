@@ -112,6 +112,24 @@ describe("readPassiveStatEffects (#269)", () => {
   ])("resolves the flags of %j", (entry, kind) => {
     expect(readPassiveStatEffects([entry])!.offense).toEqual([{ kind }]);
   });
+
+  it("reads four lists of shocking damage types as one effect on Shock (#319)", () => {
+    const canShock = ["Physical", "Fire", "Cold", "Chaos"].map((type) =>
+      effect(`${type}CanShock`, true),
+    );
+    expect(readPassiveStatEffects(canShock)!.offense).toMatchObject([{ mechanic: "Shock" }]);
+    expect(readPassiveStatEffects(canShock.slice(1))).toBeUndefined();
+  });
+
+  it("tells limits that hurt from those that help (#319)", () => {
+    const limit = (name: string) => readPassiveStatEffects([effect(name, 50, { type: "MAX" })])!;
+    expect(limit("EvadeChanceMax").isDrawback).toBe(true);
+    expect(limit("PhysicalDamageReductionMax").isDrawback).toBe(true);
+    expect(readPassiveStatEffects([effect("BlockEffect", 15)])!.isDrawback).toBe(true);
+    expect(
+      readPassiveStatEffects([effect("InevitableCriticalHits", true)])!.offense,
+    ).toEqual([{ kind: "crit" }]);
+  });
 });
 
 describe("rating with the interpretation of PoB2 (#269)", () => {
