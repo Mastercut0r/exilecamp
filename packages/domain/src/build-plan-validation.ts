@@ -36,6 +36,12 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+/** For messages. `String()` throws for objects such as `{"toString":null}` and very deep arrays. */
+function describeRawValue(value: unknown): string {
+  if (Array.isArray(value)) return "array";
+  return typeof value === "object" && value !== null ? "object" : String(value);
+}
+
 function validateSkillSlots(
   rawSlots: unknown,
   issues: BuildPlanValidationIssue[],
@@ -87,8 +93,8 @@ function validateSkillSlots(
         code: "INVALID_SKILL_SLOTS",
         path: `${slotPath}.role`,
         message: {
-          en: `Skill slot #${i + 1} has an unknown role '${String(rawSlot.role)}'.`,
-          de: `Skill-Slot #${i + 1} hat eine unbekannte Rolle '${String(rawSlot.role)}'.`,
+          en: `Skill slot #${i + 1} has an unknown role '${describeRawValue(rawSlot.role)}'.`,
+          de: `Skill-Slot #${i + 1} hat eine unbekannte Rolle '${describeRawValue(rawSlot.role)}'.`,
         },
       });
       continue;
@@ -170,10 +176,12 @@ function validateSkillSlots(
     let variantsValid = true;
 
     for (let j = 0; j < rawSlot.variants.length; j += 1) {
-      const rawVariant = rawSlot.variants[j];
+      const rawVariant: unknown = rawSlot.variants[j];
       const variantPath = `${slotPath}.variants[${j}]`;
 
-      const rawSocketedSkillIds = rawVariant.socketedSkillIds;
+      const rawSocketedSkillIds = isPlainObject(rawVariant)
+        ? rawVariant.socketedSkillIds
+        : undefined;
       const hasValidSocketedSkillIds =
         rawSocketedSkillIds === undefined ||
         (Array.isArray(rawSocketedSkillIds) &&
@@ -403,8 +411,8 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
       code: "UNSUPPORTED_SCHEMA_VERSION",
       path: "schemaVersion",
       message: {
-        en: `Unsupported or missing 'schemaVersion' (expected ${BUILD_PLAN_SCHEMA_VERSION}, got ${String(input.schemaVersion)}).`,
-        de: `Nicht unterstützte oder fehlende 'schemaVersion' (erwartet ${BUILD_PLAN_SCHEMA_VERSION}, erhalten ${String(input.schemaVersion)}).`,
+        en: `Unsupported or missing 'schemaVersion' (expected ${BUILD_PLAN_SCHEMA_VERSION}, got ${describeRawValue(input.schemaVersion)}).`,
+        de: `Nicht unterstützte oder fehlende 'schemaVersion' (erwartet ${BUILD_PLAN_SCHEMA_VERSION}, erhalten ${describeRawValue(input.schemaVersion)}).`,
       },
     });
   }

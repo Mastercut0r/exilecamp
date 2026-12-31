@@ -9,6 +9,7 @@ import {
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { buildExportFilename } from "../storage/build-storage";
+import { downloadJson } from "../storage/download-json";
 import { Button, Callout, SegmentedControl } from "./ui";
 
 interface ImportExportModalProps {
@@ -53,15 +54,7 @@ export function ImportExportModal({
 
   function handleDownloadJson() {
     if (!activeBuild) return;
-    const blob = new Blob([exportedJson], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = buildExportFilename(activeBuild);
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    URL.revokeObjectURL(url);
+    downloadJson(exportedJson, buildExportFilename(activeBuild));
   }
 
   async function handleCopyJson() {

@@ -181,6 +181,19 @@ export interface UiMessages {
     readonly importSuccessToast: string;
     readonly close: string;
   };
+  readonly errorView: {
+    readonly appTitle: string;
+    readonly appDescription: string;
+    readonly tabTitle: string;
+    readonly tabDescription: string;
+    readonly reloadButton: string;
+    readonly exportButton: string;
+    readonly exportHint: string;
+    readonly exportStarted: string;
+    readonly exportEmpty: string;
+    readonly exportFailed: string;
+    readonly technicalDetails: string;
+  };
   readonly macroBoard: {
     readonly sectionTitle: string;
     readonly sectionSubtitle: string;

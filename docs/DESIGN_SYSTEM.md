@@ -149,6 +149,10 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Vorschlag und Hinweise wechseln gemeinsam und erst mit dem fertigen Ergebnis. Solange sie berechnet werden, ist ihr Platz schon reserviert.
 - Schlägt die Berechnung fehl, ersetzt ein `Callout` (`crimson`, `role="alert"`) mit „Erneut versuchen“ die Route. Eine veraltete Route oder veraltete Punkte werden nie gezeigt.
 
+### 5.9 Fehleransicht (`ErrorNotice`, `AppErrorView`)
+- Fällt ein Tab oder die ganze App beim Rendern aus, ersetzt sie nur diesen Teil: `SectionPanel` mit `Callout` (`crimson`, `role="alert"`), „Neu laden“ (`primary`) und „Builds exportieren“ (`secondary`).
+- Sie darf nie Build-Daten auswerten, denn diese können den Fehler auslösen. Der Export gibt den gespeicherten Text unverändert aus.
+
 ---
 
 ## 6. Globale Base-Regeln & Barrierefreiheit
