@@ -263,3 +263,21 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 - **Zusatzschaden mit Auslöser, je Stapel oder als fester Wert** bleibt ein Hinweis ohne Zahl.
 - **Boni, die nur einem Zweit-Skill helfen,** bleiben ebenfalls ein Hinweis, z. B. Elemental Focus für die Eissplitter von Shred.
 - **Unterschied zu den Karten:** Bedingte Boni zählen im Vergleich voll und sind markiert, die Karten rechnen mit 80 %.
+
+### Eigener Gain-Buff [#285](https://github.com/Mastercut0r/path-of-exile-2/issues/285)
+
+„Schadenserhalt als extra X“ (Gain) aus mehreren Quellen addiert sich. „Mehr Schaden“ (more) multipliziert dagegen alles, auch den erhaltenen Schaden. Ein weiterer Gain-Bonus ist deshalb umso weniger wert, je mehr davon schon da ist.
+
+**Beleg:** PoB2 addiert die Gain-Werte je Zielart (`gainTable` in `CalcOffence.lua`). Was Gain bedeutet, erklärt das Stichwort `Gain` in [keywords.json](../data/generated/keywords.json).
+
+**Mondsegen:** Der Buff gibt auf Stufe 20 59 % des Schadens als Kälte ([skill-levels.json](../data/generated/skill-levels.json)). Mondstrahlen gibt es laut Beschreibung nur, solange er läuft. Für sie gilt der Buff also immer.
+
+| Support am Mondstrahl | Rechnung | Schaden |
+| --- | --- | ---: |
+| Elementarfokus (25 % more) | 1,59 × 1,25 / 1,59 | +25 % |
+| Kälte-Einstimmung (25 % Gain) | (1 + 0,59 + 0,25) / 1,59 | +15,7 % |
+
+- **Wann der Buff zählt:** Die Gemme ist ein zeitlich begrenzter Buff mit Gain-Wert, und der Zweit-Skill wird von ihr selbst ausgelöst (Skilltyp `InbuiltTrigger`). Das trifft derzeit auf Mondsegen, Blessing of Lunaris (53 % Kälte, nur Zauber) und Walking Calamity (30 % Feuer, auf allen Stufen gleich) zu. Bei Infernal Cry gilt der Bonus nur für verstärkte Angriffe, dort zählt er nicht.
+- **Gleiche Punktzahl:** „more“ steht vor Gain, weil es neben weiteren Gain-Quellen seinen vollen Wert behält. Andere Supports behalten ihren Platz.
+- **Ziel Einfrieren oder Unterkühlen:** Kältetreffer können beides von sich aus (Stichwörter `Freeze` und `Chill`). Für Zweit-Skills nennen die Daten das nicht. Ist eines davon als Ziel gewählt, bekommt ein Support, der es am Zweit-Skill verhindert, denselben Abzug wie bei einem Hauptskill. Ein Bedarf anderer Skills allein reicht dafür nicht.
+- **Noch nicht enthalten:** Gain aus Buffs anderer Skills, Baum und Ausrüstung sowie der Varianten-Vergleich.

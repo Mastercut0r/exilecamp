@@ -60,6 +60,7 @@ import {
   addDamageTypeFromStatRestriction,
   analyzeSupportRankingSignals,
   assessTargetOwnMechanicCapability,
+  secondaryHitCanInflict,
   buildTargetSkillProfile,
   createSupportRankingReason,
   isGenericRankingReason,
@@ -80,6 +81,7 @@ import {
 } from "./support-ranking.js";
 import {
   evaluateSupportGain,
+  getDamageGainKind,
   getDamageShare,
   type SupportGain,
 } from "./support-gain.js";
@@ -2278,6 +2280,15 @@ function scoreSupportForTarget(
     }
 
     // capability.status === "uncertain": missing, contradictory, or unproven hit-element evidence
+    // A default ailment of a secondary skill counts once the player asks for it.
+    // Needs of other skills are not enough, they may have a better source.
+    if (
+      capability.reason === "unprovenHitElement" &&
+      hasProfileGoal &&
+      secondaryHitCanInflict(target, blocked)
+    ) {
+      blocksFocusedOrSkillAilment = true;
+    }
     if (capability.reason === "contradictory" || hasRelevantContext) {
       blockedUncertainReasons.push(
         createSupportRankingReason({
@@ -3244,6 +3255,36 @@ function compareExploredGroups(
 }
 
 /**
+ * Puts "more" damage before extra damage among groups with the same score. They
+ * only swap places with each other, so all other groups keep their position.
+ */
+function preferMoreOverGainedDamage(sorted: ExploredSupportGroup[]): void {
+  const isTied = (a: ExploredSupportGroup, b: ExploredSupportGroup) =>
+    a.recommendationScore === b.recommendationScore &&
+    a.searchMatch?.kind === b.searchMatch?.kind;
+  for (let start = 0, end = 0; start < sorted.length; start = end) {
+    while (end < sorted.length && isTied(sorted[start]!, sorted[end]!)) end += 1;
+    if (end - start < 2) continue;
+    const positions: number[] = [];
+    const more: ExploredSupportGroup[] = [];
+    const gained: ExploredSupportGroup[] = [];
+    for (let index = start; index < end; index += 1) {
+      const group = sorted[index]!;
+      const ranking = group.variants.find(
+        ({ support }) => support.id === group.rankingSupportId,
+      );
+      const kind = ranking && getDamageGainKind(ranking.support, ranking.gain);
+      if (!kind) continue;
+      positions.push(index);
+      (kind === "more" ? more : gained).push(group);
+    }
+    [...more, ...gained].forEach((group, order) => {
+      sorted[positions[order]!] = group;
+    });
+  }
+}
+
+/**
  * Sorts groups by rank. A support whose trigger the skill is not known to cause
  * never leads the list while another one is available. Search order is kept.
  */
@@ -3251,6 +3292,7 @@ function sortExploredGroups(
   groups: readonly ExploredSupportGroup[],
 ): readonly ExploredSupportGroup[] {
   const sorted = [...groups].sort(compareExploredGroups);
+  preferMoreOverGainedDamage(sorted);
   const isUnproven = (group: ExploredSupportGroup) =>
     group.rankingReasons.some(
       (reason) => reason.code === "unprovenSelfTriggerMechanic",

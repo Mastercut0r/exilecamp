@@ -79,6 +79,7 @@ export const EXPLICIT_FOCUS_TAG_TO_MECHANICS: Readonly<
   Record<string, readonly MechanicTag[]>
 > = {
   freeze: ["Freeze"],
+  chill: ["Chill"],
   ignite: ["Ignite"],
   shock: ["Shock"],
   bleed: ["Bleed"],
@@ -435,6 +436,24 @@ export function assessTargetOwnMechanicCapability(
   }
 
   return { status: "none" };
+}
+
+/**
+ * True if a secondary skill hits with the damage that inflicts `mechanic`. The
+ * data lists no ailments for secondary skills, but by the in-game keywords
+ * "Chill" and "Freeze" such hits can cause them by default.
+ */
+export function secondaryHitCanInflict(
+  target: TargetSkillProfile,
+  mechanic: MechanicTag,
+): boolean {
+  const element = ELEMENTAL_AILMENT_REQUIRED_DAMAGE[mechanic];
+  return (
+    target.targetKind === "secondary" &&
+    target.isPrimaryHit &&
+    // The tags belong to the whole gem, the skill types only to this skill.
+    target.skill.skillTypes.some((type) => type.toLowerCase() === element)
+  );
 }
 
 export function addDamageTypeFromStatRestriction(
