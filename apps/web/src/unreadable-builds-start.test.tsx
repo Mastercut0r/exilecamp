@@ -30,6 +30,11 @@ function notice() {
   return host.querySelector('[data-testid="unreadable-builds-notice"]');
 }
 
+function saveBadge() {
+  return host.querySelector('[data-variant="saved"], [data-variant="unsaved"]')
+    ?.textContent;
+}
+
 function click(label: string) {
   const button = [...notice()!.querySelectorAll("button")].find(
     (el) => el.textContent === label,
@@ -41,12 +46,14 @@ function click(label: string) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   document.body.append(host);
+  location.hash = "#profile";
 });
 
 afterEach(() => {
   act(() => root.unmount());
   host.remove();
   localStorage.clear();
+  history.replaceState(null, "", "/");
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -83,8 +90,11 @@ describe("starting the app with builds that cannot be read (#346)", () => {
     localStorage.setItem(BUILDS_STORAGE_KEY, partlyBad);
     mount();
     expect(host.textContent).toContain("Good Wolf");
+    // The backup worked, so the readable builds are saved.
+    expect(saveBadge()).toBe("Saved locally");
     click("Close");
     expect(notice()).toBeNull();
+    expect(saveBadge()).toBe("Saved locally");
     expect(localStorage.getItem(BUILDS_BACKUP_STORAGE_KEY)).not.toBeNull();
 
     act(() => root.unmount());
@@ -112,11 +122,13 @@ describe("starting the app with builds that cannot be read (#346)", () => {
     expect(localStorage.getItem(BUILDS_STORAGE_KEY)).toBe(partlyBad);
     expect(notice()?.textContent).toContain("not being saved");
     expect(host.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(saveBadge()).toBe("!Not saved");
 
     click("Close");
     expect(host.querySelector('[role="alert"]')?.textContent).toContain(
       "Could not save changes",
     );
+    expect(saveBadge()).toBe("!Not saved");
     expect(localStorage.getItem(BUILDS_STORAGE_KEY)).toBe(partlyBad);
 
     act(() => root.unmount());
@@ -124,6 +136,7 @@ describe("starting the app with builds that cannot be read (#346)", () => {
     click("Delete raw data");
     click("Yes, delete");
     expect(host.querySelector('[role="alert"]')).toBeNull();
+    expect(saveBadge()).toBe("Saved locally");
     expect(
       JSON.parse(localStorage.getItem(BUILDS_STORAGE_KEY)!).builds,
     ).toEqual([good]);

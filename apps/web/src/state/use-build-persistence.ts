@@ -40,6 +40,8 @@ export function useBuildPersistence(
   setStore: Dispatch<SetStateAction<PersistedBuildsState>>,
 ) {
   const [saveFailed, setSaveFailed] = useState(false);
+  /** Can be false without a failed save, if the stored builds are gone. */
+  const [isSaved, setIsSaved] = useState(() => isStored(store));
   const [unreadable, setUnreadable] = useState<UnreadableBuilds | null>(null);
   const [dismissed, setDismissed] = useState<UnreadableBuilds | null>(null);
   /** The builds this tab last had in common with the storage. */
@@ -47,6 +49,7 @@ export function useBuildPersistence(
 
   const report = useCallback((failed: boolean) => {
     setSaveFailed(failed);
+    setIsSaved(!failed);
     const next = getUnreadableBuilds();
     // Keeping the same object keeps a closed notice closed.
     setUnreadable((prev) => (isSameData(prev, next) ? prev : next));
@@ -56,10 +59,11 @@ export function useBuildPersistence(
   const takeOver = useCallback((): boolean => {
     const found = readBuildsFromOtherTab();
     if (found === null) return false;
-    if (found === "removed") {
+    if (found === "removed" || found === "unreadable") {
       // The planner never removes builds this way, so this tab keeps its own
       // and saves them with the next change.
-      baseRef.current = [];
+      if (found === "removed") baseRef.current = [];
+      setIsSaved(false);
       return false;
     }
     const base = baseRef.current;
@@ -106,6 +110,8 @@ export function useBuildPersistence(
   const unreadableBuilds = unreadable === dismissed ? null : unreadable;
 
   return {
+    /** Whether the storage holds the current builds, whatever notice is open. */
+    isSaved,
     /** The notice about missing backups already says that saving is paused. */
     saveFailed: saveFailed && unreadableBuilds?.secured !== false,
     unreadableBuilds,

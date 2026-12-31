@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from "react";
 export type StatusBadgeVariant =
   | "socketed"
   | "saved"
+  | "unsaved"
   | "meta"
   | "highlight"
   | "lineage"
@@ -43,6 +44,23 @@ export function StatusBadge({
           aria-hidden="true"
           className="h-1.5 w-1.5 shrink-0 rounded-full bg-accent-jade shadow-[0_0_6px_rgba(94,194,133,0.85)]"
         />
+        <span>{children}</span>
+      </span>
+    );
+  }
+
+  if (variant === "unsaved") {
+    return (
+      <span
+        title={title}
+        data-ui="status-badge"
+        data-variant={variant}
+        data-testid={dataTestId}
+        className={`inline-flex items-center gap-1.5 text-xs font-medium text-accent-crimson ${className}`.trim()}
+      >
+        <span aria-hidden="true" className="font-bold leading-none">
+          !
+        </span>
         <span>{children}</span>
       </span>
     );

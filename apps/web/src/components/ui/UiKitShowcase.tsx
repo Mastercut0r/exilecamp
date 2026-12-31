@@ -735,6 +735,7 @@ export function UiKitShowcase() {
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[var(--radius-control)] bg-surface-card/70 px-3 py-2.5">
                 <StatusBadge variant="socketed">Socketed · Stage II</StatusBadge>
                 <StatusBadge variant="saved">Saved locally</StatusBadge>
+                <StatusBadge variant="unsaved">Not saved</StatusBadge>
                 <StatusBadge
                   variant="meta"
                   items={["Tier 1", "Schema v1", "110% Mana"]}

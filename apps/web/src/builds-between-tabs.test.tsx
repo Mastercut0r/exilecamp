@@ -43,6 +43,9 @@ const selector = () =>
   host.querySelector<HTMLSelectElement>("#active-build-select");
 const shownNames = () =>
   [...(selector()?.options ?? [])].map((el) => el.text.split(" (")[0]);
+const saveBadge = () =>
+  host.querySelector('[data-variant="saved"], [data-variant="unsaved"]')
+    ?.textContent;
 const nameField = () =>
   host.querySelector<HTMLInputElement>("#profile-build-name")!;
 
@@ -120,6 +123,7 @@ describe("builds in several open tabs (#348)", () => {
   it("keeps changes that could not be saved when another tab saves", () => {
     localStorage.setItem(BUILDS_STORAGE_KEY, envelope([wolf]));
     mount();
+    expect(saveBadge()).toBe("Saved locally");
     const spy = vi.mocked(Storage.prototype.setItem);
     const writes = spy.getMockImplementation()!;
     spy.mockImplementation(() => {
@@ -127,10 +131,12 @@ describe("builds in several open tabs (#348)", () => {
     });
     click("Duplicate");
     expect(host.textContent).toContain("Could not save changes");
+    expect(saveBadge()).toBe("!Not saved");
     spy.mockImplementation(writes);
     otherTab(envelope([wolf, bear]));
     expect(storedNames()).toEqual(["Wolf", "Bear", "Wolf (Copy)"]);
     expect(host.textContent).not.toContain("Could not save changes");
+    expect(saveBadge()).toBe("Saved locally");
   });
 
   it("shows another build or the start screen if the active one is deleted", () => {
@@ -155,7 +161,9 @@ describe("builds in several open tabs (#348)", () => {
     otherTab(raw);
     expect(shownNames()).toEqual(["Wolf"]);
     expect(written).toEqual([]);
+    expect(saveBadge()).toBe("!Not saved");
     click("Duplicate");
+    expect(saveBadge()).toBe("Saved locally");
     expect(storedNames()).toEqual(["Wolf", "Wolf (Copy)"]);
     expect(localStorage.getItem(BUILDS_BACKUP_STORAGE_KEY)).toBe(
       JSON.stringify([raw]),
@@ -173,10 +181,12 @@ describe("builds in several open tabs (#348)", () => {
     otherTab(null, key);
     expect(shownNames()).toEqual(["Wolf"]);
     expect(written).toEqual([]);
+    expect(saveBadge()).toBe("!Not saved");
     // A build created elsewhere in the meantime does not replace them either.
     otherTab(envelope([bear], "bear"));
     expect(storedNames()).toEqual(["Bear", "Wolf"]);
     expect(written).toHaveLength(1);
+    expect(saveBadge()).toBe("Saved locally");
   });
 
   it("writes nothing if the entry comes back unchanged", () => {

@@ -395,6 +395,7 @@ describe("change of class or ascendancy in the profile (#321)", () => {
       root.render(
         <BuildProfileCard
           build={build}
+          isSaved
           catalog={catalog}
           classes={POE2_CLASSES}
           locale="de"

@@ -22,6 +22,7 @@ interface BuildProfileCardProps {
   /** Replaces the lazy tree chunk in tests. */
   readonly loadTree?: typeof loadPassiveTree;
   readonly build: BuildPlan;
+  readonly isSaved: boolean;
   readonly classes: readonly PassiveClassDefinition[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
@@ -38,6 +39,7 @@ interface BuildProfileCardProps {
 
 export function BuildProfileCard({
   build,
+  isSaved,
   onGoToBoard,
   onGoToAscendancies,
   loadTree,
@@ -117,8 +119,10 @@ export function BuildProfileCard({
       }
       headerMeta={
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <StatusBadge variant="saved">
-            {messages.profile.savedLocallyBadge}
+          <StatusBadge variant={isSaved ? "saved" : "unsaved"}>
+            {isSaved
+              ? messages.profile.savedLocallyBadge
+              : messages.profile.notSavedBadge}
           </StatusBadge>
           <StatusBadge
             variant="meta"

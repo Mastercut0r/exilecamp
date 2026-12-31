@@ -137,6 +137,7 @@ describe("UI Primitives — behavior & accessibility", () => {
       <div>
         <StatusBadge variant="socketed">Socketed</StatusBadge>
         <StatusBadge variant="saved">Saved locally</StatusBadge>
+        <StatusBadge variant="unsaved">Not saved</StatusBadge>
         <StatusBadge variant="meta" items={["Tier 1", "Schema v1"]} />
         <StatusBadge variant="spirit">60 Spirit reserved</StatusBadge>
       </div>,

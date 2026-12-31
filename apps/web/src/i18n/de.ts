@@ -168,6 +168,7 @@ export const DE_MESSAGES: UiMessages = {
     },
     sectionTitle: "Build-Profil",
     savedLocallyBadge: "Lokal gespeichert",
+    notSavedBadge: "Nicht gespeichert",
     schemaLabel: "Schema",
     buildNameLabel: "Build-Name",
     classLabel: "Klasse",

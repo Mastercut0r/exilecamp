@@ -126,12 +126,12 @@ export function loadPersistedBuilds(
 
 /**
  * Returns the builds another tab has stored since this tab last read or wrote
- * them, and `"removed"` if the entry is gone. Returns null if there is nothing
- * new or if it cannot be read completely.
+ * them, `"removed"` if the entry is gone and `"unreadable"` if it cannot be
+ * read completely. Returns null if there is nothing new or no access.
  */
 export function readBuildsFromOtherTab(
   storage: StorageLike | null = getDefaultStorage(),
-): readonly BuildPlan[] | "removed" | null {
+): readonly BuildPlan[] | "removed" | "unreadable" | null {
   try {
     const raw = storage?.getItem(BUILDS_STORAGE_KEY) ?? null;
     if (raw === knownRaw) return null;
@@ -140,7 +140,7 @@ export function readBuildsFromOtherTab(
       return "removed";
     }
     const { state, complete } = readStoredBuilds(raw);
-    if (!complete) return null;
+    if (!complete) return "unreadable";
     knownRaw = raw;
     return state.builds;
   } catch {

@@ -558,6 +558,7 @@ function PlannerApp() {
                 onGoToBoard={() => selectWorkspaceTab("macro")}
                 onGoToAscendancies={goToAscendancies}
                 build={activeBuild}
+                isSaved={persistence.isSaved}
                 classes={POE2_CLASSES}
                 locale={locale}
                 messages={messages}
