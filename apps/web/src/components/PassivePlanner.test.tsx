@@ -367,6 +367,36 @@ describe("PassivePlanner search", () => {
     ]);
   });
 
+  it("shows in the tooltip what more increased damage adds, once there is a route (#279)", async () => {
+    const bear = idOf("Spirit of the Bear");
+    const readGains = async () => {
+      const trigger = find(`passive-notable-trigger-${bear}`)!;
+      await act(async () => trigger.focus());
+      const tooltip = document.querySelector(
+        `[data-testid="passive-notable-tooltip-${bear}"]`,
+      )!;
+      expect(tooltip.textContent).toContain("Stun buildup");
+      const text = tooltip.querySelector(
+        '[data-testid="passive-damage-gains"]',
+      )?.textContent;
+      await act(async () => trigger.blur());
+      return text;
+    };
+    await render();
+    await search("Spirit of the Bear");
+    expect(await readGains()).toBeUndefined();
+
+    build = setPassiveMark(build, SPIRIT_OF_THE_WOLF, "must");
+    await render();
+    const gains = await readGains();
+    expect(gains).toMatch(
+      /Zerfetzen.*: höchstens rund \d+ % mehr Schaden bei immobilisierten Gegnern\. Deine Route gibt dafür/,
+    );
+    expect(gains).toContain("Weitere Boni");
+    // The card itself stays short.
+    expect(find(`passive-card-${bear}`)!.textContent).not.toContain("höchstens");
+  });
+
   it("does not search for blank input", async () => {
     await render();
     await search("   ");

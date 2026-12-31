@@ -28,7 +28,10 @@ import type { PassiveDiscovery, SurvivalGap } from "../state/passive-discovery";
 import { useBalanceAdvice } from "../state/use-balance-advice";
 import type { PassiveRouteView } from "../state/use-passive-route";
 import type { TooltipSelection } from "./InfoTooltip";
-import { buildPassiveInfo } from "./PassiveDiscoveryCard";
+import {
+  buildPassiveInfo,
+  type PassiveDamageGainSource,
+} from "./PassiveDiscoveryCard";
 import { PassiveNotableBadge, type PassiveNotableInfo } from "./PassiveNotable";
 import { PassiveRouteMap, scrollMapIntoView } from "./PassiveRouteMap";
 import { PassiveRoutePlan } from "./PassiveRoutePlan";
@@ -53,6 +56,7 @@ export interface PassiveRoutePanelProps {
   readonly coverage: SurvivalCoverage;
   readonly gap: SurvivalGap | undefined;
   readonly routeView: PassiveRouteView;
+  readonly damageGains: PassiveDamageGainSource | undefined;
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
   readonly onMark: (
@@ -71,6 +75,7 @@ export function PassiveRoutePanel({
   coverage,
   gap,
   routeView,
+  damageGains,
   skillNameBySlotId,
   locale,
   onMark,
@@ -93,8 +98,9 @@ export function PassiveRoutePanel({
         discovery,
         skillNameBySlotId,
         locale,
+        damageGains,
       }),
-    [tree, className, discovery, skillNameBySlotId, locale],
+    [tree, className, discovery, skillNameBySlotId, locale, damageGains],
   );
   const layout = useMemo(
     () => route && layoutPassiveRoute(route, onTheWayNodeIds),

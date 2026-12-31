@@ -265,7 +265,7 @@ export interface BuildConditionContext {
   readonly consumedMechanics: ReadonlySet<MechanicTag>;
 }
 
-interface ResolvedSlotProfile {
+export interface ResolvedSlotProfile {
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition;
   readonly focus: SkillFocus;
@@ -347,7 +347,7 @@ const SPECIFIC_UNOWNED_SKILL_RE =
 const SHIELD_RE =
   /\b(?:while\s+(?:holding|wielding|raising)\s+a\s+)?(?:(?<!energy\s+)shield|buckler)\b|\bfrom\s+equipped\s+(?:(?<!energy\s+)shield|buckler)\b|\bwith\s+(?<!energy\s+)shields?\b|\bwhile\s+blocking\b/i;
 
-const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
+export const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
   { name: "Quarterstaff", re: /\bquartersta(?:ff|ves)\b/i },
   { name: "Crossbow", re: /\bcrossbows?\b/i },
   { name: "Bow", re: /\bbows?\b/i },
@@ -391,7 +391,7 @@ export const IMMOBILISING_MECHANICS = [
   "Stun",
 ] as const satisfies readonly MechanicTag[];
 
-const ENEMY_MECHANIC_STATE_RULES: readonly {
+export const ENEMY_MECHANIC_STATE_RULES: readonly {
   readonly mechanic: MechanicTag | typeof IMMOBILISED_STATE;
   readonly re: RegExp;
 }[] = [
@@ -500,7 +500,7 @@ function normalizeLowerSet(values: readonly string[] | undefined): Set<string> {
   return set;
 }
 
-function extractSkillWeapons(skill: SkillDefinition): Set<string> {
+export function extractSkillWeapons(skill: SkillDefinition): Set<string> {
   const weapons = new Set<string>();
   const typesLower = normalizeLowerSet(skill.skillTypes);
   const reqs = skill.weaponRequirements ?? [];
@@ -630,7 +630,7 @@ function extractSkillDamageTypes(
   return dmg;
 }
 
-function buildSlotProfiles(
+export function buildSlotProfiles(
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
   tree: PassiveTreeIndex,

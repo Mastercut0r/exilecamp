@@ -5,6 +5,7 @@ import {
   getFocusTagLabel,
   type MechanicTag,
   type PassiveCondition,
+  type PassiveDamageGain,
   type PassiveEnemyState,
   type PassiveFitReason,
   type PassiveReasonCode,
@@ -382,6 +383,10 @@ const ENEMY_STATE_LABELS: Readonly<
   Stun: { de: "betäubten Gegnern", en: "Stunned enemies" },
 };
 
+const getEnemyStateLabel = (value: string, locale: SupportedLocale): string =>
+  ENEMY_STATE_LABELS[value]?.[locale] ??
+  (locale === "de" ? `Gegnern mit „${value}“` : `enemies with “${value}”`);
+
 function isMechanicTag(value: string): value is MechanicTag {
   return (MECHANIC_TAGS as readonly string[]).includes(value);
 }
@@ -659,9 +664,7 @@ export function describeEnemyState(
   locale: SupportedLocale,
 ): string {
   const de = locale === "de";
-  const enemies =
-    ENEMY_STATE_LABELS[value]?.[locale] ??
-    (de ? `Gegnern mit „${value}“` : `enemies with “${value}”`);
+  const enemies = getEnemyStateLabel(value, locale);
   const isWholePassive = statIndexes.length === stats.length;
   const quotes = statIndexes.map((index) =>
     de ? `„${stats[index]}“` : `“${stats[index]}”`,
@@ -697,6 +700,108 @@ export function describeEnemyState(
   if (!de) return `${effect} Provided by ${list}.`;
   const verb = named.length > 1 || named[0]!.names.length > 1 ? "sorgen" : "sorgt";
   return `${effect} Dafür ${verb} ${list}.`;
+}
+
+/** Basis for every gain, shown once below the list. */
+export const DAMAGE_GAIN_COPY: Readonly<
+  Record<SupportedLocale, { readonly title: string; readonly note: string }>
+> = {
+  de: {
+    title: "Was der erhöhte Schaden bringt",
+    note: "Weitere Boni, z. B. durch Ausrüstung oder für einzelne Schadensarten, verringern den Gewinn.",
+  },
+  en: {
+    title: "What the increased Damage adds",
+    note: "Other bonuses, e.g. from gear or for single damage types, make the gain smaller.",
+  },
+};
+
+/** " against Immobilised enemies", ", as long as “while moving” or “while Surrounded” applies" */
+function describeGainCases(
+  cases: PassiveDamageGain["cases"],
+  locale: SupportedLocale,
+): string {
+  const de = locale === "de";
+  const either = (parts: readonly string[]) => joinList(parts, locale, "disjunction");
+  const onEnemies = (what: string) => `${de ? "bei" : "against"} ${what}`;
+  const asLongAs = (what: string) =>
+    de ? `solange ${what} gilt` : `as long as ${what} applies`;
+  const parts = cases.map(({ enemyStates, clauses }) => ({
+    enemies: joinList(
+      enemyStates.map((state) => getEnemyStateLabel(state, locale)),
+      locale,
+    ),
+    quotes: joinList(
+      clauses.map((clause) => (de ? `„${clause}“` : `“${clause}”`)),
+      locale,
+    ),
+  }));
+  if (parts.every(({ enemies }) => enemies === "")) {
+    const quotes = parts.map((part) => part.quotes).filter(Boolean);
+    return quotes.length > 0 ? `, ${asLongAs(either(quotes))}` : "";
+  }
+  if (parts.every(({ quotes }) => quotes === "")) {
+    return ` ${onEnemies(either(parts.map((part) => part.enemies)))}`;
+  }
+  const phrases = parts.map(({ enemies, quotes }) =>
+    [enemies && onEnemies(enemies), quotes && asLongAs(quotes)]
+      .filter(Boolean)
+      .join(", "),
+  );
+  return ` ${either(phrases.filter(Boolean))}`;
+}
+
+/**
+ * "Shred: at most about 17% more damage against Immobilised enemies. Your route already gives 200%
+ * increased Damage for this."
+ */
+export function describeDamageGain(
+  { slotIds, percent, fromRoute, cases }: PassiveDamageGain,
+  skillNameBySlotId: ReadonlyMap<string, string>,
+  /** The passive is part of the route, so only the other nodes were counted. */
+  isOnRoute: boolean,
+  locale: SupportedLocale,
+): string {
+  const de = locale === "de";
+  const format = (value: number) => (de ? `${value} %` : `${value}%`);
+  const skills = describeSkills({
+    locale,
+    skillNames: [
+      ...new Set(slotIds.flatMap((id) => skillNameBySlotId.get(id) ?? [])),
+    ],
+  });
+  // Rounding must not turn a small gain into none.
+  const gain = format(Math.max(1, Math.round(percent)));
+  const isEach = cases.length > 1;
+  const effect = de
+    ? `${isEach ? "jeweils " : ""}höchstens rund ${gain} mehr Schaden`
+    : `at most about ${gain} more damage${isEach ? " each" : ""}`;
+  const condition = describeGainCases(cases, locale);
+
+  const amount = format(Math.abs(fromRoute));
+  let basis: string;
+  if (de) {
+    const [source, gives] = isOnRoute
+      ? ["Die übrigen Knoten deiner Route", "geben"]
+      : ["Deine Route", "gibt"];
+    basis =
+      fromRoute > 0
+        ? `${source} ${gives} dafür schon ${amount} erhöhten Schaden.`
+        : fromRoute < 0
+          ? `${source} ${gives} dafür ${amount} verringerten Schaden.`
+          : `${source} ${gives} dafür noch keinen erhöhten Schaden.`;
+  } else {
+    const [source, give] = isOnRoute
+      ? ["The other nodes of your route", "give"]
+      : ["Your route", "gives"];
+    basis =
+      fromRoute > 0
+        ? `${source} already ${give} ${amount} increased Damage for this.`
+        : fromRoute < 0
+          ? `${source} ${give} ${amount} reduced Damage for this.`
+          : `${source} ${give} no increased Damage for this yet.`;
+  }
+  return `${skills}: ${effect}${condition}. ${basis}`;
 }
 
 export function describeMetCondition(

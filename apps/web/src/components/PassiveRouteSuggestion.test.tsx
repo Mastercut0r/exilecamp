@@ -101,6 +101,7 @@ function RouteSection({ build }: { readonly build: BuildPlan }) {
     <PassiveRoutePanel
       {...{ build, tree, coverage, gap, routeView }}
       discovery={shown}
+      damageGains={undefined}
       skillNameBySlotId={SKILL_NAMES}
       locale="de"
       onMark={noop}
