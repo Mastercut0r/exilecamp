@@ -338,6 +338,9 @@ function assessNode(
       if (offenseAtTimes) {
         offenseReasons.push(atTimes(activeOffense[0]));
       }
+      offenseReasons.push(
+        ...offense.reasons.filter(({ code }) => code === "passive.alsoEmpoweredAttacks"),
+      );
     }
     const survivalReasons: PassiveFitReason[] = [];
     if (active.length > 0) {

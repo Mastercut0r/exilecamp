@@ -41,6 +41,27 @@ describe("passive planner texts", () => {
     }
   });
 
+  it("names the attacks that a passive only helps while they are empowered", () => {
+    const describe = (locale: (typeof LOCALES)[number]) =>
+      describeReason(
+        { code: "passive.alsoEmpoweredAttacks", params: { slotIds: "a,b,c" } },
+        {
+          locale,
+          skillNames: ["Arctic Howl"],
+          skillNameBySlotId: new Map([
+            ["a", "Shred"],
+            ["b", "Pounce"],
+            // The same skill in a second slot
+            ["c", "Shred"],
+          ]),
+        },
+      );
+    expect(describe("de")).toBe(
+      "Stärkt zeitweise auch Shred und Pounce („Empowered Attacks“).",
+    );
+    expect(describe("en")).toBe("At times also boosts Shred and Pounce (“Empowered Attacks”).");
+  });
+
   it("names all mechanics that immobilise as alternatives", () => {
     const describe = (locale: (typeof LOCALES)[number], reason: PassiveFitReason) =>
       describeReason(reason, { locale, skillNames: [] });

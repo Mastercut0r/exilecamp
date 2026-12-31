@@ -27,6 +27,7 @@ import {
   type PassiveSentence,
 } from "./passive-reach.js";
 import type { PassiveUtility } from "./passive-verdict.js";
+import { collectEmpoweredSlots, EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import { resolveSkillFocus, type SkillFocus } from "./skill-categorization.js";
 
 // ---------------------------------------------------------------------------
@@ -88,6 +89,7 @@ export const PASSIVE_REASON_CODES = [
   "passive.matchesPrimaryGoal",
   "passive.matchesGoal",
   "passive.situational",
+  "passive.alsoEmpoweredAttacks",
   "passive.missingCondition",
   "survival.matchesGoal",
   "survival.supportsPillar",
@@ -269,6 +271,8 @@ export interface BuildConditionContext {
   readonly hasTotemSkill: boolean;
   readonly hasMinionSkill: boolean;
   readonly hasCompanionSkill: boolean;
+  /** Something in the build empowers one of its attacks. */
+  readonly hasEmpoweredAttack: boolean;
   /** With the skill slots that cause each mechanic, in the order of the build. */
   readonly producedMechanics: ReadonlyMap<MechanicTag, readonly string[]>;
   readonly consumedMechanics: ReadonlySet<MechanicTag>;
@@ -478,7 +482,9 @@ export const ENEMY_MECHANIC_STATE_RULES: readonly {
 ];
 
 const SITUATIONAL_STATE_RE =
-  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|hits\s+from\s+enemies[^,;.]+|critical\s+hits|projectile\s+attacks|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b|\bempowered\s+attacks?\b/i;
+  /\bwhile\s+(?:on\s+)?(?:low\s+life|full\s+life|low\s+mana|full\s+energy\s+shield|moving|stationary|leeching|surrounded|sprinting|airborne|readied|in\s+stealth)\b|\bwhile\s+on\s+(?:chilled|burning|shocked|consecrated|desecrated|corrupted)\s+ground\b|\bagainst\s+(?:enemies\s+(?:that\s+are\s+)?on\s+(?:low|full)\s+life|hits\s+from\s+enemies[^,;.]+|critical\s+hits|projectile\s+attacks|rare|unique|low\s+life|full\s+life)\b|\bwhile\s+affected\s+by\b|\bwhile\s+you\s+have\s+(?:at\s+least|no|a\s+charm|an?\s+active)\b|\bwhen\s+(?:on|at)\s+(?:low|full)\s+(?:life|mana|energy\s+shield)\b|\bwhen\s+you\s+are\s+hit\b/i;
+
+const EMPOWERED_ATTACKS_RE = /\b(?:during\s+)?empowered\s+attacks?\b/i;
 
 const UNEXPLAINED_CLAUSE_RE =
   /\b(?:while|if|when|against|after|during|per|for\s+each)\b[^,;.]+/i;
@@ -878,6 +884,7 @@ export function buildSlotProfiles(
     hasTotemSkill,
     hasMinionSkill,
     hasCompanionSkill,
+    hasEmpoweredAttack: collectEmpoweredSlots(buildPlan, catalog).empowered.size > 0,
     producedMechanics: allProduced,
     consumedMechanics: allConsumed,
   };
@@ -1279,9 +1286,6 @@ function extractOffensiveEffects(
   if (/\bcursed\s+enemies\b|\bcurse\s+(?:effect|duration|activation|skills?|magnitude)\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Curse" });
   }
-  if (/\bempowered\s+attacks?\b/i.test(lower)) {
-    effects.push({ kind: "mechanic", mechanic: "Empower" });
-  }
   if (/\bexposure\b/i.test(lower)) {
     effects.push({ kind: "mechanic", mechanic: "Exposure" });
   }
@@ -1522,6 +1526,11 @@ function extractStaticConditionTemplates(
       templates.push({ kind: "state", value: rule.mechanic });
       remaining = stripPattern(remaining, rule.re);
     }
+  }
+
+  if (EMPOWERED_ATTACKS_RE.test(lower)) {
+    templates.push({ kind: "state", value: EMPOWERED_ATTACKS });
+    remaining = stripPattern(remaining, EMPOWERED_ATTACKS_RE);
   }
 
   const sitMatch = lower.match(SITUATIONAL_STATE_RE);
@@ -1875,6 +1884,11 @@ function resolveConditionTemplates(
         state = context.hasShieldSkill ? "met" : "open";
         break;
       case "state":
+        if (tpl.value === EMPOWERED_ATTACKS) {
+          // Only the next few attacks are empowered.
+          state = context.hasEmpoweredAttack ? "situational" : "missing";
+          break;
+        }
         state = getStateMechanics(tpl.value).some((mechanic) =>
           context.producedMechanics.has(mechanic),
         )
@@ -2008,6 +2022,23 @@ function helpsCreature(
   }
 }
 
+const isAboutEmpoweredAttacks = ({ conditions }: ParsedPassiveStatLine) =>
+  conditions.some(({ value }) => value === EMPOWERED_ATTACKS);
+
+/** Every hit builds up Stun, even if the skill is not made for it. */
+function buildsUpStun(
+  { mechanic }: ParsedOffensiveEffect,
+  { isAttack, isDamaging }: SkillEffectProfile,
+  { skillParts }: SkillDefinition,
+): boolean {
+  if (mechanic !== "Stun" || !isAttack || !isDamaging) return false;
+  const hits = (skillParts ?? []).filter(({ dealsHitDamage }) => dealsHitDamage);
+  return (
+    hits.length === 0 ||
+    hits.some(({ blockedMechanics = [] }) => !blockedMechanics.includes("Stun"))
+  );
+}
+
 /** How a line helps a skill, no matter which skill of the gem it reaches. */
 function matchLineEffectToSlot(
   line: ParsedPassiveStatLine,
@@ -2015,11 +2046,13 @@ function matchLineEffectToSlot(
   slot: ResolvedSlotProfile,
 ): "direct" | "enables" | "payoff" | undefined {
   const isForCreature = line.target === "minion" || line.target === "companion";
+  const isForEmpowered = isAboutEmpoweredAttacks(line);
   let isDirect = false;
   for (const skill of [slot, ...slot.secondaryEffects]) {
     if (!lineMatchesSlotConstraints(line, skill)) continue;
     const role =
       matchEffectToSlot(effect, skill) ??
+      (isForEmpowered && buildsUpStun(effect, skill, slot.skill) ? "direct" : undefined) ??
       (isForCreature && helpsCreature(effect, skill) ? "direct" : undefined);
     if (role === "enables" || role === "payoff") return role;
     isDirect ||= role === "direct";
@@ -2631,6 +2664,22 @@ export function assessPassives(
         reasons.push({
           code: "passive.situational",
           params: { condition: sitCond?.value ?? sitCond?.kind ?? "timeWindow" },
+        });
+      }
+      // "Warcry Skills have ..." always helps, "Empowered Attacks deal ..." other skills at times.
+      const empoweredSlotIds = situationalBenefits
+        .filter(
+          ({ slotId, statIndex }) =>
+            !distinctSlotIds.has(slotId) &&
+            effectiveLines.some(
+              (line) => line.statIndex === statIndex && isAboutEmpoweredAttacks(line),
+            ),
+        )
+        .map(({ slotId }) => slotId);
+      if (empoweredSlotIds.length > 0) {
+        reasons.push({
+          code: "passive.alsoEmpoweredAttacks",
+          params: { slotIds: [...new Set(empoweredSlotIds)].join() },
         });
       }
     } else if (status === "wouldFit") {

@@ -113,7 +113,8 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   Duration: { ...kind("duration"), ambiguousWhenReduced: true },
   WarcrySpeed: kind("warcry"),
   AftershockChance: kind("slam"),
-  EmpoweredIncrease: mechanics("Empower"),
+  // The condition says that it only applies to empowered attacks.
+  EmpoweredIncrease: kind("attackDamage"),
   // Only attacks that warcries empower, not e.g. those of Barrage.
   ExtraEmpoweredAttacks: kind("warcry"),
 

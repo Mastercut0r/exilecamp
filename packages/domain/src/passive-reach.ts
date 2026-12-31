@@ -1,4 +1,5 @@
 import { resolveSlotMechanics } from "./combo-graph.js";
+import { collectEmpoweredSlots, EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import { MECHANIC_TAGS, type MechanicTag } from "./data-types.js";
 import type {
   AssessPassivesInput,
@@ -22,6 +23,7 @@ export const PASSIVE_SKILL_TOPICS = [
   "damageOverTime",
   "damagingSpell",
   "duration",
+  "empoweredAttack",
   "fragment",
   "grenade",
   "hazard",
@@ -68,6 +70,11 @@ export interface BuildTraits {
   readonly traces: ReadonlySet<string>;
   readonly mechanics: ReadonlySet<MechanicTag>;
   readonly hasDamagingSpell: boolean;
+  /**
+   * Something in the build empowers an attack. For a slot: its attack is empowered, or it could be
+   * if the build empowers none yet.
+   */
+  readonly hasEmpoweredAttack: boolean;
   /** The same per skill slot. */
   readonly slots: ReadonlyMap<string, BuildTraits>;
 }
@@ -85,6 +92,8 @@ export function collectBuildTraits({
   const traces = new Set<string>();
   const mechanics = new Set<MechanicTag>();
   const slots = new Map<string, BuildTraits>();
+  const { attacks, empowered } = collectEmpoweredSlots(buildPlan, catalog);
+  const empoweredSlotIds = empowered.size > 0 ? empowered : attacks;
 
   for (const slot of buildPlan.skillSlots) {
     const resolved = resolveSlotMechanics(slot, skillsById, supportsById);
@@ -129,6 +138,7 @@ export function collectBuildTraits({
       traces: slotTraces,
       mechanics: slotMechanics,
       hasDamagingSpell,
+      hasEmpoweredAttack: empoweredSlotIds.has(slot.id),
       slots: EMPTY_SLOTS,
     });
   }
@@ -137,13 +147,14 @@ export function collectBuildTraits({
     traces,
     mechanics,
     hasDamagingSpell: [...slots.values()].some((s) => s.hasDamagingSpell),
+    hasEmpoweredAttack: empowered.size > 0,
     slots,
   };
 }
 
 /** Any of these skill types or tags means that the build can use the topic. */
 const SKILL_TOPIC_TRACES: Readonly<
-  Record<Exclude<PassiveSkillTopic, "damagingSpell">, readonly string[]>
+  Record<Exclude<PassiveSkillTopic, "damagingSpell" | "empoweredAttack">, readonly string[]>
 > = {
   allies: [],
   area: ["area"],
@@ -234,6 +245,7 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
   }
   const skillTopic = value as PassiveSkillTopic;
   if (skillTopic === "damagingSpell") return build.hasDamagingSpell;
+  if (skillTopic === "empoweredAttack") return build.hasEmpoweredAttack;
   if (skillTopic === "allies") {
     return (["minion", "companion", "totem"] as const).some((ally) =>
       hasAny(SKILL_TOPIC_TRACES[ally]),
@@ -330,6 +342,7 @@ export function getConditionTopics(condition: PassiveCondition): TopicGroup {
     case "companion":
       return [`skill.${condition.kind}`];
     case "state":
+      if (condition.value === EMPOWERED_ATTACKS) return ["skill.empoweredAttack"];
       if (condition.value === IMMOBILISED_STATE) {
         return IMMOBILISING_MECHANICS.map((m) => `mechanic.${m}` as const);
       }
@@ -409,6 +422,8 @@ function readLineTopics(line: ParsedPassiveStatLine, build: BuildTraits): LineTo
   const conditionTopics = new Set<PassiveTopic>(
     line.conditions.flatMap(getConditionTopics),
   );
+  // Not a circumstance: the empowered attack itself gains from the line.
+  conditionTopics.delete("skill.empoweredAttack");
   const shared = new Set(conditionTopics);
   for (const [re, topic] of SKILL_SUBJECT_RULES) {
     if (re.test(line.lower) && !re.test(subject)) shared.add(`skill.${topic}`);

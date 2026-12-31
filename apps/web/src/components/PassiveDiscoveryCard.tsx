@@ -114,7 +114,7 @@ export function buildPassiveCardView({
   const skillNames = [...skillNameBySlotId]
     .filter(([slotId]) => slotIds.has(slotId))
     .map(([, name]) => name);
-  const context: ReasonContext = { locale, skillNames };
+  const context: ReasonContext = { locale, skillNames, skillNameBySlotId };
 
   const describeConflicts = (goals: readonly string[] = []) =>
     goals.map((goal) =>
@@ -180,7 +180,12 @@ export function buildPassiveCardView({
   const goals = reasons.filter((r) =>
     /\.matches(?:Primary)?Goal$/.test(r.code),
   );
-  const headline = main && describeReason(main, context);
+  const also = reasons.find((r) => r.code === "passive.alsoEmpoweredAttacks");
+  const headline =
+    main &&
+    [main, ...(also ? [also] : [])]
+      .map((reason) => describeReason(reason, context))
+      .join(" ");
   const goalLabels = (survivalFit?.matchedGoals ?? []).map((goal) =>
     getFocusTagLabel(goal, locale),
   );
