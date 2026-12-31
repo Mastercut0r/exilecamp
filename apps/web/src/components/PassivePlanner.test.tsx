@@ -53,6 +53,7 @@ function Harness({ locale = "de", load = loadTree }: RenderOptions) {
         build = setPassiveMark(build, nodeId, priority);
         root.render(<Harness locale={locale} load={load} />);
       }}
+      onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={onGoToProfile}
       onGoToMacroBoard={onGoToMacroBoard}

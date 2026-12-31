@@ -116,6 +116,7 @@ export function CreateBuildForm({
           </label>
           <Select
             id="create-build-ascendancy"
+            aria-describedby={ascendancyName ? undefined : "create-build-ascendancy-hint"}
             fullWidth
             value={ascendancyName}
             onChange={(event) => setAscendancyName(event.target.value)}
@@ -129,6 +130,12 @@ export function CreateBuildForm({
           </Select>
         </div>
       </div>
+
+      {!ascendancyName && (
+        <p id="create-build-ascendancy-hint" className="text-xs text-ink-secondary">
+          {messages.createForm.ascendancyHint}
+        </p>
+      )}
 
       <div className="flex items-center justify-end gap-2 pt-2">
         {onCancel && (

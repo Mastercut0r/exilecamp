@@ -714,7 +714,8 @@ function profileSecondarySkill(
 export function buildSlotProfiles(
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
-  tree: PassiveTreeIndex,
+  /** Only `context` needs it, to interpret stat lines. */
+  tree: PassiveTreeIndex | undefined,
 ): {
   readonly slots: readonly ResolvedSlotProfile[];
   readonly context: BuildConditionContext;
@@ -884,7 +885,7 @@ export function buildSlotProfiles(
   }
 
   const context: BuildConditionContext = {
-    statEffects: tree.dataset.statEffects,
+    statEffects: tree?.dataset.statEffects,
     className: buildPlan.meta.className,
     ...(buildPlan.meta.ascendancyName !== undefined
       ? { ascendancyName: buildPlan.meta.ascendancyName }

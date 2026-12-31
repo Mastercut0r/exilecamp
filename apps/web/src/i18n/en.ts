@@ -87,7 +87,9 @@ export const EN_MESSAGES: UiMessages = {
     nameRequiredError: "Please enter a build name.",
     classLabel: "Class",
     ascendancyLabel: "Ascendancy (optional)",
-    ascendancyNone: "Undecided / None",
+    ascendancyNone: "Decide later",
+    ascendancyHint:
+      "You do not have to decide yet. You can compare the ascendancies of your class in the “Passive Tree” tab, ideally once you have picked skills.",
     submitCreate: "Create Build",
     cancel: "Cancel",
   },
@@ -169,7 +171,13 @@ export const EN_MESSAGES: UiMessages = {
     buildNameLabel: "Build Name",
     classLabel: "Class",
     ascendancyLabel: "Ascendancy",
-    ascendancyNone: "None",
+    ascendancyNone: "Decide later",
+    ascendancyHint:
+      "You do not have to decide yet. You can compare the ascendancies of your class in the “Passive Tree” tab, ideally once you have picked skills.",
+    ascendancyHintAction: "Compare ascendancies",
+    ascendancyChosenHint:
+      "Plan how to spend your 8 ascendancy points in the “Passive Tree” tab.",
+    ascendancyChosenAction: "Plan points",
     duplicateBuild: "Duplicate",
     exportJson: "Export JSON",
     deleteBuild: "Delete",
@@ -239,6 +247,9 @@ export const EN_MESSAGES: UiMessages = {
     addSkillButton: "+ Add Skill",
     addSpiritSkillButton: "+ Spirit Skill",
     spiritReservedSuffix: "Spirit reserved",
+    ascendancyHint:
+      "You have not picked an ascendancy yet. You can now compare what the ascendancies of your class do for these skills.",
+    ascendancyHintAction: "Compare ascendancies",
     emptyActiveTitle: "No active skills added yet",
     emptyActiveDescription:
       "Add attacks, spells, warcries, marks, or utility skills directly to map out your combat loop.",

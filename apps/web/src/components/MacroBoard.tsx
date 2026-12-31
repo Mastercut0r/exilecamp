@@ -5,6 +5,7 @@ import {
   calculateBuildSpiritSummary,
   getBuildSlotBoardCategory,
   getSkillBoardCategoryMeta,
+  hasDamageSkill,
   resolveLocalizedText,
   SKILL_BOARD_CATEGORIES,
   type BuildPlan,
@@ -27,11 +28,12 @@ import { BoardAssessment } from "./BoardAssessment";
 import { BuildSupportOverview } from "./BuildSupportOverview";
 import { SkillSlotCard, type SlotComboSummary } from "./SkillSlotCard";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
-import { Button, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
+import { Button, Callout, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
 
 interface MacroBoardProps {
   readonly onUpdateProfile?: (patch: BuildProfileUpdate) => void;
   readonly onGoToProfile?: () => void;
+  readonly onGoToAscendancies?: () => void;
   readonly catalog?: ProfilePlausibilityCatalogIndex;
   readonly build: BuildPlan;
   /** Damage bonuses of the tree plan. Absent without any. */
@@ -70,6 +72,7 @@ export function MacroBoard({
   plannedPassives,
   onUpdateProfile,
   onGoToProfile,
+  onGoToAscendancies,
   catalog: suppliedCatalog,
   skills,
   supports,
@@ -109,6 +112,11 @@ export function MacroBoard({
     [externalComboAnalysis, build, skills, supports],
   );
   const comboAnalysis = externalComboAnalysis ?? fallbackComboAnalysis;
+
+  const canCompareAscendancies = useMemo(
+    () => !build.meta.ascendancyName && hasDamageSkill(build, { skills, supports }),
+    [build, skills, supports],
+  );
 
   const spiritSummary = useMemo(
     () => calculateBuildSpiritSummary(build, skillsById),
@@ -265,6 +273,14 @@ export function MacroBoard({
           locale={locale}
           messages={messages}
         />
+        {canCompareAscendancies && (
+          <Callout tone="frost" dataTestId="macro-ascendancy-hint" className="mb-5">
+            <p>{copy.ascendancyHint}</p>
+            <Button size="sm" className="mt-2" onClick={onGoToAscendancies}>
+              {copy.ascendancyHintAction}
+            </Button>
+          </Callout>
+        )}
         {/* Two Automatic PoE 2 Board Sections: Active Skills & Spirit / Persistent Buffs */}
         <div className="space-y-5">
         {SKILL_BOARD_CATEGORIES.map((category) => {

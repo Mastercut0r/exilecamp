@@ -37,7 +37,7 @@ export const DE_MESSAGES: UiMessages = {
       "Aktuelle Klasse und aktive Fokus-Tags. Klick öffnet das Build-Profil.",
     shortcutHintPrefix: "Taste",
     tooltipProfileDesc:
-      "Build-Name, Klasse, Ascendancy und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
+      "Build-Name, Klasse, Aszendenz und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
     tooltipProfileNoTags: "Noch keine Fokus-Tags gewählt",
     tooltipMacroDesc:
       "Aktive Skills & Spirit-Buffs frei zusammenstellen, Support-Fokus wählen und aktive Supports überblicken.",
@@ -74,7 +74,7 @@ export const DE_MESSAGES: UiMessages = {
     description:
       "Starte mit Klasse und Fokus-Tags. Alles wird automatisch lokal im Browser gespeichert und lässt sich als versioniertes JSON sichern.",
     createCardTitle: "Erstes Build anlegen",
-    createCardSubtitle: "Wähle Name, Klasse und optional eine Ascendancy.",
+    createCardSubtitle: "Wähle Name, Klasse und optional eine Aszendenz.",
     orImportTitle: "Schon eine Build-Datei vorhanden?",
     orImportDescription:
       "Importiere einen zuvor exportierten Build-Plan (JSON, Schema v1), um direkt weiterzuarbeiten.",
@@ -86,8 +86,10 @@ export const DE_MESSAGES: UiMessages = {
     namePlaceholder: "z. B. Frost-Wolf-Druide",
     nameRequiredError: "Bitte gib einen Build-Namen ein.",
     classLabel: "Klasse",
-    ascendancyLabel: "Ascendancy (optional)",
-    ascendancyNone: "Noch offen / Keine",
+    ascendancyLabel: "Aszendenz (optional)",
+    ascendancyNone: "Später entscheiden",
+    ascendancyHint:
+      "Du musst dich noch nicht festlegen. Im Tab „Passiver Baum“ kannst du die Aszendenzen deiner Klasse vergleichen, am besten mit gewählten Skills.",
     submitCreate: "Build anlegen",
     cancel: "Abbrechen",
   },
@@ -168,8 +170,14 @@ export const DE_MESSAGES: UiMessages = {
     schemaLabel: "Schema",
     buildNameLabel: "Build-Name",
     classLabel: "Klasse",
-    ascendancyLabel: "Ascendancy",
-    ascendancyNone: "Keine",
+    ascendancyLabel: "Aszendenz",
+    ascendancyNone: "Später entscheiden",
+    ascendancyHint:
+      "Du musst dich noch nicht festlegen. Im Tab „Passiver Baum“ kannst du die Aszendenzen deiner Klasse vergleichen, am besten mit gewählten Skills.",
+    ascendancyHintAction: "Aszendenzen vergleichen",
+    ascendancyChosenHint:
+      "Im Tab „Passiver Baum“ planst du, wofür du deine 8 Aszendenzpunkte nutzt.",
+    ascendancyChosenAction: "Punkte planen",
     duplicateBuild: "Duplizieren",
     exportJson: "JSON exportieren",
     deleteBuild: "Löschen",
@@ -239,6 +247,9 @@ export const DE_MESSAGES: UiMessages = {
     addSkillButton: "+ Skill hinzufügen",
     addSpiritSkillButton: "+ Spirit-Skill",
     spiritReservedSuffix: "Spirit reserviert",
+    ascendancyHint:
+      "Du hast noch keine Aszendenz gewählt. Du kannst jetzt vergleichen, was die Aszendenzen deiner Klasse für diese Skills tun.",
+    ascendancyHintAction: "Aszendenzen vergleichen",
     emptyActiveTitle: "Noch keine aktiven Skills hinzugefügt",
     emptyActiveDescription:
       "Füge Angriffe, Zauber, Kriegsschreie, Male oder Utility-Skills direkt hinzu, um deinen Kampf-Loop aufzubauen.",

@@ -88,6 +88,7 @@ export interface UiMessages {
     readonly classLabel: string;
     readonly ascendancyLabel: string;
     readonly ascendancyNone: string;
+    readonly ascendancyHint: string;
     readonly submitCreate: string;
     readonly cancel: string;
   };
@@ -137,6 +138,10 @@ export interface UiMessages {
     readonly classLabel: string;
     readonly ascendancyLabel: string;
     readonly ascendancyNone: string;
+    readonly ascendancyHint: string;
+    readonly ascendancyHintAction: string;
+    readonly ascendancyChosenHint: string;
+    readonly ascendancyChosenAction: string;
     readonly duplicateBuild: string;
     readonly exportJson: string;
     readonly deleteBuild: string;
@@ -186,6 +191,8 @@ export interface UiMessages {
     readonly addSkillButton: string;
     readonly addSpiritSkillButton: string;
     readonly spiritReservedSuffix: string;
+    readonly ascendancyHint: string;
+    readonly ascendancyHintAction: string;
     readonly emptyActiveTitle: string;
     readonly emptyActiveDescription: string;
     readonly emptySpiritTitle: string;

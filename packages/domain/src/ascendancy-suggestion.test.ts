@@ -10,6 +10,7 @@ import { planAscendancyPoints } from "./ascendancy-points.js";
 import {
   assessAscendancies,
   assessAscendancy,
+  hasDamageSkill,
   type AscendancySuggestion,
 } from "./ascendancy-suggestion.js";
 import type { BuildPlan } from "./build-plan-types.js";
@@ -188,5 +189,15 @@ describe("assessAscendancies (#319)", () => {
     expect(oracle.score).toBe(
       allocated.reduce((sum, { status }) => sum + (value[status] ?? 0), 0),
     );
+  });
+});
+
+describe("hasDamageSkill (#321)", () => {
+  it.each([
+    ["no skill", [], false],
+    ["an attack", ["LunarAssault"], true],
+    ["only a buff", ["OverwhelmingPresence"], false],
+  ] as const)("works for %s", (_, skillIds, expected) => {
+    expect(hasDamageSkill({ ...WOLF, skillSlots: slots(...skillIds) }, catalog)).toBe(expected);
   });
 });
