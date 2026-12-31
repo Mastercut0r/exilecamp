@@ -181,7 +181,8 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 **Aus den Daten**
 
 - **+1 Stufe:** Mittel der Schadenswerte des Skills von Stufe 20 auf 21, z. B. Mondangriff 5 %, Herold des Eises 8 %, Arktisches Geheul 15 %. Der Varianten-Vergleich rechnet mit demselben Wert.
-- **Dauer und Abklingzeit** eines Schaden-Buffs zählen nur, bis der Buff dauerhaft läuft. Dauer wirkt nur auf den Basisanteil (siehe #200).
+- **Dauer und Abklingzeit** eines Schaden-Buffs zählen nur, bis der Buff dauerhaft läuft. Dauer wirkt nur auf den Basisanteil (siehe #200). Arktisches Geheul (8 von 8 s) und die Male Freezing Mark und Voltaic Mark laufen schon ohne Support durch, dort bringt beides nichts (#299).
+- **Dauer anderer Skills** zählt ohne diese Grenze, denn sie meint etwas anderes: Bei Frost Wall und Elemental Storm können mehrere Wirkungen nebeneinander stehen. Bloodstalker (8 s Verstohlenheit, 9 s Abklingzeit) läuft nie dauerhaft, weil sich Abklingzeiten in Verstohlenheit nicht erholen (Stichwort `Stealth` in [keywords.json](../data/generated/keywords.json)).
 - **Kosten** zählen je Sekunde. Bei langer Abklingzeit oder kostenlosen Skills bleibt fast nichts übrig.
 - **Rausch aus Nahkampftreffern** zählt als Schaden ohne Zahl, denn jeder Punkt gibt 1 % mehr Angriffsschaden. Ausnahme sind Angriffe mit Abklingzeit im Boss-Fokus.
 - **Schadensarten** zählen mit ihrem Anteil nach der eigenen Umwandlung des Skills (siehe unten). Ziele des Builds spielen dabei keine Rolle.

@@ -129,6 +129,29 @@ describe("gain by area", () => {
     });
   });
 
+  it("counts more duration only until a damage buff runs all the time (#299)", () => {
+    // Both run all the time: 8 of 8 seconds, and 8 seconds with a cooldown of 0.5.
+    for (const skillId of ["WolfArcticHowl", "FreezingMark"]) {
+      expect(gain(skillId, "Prolonged Duration II", "utility"), skillId).toEqual({
+        gainClass: "none",
+        primary: { area: "duration", reason: "buffUptime", percent: 0 },
+        areas: [{ area: "duration", reason: "buffUptime", percent: 0 }],
+      });
+    }
+  });
+
+  it("does not limit durations that mean something else than a damage buff (#299)", () => {
+    // Bloodstalker: 8 s of Stealth, 9 s cooldown. Cooldowns do not recover in Stealth
+    // (keyword "Stealth"), so it can never run all the time.
+    for (const skillId of [
+      "AscendancyBloodstalker", "FrostWall", "AscendancyElementalStorm",
+    ]) {
+      expect(gain(skillId, "Prolonged Duration II", "utility").areas, skillId).toContainEqual({
+        area: "duration", reason: "buffDuration", percent: 35,
+      });
+    }
+  });
+
   it("values lower costs only for skills that cost mana often", () => {
     expect(gain("LunarAssault", "Efficiency II", "utility").gainClass).toBe("high");
     expect(gain("WolfShred", "Efficiency II").gainClass).toBe("none");
