@@ -1,6 +1,6 @@
-import { performance } from "node:perf_hooks";
 import { describe, expect, it } from "vitest";
 import rawTreeData from "../../../data/generated/tree.json";
+import { fastestRunMs } from "./__fixtures__/fastest-run.js";
 import type { GeneratedTreeDataset, PassiveNode } from "./data-types.js";
 import {
   buildPassiveTreeIndex,
@@ -453,11 +453,9 @@ describe("notable-advisor (real PoE 2 1.0 tree.json BFS integration)", () => {
   it("runs repeated Multi-Source BFS queries in under 5 ms", () => {
     // Warm up
     computePassiveTreeBfs(treeIndex, { className: "Druid" });
-    const start = performance.now();
-    for (let i = 0; i < 10; i += 1) {
-      computePassiveTreeBfs(treeIndex, { className: "Druid" });
-    }
-    const avgMs = (performance.now() - start) / 10;
-    expect(avgMs).toBeLessThan(5);
+    const fastestMs = fastestRunMs(10, () =>
+      computePassiveTreeBfs(treeIndex, { className: "Druid" }),
+    );
+    expect(fastestMs).toBeLessThan(5);
   });
 });

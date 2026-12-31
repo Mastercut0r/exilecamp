@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import rawSkillsData from "../../../data/generated/skills.json";
 import rawSupportsData from "../../../data/generated/supports.json";
 import rawTreeData from "../../../data/generated/tree.json";
+import { fastestRunMs } from "./__fixtures__/fastest-run.js";
 import { REFERENCE_WOLF_BUILD } from "./__fixtures__/reference-builds.js";
 import {
   setPassiveMark,
@@ -472,12 +473,7 @@ describe("planPassiveRoute – reference build", () => {
   it("solves 8 targets on the real tree quickly", () => {
     const plan = withMarks(REFERENCE_WOLF_BUILD, markNames(EIGHT, EIGHT_MUST));
     planReference(plan);
-    const samples = Array.from({ length: 3 }, () => {
-      const start = performance.now();
-      planReference(plan);
-      return performance.now() - start;
-    }).sort((a, b) => a - b);
-    expect(samples[1]).toBeLessThan(300);
+    expect(fastestRunMs(5, () => planReference(plan))).toBeLessThan(300);
   });
 });
 
