@@ -1,3 +1,4 @@
+import type { CuratedPassive } from "./curated-passives.js";
 import type { LocalizedText } from "./i18n.js";
 
 export const GENERATED_DATA_SCHEMA_VERSION = 1 as const;
@@ -503,6 +504,8 @@ export interface GeneratedTreeDataset {
    * catalog entry are missing.
    */
   readonly grantedSkills?: Readonly<Record<string, string>>;
+  /** From `data/curated/passives.yaml`, sorted by node ID and name. */
+  readonly curatedPassives?: readonly CuratedPassive[];
 }
 
 export interface GeneratedScalingGlossaryDataset {

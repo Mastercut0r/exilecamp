@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   FOCUS_TAG_CATALOG,
   MECHANIC_TAGS,
+  PASSIVE_TOPICS,
   PROFILE_RULE_APPLICATION_MODES,
   PROFILE_RULE_KINDS,
   PROFILE_RULE_PROVENANCE_SOURCES,
@@ -12,11 +13,15 @@ import {
   SCALING_GLOSSARY_KEYS,
   SUPPORT_DRAWBACK_KINDS,
   SUPPORT_INTENTS,
+  SURVIVAL_PILLARS,
+  curatedPassiveKey,
+  type CuratedPassive,
   type GeneratedDatasetMeta,
   type GeneratedProfileRulesDataset,
   type GeneratedScalingGlossaryDataset,
   type LocalizedText,
   type MechanicTag,
+  type PassiveNode,
   type ProfileRule,
   type ScalingGlossaryEntry,
   type ScalingGlossaryKey,
@@ -338,6 +343,67 @@ export const CuratedProfileRulesFileSchema = z
     }
   });
 
+const PassiveTopicSchema = z.enum(PASSIVE_TOPICS);
+const TopicGroupSchema = z.array(PassiveTopicSchema).min(1);
+
+const CuratedPassiveSchema = z
+  .object({
+    nodeId: z.number().int().positive(),
+    name: z.string().trim().min(1),
+    lines: z.array(z.string().min(1)).min(1),
+    requires: z.array(TopicGroupSchema).min(1).optional(),
+    helps: z
+      .object({
+        skills: TopicGroupSchema.optional(),
+        pillars: z.array(z.enum(SURVIVAL_PILLARS)).min(1).optional(),
+        goals: z
+          .array(z.string().refine((id) => FOCUS_TAG_BY_ID.has(id), "Unknown focus tag"))
+          .min(1)
+          .optional(),
+        atTimes: z.literal(true).optional(),
+      })
+      .strict()
+      .refine(
+        ({ skills, pillars, goals }) => skills || pillars || goals,
+        "helps needs skills, pillars or goals. Leave it out if the benefit is open",
+      )
+      .optional(),
+    fitsWhen: LocalizedTextSchema,
+    needs: LocalizedTextSchema.optional(),
+    drawback: LocalizedTextSchema.optional(),
+    sources: z
+      .array(
+        z
+          .string()
+          .regex(
+            /^(?:https:\/\/\S+|keyword:\S+|skill:\S+)$/,
+            "A source is a https link, keyword:<id> or skill:<id>",
+          ),
+      )
+      .min(1)
+      .optional(),
+  })
+  .strict();
+
+export const CuratedPassivesFileSchema = z
+  .object({ schemaVersion: z.literal(1), passives: z.array(CuratedPassiveSchema) })
+  .strict()
+  .superRefine(({ passives }, ctx) => {
+    const seen = new Set<string>();
+    for (const [index, { nodeId, name }] of passives.entries()) {
+      const key = curatedPassiveKey(nodeId, name);
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["passives", index],
+          message: `Duplicate entry for node ${nodeId} "${name}"`,
+        });
+      }
+      seen.add(key);
+    }
+  });
+
+export type CuratedPassivesFile = z.infer<typeof CuratedPassivesFileSchema>;
 export type CuratedSupportOverride = z.infer<typeof CuratedSupportOverrideSchema>;
 export type CuratedSupportsFile = z.infer<typeof CuratedSupportsFileSchema>;
 export type CuratedSkillComboOverride = z.infer<
@@ -362,6 +428,7 @@ export interface LoadedCuratedData {
   readonly translationsDe: CuratedTranslationsFile;
   readonly scalingGlossary: CuratedScalingGlossaryFile;
   readonly profileRules: CuratedProfileRulesFile;
+  readonly passives: CuratedPassivesFile;
 }
 
 export function parseCuratedSupportsYaml(yamlText: string): CuratedSupportsFile {
@@ -384,6 +451,56 @@ export function parseCuratedScalingGlossaryYaml(
 ): CuratedScalingGlossaryFile {
   const raw: unknown = parseYaml(yamlText);
   return CuratedScalingGlossaryFileSchema.parse(raw);
+}
+
+export function parseCuratedPassivesYaml(yamlText: string): CuratedPassivesFile {
+  return CuratedPassivesFileSchema.parse(parseYaml(yamlText));
+}
+
+/** Sorted, so that the order in the YAML file does not change the generated data. */
+export function buildCuratedPassives({ passives }: CuratedPassivesFile): CuratedPassive[] {
+  return [...passives].sort(
+    (a, b) => a.nodeId - b.nodeId || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+  ) as CuratedPassive[];
+}
+
+/** Reports nodes, names and stat lines that no longer exist, e.g. after a patch. */
+function findCuratedPassiveErrors(
+  { passives }: CuratedPassivesFile,
+  nodes: readonly PassiveNode[],
+  validKeywordIds: ReadonlySet<string> | undefined,
+  validSkillIds: ReadonlySet<string>,
+): string[] {
+  const nodesById = new Map(nodes.map((node) => [node.id, node]));
+  return passives.flatMap(({ nodeId, name, lines, sources = [] }) => {
+    const where = `data/curated/passives.yaml (${nodeId} "${name}")`;
+    const node = nodesById.get(nodeId);
+    if (!node) return [`Unknown nodeId in ${where}`];
+    // Only ascendancy notables are rated by hand so far, others would be ignored (#272).
+    if (!node.ascendancyNotable) return [`Not an ascendancy notable in ${where}`];
+    // A player picks an option, so the entry has to describe that and not the node around it.
+    const texts = node.choices ?? [
+      node,
+      ...Object.values(node.classVariants ?? {}).map((variant) => ({
+        name: variant.name ?? node.name,
+        stats: variant.stats ?? node.stats,
+      })),
+    ];
+    const named = texts.filter((text) => text.name === name);
+    if (named.length === 0) return [`Unknown name in ${where}`];
+    return [
+      ...lines
+        .filter((line) => !named.some(({ stats }) => stats.includes(line)))
+        .map((line) => `Unknown stat line in ${where}: "${line}"`),
+      ...sources
+        .filter((source) => {
+          const [kind, id] = source.split(":", 2) as [string, string];
+          if (kind === "skill") return !validSkillIds.has(id);
+          return kind === "keyword" && validKeywordIds !== undefined && !validKeywordIds.has(id);
+        })
+        .map((source) => `Unknown source in ${where}: "${source}"`),
+    ];
+  });
 }
 
 export function parseCuratedProfileRulesYaml(
@@ -496,6 +613,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
   const translationsDePath = path.join(curatedDir, "translations.de.yaml");
   const scalingGlossaryPath = path.join(curatedDir, "scaling-glossary.yaml");
   const profileRulesPath = path.join(curatedDir, "profile-rules.yaml");
+  const passivesPath = path.join(curatedDir, "passives.yaml");
 
   const [
     supportsRaw,
@@ -503,12 +621,14 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
     translationsDeRaw,
     scalingGlossaryRaw,
     profileRulesRaw,
+    passivesRaw,
   ] = await Promise.all([
     readFile(supportsPath, "utf8"),
     readFile(combosPath, "utf8"),
     readFile(translationsDePath, "utf8"),
     readFile(scalingGlossaryPath, "utf8"),
     readFile(profileRulesPath, "utf8"),
+    readFile(passivesPath, "utf8"),
   ]);
 
   return {
@@ -517,6 +637,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
     translationsDe: parseCuratedTranslationsYaml(translationsDeRaw),
     scalingGlossary: parseCuratedScalingGlossaryYaml(scalingGlossaryRaw),
     profileRules: parseCuratedProfileRulesYaml(profileRulesRaw),
+    passives: parseCuratedPassivesYaml(passivesRaw),
   };
 }
 
@@ -525,6 +646,7 @@ export function validateCuratedReferences(params: {
   readonly validSkillIds: ReadonlySet<string>;
   readonly validSupportIds: ReadonlySet<string>;
   readonly validNodeIds?: ReadonlySet<number>;
+  readonly passiveNodes?: readonly PassiveNode[];
   readonly validNotableVariantNames?: ReadonlySet<string>;
   readonly validKeywordIds?: ReadonlySet<string>;
 }): void {
@@ -589,6 +711,17 @@ export function validateCuratedReferences(params: {
         }
       }
     }
+  }
+
+  if (params.passiveNodes) {
+    errors.push(
+      ...findCuratedPassiveErrors(
+        params.curated.passives,
+        params.passiveNodes,
+        params.validKeywordIds,
+        params.validSkillIds,
+      ),
+    );
   }
 
   if (errors.length > 0) {

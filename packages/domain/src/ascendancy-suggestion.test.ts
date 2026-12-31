@@ -116,7 +116,8 @@ describe("assessAscendancies (#319)", () => {
       entry.name === "Witch" ? { ...entry, ascendancies: ["Abyssal Lich", "Lich"] } : entry,
     );
     const { suggestion } = assessAscendancies({
-      tree: buildPassiveTreeIndex({ ...dataset, classes }),
+      // The entries by hand know what sets the two apart, so there would be no tie.
+      tree: buildPassiveTreeIndex({ ...dataset, classes, curatedPassives: [] }),
       catalog,
       buildPlan: makePlan(REFERENCE_WOLF_BUILD, {
         className: "Witch",

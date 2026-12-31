@@ -27,6 +27,7 @@ import {
 import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
+  buildCuratedPassives,
   buildProfileRulesDataset,
   buildScalingGlossaryDataset,
   loadCuratedData,
@@ -628,6 +629,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
   readonly germanNameCount: number;
   readonly scalingGlossaryCount: number;
   readonly profileRuleCount: number;
+  readonly passiveCount: number;
 }> {
   const curated = await loadCuratedData(config.curatedDir);
   const [skillsRaw, supportsRaw, treeRaw, keywordsRaw] = await Promise.all([
@@ -647,6 +649,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
+    passiveNodes: treeDataset.nodes,
     validNotableVariantNames: collectNotableVariantNames(treeDataset.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
@@ -661,6 +664,7 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
       Object.keys(curated.translationsDe.notableVariants).length,
     scalingGlossaryCount: Object.keys(curated.scalingGlossary.entries).length,
     profileRuleCount: Object.keys(curated.profileRules.rules).length,
+    passiveCount: curated.passives.passives.length,
   };
 }
 
@@ -839,6 +843,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
+    passiveNodes: parsedTree.nodes,
     validNotableVariantNames: collectNotableVariantNames(parsedTree.nodes),
     validKeywordIds: new Set(keywordsDataset.entries.map((e) => e.id)),
   });
@@ -866,6 +871,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       parsedTree.nodes,
       skillsDataset.skills,
     ),
+    curatedPassives: buildCuratedPassives(curated.passives),
   };
 
   const scalingGlossaryDataset = buildScalingGlossaryDataset(

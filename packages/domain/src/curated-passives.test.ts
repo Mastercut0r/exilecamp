@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import rawSkillsData from "../../../data/generated/skills.json";
+import rawSupportsData from "../../../data/generated/supports.json";
+import rawTreeData from "../../../data/generated/tree.json";
+import { REFERENCE_BOW_BUILD } from "./__fixtures__/reference-builds.js";
+import { assessAscendancyNodes } from "./ascendancy-fit.js";
+import { assessAscendancy } from "./ascendancy-suggestion.js";
+import type { BuildPlan } from "./build-plan-types.js";
+import type { ComboCatalog } from "./combo-types.js";
+import type {
+  GeneratedSkillsDataset,
+  GeneratedSupportsDataset,
+  GeneratedTreeDataset,
+} from "./data-types.js";
+import { buildPassiveTreeIndex } from "./notable-advisor.js";
+import { resolvePassiveNodeForClass } from "./passive-node.js";
+
+const dataset = rawTreeData as unknown as GeneratedTreeDataset;
+const tree = buildPassiveTreeIndex(dataset);
+const catalog: ComboCatalog = {
+  skills: (rawSkillsData as unknown as GeneratedSkillsDataset).skills,
+  supports: (rawSupportsData as unknown as GeneratedSupportsDataset).supports,
+};
+const idOf = (name: string) => catalog.skills.find((skill) => skill.name === name)!.id;
+
+const makePlan = (skillNames: readonly string[], focusTags: readonly string[] = []): BuildPlan => ({
+  ...REFERENCE_BOW_BUILD,
+  focusTags: [...focusTags],
+  skillSlots: skillNames.map((name) => ({
+    id: name,
+    role: "payoff" as const,
+    skillId: idOf(name),
+    variants: [],
+  })),
+});
+
+function rate(
+  ascendancyName: string,
+  name: string,
+  skillNames: readonly string[],
+  focusTags?: readonly string[],
+  index = tree,
+) {
+  const buildPlan = makePlan(skillNames, focusTags);
+  return assessAscendancyNodes({ tree: index, buildPlan, catalog }, ascendancyName).find(
+    ({ nodeId, choiceId }) => {
+      const node = resolvePassiveNodeForClass(index.getNodeById(nodeId)!, ascendancyName);
+      return (node.choices?.find(({ id }) => id === choiceId) ?? node).name === name;
+    },
+  )!;
+}
+
+describe("passives rated by hand (#323)", () => {
+  it("go before the automatic rating", () => {
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const without = rate(
+      "Martial Artist",
+      "Martial Master",
+      ["Tempest Bell"],
+      [],
+      buildPassiveTreeIndex(automatic),
+    );
+    expect(without).toMatchObject({ status: "open", openStatIndexes: [0, 1] });
+    expect(without).not.toHaveProperty("curated");
+
+    const fit = rate("Martial Artist", "Martial Master", ["Tempest Bell"]);
+    expect(fit).toMatchObject({ status: "fits", openStatIndexes: [] });
+    expect(fit.offense.benefits.map(({ slotId }) => slotId)).toEqual(["Tempest Bell"]);
+    expect(fit.curated?.fitsWhen.de).toBeTruthy();
+  });
+
+  it("name what the build lacks", () => {
+    const fit = rate("Martial Artist", "Martial Master", ["Lightning Arrow"]);
+    expect(fit.status).toBe("wouldFit");
+    expect(fit.verdict.reasons).toEqual([
+      { code: "verdict.unusedSkills", params: { topics: "skill.combo" } },
+    ]);
+    expect(rate("Lich", "Price of Power", ["Fireball"]).verdict.reasons).toEqual([
+      { code: "verdict.needsMechanic", params: { topics: "mechanic.PowerCharge" } },
+    ]);
+  });
+
+  it("fit only partly if they work at times", () => {
+    const fit = rate("Spirit Walker", "Primal Bounty", ["Lightning Arrow"]);
+    expect(fit.status).toBe("partial");
+    expect(fit.offense.status).toBe("situational");
+  });
+
+  it("serve defensive goals of the profile", () => {
+    const rateBarrier = (...goals: string[]) =>
+      rate("Gemling Legionnaire", "Essence of Virtue", ["Lightning Arrow"], goals);
+    expect(rateBarrier("Evasion")).toMatchObject({
+      status: "fits",
+      survival: { matchedGoals: ["Evasion"] },
+    });
+    expect(rateBarrier().status).toBe("partial");
+  });
+
+  it("serve goals with skills that the catalog does not have", () => {
+    const rateFury = (...goals: string[]) =>
+      rate("Disciple of Varashta", "Ruzhan's Fury", ["Fireball"], goals);
+    expect(rateFury("Fire")).toMatchObject({
+      status: "partial",
+      offense: { matchedGoals: ["Fire"] },
+    });
+    expect(rateFury("Cold").status).toBe("open");
+  });
+
+  it("stay open if the benefit depends on equipment, but still have a text", () => {
+    const fit = rate("Martial Artist", "Way of the Stonefist", ["Tempest Bell"]);
+    expect(fit.status).toBe("open");
+    expect(fit.curated?.drawback?.en).toContain("base type");
+  });
+
+  it("leave lines open that the entry does not explain", () => {
+    expect(rate("Spirit Walker", "Sacred Unity", ["Lightning Arrow"]).openStatIndexes).toEqual([
+      1, 2,
+    ]);
+  });
+
+  it("respect the weapon that a granted skill needs", () => {
+    // The bell needs a melee weapon.
+    const fit = rate("Martial Artist", "Hollow Resonance Technique", ["Lightning Arrow"]);
+    expect(fit.status).toBe("wouldFit");
+    expect(fit.grantedSkills[0]?.missing.weapons).toContain("Quarterstaff");
+  });
+
+  it("tell Lich and Abyssal Lich apart", () => {
+    const skills = ["Bone Offering"];
+    expect(rate("Abyssal Lich", "Unwilling Offering", skills).status).toBe("partial");
+    expect(rate("Lich", "Blackened Heart", skills).curated?.needs?.en).toContain("Unholy Might");
+  });
+
+  it("claim nothing without skills", () => {
+    const fit = rate("Lich", "Price of Power", []);
+    expect(fit.status).toBe("open");
+    expect(fit.verdict.reasons).toEqual([{ code: "verdict.noSkills", params: {} }]);
+  });
+
+  it("count for the comparison of ascendancies", () => {
+    const { support, score } = assessAscendancy(
+      { tree, buildPlan: makePlan(["Tempest Bell"]), catalog },
+      "Martial Artist",
+    );
+    expect(score).toBeGreaterThan(0);
+    expect(support.slotIds).toEqual(["Tempest Bell"]);
+  });
+});

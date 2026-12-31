@@ -167,6 +167,7 @@ rules:
           translationsDe,
           scalingGlossary,
           profileRules,
+          passives: { schemaVersion: 1, passives: [] },
         },
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),

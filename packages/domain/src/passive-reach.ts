@@ -17,6 +17,7 @@ export const PASSIVE_SKILL_TOPICS = [
   "ballista",
   "banner",
   "channelling",
+  "combo",
   "command",
   "companion",
   "cooldown",
@@ -47,6 +48,21 @@ export type PassiveTopic =
   | `damage.${PassiveDamageType}`
   | `mechanic.${MechanicTag}`
   | `skill.${PassiveSkillTopic}`;
+
+const DAMAGE_TYPES = [
+  "Physical",
+  "Elemental",
+  "Cold",
+  "Fire",
+  "Lightning",
+  "Chaos",
+] as const satisfies readonly PassiveDamageType[];
+
+export const PASSIVE_TOPICS: readonly PassiveTopic[] = [
+  ...DAMAGE_TYPES.map((type) => `damage.${type}` as const),
+  ...MECHANIC_TAGS.map((tag) => `mechanic.${tag}` as const),
+  ...PASSIVE_SKILL_TOPICS.map((topic) => `skill.${topic}` as const),
+];
 
 /** Value of the condition "against Immobilised Enemies". Any of these mechanics meets it. */
 export const IMMOBILISED_STATE = "Immobilised";
@@ -162,6 +178,8 @@ const SKILL_TOPIC_TRACES: Readonly<
   ballista: ["totemsareballistae"],
   banner: ["banner"],
   channelling: ["channel", "channelled", "channelling"],
+  /** Skills that use up Combo. Strikes build it for them. */
+  combo: ["combostacking"],
   command: ["command", "commandableminion", "commandsminions"],
   companion: ["companion", "createscompanion", "createspackcompanion"],
   cooldown: ["cooldown", "dynamiccooldown"],
