@@ -61,8 +61,14 @@ export function BuildProfileCard({
   /** The field that asked for the pending change gets the focus back. */
   const askingFieldRef = useRef<HTMLSelectElement>(null);
 
+  const draftBaseRef = useRef({ id: build.id, name: build.meta.name });
   useEffect(() => {
-    setNameDraft(build.meta.name);
+    const base = draftBaseRef.current;
+    draftBaseRef.current = { id: build.id, name: build.meta.name };
+    // A name from another tab does not replace what is being typed here.
+    setNameDraft((draft) =>
+      base.id === build.id && draft !== base.name ? draft : build.meta.name,
+    );
     setConfirmingDelete(false);
   }, [build.id, build.meta.name]);
 
@@ -73,6 +79,7 @@ export function BuildProfileCard({
 
   function commitNameDraft() {
     const trimmed = nameDraft.trim();
+    setNameDraft(trimmed);
     if (trimmed.length === 0) {
       setNameDraft(build.meta.name);
       return;

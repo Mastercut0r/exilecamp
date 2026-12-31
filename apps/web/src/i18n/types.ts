@@ -17,6 +17,7 @@ export interface UiMessages {
   readonly appSubtitle: string;
   readonly header: {
     readonly buildSelectorLabel: string;
+    readonly buildSelectorPlaceholder: string;
     readonly newBuild: string;
     readonly importExport: string;
     readonly importOnly: string;

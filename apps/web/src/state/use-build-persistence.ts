@@ -1,11 +1,23 @@
-import { useCallback, useEffect, useState } from "react";
 import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type Dispatch,
+  type SetStateAction,
+} from "react";
+import {
+  BUILDS_STORAGE_KEY,
   discardUnreadableBuilds,
   getUnreadableBuilds,
+  isStored,
+  markAsStored,
+  readBuildsFromOtherTab,
   savePersistedBuilds,
   type PersistedBuildsState,
   type UnreadableBuilds,
 } from "../storage/build-storage";
+import { mergeStoredBuilds, reuseBuilds } from "../storage/merge-builds";
 
 function isSameData(
   a: UnreadableBuilds | null,
@@ -18,20 +30,78 @@ function isSameData(
   );
 }
 
-/** Saves the builds on every change and reports data that could not be read. */
-export function useBuildPersistence(store: PersistedBuildsState) {
+/**
+ * Saves the builds on every change, takes over changes from other tabs and
+ * reports data that could not be read. A state from another tab is only
+ * written again if it had to be merged with unsaved changes of this tab.
+ */
+export function useBuildPersistence(
+  store: PersistedBuildsState,
+  setStore: Dispatch<SetStateAction<PersistedBuildsState>>,
+) {
   const [saveFailed, setSaveFailed] = useState(false);
   const [unreadable, setUnreadable] = useState<UnreadableBuilds | null>(null);
   const [dismissed, setDismissed] = useState<UnreadableBuilds | null>(null);
+  /** The builds this tab last had in common with the storage. */
+  const baseRef = useRef(store.builds);
 
-  const save = useCallback(() => {
-    setSaveFailed(!savePersistedBuilds(store));
+  const report = useCallback((failed: boolean) => {
+    setSaveFailed(failed);
     const next = getUnreadableBuilds();
     // Keeping the same object keeps a closed notice closed.
     setUnreadable((prev) => (isSameData(prev, next) ? prev : next));
-  }, [store]);
+  }, []);
 
-  useEffect(save, [save]);
+  /** Returns false if there is nothing to take over. */
+  const takeOver = useCallback((): boolean => {
+    const found = readBuildsFromOtherTab();
+    if (found === null) return false;
+    if (found === "removed") {
+      // The planner never removes builds this way, so this tab keeps its own
+      // and saves them with the next change.
+      baseRef.current = [];
+      return false;
+    }
+    const base = baseRef.current;
+    const stored = reuseBuilds(base, found);
+    baseRef.current = stored;
+    setStore((own) => {
+      const next = mergeStoredBuilds(base, own, stored);
+      if (next.builds === stored) markAsStored(next);
+      return next;
+    });
+    report(false);
+    return true;
+  }, [report, setStore]);
+
+  const save = useCallback(() => {
+    // The event of another tab may still be on its way.
+    if (takeOver()) return;
+    const saved = savePersistedBuilds(store);
+    if (saved) baseRef.current = store.builds;
+    report(!saved);
+  }, [report, store, takeOver]);
+
+  useEffect(() => {
+    if (isStored(store)) report(false);
+    else save();
+  }, [report, save, store]);
+
+  useEffect(() => {
+    const handleStorage = ({ key }: StorageEvent) => {
+      // The key is null if the whole storage was cleared.
+      if (key === BUILDS_STORAGE_KEY || key === null) takeOver();
+    };
+    // Changes made before this point or while the page was in the
+    // back/forward cache send no event.
+    takeOver();
+    window.addEventListener("storage", handleStorage);
+    window.addEventListener("pageshow", takeOver);
+    return () => {
+      window.removeEventListener("storage", handleStorage);
+      window.removeEventListener("pageshow", takeOver);
+    };
+  }, [takeOver]);
 
   const unreadableBuilds = unreadable === dismissed ? null : unreadable;
 
