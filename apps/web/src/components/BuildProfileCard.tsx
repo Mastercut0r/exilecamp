@@ -79,7 +79,15 @@ export function BuildProfileCard({
   );
   const ascendancies = selectedClass?.ascendancies ?? [];
 
-  function commitNameDraft() {
+  /** Escape leaves the field too, but that blur must not save the draft. */
+  const discardNameDraftRef = useRef(false);
+
+  function handleNameBlur() {
+    if (discardNameDraftRef.current) {
+      discardNameDraftRef.current = false;
+      setNameDraft(build.meta.name);
+      return;
+    }
     const trimmed = nameDraft.trim();
     setNameDraft(trimmed);
     if (trimmed.length === 0) {
@@ -172,12 +180,12 @@ export function BuildProfileCard({
             id="profile-build-name"
             value={nameDraft}
             onChange={(event) => setNameDraft(event.target.value)}
-            onBlur={commitNameDraft}
+            onBlur={handleNameBlur}
             onKeyDown={(event) => {
               if (event.key === "Enter") {
                 event.currentTarget.blur();
               } else if (event.key === "Escape") {
-                setNameDraft(build.meta.name);
+                discardNameDraftRef.current = true;
                 event.currentTarget.blur();
               }
             }}
