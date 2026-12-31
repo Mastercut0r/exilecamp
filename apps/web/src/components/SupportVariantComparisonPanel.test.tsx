@@ -337,6 +337,7 @@ describe("SupportVariantComparisonPanel", () => {
     // 2) Expanded SkillSlotCard renders active variant ONLY on the 5-axis radar
     const expandedCardHtmlEn = renderToStaticMarkup(
       <SkillSlotCard
+        build={build}
         slot={build.skillSlots[0]!}
         skill={lunarAssault}
         skillsById={new Map(POE2_SKILLS.map((s) => [s.id, s]))}

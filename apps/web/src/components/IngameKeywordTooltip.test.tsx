@@ -181,6 +181,7 @@ describe("IngameKeywordTooltip & app view integration", () => {
     // 1. SkillSlotCard: skill tags (e.g. Cold, Shapeshift) + Produces mechanics (Chill, Freeze)
     const slotCardHtml = renderToStaticMarkup(
       <SkillSlotCard
+        build={plan}
         slot={plan.skillSlots[0]!}
         skill={lunarAssault}
         skillsById={skillsById}

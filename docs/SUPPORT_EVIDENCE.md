@@ -280,4 +280,26 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 - **Wann der Buff zählt:** Die Gemme ist ein zeitlich begrenzter Buff mit Gain-Wert, und der Zweit-Skill wird von ihr selbst ausgelöst (Skilltyp `InbuiltTrigger`). Das trifft derzeit auf Mondsegen, Blessing of Lunaris (53 % Kälte, nur Zauber) und Walking Calamity (30 % Feuer, auf allen Stufen gleich) zu. Bei Infernal Cry gilt der Bonus nur für verstärkte Angriffe, dort zählt er nicht.
 - **Gleiche Punktzahl:** „more“ steht vor Gain, weil es neben weiteren Gain-Quellen seinen vollen Wert behält. Andere Supports behalten ihren Platz.
 - **Ziel Einfrieren oder Unterkühlen:** Kältetreffer können beides von sich aus (Stichwörter `Freeze` und `Chill`). Für Zweit-Skills nennen die Daten das nicht. Ist eines davon als Ziel gewählt, bekommt ein Support, der es am Zweit-Skill verhindert, denselben Abzug wie bei einem Hauptskill. Ein Bedarf anderer Skills allein reicht dafür nicht.
-- **Noch nicht enthalten:** Gain aus Buffs anderer Skills, Baum und Ausrüstung sowie der Varianten-Vergleich.
+- **Noch nicht enthalten:** Gain aus Baum und Ausrüstung.
+
+### Gain-Buffs anderer Skills im Build [#286](https://github.com/Mastercut0r/path-of-exile-2/issues/286)
+
+Buffs aus anderen Skill-Slots zählen genauso als vorhandener Gain, aber nur anteilig: Wert × Laufzeit ÷ Abklingzeit, höchstens der volle Wert.
+
+**Annahmen:** Gemmenstufe 20, bei Mondsegen 48 Rausch (0,2 s je Punkt) und Einsatz, sobald die Abklingzeit vorbei ist. Sie beginnt mit dem Einsatz. Supports am Buff selbst, etwa für Dauer oder Abklingzeit, sind nicht eingerechnet.
+
+| Buff | Reichweite | Laufzeit | Zählt mit |
+| --- | --- | --- | ---: |
+| Mondsegen | alle Schadensarten, Angriffe und Zauber | (5 + 9,6) von 22 s | 59 % × 0,66 = 39,2 % Kälte |
+| Segen von Lunaris | nur Zauber | 10 von 20 s | 53 % × 0,5 = 26,5 % Kälte |
+
+| Support an Mondangriff (80 % Kälte) | ohne Mondsegen | mit Mondsegen |
+| --- | ---: | ---: |
+| Kälte-Einstimmung (25 % Gain) | +25 % | 0,25 / 1,392 = +18 % |
+| Elementarfokus (25 % more für Elementarschaden) | +20 % | 0,25 × 1,192 / 1,392 = +21,4 % |
+
+- **Reichweite aus den Daten:** Der Stat-Name nennt sie (`all_damage`, `attack_damage` oder `spell_damage`). Enthält er weitere Einschränkungen, zählt der Buff nicht.
+- **Nicht belegte Bedingung:** Male (Freezing Mark, Voltaic Mark) brauchen ein eingefrorenes oder elektrisiertes Ziel, Walking Calamity braucht Glory. Mana Tempest, Oaksworn Flame und Archmage hängen von Standort oder Mana ab, Infernal Cry und Mantra of Destruction gelten nur für verstärkte Angriffe. Wie oft das zutrifft, sagen die Daten nicht. Diese Buffs zählen bei anderen Skills nicht.
+- **Diener und Totems:** Die Buffs gelten für den Spieler. Bei Skills, deren Schaden Diener oder Totems machen, zählen sie nicht.
+- **Hinweis auf der Karte:** Er erscheint, wenn die vorhandenen Quellen den Schadensgewinn um mindestens einen Prozentpunkt senken. Das gilt auch für den eigenen Buff.
+- **Varianten-Vergleich:** Er nutzt dieselben Quellen. Bei reinen Buffs wie Mondsegen rechnet er mit dem ausgelösten Skill, weil der Buff selbst keinen Treffer macht.

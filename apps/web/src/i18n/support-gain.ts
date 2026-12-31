@@ -1,9 +1,11 @@
 import type {
+  DamageGainSource,
   SupportGain,
   SupportGainClass,
   SupportGainReason,
   SupportedLocale,
 } from "@poe2-planner/domain";
+import { resolveLocalizedText } from "@poe2-planner/domain";
 
 type Texts<Key extends string> = Readonly<
   Record<SupportedLocale, Readonly<Record<Key, string>>>
@@ -94,6 +96,32 @@ const NO_GAIN_TEXTS: Texts<"none" | "negative" | "uptime"> = {
   },
 };
 
+const DAMAGE_TYPE_NAMES: Texts<DamageGainSource["gainedType"]> = {
+  en: {
+    physical: "Physical", fire: "Fire", cold: "Cold", lightning: "Lightning", chaos: "Chaos",
+  },
+  de: {
+    physical: "physischer Schaden", fire: "Feuer", cold: "Kälte", lightning: "Blitz", chaos: "Chaos",
+  },
+};
+
+/** Names the buffs that already grant extra damage, which makes more of it worth less. */
+export function getReducedGainText(
+  sources: readonly DamageGainSource[],
+  locale: SupportedLocale,
+): string {
+  const grants = sources.map(({ skillName, gainedType }) => {
+    const name = resolveLocalizedText(skillName, locale) ?? skillName.en;
+    const type = DAMAGE_TYPE_NAMES[locale][gainedType];
+    return locale === "de"
+      ? `${name} schon Schaden als ${type} gibt`
+      : `${name} already grants damage as ${type}`;
+  });
+  return locale === "de"
+    ? `Weniger Schadensgewinn, weil ${grants.join(" und ")}.`
+    : `Less damage gain, because ${grants.join(" and ")}.`;
+}
+
 export function getSupportGainLabel(
   gainClass: SupportGainClass,
   locale: SupportedLocale,
@@ -106,7 +134,13 @@ const NAMED_DESPITE_DRAWBACK: ReadonlySet<SupportGainReason> = new Set([
   "additionalHits", "additionalUses", "higherLimit", "fasterDetonation",
 ]);
 
-export function getSupportGainText(
+export function getSupportGainText(gain: SupportGain, locale: SupportedLocale): string {
+  const reducedBy = gain.areas.find((area) => area.reducedBy)?.reducedBy;
+  const text = getMainGainText(gain, locale);
+  return reducedBy ? `${text} ${getReducedGainText(reducedBy, locale)}` : text;
+}
+
+function getMainGainText(
   { gainClass, primary, areas }: SupportGain,
   locale: SupportedLocale,
 ): string {

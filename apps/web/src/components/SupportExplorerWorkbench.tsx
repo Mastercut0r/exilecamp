@@ -454,8 +454,9 @@ export function SupportExplorerWorkbench({
     return summarizeVariantMechanics(editingVariant, supportsById, {
       skill,
       skillLevels: SKILL_LEVEL_INDEX,
+      buildContext: { plan: build, currentSlotId: slot.id, skillsById },
     });
-  }, [editingVariant, supportsById, skill]);
+  }, [editingVariant, supportsById, skill, build, slot.id, skillsById]);
 
   const combinedManaMultiplier = resolvedSocketedSupports.reduce(
     (product, item) => {

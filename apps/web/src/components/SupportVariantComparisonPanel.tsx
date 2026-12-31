@@ -26,6 +26,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { getReducedGainText } from "../i18n/support-gain";
 import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
@@ -209,12 +210,21 @@ export function SupportVariantComparisonPanel({
         buildContext: {
           plan: build,
           currentSlotId: slot.id,
+          skillsById,
         },
         ...(activeMacroVariant?.id
           ? { baselineVariantId: activeMacroVariant.id }
           : {}),
       }),
-    [visibleVariants, supports, skill, build, slot.id, activeMacroVariant?.id],
+    [
+      visibleVariants,
+      supports,
+      skill,
+      skillsById,
+      build,
+      slot.id,
+      activeMacroVariant?.id,
+    ],
   );
 
   const radarSeries = useMemo(
@@ -1053,6 +1063,15 @@ function VariantComparisonCard({
                           </li>
                         ))}
                       </ul>
+                    )}
+
+                    {evaluation.damage.reducedBy && (
+                      <p
+                        data-testid={`variant-reduced-gain-${evaluation.variantId}`}
+                        className="text-ink-secondary"
+                      >
+                        {getReducedGainText(evaluation.damage.reducedBy, locale)}
+                      </p>
                     )}
 
                     {evaluation.damage.qualitativeNotes.length > 0 && (
