@@ -1,6 +1,5 @@
 import {
   parseBuildPlanJson,
-  resolveLocalizedText,
   serializeBuildPlanJson,
   type BuildPlan,
   type BuildPlanValidationIssue,
@@ -10,6 +9,15 @@ import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { UiMessages } from "../i18n/messages";
 import { buildExportFilename } from "../storage/build-storage";
 import { downloadJson } from "../storage/download-json";
+import {
+  readBuildsBackup,
+  type BuildsBackup,
+} from "../storage/read-builds-backup";
+import {
+  BackupImportResult,
+  BackupProblems,
+  IssueText,
+} from "./BackupImportResult";
 import { Button, Callout, SegmentedControl } from "./ui";
 
 interface ImportExportModalProps {
@@ -17,7 +25,11 @@ interface ImportExportModalProps {
   readonly initialTab: "import" | "export";
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
-  readonly onImportSuccess: (importedPlan: BuildPlan) => void;
+  /** With null as `activeBuildId` the selected build stays as it is. */
+  readonly onImportSuccess: (
+    importedPlans: readonly BuildPlan[],
+    activeBuildId: string | null,
+  ) => void;
   readonly onClose: () => void;
 }
 
@@ -36,6 +48,9 @@ export function ImportExportModal({
   const [validationIssues, setValidationIssues] = useState<
     readonly BuildPlanValidationIssue[]
   >([]);
+  /** A backup of which something was left out. */
+  const [backup, setBackup] = useState<BuildsBackup | null>(null);
+  const [olderAdded, setOlderAdded] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
@@ -75,16 +90,42 @@ export function ImportExportModal({
     }
   }
 
-  function attemptImport(rawText: string) {
+  function clearImportErrors() {
     setFileError(null);
+    setValidationIssues([]);
+    setBackup(null);
+    setOlderAdded(false);
+  }
+
+  function attemptImport(rawText: string) {
+    clearImportErrors();
     const parsed = parseBuildPlanJson(rawText);
-    if (!parsed.ok) {
+    if (parsed.ok) {
+      onImportSuccess([parsed.buildPlan], parsed.buildPlan.id);
+      onClose();
+      return;
+    }
+    const readBackup = readBuildsBackup(rawText);
+    if (!readBackup) {
       setValidationIssues(parsed.issues);
       return;
     }
 
-    setValidationIssues([]);
-    onImportSuccess(parsed.buildPlan);
+    const { builds, activeBuildId, olderVersions, problems } = readBackup;
+    if (builds.length > 0) onImportSuccess(builds, activeBuildId);
+    if (builds.length > 0 && olderVersions.length + problems.length === 0) {
+      onClose();
+    } else {
+      setBackup(readBackup);
+    }
+  }
+
+  function addOlderVersions(backup: BuildsBackup) {
+    onImportSuccess(
+      backup.olderVersions.map(({ build }) => build),
+      null,
+    );
+    setOlderAdded(true);
   }
 
   function handleFileChange(event: ChangeEvent<HTMLInputElement>) {
@@ -93,8 +134,7 @@ export function ImportExportModal({
     event.target.value = "";
     if (!file) return;
 
-    setFileError(null);
-    setValidationIssues([]);
+    clearImportErrors();
 
     const reader = new FileReader();
     reader.onload = () => {
@@ -194,6 +234,15 @@ export function ImportExportModal({
                 {messages.importExport.noActiveBuildToExport}
               </p>
             )
+          ) : backup && backup.builds.length > 0 ? (
+            <BackupImportResult
+              backup={backup}
+              locale={locale}
+              messages={messages}
+              olderAdded={olderAdded}
+              onAddOlder={() => addOlderVersions(backup)}
+              onClose={onClose}
+            />
           ) : (
             <div className="space-y-4">
               <p className="text-sm text-ink-secondary">
@@ -230,8 +279,7 @@ export function ImportExportModal({
                   placeholder={messages.importExport.pastePlaceholder}
                   onChange={(event) => {
                     setRawImportText(event.target.value);
-                    if (validationIssues.length > 0) setValidationIssues([]);
-                    if (fileError) setFileError(null);
+                    clearImportErrors();
                   }}
                   className="ui-inset-field w-full p-3.5 font-mono text-xs leading-relaxed focus:outline-none"
                 />
@@ -247,15 +295,28 @@ export function ImportExportModal({
                     {fileError && <li>{fileError}</li>}
                     {validationIssues.map((issue, index) => (
                       <li key={`${issue.code}-${issue.path}-${index}`}>
-                        {issue.path !== "$" && (
-                          <code className="mr-1.5 rounded-[var(--radius-chip)] bg-accent-crimson/[0.16] px-1.5 py-0.5 font-mono text-[#f8d8d4]">
-                            {issue.path}
-                          </code>
-                        )}
-                        {resolveLocalizedText(issue.message, locale)}
+                        <IssueText issue={issue} locale={locale} />
                       </li>
                     ))}
                   </ul>
+                </Callout>
+              )}
+
+              {backup && (
+                <Callout
+                  tone="crimson"
+                  role="alert"
+                  title={messages.importExport.errorHeading}
+                >
+                  {backup.problems.length > 0 ? (
+                    <BackupProblems
+                      backup={backup}
+                      locale={locale}
+                      messages={messages}
+                    />
+                  ) : (
+                    messages.importExport.backupEmpty
+                  )}
                 </Callout>
               )}
 

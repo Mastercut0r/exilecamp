@@ -181,7 +181,18 @@ export interface UiMessages {
     readonly importButton: string;
     readonly errorHeading: string;
     readonly fileReadError: string;
-    readonly importSuccessToast: string;
+    readonly importSuccessToast: (count: number) => string;
+    readonly backupImported: (count: number) => string;
+    readonly backupProblems: string;
+    readonly backupEmpty: string;
+    readonly backupBuildPosition: (position: number) => string;
+    readonly backupLines: (lines: string, count: number) => string;
+    readonly backupWholeLine: string;
+    readonly backupImportedInstead: (line: number) => string;
+    readonly backupOlderTitle: string;
+    readonly backupOlderHint: string;
+    readonly backupAddOlder: (count: number) => string;
+    readonly backupOlderAdded: string;
     readonly close: string;
   };
   readonly errorView: {

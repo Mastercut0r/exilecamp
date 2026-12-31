@@ -225,7 +225,7 @@ describe("import", () => {
 
     expect(findDialog()).toBeNull();
     expect(host.querySelector('[role="status"]')?.textContent).toContain(
-      text.importExport.importSuccessToast,
+      text.importExport.importSuccessToast(1),
     );
     expect(saved()).toMatchObject({
       builds: [OTHER_BUILD, FULL_BUILD],
@@ -312,6 +312,89 @@ describe.each(["en", "de"] as const)("import errors (%s)", (locale) => {
 
     paste("{");
     expect(alertText()).toBeUndefined();
+  });
+});
+
+describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale) => {
+  const state = (builds: readonly unknown[], activeBuildId?: string) =>
+    JSON.stringify({ schemaVersion: 1, activeBuildId, builds });
+  const named = (build: BuildPlan, name: string): BuildPlan => ({
+    ...build,
+    meta: { ...build.meta, name },
+  });
+  const THIRD_BUILD = named({ ...OTHER_BUILD, id: "build-third" }, "Third");
+  const names = () => saved().builds.map(({ meta }) => meta.name);
+
+  it("imports all builds and never overwrites an existing one", async () => {
+    const existing = named(OTHER_BUILD, "Changed since the backup");
+    openDialog("import", [existing], locale);
+    chooseFile(state([FULL_BUILD, OTHER_BUILD], OTHER_BUILD.id));
+    await waitForImport(3);
+
+    const { builds, activeBuildId } = saved();
+    expect(builds.slice(0, 2)).toEqual([existing, FULL_BUILD]);
+    expect(builds[2]).toEqual({ ...OTHER_BUILD, id: builds[2]!.id });
+    expect(builds[2]!.id).not.toBe(OTHER_BUILD.id);
+    expect(activeBuildId).toBe(builds[2]!.id);
+    expect(host.querySelector('[role="status"]')?.textContent).toContain(
+      text.importExport.importSuccessToast(2),
+    );
+  });
+
+  it("says which builds were left out and why", async () => {
+    openDialog("import", [], locale);
+    chooseFile(
+      [
+        '{"schemaVersion":1,"builds":[{"id"',
+        state([FULL_BUILD, { ...THIRD_BUILD, focusTags: "x" }]),
+      ].join("\n"),
+    );
+    await vi.waitFor(() => expect(alertText()).toBeDefined());
+
+    expect(alertText()).toContain(text.importExport.backupWholeLine);
+    expect(alertText()).toContain(text.importExport.backupLines("1", 1));
+    expect(alertText()).toContain("Third");
+    expect(alertText()).toContain({ en: "must be an array", de: "muss ein Array" }[locale]);
+    expect(dialog().textContent).toContain(text.importExport.backupImported(1));
+    // The focus moves in an effect, which may run after the alert is visible.
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toBe(text.importExport.close),
+    );
+    await vi.waitFor(() => expect(saved().builds).toEqual([FULL_BUILD]));
+  });
+
+  it("offers older versions once and keeps the selected build", async () => {
+    openDialog("import", [], locale);
+    importText(
+      [
+        state([named(FULL_BUILD, "Older"), OTHER_BUILD]),
+        state([FULL_BUILD, OTHER_BUILD], OTHER_BUILD.id),
+      ].join("\n"),
+    );
+    expect(dialog().textContent).toContain(text.importExport.backupOlderHint);
+    const add = text.importExport.backupAddOlder(1);
+    click(add);
+    click(text.importExport.tabExport);
+    click(text.importExport.tabImport);
+    expect(findButton(add)).toBeUndefined();
+
+    click(text.importExport.close);
+    await waitForImport(3);
+    expect(names()).toEqual([FULL_BUILD.meta.name, "Storm", "Older"]);
+    expect(saved().activeBuildId).toBe(OTHER_BUILD.id);
+  });
+
+  it("imports nothing if no build is valid", () => {
+    openDialog("import", [OTHER_BUILD], locale);
+    importText(state([{ ...FULL_BUILD, id: "" }]));
+    expect(alertText()).toContain(text.importExport.errorHeading);
+    expect(alertText()).toContain(FULL_BUILD.meta.name);
+    expect(saved().builds).toEqual([OTHER_BUILD]);
+
+    paste(state([]));
+    expect(alertText()).toBeUndefined();
+    click(text.importExport.importButton);
+    expect(alertText()).toContain(text.importExport.backupEmpty);
   });
 });
 

@@ -303,6 +303,25 @@ export function appendImportedBuild(
   };
 }
 
+/**
+ * Inserts several imported builds like single ones and selects the one with
+ * `activeBuildId`. With null the selection stays as it is.
+ */
+export function importBuilds(
+  state: PersistedBuildsState,
+  imported: readonly BuildPlan[],
+  activeBuildId: string | null,
+): PersistedBuildsState {
+  let { builds } = state;
+  let insertedActiveId: string | null = null;
+  for (const plan of imported) {
+    const result = appendImportedBuild(builds, plan);
+    builds = result.builds;
+    if (plan.id === activeBuildId) insertedActiveId ??= result.insertedBuild.id;
+  }
+  return { builds, activeBuildId: insertedActiveId ?? state.activeBuildId };
+}
+
 export function buildExportFilename(plan: BuildPlan): string {
   const slug = plan.meta.name
     .toLowerCase()
