@@ -1,3 +1,4 @@
+import { getKillExplosionText } from "./kill-explosion";
 import type { UiMessages } from "./types";
 
 export const DE_MESSAGES: UiMessages = {
@@ -486,6 +487,8 @@ export const DE_MESSAGES: UiMessages = {
           ? `${text}${noHit} Der Gegner muss dafür für Betäubung vorbereitet sein.`
           : `${text}${noHit} Treffer bauen Betäubung je nach Schaden auf. Wie oft das reicht, kann die App nicht sagen.`;
       },
+      killExplosion: (triggeredBy, explosion) =>
+        getKillExplosionText(triggeredBy, explosion, "de"),
       fullArmourBreakEnduranceCharge: (
         skill,
         breaksArmourFromPhysicalDamage,

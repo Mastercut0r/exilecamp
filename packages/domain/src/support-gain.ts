@@ -19,6 +19,7 @@ import {
   type SupportRankingSignals,
   type TargetSkillProfile,
 } from "./support-ranking.js";
+import { getKillExplosion } from "./kill-explosions.js";
 import {
   isAilmentOrStunBuildupStat,
   isConditionalContribution,
@@ -79,6 +80,7 @@ export type SupportGainReason =
   | "remnantsForAllies"
   | "remnantBuff"
   | "survival"
+  | "killExplosion"
   | "unprovenTrigger";
 
 export interface SupportAreaGain {
@@ -656,6 +658,13 @@ export function getDamageGainKind(
 function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   const { support, signals, target, skillLevels, hasUnprovenTrigger, gainSources } =
     context;
+  if (getKillExplosion(support)) {
+    // Its other data only describes the explosion itself.
+    const explosion: SupportAreaGain = { area: "area", reason: "killExplosion" };
+    return support.addsProduces.length > 0
+      ? [explosion, { area: "control", reason: "control" }]
+      : [explosion];
+  }
   /** Percentage points that increased damage loses to the tree. */
   let increaseLoss = 0;
   const { skill } = target;

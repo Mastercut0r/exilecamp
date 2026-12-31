@@ -10,6 +10,7 @@ import type {
   ProfilePlausibilityStatus,
   ProfileSection,
 } from "@poe2-planner/domain";
+import type { KillExplosionValues } from "./kill-explosion";
 
 export interface UiMessages {
   readonly appTitle: string;
@@ -360,6 +361,7 @@ export interface UiMessages {
         | "eternalMark"
         | "heavyStunEnduranceCharge"
         | "heavyStunDamageBuff"
+        | "killExplosion"
         | "fullArmourBreakEnduranceCharge"
         | "heraldConvertedAttackPart"
         | "hitOnlyPartOverDoT"
@@ -385,6 +387,10 @@ export interface UiMessages {
         bonus: "gainAsPhysical" | "moreSpellDamage",
         durationSeconds: number,
         state: "proven" | "uncertain" | "blocked",
+      ) => string;
+      readonly killExplosion: (
+        triggeredBy: readonly string[],
+        explosion: KillExplosionValues,
       ) => string;
       readonly fullArmourBreakEnduranceCharge: (
         skill: string,

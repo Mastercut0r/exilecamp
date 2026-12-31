@@ -218,6 +218,22 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 - **Ranking:** Wie oft ein Skill schwer betäubt, steht nicht in den Daten. Der Bonus gilt nur bei Skills als belegt, die vorbereitete Gegner („Primed for Stun“) schwer betäuben (`crushing_blow`), sonst als nicht bezifferbar. Mehr Zauberschaden zählt nur bei Zaubern.
 - **Betäuben ohne Aufbau:** Knochenbrechen und Wing Blast haben neben `crushing_blow` auch `cannot_heavy_stun`, bauen also selbst keine Betäubung auf. Ihre Beschreibungen sagen beide, dass vorbereitete Gegner trotzdem schwer betäubt werden.
 
+### Explosionen beim Tod von Gegnern [#328](https://github.com/Mastercut0r/path-of-exile-2/issues/328)
+
+Fünf Supports lassen Gegner explodieren, die in einem bestimmten Zustand sterben. Umsetzung in [kill-explosions.ts](../packages/domain/src/kill-explosions.ts).
+
+| Support | Auslöser | Schaden (PoB2, `additionalGrantedEffectId1`) |
+| --- | --- | --- |
+| Gefrorene Bosheit | der Skill tötet einen eingefrorenen Gegner | 3 × 10 % des maximalen Lebens als Kälte, nach 1,5 s |
+| Feuriger Tod | ein vom Skill entzündeter Gegner stirbt | mit 60 % Chance 10 % als Feuer |
+| Eonyrs Donner | ein vom Skill elektrisierter Gegner stirbt | 15 % als Blitz, nach 0,4 s |
+| Knochensplitter | der Skill tötet einen festgesetzten Gegner | keine Angabe in den Spieldaten, PoB2 nimmt 25 % an |
+| Pestausbruch | ein vom Skill vergifteter Gegner stirbt | hängt vom Gift ab |
+
+- **Ranking:** Die Explosion hilft gegen Gruppen und zählt deshalb als Fläche. Den Skill selbst verstärkt sie nicht. Ihre Schadensart gibt darum keine Punkte für passenden Schaden.
+- **Zustand:** Er muss aus dem Build kommen. Kann die Schadensart des Skills ihn grundsätzlich auslösen (Kälte und Einfrieren), kostet die fehlende Angabe bei „der Skill tötet“ keine Punkte.
+- **Noch nicht enthalten:** Überschneidungen mit anderen Skills wie Herold des Eises ([#329](https://github.com/Mastercut0r/path-of-exile-2/issues/329)).
+
 ### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/path-of-exile-2/issues/275)
 
 Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides zählt zusammen. Die Frage ist, ob ein zusätzlicher Treffer **dasselbe Ziel** trifft oder nur **weitere Ziele** erreicht.

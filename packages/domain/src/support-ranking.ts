@@ -1,3 +1,4 @@
+import { getKillExplosion } from "./kill-explosions.js";
 import type {
   MechanicTag,
   SecondarySkillDefinition,
@@ -1282,7 +1283,7 @@ export function analyzeSupportRankingSignals(
   if (
     explicitConsumes.has("Freeze") ||
     (!hasSelfFreezeTrigger &&
-      (/\b(?:to|against|around) frozen (?:targets?|enem(?:y|ies))\b/i.test(
+      (/\b(?:to|against|around|on) frozen (?:targets?|enem(?:y|ies))\b/i.test(
         desc,
       ) ||
         /vs_frozen_enemies|consume_enemy_freeze|on_hitting_frozen_enemy/.test(positiveStatIds)))
@@ -1438,6 +1439,11 @@ export function analyzeSupportRankingSignals(
       /\bpoisoned (?:targets?|enem(?:y|ies))\b/i.test(desc))
   ) {
     targetStateMechanics.add("Poison");
+  }
+
+  const killExplosion = getKillExplosion(support);
+  if (killExplosion?.needs === "state" && !killExplosion.stateFromDamage) {
+    selfTriggerMechanics.add(killExplosion.state);
   }
 
   // A bare Freeze trigger does not say who must freeze the enemy.

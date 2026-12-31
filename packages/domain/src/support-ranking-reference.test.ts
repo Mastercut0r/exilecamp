@@ -101,6 +101,18 @@ describe("support ranking reference cases (#229)", () => {
     expect(blessing.of("Overpowering Fury")).toBeGreaterThan(10);
   });
 
+  it("PO: Frozen Spite is no top pick for Lunar Blessing, it does not strengthen Moonbeam (#328)", () => {
+    for (const role of ["payoff", "clear", "utility"] as const) {
+      expect(rank("WolfLunarBlessing", role).of("Frozen Spite")).toBeGreaterThan(10);
+    }
+    // Setup has fewer fitting supports.
+    expect(rank("WolfLunarBlessing", "setup").of("Frozen Spite")).toBeGreaterThan(5);
+  });
+
+  it("Rule: explosions on death stay a good pick to clear groups (#328)", () => {
+    expect(rank("WolfShred", "clear").of("Frozen Spite")).toBeLessThanOrEqual(5);
+  });
+
   it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
     const blessing = rank("WolfLunarBlessing", "utility");
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Efficiency"));
