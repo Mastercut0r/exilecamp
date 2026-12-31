@@ -140,7 +140,6 @@ describe("createPassiveVerdicts", () => {
   });
 
   it("does not claim a benefit for skills the effect does not reach", () => {
-    // The rating credits the bow skills with these.
     for (const name of ["Urgent Call", "Bestial Rage"]) {
       expect(bow.byName(name).verdict).toBe("noFit");
     }
@@ -348,6 +347,132 @@ describe("states of the enemy (#278)", () => {
       expect(getVerdict(nodeId)!.enemyStates, nameOf(nodeId)).toEqual(
         fits.get(nodeId)!.enemyStates,
       );
+    }
+  });
+});
+
+describe("skills a suggestion names (#258)", () => {
+  const suggest = (buildPlan: BuildPlan) => {
+    const { fits } = assessPassives({ tree, buildPlan, catalog });
+    return (name: string) => {
+      const { status, benefits } = fits.get(
+        mainNodes.find((node) => node.name === name)!.id,
+      )!;
+      return { status, slotIds: [...new Set(benefits.map((b) => b.slotId))] };
+    };
+  };
+  const planOf = (...skillIds: string[]): BuildPlan => ({
+    ...REFERENCE_BOW_BUILD,
+    skillSlots: skillIds.map((skillId) => ({
+      id: skillId,
+      role: "payoff",
+      skillId,
+      variants: [],
+    })),
+  });
+  const none = { status: "noFit", slotIds: [] };
+  const suggestWolf = suggest(REFERENCE_WOLF_BUILD);
+  const suggestBow = suggest(REFERENCE_BOW_BUILD);
+
+  it("names no skill that the effect does not reach", () => {
+    for (const name of ["Urgent Call", "Admonisher", "Bestial Rage", "Primed to Explode"]) {
+      expect(suggestBow(name), name).toEqual(none);
+    }
+    expect(suggestWolf("Primed to Explode")).toEqual(none);
+    expect(suggestWolf("Urgent Call").slotIds).toEqual(["slot-arctic-howl"]);
+    expect(suggestWolf("Apocalypse")).toEqual({
+      status: "fits",
+      slotIds: ["slot-herald-of-ice"],
+    });
+    expect(suggestBow("Apocalypse").slotIds).toEqual(["slot-herald-of-thunder"]);
+  });
+
+  it.each(["Grip of Evil", "Warlord Leader", "Relentless Fallen"])(
+    "%s: counts the wolves that Pounce summons",
+    (name) => {
+      expect(suggestWolf(name)).toEqual({ status: "fits", slotIds: ["slot-pounce"] });
+      expect(suggestBow(name)).toEqual(none);
+    },
+  );
+
+  it("does not promise the wolves what they cannot use", () => {
+    // Cooldowns, Command Skills, Rage, Offerings, and Companions
+    for (const name of [
+      "Growing Swarm",
+      "Mentorship",
+      "Commanding Rage",
+      "Lust for Sacrifice",
+      "Sic 'Em",
+    ]) {
+      expect(suggestWolf(name), name).toEqual(none);
+    }
+  });
+
+  it("leaves arrows to skills with a bow", () => {
+    // Shred has projectiles, but no arrows.
+    expect(suggestWolf("Pierce the Heart").status).toBe("wouldFit");
+    expect(suggestBow("Pierce the Heart")).toEqual({
+      status: "fits",
+      slotIds: ["slot-lightning-arrow", "slot-lightning-rod"],
+    });
+  });
+
+  it("applies a heading to every line below it", () => {
+    // "Skills used by Overgrown Totems have:" ... "Slams have 25% chance to cause ..."
+    expect(suggestWolf("Tawhoa's Overgrowth")).toEqual(none);
+    expect(suggest(planOf("ShockwaveTotem"))("Tawhoa's Overgrowth").slotIds).toEqual([
+      "ShockwaveTotem",
+    ]);
+    // "Traps Triggered by breaking Stealth grant bonuses ...:"
+    expect(suggestWolf("Careful Planning")).toEqual(none);
+    expect(paramsOf(wolf.byName("Careful Planning"), "verdict.dependsOn")).toEqual({
+      condition: "Traps Triggered",
+    });
+  });
+
+  it("counts further skills of a gem on their own", () => {
+    // The bolts cover an area, the ammunition does not.
+    expect(suggest(planOf("IceShards"))("Colossal Weapon").slotIds).toEqual(["IceShards"]);
+    // Shred is no area skill, but its Ice Fragments are.
+    expect(suggestWolf("Colossal Weapon").slotIds).toContain("slot-shred");
+  });
+
+  it("lets another skill take care of the circumstances", () => {
+    // "... while you have a Totem"
+    expect(suggest(planOf("FlameEffigy", "Fireball"))("Valako's Tempest")).toEqual({
+      status: "fits",
+      slotIds: ["FlameEffigy", "Fireball"],
+    });
+    // "Gain 1 Rage on Melee Hit", and Rage helps every physical skill.
+    expect(
+      suggest(planOf("WolfCrossSlash", "LightningArrow"))("Bestial Rage").slotIds,
+    ).toContain("LightningArrow");
+    // "Skills that have consumed a Frenzy Charge ..." must do it themselves.
+    expect(suggestBow("Viridi's Will").slotIds).not.toContain("slot-lightning-arrow");
+  });
+
+  it("offers a spell without damage a larger area, but no Spell Damage", () => {
+    const suggestSigil = suggest(planOf("SigilOfPower"));
+    // "Spell Skills have 15% increased Area of Effect"
+    expect(suggestSigil("Reverberation").slotIds).toEqual(["SigilOfPower"]);
+    // "20% increased Spell Area Damage"
+    expect(suggestSigil("Repulsion")).toEqual(none);
+  });
+
+  it.each([
+    ["wolf", REFERENCE_WOLF_BUILD],
+    ["bow", REFERENCE_BOW_BUILD],
+    ["totem", planOf("ArtilleryBallista", "FlameEffigy", "Fireball", "InfernallCry")],
+    ["minion", planOf("SkeletalReaver", "WolfPack", "BoneOffering", "Contagion")],
+  ])("%s: never contradicts the search", (_name, buildPlan) => {
+    const { fits } = assessPassives({ tree, buildPlan, catalog });
+    const { getVerdict } = judge(buildPlan);
+    for (const { nodeId, status, benefits } of fits.values()) {
+      const { verdict, purpose } = getVerdict(nodeId)!;
+      const name = nameOf(nodeId);
+      expect(purpose.slotIds, name).toEqual([...new Set(benefits.map((b) => b.slotId))]);
+      if (status === "fits") expect(verdict, name).toBe("fits");
+      if (status === "situational") expect(["fits", "partial"], name).toContain(verdict);
     }
   });
 });

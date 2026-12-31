@@ -6,6 +6,7 @@ import type {
   MechanicTag,
   PassiveNode,
   PassiveStatEffect,
+  SecondarySkillDefinition,
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
@@ -17,6 +18,14 @@ import {
   type PassiveLineReading,
 } from "./passive-stat-effects.js";
 import type { SurvivalPillar } from "./passive-survival.js";
+import {
+  analyzePassiveSentences,
+  collectBuildTraits,
+  IMMOBILISED_STATE,
+  IMMOBILISING_MECHANICS,
+  reachesSlot,
+  type PassiveSentence,
+} from "./passive-reach.js";
 import type { PassiveUtility } from "./passive-verdict.js";
 import { resolveSkillFocus, type SkillFocus } from "./skill-categorization.js";
 
@@ -265,11 +274,9 @@ export interface BuildConditionContext {
   readonly consumedMechanics: ReadonlySet<MechanicTag>;
 }
 
-export interface ResolvedSlotProfile {
-  readonly slot: BuildSkillSlot;
-  readonly skill: SkillDefinition;
-  readonly focus: SkillFocus;
-  readonly weight: number;
+/** One active skill of a gem, seen on its own. */
+export interface SkillEffectProfile {
+  readonly skillTypes: readonly string[];
   readonly isDamaging: boolean;
   readonly isAttack: boolean;
   readonly isSpell: boolean;
@@ -296,6 +303,16 @@ export interface ResolvedSlotProfile {
   readonly damageTypes: ReadonlySet<PassiveDamageType>;
   readonly produces: ReadonlySet<MechanicTag>;
   readonly consumes: ReadonlySet<MechanicTag>;
+}
+
+/** The profile itself describes the main skill of the gem. */
+export interface ResolvedSlotProfile extends SkillEffectProfile {
+  readonly slot: BuildSkillSlot;
+  readonly skill: SkillDefinition;
+  readonly focus: SkillFocus;
+  readonly weight: number;
+  /** Further skills of the gem, e.g. the wolves that Pounce summons. */
+  readonly secondaryEffects: readonly SkillEffectProfile[];
 }
 
 // ---------------------------------------------------------------------------
@@ -350,7 +367,7 @@ const SHIELD_RE =
 export const WEAPON_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
   { name: "Quarterstaff", re: /\bquartersta(?:ff|ves)\b/i },
   { name: "Crossbow", re: /\bcrossbows?\b/i },
-  { name: "Bow", re: /\bbows?\b/i },
+  { name: "Bow", re: /\bbows?\b|^arrows\b/i },
   { name: "Spear", re: /\bspears?\b/i },
   { name: "Mace", re: /\bmaces?\b/i },
   { name: "Axe", re: /\baxes?\b/i },
@@ -381,15 +398,6 @@ const FORM_RULES: readonly { readonly name: string; readonly re: RegExp }[] = [
     re: /\bshapeshift(?:ed|ing)?\b|\banimal\s+form\b/i,
   },
 ];
-
-/** Value of the condition "against Immobilised Enemies". Any of these mechanics meets it. */
-export const IMMOBILISED_STATE = "Immobilised";
-export const IMMOBILISING_MECHANICS = [
-  "Electrocute",
-  "Freeze",
-  "Pin",
-  "Stun",
-] as const satisfies readonly MechanicTag[];
 
 export const ENEMY_MECHANIC_STATE_RULES: readonly {
   readonly mechanic: MechanicTag | typeof IMMOBILISED_STATE;
@@ -583,7 +591,7 @@ function extractSkillForms(skill: SkillDefinition): Set<string> {
 }
 
 function extractSkillDamageTypes(
-  skill: SkillDefinition,
+  skill: Pick<SkillDefinition, "skillTypes" | "tags" | "skillParts">,
   isAttack: boolean,
 ): Set<PassiveDamageType> {
   const dmg = new Set<PassiveDamageType>();
@@ -628,6 +636,66 @@ function extractSkillDamageTypes(
   }
 
   return dmg;
+}
+
+const MINION_TYPES: readonly string[] = [
+  "minion",
+  "createsminion",
+  "createsskeletonminion",
+  "createsundeadminion",
+  "createsdemonminion",
+  "commandableminion",
+  "commandsminions",
+];
+
+const COMPANION_TYPES: readonly string[] = [
+  "companion",
+  "createscompanion",
+  "createspackcompanion",
+];
+
+/** Forms, weapons, and mechanics are those of the gem. */
+function profileSecondarySkill(
+  { skillTypes, skillParts }: SecondarySkillDefinition,
+  gem: Pick<SkillEffectProfile, "forms" | "weapons" | "produces" | "consumes">,
+): SkillEffectProfile {
+  const types = normalizeLowerSet(skillTypes);
+  const hasAny = (...names: readonly string[]) =>
+    names.some((name) => types.has(name));
+  const isAttack = types.has("attack");
+  const isMelee = types.has("melee");
+  return {
+    skillTypes,
+    isDamaging: isAttack || hasAny("hit", "damage", "damageovertime"),
+    isAttack,
+    isSpell: types.has("spell"),
+    isMelee,
+    isRanged:
+      hasAny("rangedattack", "bow", "crossbowskill") ||
+      (!isMelee && types.has("projectile")),
+    isArea: types.has("area"),
+    isProjectile: types.has("projectile"),
+    isStrike: types.has("strike"),
+    isSlam: types.has("slam"),
+    isWarcry: types.has("warcry"),
+    isMark: types.has("mark"),
+    isCurse: types.has("curse"),
+    isHerald: types.has("herald"),
+    isChannelling: types.has("channel"),
+    hasDuration: types.has("duration"),
+    hasCooldown: types.has("cooldown"),
+    // What another skill triggers takes no time of its own.
+    hasAttackOrCastTime: !hasAny("noattackorcasttime", "triggered"),
+    isDamageOverTime: types.has("damageovertime"),
+    isMinion: hasAny(...MINION_TYPES),
+    isTotem: hasAny("summonstotem", "usedbytotem"),
+    isCompanion: hasAny(...COMPANION_TYPES),
+    ...gem,
+    damageTypes: extractSkillDamageTypes(
+      { skillTypes, tags: [], ...(skillParts ? { skillParts } : {}) },
+      isAttack,
+    ),
+  };
 }
 
 export function buildSlotProfiles(
@@ -719,14 +787,7 @@ export function buildSlotProfiles(
       produces.has("Poison") ||
       produces.has("Ignite");
 
-    const isMinion =
-      typesLower.has("minion") ||
-      typesLower.has("createsminion") ||
-      typesLower.has("createsskeletonminion") ||
-      typesLower.has("createsundeadminion") ||
-      typesLower.has("createsdemonminion") ||
-      typesLower.has("commandableminion") ||
-      typesLower.has("commandsminions");
+    const isMinion = MINION_TYPES.some((type) => typesLower.has(type));
 
     const isTotem =
       typesLower.has("summonstotem") ||
@@ -734,10 +795,7 @@ export function buildSlotProfiles(
       typesLower.has("totemsareballistae") ||
       typesLower.has("unlimitedtotems");
 
-    const isCompanion =
-      typesLower.has("companion") ||
-      typesLower.has("createscompanion") ||
-      typesLower.has("createspackcompanion");
+    const isCompanion = COMPANION_TYPES.some((type) => typesLower.has(type));
 
     const isShield =
       typesLower.has("shieldskill") ||
@@ -761,13 +819,20 @@ export function buildSlotProfiles(
       hasShapeshiftDamageSkill = true;
     }
     if (isShield) hasShieldSkill = true;
-    if (isTotem) hasTotemSkill = true;
-    if (isMinion) hasMinionSkill = true;
-    if (isCompanion) hasCompanionSkill = true;
+
+    const secondaryEffects = (skill.secondarySkills ?? []).map((secondary) =>
+      profileSecondarySkill(secondary, { forms, weapons, produces, consumes }),
+    );
+    const effects = [{ isTotem, isMinion, isCompanion }, ...secondaryEffects];
+    hasTotemSkill ||= effects.some((effect) => effect.isTotem);
+    hasMinionSkill ||= effects.some((effect) => effect.isMinion);
+    hasCompanionSkill ||= effects.some((effect) => effect.isCompanion);
 
     slots.push({
       slot,
       skill,
+      skillTypes: skill.skillTypes,
+      secondaryEffects,
       focus,
       weight,
       isDamaging,
@@ -1871,7 +1936,7 @@ const CONDITION_OF_SKILL_TYPE: Readonly<
 
 function lineMatchesSlotConstraints(
   line: ParsedPassiveStatLine,
-  slot: ResolvedSlotProfile,
+  slot: SkillEffectProfile,
 ): boolean {
   // Target check
   if (line.target === "minion" && !slot.isMinion) return false;
@@ -1885,7 +1950,7 @@ function lineMatchesSlotConstraints(
   if (line.scope.requiresRanged && !slot.isRanged) return false;
   if (line.scope.requiresProjectile && !slot.isProjectile) return false;
   const lacksSkillType = line.scope.skillTypes.some((type) => {
-    if (slot.skill.skillTypes.includes(type)) return false;
+    if (slot.skillTypes.includes(type)) return false;
     // Without any such skill in the build, the unmet condition already says so.
     const kind = CONDITION_OF_SKILL_TYPE[type];
     return !line.conditions.some((c) => c.kind === kind && c.state !== "met");
@@ -1916,9 +1981,54 @@ function lineMatchesSlotConstraints(
   return true;
 }
 
-function matchEffectToSlot(
+/**
+ * The data does not say what a creature does, so only bonuses count that help every one of them.
+ */
+function helpsCreature(
+  { kind, damageType, sourceDamageType }: ParsedOffensiveEffect,
+  { skillTypes, damageTypes }: SkillEffectProfile,
+): boolean {
+  if (!skillTypes.some((type) => /^Creates.*(?:Minion|Companion)$/.test(type))) {
+    return false;
+  }
+  // Offerings are minions as well, but they do not fight.
+  if (skillTypes.includes("Offering")) return false;
+  switch (kind) {
+    case "genericDamage":
+    case "crit":
+    case "attackAndCastSpeed":
+      return true;
+    case "damageType":
+      return damageType !== undefined && damageTypes.has(damageType);
+    case "extraDamage":
+      return sourceDamageType === undefined || damageTypes.has(sourceDamageType);
+    default:
+      return false;
+  }
+}
+
+/** How a line helps a skill, no matter which skill of the gem it reaches. */
+function matchLineEffectToSlot(
+  line: ParsedPassiveStatLine,
   effect: ParsedOffensiveEffect,
   slot: ResolvedSlotProfile,
+): "direct" | "enables" | "payoff" | undefined {
+  const isForCreature = line.target === "minion" || line.target === "companion";
+  let isDirect = false;
+  for (const skill of [slot, ...slot.secondaryEffects]) {
+    if (!lineMatchesSlotConstraints(line, skill)) continue;
+    const role =
+      matchEffectToSlot(effect, skill) ??
+      (isForCreature && helpsCreature(effect, skill) ? "direct" : undefined);
+    if (role === "enables" || role === "payoff") return role;
+    isDirect ||= role === "direct";
+  }
+  return isDirect ? "direct" : undefined;
+}
+
+function matchEffectToSlot(
+  effect: ParsedOffensiveEffect,
+  slot: SkillEffectProfile,
 ): "direct" | "enables" | "payoff" | undefined {
   switch (effect.kind) {
     case "genericDamage":
@@ -2213,6 +2323,7 @@ export function assessPassives(
 ): AssessPassivesResult {
   const { tree, buildPlan, catalog } = input;
   const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
+  const traits = collectBuildTraits(input);
   const slotById = new Map<string, ResolvedSlotProfile>(
     slots.map((s) => [s.slot.id, s]),
   );
@@ -2283,6 +2394,16 @@ export function assessPassives(
       return line;
     });
 
+    let sentences: readonly PassiveSentence[] | undefined;
+    const reaches = (line: ParsedPassiveStatLine, { slot }: ResolvedSlotProfile) => {
+      sentences ??= analyzePassiveSentences(node.stats, effectiveLines, traits);
+      return sentences.some(
+        (sentence) =>
+          sentence.statIndexes.includes(line.statIndex) &&
+          reachesSlot(sentence, slot.id, traits),
+      );
+    };
+
     const drawbacks: number[] = [];
     const allConditions: PassiveCondition[] = [];
     if (unlockCond) {
@@ -2344,12 +2465,10 @@ export function assessPassives(
           : metSlotBenefitCounts;
 
       for (const slotProfile of slots) {
-        if (!lineMatchesSlotConstraints(line, slotProfile)) continue;
-
         let bestRole: "direct" | "enables" | "payoff" | undefined;
         for (const effect of line.offensiveEffects) {
-          const role = matchEffectToSlot(effect, slotProfile);
-          if (!role) continue;
+          const role = matchLineEffectToSlot(line, effect, slotProfile);
+          if (!role || !reaches(line, slotProfile)) continue;
 
           if (
             effect.kind === "mechanic" &&

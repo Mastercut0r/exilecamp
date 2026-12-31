@@ -3,8 +3,6 @@ import type { ComboCatalog } from "./combo-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   ENEMY_MECHANIC_STATE_RULES,
-  IMMOBILISED_STATE,
-  IMMOBILISING_MECHANICS,
   WEAPON_RULES,
   buildSlotProfiles,
   extractSkillWeapons,
@@ -13,6 +11,7 @@ import {
   type ResolvedSlotProfile,
 } from "./passive-fit.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import { IMMOBILISED_STATE, IMMOBILISING_MECHANICS } from "./passive-reach.js";
 import type { PassiveRoute } from "./passive-route.js";
 
 // ---------------------------------------------------------------------------

@@ -344,7 +344,6 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
 
     const mustNotBeFits: readonly [string, number][] = [
       ["Throne of Blades", 53600],
-      ["Pack Encouragement", 21784],
       ["Hunter", 48617],
       ["Finality", 51867],
       ["Dispatch Foes", 58939],
