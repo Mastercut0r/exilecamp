@@ -30,9 +30,12 @@ export {
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
   PASSIVE_SKILL_TOPICS,
+  PASSIVE_TOPICS,
   type PassiveSkillTopic,
   type PassiveTopic,
+  type TopicGroup,
 } from "./passive-reach.js";
+export * from "./curated-passives.js";
 export * from "./passive-stat-effects.js";
 export * from "./passive-survival.js";
 export * from "./passive-verdict.js";

@@ -2,6 +2,11 @@ import { resolveAscendancyTreeName } from "./ascendancy-points.js";
 import type { BuildPlan } from "./build-plan-types.js";
 import { resolveSlotMechanics } from "./combo-graph.js";
 import type { ComboCatalog } from "./combo-types.js";
+import {
+  findCuratedPassive,
+  rateCuratedPassive,
+  type CuratedPassiveNotes,
+} from "./curated-passives.js";
 import type {
   GeneratedTreeDataset,
   MechanicTag,
@@ -91,6 +96,8 @@ export interface AscendancyNodeFit {
   readonly grantedSkills: readonly AscendancyGrantedSkill[];
   /** Stat lines that the planner does not understand. The rest of the notable may still be rated. */
   readonly openStatIndexes: readonly number[];
+  /** Written by hand. Then `verdict`, `offense` and `survival` follow it, not the stat lines. */
+  readonly curated?: CuratedPassiveNotes;
 }
 
 export interface AssessAscendancyInput {
@@ -269,10 +276,11 @@ type BuildSkills = ReturnType<typeof collectBuildSkills>;
 function collectBuildSkills({ tree, buildPlan, catalog }: AssessAscendancyInput) {
   const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
   const supportsById = new Map(catalog.supports.map((support) => [support.id, support]));
-  const { context } = buildSlotProfiles(buildPlan, catalog, tree);
+  const { context, slots: profiles } = buildSlotProfiles(buildPlan, catalog, tree);
   return {
     skillsById,
     context,
+    profiles,
     traits: collectBuildTraits({ buildPlan, catalog }),
     focusTags: buildPlan.focusTags,
     slots: buildPlan.skillSlots.flatMap((slot) => {
@@ -353,11 +361,17 @@ function getStatus(
   { verdict }: PassiveVerdict,
   grantedSkills: readonly AscendancyGrantedSkill[],
   openStatIndexes: readonly number[],
+  isCurated: boolean,
 ): AscendancyNodeStatus {
   // The build already plans with the skill, so it needs the notable.
-  if (verdict === "fits" || grantedSkills.some(({ slotIds }) => slotIds.length > 0)) {
-    return "fits";
+  if (grantedSkills.some(({ slotIds }) => slotIds.length > 0)) return "fits";
+  if (isCurated && verdict !== "unknown") {
+    // The entry does not know the weapons of the build, the skill does.
+    const isUnusable =
+      grantedSkills.length > 0 && grantedSkills.every(({ missing }) => isMissingSomething(missing));
+    return isUnusable ? "wouldFit" : verdict;
   }
+  if (verdict === "fits") return "fits";
   if (verdict === "partial" || grantedSkills.some(({ isUseful }) => isUseful)) return "partial";
   const usableSkills = grantedSkills.filter(({ missing }) => !isMissingSomething(missing));
   // Everything that a skill could do for the build needs something else.
@@ -367,6 +381,13 @@ function getStatus(
   // "Warcries Empower ..." does not help, but "Strikes deal Splash Damage" might.
   return verdict === "noFit" && openStatIndexes.length > 0 ? "open" : verdict;
 }
+
+const toNotes = ({ fitsWhen, needs, drawback, sources }: CuratedPassiveNotes): CuratedPassiveNotes => ({
+  fitsWhen,
+  ...(needs ? { needs } : {}),
+  ...(drawback ? { drawback } : {}),
+  ...(sources ? { sources } : {}),
+});
 
 /**
  * Rates every notable of an ascendancy, no matter which ascendancy the build has. In the order of
@@ -388,7 +409,19 @@ export function assessAscendancyNodes(
 
   return options.map((option): AscendancyNodeFit => {
     const key = optionKey(option);
-    const verdict = getVerdict(key)!;
+    const automatic = {
+      verdict: getVerdict(key)!,
+      offense: fits.get(key)!,
+      survival: survival.get(key)!,
+    };
+    const curated = findCuratedPassive(dataset, option.nodeId, option.name);
+    const rating = curated
+      ? rateCuratedPassive(curated, option.stats, automatic, {
+          traits: build.traits,
+          slots: build.profiles,
+          focusTags: build.focusTags,
+        })
+      : automatic;
     const grantedSkills = option.stats.flatMap(
       (_line, index) => assessGrantedSkill(option.stats, index, dataset, build) ?? [],
     );
@@ -402,16 +435,16 @@ export function assessAscendancyNodes(
       );
     const openStatIndexes = parsePassiveStatLines(option.stats, build.context)
       .filter(({ domain, statIndex }) => domain === "unknown" && !isAboutKnownSkill(statIndex))
+      .filter(({ statIndex }) => !curated?.lines.includes(option.stats[statIndex]!))
       .map(({ statIndex }) => statIndex);
     return {
       nodeId: option.nodeId,
       ...(option.choiceId !== undefined ? { choiceId: option.choiceId } : {}),
-      status: getStatus(verdict, grantedSkills, openStatIndexes),
-      verdict,
-      offense: fits.get(key)!,
-      survival: survival.get(key)!,
+      status: getStatus(rating.verdict, grantedSkills, openStatIndexes, curated !== undefined),
+      ...rating,
       grantedSkills,
       openStatIndexes,
+      ...(curated ? { curated: toNotes(curated) } : {}),
     };
   });
 }

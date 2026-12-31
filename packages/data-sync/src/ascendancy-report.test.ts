@@ -74,6 +74,25 @@ describe("ascendancy report", () => {
     ]);
   });
 
+  it("counts notables described by hand apart from open ones", () => {
+    const tree = makeTree(
+      [
+        node({
+          id: 7,
+          name: "Base",
+          ascendancyNotable: true,
+          stats: ["open"],
+          classVariants: { "Abyssal Lich": { name: "Variant", stats: ["other"] } },
+        }),
+      ],
+      { curatedPassives: [{ nodeId: 7, name: "Base", lines: ["open"], fitsWhen: { en: "-" } }] },
+    );
+    expect(buildAscendancyCoverage(tree)).toMatchObject([
+      { ascendancyName: "Abyssal Lich", curatedNotables: [], openNotables: ["Variant"] },
+      { ascendancyName: "Lich", curatedNotables: ["Base"], openNotables: [] },
+    ]);
+  });
+
   it("covers every ascendancy and names the gaps of the real data", async () => {
     const tree = await readGenerated<GeneratedTreeDataset>("tree.json");
     const { skills } = await readGenerated<GeneratedSkillsDataset>("skills.json");

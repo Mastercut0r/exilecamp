@@ -63,7 +63,7 @@ async function main(): Promise<void> {
     const config = resolveSyncConfig(restArgs);
     const result = await runValidateCurated(config);
     console.log(
-      `[data-sync] Curated YAML valid: ${result.curatedSupportCount} support overrides, ${result.curatedSkillCount} skill combo overrides, ${result.germanNameCount} German name translations, ${result.scalingGlossaryCount} scaling glossary entries, ${result.profileRuleCount} profile rules.`,
+      `[data-sync] Curated YAML valid: ${result.curatedSupportCount} support overrides, ${result.curatedSkillCount} skill combo overrides, ${result.germanNameCount} German name translations, ${result.scalingGlossaryCount} scaling glossary entries, ${result.profileRuleCount} profile rules, ${result.passiveCount} passives.`,
     );
     return;
   }

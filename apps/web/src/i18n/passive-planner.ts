@@ -260,6 +260,7 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   ballista: { de: "Ballisten", en: "Ballistas" },
   banner: { de: "Banner", en: "Banners" },
   channelling: { de: "kanalisierte Skills", en: "Channelling skills" },
+  combo: { de: "Kombo-Skills", en: "Combo skills" },
   command: { de: "Befehls-Skills", en: "Command skills" },
   companion: { de: "Begleiter", en: "Companions" },
   cooldown: { de: "Skills mit Abklingzeit", en: "skills with a cooldown" },

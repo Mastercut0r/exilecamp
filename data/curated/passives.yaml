@@ -1,0 +1,899 @@
+# Passives that change rules, rated by hand (#323). An entry goes before the automatic rating.
+# So far only ascendancy notables are rated this way. Main tree passives follow with #272.
+# Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
+#
+# nodeId, name  English name of the node, of a class variant (Abyssal Lich), or of an option.
+# lines         The stat lines that the entry explains, word for word. Others stay open.
+# requires      The build needs one topic of each group. Otherwise the passive "would fit".
+# helps         What gains from it. Leave it out if that depends on something the planner does not
+#               know, e.g. equipment. The passive then stays open, but the text is still shown.
+#   skills      Skills with any of these topics.
+#   pillars     Parts of survival.
+#   goals       Goals of the profile that it serves by itself, e.g. with a creature of its own.
+#   atTimes     Set if it does not always work. The passive then fits partly at best.
+# fitsWhen, needs, drawback   Texts for the player. English is required, German if possible.
+# sources       Required for rules that the text of the passive does not state:
+#               a https link, keyword:<id> (keywords.json) or skill:<id> (skills.json).
+#
+# Follow the text of the game, not what popular builds play. What is not proven stays open.
+schemaVersion: 1
+passives:
+  # --- Master at Arms ---
+  - nodeId: 635
+    name: Redblade
+    lines: ["Grants Skill: Forge of the Molten One"]
+    helps: { skills: [skill.strike, skill.slam], atTimes: true }
+    fitsWhen:
+      en: "Your main attacks are Strikes or Slams and you fight around one spot."
+      de: "Deine Hauptangriffe sind Strikes oder Slams und du kämpfst an einer Stelle."
+    needs:
+      en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
+      de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
+    drawback:
+      en: "You cannot attack with the thrown weapon until you recall it."
+      de: "Mit der geworfenen Waffe kannst du nicht angreifen, bis du sie zurückrufst."
+    sources: ["skill:RedbladeForge"]
+  - nodeId: 635
+    name: Mutewind
+    lines: ["Grants Skill: Tempest of the Snowy Peaks"]
+    helps: { skills: [skill.projectile, skill.slam], atTimes: true }
+    fitsWhen:
+      en: "You use Slams or Projectiles that do not return. Both make the Tempest trigger bursts of ice."
+      de: "Du nutzt Slams oder Projektile, die nicht zurückkehren. Beide lassen den Sturm Eis entladen."
+    needs:
+      en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
+      de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
+    drawback:
+      en: "You cannot attack with the thrown weapon until you recall it."
+      de: "Mit der geworfenen Waffe kannst du nicht angreifen, bis du sie zurückrufst."
+    sources: ["skill:MutewindTempest"]
+  - nodeId: 635
+    name: Brinerot
+    lines: ["Grants Skill: Conduit of the Stormy Seas"]
+    helps: { skills: [skill.projectile, skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You use Strikes or Projectiles. Both make the Conduit fire lightning."
+      de: "Du nutzt Strikes oder Projektile. Beide lassen die Leitung Blitze abfeuern."
+    needs:
+      en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
+      de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
+    drawback:
+      en: "You cannot attack with the thrown weapon until you recall it."
+      de: "Mit der geworfenen Waffe kannst du nicht angreifen, bis du sie zurückrufst."
+    sources: ["skill:BrinerotConduit"]
+  - nodeId: 15234
+    name: Molten Offering
+    lines: ["Gain added Fire Attack damage equal to 30% of thrown weapon's Fire damage"]
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "The weapon you throw has high Fire damage. The planner does not know your weapons."
+      de: "Die geworfene Waffe hat viel Feuerschaden. Deine Waffen kennt der Planer nicht."
+  - nodeId: 15479
+    name: Heat Mirage
+    lines: ["Consuming Redblade-Forged causes a Forged Mirage to Echo the Strike"]
+    helps: { skills: [skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You attack with Strikes near your Molten Sphere."
+      de: "Du greifst nahe deiner geschmolzenen Sphäre mit Strikes an."
+    needs:
+      en: "Redblade-Forged. You gain it while standing near the Molten Sphere, and your Strikes consume it."
+      de: "Den Effekt „Rotklingegeschmiedet“. Du erhältst ihn nahe der geschmolzenen Sphäre, deine Strikes verbrauchen ihn."
+    sources: ["skill:RedbladeForge"]
+  - nodeId: 29066
+    name: From the Ashes
+    lines:
+      - "Ignites you inflict spread to other Enemies that"
+      - "stay within 1.5 metres for 0.5 seconds"
+    helps: { skills: [mechanic.Ignite], atTimes: true }
+    fitsWhen:
+      en: "You ignite enemies that stand close together."
+      de: "Du entzündest Gegner, die dicht beieinander stehen."
+    drawback:
+      en: "Does nothing against a single enemy."
+      de: "Bringt gegen einen einzelnen Gegner nichts."
+  - nodeId: 52449
+    name: Forged in Pain
+    lines: ["Molten Eruptions grant Redblade-Forged on Hit"]
+    requires: [[skill.slam], [skill.strike]]
+    helps: { skills: [skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You switch between Slams and Strikes."
+      de: "Du wechselst zwischen Slams und Strikes."
+    needs:
+      en: "A Slam that hits the Molten Sphere, and Strikes that consume Redblade-Forged."
+      de: "Einen Slam, der die geschmolzene Sphäre trifft, und Strikes, die „Rotklingegeschmiedet“ verbrauchen."
+    sources: ["skill:RedbladeForge"]
+  - nodeId: 26959
+    name: Avalanche
+    lines: ["Tempests destroyed by Projectiles Trigger Icy Slam under enemies within their radius"]
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "You shoot Projectiles through your Tempest until it breaks."
+      de: "Du schießt Projektile durch deinen Sturm, bis er zerbricht."
+    drawback:
+      en: "Only works at the moment the Tempest is destroyed."
+      de: "Wirkt nur in dem Moment, in dem der Sturm zerstört wird."
+  - nodeId: 38214
+    name: Mountain's Favour
+    lines: ["Gain added Cold Attack damage equal to 30% of thrown weapon's Cold damage"]
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "The weapon you throw has high Cold damage. The planner does not know your weapons."
+      de: "Die geworfene Waffe hat viel Kälteschaden. Deine Waffen kennt der Planer nicht."
+  - nodeId: 40578
+    name: Myriad Flurry
+    lines:
+      - "Create 3 Tempests with 40% less Durability"
+      - "Tempests no longer copy Projectiles"
+    helps: { skills: [skill.slam], atTimes: true }
+    fitsWhen:
+      en: "You slam your Tempests. Slams still trigger bursts of ice."
+      de: "Du triffst deine Stürme mit Slams. Diese lösen weiterhin Eis aus."
+    drawback:
+      en: "Tempests no longer copy Projectiles and break sooner."
+      de: "Stürme kopieren keine Projektile mehr und zerbrechen früher."
+    sources: ["skill:MutewindTempest"]
+  - nodeId: 54987
+    name: One with Winter
+    lines: ["Freeze you inflict can be Consumed +1 times before being removed"]
+    requires: [[mechanic.Freeze]]
+    fitsWhen:
+      en: "You freeze enemies and use a skill that consumes Freeze."
+      de: "Du frierst Gegner ein und nutzt einen Skill, der das Einfrieren verbraucht."
+    needs:
+      en: "Both. Freezing alone gains nothing from it."
+      de: "Beides. Einfrieren allein hat nichts davon."
+  - nodeId: 2349
+    name: Deadly Current
+    lines:
+      - "Brinerot Arc Chains an additional time"
+      - "Conduit of the Stormy Seas creates two Conduits"
+    helps: { skills: [skill.projectile, skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You use your Conduits with Strikes or Projectiles."
+      de: "Du nutzt deine Leitungen mit Strikes oder Projektilen."
+    needs:
+      en: "Projectiles for Brinerot Arc, unless you also take Lightning Strikes."
+      de: "Projektile für „Lichtbogen der Gischtfäulnis“, außer du nimmst auch „Blitzeinschläge“."
+    sources: ["skill:BrinerotConduit"]
+  - nodeId: 5252
+    name: Lightning Strikes
+    lines:
+      - "Conduit of the Stormy Seas also Triggers Brinerot Arc when you use a Strike within its radius"
+    helps: { skills: [skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You attack with Strikes near your Conduit."
+      de: "Du greifst nahe deiner Leitung mit Strikes an."
+  - nodeId: 62321
+    name: Tsoatha's Blessing
+    lines: ["Gain added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage"]
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "The weapon you throw has high Lightning damage. The planner does not know your weapons."
+      de: "Die geworfene Waffe hat viel Blitzschaden. Deine Waffen kennt der Planer nicht."
+  - nodeId: 30726
+    name: Blackguard Training
+    lines: ["Grants Skill: Blades of the Blackguard"]
+    helps: { skills: [skill.slam] }
+    fitsWhen:
+      en: "You use Slams. Each one triggers blades at its target."
+      de: "Du nutzt Slams. Jeder löst Klingen am Ziel aus."
+    sources: ["skill:WeaponmasterTriggeredBladePillar"]
+  - nodeId: 30726
+    name: Pit Fighter
+    lines: ["Grants Skill: Blood of the Arena"]
+    requires: [[damage.Physical]]
+    helps: { skills: [damage.Physical], pillars: [recovery] }
+    fitsWhen:
+      en: "Your Hits deal Physical damage. It causes Blood Loss, and you leech Life from that."
+      de: "Deine Treffer verursachen physischen Schaden. Er verursacht Blutverlust, von dem du Leben raubst."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:WeaponmasterBloodLossReservation"]
+  - nodeId: 30726
+    name: Slumborn Cunning
+    lines: ["Grants Skill: Sand of the Dunes"]
+    helps: { skills: [mechanic.Stun], atTimes: true }
+    fitsWhen:
+      en: "You often Heavy Stun enemies. Each time triggers a Sand Disk."
+      de: "Du betäubst Gegner oft schwer. Jedes Mal wird eine Sandscheibe ausgelöst."
+    sources: ["skill:WeaponmasterEncrust"]
+  - nodeId: 57008
+    name: Restraint
+    lines:
+      - "Prevent 0.5% of Life Loss from Hits per Rage, up to a maximum of 50%, then lose"
+      - "that much Life over 4 seconds"
+      - "30% less effects of Rage"
+    requires: [[mechanic.Rage]]
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You keep a lot of Rage and can recover the Life you lose later."
+      de: "Du hältst viel Rage und kannst das später verlorene Leben zurückgewinnen."
+    drawback:
+      en: "You lose the Life anyway, over 4 seconds. Rage gives you less damage."
+      de: "Das Leben verlierst du trotzdem, verteilt auf 4 Sekunden. Rage gibt dir weniger Schaden."
+  - nodeId: 57008
+    name: Bait and Switch
+    lines:
+      - "Deflect Hits you take if you haven't Deflected Recently"
+      - "Deflecting grants a Frenzy Charge if you haven't Deflected Recently"
+    helps: { skills: [mechanic.FrenzyCharge], pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You want to soften single Hits, or need Frenzy Charges."
+      de: "Du willst einzelne Treffer abschwächen oder brauchst Raserei-Ladungen."
+    drawback:
+      en: "Hardly helps against many Hits in a row."
+      de: "Hilft kaum gegen viele Treffer hintereinander."
+  - nodeId: 8478
+    name: "Weapon Mastery: Malice"
+    lines:
+      - "Hits with Empowered Attacks Impale"
+      - "Ambushing Hits inflict Corrupted Blood equal to 30% of Damage"
+      - "+5 to Maximum Darkness"
+    requires: [[skill.empoweredAttack]]
+    helps: { skills: [skill.attack], atTimes: true }
+    fitsWhen:
+      en: "Something in your build empowers your attacks. Later attacks then add the Impale damage."
+      de: "Etwas in deinem Build ermächtigt deine Angriffe. Spätere Angriffe fügen dann den Aufspießen-Schaden hinzu."
+    needs:
+      en: "Stealth for the other two effects. The planner does not check that."
+      de: "Verstohlenheit für die anderen beiden Effekte. Das prüft der Planer nicht."
+    sources: ["keyword:Impale", "keyword:Ambushing"]
+  - nodeId: 18378
+    name: "Weapon Mastery: Bombardment"
+    lines:
+      - "Projectiles have 50% additional chance to Chain"
+      - "Targets can be affected by +1 of your Poisons at the same time"
+    helps: { skills: [skill.projectile, mechanic.Poison] }
+    fitsWhen:
+      en: "You use Projectiles or poison enemies."
+      de: "Du nutzt Projektile oder vergiftest Gegner."
+  - nodeId: 32805
+    name: "Weapon Mastery: Ruin"
+    lines:
+      - "Strikes deal Splash Damage"
+      - "Generate 1 Glory when you kill an enemy"
+      - "Warcries Empower an additional Attack"
+    helps: { skills: [skill.strike, skill.warcry, mechanic.Glory] }
+    fitsWhen:
+      en: "You use Strikes, Warcries, or skills that need Glory."
+      de: "Du nutzt Strikes, Kriegsschreie oder Skills, die Ruhm brauchen."
+  - nodeId: 46444
+    name: "Weapon Mastery: Determination"
+    lines:
+      - "Intimidate enemies in your Presence on kill"
+      - "Parried Debuff lasts for an additional +1 second"
+      - "Your Strikes are Vampirically Boosted once every 6 seconds"
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You kill many enemies, parry, or use Strikes with Physical damage."
+      de: "Du tötest viele Gegner, parierst oder nutzt Strikes mit physischem Schaden."
+    needs:
+      en: "Kills for Intimidate, and a skill that parries for the longer debuff."
+      de: "Kills zum Einschüchtern und einen Skill, der pariert, für die längere Schwächung."
+    sources: ["keyword:Intimidate", "keyword:VampiricBoost", "keyword:Parry"]
+
+  # --- Disciple of Varashta ---
+  - nodeId: 13289
+    name: Barya of Kelari
+    lines: ["Grants Skill: Kelari, the Tainted Sands"]
+    helps: { goals: [Minion, Physical], atTimes: true }
+    fitsWhen:
+      en: "You want a creature that cannot die and deals Physical damage on command."
+      de: "Du willst eine unverwundbare Kreatur, die auf Befehl physischen Schaden verursacht."
+    needs:
+      en: "You have to command Kelari each time."
+      de: "Du musst Kelari jedes Mal befehligen."
+    drawback:
+      en: "The skill has a reservation, and Kelari does nothing without a command."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen und ohne Befehl tut Kelari nichts."
+    sources: ["skill:AscendancySummonSandDjinn"]
+  - nodeId: 23265
+    name: Kelari's Deception
+    lines: ["Grants Skill: Kelari's Deception"]
+    helps: { goals: [Minion, Physical], atTimes: true }
+    fitsWhen:
+      en: "You want area damage from Kelari and use the command several times in a row."
+      de: "Du willst Flächenschaden von Kelari und nutzt den Befehl mehrmals hintereinander."
+    drawback:
+      en: "Has a cooldown and costs Mana."
+      de: "Hat eine Abklingzeit und kostet Mana."
+    sources: ["https://poe2db.tw/us/Kelaris_Deception"]
+  - nodeId: 25653
+    name: Kelari's Judgement
+    lines: ["Grants Skill: Kelari's Judgement"]
+    helps: { goals: [Minion, Physical, Stun], atTimes: true }
+    fitsWhen:
+      en: "You want a single strong blow from Kelari that also stuns well."
+      de: "Du willst einen einzelnen starken Schlag von Kelari, der auch gut betäubt."
+    drawback:
+      en: "You have to channel for it and cannot use other skills meanwhile."
+      de: "Du musst dafür kanalisieren und kannst solange keine anderen Skills nutzen."
+    sources: ["https://poe2db.tw/us/Kelaris_Judgement"]
+  - nodeId: 36109
+    name: Kelari's Malediction
+    lines: ["Grants Skill: Kelari's Malediction"]
+    helps: { goals: [Minion], atTimes: true }
+    fitsWhen:
+      en: "You leave many corpses behind and want more creatures."
+      de: "Du hinterlässt viele Leichen und willst mehr Kreaturen."
+    needs:
+      en: "Corpses in your Presence, and a command to make the beetles explode."
+      de: "Leichen in deiner Präsenz und einen Befehl, damit die Käfer explodieren."
+    drawback:
+      en: "Consumes corpses that other skills may need. The skill has a reservation."
+      de: "Verbraucht Leichen, die andere Skills brauchen könnten. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:AscendancyCorpseBeetles"]
+  - nodeId: 32705
+    name: Barya of Navira
+    lines: ["Grants Skill: Navira, the Last Mirage"]
+    helps: { goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You need more Mana. Each command raises Mana Regeneration for you and nearby allies."
+      de: "Du brauchst mehr Mana. Jeder Befehl erhöht die Manaregeneration für dich und nahe Verbündete."
+    drawback:
+      en: "The skill has a reservation, and Navira does nothing without a command."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen und ohne Befehl tut Navira nichts."
+    sources: ["skill:AscendancySummonWaterDjinn"]
+  - nodeId: 10561
+    name: Navira's Fracturing
+    lines: ["Grants Skill: Navira's Fracturing"]
+    requires: [[mechanic.Chill]]
+    helps: { goals: [Cold, Freeze, Minion], atTimes: true }
+    fitsWhen:
+      en: "You create Chilled Ground and want Cold damage and Freeze from Navira."
+      de: "Du erzeugst unterkühlten Boden und willst Kälteschaden und Einfrieren von Navira."
+    needs:
+      en: "Chilled Ground with enemies standing on it."
+      de: "Unterkühlten Boden, auf dem Gegner stehen."
+    sources: ["https://poe2db.tw/us/Naviras_Fracturing"]
+  - nodeId: 45602
+    name: Navira's Oasis
+    lines: ["Grants Skill: Navira's Oasis"]
+    requires: [[mechanic.Chill]]
+    helps: { goals: [Mana], pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You create Chilled Ground and can stay in one area."
+      de: "Du erzeugst unterkühlten Boden und kannst in einem Bereich bleiben."
+    needs:
+      en: "Chilled Ground nearby. Navira turns it into the Oasis."
+      de: "Unterkühlten Boden in der Nähe. Navira macht daraus die Oase."
+    drawback:
+      en: "Only helps while you stand in it, and uses up the Chilled Ground."
+      de: "Hilft nur, solange du darin stehst, und verbraucht den unterkühlten Boden."
+    sources: ["https://poe2db.tw/us/Naviras_Oasis"]
+  - nodeId: 43426
+    name: Navira's Well
+    lines: ["Grants Skill: Navira's Well"]
+    helps: { pillars: [energyShield], atTimes: true }
+    fitsWhen:
+      en: "You rely on Energy Shield. The command starts its Recharge at once."
+      de: "Du setzt auf Energieschild. Der Befehl startet sofort die Wiederaufladung."
+    needs:
+      en: "Energy Shield."
+      de: "Energieschild."
+    drawback:
+      en: "Has a long cooldown and costs Mana."
+      de: "Hat eine lange Abklingzeit und kostet Mana."
+    sources: ["https://poe2db.tw/us/Naviras_Well"]
+  - nodeId: 34207
+    name: Barya of Ruzhan
+    lines: ["Grants Skill: Ruzhan, the Blazing Sword"]
+    helps: { goals: [Minion, Fire], atTimes: true }
+    fitsWhen:
+      en: "You often use damaging skills. Ruzhan then attacks along with you."
+      de: "Du nutzt oft Skills mit Schaden. Ruzhan greift dann mit an."
+    needs:
+      en: "Several damaging skills in a short time make Ruzhan stronger."
+      de: "Mehrere Skills mit Schaden in kurzer Zeit machen Ruzhan stärker."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:AscendancySummonFireDjinn"]
+  - nodeId: 14131
+    name: Ruzhan's Fury
+    lines: ["Grants Skill: Ruzhan's Fury"]
+    helps: { goals: [Minion, Fire], atTimes: true }
+    fitsWhen:
+      en: "You want Fire damage from Ruzhan, best against Immobilised enemies."
+      de: "Du willst Feuerschaden von Ruzhan, am besten gegen immobilisierte Gegner."
+    drawback:
+      en: "Has a cooldown and costs Mana."
+      de: "Hat eine Abklingzeit und kostet Mana."
+    sources: ["https://poe2db.tw/us/Ruzhans_Fury"]
+  - nodeId: 64591
+    name: Ruzhan's Gambit
+    lines: ["Grants Skill: Ruzhan's Gambit"]
+    helps: { goals: [Minion, Fire, Ignite], atTimes: true }
+    fitsWhen:
+      en: "Enemies come to you and walk over the fire runes."
+      de: "Gegner kommen auf dich zu und laufen über die Feuerrunen."
+    drawback:
+      en: "Only deals its main damage when an enemy steps on a rune. Has a cooldown."
+      de: "Macht seinen Hauptschaden nur, wenn ein Gegner auf eine Rune tritt. Hat eine Abklingzeit."
+    sources: ["https://poe2db.tw/us/Ruzhans_Gambit"]
+  - nodeId: 25683
+    name: Ruzhan's Reckoning
+    lines: ["Grants Skill: Ruzhan's Reckoning"]
+    helps: { goals: [Minion, Fire, Ignite], atTimes: true }
+    fitsWhen:
+      en: "You want a strong Fire attack from Ruzhan at a point you choose."
+      de: "Du willst einen starken Feuerangriff von Ruzhan an einer Stelle deiner Wahl."
+    drawback:
+      en: "Has a long cooldown and costs Mana."
+      de: "Hat eine lange Abklingzeit und kostet Mana."
+    sources: ["https://poe2db.tw/us/Ruzhans_Reckoning"]
+
+  # --- Martial Artist ---
+  - nodeId: 1739
+    name: Hollow Form Technique
+    lines: ["Grants Skill: Hollow Form"]
+    helps: { skills: [skill.melee], atTimes: true }
+    fitsWhen:
+      en: "You have a melee attack that images of you should perform."
+      de: "Du hast einen Nahkampfangriff, den Abbilder von dir ausführen sollen."
+    needs:
+      en: "A melee weapon. The attack must not be channelled or conditional. A Power Charge creates more images."
+      de: "Eine Nahkampfwaffe. Der Angriff darf nicht kanalisiert oder an eine Bedingung geknüpft sein. Eine Energie-Ladung erzeugt mehr Abbilder."
+    drawback:
+      en: "You have to channel and cannot gain Power Charges meanwhile."
+      de: "Du musst kanalisieren und erhältst solange keine Energie-Ladungen."
+    sources: ["skill:HollowForm"]
+  - nodeId: 17356
+    name: Hollow Resonance Technique
+    lines: ["Grants Skill: Hollow Resonance"]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You often land Critical Hits close to enemies. Each one can ring the bell."
+      de: "Du landest nah am Gegner oft kritische Treffer. Sie lassen die Glocke erklingen."
+    needs:
+      en: "A melee weapon other than a talisman, and Critical Hit Chance."
+      de: "Eine Nahkampfwaffe außer Talismanen und kritische Trefferchance."
+    drawback:
+      en: "The shockwave only reaches enemies close to you and has a cooldown."
+      de: "Die Schockwelle erreicht nur nahe Gegner und hat eine Abklingzeit."
+    sources: ["skill:HollowResonance"]
+  - nodeId: 19370
+    name: Hollow Focus Technique
+    lines: ["Grants Skill: Hollow Focus"]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You fight close to enemies and hit the bells that appear. Good if you stun enemies."
+      de: "Du kämpfst nah am Gegner und triffst die Glocken, die erscheinen. Gut, wenn du Gegner betäubst."
+    needs:
+      en: "A melee weapon."
+      de: "Eine Nahkampfwaffe."
+    drawback:
+      en: "The skill has a reservation. The bells cause no Stun buildup themselves."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen. Die Glocken bauen selbst keine Betäubung auf."
+    sources: ["skill:HollowFocus"]
+  - nodeId: 39552
+    name: Runic Meridians
+    lines:
+      - "additional Rune-only sockets:"
+      - "1 Helmet socket"
+      - "2 Body Armour sockets"
+      - "1 Gloves socket"
+      - "1 Boots socket"
+    fitsWhen:
+      en: "You have good Runes for armour. What you gain depends on them, and the planner does not know them."
+      de: "Du hast gute Runen für Rüstungsteile. Der Nutzen hängt von ihnen ab, und der Planer kennt sie nicht."
+  - nodeId: 39595
+    name: Way of the Stonefist
+    lines:
+      - "Gloves you equip have their Base Type transformed to Fists of Stone while equipped, and"
+      - "their Explicit Modifiers are transformed into more powerful related Modifiers"
+      - "Ignore Attribute Requirements to equip Gloves"
+    fitsWhen:
+      en: "You own gloves with modifiers that turn into something useful. The planner does not know your gloves."
+      de: "Du besitzt Handschuhe, deren Modifikatoren zu etwas Nützlichem werden. Deine Handschuhe kennt der Planer nicht."
+    drawback:
+      en: "Your gloves lose their own base type. Fists of Stone grant Evasion and Energy Shield."
+      de: "Deine Handschuhe verlieren ihren Basistyp. Fists of Stone geben Ausweichwert und Energieschild."
+    sources: ["https://poe2db.tw/us/Fists_of_Stone"]
+  - nodeId: 41751
+    name: Martial Adept
+    lines:
+      - "When you gain Combo, gain an additional Combo"
+      - "-0.2 seconds to current Energy Shield Recharge delay per Combo expended when using Skills"
+    requires: [[skill.combo]]
+    helps: { skills: [skill.combo], pillars: [energyShield] }
+    fitsWhen:
+      en: "You use a skill that expends Combo. With Energy Shield its Recharge also starts sooner."
+      de: "Du nutzt einen Skill, der Kombo verbraucht. Mit Energieschild beginnt auch die Wiederaufladung früher."
+    needs:
+      en: "Strikes to build Combo."
+      de: "Strikes, um Kombo aufzubauen."
+    sources: ["keyword:Combo"]
+  - nodeId: 61586
+    name: Martial Master
+    lines:
+      - "Skills can build and retain Combo regardless of Weapon Set"
+      - "Gain Combo from all Attack Hits"
+    requires: [[skill.combo]]
+    helps: { skills: [skill.combo] }
+    fitsWhen:
+      en: "You use a skill that expends Combo, and attacks other than Strikes or two weapon sets."
+      de: "Du nutzt einen Skill, der Kombo verbraucht, dazu andere Angriffe als Strikes oder zwei Waffensets."
+    sources: ["keyword:Combo"]
+  - nodeId: 51546
+    name: Way of the Mountain
+    lines:
+      - "100% Surpassing chance per enemy Power to gain Mountain's Teachings on Immobilising an enemy, up to a maximum of 30"
+      - "Lose a Mountain's Teaching when you are Hit, or when you use or Sustain an Attack that benefits from Mountain's Teachings"
+    requires: [[mechanic.Electrocute, mechanic.Freeze, mechanic.Pin, mechanic.Stun]]
+    helps: { skills: [skill.attack], pillars: [mitigation, stability], atTimes: true }
+    fitsWhen:
+      en: "You often immobilise enemies and use attacks. You then deal more attack damage and take less from smaller Hits."
+      de: "Du immobilisierst Gegner oft und nutzt Angriffe. Dann machst du mehr Angriffsschaden und kleinere Treffer schaden dir weniger."
+    needs:
+      en: "Freeze, Electrocute, Pin or Heavy Stun."
+      de: "Einfrieren, Elektrisieren, Festsetzen oder schwere Betäubung."
+    drawback:
+      en: "Attacks and Hits you take use it up. It does nothing against Hits above 30% of your Life."
+      de: "Angriffe und erlittene Treffer verbrauchen es. Gegen Treffer über 30 % deines Lebens hilft es nicht."
+    sources: ["https://poe2db.tw/us/Mountains_Teachings", "keyword:Immobilised"]
+
+  # --- Spirit Walker ---
+  - nodeId: 41401
+    name: Vivid Stampede
+    lines:
+      - "Gain a Vivid Wisp for every 10 metres you move, up to a maximum of 3"
+      - "Expend all Vivid Wisps to trigger Vivid Stampede when you Attack"
+      - "Grants Skill: Vivid Stampede"
+    helps: { skills: [skill.attack], atTimes: true }
+    fitsWhen:
+      en: "You use attacks and move a lot between them."
+      de: "Du nutzt Angriffe und bewegst dich viel dazwischen."
+    needs:
+      en: "Movement before each Stampede."
+      de: "Bewegung vor jeder Stampede."
+    drawback:
+      en: "Rarely triggers if you stand still in a fight."
+      de: "Löst selten aus, wenn du im Kampf stehen bleibst."
+  - nodeId: 27773
+    name: The Catha's Guidance
+    lines:
+      - "Gain a Vivid Wisp when Vivid Stampede ends"
+      - "Stags deal 20% more damage per leap"
+      - "Stags have 20% more Shock Magnitude per leap"
+    helps: { skills: [skill.attack], atTimes: true }
+    fitsWhen:
+      en: "Vivid Stampede is an important part of your damage."
+      de: "„Lebhafte Stampede“ macht einen wichtigen Teil deines Schadens aus."
+    needs:
+      en: "Attacks to trigger the Stampede. The bonus grows with every leap, so enemies far away take more."
+      de: "Angriffe, die die Stampede auslösen. Der Bonus wächst mit jedem Sprung, entfernte Gegner erleiden also mehr."
+  - nodeId: 46070
+    name: Primal Bounty
+    lines:
+      - "Gain a Primal Owl Feather every 4 seconds, up to a maximum of 3"
+      - "Expend an Owl Feather when you Dodge to trigger Primal Bounty"
+      - "Grants Skill: Primal Bounty"
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "You use Projectile skills and dodge regularly. The next one fires more Projectiles."
+      de: "Du nutzt Projektil-Skills und weichst regelmäßig aus. Der nächste feuert mehr Projektile ab."
+    needs:
+      en: "A dodge roll before each empowered skill."
+      de: "Eine Ausweichrolle vor jedem ermächtigten Skill."
+    drawback:
+      en: "Only one skill per dodge roll, and Feathers take time."
+      de: "Nur ein Skill je Ausweichrolle, und Federn brauchen Zeit."
+    sources: ["skill:PrimalBounty"]
+  - nodeId: 4367
+    name: The Mhacha's Gift
+    lines:
+      - "Dodging can expend up to 2 Owl Feathers, granting Primal Bounty 100% more"
+      - "Empowerment effect per additional Feather expended"
+      - "Gain Owl Feathers 50% faster"
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "Primal Bounty empowers an important Projectile skill of yours."
+      de: "„Urzeitliche Beute“ ermächtigt einen wichtigen Projektil-Skill von dir."
+    drawback:
+      en: "A dodge roll can use up two Feathers at once."
+      de: "Eine Ausweichrolle kann zwei Federn auf einmal verbrauchen."
+    sources: ["skill:PrimalBounty"]
+  - nodeId: 62743
+    name: Wild Protector
+    lines: ["Grants Skill: Wild Protector"]
+    helps:
+      skills: [skill.attack, skill.damagingSpell, skill.allies]
+      goals: [Companion, Minion]
+      atTimes: true
+    fitsWhen:
+      en: "You want a Companion that fights along and Intimidates enemies, so all your skills hurt them more."
+      de: "Du willst einen Begleiter, der mitkämpft und Gegner einschüchtert, sodass alle deine Skills ihnen mehr schaden."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:WildProtector", "keyword:Intimidate"]
+  - nodeId: 28254
+    name: Sacred Unity
+    lines: ["Bear Spirit gains Embrace of the Wild"]
+    helps: { pillars: [mitigation, recovery], atTimes: true }
+    fitsWhen:
+      en: "You take all three spirits anyway. The Bear Spirit then takes part of your damage and regenerates your Life."
+      de: "Du nimmst ohnehin alle drei Geister. Der Bärengeist fängt dann einen Teil deines Schadens ab und regeneriert dein Leben."
+    needs:
+      en: "You have to stay close to the Bear Spirit."
+      de: "Du musst nah beim Bärengeist bleiben."
+    sources: ["https://poe2db.tw/us/Embrace_of_the_Wild"]
+  - nodeId: 39887
+    name: The Natural Order
+    lines:
+      - "Tame Beast can capture Unique Beasts"
+      - "Can have up to one Unique Tamed Beast summoned"
+      - "Unique Tamed Beasts have 30% increased movement speed"
+      - "Unique Tamed Beasts are Possessed by random Azmeri Spirits, changing every 20 seconds"
+    helps: { skills: [skill.companion], atTimes: true }
+    fitsWhen:
+      en: "You fight with a tamed beast and want a Unique one."
+      de: "Du kämpfst mit einem gezähmten Tier und willst ein einzigartiges."
+    needs:
+      en: "The skill Tame Beast and a captured Unique Beast. Other Companions gain nothing."
+      de: "Den Skill „Bestie zähmen“ und ein gefangenes einzigartiges Tier. Andere Begleiter haben nichts davon."
+    drawback:
+      en: "The spirit changes at random every 20 seconds."
+      de: "Der Geist wechselt alle 20 Sekunden zufällig."
+
+  # --- Gemling Legionnaire ---
+  - nodeId: 11641
+    name: Essence of Virtue
+    lines: ["Grants Skill: Virtuous Barrier"]
+    helps: { pillars: [lifePool, recovery, armour, evasion, energyShield] }
+    fitsWhen:
+      en: "You want to survive longer. The Motes raise Life, Regeneration and your defences."
+      de: "Du willst länger überleben. Die Partikel erhöhen Leben, Regeneration und deine Verteidigung."
+    needs:
+      en: "Skills that require an attribute raise its maximum of Motes, those with only one attribute twice as much."
+      de: "Skills, die ein Attribut erfordern, erhöhen dessen Höchstzahl an Partikeln, solche mit nur einem Attribut doppelt."
+    drawback:
+      en: "The skill has a reservation, and every Hit you take costs a Mote."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen und jeder erlittene Treffer kostet ein Partikel."
+    sources: ["skill:AscendancyGemlingVirtuousBarrier"]
+  - nodeId: 14429
+    name: Advanced Thaumaturgy
+    lines: ["Gem Quality grants Socketed Skills an additional effect"]
+    fitsWhen:
+      en: "Your gems have high Quality and their additional effect is useful. The planner does not know either."
+      de: "Deine Gems haben hohe Qualität und ihr zusätzlicher Effekt ist nützlich. Beides kennt der Planer nicht."
+    needs:
+      en: "Gems with Quality."
+      de: "Gems mit Qualität."
+  - nodeId: 30996
+    name: Gem Studded
+    lines:
+      - "For each colour of Socketed Support Gem that is most numerous, gain:"
+      - "Red: Hits against you have no Critical Damage Bonus"
+      - "Blue: Skills have 30% less cost"
+      - "Green: 40% less Movement Speed Penalty from using Skills while Moving"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "Most of your Support Gems have the colour whose bonus you want. If colours are tied, you gain each bonus."
+      de: "Die meisten deiner Support-Gems haben die Farbe, deren Bonus du willst. Bei Gleichstand erhältst du alle beteiligten Boni."
+    needs:
+      en: "Mostly red Support Gems for protection from Critical Hits."
+      de: "Überwiegend rote Support-Gems für den Schutz vor kritischen Treffern."
+  - nodeId: 36728
+    name: Thaumaturgical Infusion
+    lines:
+      - "+1% to Maximum Cold Resistance per 3 Blue Support Gems Socketed"
+      - "+1% to Maximum Fire Resistance per 3 Red Support Gems Socketed"
+      - "+1% to Maximum Lightning Resistance per 3 Green Support Gems Socketed"
+    helps: { pillars: [resistance] }
+    fitsWhen:
+      en: "You use many Support Gems and your resistances are already at their maximum."
+      de: "Du nutzt viele Support-Gems und deine Widerstände sind schon am Maximum."
+    needs:
+      en: "3 Support Gems of a colour for each 1%."
+      de: "Je 3 Support-Gems einer Farbe für 1 %."
+  - nodeId: 53108
+    name: Adaptive Capability
+    lines: ["Attribute Requirements of Gems can be satisified by your highest Attribute"]
+    fitsWhen:
+      en: "Your gems need different attributes that you would otherwise lack. The planner does not know your attributes."
+      de: "Deine Gems brauchen verschiedene Attribute, die dir sonst fehlen. Deine Attribute kennt der Planer nicht."
+    drawback:
+      en: "Does not strengthen your skills by itself."
+      de: "Verstärkt deine Skills nicht selbst."
+  - nodeId: 57819
+    name: Integrated Efficiency
+    lines:
+      - "Skills deal 20% increased Damage per Connected Red Support Gem"
+      - "Skills have 6% increased Skill Speed per Connected Green Support Gem"
+      - "Skills have 20% increased Critical Hit Chance per Connected Blue Support Gem"
+    helps: { skills: [skill.attack, skill.damagingSpell] }
+    fitsWhen:
+      en: "Your damaging skills have many Support Gems."
+      de: "Deine Skills mit Schaden haben viele Support-Gems."
+    needs:
+      en: "Support Gems. Their colour decides between damage, speed and Critical Hit Chance."
+      de: "Support-Gems. Ihre Farbe entscheidet über Schaden, Tempo oder kritische Trefferchance."
+  - nodeId: 58591
+    name: Enhanced Effectiveness
+    lines:
+      - "20% less Attributes"
+      - "Inherent bonuses gained from Attributes are doubled"
+    helps: { pillars: [lifePool] }
+    fitsWhen:
+      en: "You have a lot of Strength for Life, Intelligence for Mana, or Dexterity for Accuracy."
+      de: "Du hast viel Stärke für Leben, Intelligenz für Mana oder Geschick für Genauigkeit."
+    drawback:
+      en: "With less of each attribute you may no longer meet the requirements of gems and equipment."
+      de: "Mit weniger Attributen erfüllst du die Anforderungen von Gems und Ausrüstung eventuell nicht mehr."
+    sources: ["keyword:Strength", "keyword:Dexterity", "keyword:Intelligence"]
+
+  # --- Lich and Abyssal Lich ---
+  - nodeId: 59
+    name: Incessant Cacophony
+    lines:
+      - "Curses you inflict have infinite Duration"
+      - "You can apply an additional Curse"
+    helps: { skills: [mechanic.Curse] }
+    fitsWhen:
+      en: "You curse enemies, best with two different Curses."
+      de: "Du verfluchst Gegner, am besten mit zwei verschiedenen Flüchen."
+    needs:
+      en: "A second Curse for the additional one."
+      de: "Einen zweiten Fluch für den zusätzlichen Platz."
+  - nodeId: 2516
+    name: Price of Power
+    lines:
+      - "Spells which do not already consume Power Charges consume a Power Charge if able to deal 40% more Damage"
+    requires: [[mechanic.PowerCharge]]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You deal damage with Spells and gain Power Charges all the time."
+      de: "Du machst Schaden mit Zaubern und erhältst laufend Energie-Ladungen."
+    needs:
+      en: "A source of Power Charges."
+      de: "Eine Quelle für Energie-Ladungen."
+    drawback:
+      en: "Uses up Charges that other skills may need."
+      de: "Verbraucht Ladungen, die andere Skills brauchen könnten."
+  - nodeId: 2516
+    name: Steward of Kulemak
+    lines: ["Damaging Spells consume a Power Charge if able to trigger Abyssal Apparition"]
+    requires: [[mechanic.PowerCharge]]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You deal damage with Spells and gain Power Charges all the time. The Apparition casts the same Spell again."
+      de: "Du machst Schaden mit Zaubern und erhältst laufend Energie-Ladungen. Die Erscheinung wirkt denselben Zauber noch einmal."
+    needs:
+      en: "A source of Power Charges, and Spells that are not channelled, triggered or on cooldown."
+      de: "Eine Quelle für Energie-Ladungen und Zauber, die nicht kanalisiert oder ausgelöst werden und keine Abklingzeit haben."
+    drawback:
+      en: "Uses up Charges that other skills may need."
+      de: "Verbraucht Ladungen, die andere Skills brauchen könnten."
+    sources: ["skill:TriggeredAbyssalApparition"]
+  - nodeId: 2877
+    name: Blackened Heart
+    lines: ["4% increased Magnitude of Unholy Might Buffs you grant per 100 maximum Mana"]
+    helps: { skills: [skill.attack, skill.damagingSpell, skill.allies], atTimes: true }
+    fitsWhen:
+      en: "You have a lot of maximum Mana and keep Unholy Might up."
+      de: "Du hast viel maximales Mana und hältst Unheilige Macht aufrecht."
+    needs:
+      en: "Unholy Might, e.g. from Necromantic Conduit."
+      de: "Unheilige Macht, z. B. durch „Nekromantischer Leiter“."
+    sources: ["keyword:UnholyMight"]
+  - nodeId: 26085
+    name: Necromantic Conduit
+    lines:
+      - "While you are not on Low Mana, you and Allies in your Presence have Unholy Might"
+      - "Lose 5% of maximum Mana per Second"
+    helps: { skills: [skill.attack, skill.damagingSpell, skill.allies], atTimes: true }
+    fitsWhen:
+      en: "You or your creatures deal damage and you can keep your Mana up. Unholy Might adds 30% as extra Chaos Damage."
+      de: "Du oder deine Kreaturen machen Schaden und du kannst dein Mana halten. Unheilige Macht gibt 30 % als extra Chaosschaden."
+    needs:
+      en: "Enough Mana Regeneration to make up for the loss."
+      de: "Genug Manaregeneration, um den Verlust auszugleichen."
+    drawback:
+      en: "You lose 5% of your maximum Mana per second."
+      de: "Du verlierst 5 % deines maximalen Manas pro Sekunde."
+    sources: ["keyword:UnholyMight"]
+  - nodeId: 26085
+    name: Umbral Well
+    lines:
+      - "Skeletal Minions you would create instead grant you Umbral Souls for each Minion you would have created"
+    requires: [[skill.minion]]
+    fitsWhen:
+      en: "You use skeleton skills for their bonuses, not as fighters. The bonus depends on the kind of skeleton."
+      de: "Du nutzt Skelett-Skills wegen ihrer Boni, nicht als Kämpfer. Der Bonus hängt von der Art des Skeletts ab."
+    needs:
+      en: "Skills that create Skeletal Minions."
+      de: "Skills, die Skelett-Kreaturen erschaffen."
+    drawback:
+      en: "You no longer have Skeletal Minions that fight."
+      de: "Du hast keine kämpfenden Skelett-Kreaturen mehr."
+    sources: ["https://poe2db.tw/us/Umbral_Souls"]
+  - nodeId: 2877
+    name: Unwilling Offering
+    lines:
+      - "Your Offerings can target Enemies in Culling range"
+      - "Your Offerings affect you instead of your Minions"
+      - "Offerings created by Culling Enemies have 1% increased Effect per Power of Culled Enemy"
+    requires: [[skill.offering]]
+    helps: { skills: [skill.offering], atTimes: true }
+    fitsWhen:
+      en: "You use Offerings and deal the damage yourself."
+      de: "Du nutzt Opfergaben und machst den Schaden selbst."
+    needs:
+      en: "An Offering skill."
+      de: "Einen Opfergaben-Skill."
+    drawback:
+      en: "Your Offerings no longer help your Minions."
+      de: "Deine Opfergaben helfen deinen Kreaturen nicht mehr."
+  - nodeId: 17788
+    name: Crystalline Phylactery
+    lines:
+      - "Can Socket a non-Unique Basic Jewel into the Phylactery"
+      - "100% increased Effect of bonuses gained from Socketed Jewel"
+      - "50% more Mana Cost of Skills if you have no Energy Shield"
+    fitsWhen:
+      en: "You own a strong Jewel. What you gain depends on it, and the planner does not know it."
+      de: "Du besitzt ein starkes Juwel. Der Nutzen hängt von ihm ab, und der Planer kennt es nicht."
+    needs:
+      en: "Energy Shield, or your skills cost more Mana."
+      de: "Energieschild, sonst kosten deine Skills mehr Mana."
+    drawback:
+      en: "Without Energy Shield your skills cost 50% more Mana."
+      de: "Ohne Energieschild kosten deine Skills 50 % mehr Mana."
+  - nodeId: 23352
+    name: Rupture the Soul
+    lines:
+      - "Cursed Enemies killed by you, or by Allies in your Presence, have a 33% chance to explode, dealing a quarter of their maximum Life as Chaos damage"
+    helps: { skills: [mechanic.Curse], atTimes: true }
+    fitsWhen:
+      en: "You curse groups of enemies. Kills then set off explosions."
+      de: "Du verfluchst Gruppen von Gegnern. Kills lösen dann Explosionen aus."
+    needs:
+      en: "A Curse on the enemy that dies."
+      de: "Einen Fluch auf dem Gegner, der stirbt."
+    drawback:
+      en: "Does not help against a single enemy."
+      de: "Hilft nicht gegen einen einzelnen Gegner."
+  - nodeId: 23352
+    name: Rupture the Flesh
+    lines:
+      - "Cursed Enemies Killed by you, or by Allies in your Presence, have a 33% chance to Explode, dealing a quarter of their maximum Life as Physical Damage"
+    helps: { skills: [mechanic.Curse], atTimes: true }
+    fitsWhen:
+      en: "You curse groups of enemies. Kills then set off explosions."
+      de: "Du verfluchst Gruppen von Gegnern. Kills lösen dann Explosionen aus."
+    needs:
+      en: "A Curse on the enemy that dies."
+      de: "Einen Fluch auf dem Gegner, der stirbt."
+    drawback:
+      en: "Does not help against a single enemy."
+      de: "Hilft nicht gegen einen einzelnen Gegner."
+  - nodeId: 28431
+    name: Eternal Life
+    lines: ["Your Life cannot change while you have Energy Shield"]
+    helps: { pillars: [energyShield] }
+    fitsWhen:
+      en: "You rely on Energy Shield. Damage that bypasses it then no longer costs Life."
+      de: "Du setzt auf Energieschild. Schaden, der ihn umgeht, kostet dich dann kein Leben mehr."
+    needs:
+      en: "Energy Shield that rarely runs out."
+      de: "Energieschild, der selten ausgeht."
+    drawback:
+      en: "You cannot recover Life while you have Energy Shield."
+      de: "Solange du Energieschild hast, kannst du kein Leben zurückgewinnen."
+  - nodeId: 33570
+    name: Soulless Form
+    lines:
+      - "10% of Damage taken bypasses Energy Shield"
+      - "No inherent Mana Regeneration"
+      - "Regenerate Mana equal to 6% of maximum Life per second"
+    helps: { goals: [Mana] }
+    fitsWhen:
+      en: "You have a lot of maximum Life and need Mana."
+      de: "Du hast viel maximales Leben und brauchst Mana."
+    drawback:
+      en: "10% of the damage you take bypasses Energy Shield, and you lose your inherent Mana Regeneration."
+      de: "10 % des erlittenen Schadens umgehen deinen Energieschild und deine natürliche Manaregeneration entfällt."

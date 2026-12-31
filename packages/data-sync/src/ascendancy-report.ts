@@ -1,4 +1,5 @@
 import {
+  findCuratedPassive,
   resolveAscendancyTreeName,
   resolvePassiveNodeForClass,
   type GeneratedTreeDataset,
@@ -101,7 +102,9 @@ export interface AscendancyCoverage {
   readonly openLines: number;
   /** Open lines that grant a skill from the catalog. */
   readonly openLinesWithSkill: number;
-  /** Notables without any interpreted line, also not in an option. */
+  /** Notables with an entry in `data/curated/passives.yaml`, also only for an option. */
+  readonly curatedNotables: readonly string[];
+  /** Notables without any interpreted line, also not in an option, and without an entry. */
   readonly openNotables: readonly string[];
   /** Those of `openNotables` that grant a skill from the catalog. */
   readonly openNotablesWithSkill: readonly string[];
@@ -134,6 +137,7 @@ export function buildAscendancyCoverage(
       let interpretedLines = 0;
       let openLines = 0;
       let openLinesWithSkill = 0;
+      const curatedNotables: string[] = [];
       const openNotables: string[] = [];
       const openNotablesWithSkill: string[] = [];
       for (const node of nodes) {
@@ -145,9 +149,15 @@ export function buildAscendancyCoverage(
         interpretedLines += lines.length - open.length;
         openLines += open.length;
         openLinesWithSkill += withSkill.length;
-        if (!node.ascendancyNotable || open.length < lines.length) continue;
-        openNotables.push(node.name);
-        if (withSkill.length > 0) openNotablesWithSkill.push(node.name);
+        if (!node.ascendancyNotable) continue;
+        if ((node.choices ?? [node]).some(({ name }) => findCuratedPassive(tree, node.id, name))) {
+          curatedNotables.push(node.name);
+          continue;
+        }
+        if (open.length === lines.length) {
+          openNotables.push(node.name);
+          if (withSkill.length > 0) openNotablesWithSkill.push(node.name);
+        }
       }
       return {
         ascendancyName,
@@ -155,6 +165,7 @@ export function buildAscendancyCoverage(
         interpretedLines,
         openLines,
         openLinesWithSkill,
+        curatedNotables: curatedNotables.sort(),
         openNotables: openNotables.sort(),
         openNotablesWithSkill: openNotablesWithSkill.sort(),
       };
@@ -164,13 +175,13 @@ export function buildAscendancyCoverage(
 /** Markdown table, one row per ascendancy. */
 export function formatAscendancyReport(tree: GeneratedTreeDataset): string {
   return [
-    "| Aszendenz | Notables | Gedeutete Zeilen | Offene Zeilen (davon Skill im Katalog) | Notables ohne gedeutete Zeile (davon Skill im Katalog) | Namen (* = Skill im Katalog) |",
-    "| :-- | --: | --: | --: | --: | :-- |",
+    "| Aszendenz | Notables | Gedeutete Zeilen | Offene Zeilen (davon Skill im Katalog) | Von Hand beschrieben | Notables ohne gedeutete Zeile (davon Skill im Katalog) | Namen (* = Skill im Katalog) |",
+    "| :-- | --: | --: | --: | --: | --: | :-- |",
     ...buildAscendancyCoverage(tree).map((row) => {
       const names = row.openNotables.map((name) =>
         row.openNotablesWithSkill.includes(name) ? `${name}*` : name,
       );
-      return `| ${row.ascendancyName} | ${row.notableCount} | ${row.interpretedLines} | ${row.openLines} (${row.openLinesWithSkill}) | ${row.openNotables.length} (${row.openNotablesWithSkill.length}) | ${names.join(", ")} |`;
+      return `| ${row.ascendancyName} | ${row.notableCount} | ${row.interpretedLines} | ${row.openLines} (${row.openLinesWithSkill}) | ${row.curatedNotables.length} | ${row.openNotables.length} (${row.openNotablesWithSkill.length}) | ${names.join(", ")} |`;
     }),
   ].join("\n");
 }
