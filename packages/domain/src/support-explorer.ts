@@ -70,6 +70,7 @@ import {
   sortAndDeduplicateRankingReasons,
   type DamageElementTag,
   type GenericSupportRankingReasonCode,
+  type PlannedPassiveName,
   type SupportConditionScope,
   type SupportRankingReason,
   type SupportRankingReasonCode,
@@ -232,7 +233,7 @@ export interface SupportExplorerBuildContext {
    * verified from structured skill & active-variant data.
    */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
-  /** What the planned notables mean for supports, see `collectPlannedPassiveBonuses`. */
+  /** What the planned passives mean for supports, see `collectPlannedPassiveBonuses`. */
   readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
@@ -2247,20 +2248,20 @@ function sortBlockedMechanicsForDisplay(
 /** The enemy still builds up towards the stun, so bonuses to that keep working. */
 const KEEPS_STUN_BUILDUP_STAT_RE = /_allow_stun_buildup$/;
 
-/** Planned notables that lose their use if the skills of this slot cannot cause `mechanic`. */
+/** Planned notables and ascendancy nodes that lose their use if the skills of this slot cannot cause `mechanic`. */
 function findNotablesUsing(
   mechanic: MechanicTag,
   support: SupportDefinition,
   { blockedMechanics }: SupportRankingSignals,
   { passives, currentSlotId }: ScoringContext,
-): readonly LocalizedText[] {
+): readonly PlannedPassiveName[] {
   if (
     mechanic === "Stun" &&
     support.stats.some((stat) => KEEPS_STUN_BUILDUP_STAT_RE.test(stat))
   ) {
     return [];
   }
-  const notables = new Map<string, LocalizedText>();
+  const notables = new Map<string, PlannedPassiveName>();
   for (const { notable, mechanics, isGroup, slotIds } of passives?.mechanicUses ?? []) {
     if (
       mechanics.includes(mechanic) &&
@@ -3026,6 +3027,7 @@ function scoreSupportForTarget(
       ctx.passives,
     ),
     treeAttackIncrease: ctx.passives?.attackIncrease ?? 0,
+    attackIncreaseNodes: ctx.passives?.attackIncreaseNodes ?? [],
     treeUptime: readTreeUptime(target.skill, ctx.passives?.uptime),
     skillLevels: ctx.skillLevels,
     hasUnprovenTrigger:
@@ -3392,7 +3394,8 @@ function scoreSupportForContext(
       // Its own short cooldown is no reason for more cooldown recovery once the
       // tree keeps the buff that triggers it running.
       const isCoveredByTree =
-        bestResult.gain.primary?.reducedByTreeUptime === true &&
+        (bestResult.gain.primary?.reducedByTreeUptime ??
+          bestResult.gain.primary?.reducedByAscendancyUptime) !== undefined &&
         candidate.gain.primary?.reason === "cooldown";
       if (
         !bestResult.hasBlockingConflict &&

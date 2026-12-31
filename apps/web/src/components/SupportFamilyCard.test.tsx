@@ -482,6 +482,80 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       ],
       [
         {
+          gainClass: "medium",
+          primary: { area: "damage", reason: "damage", percent: 19 },
+          areas: [
+            {
+              area: "damage",
+              reason: "damage",
+              percent: 19,
+              reducedBy: (["fire", "cold"] as const).map((gainedType) => ({
+                percent: 3,
+                gainedType,
+                types: new Set<never>(),
+                origin: "ascendancy" as const,
+                nodeName: { en: "Turning of the Seasons", de: "Wechsel der Jahreszeiten" },
+              })),
+            },
+          ],
+        },
+        "Weniger Schadensgewinn, weil der Aszendenzknoten „Wechsel der Jahreszeiten“ schon Schaden als Feuer und Kälte gibt.",
+        "Less damage gain, because the ascendancy node “Turning of the Seasons” already grants damage as Fire and Cold.",
+      ],
+      [
+        {
+          gainClass: "low",
+          primary: { area: "damage", reason: "conditionalDamage", percent: 9 },
+          areas: [
+            {
+              area: "damage",
+              reason: "conditionalDamage",
+              percent: 9,
+              reducedByTreeIncrease: true,
+              reducedByAscendancyIncrease: [{ en: "Attack Damage", de: "Angriffsschaden" }],
+            },
+          ],
+        },
+        "weil der Skillbaum und der Aszendenzknoten „Angriffsschaden“ den Angriffsschaden schon stark erhöhen.",
+        "because the passive tree and the ascendancy node “Attack Damage” already increase attack damage a lot.",
+      ],
+      [
+        {
+          gainClass: "high",
+          primary: { area: "duration", reason: "buffUptime", percent: 26 },
+          areas: [
+            {
+              area: "duration",
+              reason: "buffUptime",
+              percent: 26,
+              reducedByAscendancyUptime: [
+                { en: "Expert Planning", de: "Planungsexperte" },
+              ],
+            },
+          ],
+        },
+        "Weniger Gewinn, weil der Aszendenzknoten „Planungsexperte“ die Laufzeit schon verbessert.",
+        "Less gain, because the ascendancy node “Expert Planning” already improves the uptime.",
+      ],
+      [
+        {
+          gainClass: "high",
+          primary: { area: "duration", reason: "buffUptime", percent: 26 },
+          areas: [
+            {
+              area: "duration",
+              reason: "buffUptime",
+              percent: 26,
+              reducedByTreeUptime: true,
+              reducedByAscendancyUptime: [{ en: "A" }, { en: "A" }, { en: "B" }],
+            },
+          ],
+        },
+        "Weniger Gewinn, weil der Skillbaum und die Aszendenzknoten „A“ und „B“ die Laufzeit schon verbessern.",
+        "Less gain, because the passive tree and the ascendancy nodes “A” and “B” already improve the uptime.",
+      ],
+      [
+        {
           gainClass: "independent",
           primary: { area: "damage", reason: "damage", percent: 20, reducedByTreeIncrease: true },
           areas: [
@@ -554,6 +628,17 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(format(2)).toContain("Im Skillbaum bauen A und B darauf auf.");
     expect(format(4)).toContain("Im Skillbaum bauen A, B, C und D darauf auf.");
     expect(format(5)).toContain("Im Skillbaum bauen A, B, C und 2 weitere darauf auf.");
+
+    const mixed = {
+      ...conflict,
+      passiveNotables: [{ en: "A" }, { en: "B", isAscendancy: true }],
+    } as const;
+    expect(formatSupportRankingReason(mixed, "de")).toContain(
+      "Im Skillbaum baut A darauf auf. In der Aszendenz baut B darauf auf.",
+    );
+    expect(formatSupportRankingReason(mixed, "en")).toContain(
+      "In the passive tree, A builds on it. In the ascendancy, B builds on it.",
+    );
   });
 
   it("attributes a higher-ranked stage without assigning that stage's reason to a reason-less preview stage", () => {

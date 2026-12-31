@@ -10,18 +10,25 @@ import { loadPassiveTree } from "./passive-tree-loader";
 
 const SUPPORT_NOTABLE_IDS: ReadonlySet<number> = new Set(POE2_SUPPORT_NOTABLE_IDS);
 
-/** Whether the tree plan can change how supports are rated. */
-export function hasPlannedSupportNotable(build: BuildPlan | null): boolean {
+/**
+ * Whether the tree plan can change how supports are rated. Planned ascendancy nodes always can: the
+ * way to them may bring small nodes that matter, and only the tree knows the way.
+ */
+export function hasPlannedSupportPassive(build: BuildPlan | null): boolean {
+  if (!build) return false;
+  const { passivePlan, ascendancyPlan, meta } = build;
   return (
-    build?.passivePlan?.marks.some(
+    (meta.ascendancyName !== undefined && ascendancyPlan !== undefined) ||
+    (passivePlan?.marks.some(
       ({ nodeId, priority }) => priority === "must" && SUPPORT_NOTABLE_IDS.has(nodeId),
-    ) ?? false
+    ) ??
+      false)
   );
 }
 
 /**
- * What the planned notables mean for supports. Loads the tree only if the plan has such notables, and
- * calculates after painting. `undefined` until then and without such notables: supports are then
+ * What the planned passives mean for supports. Loads the tree only if the plan has such passives, and
+ * calculates after painting. `undefined` until then and without such passives: supports are then
  * rated without the tree. While the build changes, the last result stays, so that the ranking does
  * not jump back and forth.
  */
@@ -36,7 +43,7 @@ export function usePlannedPassives(
     readonly buildId: string;
     readonly bonuses: PlannedPassiveBonuses;
   }>();
-  const isRelevant = hasPlannedSupportNotable(build);
+  const isRelevant = hasPlannedSupportPassive(build);
   const isActive = isNeeded && isRelevant;
 
   useEffect(() => {

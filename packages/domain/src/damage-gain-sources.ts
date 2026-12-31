@@ -14,7 +14,8 @@ import {
   readDamageBonus,
   type DamageBonus,
   type DamageGainSource,
-  type UptimeIncrease,
+  sumUptime,
+  type UptimeSource,
 } from "./support-gain.js";
 import type { DamageElementTag, TargetSkillProfile } from "./support-ranking.js";
 
@@ -24,7 +25,7 @@ export interface GainSourceBuildContext {
   readonly currentSlotId: string;
   /** Without it, other skills are unknown and count for nothing. */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
-  /** What the planned notables mean for supports. Without them, the tree counts for nothing. */
+  /** What the planned passives mean for supports. Without them, the tree counts for nothing. */
   readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
@@ -116,22 +117,31 @@ export function readOwnBuffGainSources(
     .map((buff) => toSource(buff, "ownBuff"));
 }
 
-/** Cooldown recovery and duration that planned notables give to this skill. */
+/**
+ * Cooldown recovery and duration that planned passives give to this skill. One source for the main
+ * tree and one for each ascendancy node.
+ */
 export function readTreeUptime(
   skill: SkillDefinition,
   bonuses: readonly PassiveUptimeBonus[] = [],
-): UptimeIncrease {
+): readonly UptimeSource[] {
   const forms = extractSkillForms(skill);
-  const increase = { cooldownRecovery: 0, duration: 0 };
+  const sources = new Map<string | undefined, UptimeSource>();
   for (const bonus of bonuses) {
     if (
       bonus.skillTypes.every((type) => skill.skillTypes.includes(type)) &&
       bonus.forms.every((form) => forms.has(form))
     ) {
-      increase[bonus.kind] += bonus.percent;
+      const { ascendancyNode, kind, percent } = bonus;
+      const source = sources.get(ascendancyNode?.en) ?? {
+        cooldownRecovery: 0,
+        duration: 0,
+        ...(ascendancyNode ? { ascendancyNode } : {}),
+      };
+      sources.set(ascendancyNode?.en, { ...source, [kind]: source[kind] + percent });
     }
   }
-  return increase;
+  return [...sources.values()];
 }
 
 /**
@@ -155,7 +165,7 @@ export function collectBuildGainBuffs(
     const uptime = readBuffUptime(
       skill,
       skillLevels?.get(skill.grantedEffectId),
-      readTreeUptime(skill, context.passives?.uptime),
+      sumUptime(readTreeUptime(skill, context.passives?.uptime)),
     );
     if (uptime === undefined) return [];
     return readGainBuffs(skill, skillLevels).map((buff) => ({
@@ -179,7 +189,10 @@ function getForms(gemSkill: SkillDefinition, { skill }: GainTarget): ReadonlySet
   return new Set([...extractSkillForms(gemSkill), ...extractSkillForms(skill)]);
 }
 
-/** Extra damage from the tree, one source for each pair of old and new damage type. */
+/**
+ * Extra damage from the main tree and from each ascendancy node, one source for each pair of old
+ * and new damage type.
+ */
 function readPassiveSources(
   gains: readonly PassiveGain[],
   gemSkill: SkillDefinition,
@@ -192,13 +205,16 @@ function readPassiveSources(
     if (!reaches(gain, target) || !gain.forms.every((form) => forms.has(form))) continue;
     const gainedTypes = TYPE_TAGS[gain.gainedType];
     for (const gainedType of gainedTypes) {
-      const key = `${gain.sourceType}:${gainedType}`;
+      const { ascendancyNode } = gain;
+      const key = `${ascendancyNode?.en}:${gain.sourceType}:${gainedType}`;
       sources.set(key, {
         // A random element is each of the three equally often.
         percent: (sources.get(key)?.percent ?? 0) + gain.percent / gainedTypes.length,
         gainedType,
         types: new Set(gain.sourceType ? TYPE_TAGS[gain.sourceType] : []),
-        origin: "passiveTree",
+        ...(ascendancyNode
+          ? { origin: "ascendancy", nodeName: ascendancyNode }
+          : { origin: "passiveTree" }),
       });
     }
   }

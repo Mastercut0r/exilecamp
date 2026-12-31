@@ -103,6 +103,10 @@ export interface SupportAreaGain {
   readonly reducedByTreeIncrease?: true;
   /** The tree already keeps the buff running longer or more often, which noticeably lowers this gain. */
   readonly reducedByTreeUptime?: true;
+  /** The same for increased damage from these ascendancy nodes. */
+  readonly reducedByAscendancyIncrease?: readonly LocalizedText[];
+  /** The same for uptime from these ascendancy nodes. */
+  readonly reducedByAscendancyUptime?: readonly LocalizedText[];
 }
 
 /** Rough, explainable gain for one skill. Not a DPS estimate. */
@@ -407,6 +411,16 @@ export interface UptimeIncrease {
   readonly duration: number;
 }
 
+/** The main tree, or one ascendancy node. */
+export interface UptimeSource extends UptimeIncrease {
+  readonly ascendancyNode?: LocalizedText;
+}
+
+export const sumUptime = (sources: readonly UptimeIncrease[]): UptimeIncrease => ({
+  cooldownRecovery: sources.reduce((sum, source) => sum + source.cooldownRecovery, 0),
+  duration: sources.reduce((sum, source) => sum + source.duration, 0),
+});
+
 export const NO_UPTIME_INCREASE: UptimeIncrease = { cooldownRecovery: 0, duration: 0 };
 
 /** Like PoB2, a skill keeps at least a small part, no matter how much reduces it. */
@@ -442,8 +456,10 @@ export interface SupportGainContext {
   readonly gainSources: readonly DamageGainSource[];
   /** Increased damage that all attacks get from the tree, in percent. */
   readonly treeAttackIncrease: number;
+  /** Ascendancy nodes with a part in `treeAttackIncrease`. */
+  readonly attackIncreaseNodes: readonly LocalizedText[];
   /** Cooldown recovery and duration that the skill gets from the tree. */
-  readonly treeUptime: UptimeIncrease;
+  readonly treeUptime: readonly UptimeSource[];
 }
 
 const DAMAGE_TYPES: readonly DamageElementTag[] = [
@@ -504,6 +520,7 @@ export type DamageGainSource = DamageBonus & {
         readonly skillName: LocalizedText;
       }
     | { readonly origin: "passiveTree" }
+    | { readonly origin: "ascendancy"; readonly nodeName: LocalizedText }
   );
 
 /** Reads the damage types of a stat and what its value means for an average hit. */
@@ -671,7 +688,8 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   const table = skillLevels?.get(skill.grantedEffectId);
   const cooldownSeconds = readCooldownSeconds(table);
   const isDamageBuff = amplifiesOwnDamage(skill);
-  const treeUptime = isDamageBuff ? context.treeUptime : NO_UPTIME_INCREASE;
+  const uptimeSources = isDamageBuff ? context.treeUptime : [];
+  const treeUptime = sumUptime(uptimeSources);
   // Attacking faster does not make such a skill ready sooner, and it hits too
   // rarely to build up Rage.
   const isCooldownPayoffAttack =
@@ -714,6 +732,22 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     isDamageBuff ? readBuffUptime(skill, table, tree) : undefined;
   const repeatsInInterval = repeatsWithCooldownRecovery(target);
   const cooldownReason = repeatsInInterval ? "repeatInterval" : "cooldown";
+  const nameUptimeSources = (
+    getPercent: (tree: UptimeIncrease) => number,
+    percent: number,
+  ): Pick<SupportAreaGain, "reducedByTreeUptime" | "reducedByAscendancyUptime"> => {
+    const reducing = uptimeSources.filter(
+      (source) =>
+        getPercent(sumUptime(uptimeSources.filter((other) => other !== source))) - percent > 1e-9,
+    );
+    // If each of them is enough by itself, no single one makes a difference.
+    const named = reducing.length > 0 ? reducing : uptimeSources;
+    const nodes = named.flatMap(({ ascendancyNode }) => ascendancyNode ?? []);
+    return {
+      ...(named.length > nodes.length ? { reducedByTreeUptime: true } : {}),
+      ...(nodes.length > 0 ? { reducedByAscendancyUptime: nodes } : {}),
+    };
+  };
   /** `getFullPercent` gives the gain next to these bonuses of the tree, without a limit. */
   const addUptimeGain = (
     reason: "buffUptime" | "buffDuration",
@@ -731,7 +765,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       area: "duration",
       reason: percent < getFullPercent(treeUptime) ? "buffUptime" : reason,
       percent,
-      ...(isReducedByTree ? { reducedByTreeUptime: true as const } : {}),
+      ...(isReducedByTree ? nameUptimeSources(getPercent, percent) : {}),
     });
   };
 
@@ -979,7 +1013,12 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       percent,
       ...findChangingSources(damageBonuses, target, gainSources),
       ...(increaseLoss >= NOTICEABLE_CHANGE
-        ? { reducedByTreeIncrease: true as const }
+        ? {
+            reducedByTreeIncrease: true as const,
+            ...(context.attackIncreaseNodes.length > 0
+              ? { reducedByAscendancyIncrease: context.attackIncreaseNodes }
+              : {}),
+          }
         : {}),
     });
   }

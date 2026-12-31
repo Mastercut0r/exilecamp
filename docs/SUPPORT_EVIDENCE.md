@@ -377,7 +377,7 @@ Der Gain allein ergäbe 0,25 / 1,89 = +13,2 %. Kälte-Einstimmung halbiert aber 
 - **Totems und Kreaturen:** Totem-Skills profitieren laut Stichwort `Totem` in [keywords.json](../data/generated/keywords.json) von den Werten des Spielers, der Baum zählt für sie. Kreaturen und Gefährten haben eigene Werte, dort zählt er nicht.
 - **Erhöhter Schaden:** Die Pauschale von 40 % entspricht 150 % erhöhtem Schaden aus allen Quellen: 100 / (100 + 150). Ausrüstung und kleine Knoten kennt der Planer nicht, die Summe der Notables ist deshalb nur eine Untergrenze. Sie ersetzt die Pauschale erst, wenn sie allein über 150 % liegt. Darunter ist die Pauschale die bessere Schätzung.
 - **Was in diese Summe eingeht:** „Erhöht“ mit vergleichbarer Zahl geben derzeit nur Direstrike I und II. Sie wirken als Buff auf alle Angriffe. Deshalb zählen nur Boni, die jeder Angriff ohne Bedingung bekommt. Boni für eine Schadensart, Waffe oder Skillart bleiben außen vor. Upwelling erhöht den Schaden von Kreaturen und behält die Pauschale.
-- **Noch nicht enthalten:** Keystones, kleine Knoten, Aszendenz und Ausrüstung.
+- **Noch nicht enthalten:** Keystones, kleine Knoten des Hauptbaums und Ausrüstung. Die Aszendenz zählt seit [#322](https://github.com/Mastercut0r/path-of-exile-2/issues/322) mit.
 
 ### Abklingzeit, Dauer und Konflikte aus dem Skillbaum [#288](https://github.com/Mastercut0r/path-of-exile-2/issues/288)
 
@@ -402,3 +402,13 @@ Es zählen dieselben Notables wie bei [#287](https://github.com/Mastercut0r/path
 - **Belegte Fälle** gelten als Konflikt und senken die Punktzahl wie ein gewähltes Ziel. Bei Zweit-Skills wie dem Mondstrahl nennen die Daten Einfrieren nicht ausdrücklich. Dort steht der Hinweis als offene Frage und kostet keine Punkte.
 - **Gruppen:** Stärkt ein Notable mehrere Zustände gemeinsam („Ailments“, „Immobilisation“), erscheint der Hinweis nur, wenn der Support alle davon verhindert.
 - **Reichweite:** Ein Bonus auf eigene Zustände zählt nur für Skills, die er erreicht, z. B. nicht „with Quarterstaves“ bei Skills in Tiergestalt.
+
+### Geplante Aszendenzknoten [#322](https://github.com/Mastercut0r/path-of-exile-2/issues/322)
+
+Geplante Aszendenzknoten zählen nach denselben Regeln wie die Notables aus #287 und #288: Gain, erhöhter Schaden, Abklingzeit, Dauer und Konflikte. Die Karte nennt den Knoten beim Namen.
+
+- **Welche Knoten zählen:** Alle, die der Punkteplan mit 8 Punkten bezahlt, auch die kleinen auf dem Weg. Die Wahl der Aszendenz allein ändert nichts. Knoten einer anderen Aszendenz und solche über dem Limit zählen nicht.
+- **Auswahlknoten:** Es gilt der Text der gewählten Option. Ohne Wahl gilt nur, was der Knoten selbst gibt.
+- **Weapon Mastery:** Sie gilt nur mit einem Waffenset. Welche Skills es nutzen, weiß der Planer nicht, deshalb zählen ihre Boni nicht (z. B. 20 % Abklingzeitrate von *Pinpoint*).
+
+**Beispiel:** *Turning of the Seasons* gibt 10 % Gain eines zufälligen Elements, also je 3,33 % Feuer, Kälte und Blitz. Kälte-Einstimmung (25 % Gain, halbiert Feuer und Blitz) bringt am Mondangriff statt +25 % noch (0,25 − 0,033) / 1,1 = +19,7 %.
