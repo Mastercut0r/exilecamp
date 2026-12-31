@@ -109,6 +109,7 @@ describe("web UI render smoke checks", () => {
     const html = renderToStaticMarkup(
       <ImportExportModal
         activeBuild={build}
+        builds={[build]}
         initialTab="export"
         locale="en"
         messages={getUiMessages("en")}

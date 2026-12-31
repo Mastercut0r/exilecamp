@@ -243,6 +243,9 @@ export const DE_MESSAGES: UiMessages = {
         : `${count} Builds erfolgreich importiert.`,
     backupImported: (count) =>
       count === 1 ? "1 Build importiert" : `${count} Builds importiert`,
+    backupPresentTitle: "Schon im Planer",
+    backupPresentHint:
+      "Diese Builds sind mit gleichem Inhalt schon da und wurden nicht noch einmal angelegt.",
     backupProblems: "Nicht übernommen",
     backupEmpty: "Die Datei enthält keine Builds.",
     backupBuildPosition: (position) => `Build Nr. ${position}`,
@@ -250,10 +253,10 @@ export const DE_MESSAGES: UiMessages = {
       `${count === 1 ? "Zeile" : "Zeilen"} ${lines}`,
     backupWholeLine: "Gespeicherte Builds",
     backupImportedInstead: (line) =>
-      `Stattdessen wurde die lesbare Version aus Zeile ${line} übernommen.`,
+      `Im Planer steht stattdessen die lesbare Version aus Zeile ${line}.`,
     backupOlderTitle: "Ältere Versionen mit anderem Inhalt",
     backupOlderHint:
-      "Diese Builds stehen mehrfach in der Datei. Übernommen wurde die neueste lesbare Version. Die älteren kannst du als eigene Builds hinzufügen.",
+      "Diese Builds stehen mehrfach in der Datei. Im Planer steht jetzt die neueste lesbare Version. Die älteren kannst du als eigene Builds hinzufügen.",
     backupAddOlder: (count) =>
       count === 1
         ? "Ältere Version hinzufügen"

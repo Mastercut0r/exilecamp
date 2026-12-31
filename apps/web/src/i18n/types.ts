@@ -183,6 +183,8 @@ export interface UiMessages {
     readonly fileReadError: string;
     readonly importSuccessToast: (count: number) => string;
     readonly backupImported: (count: number) => string;
+    readonly backupPresentTitle: string;
+    readonly backupPresentHint: string;
     readonly backupProblems: string;
     readonly backupEmpty: string;
     readonly backupBuildPosition: (position: number) => string;

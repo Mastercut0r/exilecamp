@@ -1,11 +1,12 @@
 import {
   resolveLocalizedText,
+  type BuildPlan,
   type BuildPlanValidationIssue,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useEffect, useRef } from "react";
 import type { UiMessages } from "../i18n/messages";
-import type { BuildsBackup } from "../storage/read-builds-backup";
+import type { BuildsBackup, NewBuildsBackup } from "../storage/read-builds-backup";
 import { Button, Callout } from "./ui";
 
 interface BackupProps {
@@ -76,6 +77,14 @@ export function BackupProblems({ backup, locale, messages }: BackupProps) {
   );
 }
 
+function BuildNames({ builds }: { readonly builds: readonly BuildPlan[] }) {
+  return (
+    <p className="break-words">
+      {builds.map(({ meta }) => meta.name).join(", ")}
+    </p>
+  );
+}
+
 /** Shown after an import that left something out. */
 export function BackupImportResult({
   backup,
@@ -85,12 +94,13 @@ export function BackupImportResult({
   onAddOlder,
   onClose,
 }: BackupProps & {
+  readonly backup: NewBuildsBackup;
   readonly olderAdded: boolean;
   readonly onAddOlder: () => void;
   readonly onClose: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
-  const { builds, olderVersions, problems } = backup;
+  const { alreadyPresent, builds, olderVersions, problems } = backup;
   const text = messages.importExport;
 
   // The button that had the focus is gone.
@@ -98,11 +108,18 @@ export function BackupImportResult({
 
   return (
     <div className="space-y-4">
-      <Callout tone="jade" role="status" title={text.backupImported(builds.length)}>
-        <p className="break-words">
-          {builds.map(({ meta }) => meta.name).join(", ")}
-        </p>
-      </Callout>
+      {builds.length > 0 && (
+        <Callout tone="jade" role="status" title={text.backupImported(builds.length)}>
+          <BuildNames builds={builds} />
+        </Callout>
+      )}
+
+      {alreadyPresent.length > 0 && (
+        <Callout tone="brass" role="status" title={text.backupPresentTitle}>
+          <p>{text.backupPresentHint}</p>
+          <BuildNames builds={alreadyPresent} />
+        </Callout>
+      )}
 
       {problems.length > 0 && (
         <Callout tone="crimson" role="alert" title={text.backupProblems}>

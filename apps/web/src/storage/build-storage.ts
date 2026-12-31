@@ -305,7 +305,8 @@ export function appendImportedBuild(
 
 /**
  * Inserts several imported builds like single ones and selects the one with
- * `activeBuildId`. With null the selection stays as it is.
+ * `activeBuildId`. If that one is not among them, an existing build with this
+ * ID is selected. With null the selection stays as it is.
  */
 export function importBuilds(
   state: PersistedBuildsState,
@@ -319,7 +320,11 @@ export function importBuilds(
     builds = result.builds;
     if (plan.id === activeBuildId) insertedActiveId ??= result.insertedBuild.id;
   }
-  return { builds, activeBuildId: insertedActiveId ?? state.activeBuildId };
+  const existingActiveId = builds.find(({ id }) => id === activeBuildId)?.id;
+  return {
+    builds,
+    activeBuildId: insertedActiveId ?? existingActiveId ?? state.activeBuildId,
+  };
 }
 
 export function buildExportFilename(plan: BuildPlan): string {
