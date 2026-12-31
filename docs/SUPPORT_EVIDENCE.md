@@ -230,7 +230,7 @@ Fünf Supports lassen Gegner explodieren, die in einem bestimmten Zustand sterbe
 | Knochensplitter | der Skill tötet einen festgesetzten Gegner | keine Angabe in den Spieldaten, PoB2 nimmt 25 % an |
 | Pestausbruch | ein vom Skill vergifteter Gegner stirbt | hängt vom Gift ab |
 
-- **Ranking:** Die Explosion hilft gegen Gruppen und zählt deshalb als Fläche. Den Skill selbst verstärkt sie nicht. Ihre Schadensart gibt darum keine Punkte für passenden Schaden.
+- **Ranking:** Die Explosion hilft gegen Gruppen und zählt deshalb als Fläche. Den Skill selbst verstärkt sie nicht. Schadensart und Zustand geben darum keine Punkte dafür, dass sie zum Skill passen. Ein gewähltes Zustandsziel wie Einfrieren zählt weiter.
 - **Zustand:** Er muss aus dem Build kommen. Kann die Schadensart des Skills ihn grundsätzlich auslösen (Kälte und Einfrieren), kostet die fehlende Angabe bei „der Skill tötet“ keine Punkte.
 - **Noch nicht enthalten:** Überschneidungen mit anderen Skills wie Herold des Eises ([#329](https://github.com/Mastercut0r/path-of-exile-2/issues/329)).
 

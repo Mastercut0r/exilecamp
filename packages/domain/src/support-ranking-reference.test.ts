@@ -110,7 +110,10 @@ describe("support ranking reference cases (#229)", () => {
   });
 
   it("Rule: explosions on death stay a good pick to clear groups (#328)", () => {
-    expect(rank("WolfShred", "clear").of("Frozen Spite")).toBeLessThanOrEqual(5);
+    const position = rank("WolfShred", "clear").of("Frozen Spite");
+    expect(position).toBeLessThanOrEqual(5);
+    // It needs a frozen enemy to die first, so it is no top pick either.
+    expect(position).toBeGreaterThan(1);
   });
 
   it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {

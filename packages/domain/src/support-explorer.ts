@@ -2322,7 +2322,7 @@ function scoreSupportForTarget(
   let score = 0;
   const reasons: SupportRankingReason[] = [];
   let hasBlockingConflict = false;
-  // The element of such an explosion says nothing about the skill's own damage.
+  // Such an explosion uses the skill's element and ailment, but strengthens neither.
   const killExplosion = getKillExplosion(support);
   const conflictedMechanics = new Set<MechanicTag>();
 
@@ -3168,7 +3168,7 @@ function scoreSupportForTarget(
 
   // 8. Target Skill affinity (separates primary damage types from secondary sub-effects)
   let skillAffinityBonus = 0;
-  if (!hasDamageTypeConflict) {
+  if (!hasDamageTypeConflict && !killExplosion) {
     const matchesPrimaryElementDirect = [...target.primaryDamageTypes].some(
       (dmgType) =>
         signals.damageTypes.has(dmgType) &&
@@ -3185,7 +3185,6 @@ function scoreSupportForTarget(
     // E.g. "Gain Lightning Damage as Chaos" names chaos, but a pure chaos skill
     // has no lightning damage to gain from.
     if (
-      !killExplosion &&
       damagePercent !== 0 &&
       (matchesPrimaryElementDirect || matchesPrimaryElementUniversal)
     ) {
@@ -3200,7 +3199,7 @@ function scoreSupportForTarget(
           }),
         );
       }
-    } else if (!killExplosion) {
+    } else {
       // Secondary-only damage types (e.g. Shred's triggered Ice Fragments)
       // provide a minor secondary bonus without overriding primary attack scaling.
       const matchesSecondaryElementDirect = [...target.secondaryDamageTypes].some(
