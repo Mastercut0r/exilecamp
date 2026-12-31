@@ -362,7 +362,7 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     }
 
     // Tree-wide invariant: no benefiting stat line containing a conditional clause may have empty conditions
-    const clauseRe = /\b(?:while|if|when|against|after|during|per|for\s+each)\b/i;
+    const clauseRe = /\b(?:while|if|when|against|after|during|per|for\s+(?:each|every))\b/i;
     const benignNonConditionalRe = /\bper\s+second\b/i;
     const wolfCtx = buildPassiveConditionContext(
       REFERENCE_WOLF_BUILD,

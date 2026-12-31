@@ -2050,6 +2050,11 @@ describe("support-explorer domain engine (S4.1)", () => {
   });
 });
 
+/** A skill that can neither build up nor cause a Heavy Stun. */
+function withoutPrimedStun(skill: SkillDefinition): SkillDefinition {
+  return { ...skill, stats: skill.stats.filter((stat) => stat !== "crushing_blow") };
+}
+
 describe("target-specific combo gap ranking (#175)", () => {
   const skill = (id: string) => requireSkill((s) => s.id === id);
   const howl = skill("WolfArcticHowl");
@@ -2196,13 +2201,16 @@ describe("target-specific combo gap ranking (#175)", () => {
     const proven = rank(source);
     const baseline = rank(source, { missingMechanics: [] });
     const buildup = rank(skill("Engage"));
-    const blocked = rank(skill("WingBlast"));
+    // Wing Blast builds up no stun, but Heavy Stuns enemies that are Primed for it (#277).
+    const primedOnly = rank(skill("WingBlast"));
+    const blocked = rank(withoutPrimedStun(skill("WingBlast")));
     for (const id of impacts) {
       expect(proven.gaps(id)).toEqual(["EnduranceCharge"]);
       expect(proven.variant(id).recommendationScore).toBeGreaterThan(
         baseline.variant(id).recommendationScore,
       );
       expect(buildup.gaps(id)).toEqual([]);
+      expect(primedOnly.gaps(id)).toEqual(["EnduranceCharge"]);
       expect(blocked.gaps(id)).toEqual([]);
       expect(blocked.variant(id).rankingReasons).toContainEqual(
         expect.objectContaining({ code: "targetBlocksSelfTriggerMechanic", mechanic: "Stun" }),
@@ -2268,7 +2276,10 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
         state: "proven",
       });
 
-      const onBlocked = explore(skill("WingBlast")).variant(id);
+      const onPrimedOnly = explore(skill("WingBlast")).variant(id);
+      expect(onPrimedOnly.effectCondition).toMatchObject({ state: "proven" });
+
+      const onBlocked = explore(withoutPrimedStun(skill("WingBlast"))).variant(id);
       expect(onBlocked.primaryRankingReason?.kind).toBe("provenConflict");
       expect(onBlocked.effectCondition).toMatchObject({
         kind: "heavyStunEnduranceCharge",
@@ -2276,6 +2287,83 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
       });
     }
   });
+
+  it("names the skill whose Heavy Stun triggers the damage buff of Overpowering Fury", () => {
+    const fury = "OverpoweringFurySupport";
+    const blessing = skill("WolfLunarBlessing");
+    const onLunar = explore(blessing).variant(fury);
+    // The blessing does not hit, only its Moonbeams can stun.
+    const condition = onLunar.effectCondition;
+    expect(condition).toMatchObject({
+      kind: "heavyStunDamageBuff",
+      target: { id: blessing.id },
+      value: 25,
+      bonus: "gainAsPhysical",
+      durationSeconds: 5,
+      state: "uncertain",
+    });
+    expect(
+      condition?.kind === "heavyStunDamageBuff" &&
+        condition.triggeredBy.map(({ localizedName }) => localizedName.en),
+    ).toEqual(["Moonbeam"]);
+    expect(onLunar.gain).toMatchObject({
+      gainClass: "unquantified",
+      primary: { reason: "unprovenTrigger" },
+    });
+    // The condition says it, so the card does not repeat it as a reason.
+    expect(onLunar.cardDisplay?.rankingReason).toBeUndefined();
+    expect(onLunar.cardDisplay?.effectsMode).toBe("structured");
+
+    expect(explore(skill("GladiatorsProwess")).variant(fury).effectCondition).toMatchObject({
+      triggeredBy: [{ id: "GladiatorsProwess" }],
+      state: "proven",
+    });
+    // No hit, no stun.
+    expect(explore(skill("FerociousRoar")).variant(fury).effectCondition).toMatchObject({
+      triggeredBy: [],
+      state: "blocked",
+    });
+  });
+
+  it("reads 'Heavy Stunning a target' as a trigger of the skill itself", () => {
+    const support = SUPPORTS_DATA.supports.find(({ name }) => name === "Practical Magic II")!;
+    const variant = explore(skill("GladiatorsProwess")).variant(support.id);
+    expect(variant.effectCondition).toMatchObject({
+      kind: "heavyStunDamageBuff",
+      value: 40,
+      bonus: "moreSpellDamage",
+      durationSeconds: 8,
+      state: "proven",
+    });
+    // The bonus is for spells, so an attack gains nothing from it.
+    expect(variant.gain).toMatchObject({ gainClass: "none", primary: { percent: 0 } });
+  });
+
+  it.each(["Boneshatter", "WingBlast"])(
+    "%s can Heavy Stun Primed enemies although it builds up no stun (#277)",
+    (id) => {
+      const { variant } = explore(skill(id));
+      const shockwave = SUPPORTS_DATA.supports.find(({ name }) => name === "Impact Shockwave")!;
+      expect(variant(shockwave.id).rankingReasons).toContainEqual(
+        expect.objectContaining({ code: "provenSelfTriggerMechanic", mechanic: "Stun" }),
+      );
+      expect(variant("OverpoweringFurySupport").effectCondition).toMatchObject({
+        triggeredBy: [{ id }],
+        state: "proven",
+      });
+      // More buildup still does nothing for it.
+      const buildup = SUPPORTS_DATA.supports.find(({ name }) => name === "Stun I")!;
+      expect(variant(buildup.id).rankingReasons.map(({ code }) => code)).not.toContain(
+        "provenSelfTriggerMechanic",
+      );
+      // A socketed Brink prevents every Heavy Stun of the skill.
+      const brink = SUPPORTS_DATA.supports.find(({ name }) => name === "Brink I")!;
+      const withBrink = explore(skill(id), { socketedSupportIds: [brink.id] });
+      expect(withBrink.variant("OverpoweringFurySupport").effectCondition).toMatchObject({
+        state: "blocked",
+      });
+    },
+  );
 
   it("separates Armour Break I from II/III physical-damage break and checks physical hit evidence", () => {
     const onHowl = explore(howl);

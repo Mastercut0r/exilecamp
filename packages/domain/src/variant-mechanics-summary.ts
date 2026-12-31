@@ -37,6 +37,10 @@ export type MechanicSummaryBucketId =
   | "additionalUses"
   | "higherLimit"
   | "fasterDetonation"
+  | "remnantEffect"
+  | "additionalRemnants"
+  | "remnantPickupRange"
+  | "remnantsForAllies"
   | "mana"
   | "addedCooldown"
   | "armourBreak"
@@ -133,6 +137,10 @@ const BUCKET_PRIORITY: Readonly<Record<MechanicSummaryBucketId, number>> = {
   additionalUses: 132,
   higherLimit: 133,
   fasterDetonation: 134,
+  remnantEffect: 135,
+  additionalRemnants: 136,
+  remnantPickupRange: 137,
+  remnantsForAllies: 138,
   mana: 140,
   addedCooldown: 150,
   armourBreak: 160,
@@ -789,6 +797,7 @@ export function summarizeVariantEvaluationMechanics(
   // Main effects without a number that could be summed up
   for (const kind of [
     "additionalHits", "additionalUses", "higherLimit", "fasterDetonation",
+    "remnantEffect", "additionalRemnants", "remnantPickupRange", "remnantsForAllies",
   ] as const) {
     const contributors = evaluation.resolvedSupports.flatMap((support) =>
       support.effects
@@ -798,7 +807,9 @@ export function summarizeVariantEvaluationMechanics(
     if (contributors.length === 0) continue;
     buckets.push(
       buildBucket({
-        id: kind, glossaryKey: kind, tone: "positive", valueKind: "qualitative", contributors,
+        id: kind, glossaryKey: kind,
+        tone: kind === "remnantsForAllies" ? "tradeoff" : "positive",
+        valueKind: "qualitative", contributors,
       }),
     );
   }
@@ -1094,6 +1105,10 @@ const BUCKET_SHORT_LABELS: Readonly<
   additionalUses: { en: "Extra Uses", de: "Mehr Einsätze" },
   higherLimit: { en: "Limit", de: "Limit" },
   fasterDetonation: { en: "Detonation", de: "Zündung" },
+  remnantEffect: { en: "Remnant Effect", de: "Überrest-Wirkung" },
+  additionalRemnants: { en: "Extra Remnants", de: "Mehr Überreste" },
+  remnantPickupRange: { en: "Pickup Range", de: "Einsammelreichweite" },
+  remnantsForAllies: { en: "Remnants for Allies", de: "Überreste für Verbündete" },
   mana: { en: "Mana", de: "Mana" },
   addedCooldown: { en: "CD", de: "CD" },
   armourBreak: { en: "Armour Break", de: "Rüstungsbr." },

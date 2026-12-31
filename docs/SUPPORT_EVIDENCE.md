@@ -209,6 +209,15 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 
 **Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232). Der [Abgleich mit echten Builds](BUILD_AUDIT.md#support-ranking-gegen-echte-builds-233) zeigt, welche Wirkungen das Ranking noch übersieht.
 
+### Schadensbuffs durch schwere Betäubung [#311](https://github.com/Mastercut0r/path-of-exile-2/issues/311) · [#277](https://github.com/Mastercut0r/path-of-exile-2/issues/277)
+
+Überwältigende Wut und Practical Magic geben ihren Bonus erst, wenn eine unterstützte Fertigkeit einen Gegner schwer betäubt.
+
+- **Werte (Spieldaten):** Überwältigende Wut gibt 5 s lang 25 % des Schadens zusätzlich als physischen Schaden („Gain 25% of Damage as Physical Damage for 5 seconds on Heavy Stunning an enemy with Supported Skills“) und senkt den Betäubungsaufbau um 50 %. Practical Magic gibt 8 s lang 15 % bzw. 40 % mehr Zauberschaden.
+- **Auslöser:** Nur Treffer bauen Betäubung auf, und zwar nach Schaden (Spielbegriff „Schwere Betäubung“). Mondsegen selbst trifft nicht, nur sein Mondstrahl. Die Karte nennt deshalb den Skill, der betäuben muss.
+- **Ranking:** Wie oft ein Skill schwer betäubt, steht nicht in den Daten. Der Bonus gilt nur bei Skills als belegt, die vorbereitete Gegner („Primed for Stun“) schwer betäuben (`crushing_blow`), sonst als nicht bezifferbar. Mehr Zauberschaden zählt nur bei Zaubern.
+- **Betäuben ohne Aufbau:** Knochenbrechen und Wing Blast haben neben `crushing_blow` auch `cannot_heavy_stun`, bauen also selbst keine Betäubung auf. Ihre Beschreibungen sagen beide, dass vorbereitete Gegner trotzdem schwer betäubt werden.
+
 ### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/path-of-exile-2/issues/275)
 
 Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides zählt zusammen. Die Frage ist, ob ein zusätzlicher Treffer **dasselbe Ziel** trifft oder nur **weitere Ziele** erreicht.
@@ -240,7 +249,7 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 **Bewusst offen**
 
 - **Nachteil in Zahlen, aber kein vergleichbarer Nutzen:** Multitrap (jede Falle verbraucht einen eigenen Einsatz), Skitterbots (Fallen laufen selbst), Splinter Totem I/II (nur noch ein Totem, das sich teilt), Fortress I/II (Wand im Kreis und länger). Ein Test meldet jeden weiteren Support dieser Art.
-- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 98 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
+- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 93 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
 
 ### Dauerhafte Buffs [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276)
 
@@ -251,6 +260,21 @@ Manche Supports verbessern den Buff selbst, andere nutzen ihn nur als Träger f�
 - **Karte:** Sie nennt den „allgemeinen Bonus“ statt eines Gewinns.
 - **Empfohlen:** Dauerhafte Buffs zeigen dort mindestens die fünf besten Familien mit positiver Punktzahl. Sonst bliebe die Liste oft leer, denn manche Buffs haben nur allgemeine Supports.
 - **Abklingzeit:** Trägt ein Skill `cooldown_recovery_modifiers_also_apply_to_repeat_interval` (z. B. Ghost Dance), verkürzt Abklingzeiterholung den Abstand seiner Wirkung und zählt voll. Zusätzliche Einsätze (Second Wind) bringen dort nichts, nur die langsamere Erholung bleibt.
+
+### Überreste [#303](https://github.com/Mastercut0r/path-of-exile-2/issues/303)
+
+Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt in jeder Rolle gleich viel, auch hier sind die Gewichte gesetzt und nicht gemessen.
+
+| Wirkung | Stat | Wertung |
+| --- | --- | --- |
+| Stärkere Überreste (Remnant Potency) | `remnant_effect_+%` | steigt mit dem Wert |
+| Mehr Überreste (Abundant Remnants) | `chance_%_to_create_additional_remnant` | steigt mit dem Wert, 25 % zählen wie 25 % stärkere |
+| Größere Reichweite (Harmonic Remnants, Magnetism) | `remnant_pickup_range_+%` | fester, kleinerer Wert, weil die Überreste selbst gleich bleiben |
+| Wirkung auf Verbündete (Selfless Remnants) | `remnants_affect_allies_in_presence_instead` | Verlust, weil der eigene Charakter nichts mehr erhält |
+
+- **Ohne Zahl auf der Karte:** Wie viel ein Überrest zum Skill beiträgt, geht aus den Daten nicht hervor.
+- **Reichweite ohne Nutzen:** Frost Bomb, Living Bomb und Orb of Storms tragen `infusions_have_infinite_pickup_range`. Mehr Reichweite bringt dort nichts.
+- **Verzögerung:** Remnant Resonance und Remnant Potency III wirken 5 bzw. 3 s später. Die Karte nennt das als Nachteil, der Rang berücksichtigt es nicht.
 
 ### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
 

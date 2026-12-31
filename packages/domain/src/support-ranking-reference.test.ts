@@ -94,6 +94,11 @@ describe("support ranking reference cases (#229)", () => {
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Mastery"));
   });
 
+  it("PO: Overpowering Fury is no top pick for Lunar Blessing, which hardly stuns", () => {
+    const blessing = rank("WolfLunarBlessing", "utility", { focusTags: ["Physical"] });
+    expect(blessing.of("Overpowering Fury")).toBeGreaterThan(10);
+  });
+
   it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
     const blessing = rank("WolfLunarBlessing", "utility");
     expect(blessing.of("Cooldown Recovery")).toBeLessThan(blessing.of("Efficiency"));
@@ -149,11 +154,36 @@ describe("persistent buffs (#276)", () => {
     const recommended = (skillId: string) =>
       exploreCompatibleSupports(skillsById.get(skillId)!, "utility", supports, { skillLevels })
         .groupsByCategory.recommended.map(({ gemFamily }) => gemFamily);
-    expect(recommended("ManaRemnants")).toContain("Remnant Potency");
-    expect(recommended("ManaRemnants")).not.toContain("Mysticism");
+    // Only four families improve the buff, so a general one may fill the fifth place.
+    expect(recommended("ManaRemnants").slice(0, 4)).toEqual([
+      "Remnant Potency", "Abundant Remnants", "Harmonic Remnants", "Magnetism",
+    ]);
     expect(recommended("GhostDance")[0]).toBe("Cooldown Recovery");
     expect(recommended("GhostDance")).toContain("Mysticism");
     expect(recommended("AlchemistsBoon")).toContain("Mysticism");
+  });
+});
+
+describe("remnants (#303)", () => {
+  it.each(
+    ["ManaRemnants", "AscendancyLifeRemnants", "SiphonElements"].flatMap((skillId) =>
+      (["payoff", "clear", "setup", "utility"] as const).map((role) => [skillId, role] as const),
+    ),
+  )("%s: orders remnant supports by effect for %s", (skillId, role) => {
+    const { groups } = rank(skillId, role, { focusTags: [] });
+    const score = (family: string) =>
+      groups.find(({ gemFamily }) => gemFamily === family)!.recommendationScore;
+    // Scores, because equal ones would fall back to the alphabet.
+    expect(score("Remnant Potency")).toBeGreaterThan(score("Abundant Remnants"));
+    expect(score("Abundant Remnants")).toBeGreaterThan(score("Harmonic Remnants"));
+    expect(score("Selfless Remnants")).toBeLessThan(0);
+  });
+
+  it("does not recommend remnants for allies", () => {
+    const { recommended } = exploreCompatibleSupports(
+      skillsById.get("ManaRemnants")!, "utility", supports, { skillLevels },
+    ).groupsByCategory;
+    expect(recommended.map(({ gemFamily }) => gemFamily)).not.toContain("Selfless Remnants");
   });
 });
 

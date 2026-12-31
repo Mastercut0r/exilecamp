@@ -24,6 +24,7 @@ import {
   getSentenceText,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
+  isContinuation,
   reachesSlot,
   type PassiveSentence,
 } from "./passive-reach.js";
@@ -359,7 +360,7 @@ const AMBIGUOUS_REDUCED_DURATION_RE =
   /\b\d+%\s+reduced\s+skill\s+effect\s+duration\b/i;
 
 const TIME_WINDOW_CLAUSE_RE =
-  /\b(?:if|when|per|for\s+each|against)\b(?:(?!\b(?:while|if|when|against|after|during|per|for\s+each)\b)[^,;.])*?\b(?:recently|in\s+the\s+past\s+\d+\s+seconds?)\b/i;
+  /\b(?:if|when|per|for\s+(?:each|every)|against)\b(?:(?!\b(?:while|if|when|against|after|during|per|for\s+(?:each|every))\b)[^,;.])*?\b(?:recently|in\s+the\s+past\s+\d+\s+seconds?)\b/i;
 
 const TIME_WINDOW_RE =
   /\brecently\b|\bin\s+the\s+past\s+\d+\s+seconds?\b|\bfor\s+\d+\s+seconds?\s+after\b|\bon\s+kill\b|\bwhen\s+you\s+kill\b|\bif\s+you(?:'ve|\s+have)\s+(?:killed|crit|dealt|used|blocked|dodged|shapeshifted|cast|attacked|consumed|spent|parried|stunned|frozen|ignited|shocked|broken)\b|\bafter\s+(?:dodge\s+rolling|rolling|blocking|parrying|consuming|spending|killing|casting|attacking|shapeshifting)\b/i;
@@ -488,7 +489,7 @@ const SITUATIONAL_STATE_RE =
 const EMPOWERED_ATTACKS_RE = /\b(?:during\s+)?empowered\s+attacks?\b/i;
 
 const UNEXPLAINED_CLAUSE_RE =
-  /\b(?:while|if|when|against|after|during|per|for\s+each)\b[^,;.]+/i;
+  /\b(?:while|if|when|against|after|during|per|for\s+(?:each|every))\b[^,;.]+/i;
 
 const POSITIVE_REDUCTION_RE =
   /\breduced\s+(?:mana\s+cost|cost\s+of|attribute\s+requirements|duration\s+of\s+(?:chill|freeze|ignite|shock|stun|bleed|poison|ailments?|curses?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|magnitude\s+of\s+(?:ignite|bleeding|chill|shock|poison|ailments?|elemental\s+ailments?)\s+(?:inflicted\s+)?on\s+you|(?:chill|freeze|ignite|shock|stun|bleed|poison|ailment|elemental\s+ailment)\s+(?:duration|effect)\s+on\s+you|effect\s+of\s+(?:chill|shock|curses?|ailments?)\s+on\s+you|damage\s+taken|extra\s+damage\s+from\s+critical|slowing\s+potency|movement\s+speed\s+penalty|skill\s+effect\s+duration\s+on\s+you|reservation|spirit\s+reservation|cooldown|delay|energy\s+shield\s+recharge\s+delay|life\s+cost|self[\s-]damage|armour\s+break\s+taken)\b|\b(?:enemies|targets)\s+(?:have|deal)\s+\d+%\s+(?:reduced|less)\b|\b\d+%\s+less\s+damage\s+taken\b/i;
@@ -943,7 +944,7 @@ export function evaluateNodeUnlockCondition(
   };
 }
 
-function dedupeConditions(
+export function dedupeConditions(
   conditions: readonly PassiveCondition[],
 ): PassiveCondition[] {
   const seen = new Map<string, PassiveCondition>();
@@ -1942,6 +1943,38 @@ export function parsePassiveStatLine(
   };
 }
 
+/**
+ * Parses all stat lines of a passive. A sentence that the data splits over two lines is parsed as a
+ * whole and counts as its first line, because its condition may only follow in the second one.
+ * Lines below a heading such as "Unarmed Attacks ... have:" inherit its conditions.
+ */
+export function parsePassiveStatLines(
+  stats: readonly string[],
+  context: BuildConditionContext,
+): ParsedPassiveStatLine[] {
+  let headingConditions: readonly PassiveCondition[] = [];
+  let isBelowHeading = false;
+  const lines: ParsedPassiveStatLine[] = [];
+  for (const [index, stat] of stats.entries()) {
+    // "Storm and Plant Spells:" is followed by lower-case lines that stand on their own.
+    if (index > 0 && !isBelowHeading && isContinuation(stat)) continue;
+    const isHeading = stat.trimEnd().endsWith(":");
+    isBelowHeading ||= isHeading;
+    const text = isBelowHeading ? stat : getSentenceText(stats, index);
+    const line = parsePassiveStatLine(text, index, context);
+    if (isHeading) headingConditions = line.conditions;
+    lines.push(
+      isHeading || headingConditions.length === 0
+        ? line
+        : {
+            ...line,
+            conditions: dedupeConditions([...headingConditions, ...line.conditions]),
+          },
+    );
+  }
+  return lines;
+}
+
 // ---------------------------------------------------------------------------
 // Skill Matching & Focus Goal Matching
 // ---------------------------------------------------------------------------
@@ -2356,7 +2389,7 @@ export function quoteCondition(
   conditions: readonly PassiveCondition[],
 ): string {
   const clause = (text.match(
-    /\b(?:while|if|when|against|after|during|per(?!\s+second\b)|for\s+each|on\s+kill)\b.*$/i,
+    /\b(?:while|if|when|against|after|during|per(?!\s+second\b)|for\s+(?:each|every)|on\s+kill)\b.*$/i,
   ) ??
     // "... of each Elemental Damage Type you have been Hit with Recently"
     text.match(/\byou(?:'ve|\s+have)\b.*\brecently\b/i))?.[0];
@@ -2437,28 +2470,7 @@ export function assessPassives(
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
     const unlockCond = evaluateNodeUnlockCondition(node, context);
 
-    const parsedLines = node.stats.map((stat, idx) =>
-      parsePassiveStatLine(stat, idx, context),
-    );
-
-    // Propagate header-line conditions (e.g. Keystone "Unarmed Attacks ... have:") to subsequent child lines
-    let inheritedHeaderConditions: PassiveCondition[] = [];
-    const effectiveLines: ParsedPassiveStatLine[] = parsedLines.map((line) => {
-      if (line.raw.trimEnd().endsWith(":")) {
-        inheritedHeaderConditions = [...line.conditions];
-        return line;
-      }
-      if (inheritedHeaderConditions.length > 0) {
-        return {
-          ...line,
-          conditions: dedupeConditions([
-            ...inheritedHeaderConditions,
-            ...line.conditions,
-          ]),
-        };
-      }
-      return line;
-    });
+    const effectiveLines = parsePassiveStatLines(node.stats, context);
 
     let sentences: readonly PassiveSentence[] | undefined;
     const getSentences = () =>
@@ -2699,7 +2711,10 @@ export function assessPassives(
       const alsoAtTimes = new Map<string, Set<string>>();
       for (const { slotId, statIndex } of situationalBenefits) {
         if (distinctSlotIds.has(slotId)) continue;
-        const condition = quoteSituation(node.stats, effectiveLines[statIndex]!);
+        const condition = quoteSituation(
+          node.stats,
+          effectiveLines.find((line) => line.statIndex === statIndex)!,
+        );
         const slotIds = alsoAtTimes.get(condition) ?? new Set();
         alsoAtTimes.set(condition, slotIds.add(slotId));
       }

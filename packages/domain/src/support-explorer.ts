@@ -344,6 +344,18 @@ export type EffectCondition = {
       readonly state: "proven" | "uncertain" | "blocked";
     }
   | {
+      /** `target` is the gem's main skill, `value` the damage in percent. */
+      readonly kind: "heavyStunDamageBuff";
+      readonly bonus: "gainAsPhysical" | "moreSpellDamage";
+      readonly durationSeconds: number;
+      /**
+       * Skills of the gem whose hits can cause the stun. For Lunar Blessing that
+       * is only Moonbeam, because the blessing itself does not hit.
+       */
+      readonly triggeredBy: readonly SkillDefinition[];
+      readonly state: "proven" | "uncertain" | "blocked";
+    }
+  | {
       readonly kind: "fullArmourBreakEnduranceCharge";
       readonly breaksArmourFromPhysicalDamage: boolean;
       readonly targetHasPhysicalHit: boolean;
@@ -1555,6 +1567,10 @@ const HEAVY_STUN_ENDURANCE_STAT =
 const FULL_ARMOUR_BREAK_ENDURANCE_STAT =
   "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break";
 
+function canHeavyStun({ blockedMechanics, heavyStunsPrimed }: TargetSkillProfile): boolean {
+  return heavyStunsPrimed || !blockedMechanics.has("Stun");
+}
+
 function getEnduranceTriggerCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -1583,10 +1599,9 @@ function getEnduranceTriggerCondition(
     support.addsProduces.includes("EnduranceCharge")
   ) {
     const state =
-      target.blockedMechanics.has("Stun") || signals.blockedMechanics.has("Stun")
+      !canHeavyStun(target) || signals.blockedMechanics.has("Stun")
         ? "blocked"
-        : target.selfProduces.has("Stun") &&
-            target.skill.stats.includes("crushing_blow")
+        : target.heavyStunsPrimed
           ? "proven"
           : "uncertain";
     return {
@@ -1628,6 +1643,51 @@ function getEnduranceTriggerCondition(
   }
 
   return undefined;
+}
+
+const HEAVY_STUN_DAMAGE_BUFFS = [
+  {
+    statId: "support_fury_buff_grant_%_added_physical_damage",
+    durationStatId: "support_fury_base_buff_duration",
+    bonus: "gainAsPhysical",
+  },
+  {
+    statId: "support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning",
+    durationStatId: "support_stunning_magic_buff_duration_ms",
+    bonus: "moreSpellDamage",
+  },
+] as const;
+
+/** Only hits build up a stun, see the in-game keyword "Heavy Stun". */
+function getHeavyStunDamageBuffCondition(
+  support: SupportDefinition,
+  signals: SupportRankingSignals,
+  target: TargetSkillProfile,
+  secondaryTargets: readonly TargetSkillProfile[],
+): EffectCondition | undefined {
+  if (!signals.selfTriggerMechanics.has("Stun")) return;
+  const read = (id: string) => support.constantStats.find((stat) => stat.id === id)?.value ?? 0;
+  const buff = HEAVY_STUN_DAMAGE_BUFFS.find(({ statId }) => read(statId) > 0);
+  if (!buff || read(buff.durationStatId) <= 0) return;
+
+  const triggers = [target, ...secondaryTargets].filter(
+    (trigger) => trigger.skill.skillTypes.includes("Hit") && canHeavyStun(trigger),
+  );
+  const state =
+    triggers.length === 0 || signals.blockedMechanics.has("Stun")
+      ? "blocked"
+      : triggers.some(({ heavyStunsPrimed }) => heavyStunsPrimed)
+        ? "proven"
+        : "uncertain";
+  return {
+    kind: "heavyStunDamageBuff",
+    target: target.skill,
+    value: read(buff.statId),
+    bonus: buff.bonus,
+    durationSeconds: read(buff.durationStatId) / 1000,
+    triggeredBy: triggers.map(({ skill }) => skill),
+    state,
+  };
 }
 
 function getMarkCondition(
@@ -2057,14 +2117,16 @@ function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
   target: TargetSkillProfile,
+  secondaryTargets: readonly TargetSkillProfile[],
 ): EffectCondition | undefined {
   const rage = getRageCondition(support, signals, target);
   const part = getPartCondition(support, signals, target);
   const damagePart = getDamagePartCondition(support, target);
   const mark = getMarkCondition(support, target);
   const endurance = getEnduranceTriggerCondition(support, signals, target);
+  const stunBuff = getHeavyStunDamageBuffCondition(support, signals, target, secondaryTargets);
   const lowLifeHit = getLowLifeHitDamageCondition(support, target);
-  const special = [rage, part, damagePart, mark, endurance, lowLifeHit].filter(
+  const special = [rage, part, damagePart, mark, endurance, stunBuff, lowLifeHit].filter(
     (entry): entry is EffectCondition => entry !== undefined,
   );
   if (special.length > 1) return;
@@ -2238,13 +2300,15 @@ function scoreSupportForTarget(
 
   // Use the same evidence for the gap bonus and the trigger reason below.
   function provesSelfTrigger(mechanic: MechanicTag): boolean {
+    // Other stun data also covers buildup, light stuns and stuns on the player.
+    if (mechanic === "Stun") {
+      return target.heavyStunsPrimed && !signals.blockedMechanics.has(mechanic);
+    }
     if (!target.selfProduces.has(mechanic) || signals.blockedMechanics.has(mechanic)) {
       return false;
     }
     // Neither buildup nor a cull proves that this hit will inflict Freeze.
-    if (mechanic === "Freeze") return false;
-    // Stun also covers buildup, light stuns and stuns on the player.
-    return mechanic !== "Stun" || target.skill.stats.includes("crushing_blow");
+    return mechanic !== "Freeze";
   }
 
   const fillsMissingMechanics = support.addsProduces.filter((mechanic) => {
@@ -2400,7 +2464,7 @@ function scoreSupportForTarget(
   //    (b) targetStateMechanics -> existing target state / external build producer vs bare profile goal
   //    (c) unknown/runtime conditions & primary execution mismatches
   for (const mechanic of signals.selfTriggerMechanics) {
-    if (target.blockedMechanics.has(mechanic)) {
+    if (mechanic === "Stun" ? !canHeavyStun(target) : target.blockedMechanics.has(mechanic)) {
       score -= 45;
       hasBlockingConflict = true;
       conflictedMechanics.add(mechanic);
@@ -3314,7 +3378,14 @@ function scoreSupportForContext(
     : targetResult;
   const effectCondition =
     uniqueBaselineTarget &&
-    getEffectCondition(support, signals, uniqueBaselineTarget);
+    getEffectCondition(
+      support,
+      signals,
+      uniqueBaselineTarget,
+      uniqueBaselineTarget.targetKind === "main"
+        ? eligibleTargets.filter(({ targetKind }) => targetKind === "secondary")
+        : [],
+    );
   const lunarDurationModel = uniqueBaselineTarget
     ? buildLunarBlessingDurationModel(
         uniqueBaselineTarget.skill,
