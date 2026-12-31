@@ -26,6 +26,7 @@ function draw() {
   root.render(
     <BuildProfileCard
       build={build}
+      isSaved
       catalog={catalog}
       classes={[]}
       locale="en"
