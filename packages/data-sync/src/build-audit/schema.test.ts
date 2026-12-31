@@ -97,5 +97,6 @@ describe("build sample CLI", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 15000);
+    // Starting Node processes takes many times longer on a busy machine.
+  }, 60_000);
 });

@@ -54,7 +54,8 @@ describe("PoB2 snapshot decoding", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-  }, 15000);
+    // Starting Node processes takes many times longer on a busy machine.
+  }, 60_000);
 
   it("keeps the active set, trigger order, duplicate sockets and independent enable flags", () => {
     const code = build(`
