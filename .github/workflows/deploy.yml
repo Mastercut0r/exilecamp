@@ -11,8 +11,15 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  checks:
+    name: Checks
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+
   deploy:
-    name: Test, Build & Deploy
+    name: Deploy
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -21,23 +28,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Setup
+        uses: ./.github/actions/setup
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Download web app
+        uses: actions/download-artifact@v4
         with:
-          node-version: "22"
-          cache: "pnpm"
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Run tests
-        run: pnpm test
-
-      - name: Build web app
-        run: pnpm build
+          name: web-dist
+          path: apps/web/dist
 
       - name: Deploy to Cloudflare Pages
         env:
