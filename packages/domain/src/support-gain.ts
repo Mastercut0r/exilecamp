@@ -382,6 +382,12 @@ export interface DamageBonus {
   readonly types: ReadonlySet<DamageElementTag>;
 }
 
+/** Extra damage the skill already has without the support, e.g. from a buff. */
+export interface DamageGainSource extends DamageBonus {
+  readonly gainedType: DamageElementTag;
+  readonly origin: "ownBuff";
+}
+
 /** Reads the damage types of a stat and what its value means for an average hit. */
 export function readDamageBonus(
   kind: SupportEffectKind | SupportDrawbackKind,
@@ -428,7 +434,42 @@ export function getEffectivePercent(
 }
 
 /**
- * Damage after all bonuses and cuts, relative to the skill's own damage.
+ * Extra damage the gem's own buff gives to a secondary skill. Skills the buff
+ * triggers itself only exist while it runs, so its bonus always applies to them.
+ */
+export function readOwnBuffGainSources(
+  gemSkill: SkillDefinition,
+  target: Pick<TargetSkillProfile, "targetKind" | "skill" | "isPrimaryAttack" | "isPrimarySpell">,
+  skillLevels: SkillLevelIndex | undefined,
+): readonly DamageGainSource[] {
+  if (
+    target.targetKind !== "secondary" ||
+    !target.skill.skillTypes.includes("InbuiltTrigger") ||
+    !amplifiesOwnDamage(gemSkill)
+  ) {
+    return [];
+  }
+  // Keyed by stat, because several parts of a skill can repeat the same one.
+  // Values that are the same on every level are only in `constantStats`.
+  const values = new Map(gemSkill.constantStats.map(({ id, value }) => [id, value]));
+  for (const part of skillLevels?.get(gemSkill.grantedEffectId)?.parts ?? []) {
+    for (const stat of part.stats) {
+      values.set(stat.id, getLevelValue(stat.values, REFERENCE_GEM_LEVEL));
+    }
+  }
+  return [...values].flatMap(([statId, value]) => {
+    if (!GAIN_AS_STAT_RE.test(statId) || PER_UNIT_STAT_RE.test(statId)) return [];
+    if (/spell_damage_%/i.test(statId) && !target.isPrimarySpell) return [];
+    if (/attack_damage_%/i.test(statId) && !target.isPrimaryAttack) return [];
+    const { gainedType, ...bonus } = readDamageBonus("addedDamage", statId, value);
+    return gainedType ? [{ ...bonus, gainedType, origin: "ownBuff" as const }] : [];
+  });
+}
+
+/**
+ * Damage after all bonuses and cuts, relative to the skill's own damage and the
+ * extra damage it already has from `gainSources`. Extra damage adds up, so a
+ * support that grants more of it is worth less the more there already is.
  * Converted and gained damage scales only with its new type, as the in-game
  * keywords "Damage Conversion" and "Damage Gained as extra X" state.
  *
@@ -438,15 +479,22 @@ export function getEffectivePercent(
 export function computeDamageFactor(
   bonuses: readonly DamageBonus[],
   target: SkillDamageProfile,
+  gainSources: readonly DamageGainSource[] = [],
 ): { readonly factor: number; readonly shares: readonly number[] } {
   const amounts = new Map<DamageElementTag | "unknown", number>(target.damageShares);
   if (amounts.size === 0) amounts.set("unknown", 1);
 
   // Gained damage first, because "more" and "less" also apply to it.
+  const addGain = (type: DamageElementTag, amount: number) =>
+    amounts.set(type, (amounts.get(type) ?? 0) + amount);
+  let existingGain = 0;
+  for (const source of gainSources) {
+    const amount = getEffectivePercent(source, target) / 100;
+    existingGain += amount;
+    addGain(source.gainedType, amount);
+  }
   for (const bonus of bonuses) {
-    if (!bonus.gainedType) continue;
-    const amount = getEffectivePercent(bonus, target) / 100;
-    amounts.set(bonus.gainedType, (amounts.get(bonus.gainedType) ?? 0) + amount);
+    if (bonus.gainedType) addGain(bonus.gainedType, getEffectivePercent(bonus, target) / 100);
   }
   const sum = (values: Iterable<number>) => [...values].reduce((a, b) => a + b, 0);
   const base = new Map(amounts);
@@ -466,10 +514,31 @@ export function computeDamageFactor(
     for (const type of affected) amounts.set(type, (amounts.get(type) ?? 0) * factor);
     return appliesToAll ? 1 : sum(affected.map((type) => base.get(type) ?? 0)) / baseTotal;
   });
-  return { factor: sum(amounts.values()), shares };
+  return { factor: sum(amounts.values()) / (1 + existingGain), shares };
 }
 
-function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
+/**
+ * How a support that mainly raises damage does so. Extra damage ("gained") loses
+ * value with every further source of it, "more" damage never does. `undefined`
+ * if damage is not the main benefit or comes from something else.
+ */
+export function getDamageGainKind(
+  support: Pick<SupportDefinition, "effects">,
+  { primary }: SupportGain,
+): "more" | "gained" | undefined {
+  if (primary?.area !== "damage" || (primary.percent ?? 0) <= 0) return undefined;
+  const isGained = support.effects.some(
+    ({ kind, statId }) =>
+      kind === "addedDamage" && statId !== undefined && ADDED_PERCENT_STAT_RE.test(statId),
+  );
+  if (isGained) return "gained";
+  return support.effects.some(({ kind }) => kind === "moreDamage") ? "more" : undefined;
+}
+
+function estimateAreaGains(
+  context: SupportGainContext,
+  gainSources: readonly DamageGainSource[],
+): SupportAreaGain[] {
   const { support, signals, target, skillLevels, hasUnprovenTrigger } = context;
   const { skill } = target;
   const table = skillLevels?.get(skill.grantedEffectId);
@@ -496,6 +565,8 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     : CONDITIONAL_SHARE;
   // Conditional bonuses rarely line up, so only the best one counts.
   let conditionalBonus: DamageBonus | undefined;
+  const getFactor = (bonuses: readonly DamageBonus[]) =>
+    computeDamageFactor(bonuses, target, gainSources).factor;
   let penetrationShare: number | undefined;
   let hasLessDamage = false;
   let generatesRage = false;
@@ -554,7 +625,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
         damageReason = "damage";
       } else if (
         !conditionalBonus ||
-        getEffectivePercent(bonus, target) > getEffectivePercent(conditionalBonus, target)
+        getFactor([bonus]) > getFactor([conditionalBonus])
       ) {
         conditionalBonus = bonus;
       }
@@ -728,8 +799,7 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   }
   if (damageReason) {
     // Rounded, so that exact class limits do not depend on float noise.
-    const percent =
-      Math.round((computeDamageFactor(damageBonuses, target).factor - 1) * 1e5) / 1e3;
+    const percent = Math.round((getFactor(damageBonuses) - 1) * 1e5) / 1e3;
     gains.push({
       area: "damage",
       reason: percent < 0 ? "netLessDamage" : damageReason,
@@ -822,7 +892,8 @@ export function evaluateSupportGain(
       : ROLE_AREA_WEIGHTS[role];
   const share = target.targetKind === "secondary" ? SECONDARY_SKILL_SHARE : 1;
 
-  const ranked = estimateAreaGains(context)
+  const gainSources = readOwnBuffGainSources(gemSkill, target, context.skillLevels);
+  const ranked = estimateAreaGains(context, gainSources)
     .map((gain) => ({
       gain,
       points:
