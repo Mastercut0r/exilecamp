@@ -77,7 +77,7 @@ passives:
       de: "Du greifst nahe deiner geschmolzenen Sphäre mit Strikes an."
     needs:
       en: "Redblade-Forged. You gain it while standing near the Molten Sphere, and your Strikes consume it."
-      de: "Redblade-Forged. Du erhältst es nahe der geschmolzenen Sphäre, deine Strikes verbrauchen es."
+      de: "Den Effekt „Rotklingegeschmiedet“. Du erhältst ihn nahe der geschmolzenen Sphäre, deine Strikes verbrauchen ihn."
     sources: ["skill:RedbladeForge"]
   - nodeId: 29066
     name: From the Ashes
@@ -101,7 +101,7 @@ passives:
       de: "Du wechselst zwischen Slams und Strikes."
     needs:
       en: "A Slam that hits the Molten Sphere, and Strikes that consume Redblade-Forged."
-      de: "Einen Slam, der die geschmolzene Sphäre trifft, und Strikes, die Redblade-Forged verbrauchen."
+      de: "Einen Slam, der die geschmolzene Sphäre trifft, und Strikes, die „Rotklingegeschmiedet“ verbrauchen."
     sources: ["skill:RedbladeForge"]
   - nodeId: 26959
     name: Avalanche
@@ -154,7 +154,7 @@ passives:
       de: "Du nutzt deine Leitungen mit Strikes oder Projektilen."
     needs:
       en: "Projectiles for Brinerot Arc, unless you also take Lightning Strikes."
-      de: "Projektile für Brinerot Arc, außer du nimmst auch Lightning Strikes."
+      de: "Projektile für „Lichtbogen der Gischtfäulnis“, außer du nimmst auch „Blitzeinschläge“."
     sources: ["skill:BrinerotConduit"]
   - nodeId: 5252
     name: Lightning Strikes
@@ -561,7 +561,7 @@ passives:
     helps: { skills: [skill.attack], atTimes: true }
     fitsWhen:
       en: "Vivid Stampede is an important part of your damage."
-      de: "Vivid Stampede macht einen wichtigen Teil deines Schadens aus."
+      de: "„Lebhafte Stampede“ macht einen wichtigen Teil deines Schadens aus."
     needs:
       en: "Attacks to trigger the Stampede. The bonus grows with every leap, so enemies far away take more."
       de: "Angriffe, die die Stampede auslösen. Der Bonus wächst mit jedem Sprung, entfernte Gegner erleiden also mehr."
@@ -591,7 +591,7 @@ passives:
     helps: { skills: [skill.projectile], atTimes: true }
     fitsWhen:
       en: "Primal Bounty empowers an important Projectile skill of yours."
-      de: "Primal Bounty ermächtigt einen wichtigen Projektil-Skill von dir."
+      de: "„Urzeitliche Beute“ ermächtigt einen wichtigen Projektil-Skill von dir."
     drawback:
       en: "A dodge roll can use up two Feathers at once."
       de: "Eine Ausweichrolle kann zwei Federn auf einmal verbrauchen."
@@ -634,7 +634,7 @@ passives:
       de: "Du kämpfst mit einem gezähmten Tier und willst ein einzigartiges."
     needs:
       en: "The skill Tame Beast and a captured Unique Beast. Other Companions gain nothing."
-      de: "Den Skill Tame Beast und ein gefangenes einzigartiges Tier. Andere Begleiter haben nichts davon."
+      de: "Den Skill „Bestie zähmen“ und ein gefangenes einzigartiges Tier. Andere Begleiter haben nichts davon."
     drawback:
       en: "The spirit changes at random every 20 seconds."
       de: "Der Geist wechselt alle 20 Sekunden zufällig."
@@ -778,7 +778,7 @@ passives:
       de: "Du hast viel maximales Mana und hältst Unheilige Macht aufrecht."
     needs:
       en: "Unholy Might, e.g. from Necromantic Conduit."
-      de: "Unheilige Macht, z. B. durch Necromantic Conduit."
+      de: "Unheilige Macht, z. B. durch „Nekromantischer Leiter“."
     sources: ["keyword:UnholyMight"]
   - nodeId: 26085
     name: Necromantic Conduit
