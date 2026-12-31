@@ -115,16 +115,26 @@ afterEach(async () => {
 
 describe("comparison of ascendancies (#321)", () => {
   it.each(["de", "en"] as const)("shows neither suggestion nor score (%s)", async (locale) => {
+    const warrior: BuildPlan = {
+      ...updateBuildPlanMeta(withoutAscendancy, { className: "Warrior" }),
+      focusTags: ["Melee", "Physical", "Fire", "Armour", "Life"],
+      skillSlots: ["MoltenBlast", "Earthquake", "Sunder", "InfernallCry"].map((skillId) => ({
+        id: skillId,
+        skillId,
+        role: "payoff",
+        variants: [],
+      })),
+    };
     const { suggestion, ascendancies } = assessAscendancies({
       tree,
-      buildPlan: withoutAscendancy,
+      buildPlan: warrior,
       catalog: { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
     });
     // The domain does have an opinion about this build.
     expect(suggestion.kind).toBe("suggested");
     vi.clearAllMocks();
 
-    await renderPanel(withoutAscendancy, locale);
+    await renderPanel(warrior, locale);
     expect(assessAscendancies).not.toHaveBeenCalled();
     const text = host.textContent!;
     expect(text).not.toMatch(
@@ -135,12 +145,13 @@ describe("comparison of ascendancies (#321)", () => {
     }
     // No count of fitting nodes.
     expect(text).not.toMatch(/\d+ (von \d+ )?(passende|Knoten|fitting|nodes)/i);
-    // Both cards look the same.
+    // All cards look the same and stand in the order of the game data.
     const cards = [...host.querySelectorAll("article")];
-    expect(cards.map(({ dataset }) => dataset.testid)).toEqual([
-      "ascendancy-card-Oracle",
-      "ascendancy-card-Shaman",
-    ]);
+    expect(cards.map(({ dataset }) => dataset.testid)).toEqual(
+      POE2_CLASSES.find(({ name }) => name === "Warrior")!.ascendancies.map(
+        (name) => `ascendancy-card-${name}`,
+      ),
+    );
     expect(new Set(cards.map(({ className }) => className)).size).toBe(1);
     expect(
       new Set([...host.querySelectorAll("[data-choose]")].map((b) => b.className)).size,
@@ -388,5 +399,19 @@ describe("change of class or ascendancy in the profile (#321)", () => {
     await select("profile-build-ascendancy", "Shaman");
     expect(find("ascendancy-change-notice")!.textContent).toContain("konnte der Planer nicht laden");
     expect(build.meta.ascendancyName).toBe("Oracle");
+  });
+
+  it("does not change another build that was opened while the tree was loading", async () => {
+    let finish: (loaded: PassiveTreeIndex) => void = () => {};
+    const loadTree = () => new Promise<PassiveTreeIndex>((done) => (finish = done));
+    const shamanPick = idOf("Reactive Growth", "Shaman");
+    // Nothing would drop out, so the change needs no question.
+    await renderProfile(setAscendancyPick(oracle, shamanPick), loadTree);
+    await select("profile-build-ascendancy", "Shaman");
+    await renderProfile({ ...oracle, id: "other" }, loadTree);
+    await act(async () => finish(tree));
+    await settle();
+    expect(build).toMatchObject({ id: "other", meta: { ascendancyName: "Oracle" } });
+    expect(find("ascendancy-change-notice")).toBeNull();
   });
 });

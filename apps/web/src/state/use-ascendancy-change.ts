@@ -38,6 +38,8 @@ export function useAscendancyChange(
     readonly tree?: PassiveTreeIndex;
   }>();
   const requestRef = useRef(0);
+  const buildIdRef = useRef(build.id);
+  buildIdRef.current = build.id;
 
   const request = async (change: AscendancyChange) => {
     requestRef.current += 1;
@@ -53,8 +55,8 @@ export function useAscendancyChange(
     } catch (error) {
       console.error(error);
     }
-    // A newer choice wins.
-    if (requestRef.current !== requestId) return;
+    // A newer choice wins, and the change must not hit another build.
+    if (requestRef.current !== requestId || buildIdRef.current !== build.id) return;
     if (tree && !hasImpact(previewAscendancyChange(tree, build, change))) onApply(change);
     else setAsked({ buildId: build.id, change, ...(tree ? { tree } : {}) });
   };
