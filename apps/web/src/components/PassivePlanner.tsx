@@ -1,4 +1,5 @@
 import {
+  createPassiveDamageGains,
   createPassiveVerdicts,
   evaluateSurvivalCoverage,
   getDisplayName,
@@ -43,6 +44,7 @@ import { usePassiveRoute } from "../state/use-passive-route";
 import {
   PassiveDiscoveryCard,
   type PassiveCardSection,
+  type PassiveDamageGainSource,
 } from "./PassiveDiscoveryCard";
 import { PassiveRoutePanel } from "./PassiveRoutePanel";
 import { SurvivalLevelLabel } from "./SurvivalLevelLabel";
@@ -323,7 +325,21 @@ function PassiveDiscoveryPanel({
     [],
   );
 
-  const { getExtraPoints, isMeasured } = routeView;
+  const { getExtraPoints, isMeasured, route } = routeView;
+  // `discovery` changes with everything in `build` that matters besides the route.
+  const damageGains = useMemo(
+    (): PassiveDamageGainSource | undefined =>
+      route && {
+        getGains: createPassiveDamageGains({
+          tree,
+          buildPlan: build,
+          catalog: { skills, supports },
+          route,
+        }),
+        takenNodeIds: new Set([...route.nodeIds, ...meta.importedNodeIds]),
+      },
+    [route, discovery],
+  );
   const priorityById = new Map(
     marks.map((mark) => [mark.nodeId, mark.priority]),
   );
@@ -355,6 +371,7 @@ function PassiveDiscoveryPanel({
                 discovery={discovery}
                 skillNameBySlotId={skillNameBySlotId}
                 locale={locale}
+                damageGains={damageGains}
                 priority={priorityById.get(nodeId) ?? null}
                 extraPoints={getExtraPoints(nodeId)}
                 isMeasured={isMeasured(nodeId)}
@@ -522,6 +539,7 @@ function PassiveDiscoveryPanel({
         coverage={coverage}
         gap={gap}
         routeView={routeView}
+        damageGains={damageGains}
         skillNameBySlotId={skillNameBySlotId}
         locale={locale}
         onMark={handleMark}

@@ -2,6 +2,7 @@ import {
   getDisplayName,
   getFocusTagLabel,
   resolvePassiveNodeForClass,
+  type PassiveDamageGain,
   type PassiveFit,
   type PassiveFitReason,
   type PassiveMarkPriority,
@@ -13,6 +14,7 @@ import {
 } from "@poe2-planner/domain";
 import { memo } from "react";
 import {
+  describeDamageGain,
   describeEnemyState,
   describeMetCondition,
   describeReason,
@@ -39,6 +41,13 @@ export interface PassiveCardView {
   readonly drawback?: string;
 }
 
+/** What the increased damage of a passive adds next to the route. */
+export interface PassiveDamageGainSource {
+  readonly getGains: (nodeId: number) => readonly PassiveDamageGain[];
+  /** Nodes of the route and the imported ones. */
+  readonly takenNodeIds: ReadonlySet<number>;
+}
+
 interface CardViewInput {
   readonly nodeId: number;
   readonly section: PassiveCardSection;
@@ -47,6 +56,8 @@ interface CardViewInput {
   readonly discovery: PassiveDiscovery;
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
+  /** `undefined` without a calculated route. */
+  readonly damageGains: PassiveDamageGainSource | undefined;
   /** Only for the section `search`. */
   readonly verdict?: PassiveVerdict;
 }
@@ -84,6 +95,7 @@ export function buildPassiveCardView({
   discovery,
   skillNameBySlotId,
   locale,
+  damageGains: gainSource,
   verdict,
 }: CardViewInput): PassiveCardView {
   const copy = getPassivePlannerCopy(locale);
@@ -119,6 +131,17 @@ export function buildPassiveCardView({
       describeEnemyState(state, node.stats, skillNameBySlotId, locale),
     );
 
+  const damageGains = gainSource
+    ?.getGains(nodeId)
+    .map((gain) =>
+      describeDamageGain(
+        gain,
+        skillNameBySlotId,
+        gainSource.takenNodeIds.has(nodeId),
+        locale,
+      ),
+    );
+
   if (verdict) {
     const text = verdict.reasons
       .map((reason) => describeReason(reason, context))
@@ -129,6 +152,7 @@ export function buildPassiveCardView({
         node,
         reason: text,
         enemyStates: describeEnemyStates(verdict),
+        damageGains,
         drawbackStatIndexes,
       },
       headline: text,
@@ -170,6 +194,7 @@ export function buildPassiveCardView({
           .join(" ") || undefined,
       condition: buildCondition(fit, context),
       enemyStates: describeEnemyStates(fit),
+      damageGains,
       drawbackStatIndexes: [
         ...new Set([
           ...(offenseFit?.drawbacks ?? []),

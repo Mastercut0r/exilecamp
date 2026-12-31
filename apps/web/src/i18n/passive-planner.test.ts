@@ -2,6 +2,7 @@ import {
   PASSIVE_REASON_CODES,
   buildPassiveTreeIndex,
   createPassiveVerdicts,
+  type PassiveDamageGain,
   type PassiveFitReason,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
@@ -15,6 +16,7 @@ import {
 import { discoverPassives } from "../state/passive-discovery";
 import {
   PASSIVE_REASON_TEXTS,
+  describeDamageGain,
   describeEnemyState,
   describeReason,
 } from "./passive-planner";
@@ -86,6 +88,70 @@ describe("passive planner texts", () => {
     expect(
       describeEnemyState({ ...single, value: "Freeze" }, ["X"], names, "de"),
     ).toBe("Wirkt nur bei eingefrorenen Gegnern. Dafür sorgt Mondangriff.");
+  });
+
+  it("says what more increased damage adds at most, and what that is based on (#279)", () => {
+    const names = new Map([
+      ["a", "Zerfetzen"],
+      ["b", "Kreuzhieb"],
+    ]);
+    const gain: PassiveDamageGain = {
+      slotIds: ["a"],
+      percent: 16.7,
+      fromRoute: 200,
+      cases: [{ enemyStates: ["Immobilised"], clauses: [] }],
+    };
+    const describe = (
+      locale: (typeof LOCALES)[number],
+      changes: Partial<PassiveDamageGain> = {},
+      isOnRoute = false,
+    ) => describeDamageGain({ ...gain, ...changes }, names, isOnRoute, locale);
+
+    expect(describe("de")).toBe(
+      "Zerfetzen: höchstens rund 17 % mehr Schaden bei immobilisierten Gegnern. Deine Route gibt dafür schon 200 % erhöhten Schaden.",
+    );
+    expect(describe("en")).toBe(
+      "Zerfetzen: at most about 17% more damage against Immobilised enemies. Your route already gives 200% increased Damage for this.",
+    );
+    const other = {
+      slotIds: ["a", "b"],
+      fromRoute: 0,
+      cases: [{ enemyStates: [], clauses: ["while Surrounded"] }],
+    };
+    expect(describe("de", other, true)).toBe(
+      "Zerfetzen und Kreuzhieb: höchstens rund 17 % mehr Schaden, solange „while Surrounded“ gilt. Die übrigen Knoten deiner Route geben dafür noch keinen erhöhten Schaden.",
+    );
+    expect(describe("en", other, true)).toBe(
+      "Zerfetzen and Kreuzhieb: at most about 17% more damage, as long as “while Surrounded” applies. The other nodes of your route give no increased Damage for this yet.",
+    );
+    expect(describe("de", { fromRoute: -30 })).toContain(
+      "Deine Route gibt dafür 30 % verringerten Schaden.",
+    );
+    expect(describe("en", { fromRoute: -30 })).toContain(
+      "Your route gives 30% reduced Damage for this.",
+    );
+    const separate = (...cases: PassiveDamageGain["cases"]) => ({ cases });
+    const surrounded = { enemyStates: [], clauses: ["while Surrounded"] };
+    const moving = { enemyStates: [], clauses: ["while moving"] };
+    const frozen = { enemyStates: ["Freeze"], clauses: [] };
+    expect(describe("de", separate(surrounded, moving))).toContain(
+      ": jeweils höchstens rund 17 % mehr Schaden, solange „while Surrounded“ oder „while moving“ gilt. ",
+    );
+    expect(describe("en", separate(surrounded, moving))).toContain(
+      ": at most about 17% more damage each, as long as “while Surrounded” or “while moving” applies. ",
+    );
+    expect(describe("de", separate(gain.cases[0]!, frozen))).toContain(
+      "mehr Schaden bei immobilisierten Gegnern oder eingefrorenen Gegnern. ",
+    );
+    expect(describe("de", separate(frozen, moving))).toContain(
+      "mehr Schaden bei eingefrorenen Gegnern oder solange „while moving“ gilt. ",
+    );
+    expect(
+      describe("de", separate({ enemyStates: ["Freeze"], clauses: ["while moving"] })),
+    ).toContain(
+      ": höchstens rund 17 % mehr Schaden bei eingefrorenen Gegnern, solange „while moving“ gilt. ",
+    );
+    expect(describe("de", { percent: 0.3 })).toContain("höchstens rund 1 %");
   });
 
   it("never shows internal ids for the reasons of real builds", () => {

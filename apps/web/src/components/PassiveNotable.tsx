@@ -6,6 +6,7 @@ import {
 } from "@poe2-planner/domain";
 import type { ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
+import { DAMAGE_GAIN_COPY } from "../i18n/passive-planner";
 import { resolvePassiveIconUrl } from "../passive-icons";
 import { InfoTooltip, type TooltipSelection } from "./InfoTooltip";
 import { IngameKeywordText } from "./IngameKeywordTooltip";
@@ -31,6 +32,8 @@ export interface PassiveNotableInfo {
   };
   /** Full sentences on states of the enemy that the benefit depends on. */
   readonly enemyStates?: readonly string[];
+  /** Only for the tooltip: what the increased damage adds at most, one sentence per result. */
+  readonly damageGains?: readonly string[];
   /** Indexes into `node.stats` that are drawbacks for this build. */
   readonly drawbackStatIndexes?: readonly number[];
 }
@@ -140,6 +143,7 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
     reason,
     condition,
     enemyStates = [],
+    damageGains = [],
     drawbackStatIndexes = [],
   } = info;
   const messages = getUiMessages(locale);
@@ -223,6 +227,21 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
       )}
 
       <PassiveEnemyStates texts={enemyStates} />
+
+      {damageGains.length > 0 && (
+        <Callout
+          tone="frost"
+          title={DAMAGE_GAIN_COPY[locale].title}
+          dataTestId="passive-damage-gains"
+        >
+          <div className="space-y-1.5">
+            {damageGains.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+            <p className="text-ink-muted">{DAMAGE_GAIN_COPY[locale].note}</p>
+          </div>
+        </Callout>
+      )}
     </div>
   );
 }
