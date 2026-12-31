@@ -646,7 +646,6 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   const cooldownSeconds = readCooldownSeconds(table);
   const isDamageBuff = amplifiesOwnDamage(skill);
   const treeUptime = isDamageBuff ? context.treeUptime : NO_UPTIME_INCREASE;
-  const hasTreeUptime = treeUptime.cooldownRecovery !== 0 || treeUptime.duration !== 0;
   // Attacking faster does not make such a skill ready sooner, and it hits too
   // rarely to build up Rage.
   const isCooldownPayoffAttack =
@@ -683,24 +682,28 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       target.blocksCastSpeedMod);
   let hasBlockedSpeed = false;
 
-  const buffUptime = readBuffUptime(skill, table, treeUptime);
+  // Only for buffs of the player's damage. The duration of other skills means
+  // something else, e.g. several walls or storms can stand side by side.
+  const readDamageBuffUptime = (tree: UptimeIncrease) =>
+    isDamageBuff ? readBuffUptime(skill, table, tree) : undefined;
   const repeatsInInterval = repeatsWithCooldownRecovery(target);
   const cooldownReason = repeatsInInterval ? "repeatInterval" : "cooldown";
-  /** `getPercent` gives the gain next to these bonuses of the tree. */
+  /** `getFullPercent` gives the gain next to these bonuses of the tree, without a limit. */
   const addUptimeGain = (
     reason: "buffUptime" | "buffDuration",
-    getPercent: (tree: UptimeIncrease) => number,
+    getFullPercent: (tree: UptimeIncrease) => number,
   ) => {
-    const full = getPercent(treeUptime);
-    // What is missing until the buff runs all the time.
-    const room =
-      hasTreeUptime && buffUptime !== undefined ? (1 / buffUptime - 1) * 100 : Infinity;
-    const percent = Math.min(full, room);
-    const isReducedByTree =
-      hasTreeUptime && getPercent(NO_UPTIME_INCREASE) - percent >= NOTICEABLE_CHANGE;
+    // Nothing helps beyond what is missing until the buff runs all the time.
+    const getPercent = (tree: UptimeIncrease) => {
+      const uptime = readDamageBuffUptime(tree);
+      const room = uptime === undefined ? Infinity : (1 / uptime - 1) * 100;
+      return Math.min(getFullPercent(tree), room);
+    };
+    const percent = getPercent(treeUptime);
+    const isReducedByTree = getPercent(NO_UPTIME_INCREASE) - percent >= NOTICEABLE_CHANGE;
     gains.push({
       area: "duration",
-      reason: percent < full ? "buffUptime" : reason,
+      reason: percent < getFullPercent(treeUptime) ? "buffUptime" : reason,
       percent,
       ...(isReducedByTree ? { reducedByTreeUptime: true as const } : {}),
     });
@@ -792,13 +795,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     } else if (kind === "cooldownRecovery") {
       if (value === undefined || !(target.hasOwnCooldown || repeatsInInterval)) {
         unquantified.add("speed");
-      } else if (isDamageBuff && buffUptime !== undefined) {
-        addUptimeGain("buffUptime", (tree) => {
-          const uptime = readBuffUptime(skill, table, tree) ?? 1;
-          // The bonuses of tree and support add up. More casts only help until
-          // the buff runs all the time.
-          return Math.min(value / toFactor(tree.cooldownRecovery), (1 / uptime - 1) * 100);
-        });
+      } else if (readDamageBuffUptime(treeUptime) !== undefined) {
+        // The bonuses of tree and support add up.
+        addUptimeGain("buffUptime", (tree) => value / toFactor(tree.cooldownRecovery));
       } else {
         gains.push({ area: "speed", reason: cooldownReason, percent: value });
       }
