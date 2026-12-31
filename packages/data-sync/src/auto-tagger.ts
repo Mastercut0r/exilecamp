@@ -685,6 +685,9 @@ const FLAG_EFFECTS: Readonly<
   remnants_affect_allies_in_presence_instead: {
     kind: "remnantsForAllies", label: "Remnants affect Allies instead of you", intent: "utilityDefense",
   },
+  support_lineage_remnants_grant_cdr_buff_on_collection: {
+    kind: "remnantBuff", label: "Cooldown Recovery buff when collecting Remnants", intent: "utilityDefense",
+  },
 };
 
 /** What a support changes about the Remnants of a skill. */

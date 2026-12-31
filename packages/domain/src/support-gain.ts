@@ -77,6 +77,7 @@ export type SupportGainReason =
   | "additionalRemnants"
   | "remnantPickupRange"
   | "remnantsForAllies"
+  | "remnantBuff"
   | "survival"
   | "unprovenTrigger";
 
@@ -141,8 +142,8 @@ const LOW_LIFE_SHARE = 0.4;
 const UNQUANTIFIED_SHARE = 0.6;
 /** Position of 25% stronger or more Remnants, relative to a 25% gain. */
 const REMNANT_OUTPUT_SHARE = 0.5;
-/** A larger pickup range leaves the Remnants as they are, so it counts less. */
-const REMNANT_PICKUP_SHARE = 0.4;
+/** Pickup range or a buff on collection leave the Remnants as they are, so they count less. */
+const UNCHANGED_REMNANT_SHARE = 0.4;
 /** Remnants of these skills can already be collected from anywhere. */
 const INFINITE_PICKUP_STAT_ID = "infusions_have_infinite_pickup_range";
 /** Penetration always applies, only its size depends on the enemy. */
@@ -862,6 +863,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     } else if (kind === "remnantsForAllies") {
       // The player gets nothing from the Remnants any more.
       gains.push({ area: "remnants", reason: kind, percent: -100 });
+    } else if (kind === "remnantBuff") {
+      // How many stacks are active depends on how often Remnants are collected.
+      gains.push({ area: "remnants", reason: kind });
     } else if (kind === "manaEfficiency") {
       if (value !== undefined && statId?.endsWith("_cost_+%_final")) {
         // Costs matter per second, so a long cooldown makes them negligible.
@@ -1032,7 +1036,9 @@ function gainValue(percent: number): number {
 /** Position of an effect without a comparable number, relative to a 25% gain. */
 function unquantifiedValue({ reason, share, remnantIncrease }: SupportAreaGain): number {
   if (reason === "penetration") return PENETRATION_SHARE * (share ?? 1);
-  if (reason === "remnantPickupRange") return REMNANT_PICKUP_SHARE;
+  if (reason === "remnantPickupRange" || reason === "remnantBuff") {
+    return UNCHANGED_REMNANT_SHARE;
+  }
   return remnantIncrease === undefined
     ? UNQUANTIFIED_SHARE
     : REMNANT_OUTPUT_SHARE * gainValue(remnantIncrease);

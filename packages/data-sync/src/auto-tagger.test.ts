@@ -589,6 +589,23 @@ describe("stat operands and units", () => {
     });
   });
 
+  it("reads the buff of Khatal's Rejuvenation as no control and without a value (#309)", () => {
+    const statId = "support_lineage_remnants_grant_cdr_buff_on_collection";
+    const result = classifySupport({
+      manaMultiplier: 20,
+      addSkillTypes: [],
+      description:
+        "Supports Skills that generate Remnants. Picking up Remnants from Supported Skills grants Khatal's Rejuvenation.",
+      tags: ["lineage", "remnant"],
+      constantStats: [],
+      stats: [statId],
+    });
+    expect(result.intents).toEqual(["utilityDefense"]);
+    expect(result.effects).toEqual([
+      { kind: "remnantBuff", statId, label: "Cooldown Recovery buff when collecting Remnants" },
+    ]);
+  });
+
   it("reads delayed Remnants as a drawback", () => {
     expect(tag("remnant_delay_X_ms", 3000)).toMatchObject({
       effects: [], drawbacks: [{ kind: "other", label: "Remnant effect delayed by 3s" }],

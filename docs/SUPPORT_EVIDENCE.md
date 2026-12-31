@@ -249,7 +249,7 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 **Bewusst offen**
 
 - **Nachteil in Zahlen, aber kein vergleichbarer Nutzen:** Multitrap (jede Falle verbraucht einen eigenen Einsatz), Skitterbots (Fallen laufen selbst), Splinter Totem I/II (nur noch ein Totem, das sich teilt), Fortress I/II (Wand im Kreis und länger). Ein Test meldet jeden weiteren Support dieser Art.
-- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 93 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
+- **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 92 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
 
 ### Dauerhafte Buffs [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276)
 
@@ -271,10 +271,12 @@ Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt i
 | Mehr Überreste (Abundant Remnants) | `chance_%_to_create_additional_remnant` | steigt mit dem Wert, 25 % zählen wie 25 % stärkere |
 | Größere Reichweite (Harmonic Remnants, Magnetism) | `remnant_pickup_range_+%` | fester, kleinerer Wert, weil die Überreste selbst gleich bleiben |
 | Wirkung auf Verbündete (Selfless Remnants) | `remnants_affect_allies_in_presence_instead` | Verlust, weil der eigene Charakter nichts mehr erhält |
+| Buff beim Einsammeln (Khatal's Rejuvenation) | `support_lineage_remnants_grant_cdr_buff_on_collection` | fester, kleinerer Wert wie bei der Reichweite |
 
 - **Ohne Zahl auf der Karte:** Wie viel ein Überrest zum Skill beiträgt, geht aus den Daten nicht hervor.
 - **Reichweite ohne Nutzen:** Frost Bomb, Living Bomb und Orb of Storms tragen `infusions_have_infinite_pickup_range`. Mehr Reichweite bringt dort nichts.
 - **Verzögerung:** Remnant Resonance und Remnant Potency III wirken 5 bzw. 3 s später. Die Karte nennt das als Nachteil, der Rang berücksichtigt es nicht.
+- **Buff ohne Zahl** ([#309](https://github.com/Mastercut0r/path-of-exile-2/issues/309)): Laut Stichwort `KhatalsRejuvenation` im Spiel gibt jeder Stapel 5 % erhöhte Abklingzeiterholung, bis zu 8 Stapel für je 10 s. Die Stats des Supports enthalten diese Werte nicht. Wie viele Stapel aktiv sind, hängt davon ab, wie oft du Überreste einsammelst. Die Karte nennt deshalb nur den Buff.
 
 ### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
 

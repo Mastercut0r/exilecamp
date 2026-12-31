@@ -36,6 +36,7 @@ function rank(
   options: {
     readonly focusTags?: readonly string[];
     readonly missingMechanics?: readonly MechanicTag[];
+    readonly lineage?: "include";
   } = {},
 ) {
   const skill = skillsById.get(skillId);
@@ -54,6 +55,7 @@ function rank(
     skillLevels,
     buildContext: { plan, currentSlotId: "slot-current", skillsById },
     ...(options.missingMechanics ? { missingMechanics: options.missingMechanics } : {}),
+    ...(options.lineage ? { lineage: options.lineage } : {}),
   });
   return {
     groups,
@@ -170,13 +172,16 @@ describe("remnants (#303)", () => {
       (["payoff", "clear", "setup", "utility"] as const).map((role) => [skillId, role] as const),
     ),
   )("%s: orders remnant supports by effect for %s", (skillId, role) => {
-    const { groups } = rank(skillId, role, { focusTags: [] });
+    const { groups } = rank(skillId, role, { focusTags: [], lineage: "include" });
     const score = (family: string) =>
       groups.find(({ gemFamily }) => gemFamily === family)!.recommendationScore;
     // Scores, because equal ones would fall back to the alphabet.
     expect(score("Remnant Potency")).toBeGreaterThan(score("Abundant Remnants"));
     expect(score("Abundant Remnants")).toBeGreaterThan(score("Harmonic Remnants"));
     expect(score("Selfless Remnants")).toBeLessThan(0);
+    // Its buff leaves the Remnants as they are (#309).
+    expect(score("Abundant Remnants")).toBeGreaterThan(score("Khatal's Rejuvenation"));
+    expect(score("Khatal's Rejuvenation")).toBeGreaterThan(0);
   });
 
   it("does not recommend remnants for allies", () => {
