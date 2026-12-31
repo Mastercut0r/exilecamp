@@ -897,3 +897,1317 @@ passives:
     drawback:
       en: "10% of the damage you take bypasses Energy Shield, and you lose your inherent Mana Regeneration."
       de: "10 % des erlittenen Schadens umgehen deinen Energieschild und deine natürliche Manaregeneration entfällt."
+
+  # --- Stormweaver ---
+  - nodeId: 12882
+    name: Tempest Caller
+    lines:
+      - "Trigger Elemental Storm on Critical Hit with Spells"
+      - "Grants Skill: Elemental Storm"
+    requires: [[damage.Elemental]]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "Your Spells deal Elemental damage and often land Critical Hits. They then create a storm on top."
+      de: "Deine Zauber verursachen Elementarschaden und treffen oft kritisch. Dann entsteht zusätzlich ein Sturm."
+    needs:
+      en: "Critical Hits with Spells. Hits without Elemental damage do not trigger the storm."
+      de: "Kritische Treffer mit Zaubern. Treffer ohne Elementarschaden lösen den Sturm nicht aus."
+    drawback:
+      en: "The storm has a cooldown, stays in one place and cannot deal Critical Hits."
+      de: "Der Sturm hat eine Abklingzeit, bleibt an einer Stelle und trifft nicht kritisch."
+    sources: ["skill:AscendancyElementalStorm"]
+  - nodeId: 38578
+    name: Multiplying Squalls
+    lines: ["+2 to Limit for Elemental Skills"]
+    helps: { skills: [skill.limitedElemental] }
+    fitsWhen:
+      en: "You use an Elemental Skill with a Limit, such as an orb or a storm. Two more can then be active."
+      de: "Du nutzt einen Elementar-Skill mit einem Maximum, etwa eine Kugel oder einen Sturm. Davon können dann zwei mehr aktiv sein."
+    needs:
+      en: "Enough time or Cast Speed to create the additional ones."
+      de: "Genug Zeit oder Zaubertempo, um die zusätzlichen zu erzeugen."
+    sources: ["keyword:Limit"]
+  - nodeId: 42522
+    name: Refracted Infusion
+    lines: ["When collecting an Elemental Infusion, gain another different Elemental Infusion"]
+    helps: { skills: [mechanic.Infusion], atTimes: true }
+    fitsWhen:
+      en: "Your skills Consume different Elemental Infusions, or not the kind that you create."
+      de: "Deine Skills verbrauchen verschiedene Elementarinfusionen oder eine andere Art, als du erzeugst."
+    needs:
+      en: "A skill that creates Infusions, and one that Consumes a second kind."
+      de: "Einen Skill, der Infusionen erzeugt, und einen, der eine zweite Art verbraucht."
+    sources: ["keyword:ElementalInfusion"]
+  - nodeId: 49189
+    name: Storm's Recollection
+    lines:
+      - "Remnants can be collected from 50% further away"
+      - "Remnants you create reappear once, 3 seconds after being collected"
+    helps: { skills: [skill.remnant] }
+    fitsWhen:
+      en: "You use skills that create Remnants, e.g. Elemental Infusions. You can collect each one twice."
+      de: "Du nutzt Skills, die Überreste erzeugen, z. B. Elementarinfusionen. Jeden davon kannst du zweimal einsammeln."
+    needs:
+      en: "You have to be near the Remnant again after 3 seconds."
+      de: "Du musst nach 3 Sekunden wieder in der Nähe des Überrests sein."
+    sources: ["keyword:Remnant", "keyword:ElementalInfusion"]
+
+  # --- Tactician ---
+  - nodeId: 1988
+    name: Unleash Hell!
+    lines: ["Grants Skill: Supporting Fire"]
+    helps: { goals: [Minion], atTimes: true }
+    fitsWhen:
+      en: "You want Minions that cannot be damaged and fire volleys at a place you choose."
+      de: "Du willst unverwundbare Kreaturen, die Pfeilsalven auf eine Stelle deiner Wahl schießen."
+    needs:
+      en: "You have to command them each time. Strength raises their damage, Dexterity their area."
+      de: "Du musst sie jedes Mal befehligen. Stärke erhöht ihren Schaden, Geschick ihre Fläche."
+    drawback:
+      en: "The skill has a reservation, and the Minions do nothing without a command."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen und ohne Befehl tun die Kreaturen nichts."
+    sources: ["skill:SupportingFire"]
+  - nodeId: 10371
+    name: Whoever Pays Best
+    lines:
+      - "Banners gain 5 Glory per second"
+      - "Skills can store up to double their maximum Glory"
+    helps: { skills: [skill.banner, mechanic.Glory] }
+    fitsWhen:
+      en: "You use Banners or other skills that need Glory. Banners then charge by themselves."
+      de: "Du nutzt Banner oder andere Skills, die Ruhm brauchen. Banner laden sich dann von selbst auf."
+    needs:
+      en: "Skills other than Banners only store more Glory, they do not gain it faster."
+      de: "Andere Skills als Banner speichern nur mehr Ruhm, sie erhalten ihn nicht schneller."
+    sources: ["keyword:Glory"]
+  - nodeId: 16249
+    name: Watch How I Do It
+    lines:
+      - "Allies in your Presence gain added Attack Damage equal"
+      - "to 25% of your main hand Weapon's damage"
+    helps: { skills: [skill.allies], atTimes: true }
+    fitsWhen:
+      en: "You have Minions, Companions or other Allies that attack near you, and a strong weapon yourself."
+      de: "Du hast Kreaturen, Begleiter oder andere Verbündete, die in deiner Nähe angreifen, und selbst eine starke Waffe."
+    needs:
+      en: "Allies that use Attacks. Their Spells gain nothing."
+      de: "Verbündete, die Angriffe nutzen. Ihre Zauber haben nichts davon."
+    drawback:
+      en: "Does nothing for your own attacks."
+      de: "Bringt deinen eigenen Angriffen nichts."
+    sources: ["keyword:Presence"]
+
+  # --- Ritualist ---
+  - nodeId: 18280
+    name: Mind Phylacteries
+    lines: ["Can instead consume 20% of maximum Mana to trigger Charms with insufficient charges"]
+    fitsWhen:
+      en: "You have useful Charms and Mana to spare. The planner does not know your Charms."
+      de: "Du hast nützliche Charms und Mana übrig. Deine Charms kennt der Planer nicht."
+    needs:
+      en: "20% of your maximum Mana for each Charm without enough charges."
+      de: "20 % deines maximalen Manas für jeden Charm ohne genug Ladungen."
+    drawback:
+      en: "Your skills may lack that Mana."
+      de: "Dieses Mana kann deinen Skills fehlen."
+  - nodeId: 30233
+    name: As the Whispers Demand
+    lines: ["Grants Skill: Ritual Sacrifice"]
+    fitsWhen:
+      en: "You want Modifiers of Rare Monsters for yourself. Which ones you gain depends on the Monster, so the planner cannot rate it."
+      de: "Du willst Modifikatoren seltener Monster für dich selbst. Welche du erhältst, hängt vom Monster ab, daher kann der Planer das nicht bewerten."
+    needs:
+      en: "The Corpse of a Rare Monster, or 20% of your maximum Life for a random Modifier."
+      de: "Die Leiche eines seltenen Monsters oder 20 % deines maximalen Lebens für einen zufälligen Modifikator."
+    drawback:
+      en: "You have to renew it regularly, and it uses up the Corpse."
+      de: "Du musst es regelmäßig erneuern, und die Leiche wird verbraucht."
+    sources: ["skill:RitualSacrifice"]
+  - nodeId: 37046
+    name: Corrupted Lifeforce
+    lines:
+      - "15% more Damage against Enemies affected by Blood Boils"
+      - "Grants Skill: Blood Boil"
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You fight groups of enemies close to you. They take more damage and spread Corrupted Blood when they die."
+      de: "Du kämpfst nah an Gruppen von Gegnern. Sie erleiden mehr Schaden und verbreiten beim Tod verdorbenes Blut."
+    needs:
+      en: "Enemies have to be in your Presence for a while."
+      de: "Gegner müssen eine Weile in deiner Präsenz sein."
+    drawback:
+      en: "Does not work against Unique enemies such as bosses. The skill has a reservation."
+      de: "Wirkt nicht gegen einzigartige Gegner wie Bosse. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:BloodBoil"]
+  - nodeId: 38813
+    name: Devotion to the King
+    lines: ["Grants Skill: Queen's Procession"]
+    helps: { skills: [skill.attack], goals: [Physical], atTimes: true }
+    fitsWhen:
+      en: "You like to sprint through enemies and then attack. The swarm Impales them, and your attacks add that damage."
+      de: "Du sprintest gern durch Gegner und greifst danach an. Der Schwarm spießt sie auf, und deine Angriffe fügen diesen Schaden hinzu."
+    needs:
+      en: "Sprinting. The swarm does nothing otherwise."
+      de: "Sprinten. Sonst tut der Schwarm nichts."
+    drawback:
+      en: "Each Hit of the swarm damages you and can end in a Heavy Stun. The skill has a reservation."
+      de: "Jeder Treffer des Schwarms schadet dir und kann dich am Ende schwer betäuben. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["https://poe2db.tw/us/Queens_Procession", "keyword:Impale"]
+
+  # --- Infernalist ---
+  - nodeId: 17754
+    name: Loyal Hellhound
+    lines: ["Grants Skill: Summon Infernal Hound"]
+    helps: { goals: [Minion, Fire, Ignite] }
+    fitsWhen:
+      en: "You want a Minion that Ignites enemies near it. The more Life it has, the stronger the Ignite."
+      de: "Du willst eine Kreatur, die Gegner in ihrer Nähe entzündet. Je mehr Leben sie hat, desto stärker die Entzündung."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:AscendancySummonInfernalHound"]
+  - nodeId: 10694
+    name: Loyal Pack
+    lines: ["Summon 2 additional Infernal Hounds"]
+    helps: { goals: [Minion, Fire, Ignite] }
+    fitsWhen:
+      en: "Your Infernal Hound is part of your plan. You then have three."
+      de: "Dein Höllenhund ist Teil deines Plans. Du hast dann drei."
+    needs:
+      en: "Loyal Hellhound, which grants the skill."
+      de: "„Loyaler Höllenhund“, der den Skill gewährt."
+    sources: ["skill:AscendancySummonInfernalHound"]
+  - nodeId: 13174
+    name: Vassal of K'Tash
+    lines: ["Grants Skill: Demon Magus"]
+    helps: { goals: [Companion, Minion] }
+    fitsWhen:
+      en: "You want a Companion that casts Spells you choose. It deals more damage with each different Spell."
+      de: "Du willst einen Begleiter, der Zauber deiner Wahl wirkt. Mit jedem verschiedenen Zauber macht er mehr Schaden."
+    needs:
+      en: "Spell gems for its sockets."
+      de: "Zaubergemmen für seine Sockel."
+    drawback:
+      en: "You pay the cost of its Spells, at half price. The skill has a reservation."
+      de: "Du zahlst die halben Kosten seiner Zauber. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:DemonMagus"]
+  - nodeId: 18158
+    name: Surrender to Beidat
+    lines: ["Grants Skill: Covenant of Beidat"]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You deal damage with Spells and can fight in one spot."
+      de: "Du machst Schaden mit Zaubern und kannst an einer Stelle kämpfen."
+    needs:
+      en: "Enough Mana. For the additional Tribute of Beidat also Undead Minions to sacrifice and Pinned enemies."
+      de: "Genug Mana. Für „Beidats Tribut“ auch untote Kreaturen zum Opfern und festgesetzte Gegner."
+    drawback:
+      en: "Drains your Mana and sacrifices all your Undead Minions when cast."
+      de: "Zehrt an deinem Mana und opfert beim Wirken alle deine untoten Kreaturen."
+    sources: ["skill:AscendancyCovenantOfBeidat", "https://poe2db.tw/us/Tribute_of_Beidat"]
+  - nodeId: 18158
+    name: Surrender to Ghorr
+    lines: ["Grants Skill: Covenant of Ghorr"]
+    helps: { skills: [skill.damageOverTime], atTimes: true }
+    fitsWhen:
+      en: "You deal Damage over Time and can fight in one spot."
+      de: "Du machst Schaden über Zeit und kannst an einer Stelle kämpfen."
+    needs:
+      en: "Enough Life or recovery to make up for the drain."
+      de: "Genug Leben oder Rückgewinnung, um den Verlust auszugleichen."
+    drawback:
+      en: "Drains your Life while it is active."
+      de: "Zehrt an deinem Leben, solange er aktiv ist."
+    sources: ["skill:AscendancyCovenantOfGhorr"]
+  - nodeId: 18158
+    name: Surrender to K'Tash
+    lines: ["Grants Skill: Covenant of K'Tash"]
+    helps: { skills: [skill.minion], atTimes: true }
+    fitsWhen:
+      en: "Your Minions deal the damage and can fight in one spot."
+      de: "Deine Kreaturen machen den Schaden und können an einer Stelle kämpfen."
+    needs:
+      en: "Energy Shield to pay for it."
+      de: "Energieschild, um ihn zu bezahlen."
+    drawback:
+      en: "Drains your Energy Shield and interrupts its Recharge while it is active."
+      de: "Zehrt an deinem Energieschild und unterbricht dessen Wiederaufladung, solange er aktiv ist."
+    sources: ["skill:AscendancyCovenantOfKtash"]
+  - nodeId: 25239
+    name: Demonic Possession
+    lines: ["Grants Skill: Demon Form"]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You deal damage only with Spells and can recover a lot of Life."
+      de: "Du machst Schaden nur mit Zaubern und kannst viel Leben zurückgewinnen."
+    needs:
+      en: "Life recovery, or short fights in demon form."
+      de: "Lebensrückgewinnung oder kurze Kämpfe in Dämonengestalt."
+    drawback:
+      en: "You lose more and more Life. Any skill that is not a Spell returns you to human form."
+      de: "Du verlierst immer mehr Leben. Jeder Skill, der kein Zauber ist, bringt dich in Menschengestalt zurück."
+    sources: ["skill:DemonForm"]
+
+  # --- Chronomancer ---
+  - nodeId: 3605
+    name: Unbound Encore
+    lines: ["Grants Skill: Time Snap"]
+    helps: { skills: [skill.cooldown], atTimes: true }
+    fitsWhen:
+      en: "An important skill of yours has a cooldown. You can use it twice in a row."
+      de: "Ein wichtiger Skill von dir hat eine Abklingzeit. Du kannst ihn zweimal hintereinander nutzen."
+    drawback:
+      en: "Time Snap has a cooldown itself."
+      de: "„Zeitsprung“ hat selbst eine Abklingzeit."
+    sources: ["skill:TimeSnap"]
+  - nodeId: 10731
+    name: Quicksand Hourglass
+    lines: ["Grants Sands of Time"]
+    helps: { skills: [skill.attack, skill.damagingSpell] }
+    fitsWhen:
+      en: "You gain from faster skills and from a larger area. The bonus swings between both all the time."
+      de: "Dir helfen schnellere Skills und mehr Fläche. Der Bonus pendelt ständig zwischen beidem."
+    drawback:
+      en: "Speed and area are never at their maximum together."
+      de: "Tempo und Fläche sind nie gleichzeitig am Maximum."
+    sources: ["https://poe2db.tw/us/Sands_of_Time"]
+  - nodeId: 10987
+    name: Now and Again
+    lines:
+      - "Cascadable Spells have 20% chance to Echo"
+      - "Repeatable Spells have 20% chance to Repeat an additional time"
+    helps: { skills: [skill.repeatableSpell] }
+    fitsWhen:
+      en: "Your main Spell can Echo or Repeat. One in five casts then takes effect once more."
+      de: "Dein Hauptzauber kann Echos erzeugen oder sich wiederholen. Jedes fünfte Mal wirkt er dann noch einmal."
+    needs:
+      en: "A Cascadable or Repeatable Spell. Channelled Spells, for example, are usually neither."
+      de: "Einen kaskadierbaren oder wiederholbaren Zauber. Kanalisierte Zauber zum Beispiel sind meist keins von beidem."
+  - nodeId: 26638
+    name: Footprints in the Sand
+    lines: ["Grants Skill: Temporal Rift"]
+    helps: { pillars: [recovery, energyShield], goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You want to undo heavy damage. The Spell brings back the Life, Mana and Energy Shield you had shortly before."
+      de: "Du willst schweren Schaden rückgängig machen. Der Zauber gibt dir Leben, Mana und Energieschild von kurz zuvor zurück."
+    needs:
+      en: "You have to react in time, and you return to the earlier place."
+      de: "Du musst rechtzeitig reagieren und kehrst an die frühere Stelle zurück."
+    drawback:
+      en: "The skill has a reservation and a cooldown."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen und hat eine Abklingzeit."
+    sources: ["skill:TemporalRift"]
+  - nodeId: 42035
+    name: Inevitability
+    lines: ["Grants Skill: Inevitable Agony"]
+    helps: { skills: [skill.attack, skill.damagingSpell, skill.allies], atTimes: true }
+    fitsWhen:
+      en: "You deal a lot of Hit damage to enemies that survive for a while. They lose a quarter of it again."
+      de: "Du machst viel Trefferschaden an Gegnern, die eine Weile überleben. Ein Viertel davon verlieren sie noch einmal."
+    needs:
+      en: "Hits. Damage over Time does not count."
+      de: "Treffer. Schaden über Zeit zählt nicht."
+    drawback:
+      en: "You have to cast it first, and the additional loss comes only at the end."
+      de: "Du musst ihn erst wirken, und der zusätzliche Verlust kommt erst am Ende."
+    sources: ["skill:InevitableAgony"]
+  - nodeId: 58747
+    name: Ultimate Command
+    lines: ["Grants Skill: Time Freeze"]
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You want to stop dangerous enemies for a moment."
+      de: "Du willst gefährliche Gegner für einen Moment anhalten."
+    drawback:
+      en: "Has a cooldown, and each repeat within 30 seconds lasts half as long on the same enemy."
+      de: "Hat eine Abklingzeit, und jede Wiederholung innerhalb von 30 Sekunden hält beim selben Gegner nur halb so lang."
+    sources: ["skill:TimeFreeze"]
+
+  # --- Disciple of Varashta: Sacred Rituals ---
+  - nodeId: 56857
+    name: Sacred Rituals
+    lines:
+      - "60% of your current Energy Shield is added to your Armour for"
+      - "determining your Physical Damage Reduction from Armour"
+    helps: { pillars: [energyShield] }
+    fitsWhen:
+      en: "You rely on Energy Shield. It then also protects you like Armour against Physical Hits."
+      de: "Du setzt auf Energieschild. Er schützt dich dann auch wie Rüstung vor physischen Treffern."
+    needs:
+      en: "Energy Shield. The less you have left, the less it helps."
+      de: "Energieschild. Je weniger davon übrig ist, desto weniger hilft es."
+
+  # --- Acolyte of Chayula ---
+  - nodeId: 18826
+    name: Order of the Keepers
+    lines: ["Grants Skill: Keeper of the Flame"]
+    helps: { goals: [Companion, Minion] }
+    fitsWhen:
+      en: "You want a Companion that fights with Quarterstaff Skills you choose."
+      de: "Du willst einen Begleiter, der mit Kampfstab-Skills deiner Wahl kämpft."
+    needs:
+      en: "Quarterstaff Skills for its sockets. Different ones raise its damage."
+      de: "Kampfstab-Skills für seine Sockel. Verschiedene erhöhen seinen Schaden."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:ChayulaClone"]
+  - nodeId: 31116
+    name: Grasp of the Void
+    lines: ["Grants Skill: Void Illusion"]
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You dodge a lot. Each dodge roll can leave a Shade that draws attacks and explodes when it is hit."
+      de: "Du weichst viel aus. Jede Ausweichrolle kann einen Schatten hinterlassen, der Angriffe auf sich zieht und bei einem Treffer explodiert."
+    drawback:
+      en: "The Shade has only 1 Life. The skill has a reservation."
+      de: "Der Schatten hat nur 1 Leben. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:VoidIllusion", "keyword:Shade"]
+  - nodeId: 34567
+    name: Archon of Chayula
+    lines: ["Grants Skill: Archon of Chayula"]
+    requires: [[damage.Chaos]]
+    helps: { skills: [damage.Chaos, damage.Physical], atTimes: true }
+    fitsWhen:
+      en: "You deal Chaos damage. It builds Glory for a short time with more Physical and Chaos damage."
+      de: "Du machst Chaosschaden. Er baut Ruhm auf für eine kurze Zeit mit mehr physischem und Chaosschaden."
+    needs:
+      en: "A Martial Weapon and 100 Glory for each use."
+      de: "Eine Kampfwaffe und 100 Ruhm für jeden Einsatz."
+    sources: ["skill:ArchonOfChayula"]
+  - nodeId: 34817
+    name: Herald of the Dreamer
+    lines: ["Grants Skill: Herald of Chayula"]
+    helps: { skills: [skill.attack], goals: [Chaos], atTimes: true }
+    fitsWhen:
+      en: "You kill groups of enemies with attacks. They explode for Chaos damage."
+      de: "Du tötest Gruppen von Gegnern mit Angriffen. Sie explodieren mit Chaosschaden."
+    needs:
+      en: "Killing Blows with attacks, or Dreamer's Wrath to set off the explosion earlier."
+      de: "Tötungen durch Angriffe oder „Zorn des Träumers“, um die Explosion früher auszulösen."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:HeraldOfChayula"]
+  - nodeId: 41076
+    name: Shared Teachings
+    lines:
+      - "You and your Keeper of the Flame Melee Hits grant the other Flame Training"
+      - "Grants Skill: Dreamer's Path"
+    helps: { skills: [skill.attack], atTimes: true }
+    fitsWhen:
+      en: "You attack alongside your Keeper. Its Melee Hits let your attacks Gain damage as extra Chaos damage."
+      de: "Du greifst zusammen mit deinem Hüter an. Seine Nahkampftreffer geben deinen Angriffen zusätzlichen Chaosschaden."
+    needs:
+      en: "A Keeper that hits in melee. For it to gain the same, you need Melee Hits too."
+      de: "Einen Hüter, der im Nahkampf trifft. Damit er dasselbe erhält, brauchst auch du Nahkampftreffer."
+    drawback:
+      en: "Dreamer's Path sacrifices the Keeper until it revives."
+      de: "„Pfad des Träumers“ opfert den Hüter, bis er wiederbelebt ist."
+    sources: ["https://poe2db.tw/us/Flame_Training", "skill:ChayulaCloneBodySwap"]
+  - nodeId: 50098
+    name: Waking Dream
+    lines: ["Grants Skill: Into the Breach"]
+    helps:
+      skills: [skill.attack, skill.damagingSpell]
+      pillars: [recovery]
+      goals: [Mana]
+      atTimes: true
+    fitsWhen:
+      en: "You keep moving and collect the flames around you. They restore Life or Mana, or add Chaos damage."
+      de: "Du bleibst in Bewegung und sammelst die Flammen um dich herum. Sie geben Leben oder Mana zurück oder fügen Chaosschaden hinzu."
+    needs:
+      en: "You have to walk over the flames."
+      de: "Du musst über die Flammen laufen."
+    drawback:
+      en: "Which flame appears is random. The skill has a reservation."
+      de: "Welche Flamme erscheint, ist Zufall. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:IntoTheBreach", "https://poe2db.tw/us/Flame_of_Chayula"]
+
+  # --- Infiltrator ---
+  - nodeId: 1226
+    name: Perfect Crime
+    lines:
+      - "20% of Damage from Hits is taken from your nearest Shade's Life before you"
+      - "Grants Skill: Scapegoat"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You want to take less damage from Hits. A Shade appears when you are Hit and takes part of the next ones."
+      de: "Du willst weniger Schaden durch Treffer erleiden. Wirst du getroffen, erscheint ein Schatten und fängt einen Teil der nächsten ab."
+    needs:
+      en: "A living Shade. More Shade Life makes it last longer."
+      de: "Einen lebenden Schatten. Mit mehr Leben hält er länger."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:AscendancyScapegoat"]
+  - nodeId: 15622
+    name: "Target: Cadigan's Forge"
+    lines:
+      - "+1 to maximum Runic Ward per 5 Armour and Evasion on Equipped Body Armour"
+      - "+2 to maximum Runic Ward per 5 Energy Shield on Equipped Body Armour"
+      - "Chosen Skill has 100% increased Runic Ward Cost Efficiency and no Reservation"
+    fitsWhen:
+      en: "Your body armour has high defences. They decide how much Runic Ward you gain, and the planner does not know them."
+      de: "Deine Körperrüstung hat hohe Verteidigungswerte. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+    needs:
+      en: "You choose one of four skills. Three of them spend or drain Runic Ward, Remnants of Kalguur restores it."
+      de: "Du wählst einen von vier Skills. Drei davon verbrauchen Runenschutz, „Relikte der Kalguur“ stellt ihn wieder her."
+    drawback:
+      en: "Runic Ward that a skill spends no longer saves you from fatal damage."
+      de: "Runenschutz, den ein Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
+    sources:
+      - "https://poe2db.tw/us/Runic_Ward"
+      - "skill:Leylines"
+      - "skill:RemnantsOfKalguur"
+      - "skill:ConductiveRunes"
+      - "skill:FragmentsOfThePast"
+  - nodeId: 29322
+    name: "Target: Maligaro's Workshop"
+    lines:
+      - "Impales inflicted are Spectral"
+      - "Chaos area damage dealt when Extracting Impales inflicts Neurotoxin"
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "You Impale enemies and Extract the Impales with attacks. The planner does not check whether your skills Impale."
+      de: "Du spießt Gegner auf und entfernst die Spieße mit Angriffen. Ob deine Skills aufspießen, prüft der Planer nicht."
+    needs:
+      en: "One skill that Impales and another attack that Extracts. The same Hit cannot do both."
+      de: "Einen Skill, der aufspießt, und einen anderen Angriff, der die Spieße entfernt. Derselbe Treffer kann nicht beides."
+    drawback:
+      en: "Impales then add Chaos damage instead of Physical damage."
+      de: "Aufspießen fügt dann Chaosschaden statt physischem Schaden hinzu."
+    sources:
+      - "keyword:Impale"
+      - "https://poe2db.tw/us/Spectral_Impale"
+      - "https://poe2db.tw/us/Neurotoxin"
+  - nodeId: 38263
+    name: "Target: The Lord's Labyrinth"
+    lines:
+      - "Trigger Dart Traps when one of your Hazards detonate"
+      - "Grants Skill: Dart Traps"
+    helps: { skills: [skill.hazard], atTimes: true }
+    fitsWhen:
+      en: "You use Hazards. When one detonates, it also fires darts that Maim and Poison."
+      de: "Du nutzt Gefahrenbereiche. Löst einer aus, verschießt er auch Pfeile, die verkrüppeln und vergiften."
+    drawback:
+      en: "The darts have a cooldown, so many Hazards at once gain less."
+      de: "Die Pfeile haben eine Abklingzeit, viele Gefahrenbereiche auf einmal bringen also weniger."
+    sources: ["skill:AscendancyReleaseDarts"]
+  - nodeId: 42151
+    name: Izaro's Prototype
+    lines: ["Grants Skill: Izaro's Prototype"]
+    helps: { skills: [skill.hazard], atTimes: true }
+    fitsWhen:
+      en: "You place many Hazards in one spot. The Totem sets them off again and again."
+      de: "Du legst viele Gefahrenbereiche an eine Stelle. Das Totem löst sie immer wieder aus."
+    needs:
+      en: "Hazards near the Totem."
+      de: "Gefahrenbereiche nahe am Totem."
+    drawback:
+      en: "Enemies no longer trigger these Hazards, and each detonation deals 30% less damage."
+      de: "Gegner lösen diese Gefahrenbereiche nicht mehr aus, und jede Auslösung macht 30 % weniger Schaden."
+    sources: ["skill:IzarosPrototype", "https://poe2db.tw/us/Izaros_Prototype"]
+  - nodeId: 42151
+    name: Cadigan's Masterwork
+    lines: ["Grants Skill: Cadigan's Masterwork"]
+    fitsWhen:
+      en: "You are happy with random bonuses. They change between areas, so the planner cannot rate them."
+      de: "Dir reichen zufällige Boni. Sie wechseln zwischen Gebieten, daher kann der Planer sie nicht bewerten."
+    drawback:
+      en: "You cannot plan with a certain bonus. The skill has a reservation."
+      de: "Mit einem bestimmten Bonus kannst du nicht planen. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CadigansMasterwork"]
+  - nodeId: 52001
+    name: Leave No Trace
+    lines:
+      - "Non-Persistent Area Fire Skills are Detonators"
+      - "Skills detonated by Detonators deal 20% more Damage"
+    fitsWhen:
+      en: "You create gas, Oil or explosives and set them off. The planner does not check which of your skills can be detonated."
+      de: "Du erzeugst Gas, Öl oder Sprengstoff und zündest sie. Welche deiner Skills sich zünden lassen, prüft der Planer nicht."
+    needs:
+      en: "A skill that can be detonated. Any Fire Skill with an area then sets it off."
+      de: "Einen Skill, der sich zünden lässt. Jeder Feuer-Skill mit Fläche löst ihn dann aus."
+    sources: ["keyword:Detonator"]
+
+  # --- Knight ---
+  - nodeId: 7040
+    name: Glorious Entrance
+    lines: ["Grants Skill: Liberator's Chariot"]
+    requires: [[skill.attack]]
+    helps: { goals: [Stun], pillars: [stability], atTimes: true }
+    fitsWhen:
+      en: "You want to charge into groups, Stun them and leave a Banner Aura behind."
+      de: "Du willst in Gruppen hineinfahren, sie betäuben und eine Banner-Aura hinterlassen."
+    needs:
+      en: "Attack Hits to build 100 Glory for each ride."
+      de: "Angriffstreffer, um 100 Ruhm für jede Fahrt aufzubauen."
+    drawback:
+      en: "You gain only half as much Glory from Unique Monsters."
+      de: "Von einzigartigen Monstern erhältst du nur halb so viel Ruhm."
+    sources: ["skill:MountedCharge"]
+  - nodeId: 14460
+    name: Oathsworn
+    lines: ["When you become Honourbound, gain a random non-damaging Shrine buff for 20 seconds"]
+    fitsWhen:
+      en: "You often become Honourbound. Which Shrine buff you gain is random, so the planner cannot rate it."
+      de: "Du wirst oft ehregebunden. Welchen Schrein-Bonus du erhältst, ist Zufall, daher kann der Planer ihn nicht bewerten."
+    needs:
+      en: "The notable Honourbound and maximum Valour."
+      de: "Das Notable „Ehregebunden“ und maximale Tapferkeit."
+    sources: ["skill:HonourboundBlade"]
+  - nodeId: 36189
+    name: Bannerlord of the Maraketh
+    lines: ["Grants Skill: Maraketh Standard"]
+    helps: { skills: [skill.banner], atTimes: true }
+    fitsWhen:
+      en: "You place Banners. They also create Whirlwinds that Slow and Blind enemies."
+      de: "Du stellst Banner auf. Sie erzeugen auch Wirbelwinde, die Gegner verlangsamen und blenden."
+    needs:
+      en: "A placed Banner. Whirlwinds deal damage when someone enters or leaves them."
+      de: "Ein aufgestelltes Banner. Wirbelwinde machen Schaden, wenn jemand sie betritt oder verlässt."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CulturalBannerMaraketh"]
+  - nodeId: 36189
+    name: Bannerlord of the Karui
+    lines: ["Grants Skill: Karui Standard"]
+    requires: [[skill.banner], [skill.warcry]]
+    helps: { skills: [skill.banner, skill.warcry], atTimes: true }
+    fitsWhen:
+      en: "You place Banners and use Warcries. A Warcry shatters the rocks around a Banner for damage."
+      de: "Du stellst Banner auf und nutzt Kriegsschreie. Ein Kriegsschrei zerschmettert die Felsen um ein Banner und macht so Schaden."
+    needs:
+      en: "Both. The rocks do nothing without a Warcry."
+      de: "Beides. Ohne Kriegsschrei tun die Felsen nichts."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CulturalBannerKarui"]
+  - nodeId: 36189
+    name: Bannerlord of the Vaal
+    lines: ["Grants Skill: Vaal Standard"]
+    helps: { skills: [skill.banner], atTimes: true }
+    fitsWhen:
+      en: "You place Banners and fight around them. Blood Ground then damages enemies and buffs your side."
+      de: "Du stellst Banner auf und kämpfst in ihrer Nähe. Blutiger Boden schadet dann Gegnern und stärkt deine Seite."
+    needs:
+      en: "A placed Banner."
+      de: "Ein aufgestelltes Banner."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CulturalBannerVaal"]
+  - nodeId: 36189
+    name: Bannerlord of the Ezomyte
+    lines: ["Grants Skill: Ezomyte Standard"]
+    requires: [[skill.banner], [mechanic.Curse]]
+    helps: { skills: [skill.banner, mechanic.Curse], atTimes: true }
+    fitsWhen:
+      en: "You place Banners and use a Curse. The Banner then curses all enemies around it."
+      de: "Du stellst Banner auf und nutzt einen Fluch. Das Banner verflucht dann alle Gegner in seinem Bereich."
+    needs:
+      en: "A Curse for its socket. Its attribute requirements do not matter."
+      de: "Einen Fluch für den Sockel. Dessen Attributanforderungen spielen keine Rolle."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CulturalBannerEzomyte"]
+  - nodeId: 36189
+    name: Bannerlord of the Kalguur
+    lines: ["Grants Skill: Kalguuran Standard"]
+    helps: { skills: [skill.banner], atTimes: true }
+    fitsWhen:
+      en: "You place Banners where enemies come to you. Runes around them explode and help to Electrocute."
+      de: "Du stellst Banner dort auf, wo Gegner auf dich zukommen. Runen darum explodieren und helfen beim Elektrisieren."
+    needs:
+      en: "A placed Banner, and enemies that walk over the runes."
+      de: "Ein aufgestelltes Banner und Gegner, die über die Runen laufen."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CulturalBannerKalguur"]
+  - nodeId: 39210
+    name: Honourbound
+    lines:
+      - "Gain 4 Valour every 2 seconds while a Rare or Unique monster is in your Presence"
+      - "Gain 4 Valour per 10 Glory consumed"
+      - "Grants Skill: Honourbound Blade"
+    helps: { skills: [skill.strike], pillars: [armour, evasion], atTimes: true }
+    fitsWhen:
+      en: "You attack with Strikes, or rely on Armour or Evasion. Valour raises both, and at its maximum your Strikes send out waves."
+      de: "Du greifst mit Strikes an oder setzt auf Rüstung oder Ausweichen. Tapferkeit erhöht beides, und am Maximum senden deine Strikes Wellen aus."
+    needs:
+      en: "Rare or Unique monsters nearby, or skills that consume Glory."
+      de: "Seltene oder einzigartige Monster in der Nähe oder Skills, die Ruhm verbrauchen."
+    drawback:
+      en: "You cannot gain Rage or Darkness while you have Valour."
+      de: "Solange du Tapferkeit hast, erhältst du weder Rage noch Dunkelheit."
+    sources: ["skill:HonourboundBlade", "https://poe2db.tw/us/Valour"]
+  - nodeId: 52006
+    name: Esteemed Mentor
+    lines: ["Grants Skill: Summon Squire"]
+    helps: { goals: [Companion, Minion] }
+    fitsWhen:
+      en: "You want a Companion with equipment and melee skills of its own."
+      de: "Du willst einen Begleiter mit eigener Ausrüstung und eigenen Nahkampf-Skills."
+    needs:
+      en: "A melee weapon and gems for the Squire. Different skills raise its damage."
+      de: "Eine Nahkampfwaffe und Gems für den Knappen. Verschiedene Skills erhöhen seinen Schaden."
+    drawback:
+      en: "The skill has a reservation, and you have to equip a second character."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen, und du musst eine zweite Figur ausrüsten."
+    sources: ["skill:SquireCompanion"]
+  - nodeId: 60095
+    name: Righteous Bastion
+    lines: ["Gain Guard for 4 seconds equal to 25% of Damage Blocked"]
+    helps: { pillars: [block] }
+    fitsWhen:
+      en: "You Block often. Each Block gives you a buffer against the next Hits."
+      de: "Du blockst oft. Jeder Block gibt dir einen Puffer gegen die nächsten Treffer."
+    needs:
+      en: "A way to Block, usually a shield."
+      de: "Eine Möglichkeit zu blocken, meist einen Schild."
+    sources: ["keyword:Guard"]
+
+  # --- Assassin ---
+  - nodeId: 11312
+    name: Veil of Night
+    lines:
+      - "Deflected Hits do not break Stealth"
+      - "Grants Skill: Into The Shadows"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You want enemies to lose track of you when they Hit you, and you Deflect Hits."
+      de: "Du willst, dass Gegner dich aus den Augen verlieren, wenn sie dich treffen, und du lenkst Treffer ab."
+    needs:
+      en: "Deflection to stay in Stealth. It usually comes from equipment."
+      de: "Ablenkung, um in Verstohlenheit zu bleiben. Sie kommt meist von Ausrüstung."
+    drawback:
+      en: "The skill has a cooldown, and other cooldowns do not recover in Stealth."
+      de: "Der Skill hat eine Abklingzeit, und andere Abklingzeiten laufen in Verstohlenheit nicht weiter."
+    sources: ["skill:IntoTheShadows", "keyword:Stealth", "https://poe2db.tw/us/Deflect"]
+  - nodeId: 11312
+    name: Elusive Shade
+    lines:
+      - "Deflect all Hits while in Stealth"
+      - "Grants Skill: Into The Shadows"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You want to take less damage from the first Hits in Stealth, without Deflection from equipment."
+      de: "Du willst in Verstohlenheit weniger Schaden durch die ersten Treffer erleiden, auch ohne Ablenkung durch Ausrüstung."
+    needs:
+      en: "Stealth. A Hit triggers the skill by itself."
+      de: "Verstohlenheit. Ein Treffer löst den Skill von selbst aus."
+    drawback:
+      en: "The next Hit you take usually ends Stealth. The skill has a cooldown."
+      de: "Der nächste erlittene Treffer beendet die Verstohlenheit meist. Der Skill hat eine Abklingzeit."
+    sources: ["skill:IntoTheShadows", "keyword:Stealth", "https://poe2db.tw/us/Deflect"]
+  - nodeId: 19530
+    name: First Blood
+    lines: ["Grants Skill: Bloodstalker"]
+    helps: { skills: [skill.melee], pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You start fights with a strong melee attack from Stealth. Your Shade repeats it, and killing your Prey heals you."
+      de: "Du beginnst Kämpfe mit einem starken Nahkampfangriff aus der Verstohlenheit. Dein Schatten wiederholt ihn, und der Tod deiner Beute heilt dich."
+    needs:
+      en: "The Shade must be in range of a target."
+      de: "Ein Ziel in Reichweite des Schattens."
+    drawback:
+      en: "The Prey is chosen at random, and the skill has a cooldown."
+      de: "Die Beute wird zufällig gewählt, und der Skill hat eine Abklingzeit."
+    sources: ["skill:AscendancyBloodstalker", "keyword:Shade", "keyword:Ambushing"]
+  - nodeId: 20159
+    name: Marked for Death
+    lines: ["Grants Skill: Assassin's Mark"]
+    requires: [[mechanic.Electrocute, mechanic.Freeze, mechanic.Pin, mechanic.Stun]]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You immobilise single strong enemies and use Critical Hits. Your Hits then land critically more often."
+      de: "Du immobilisierst einzelne starke Gegner und nutzt kritische Treffer. Deine Treffer sind dann öfter kritisch."
+    needs:
+      en: "Freeze, Electrocute, Pin or Heavy Stun to activate the Mark."
+      de: "Einfrieren, Elektrisieren, Festsetzen oder schwere Betäubung, um das Mal zu aktivieren."
+    drawback:
+      en: "Only one enemy at a time, for 4 seconds."
+      de: "Nur ein Gegner gleichzeitig, für 4 Sekunden."
+    sources: ["skill:AssassinsMark", "keyword:CriticalWeakness"]
+  - nodeId: 29307
+    name: Soul Collector
+    lines: ["Gain 1 Killstreak per Power of slain enemies"]
+    helps:
+      skills: [skill.attack, skill.damagingSpell]
+      pillars: [evasion, energyShield]
+      atTimes: true
+    fitsWhen:
+      en: "You kill many enemies quickly. You gain more Evasion and Energy Shield first, then damage and speed."
+      de: "Du tötest schnell viele Gegner. Du erhältst zuerst mehr Ausweichwert und Energieschild, danach Schaden und Tempo."
+    needs:
+      en: "At least 25 Killstreak for the first bonus and 150 for more damage."
+      de: "Mindestens 25 Killstreak für den ersten Bonus und 150 für mehr Schaden."
+    drawback:
+      en: "Starts from zero in each area."
+      de: "Beginnt in jedem Gebiet von vorn."
+    sources: ["https://poe2db.tw/us/Killstreak", "keyword:Power"]
+  - nodeId: 63282
+    name: Dark Fortune
+    lines:
+      - "Regenerate 3 Darkness per second"
+      - "Darkness Remnants you create also grant 5 Shadowcloak"
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "You regularly attack from Stealth. Those attacks use up Darkness for more damage. The planner does not check Stealth."
+      de: "Du greifst regelmäßig aus der Verstohlenheit an. Diese Angriffe verbrauchen Dunkelheit für mehr Schaden. Verstohlenheit prüft der Planer nicht."
+    needs:
+      en: "Skills that create Darkness Remnants for the protection from Physical Hits."
+      de: "Skills, die Überreste der Dunkelheit erzeugen, für den Schutz vor physischen Treffern."
+    drawback:
+      en: "Darkness and Rage displace each other."
+      de: "Dunkelheit und Rage verdrängen sich gegenseitig."
+    sources: ["keyword:Darkness", "https://poe2db.tw/us/Shadowcloak"]
+
+  # --- Amazon ---
+  - nodeId: 7979
+    name: Elemental Surge
+    lines:
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Fire Surge"
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Cold Surge"
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Lightning Surge"
+      - "Grants Skill: Elemental Surge"
+    requires:
+      - [mechanic.EnduranceCharge, mechanic.FrenzyCharge, mechanic.PowerCharge]
+      - [skill.attack]
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "You Consume Charges and use Projectile Attacks. The Projectiles then explode."
+      de: "Du verbrauchst Ladungen und nutzt Projektilangriffe. Die Projektile explodieren dann."
+    needs:
+      en: "A skill that Consumes Charges, and a Projectile Attack that is not Melee."
+      de: "Einen Skill, der Ladungen verbraucht, und einen Projektilangriff, der kein Nahkampf ist."
+    sources: ["skill:AscendancyTriggerElementalSurge"]
+  - nodeId: 42441
+    name: Surging Avatar
+    lines:
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Fire Surge"
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Cold Surge"
+      - "When you Consume a Charge, Trigger Elemental Surge to gain 1 Lightning Surge"
+    requires:
+      - [mechanic.EnduranceCharge, mechanic.FrenzyCharge, mechanic.PowerCharge]
+      - [skill.attack]
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "Elemental Surge is an important part of your damage. Each Charge then gives you more Surges."
+      de: "„Elementarwoge“ macht einen wichtigen Teil deines Schadens aus. Jede Ladung gibt dir dann mehr Wogen."
+    needs:
+      en: "The notable Elemental Surge, a skill that Consumes Charges, and a Projectile Attack that is not Melee."
+      de: "Das Notable „Elementare Woge“, einen Skill, der Ladungen verbraucht, und einen Projektilangriff, der kein Nahkampf ist."
+    sources: ["skill:AscendancyTriggerElementalSurge"]
+  - nodeId: 41008
+    name: Penetrate
+    lines:
+      - "Attacks using your Weapons have Added Physical Damage equal"
+      - "to 25% of the Accuracy Rating on the Weapon"
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "Your weapon has high Accuracy. The planner does not know your weapons."
+      de: "Deine Waffe hat viel Genauigkeit. Deine Waffen kennt der Planer nicht."
+    needs:
+      en: "Accuracy on the weapon itself. Accuracy from other sources does not count."
+      de: "Genauigkeit auf der Waffe selbst. Genauigkeit aus anderen Quellen zählt nicht."
+  - nodeId: 47312
+    name: Azmeri Brew
+    lines:
+      - "Life Flasks also recover Mana"
+      - "Mana Flasks also recover Life"
+    helps: { pillars: [recovery], goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You often need Life and Mana at the same time. Each Flask then recovers both."
+      de: "Du brauchst oft gleichzeitig Leben und Mana. Jede Flask stellt dann beides wieder her."
+    needs:
+      en: "Flask charges."
+      de: "Flask-Ladungen."
+
+  # --- Oracle ---
+  - nodeId: 4197
+    name: Converging Paths
+    lines: ["Grants Skill: Moment of Vulnerability"]
+    requires: [[mechanic.Electrocute, mechanic.Freeze, mechanic.Stun]]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You Freeze, Electrocute or Stun enemies. Their image also takes your damage and passes part of it on."
+      de: "Du frierst Gegner ein, elektrisierst oder betäubst sie. Ihr Abbild erleidet dann auch deinen Schaden und gibt einen Teil weiter."
+    needs:
+      en: "Enemies that are Primed. Skills that hit the enemy and its image at once gain most."
+      de: "Vorbereitete Gegner. Am meisten bringen Skills, die den Gegner und sein Abbild zugleich treffen."
+    drawback:
+      en: "Has a cooldown, and each enemy can only be affected every 10 seconds."
+      de: "Hat eine Abklingzeit und wirkt auf jeden Gegner nur alle 10 Sekunden."
+    sources: ["skill:AscendancyMomentOfVulnerability"]
+  - nodeId: 5571
+    name: The Unseen Path
+    lines: ["Walk the Paths Not Taken"]
+    fitsWhen:
+      en: "One of the hidden passives suits your build. The notable itself only unlocks them on the main tree."
+      de: "Einer der verborgenen Knoten passt zu deinem Build. Das Notable selbst schaltet sie nur im Hauptbaum frei."
+    needs:
+      en: "Passive points for the hidden passives."
+      de: "Passivpunkte für die verborgenen Knoten."
+    drawback:
+      en: "Gives you nothing if you do not allocate any of them."
+      de: "Bringt nichts, wenn du keinen davon nimmst."
+    sources: ["https://poe2db.tw/us/The_Unseen_Path"]
+  - nodeId: 32905
+    name: Entwined Realities
+    lines:
+      - "Non-Keystone Passive Skills in Medium Radius of allocated Keystone Passive Skills can be allocated without being connected to your tree"
+    fitsWhen:
+      en: "You take a Keystone with good passives around it. You save the points for the way to them."
+      de: "Du nimmst ein Keystone mit guten Knoten in der Nähe. Die Punkte für den Weg zu ihnen sparst du."
+    needs:
+      en: "An allocated Keystone. What you gain depends on your tree."
+      de: "Ein geskilltes Keystone. Der Nutzen hängt von deinem Baum ab."
+  - nodeId: 37782
+    name: Fateful Vision
+    lines: ["Grants Skill: Align Fate"]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You use several damaging Spells. Images of you cast them too, and Empower your next cast of the same Spell."
+      de: "Du nutzt mehrere Zauber mit Schaden. Abbilder von dir wirken sie ebenfalls und ermächtigen deinen nächsten gleichen Zauber."
+    needs:
+      en: "Spells that are not channelled and have no cooldown. More of them make the images appear more often."
+      de: "Zauber, die nicht kanalisiert werden und keine Abklingzeit haben. Mit mehr davon erscheinen die Abbilder öfter."
+    drawback:
+      en: "There are several seconds between two images. The skill has a reservation."
+      de: "Zwischen zwei Abbildern vergehen mehrere Sekunden. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:AscendancyAlignFate"]
+
+  # --- Smith of Kitava ---
+  - nodeId: 16276
+    name: Kitavan Imprint
+    lines: ["Body Armour grants 60% increased Glory generation"]
+    helps: { skills: [mechanic.Glory, skill.banner] }
+    fitsWhen:
+      en: "You use skills that need Glory. They are ready sooner."
+      de: "Du nutzt Skills, die Ruhm brauchen. Sie sind schneller bereit."
+    needs:
+      en: "Body Armour. Smith's Masterwork only allows a Normal one."
+      de: "Eine Körperrüstung. „Meisterwerk des Schmieds“ erlaubt nur eine normale."
+    sources: ["keyword:Glory", "https://poe2db.tw/us/Smiths_Masterwork"]
+  - nodeId: 22541
+    name: Heat of the Forge
+    lines: ["Grants Skill: Fire Spell on Hit"]
+    requires: [[skill.melee]]
+    helps: { goals: [Fire], atTimes: true }
+    fitsWhen:
+      en: "You hit often with Melee Attacks and want them to trigger a Fire Spell."
+      de: "Du triffst oft mit Nahkampfangriffen und willst, dass sie einen Feuerzauber auslösen."
+    needs:
+      en: "A Fire Spell for its socket."
+      de: "Einen Feuerzauber für den Sockel."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:CastFireSpellOnHit"]
+  - nodeId: 47184
+    name: Living Weapon
+    lines: ["Grants Skill: Manifest Weapon"]
+    helps: { goals: [Companion, Minion] }
+    fitsWhen:
+      en: "You want an immortal Companion that fights with a copy of your weapon."
+      de: "Du willst einen unsterblichen Begleiter, der mit einer Kopie deiner Waffe kämpft."
+    needs:
+      en: "A strong melee weapon. Strength raises its damage, Dexterity its Attack Speed."
+      de: "Eine starke Nahkampfwaffe. Stärke erhöht seinen Schaden, Geschick sein Angriffstempo."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:ManifestWeapon"]
+  - nodeId: 60298
+    name: Against the Anvil
+    lines: ["Grants Skill: Temper Weapon"]
+    helps: { skills: [skill.melee], atTimes: true }
+    fitsWhen:
+      en: "You use Melee Attacks and have time to prepare them. The next ones then trigger an explosion."
+      de: "Du nutzt Nahkampfangriffe und hast Zeit, sie vorzubereiten. Die nächsten lösen dann eine Explosion aus."
+    needs:
+      en: "A melee weapon other than a talisman."
+      de: "Eine Nahkampfwaffe außer Talismanen."
+    drawback:
+      en: "You have to channel first. At most 12 attacks are Empowered."
+      de: "Du musst zuerst kanalisieren. Höchstens 12 Angriffe werden ermächtigt."
+    sources: ["skill:TemperWeapon"]
+
+  # --- Witchhunter ---
+  - nodeId: 3704
+    name: Witchbane
+    lines:
+      - "Enemies have Maximum Concentration equal to 30% of their Maximum Life"
+      - "Break enemy Concentration on Hit equal to 100% of Damage Dealt"
+      - "Enemies regain 10% of Concentration every second if they haven't lost Concentration in the past 5 seconds"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You fight enemies that survive for a while. The lower their Concentration, the more rarely they use skills with a cooldown."
+      de: "Du kämpfst gegen Gegner, die eine Weile überleben. Je weniger Konzentration sie haben, desto seltener nutzen sie Skills mit Abklingzeit."
+    needs:
+      en: "Hits. Damage over Time does not break Concentration."
+      de: "Treffer. Schaden über Zeit bricht keine Konzentration."
+    sources: ["https://poe2db.tw/us/Concentration"]
+  - nodeId: 46535
+    name: No Mercy
+    lines: ["Deal up to 40% more Damage to Enemies based on their missing Concentration"]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You fight strong enemies with Hits. The more Concentration they have lost, the more damage you deal."
+      de: "Du bekämpfst starke Gegner mit Treffern. Je mehr Konzentration sie verloren haben, desto mehr Schaden machst du."
+    needs:
+      en: "Witchbane, which makes enemies lose Concentration."
+      de: "„Hexenbann“, durch den Gegner Konzentration verlieren."
+    sources: ["https://poe2db.tw/us/Concentration"]
+  - nodeId: 17646
+    name: Judge, Jury, and Executioner
+    lines: ["Decimating Strike"]
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You want a strong start against enemies with a lot of Life. Opening Blows also remove 5% to 30% of it."
+      de: "Du willst einen starken Einstieg gegen Gegner mit viel Leben. Eröffnungsschläge entfernen zusätzlich 5 % bis 30 % davon."
+    drawback:
+      en: "Only works with Opening Blows, not with every Hit."
+      de: "Wirkt nur bei Eröffnungsschlägen, nicht bei jedem Treffer."
+    sources: ["https://poe2db.tw/us/Decimating_Strike"]
+  - nodeId: 37078
+    name: Zealous Inquisition
+    lines:
+      - "10% chance for Enemies you Kill to Explode, dealing 100%"
+      - "of their maximum Life as Physical Damage"
+      - "Chance is doubled against Undead and Demons"
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You kill groups of enemies that stand close together."
+      de: "Du tötest Gruppen von Gegnern, die dicht beieinander stehen."
+    drawback:
+      en: "Does not help against a single enemy."
+      de: "Hilft nicht gegen einen einzelnen Gegner."
+
+  # --- Deadeye ---
+  - nodeId: 5817
+    name: Mirage Deadeye
+    lines: ["Grants Skill: Mirage Deadeye"]
+    requires: [[skill.attack]]
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "You use Projectile Attacks. A Mirage then attacks along with you for a short time."
+      de: "Du nutzt Projektilangriffe. Ein Phantom greift dann für kurze Zeit mit an."
+    needs:
+      en: "A spear, bow or crossbow, and a Projectile Attack for the socket."
+      de: "Einen Speer, einen Bogen oder eine Armbrust und einen Projektilangriff für den Sockel."
+    drawback:
+      en: "The skill has a reservation."
+      de: "Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:MirageDeadeye"]
+  - nodeId: 37336
+    name: Avidity
+    lines: ["50% chance when you gain a Frenzy Charge to gain an additional Frenzy Charge"]
+    helps: { skills: [mechanic.FrenzyCharge] }
+    fitsWhen:
+      en: "You gain and use Frenzy Charges."
+      de: "Du erhältst und nutzt Raserei-Ladungen."
+    needs:
+      en: "A source of Frenzy Charges."
+      de: "Eine Quelle für Raserei-Ladungen."
+  - nodeId: 59913
+    name: Called Shots
+    lines: ["Grants Skill: Called Shots"]
+    helps: { skills: [mechanic.Mark] }
+    fitsWhen:
+      en: "You use Marks and do not want to cast them yourself."
+      de: "Du nutzt Male und willst sie nicht selbst wirken."
+    needs:
+      en: "A Mark for its socket."
+      de: "Ein Mal für den Sockel."
+    drawback:
+      en: "You do not choose the target. The skill has a reservation."
+      de: "Das Ziel wählst du nicht selbst. Der Skill reserviert einen Teil deiner Ressourcen."
+    sources: ["skill:MetaDeadeyeMarks"]
+
+  # --- Invoker ---
+  - nodeId: 12876
+    name: Faith is a Choice
+    lines: ["Grants Skill: Meditate"]
+    helps: { pillars: [energyShield], atTimes: true }
+    fitsWhen:
+      en: "You rely on Energy Shield and have quiet moments before a fight. It can then rise above its maximum."
+      de: "Du setzt auf Energieschild und hast vor einem Kampf ruhige Momente. Er kann dann über sein Maximum steigen."
+    needs:
+      en: "Energy Shield."
+      de: "Energieschild."
+    drawback:
+      en: "You have to channel, and any damage you take ends it."
+      de: "Du musst kanalisieren, und jeder erlittene Schaden beendet es."
+    sources: ["skill:AscendancyMeditate"]
+  - nodeId: 52448
+    name: "...and Scatter Them to the Winds"
+    lines:
+      - "Trigger Elemental Expression on Melee Critical Hit"
+      - "Grants Skill: Elemental Expression"
+    helps: { skills: [skill.melee], atTimes: true }
+    fitsWhen:
+      en: "You often land Critical Hits with Melee Attacks. They trigger Fire, Cold or Lightning on top."
+      de: "Du triffst mit Nahkampfangriffen oft kritisch. Das löst zusätzlich Feuer, Kälte oder Blitz aus."
+    needs:
+      en: "Critical Hit Chance. Your attributes decide which element is more likely."
+      de: "Kritische Trefferchance. Deine Attribute bestimmen, welches Element wahrscheinlicher ist."
+    drawback:
+      en: "Has a cooldown."
+      de: "Hat eine Abklingzeit."
+    sources: ["skill:AscendancyElementalExpression"]
+  - nodeId: 64031
+    name: "...and I Shall Rage"
+    lines: ["Grants Skill: Unbound Avatar"]
+    helps: { skills: [damage.Elemental], atTimes: true }
+    fitsWhen:
+      en: "Your Hits deal Elemental damage and often inflict Elemental Ailments. You then deal much more for a short time."
+      de: "Deine Treffer verursachen Elementarschaden und oft elementare Beeinträchtigungen. Dann machst du für kurze Zeit viel mehr Schaden."
+    needs:
+      en: "Ignite, Shock, Chill or Freeze to build Unbound Fury."
+      de: "Entzünden, Schock, Unterkühlen oder Einfrieren, um Unbändigen Zorn aufzubauen."
+    drawback:
+      en: "You cannot build Fury while Unbound, so there are breaks between uses."
+      de: "Während der Wirkung baust du keinen Zorn auf, daher gibt es Pausen."
+    sources: ["skill:AscendancyUnboundAvatar"]
+
+  # --- Pathfinder ---
+  - nodeId: 16433
+    name: Path of the Sorceress
+    lines:
+      - "Can Allocate Passive Skills from the Sorceress's starting point"
+      - "Grants 4 Passive Skill Point"
+    fitsWhen:
+      en: "You want passives near the Sorceress's start, e.g. for Spells or Energy Shield. What you gain depends on your tree."
+      de: "Du willst Knoten am Start der Zauberin, z. B. für Zauber oder Energieschild. Der Nutzen hängt von deinem Baum ab."
+    needs:
+      en: "Passive points for a second area of the tree."
+      de: "Passivpunkte für einen zweiten Bereich des Baums."
+  - nodeId: 16433
+    name: Path of the Warrior
+    lines:
+      - "Can Allocate Passive Skills from the Warrior's starting point"
+      - "Grants 4 Passive Skill Point"
+    fitsWhen:
+      en: "You want passives near the Warrior's start, e.g. for Melee or Armour. What you gain depends on your tree."
+      de: "Du willst Knoten am Start des Kriegers, z. B. für Nahkampf oder Rüstung. Der Nutzen hängt von deinem Baum ab."
+    needs:
+      en: "Passive points for a second area of the tree."
+      de: "Passivpunkte für einen zweiten Bereich des Baums."
+  - nodeId: 46454
+    name: Traveller's Wisdom
+    lines:
+      - "Attribute Passive Skills can instead grant 5% increased Damage"
+      - "Attribute Passive Skills can instead grant 5% increased Armour, Evasion and Energy Shield"
+      - "Attribute Passive Skills can instead grant 5% increased Cost Efficiency"
+    helps:
+      skills: [skill.attack, skill.damagingSpell]
+      pillars: [armour, evasion, energyShield]
+    fitsWhen:
+      en: "Your tree has many attribute passives and you do not need all of those attributes."
+      de: "Dein Baum enthält viele Attributknoten und du brauchst nicht alle diese Attribute."
+    needs:
+      en: "Enough attributes for your gems and equipment from other sources."
+      de: "Genug Attribute für Gems und Ausrüstung aus anderen Quellen."
+    drawback:
+      en: "Each of these passives then no longer gives you an attribute."
+      de: "Jeder dieser Knoten gibt dir dann kein Attribut mehr."
+  - nodeId: 57141
+    name: Explosive Concoction
+    lines: ["Grants Skill: Explosive Concoction"]
+    helps: { goals: [Fire, Ignite], atTimes: true }
+    fitsWhen:
+      en: "You want to fight without a weapon and Ignite enemies. Ignited ones draw additional flasks."
+      de: "Du willst ohne Waffe kämpfen und Gegner entzünden. Entzündete ziehen zusätzliche Flaschen an."
+    needs: &concoctionNeeds
+      en: "Free hands and enough charges for your Mana Flask."
+      de: "Freie Hände und genug Ladungen für deine Mana-Flask."
+    drawback: &concoctionDrawback
+      en: "Uses up Mana Flask charges, and you cannot use weapon damage."
+      de: "Verbraucht Ladungen der Mana-Flask, und Waffenschaden hilft dir nicht."
+    sources: ["skill:AscendancyExplosiveConcoction"]
+  - nodeId: 57141
+    name: Shattering Concoction
+    lines: ["Grants Skill: Shattering Concoction"]
+    helps: { goals: [Cold, Freeze], atTimes: true }
+    fitsWhen:
+      en: "You want to fight without a weapon, deal Cold damage and Freeze enemies."
+      de: "Du willst ohne Waffe kämpfen, Kälteschaden machen und Gegner einfrieren."
+    needs: *concoctionNeeds
+    drawback: *concoctionDrawback
+    sources: ["skill:AscendancyShatteringConcoction"]
+  - nodeId: 57141
+    name: Fulminating Concoction
+    lines: ["Grants Skill: Fulminating Concoction"]
+    helps: { goals: [Lightning, Shock], atTimes: true }
+    fitsWhen:
+      en: "You want to fight without a weapon, deal Lightning damage and Shock enemies."
+      de: "Du willst ohne Waffe kämpfen, Blitzschaden machen und Gegner schocken."
+    needs: *concoctionNeeds
+    drawback: *concoctionDrawback
+    sources: ["skill:AscendancyFulminatingConcoction"]
+  - nodeId: 57141
+    name: Acidic Concoction
+    lines: ["Grants Skill: Acidic Concoction"]
+    helps: { goals: [Physical, Poison], atTimes: true }
+    fitsWhen:
+      en: "You want to fight without a weapon and Poison enemies. Poisoned ones leave a cloud of gas."
+      de: "Du willst ohne Waffe kämpfen und Gegner vergiften. Vergiftete hinterlassen eine Gaswolke."
+    needs: *concoctionNeeds
+    drawback: *concoctionDrawback
+    sources: ["skill:AscendancyPoisonousConcoction"]
+  - nodeId: 57141
+    name: Bleeding Concoction
+    lines: ["Grants Skill: Bleeding Concoction"]
+    helps: { goals: [Physical, Bleed], atTimes: true }
+    fitsWhen:
+      en: "You want to fight without a weapon and make enemies Bleed. Their Bleeding is also Aggravated."
+      de: "Du willst ohne Waffe kämpfen und Gegner bluten lassen. Ihr Bluten wird auch verschlimmert."
+    needs: *concoctionNeeds
+    drawback: *concoctionDrawback
+    sources: ["skill:AscendancyBleedingConcoction"]
+
+  # --- Blood Mage ---
+  - nodeId: 26282
+    name: Blood Barbs
+    lines: ["Grants Skill: Exsanguinate"]
+    helps: { goals: [Physical, Spell] }
+    fitsWhen:
+      en: "You want a Physical Spell that Chains between enemies and hurts them over time."
+      de: "Du willst einen physischen Zauber, der zwischen Gegnern überspringt und ihnen auch über Zeit schadet."
+    needs:
+      en: "Several enemies in front of you. Damage grows with each Chain."
+      de: "Mehrere Gegner vor dir. Der Schaden wächst mit jedem Sprung."
+    sources: ["skill:Exsanguinate"]
+  - nodeId: 65518
+    name: Dominion of Blood
+    lines: ["Grants Skill: Dominate"]
+    helps: { goals: [Minion], atTimes: true }
+    fitsWhen:
+      en: "You want slain monsters to fight for you."
+      de: "Du willst, dass getötete Monster für dich kämpfen."
+    needs:
+      en: "You have to curse monsters and kill them while the Curse lasts."
+      de: "Du musst Monster verfluchen und töten, solange der Fluch anhält."
+    drawback:
+      en: "They only fight for you for a short time."
+      de: "Sie kämpfen nur kurze Zeit für dich."
+    sources: ["skill:Dominate"]
+
+  # --- Titan ---
+  - nodeId: 59540
+    name: Mountain Splitter
+    lines:
+      - "Every Third Slam skill that doesn't create Fissures which you use yourself causes 3 additional Aftershocks ahead and to each side of the initial area"
+    helps: { skills: [skill.slam] }
+    fitsWhen:
+      en: "You use Slams yourself. Every third one covers a much larger area."
+      de: "Du nutzt selbst Slams. Jeder dritte deckt eine viel größere Fläche ab."
+    drawback:
+      en: "Does not work with Slams that create Fissures or that Totems use."
+      de: "Wirkt nicht bei Slams, die Spalten erzeugen oder von Totems kommen."
+  - nodeId: 60634
+    name: Colossal Capacity
+    lines: ["Carry a Chest which adds 20 Inventory Slots"]
+    fitsWhen:
+      en: "You want to carry more loot. It does not change your skills or your defences."
+      de: "Du willst mehr Beute tragen. An deinen Skills und deiner Verteidigung ändert sich nichts."
+
+  # --- Warbringer ---
+  - nodeId: 6127
+    name: Jade Heritage
+    lines:
+      - "Gain a stack of Jade every second"
+      - "Grants Skill: Encase in Jade"
+    helps: { pillars: [mitigation] }
+    fitsWhen:
+      en: "You want to take less Physical damage. You can turn the Jade into Guard before a heavy Hit."
+      de: "Du willst weniger physischen Schaden erleiden. Vor einem schweren Treffer kannst du die Jade in Wache umwandeln."
+    needs:
+      en: "10 seconds for all stacks. More maximum Life means more Guard."
+      de: "10 Sekunden für alle Stapel. Mehr maximales Leben bedeutet mehr Wache."
+    drawback:
+      en: "Encase in Jade uses up the stacks, and you gain no new ones while you have Guard."
+      de: "„Einschließen in Jade“ verbraucht die Stapel, und solange du Wache hast, erhältst du keine neuen."
+    sources: ["skill:AscendancyEncasedInJade", "https://poe2db.tw/us/Jade"]
+  - nodeId: 47097
+    name: Warcaller's Bellow
+    lines:
+      - "Warcries Explode Corpses dealing 25% of their Life as Physical Damage"
+      - "Warcries do not expend their Cooldown when used"
+    helps: { skills: [skill.warcry] }
+    fitsWhen:
+      en: "You use Warcries. You can repeat them at once, and they make Corpses explode."
+      de: "Du nutzt Kriegsschreie. Du kannst sie sofort wiederholen, und sie lassen Leichen explodieren."
+    needs:
+      en: "Corpses nearby for the explosions."
+      de: "Leichen in der Nähe für die Explosionen."
+    drawback:
+      en: "The explosions use up Corpses that other skills may need."
+      de: "Die Explosionen verbrauchen Leichen, die andere Skills brauchen könnten."
+
+  # --- Shaman ---
+  - nodeId: 28745
+    name: Bringer of the Apocalypse
+    lines: ["Grants Skill: Apocalypse"]
+    requires: [[damage.Elemental]]
+    helps: { goals: [Fire, Cold, Lightning], atTimes: true }
+    fitsWhen:
+      en: "Your Hits deal Elemental damage. They build Glory for 12 seconds of hail, meteors and lightning."
+      de: "Deine Treffer verursachen Elementarschaden. Sie bauen Ruhm auf für 12 Sekunden Hagel, Meteore und Blitze."
+    needs:
+      en: "100 Glory for each use."
+      de: "100 Ruhm für jeden Einsatz."
+    drawback:
+      en: "Not active all the time. You cannot gain Glory for it while it lasts."
+      de: "Nicht dauerhaft aktiv. Solange es wirkt, erhältst du dafür keinen Ruhm."
+    sources: ["skill:Apocalypse", "keyword:Glory"]
+
+  # --- Master at Arms: Traditions of Combat ---
+  - nodeId: 34566
+    name: Maraketh Artefacts
+    lines:
+      - "Cold Damage from Hits also Contributes to Flammability and Ignite Magnitudes"
+      - "15% increased Strength"
+    helps: { skills: [damage.Cold], pillars: [lifePool] }
+    fitsWhen:
+      en: "Your Hits deal Cold damage and should also Ignite. More Strength gives every build some Life."
+      de: "Deine Treffer verursachen Kälteschaden und sollen auch entzünden. Mehr Stärke gibt jedem Build etwas Leben."
+    needs:
+      en: "Sand Disks for the Wind Blades. The planner does not rate those."
+      de: "Sandscheiben für die Windklingen. Diese bewertet der Planer nicht."
+    sources: ["keyword:Strength"]
+  - nodeId: 34566
+    name: Vaal Artefacts
+    lines:
+      - "10% chance to Aggravate Bleeding on targets you Hit with Attacks"
+      - "Martial Weapons have 30% reduced Attribute Requirements"
+      - "Life Leech recovers based on your Fire damage as well as Physical damage"
+    helps: { skills: [mechanic.Bleed], pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "Your attacks make enemies Bleed, or you Leech Life and deal Fire damage."
+      de: "Deine Angriffe lassen Gegner bluten, oder du raubst Leben und verursachst Feuerschaden."
+    needs:
+      en: "Life Leech from another source."
+      de: "Lebensraub aus einer anderen Quelle."
+    sources: ["keyword:Aggravate"]
+  - nodeId: 34566
+    name: Karui Artefacts
+    lines:
+      - "+200 to maximum Life"
+      - "Attacks gain added Physical damage equal to 15% of their Life Cost"
+      - "Using a Mana Flask grants Guard equal to 100% of Flask's recovery amount for 4 seconds"
+    helps: { pillars: [lifePool, mitigation] }
+    fitsWhen:
+      en: "You want to survive longer. You gain Life, and Guard whenever you use a Mana Flask."
+      de: "Du willst länger überleben. Du erhältst Leben und bei jeder Mana-Flask Wache."
+    needs:
+      en: "Attacks that cost Life for the added damage."
+      de: "Angriffe, die Leben kosten, für den zusätzlichen Schaden."
+    sources: ["keyword:Guard"]

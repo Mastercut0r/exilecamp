@@ -29,12 +29,15 @@ export const PASSIVE_SKILL_TOPICS = [
   "grenade",
   "hazard",
   "herald",
+  "limitedElemental",
   "melee",
   "minion",
   "offering",
   "plant",
   "projectile",
   "ranged",
+  "remnant",
+  "repeatableSpell",
   "sandDisk",
   "slam",
   "spell",
@@ -86,6 +89,10 @@ export interface BuildTraits {
   readonly traces: ReadonlySet<string>;
   readonly mechanics: ReadonlySet<MechanicTag>;
   readonly hasDamagingSpell: boolean;
+  /** An Elemental Skill with a Limit, e.g. Orb of Storms. */
+  readonly hasLimitedElemental: boolean;
+  /** A Spell that can Echo or Repeat. */
+  readonly hasRepeatableSpell: boolean;
   /**
    * Something in the build empowers an attack. For a slot: its attack is empowered, or it could be
    * if the build empowers none yet.
@@ -119,6 +126,8 @@ export function collectBuildTraits({
       [...resolved.produces, ...resolved.consumes].map((m) => m.mechanic),
     );
     let hasDamagingSpell = false;
+    let hasLimitedElemental = false;
+    let hasRepeatableSpell = false;
     const added = resolved.activeSupports.flatMap((support) => [
       ...support.tags,
       ...support.addSkillTypes,
@@ -146,6 +155,10 @@ export function collectBuildTraits({
       hasDamagingSpell ||=
         own.has("spell") &&
         ["hit", "damage", "damageovertime"].some((type) => own.has(type));
+      hasLimitedElemental ||=
+        own.has("limit") && ["cold", "fire", "lightning"].some((type) => own.has(type));
+      hasRepeatableSpell ||=
+        own.has("spell") && ["cascadable", "multicastable"].some((type) => own.has(type));
     }
     for (const type of slotTraces) traces.add(type);
     for (const mechanic of slotMechanics) mechanics.add(mechanic);
@@ -154,6 +167,8 @@ export function collectBuildTraits({
       traces: slotTraces,
       mechanics: slotMechanics,
       hasDamagingSpell,
+      hasLimitedElemental,
+      hasRepeatableSpell,
       hasEmpoweredAttack: empoweredSlotIds.has(slot.id),
       slots: EMPTY_SLOTS,
     });
@@ -163,6 +178,8 @@ export function collectBuildTraits({
     traces,
     mechanics,
     hasDamagingSpell: [...slots.values()].some((s) => s.hasDamagingSpell),
+    hasLimitedElemental: [...slots.values()].some((s) => s.hasLimitedElemental),
+    hasRepeatableSpell: [...slots.values()].some((s) => s.hasRepeatableSpell),
     hasEmpoweredAttack: empowered.size > 0,
     slots,
   };
@@ -170,7 +187,13 @@ export function collectBuildTraits({
 
 /** Any of these skill types or tags means that the build can use the topic. */
 const SKILL_TOPIC_TRACES: Readonly<
-  Record<Exclude<PassiveSkillTopic, "damagingSpell" | "empoweredAttack">, readonly string[]>
+  Record<
+    Exclude<
+      PassiveSkillTopic,
+      "damagingSpell" | "empoweredAttack" | "limitedElemental" | "repeatableSpell"
+    >,
+    readonly string[]
+  >
 > = {
   allies: [],
   area: ["area"],
@@ -205,6 +228,8 @@ const SKILL_TOPIC_TRACES: Readonly<
   plant: ["plant"],
   projectile: ["projectile"],
   ranged: ["rangedattack", "bow", "crossbowskill", "projectile"],
+  /** Creates objects that the player walks over, e.g. Elemental Infusions. */
+  remnant: ["generatesremnants"],
   sandDisk: ["createssanddisk"],
   slam: ["slam"],
   spell: ["spell"],
@@ -264,6 +289,8 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
   const skillTopic = value as PassiveSkillTopic;
   if (skillTopic === "damagingSpell") return build.hasDamagingSpell;
   if (skillTopic === "empoweredAttack") return build.hasEmpoweredAttack;
+  if (skillTopic === "limitedElemental") return build.hasLimitedElemental;
+  if (skillTopic === "repeatableSpell") return build.hasRepeatableSpell;
   if (skillTopic === "allies") {
     return (["minion", "companion", "totem"] as const).some((ally) =>
       hasAny(SKILL_TOPIC_TRACES[ally]),
