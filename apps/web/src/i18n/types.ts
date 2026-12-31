@@ -170,6 +170,7 @@ export interface UiMessages {
     readonly downloadButton: string;
     readonly copyButton: string;
     readonly copiedFeedback: string;
+    readonly copyError: string;
     readonly noActiveBuildToExport: string;
     readonly importHint: string;
     readonly uploadFileButton: string;

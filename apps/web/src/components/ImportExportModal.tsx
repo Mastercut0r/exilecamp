@@ -38,7 +38,9 @@ export function ImportExportModal({
   >([]);
   const [fileError, setFileError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const exportTextRef = useRef<HTMLTextAreaElement | null>(null);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -61,10 +63,15 @@ export function ImportExportModal({
     if (!exportedJson) return;
     try {
       await navigator.clipboard.writeText(exportedJson);
+      setCopyFailed(false);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Clipboard API may be unavailable in restricted contexts; ignore silently.
+      // No clipboard access (blocked or insecure context): select the text for manual copying.
+      setCopied(false);
+      setCopyFailed(true);
+      exportTextRef.current?.focus();
+      exportTextRef.current?.select();
     }
   }
 
@@ -167,7 +174,14 @@ export function ImportExportModal({
                   </Button>
                 </div>
 
+                {copyFailed && (
+                  <Callout tone="crimson" role="alert">
+                    {messages.importExport.copyError}
+                  </Callout>
+                )}
+
                 <textarea
+                  ref={exportTextRef}
                   readOnly
                   rows={12}
                   value={exportedJson}
