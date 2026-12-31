@@ -287,6 +287,78 @@ describe("gain by area", () => {
   });
 });
 
+describe("extra hits (#275)", () => {
+  const area = (skillId: string, supportName: string, role: SkillFocus, name: string) =>
+    gain(skillId, supportName, role).areas.find((entry) => entry.area === name);
+
+  it("counts cascades as further targets, never as more damage to one", () => {
+    // Area 0.8 × (1 + 2 cascades × 0.5 × 0.8), damage -30% on every target.
+    expect(gain("FlameWall", "Spell Cascade", "clear").primary).toEqual({
+      area: "area", reason: "additionalHits", percent: 44,
+    });
+    expect(area("FlameWall", "Spell Cascade", "clear", "damage")).toMatchObject({
+      reason: "netLessDamage", percent: -30,
+    });
+    expect(gain("FlameWall", "Spell Cascade", "payoff").gainClass).toBe("none");
+  });
+
+  it("lets extra projectiles hit the same target only where the keywords allow it", () => {
+    // Crossbow: 0.75 × (1 + 2 × 0.5). Bow: every enemy is hit once.
+    expect(area("ClusterGrenade", "Multishot II", "payoff", "damage")).toMatchObject({
+      reason: "additionalHits", percent: 50,
+    });
+    expect(area("IceShot", "Multishot II", "payoff", "damage")).toMatchObject({
+      reason: "netLessDamage", percent: -25,
+    });
+    // Fired in a circle, not at one target.
+    expect(area("ExplosiveShot", "Burst Nova", "payoff", "damage")).toMatchObject({
+      reason: "netLessDamage", percent: -50,
+    });
+  });
+
+  it("measures extra projectiles against those the skill already fires", () => {
+    expect(area("IceShot", "Multishot II", "clear", "area")?.percent).toBe(100);
+    expect(area("EyeOfWinter", "Multishot II", "clear", "area")?.percent).toBe(5);
+  });
+
+  it("applies drawbacks of forked, chained and branching hits only to those", () => {
+    expect(area("IceShot", "Fork", "clear", "damage")).toBeUndefined();
+    expect(area("IceShot", "Chain I", "clear", "damage")).toBeUndefined();
+    // 2 branches × 0.5 × 65% area × 70% damage
+    expect(gain("Entangle", "Branching Fissures II", "clear").areas).toEqual([
+      { area: "area", reason: "additionalHits", percent: 45.5 },
+    ]);
+  });
+
+  it("weighs a second explosion against the slower cooldown", () => {
+    const areas = gain("ExplosiveGrenade", "Payload").areas;
+    expect(areas).toContainEqual({ area: "damage", reason: "additionalHits", percent: 50 });
+    expect(areas).toContainEqual({ area: "speed", reason: "cooldown", percent: -70 });
+  });
+
+  it("names extra uses, limits and faster detonation without a number", () => {
+    expect(gain("AnimusExchange", "Second Wind II").primary?.reason).toBe("additionalUses");
+    expect(gain("FrostBomb", "Overabundance II", "setup").primary?.reason).toBe("higherLimit");
+    expect(gain("FrostBomb", "Short Fuse I", "setup").primary?.reason).toBe("fasterDetonation");
+    expect(gain("IceShot", "Spectral Volley", "clear").primary).toEqual({
+      area: "area", reason: "additionalHits",
+    });
+  });
+
+  it("keeps the hit itself unchanged in the variant comparison", () => {
+    const compare = (id: string) => evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: [id] }, supports, { skill: skill("IceShot") },
+    );
+    expect(compare("ForkSupport").damage.hitPercentDelta).toBe(0);
+    expect(compare("ForkSupport").aoeClear.hasFork).toBe(true);
+    const cascade = evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: ["SpellCascadeSupport"] }, supports, { skill: skill("FlameWall") },
+    );
+    expect(cascade.damage.hitPercentDelta).toBe(-30);
+    expect(cascade.aoeClear).toMatchObject({ areaPercentDelta: -20, score: 4 });
+  });
+});
+
 describe("damage types in the variant comparison", () => {
   const compare = (skillId: string, ...names: string[]) =>
     evaluateSupportVariant(

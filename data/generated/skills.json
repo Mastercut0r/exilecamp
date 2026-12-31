@@ -10568,6 +10568,7 @@
         }
       ],
       "produces": [
+        "Electrocute",
         "Ignite"
       ],
       "consumes": [],
@@ -15769,7 +15770,9 @@
           "de": "-0.1 Sekunden zur Aktivierungszeit"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -17303,7 +17306,9 @@
           ]
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -20678,7 +20683,9 @@
           "de": "Schaden als extra Blitzschaden gegen angeheftete Ziele: 10%"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -20783,7 +20790,9 @@
           ]
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -21801,7 +21810,9 @@
           "de": "40% mehr Elektrisierungsaufbau"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -55385,7 +55396,9 @@
           "de": "20% beschleunigte Abklingzeit-Rate"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -62254,7 +62267,9 @@
           "de": "20% beschleunigte Abklingzeit-Rate"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },
@@ -70205,7 +70220,9 @@
           "de": "40% verlängerte Fertigkeitseffektdauer"
         }
       ],
-      "produces": [],
+      "produces": [
+        "Electrocute"
+      ],
       "consumes": [],
       "isCurated": false
     },

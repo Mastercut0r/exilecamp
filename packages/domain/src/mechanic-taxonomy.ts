@@ -108,6 +108,14 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
       de: "Löst verzögerte Effekte wie Granaten, Spalten, Gaswolken oder Speere sofort zur Explosion aus.",
     },
   },
+  Electrocute: {
+    role: "standaloneEffect",
+    label: { en: "Electrocute", de: "Elektrisieren" },
+    summary: {
+      en: "Interrupts enemies and immobilises them for a few seconds once enough buildup from Lightning hits is reached.",
+      de: "Unterbricht Gegner und macht sie für einige Sekunden handlungsunfähig, sobald Blitztreffer genug aufgebaut haben.",
+    },
+  },
   Empower: {
     role: "standaloneEffect",
     label: { en: "Empower", de: "Ermächtigung" },

@@ -200,6 +200,12 @@ stehende Fall (`summary.ranking.deviations`)
   aber oft genutzt. Der Elementarschaden kommt dann von der Waffe. Das bleibt
   fehlender Kontext.
 
+**Nach #275** zählen zusätzliche Treffer und Einsätze mit. Die Lage verbessert sich im
+Schnitt von 0,39 auf 0,37 (95-%-Bereich über die Builds 0,01–0,03), die ersten 10 bleiben bei
+34 %. Spell Cascade steht bei Frost Bomb jetzt auf Platz 40–47 statt 128, Upheaval bei
+Entangle auf 5–6 statt 127 und Multishot bei Cluster Grenade auf 9 statt 155. Die Tabellen
+oben zeigen den Stand davor.
+
 **Messweise**
 
 - Jeder Slot wird so bewertet, als wäre er noch leer. Der übrige Plan bleibt

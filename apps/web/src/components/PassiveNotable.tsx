@@ -29,6 +29,8 @@ export interface PassiveNotableInfo {
     readonly tone: PassiveConditionTone;
     readonly text: string;
   };
+  /** Full sentences on states of the enemy that the benefit depends on. */
+  readonly enemyStates?: readonly string[];
   /** Indexes into `node.stats` that are drawbacks for this build. */
   readonly drawbackStatIndexes?: readonly number[];
 }
@@ -116,9 +118,30 @@ export interface PassiveNotableCardProps {
 const NOTABLE_TOOLTIP_CLASSES =
   "w-80 max-h-[calc(100dvh-24px)] overflow-y-auto";
 
+/** The benefit fits the build, but only works once the enemy is e.g. frozen. */
+export function PassiveEnemyStates({ texts }: { readonly texts: readonly string[] }) {
+  const { glyph, className } = CONDITION_STYLES.situational;
+  return texts.map((text) => (
+    <p
+      key={text}
+      data-testid="passive-enemy-state"
+      className={`text-xs leading-relaxed ${className}`}
+    >
+      <span aria-hidden="true">{glyph} </span>
+      {text}
+    </p>
+  ));
+}
+
 /** Tooltip content; usable standalone, e.g. for targets in an SVG route plan. */
 export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
-  const { node, reason, condition, drawbackStatIndexes = [] } = info;
+  const {
+    node,
+    reason,
+    condition,
+    enemyStates = [],
+    drawbackStatIndexes = [],
+  } = info;
   const messages = getUiMessages(locale);
   const copy = messages.passiveNotable;
   const displayName = getDisplayName(node, locale);
@@ -198,6 +221,8 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
           {condition.text}
         </p>
       )}
+
+      <PassiveEnemyStates texts={enemyStates} />
     </div>
   );
 }

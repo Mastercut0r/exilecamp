@@ -393,6 +393,34 @@ export const INLINE_INGAME_KEYWORD_RULES: readonly InlineKeywordRule[] = [
     },
   },
   {
+    keywordId: "Immobilised",
+    phrases: {
+      en: ["immobilised", "immobilise"],
+      de: [
+        "immobilisiert",
+        "immobilisierte",
+        "immobilisierten",
+        "immobilisierter",
+        "immobilisiertes",
+      ],
+    },
+  },
+  {
+    keywordId: "Electrocute",
+    phrases: {
+      en: ["electrocuting", "electrocution", "electrocuted", "electrocutes", "electrocute"],
+      de: [
+        "Elektrisieren",
+        "elektrisieren",
+        "elektrisiert",
+        "elektrisierte",
+        "elektrisierten",
+        "elektrisierter",
+        "elektrisiertes",
+      ],
+    },
+  },
+  {
     keywordId: "Chill",
     phrases: {
       en: ["chilling", "chilled", "chills", "chill"],

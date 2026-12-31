@@ -460,6 +460,20 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(lineageSupports.every((s) => Boolean(s.iconPath))).toBe(true);
   });
 
+  it("knows a benefit for every regular support with less damage, speed or area (#275)", async () => {
+    // Checked by hand, reasons in docs/SUPPORT_EVIDENCE.md, section "Zusätzliche Treffer".
+    const open = [
+      "MultiTrapSupport", "SkitterbotsSupport", "SplinteringTotemSupport",
+      "SplinteringTotemSupportTwo", "WallFortress", "WallFortressTwo",
+    ];
+    const { supports } = await readGeneratedJson<GeneratedSupportsDataset>("supports.json");
+    const withoutBenefit = supports
+      .filter((support) => !support.isLineage && support.effects.length === 0 &&
+        support.drawbacks.some(({ kind }) => /^less(?:Damage|Speed|Area)$/.test(kind)))
+      .map((support) => support.id);
+    expect(withoutBenefit.sort()).toEqual(open);
+  });
+
   it("passes curated YAML schema and referential integrity validation", async () => {
     const config = resolveSyncConfig([]);
     const result = await runValidateCurated(config);

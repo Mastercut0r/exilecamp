@@ -15,6 +15,7 @@ const MECHANIC_LABELS: Readonly<Record<MechanicTag, LocalizedText>> = {
   Curse: { en: "Curse", de: "Fluch" },
   Daze: { en: "Daze", de: "Benommenheit" },
   Detonate: { en: "Detonate", de: "Detonation" },
+  Electrocute: { en: "Electrocute", de: "Elektrisieren" },
   Empower: { en: "Empower", de: "Ermächtigung" },
   EnduranceCharge: { en: "Endurance Charge", de: "Ausdauer-Ladung" },
   Exposure: { en: "Exposure", de: "Exposure" },

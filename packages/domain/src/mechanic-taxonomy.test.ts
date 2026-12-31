@@ -10,12 +10,12 @@ import {
 } from "./mechanic-taxonomy.js";
 
 describe("MECHANIC_TAXONOMY", () => {
-  it("covers all 26 MechanicTags with deterministic role metadata and EN/DE texts", () => {
+  it("covers all 27 MechanicTags with deterministic role metadata and EN/DE texts", () => {
     const taxonomyKeys = Object.keys(MECHANIC_TAXONOMY).sort((a, b) =>
       a.localeCompare(b, "en"),
     );
     expect(taxonomyKeys).toEqual([...MECHANIC_TAGS]);
-    expect(taxonomyKeys).toHaveLength(26);
+    expect(taxonomyKeys).toHaveLength(27);
 
     for (const mechanic of MECHANIC_TAGS) {
       const entry = getMechanicTaxonomy(mechanic);

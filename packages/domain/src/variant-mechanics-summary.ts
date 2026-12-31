@@ -33,6 +33,10 @@ export type MechanicSummaryBucketId =
   | "fork"
   | "pierce"
   | "aftershock"
+  | "additionalHits"
+  | "additionalUses"
+  | "higherLimit"
+  | "fasterDetonation"
   | "mana"
   | "addedCooldown"
   | "armourBreak"
@@ -125,6 +129,10 @@ const BUCKET_PRIORITY: Readonly<Record<MechanicSummaryBucketId, number>> = {
   fork: 110,
   pierce: 120,
   aftershock: 130,
+  additionalHits: 85,
+  additionalUses: 132,
+  higherLimit: 133,
+  fasterDetonation: 134,
   mana: 140,
   addedCooldown: 150,
   armourBreak: 160,
@@ -778,6 +786,23 @@ export function summarizeVariantEvaluationMechanics(
     );
   }
 
+  // Main effects without a number that could be summed up
+  for (const kind of [
+    "additionalHits", "additionalUses", "higherLimit", "fasterDetonation",
+  ] as const) {
+    const contributors = evaluation.resolvedSupports.flatMap((support) =>
+      support.effects
+        .filter((effect) => effect.kind === kind)
+        .map((effect) => fromSupportEffect(support, effect, "qualitative")),
+    );
+    if (contributors.length === 0) continue;
+    buckets.push(
+      buildBucket({
+        id: kind, glossaryKey: kind, tone: "positive", valueKind: "qualitative", contributors,
+      }),
+    );
+  }
+
   // Aftershock / Splash
   if (aftershockEntries.length > 0) {
     buckets.push(
@@ -1065,6 +1090,10 @@ const BUCKET_SHORT_LABELS: Readonly<
   fork: { en: "Fork", de: "Gabeln" },
   pierce: { en: "Pierce", de: "Durchb." },
   aftershock: { en: "Aftershock", de: "Nachbeben" },
+  additionalHits: { en: "Extra Hits", de: "Mehr Treffer" },
+  additionalUses: { en: "Extra Uses", de: "Mehr Einsätze" },
+  higherLimit: { en: "Limit", de: "Limit" },
+  fasterDetonation: { en: "Detonation", de: "Zündung" },
   mana: { en: "Mana", de: "Mana" },
   addedCooldown: { en: "CD", de: "CD" },
   armourBreak: { en: "Armour Break", de: "Rüstungsbr." },

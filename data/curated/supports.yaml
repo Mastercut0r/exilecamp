@@ -153,8 +153,8 @@ supports:
     intents:
       - clearAoe
     feelSummary:
-      en: "Wider projectile spread for effortless pack clear, trading away single-target hit power and speed."
-      de: "Breitere Projektilfächerung für entspanntes Pack-Clearen, dafür spürbar weniger Einzelschaden und Tempo."
+      en: "Wider projectile spread for effortless pack clear, trading away damage per projectile and speed."
+      de: "Breitere Projektilfächerung für entspanntes Pack-Clearen, dafür spürbar weniger Schaden pro Projektil und weniger Tempo."
 
   FistOfWarSupport:
     intents:
