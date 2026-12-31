@@ -60,7 +60,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     remnantsForAllies: "No gain for you: the Remnants affect Allies in your Presence instead.",
     remnantBuff: "Collecting a Remnant grants you a buff that makes cooldowns recover faster.",
     killExplosion:
-      "Helps against groups: slain enemies explode. The skill itself does not get stronger.",
+      "Helps against groups, because slain enemies explode. The skill itself does not get stronger.",
     survival: "Helps with survival or comfort.",
     unprovenTrigger:
       "The bonus needs a trigger that this skill does not reliably provide.",
@@ -96,7 +96,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     remnantBuff:
       "Beim Einsammeln eines Überrests erhältst du einen Buff, durch den sich Abklingzeiten schneller erholen.",
     killExplosion:
-      "Hilft gegen Gruppen: Getötete Gegner explodieren. Der Skill selbst wird nicht stärker.",
+      "Hilft gegen Gruppen, weil getötete Gegner explodieren. Der Skill selbst wird nicht stärker.",
     survival: "Hilft beim Überleben oder beim Komfort.",
     unprovenTrigger:
       "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
