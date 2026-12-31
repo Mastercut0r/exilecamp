@@ -151,6 +151,7 @@ describe("passives rated by hand (#323)", () => {
     ["Stormweaver", "Multiplying Squalls", "Orb of Storms", "Arc"],
     ["Stormweaver", "Storm's Recollection", "Frost Bomb", "Fireball"],
     ["Chronomancer", "Now and Again", "Fireball", "Incinerate"],
+    ["Chronomancer", "Unbound Encore", "Frost Bomb", "Spark"],
     ["Titan", "Mountain Splitter", "Earthquake", "Lightning Arrow"],
   ])("%s: %s helps %s, but not %s", (ascendancyName, name, helped, other) => {
     const fit = rate(ascendancyName, name, [helped, other]);
