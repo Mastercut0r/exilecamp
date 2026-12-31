@@ -89,7 +89,7 @@ export const PASSIVE_REASON_CODES = [
   "passive.matchesPrimaryGoal",
   "passive.matchesGoal",
   "passive.situational",
-  "passive.alsoEmpoweredAttacks",
+  "passive.alsoAtTimes",
   "passive.missingCondition",
   "survival.matchesGoal",
   "survival.supportsPillar",
@@ -2348,6 +2348,23 @@ function compareRankedEntries(a: RankedNodeEntry, b: RankedNodeEntry): number {
   return a.fit.nodeId - b.fit.nodeId;
 }
 
+/** The English condition of a stat line, e.g. "if you've been Hit Recently". */
+export function quoteCondition(
+  text: string,
+  conditions: readonly PassiveCondition[],
+): string {
+  const clause = text.match(
+    /\b(?:while|if|when|against|after|during|per(?!\s+second\b)|for\s+each|on\s+kill)\b.*$/i,
+  )?.[0];
+  // In "Skills used while Readied have 10% increased ..." the condition ends before the effect.
+  if (clause) return clause.replace(/^(while\s+Readied)\s.*$/i, "$1");
+  const value = conditions.find((c) => c.value !== undefined)?.value ?? "";
+  const start = text.toLowerCase().indexOf(value.toLowerCase());
+  return start < 0 || value === ""
+    ? text
+    : text.slice(start, start + value.length);
+}
+
 /**
  * Evaluates all main-tree Notables & Keystones against the active BuildPlan's
  * skills, active support variants, macro combos, and profile priorities.
@@ -2429,14 +2446,14 @@ export function assessPassives(
     });
 
     let sentences: readonly PassiveSentence[] | undefined;
-    const reaches = (line: ParsedPassiveStatLine, { slot }: ResolvedSlotProfile) => {
-      sentences ??= analyzePassiveSentences(node.stats, effectiveLines, traits);
-      return sentences.some(
+    const getSentences = () =>
+      (sentences ??= analyzePassiveSentences(node.stats, effectiveLines, traits));
+    const reaches = (line: ParsedPassiveStatLine, { slot }: ResolvedSlotProfile) =>
+      getSentences().some(
         (sentence) =>
           sentence.statIndexes.includes(line.statIndex) &&
           reachesSlot(sentence, slot.id, traits),
       );
-    };
 
     const drawbacks: number[] = [];
     const allConditions: PassiveCondition[] = [];
@@ -2667,19 +2684,23 @@ export function assessPassives(
         });
       }
       // "Warcry Skills have ..." always helps, "Empowered Attacks deal ..." other skills at times.
-      const empoweredSlotIds = situationalBenefits
-        .filter(
-          ({ slotId, statIndex }) =>
-            !distinctSlotIds.has(slotId) &&
-            effectiveLines.some(
-              (line) => line.statIndex === statIndex && isAboutEmpoweredAttacks(line),
-            ),
-        )
-        .map(({ slotId }) => slotId);
-      if (empoweredSlotIds.length > 0) {
+      const alsoAtTimes = new Map<string, Set<string>>();
+      for (const { slotId, statIndex } of situationalBenefits) {
+        if (distinctSlotIds.has(slotId)) continue;
+        const { line, text } = getSentences().find(({ statIndexes }) =>
+          statIndexes.includes(statIndex),
+        )!;
+        const condition = quoteCondition(
+          text,
+          line.conditions.filter(({ state }) => state === "situational"),
+        );
+        const slotIds = alsoAtTimes.get(condition) ?? new Set();
+        alsoAtTimes.set(condition, slotIds.add(slotId));
+      }
+      for (const [condition, slotIds] of alsoAtTimes) {
         reasons.push({
-          code: "passive.alsoEmpoweredAttacks",
-          params: { slotIds: [...new Set(empoweredSlotIds)].join() },
+          code: "passive.alsoAtTimes",
+          params: { slotIds: [...slotIds].join(), condition },
         });
       }
     } else if (status === "wouldFit") {

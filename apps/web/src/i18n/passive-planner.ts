@@ -566,12 +566,15 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Matches your primary ${getFocusTagLabel(goal, locale)} goal.`,
   "passive.matchesGoal": describeGoal,
   "passive.situational": describeSituation,
-  "passive.alsoEmpoweredAttacks": ({ slotIds = "" }, { locale, skillNameBySlotId }) => {
+  "passive.alsoAtTimes": (
+    { slotIds = "", condition = "" },
+    { locale, skillNameBySlotId },
+  ) => {
     const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
     const skills = describeSkills({ locale, skillNames: [...new Set(names)] });
     return locale === "de"
-      ? `Stärkt zeitweise auch ${skills} („${EMPOWERED_ATTACKS}“).`
-      : `At times also boosts ${skills} (“${EMPOWERED_ATTACKS}”).`;
+      ? `Stärkt zeitweise auch ${skills} („${condition}“).`
+      : `At times also boosts ${skills} (“${condition}”).`;
   },
   "passive.missingCondition": describeMissingReason,
   "survival.matchesGoal": describeGoal,

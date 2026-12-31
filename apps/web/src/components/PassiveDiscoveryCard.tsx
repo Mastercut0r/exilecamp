@@ -180,10 +180,10 @@ export function buildPassiveCardView({
   const goals = reasons.filter((r) =>
     /\.matches(?:Primary)?Goal$/.test(r.code),
   );
-  const also = reasons.find((r) => r.code === "passive.alsoEmpoweredAttacks");
+  const also = reasons.filter((r) => r.code === "passive.alsoAtTimes");
   const headline =
     main &&
-    [main, ...(also ? [also] : [])]
+    [main, ...also]
       .map((reason) => describeReason(reason, context))
       .join(" ");
   const goalLabels = (survivalFit?.matchedGoals ?? []).map((goal) =>
