@@ -78,6 +78,10 @@ export interface SupportAreaGain {
   readonly share?: number;
   /** Extra damage the skill already has, if it noticeably lowers this gain. */
   readonly reducedBy?: readonly DamageGainSource[];
+  /** Extra damage the skill already has, if it noticeably raises this gain. */
+  readonly raisedBy?: readonly DamageGainSource[];
+  /** Increased damage from the tree noticeably lowers this gain. */
+  readonly reducedByTreeIncrease?: true;
 }
 
 /** Rough, explainable gain for one skill. Not a DPS estimate. */
@@ -121,6 +125,20 @@ const UNQUANTIFIED_SHARE = 0.6;
 const PENETRATION_SHARE = 0.85;
 /** Increased damage adds to other increases instead of multiplying. */
 const INCREASED_DAMAGE_SHARE = 0.4;
+
+/** Increased damage of the player's attacks, not of minions or thorns. */
+const ATTACK_INCREASE_STAT_RE = /(?:^|_)attack_damage_\+%/i;
+
+/**
+ * What increased damage is worth next to the increases from the tree. The flat
+ * share stands for 150% from all sources. The tree is only a part of them, so it
+ * replaces the share only where it alone gives more than that.
+ */
+function getIncreasedDamageShare(statId = "", treeAttackIncrease: number): number {
+  return ATTACK_INCREASE_STAT_RE.test(statId)
+    ? Math.min(INCREASED_DAMAGE_SHARE, 100 / (100 + treeAttackIncrease))
+    : INCREASED_DAMAGE_SHARE;
+}
 
 const INTENT_AREA: Readonly<Record<SupportIntent, SupportGainArea>> = {
   damage: "damage",
@@ -352,6 +370,8 @@ export interface SupportGainContext {
   readonly hasUnmetCondition: boolean;
   /** Extra damage the skill already has without the support. */
   readonly gainSources: readonly DamageGainSource[];
+  /** Increased damage that all attacks get from the tree, in percent. */
+  readonly treeAttackIncrease: number;
 }
 
 const DAMAGE_TYPES: readonly DamageElementTag[] = [
@@ -403,12 +423,16 @@ export interface DamageBonus {
 }
 
 /** Extra damage the skill already has without the support, e.g. from a buff. */
-export interface DamageGainSource extends DamageBonus {
+export type DamageGainSource = DamageBonus & {
   readonly gainedType: DamageElementTag;
-  readonly origin: "ownBuff" | "buildBuff";
-  /** Skill that grants the buff. */
-  readonly skillName: LocalizedText;
-}
+} & (
+    | {
+        readonly origin: "ownBuff" | "buildBuff";
+        /** Skill that grants the buff. */
+        readonly skillName: LocalizedText;
+      }
+    | { readonly origin: "passiveTree" }
+  );
 
 /** Reads the damage types of a stat and what its value means for an average hit. */
 export function readDamageBonus(
@@ -515,26 +539,30 @@ function getShareWithSources(
   return computeDamageFactor([{ percent: 0, types }], target, gainSources).shares[0] ?? 0;
 }
 
-/** From this loss in percentage points on, a source is worth naming. */
-const NOTICEABLE_LOSS = 1;
+/** From this change in percentage points on, a source is worth naming. */
+const NOTICEABLE_CHANGE = 1;
 
-/** Sources that noticeably lower a positive gain. Empty if there are none. */
-export function findReducingSources(
+/** Sources that noticeably lower or raise a positive gain. */
+export function findChangingSources(
   bonuses: readonly DamageBonus[],
   target: SkillDamageProfile,
   gainSources: readonly DamageGainSource[],
-): readonly DamageGainSource[] {
-  if (gainSources.length === 0) return [];
+): Pick<SupportAreaGain, "reducedBy" | "raisedBy"> {
+  if (gainSources.length === 0) return {};
   const getPercent = (sources: readonly DamageGainSource[]) =>
     (computeDamageFactor(bonuses, target, sources).factor - 1) * 100;
   const withAll = getPercent(gainSources);
   const withoutAny = getPercent([]);
-  if (withoutAny <= 0 || withoutAny - withAll < NOTICEABLE_LOSS) return [];
-  // Extra damage of the type a bonus works on raises its gain instead.
-  return gainSources.filter(
-    (source) =>
-      getPercent(gainSources.filter((other) => other !== source)) - withAll > 1e-9,
-  );
+  const loss = withoutAny - withAll;
+  const isReduced = loss >= NOTICEABLE_CHANGE && withoutAny > 0;
+  // Extra damage of the type a bonus works on raises its gain.
+  const isRaised = -loss >= NOTICEABLE_CHANGE && withAll > 0;
+  if (!isReduced && !isRaised) return {};
+  const sources = gainSources.filter((source) => {
+    const without = getPercent(gainSources.filter((other) => other !== source));
+    return (isReduced ? without - withAll : withAll - without) > 1e-9;
+  });
+  return isReduced ? { reducedBy: sources } : { raisedBy: sources };
 }
 
 /**
@@ -558,6 +586,8 @@ export function getDamageGainKind(
 function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   const { support, signals, target, skillLevels, hasUnprovenTrigger, gainSources } =
     context;
+  /** Percentage points that increased damage loses to the tree. */
+  let increaseLoss = 0;
   const { skill } = target;
   const table = skillLevels?.get(skill.grantedEffectId);
   const cooldownSeconds = readCooldownSeconds(table);
@@ -634,10 +664,14 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
         continue;
       }
       let percent = value;
-      if (kind === "increasedDamage") percent *= INCREASED_DAMAGE_SHARE;
+      const increasedShare = getIncreasedDamageShare(statId, context.treeAttackIncrease);
+      if (kind === "increasedDamage") percent *= increasedShare;
       const isLowLife = statId !== undefined && LOW_LIFE_STAT_RE.test(statId);
       if (isLowLife) percent *= LOW_LIFE_SHARE;
       else if (isConditional) percent *= conditionalShare;
+      if (kind === "increasedDamage") {
+        increaseLoss += percent * (INCREASED_DAMAGE_SHARE / increasedShare - 1);
+      }
       const bonus = readDamageBonus(kind, statId, percent);
       if (!isLowLife && !isConditional) {
         damageBonuses.push(bonus);
@@ -818,12 +852,14 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   if (damageReason) {
     // Rounded, so that exact class limits do not depend on float noise.
     const percent = Math.round((getFactor(damageBonuses) - 1) * 1e5) / 1e3;
-    const reducedBy = findReducingSources(damageBonuses, target, gainSources);
     gains.push({
       area: "damage",
       reason: percent < 0 ? "netLessDamage" : damageReason,
       percent,
-      ...(reducedBy.length > 0 ? { reducedBy } : {}),
+      ...findChangingSources(damageBonuses, target, gainSources),
+      ...(increaseLoss >= NOTICEABLE_CHANGE
+        ? { reducedByTreeIncrease: true as const }
+        : {}),
     });
   }
   if (speedPercent !== 0) {

@@ -46,6 +46,7 @@ import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
+import { usePlannedPassives } from "./state/use-planned-passives";
 import {
   formatWorkspaceTabHash,
   isShortcutTargetEditable,
@@ -66,6 +67,8 @@ import {
   type PersistedBuildsState,
   type RememberedSupportSlotsByBuildId,
 } from "./storage/build-storage";
+
+const SUPPORT_CATALOG = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
 
 const DevUiKitShowcase = import.meta.env.DEV
   ? lazy(() =>
@@ -188,6 +191,12 @@ function PlannerApp() {
       (slot) => slot.skillId !== undefined && skillsById.has(slot.skillId),
     ).length;
   }, [activeBuild, skillsById]);
+
+  const plannedPassives = usePlannedPassives(
+    activeBuild,
+    SUPPORT_CATALOG,
+    activeTab === "supports" || activeTab === "macro",
+  );
 
   const comboAnalysis = useMemo(
     () =>
@@ -529,6 +538,7 @@ function PlannerApp() {
                 onGoToProfile={() => selectWorkspaceTab("profile")}
                 catalog={catalog}
                 build={activeBuild}
+                plannedPassives={plannedPassives}
                 skills={POE2_SKILLS}
                 supports={POE2_SUPPORTS}
                 comboAnalysis={comboAnalysis ?? undefined}
@@ -600,6 +610,7 @@ function PlannerApp() {
               (activeWorkbenchSlot !== null && activeWorkbenchSkill !== null ? (
                 <SupportExplorerWorkbench
                   build={activeBuild}
+                  plannedPassives={plannedPassives}
                   slot={activeWorkbenchSlot}
                   skill={activeWorkbenchSkill}
                   skills={POE2_SKILLS}

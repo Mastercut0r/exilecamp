@@ -90,6 +90,7 @@ import {
   readGainSources,
   type GainBuff,
 } from "./damage-gain-sources.js";
+import type { PlannedPassiveBonuses } from "./passive-gain-sources.js";
 import { isExtraHitOnlyDrawback } from "./support-stat-rules.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 
@@ -228,6 +229,8 @@ export interface SupportExplorerBuildContext {
    * verified from structured skill & active-variant data.
    */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
+  /** Damage bonuses of the planned notables, see `collectPlannedPassiveBonuses`. */
+  readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
 export type SupportExplorerTargetFilter = "all" | "main" | "socketed";
@@ -582,6 +585,7 @@ interface ScoringContext {
   readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
   /** Extra damage that buffs of other slots grant. */
   readonly buildGainBuffs: readonly GainBuff[];
+  readonly passives: PlannedPassiveBonuses | undefined;
 }
 
 function buildScoringContext(
@@ -835,6 +839,7 @@ function buildScoringContext(
     externalBuildProducers,
     freezeBuildupSources,
     buildGainBuffs: collectBuildGainBuffs(buildContext, skillLevels),
+    passives: buildContext?.passives,
   };
 }
 
@@ -2826,7 +2831,14 @@ function scoreSupportForTarget(
     target,
     role: ctx.role,
     gemSkill,
-    gainSources: readGainSources(gemSkill, target, ctx.buildGainBuffs, ctx.skillLevels),
+    gainSources: readGainSources(
+      gemSkill,
+      target,
+      ctx.buildGainBuffs,
+      ctx.skillLevels,
+      ctx.passives,
+    ),
+    treeAttackIncrease: ctx.passives?.attackIncrease ?? 0,
     skillLevels: ctx.skillLevels,
     hasUnprovenTrigger:
       hasBlockingConflict ||

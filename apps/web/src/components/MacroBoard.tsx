@@ -13,6 +13,7 @@ import {
   type ComboLink,
   type MacroComboAnalysis,
   type MechanicTag,
+  type PlannedPassiveBonuses,
   type SkillArchetypeId,
   type SkillBoardCategory,
   type SkillDefinition,
@@ -33,6 +34,8 @@ interface MacroBoardProps {
   readonly onGoToProfile?: () => void;
   readonly catalog?: ProfilePlausibilityCatalogIndex;
   readonly build: BuildPlan;
+  /** Damage bonuses of the tree plan. Absent without any. */
+  readonly plannedPassives?: PlannedPassiveBonuses | undefined;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
   readonly comboAnalysis?: MacroComboAnalysis;
@@ -64,6 +67,7 @@ const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
 
 export function MacroBoard({
   build,
+  plannedPassives,
   onUpdateProfile,
   onGoToProfile,
   catalog: suppliedCatalog,
@@ -387,6 +391,7 @@ export function MacroBoard({
                     <SkillSlotCard
                       key={slot.id}
                       build={build}
+                      plannedPassives={plannedPassives}
                       slot={slot}
                       skill={
                         slot.skillId ? skillsById.get(slot.skillId) : undefined

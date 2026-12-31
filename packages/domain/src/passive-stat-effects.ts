@@ -505,3 +505,42 @@ export function readPassiveStatEffects(
       .map((name) => WEAPON_BY_FLAG[name]!),
   };
 }
+
+/** "Gain 8% of Damage as Extra Cold Damage" */
+export interface GainedDamage {
+  readonly percent: number;
+  readonly gainedType: PassiveDamageType;
+  /** Without it, damage of any type counts. */
+  readonly sourceType?: PassiveDamageType;
+  readonly reach: "all" | "attack" | "spell";
+}
+
+/** The player's extra damage in a stat line. Empty if a part of it has limits we cannot check. */
+export function readGainedDamage(
+  effects: readonly PassiveStatEffect[],
+): readonly GainedDamage[] {
+  const gains: GainedDamage[] = [];
+  for (const { actor, excludedSkillTypes, flags = [], skillTypes, ...effect } of effects) {
+    const offense = findMeaning(effect)?.offense?.[0];
+    if (offense?.kind !== "extraDamage" || !offense.damageType) continue;
+    const [flag, ...otherFlags] = flags;
+    if (
+      actor !== undefined ||
+      skillTypes ||
+      excludedSkillTypes ||
+      otherFlags.length > 0 ||
+      (flag !== undefined && flag !== "Attack" && flag !== "Spell") ||
+      effect.type !== "BASE" ||
+      typeof effect.value !== "number"
+    ) {
+      return [];
+    }
+    gains.push({
+      percent: effect.value,
+      gainedType: offense.damageType,
+      ...(offense.sourceDamageType ? { sourceType: offense.sourceDamageType } : {}),
+      reach: flag === "Attack" ? "attack" : flag === "Spell" ? "spell" : "all",
+    });
+  }
+  return gains;
+}

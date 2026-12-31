@@ -195,7 +195,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 | Zusätzlicher Strahl oder Projektil durch eine Stufe | Mitte zwischen „einer trifft“ und „alle treffen“ (Mondstrahl: 16 %) |
 | Bonus nur unter einer Bedingung | 80 %, bei fehlender Voraussetzung im Build 40 % |
 | Bonus nur bei niedrigem Leben | 40 % |
-| Erhöhter statt mehr Schaden | 40 % |
+| Erhöhter statt mehr Schaden | 40 %, siehe [Gain und erhöhter Schaden aus dem Skillbaum](#gain-und-erhöhter-schaden-aus-dem-skillbaum-287) |
 | Mehr maximaler Schaden (Heft) | 50 %, weil nur das obere Ende der Spanne steigt |
 | Weniger Schaden nur bei Wiederholungen (Unleash) | 0 %, die Wiederholungen kommen zum normalen Zauber dazu |
 | Zusätzliche Treffer durch einen Support | jeder zählt halb, siehe [Zusätzliche Treffer](#zusätzliche-treffer-275) |
@@ -280,7 +280,7 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 - **Wann der Buff zählt:** Die Gemme ist ein zeitlich begrenzter Buff mit Gain-Wert, und der Zweit-Skill wird von ihr selbst ausgelöst (Skilltyp `InbuiltTrigger`). Das trifft derzeit auf Mondsegen, Blessing of Lunaris (53 % Kälte, nur Zauber) und Walking Calamity (30 % Feuer, auf allen Stufen gleich) zu. Bei Infernal Cry gilt der Bonus nur für verstärkte Angriffe, dort zählt er nicht.
 - **Gleiche Punktzahl:** „more“ steht vor Gain, weil es neben weiteren Gain-Quellen seinen vollen Wert behält. Andere Supports behalten ihren Platz.
 - **Ziel Einfrieren oder Unterkühlen:** Kältetreffer können beides von sich aus (Stichwörter `Freeze` und `Chill`). Für Zweit-Skills nennen die Daten das nicht. Ist eines davon als Ziel gewählt, bekommt ein Support, der es am Zweit-Skill verhindert, denselben Abzug wie bei einem Hauptskill. Ein Bedarf anderer Skills allein reicht dafür nicht.
-- **Noch nicht enthalten:** Gain aus Baum und Ausrüstung.
+- **Noch nicht enthalten:** Gain aus der Ausrüstung.
 
 ### Gain-Buffs anderer Skills im Build [#286](https://github.com/Mastercut0r/path-of-exile-2/issues/286)
 
@@ -301,5 +301,27 @@ Buffs aus anderen Skill-Slots zählen genauso als vorhandener Gain, aber nur ant
 - **Reichweite aus den Daten:** Der Stat-Name nennt sie (`all_damage`, `attack_damage` oder `spell_damage`). Enthält er weitere Einschränkungen, zählt der Buff nicht.
 - **Nicht belegte Bedingung:** Male (Freezing Mark, Voltaic Mark) brauchen ein eingefrorenes oder elektrisiertes Ziel, Walking Calamity braucht Glory. Mana Tempest, Oaksworn Flame und Archmage hängen von Standort oder Mana ab, Infernal Cry und Mantra of Destruction gelten nur für verstärkte Angriffe. Wie oft das zutrifft, sagen die Daten nicht. Diese Buffs zählen bei anderen Skills nicht.
 - **Diener und Totems:** Die Buffs gelten für den Spieler. Bei Skills, deren Schaden Diener oder Totems machen, zählen sie nicht.
-- **Hinweis auf der Karte:** Er erscheint, wenn die vorhandenen Quellen den Schadensgewinn um mindestens einen Prozentpunkt senken. Das gilt auch für den eigenen Buff.
+- **Hinweis auf der Karte:** Er erscheint, wenn die vorhandenen Quellen den Schadensgewinn um mindestens einen Prozentpunkt senken oder erhöhen. Das gilt auch für den eigenen Buff.
 - **Varianten-Vergleich:** Er nutzt dieselben Quellen. Bei reinen Buffs wie Mondsegen rechnet er mit dem ausgelösten Skill, weil der Buff selbst keinen Treffer macht.
+
+### Gain und erhöhter Schaden aus dem Skillbaum [#287](https://github.com/Mastercut0r/path-of-exile-2/issues/287)
+
+Auch Gain aus dem geplanten Skillbaum zählt als vorhandener Gain, und zwar voll, weil er immer gilt. Umsetzung in [passive-gain-sources.ts](../packages/domain/src/passive-gain-sources.ts).
+
+**Welche Notables zählen:** Nur Notables der Stufe „Muss“, die die empfohlene Route innerhalb des Punktelimits erreicht oder die der Import schon enthält. Die Route ist dieselbe wie im Baum-Planer.
+
+**Welche Zeilen zählen:** Nur von PoB2 gedeutete Zeilen (`statEffects`), die dem Spieler selbst gelten. Die einzige erlaubte Bedingung ist die Gestalt: „while Shapeshifted“ zählt bei Skills in Tiergestalt. Wie oft andere Bedingungen zutreffen, sagen die Daten nicht („while on Chilled Ground“, „against Frozen targets“, „while you have a Totem“, verbrauchte Ladungen). Ein zufälliges Element zählt zu je einem Drittel als Feuer, Kälte und Blitz.
+
+**Beispiel Mondstrahl:** Frozen Claw, Molten Claw, Electrified Claw (je 8 %) und Bond of the Owl (6 %) geben 30 % Gain, dazu kommen 59 % von Mondsegen.
+
+| Support am Mondstrahl | nur Mondsegen | mit Mondsegen und Baum |
+| --- | ---: | ---: |
+| Elementarfokus (25 % more) | +25 % | +25 % |
+| Kälte-Einstimmung (25 % Gain) | +15,7 % | (0,25 − 0,08) / 1,89 = +9 % |
+
+Der Gain allein ergäbe 0,25 / 1,89 = +13,2 %. Kälte-Einstimmung halbiert aber Feuer- und Blitzschaden, also auch die 16 %, die der Baum davon gibt.
+
+- **Totems und Kreaturen:** Totem-Skills profitieren laut Stichwort `Totem` in [keywords.json](../data/generated/keywords.json) von den Werten des Spielers, der Baum zählt für sie. Kreaturen und Gefährten haben eigene Werte, dort zählt er nicht.
+- **Erhöhter Schaden:** Die Pauschale von 40 % entspricht 150 % erhöhtem Schaden aus allen Quellen: 100 / (100 + 150). Ausrüstung und kleine Knoten kennt der Planer nicht, die Summe der Notables ist deshalb nur eine Untergrenze. Sie ersetzt die Pauschale erst, wenn sie allein über 150 % liegt. Darunter ist die Pauschale die bessere Schätzung.
+- **Was in diese Summe eingeht:** „Erhöht“ mit vergleichbarer Zahl geben derzeit nur Direstrike I und II. Sie wirken als Buff auf alle Angriffe. Deshalb zählen nur Boni, die jeder Angriff ohne Bedingung bekommt. Boni für eine Schadensart, Waffe oder Skillart bleiben außen vor. Upwelling erhöht den Schaden von Kreaturen und behält die Pauschale.
+- **Noch nicht enthalten:** Keystones, kleine Knoten, Aszendenz und Ausrüstung.

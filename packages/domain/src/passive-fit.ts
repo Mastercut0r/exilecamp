@@ -564,7 +564,7 @@ export function extractSkillWeapons(skill: SkillDefinition): Set<string> {
   return weapons;
 }
 
-function extractSkillForms(skill: SkillDefinition): Set<string> {
+export function extractSkillForms(skill: SkillDefinition): Set<string> {
   const forms = new Set<string>();
   const typesLower = normalizeLowerSet(skill.skillTypes);
   const tagsLower = normalizeLowerSet(skill.tags);

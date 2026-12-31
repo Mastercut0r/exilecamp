@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isDamageBonusNotable } from "../../packages/domain/src/passive-gain-sources";
 import { isProfileResourcePassive } from "../../packages/domain/src/profile-resources";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -79,7 +80,7 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       }
       if (id === RESOLVED_VIRTUAL_CLASSES_ID) {
         const raw = readFileSync(TREE_JSON_PATH, "utf8");
-        const parsed = JSON.parse(raw) as { classes: unknown; nodes: import("@poe2-planner/domain").PassiveNode[] };
+        const parsed = JSON.parse(raw) as import("@poe2-planner/domain").GeneratedTreeDataset;
         const passives = parsed.nodes
           .filter(isProfileResourcePassive)
           .map(({ id, name, stats, ascendancyName }) => ({
@@ -88,7 +89,10 @@ function poe2DataVirtualModulesPlugin(): Plugin {
             stats,
             ascendancyName,
           }));
-        return `export const POE2_PASSIVES = ${JSON.stringify(passives)}; export const POE2_CLASSES = ${JSON.stringify(parsed.classes)};\n`;
+        const damageNotableIds = parsed.nodes
+          .filter((node) => isDamageBonusNotable(node, parsed.statEffects))
+          .map(({ id }) => id);
+        return `export const POE2_DAMAGE_NOTABLE_IDS = ${JSON.stringify(damageNotableIds)}; export const POE2_PASSIVES = ${JSON.stringify(passives)}; export const POE2_CLASSES = ${JSON.stringify(parsed.classes)};\n`;
       }
       if (id === RESOLVED_VIRTUAL_TREE_ID) {
         // Only ever imported dynamically. Parsing JSON is faster than a huge object literal.
