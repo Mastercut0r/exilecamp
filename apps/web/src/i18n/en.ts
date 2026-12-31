@@ -224,6 +224,8 @@ export const EN_MESSAGES: UiMessages = {
     downloadButton: "Download .json",
     copyButton: "Copy JSON",
     copiedFeedback: "Copied!",
+    copyError:
+      "Could not access the clipboard. The JSON below is selected: copy it manually or download the file.",
     noActiveBuildToExport: "Create or select a build first to export it.",
     importHint:
       "Upload a .json build file or paste JSON below. Invalid files are rejected safely.",
