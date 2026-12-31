@@ -236,6 +236,12 @@ function collectExplainedStatIds(
           "surpassing_chance_x%_to_gain_endurance_charge_per_monster_power_on_heavy_stun",
         );
         break;
+      case "heavyStunDamageBuff":
+        covered.add("support_fury_buff_grant_%_added_physical_damage");
+        covered.add(
+          "support_stunning_magic_grant_spell_damage_+%_final_buff_on_heavy_stunning",
+        );
+        break;
       case "fullArmourBreakEnduranceCharge":
         covered.add(
           "surpassing_chance_%_to_gain_endurance_charge_per_monster_power_on_full_armour_break",
@@ -456,8 +462,15 @@ export function evaluateSupportCardDisplay(input: {
   const suppressedGenericReasons = effectiveReasons.filter((reason) =>
     isGenericRankingReason(reason),
   );
-  const displayableReasons = effectiveReasons.filter((reason) =>
-    isDisplayableRankingReasonForSupport(reason, support),
+  // This condition already says which skill has to cause the stun.
+  const isSaidByCondition = (reason: SupportRankingReason) =>
+    effectCondition?.kind === "heavyStunDamageBuff" &&
+    reason.code === "unprovenSelfTriggerMechanic" &&
+    reason.mechanic === "Stun";
+  const displayableReasons = effectiveReasons.filter(
+    (reason) =>
+      isDisplayableRankingReasonForSupport(reason, support) &&
+      !isSaidByCondition(reason),
   );
   const rankingReason = selectPrimaryDisplayRankingReason(displayableReasons);
 

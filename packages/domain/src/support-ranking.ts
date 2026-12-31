@@ -374,6 +374,11 @@ export interface TargetSkillProfile {
   readonly blocksCastSpeedMod: boolean;
   readonly freezeBuildup: "none" | "possible" | "unknown";
   readonly freezesPrimed: boolean;
+  /**
+   * The skill Heavy Stuns enemies that are Primed for Stun. Boneshatter and Wing
+   * Blast do so although they build up no stun themselves (`cannot_heavy_stun`).
+   */
+  readonly heavyStunsPrimed: boolean;
   readonly empowersOnFrozenHit: boolean;
   readonly selfProduces: ReadonlySet<MechanicTag>;
   readonly skillMechanics: ReadonlySet<MechanicTag>;
@@ -998,6 +1003,8 @@ export function buildTargetSkillProfile(
     blocksCastSpeedMod,
     freezeBuildup,
     freezesPrimed,
+    heavyStunsPrimed:
+      skill.stats.includes("crushing_blow") && !socketedBlockedMechanics.has("Stun"),
     empowersOnFrozenHit: skill.stats.includes("wolf_warcry_apply_effect_on_freeze"),
     selfProduces,
     skillMechanics,
@@ -1345,9 +1352,9 @@ export function analyzeSupportRankingSignals(
 
   // --- Stun ---
   const hasSelfStunTrigger =
-    /\b(?:when (?:supported skills?|they|it|you) heavy stun|on (?:heavy )?stunning|heavy stun a target)\b/i.test(
+    /\b(?:when (?:supported skills?|they|it|you) heavy stun|on (?:heavy )?stunning|heavy stun a target|heav(?:y|ily) stunning a target)\b/i.test(
       desc,
-    ) || /_on_heavy_stun\b/.test(positiveStatIds);
+    ) || /_on_heavy_stun(?:ning)?\b/.test(positiveStatIds);
   if (hasSelfStunTrigger) {
     selfTriggerMechanics.add("Stun");
   }

@@ -359,6 +359,7 @@ export interface UiMessages {
         | "fireInfusionRing"
         | "eternalMark"
         | "heavyStunEnduranceCharge"
+        | "heavyStunDamageBuff"
         | "fullArmourBreakEnduranceCharge"
         | "heraldConvertedAttackPart"
         | "hitOnlyPartOverDoT"
@@ -374,6 +375,15 @@ export interface UiMessages {
       readonly heavyStunEnduranceCharge: (
         skill: string,
         hasKnockback: boolean,
+        state: "proven" | "uncertain" | "blocked",
+      ) => string;
+      readonly heavyStunDamageBuff: (
+        skill: string,
+        /** Empty if no skill of the gem can cause a stun. */
+        triggeredBy: readonly string[],
+        value: number,
+        bonus: "gainAsPhysical" | "moreSpellDamage",
+        durationSeconds: number,
         state: "proven" | "uncertain" | "blocked",
       ) => string;
       readonly fullArmourBreakEnduranceCharge: (

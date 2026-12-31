@@ -209,6 +209,15 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 
 **Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232). Der [Abgleich mit echten Builds](BUILD_AUDIT.md#support-ranking-gegen-echte-builds-233) zeigt, welche Wirkungen das Ranking noch übersieht.
 
+### Schadensbuffs durch schwere Betäubung [#311](https://github.com/Mastercut0r/path-of-exile-2/issues/311) · [#277](https://github.com/Mastercut0r/path-of-exile-2/issues/277)
+
+Überwältigende Wut und Practical Magic geben ihren Bonus erst, wenn eine unterstützte Fertigkeit einen Gegner schwer betäubt.
+
+- **Werte (Spieldaten):** Überwältigende Wut gibt 5 s lang 25 % des Schadens zusätzlich als physischen Schaden („Gain 25% of Damage as Physical Damage for 5 seconds on Heavy Stunning an enemy with Supported Skills“) und senkt den Betäubungsaufbau um 50 %. Practical Magic gibt 8 s lang 15 % bzw. 40 % mehr Zauberschaden.
+- **Auslöser:** Nur Treffer bauen Betäubung auf, und zwar nach Schaden (Spielbegriff „Schwere Betäubung“). Mondsegen selbst trifft nicht, nur sein Mondstrahl. Die Karte nennt deshalb den Skill, der betäuben muss.
+- **Ranking:** Wie oft ein Skill schwer betäubt, steht nicht in den Daten. Der Bonus gilt nur bei Skills als belegt, die vorbereitete Gegner („Primed for Stun“) schwer betäuben (`crushing_blow`), sonst als nicht bezifferbar. Mehr Zauberschaden zählt nur bei Zaubern.
+- **Betäuben ohne Aufbau:** Knochenbrechen und Wing Blast haben neben `crushing_blow` auch `cannot_heavy_stun`, bauen also selbst keine Betäubung auf. Ihre Beschreibungen sagen beide, dass vorbereitete Gegner trotzdem schwer betäubt werden.
+
 ### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/path-of-exile-2/issues/275)
 
 Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides zählt zusammen. Die Frage ist, ob ein zusätzlicher Treffer **dasselbe Ziel** trifft oder nur **weitere Ziele** erreicht.

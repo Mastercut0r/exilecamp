@@ -461,12 +461,29 @@ export const EN_MESSAGES: UiMessages = {
           return `${skill} cannot inflict a Heavy Stun itself, so it cannot trigger the chance for an Endurance Charge.`;
         }
         if (state === "proven") {
-          return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun.`;
+          return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun. The enemy must be Primed for Stun first.`;
         }
         const insufficient = hasKnockback
           ? "Knockback or an ordinary hit is not enough."
           : "An ordinary hit is not enough.";
         return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun itself. ${insufficient} Missing details in the skill text do not rule this out, but they cannot confirm it.`;
+      },
+      heavyStunDamageBuff: (skill, triggeredBy, value, bonus, durationSeconds, state) => {
+        const effect =
+          bonus === "gainAsPhysical"
+            ? `${value}% of your damage as extra Physical damage`
+            : `${value}% more Spell damage`;
+        if (state === "blocked") {
+          return `${skill} cannot inflict a Heavy Stun itself, so it cannot trigger the bonus (${effect}).`;
+        }
+        const names = new Intl.ListFormat("en", { type: "disjunction" }).format(triggeredBy);
+        const text = `Only when ${names} inflicts a Heavy Stun, you gain ${effect} for ${durationSeconds}s.`;
+        const noHit = triggeredBy.includes(skill)
+          ? ""
+          : ` ${skill} itself does not hit and cannot trigger this.`;
+        return state === "proven"
+          ? `${text}${noHit} The enemy must be Primed for Stun first.`
+          : `${text}${noHit} Hits build up stun based on their damage. The app cannot tell how often that is enough.`;
       },
       fullArmourBreakEnduranceCharge: (
         skill,
