@@ -9,7 +9,7 @@ export const DE_MESSAGES: UiMessages = {
     buildSelectorPlaceholder: "Build auswählen",
     newBuild: "Neues Build",
     importExport: "Import / Export",
-    importOnly: "JSON importieren",
+    importOnly: "Importieren",
     languageLabel: "Sprache",
   },
   navigation: {
@@ -76,9 +76,9 @@ export const DE_MESSAGES: UiMessages = {
       "Starte mit Klasse und Fokus-Tags. Alles wird automatisch lokal im Browser gespeichert und lässt sich als versioniertes JSON sichern.",
     createCardTitle: "Erstes Build anlegen",
     createCardSubtitle: "Wähle Name, Klasse und optional eine Aszendenz.",
-    orImportTitle: "Schon eine Build-Datei vorhanden?",
+    orImportTitle: "Schon ein Build vorhanden?",
     orImportDescription:
-      "Importiere einen zuvor exportierten Build-Plan (JSON, Schema v1), um direkt weiterzuarbeiten.",
+      "Übernimm deinen Charakter mit einem Export-Code aus Path of Building 2 oder importiere einen zuvor exportierten Build-Plan (JSON, Schema v1), um direkt weiterzuarbeiten.",
     openImportButton: "Build-JSON importieren",
   },
   createForm: {
@@ -218,7 +218,7 @@ export const DE_MESSAGES: UiMessages = {
     },
   },
   importExport: {
-    modalTitle: "Build-JSON importieren & exportieren",
+    modalTitle: "Builds importieren & exportieren",
     tabImport: "JSON importieren",
     tabExport: "JSON exportieren",
     exportHint:

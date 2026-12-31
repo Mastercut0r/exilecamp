@@ -14,6 +14,9 @@
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
+  "dependencies": {
+    "saxes": "^6.0.0"
+  },
   "devDependencies": {
     "vitest": "^3.2.7"
   }

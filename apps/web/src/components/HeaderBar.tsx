@@ -1,6 +1,7 @@
 import type { BuildPlan, SupportedLocale } from "@poe2-planner/domain";
 import type { ReactNode } from "react";
 import type { UiMessages } from "../i18n/messages";
+import type { ImportExportTab } from "./ImportExportModal";
 import { Button, SegmentedControl, Select } from "./ui";
 
 interface HeaderBarProps {
@@ -11,7 +12,7 @@ interface HeaderBarProps {
   readonly workspaceNav?: ReactNode;
   readonly onSelectBuild: (buildId: string) => void;
   readonly onOpenCreateModal: () => void;
-  readonly onOpenImportExport: (initialTab: "import" | "export") => void;
+  readonly onOpenImportExport: (initialTab: ImportExportTab) => void;
   readonly onChangeLocale: (locale: SupportedLocale) => void;
 }
 
