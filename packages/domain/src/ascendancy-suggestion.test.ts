@@ -57,6 +57,19 @@ function expectSuggested(
 
 const WOLF = makePlan(REFERENCE_WOLF_BUILD);
 
+type Role = BuildPlan["skillSlots"][number]["role"];
+/** Only the skills count, no goals. "Sunder:setup" sets another role than "payoff". */
+const planOf = (className: string, ...skills: readonly string[]): BuildPlan =>
+  makePlan(REFERENCE_WOLF_BUILD, {
+    className,
+    focusTags: [],
+    skillSlots: slots(...skills).map((slot) => {
+      const [skillId = "", role] = slot.skillId!.split(":");
+      return { ...slot, skillId, ...(role ? { role: role as Role } : {}) };
+    }),
+  });
+const BOW = planOf("Ranger", "LightningArrow", "TornadoShot", "IceShot", "HeraldOfThunder:clear");
+
 describe("assessAscendancies (#319)", () => {
   it("compares Oracle and Shaman for the reference build", () => {
     const { ascendancies, suggestion } = assess(WOLF);
@@ -64,11 +77,10 @@ describe("assessAscendancies (#319)", () => {
       "Oracle",
       "Shaman",
     ]);
-    expectSuggested(suggestion);
-    expect(suggestion).toMatchObject({
-      ascendancyNames: ["Shaman"],
-      isPreliminary: false,
-      differences: [],
+    // What the planner understands of both would help nearly any build (#334).
+    expect(suggestion).toEqual({
+      kind: "notEnoughBasis",
+      reason: "nothingTargeted",
       manyOpenNodes: ["Oracle"],
     });
     const shaman = ascendancies.find(({ ascendancyName }) => ascendancyName === "Shaman")!;
@@ -76,6 +88,13 @@ describe("assessAscendancies (#319)", () => {
     expect(shaman.support.pillars).toContain("mitigation");
     expect(shaman.support.grantedSkillIds).toContain("Apocalypse");
     expect(shaman.support.slotIds).toContain("slot-shred");
+  });
+
+  it("does not rely on a granted skill that may not work in animal form (#334)", () => {
+    // "Moment of Vulnerability" would help to freeze, but is unverified for shapeshifters.
+    const oracle = assess(WOLF).ascendancies.find((fit) => fit.ascendancyName === "Oracle")!;
+    expect(oracle.support.grantedSkillIds).toContain("AscendancyMomentOfVulnerability");
+    expect(oracle.isTargeted).toBe(false);
   });
 
   it.each(dataset.classes.map(({ name }) => name))(
@@ -105,16 +124,15 @@ describe("assessAscendancies (#319)", () => {
     const smith = ascendancies.find(({ ascendancyName }) => ascendancyName === "Smith of Kitava")!;
     const helpful = smith.nodes.filter(({ status }) => status === "fits" || status === "partial");
     expect(helpful.length).toBeGreaterThan(smith.selection.length);
-    const highest = Math.max(...ascendancies.map(({ score }) => score));
-    expect(suggestion.ascendancyNames).toEqual(
-      ascendancies.filter(({ score }) => score === highest).map((fit) => fit.ascendancyName),
-    );
+    expect(suggestion.ascendancyNames).toEqual(["Titan"]);
   });
 
   it("names equal ascendancies and what sets them apart", () => {
-    // Only Lich and Abyssal Lich exist, their notables overlap.
+    // The notables of Lich and Abyssal Lich overlap.
     const classes = dataset.classes.map((entry) =>
-      entry.name === "Witch" ? { ...entry, ascendancies: ["Abyssal Lich", "Lich"] } : entry,
+      entry.name === "Witch"
+        ? { ...entry, ascendancies: ["Abyssal Lich", "Lich", "Infernalist"] }
+        : entry,
     );
     const { suggestion } = assessAscendancies({
       // The entries by hand know what sets the two apart, so there would be no tie.
@@ -137,15 +155,15 @@ describe("assessAscendancies (#319)", () => {
 
   it("only suggests for now with few skills", () => {
     const kinds = [3, 4].map((count) => {
-      const { suggestion } = assess({ ...WOLF, skillSlots: WOLF.skillSlots.slice(0, count) });
+      const { suggestion } = assess({ ...BOW, skillSlots: BOW.skillSlots.slice(0, count) });
       expectSuggested(suggestion);
       return suggestion.isPreliminary;
     });
     expect(kinds).toEqual([true, false]);
     // The same skill twice is one skill.
     const { suggestion } = assess({
-      ...WOLF,
-      skillSlots: slots("WolfShred", "WolfShred", "WolfShred", "WolfPounce").map(
+      ...BOW,
+      skillSlots: slots("LightningArrow", "LightningArrow", "LightningArrow", "IceShot").map(
         (slot, index) => ({ ...slot, id: `slot-${index}` }),
       ),
     });
@@ -182,13 +200,91 @@ describe("assessAscendancies (#319)", () => {
   it("does not hold open notables against an ascendancy", () => {
     const oracle = assessAscendancy({ tree, buildPlan: WOLF, catalog }, "Oracle");
     expect(oracle.hasManyOpenNodes).toBe(true);
-    const value = { fits: 2, partial: 1 } as Record<string, number>;
-    const allocated = oracle.selection.map(
-      ({ nodeId }) => oracle.nodes.find((fit) => fit.nodeId === nodeId)!,
+    const open = oracle.nodes.filter(({ status }) => status === "open");
+    expect(open.length).toBeGreaterThan(0);
+    // They add nothing and take nothing away.
+    expect(oracle.score).toBeGreaterThan(0);
+  });
+});
+
+describe("suggestion by skills (#334)", () => {
+  const getSuggested = (plan: BuildPlan) => {
+    const { suggestion } = assess(plan);
+    return suggestion.kind === "suggested" ? suggestion.ascendancyNames : suggestion;
+  };
+  const getScore = (plan: BuildPlan, name: string) =>
+    assessAscendancy({ tree, buildPlan: plan, catalog }, name).score;
+
+  it("suggests different ascendancies for different skills of one class", () => {
+    expect(getSuggested(planOf("Monk", "TempestBell", "IceStrike"))).toEqual(["Martial Artist"]);
+    expect(getSuggested(planOf("Monk", "Frostbolt", "FrostDarts"))).toEqual(["Invoker"]);
+    expect(getSuggested(planOf("Warrior", "Earthquake", "Sunder"))).toEqual(["Titan"]);
+    expect(getSuggested(planOf("Warrior", "ResonatingShield", "InfernallCry"))).toEqual([
+      "Warbringer",
+    ]);
+  });
+
+  it("gives nothing for defences that help any build", () => {
+    const smith = assessAscendancy(
+      { tree, buildPlan: planOf("Warrior", "Earthquake"), catalog },
+      "Smith of Kitava",
     );
-    expect(oracle.score).toBe(
-      allocated.reduce((sum, { status }) => sum + (value[status] ?? 0), 0),
+    expect(smith.score).toBe(0);
+    // They still fill the points that are left.
+    expect(smith.selection.length).toBeGreaterThan(0);
+    expect(smith.isTargeted).toBe(false);
+  });
+
+  it("counts defences that are a goal of the profile, but does not suggest because of them", () => {
+    const plan = { ...planOf("Warrior", "Fireball"), focusTags: ["Armour", "Life"] };
+    expect(getScore(plan, "Smith of Kitava")).toBeGreaterThan(1);
+    expect(getSuggested(plan)).toMatchObject({ reason: "nothingTargeted" });
+  });
+
+  it("does not take options for a reason if every build finds one that suits it", () => {
+    // +2 to Level of all Skills with a Strength, Dexterity, or Intelligence requirement
+    const gemling = assessAscendancy(
+      { tree, buildPlan: planOf("Mercenary", "ExplosiveShot", "GlacialBolt"), catalog },
+      "Gemling Legionnaire",
     );
+    expect(gemling.score).toBeGreaterThan(0);
+    expect(gemling.isTargeted).toBe(false);
+  });
+
+  it("does not count a granted spell only because the build casts spells", () => {
+    // Time Snap, Temporal Rift, and Inevitable Agony do nothing for Spark.
+    expect(getScore(planOf("Sorceress", "Spark"), "Chronomancer")).toBe(0);
+  });
+
+  it("weighs main skills more than side skills", () => {
+    const asMain = planOf("Warrior", "Earthquake", "AncestralWarriorTotem:setup");
+    const asSide = planOf("Warrior", "Earthquake:setup", "AncestralWarriorTotem");
+    expect(getScore(asMain, "Titan")).toBeGreaterThan(getScore(asSide, "Titan"));
+    expect(getScore(asMain, "Warbringer")).toBeLessThan(getScore(asSide, "Warbringer"));
+    expect(getSuggested(asMain)).toEqual(["Titan"]);
+  });
+
+  it("makes no suggestion if a single side skill could decide between all of them", () => {
+    expect(
+      getSuggested(planOf("Warrior", "Earthquake:setup", "AncestralWarriorTotem")),
+    ).toMatchObject({ kind: "notEnoughBasis", reason: "tooClose" });
+    expect(getSuggested(planOf("Ranger", "PoisonBurstArrow"))).toMatchObject({
+      reason: "tooClose",
+    });
+  });
+
+  it("names several if a side skill could decide between them, but not the rest", () => {
+    const { suggestion } = assess(planOf("Witch", "Despair:utility", "Fireball"));
+    expectSuggested(suggestion);
+    expect(suggestion.ascendancyNames).toEqual(["Lich", "Abyssal Lich"]);
+    expect(suggestion.differences).toHaveLength(2);
+  });
+
+  it("counts a skill once, even if both weapon sets use it", () => {
+    const once = planOf("Warrior", "Earthquake", "AncestralWarriorTotem:setup");
+    const [first] = once.skillSlots;
+    const twice = { ...once, skillSlots: [...once.skillSlots, { ...first!, id: "second-set" }] };
+    expect(getScore(twice, "Titan")).toBeCloseTo(getScore(once, "Titan"));
   });
 });
 
