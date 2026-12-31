@@ -39,7 +39,9 @@ export type SupportGainArea =
   | "area"
   | "control"
   | "cost"
-  | "survival";
+  | "survival"
+  /** What the Remnants of a skill are worth to the player. */
+  | "remnants";
 
 export type SupportGainClass =
   | "high"
@@ -71,6 +73,10 @@ export type SupportGainReason =
   | "additionalHits"
   | "higherLimit"
   | "fasterDetonation"
+  | "strongerRemnants"
+  | "additionalRemnants"
+  | "remnantPickupRange"
+  | "remnantsForAllies"
   | "survival"
   | "unprovenTrigger";
 
@@ -84,6 +90,8 @@ export interface SupportAreaGain {
   readonly percent?: number;
   /** Part of the skill's damage an effect without a number works on. */
   readonly share?: number;
+  /** Stronger or more Remnants, in percent. Not comparable with other gains. */
+  readonly remnantIncrease?: number;
   /** Extra damage the skill already has, if it noticeably lowers this gain. */
   readonly reducedBy?: readonly DamageGainSource[];
   /** Extra damage the skill already has, if it noticeably raises this gain. */
@@ -106,11 +114,11 @@ type AreaWeights = Readonly<Record<SupportGainArea, number>>;
 
 /** Points for a 25% gain. The role only weighs areas, never supports. */
 const ROLE_AREA_WEIGHTS: Readonly<Record<SkillRole, AreaWeights>> = {
-  payoff: { damage: 48, speed: 42, control: 16, duration: 12, area: 10, cost: 6, survival: 6 },
-  clear: { area: 40, damage: 34, speed: 34, control: 18, survival: 14, duration: 12, cost: 10 },
-  setup: { control: 44, duration: 24, speed: 22, area: 20, survival: 16, cost: 12, damage: 8 },
-  utility: { duration: 46, survival: 40, control: 28, speed: 28, cost: 20, area: 14, damage: 8 },
-  spirit: { survival: 34, control: 30, cost: 26, duration: 24, damage: 22, speed: 20, area: 16 },
+  payoff: { damage: 48, speed: 42, control: 16, duration: 12, area: 10, cost: 6, survival: 6, remnants: 28 },
+  clear: { area: 40, damage: 34, speed: 34, control: 18, survival: 14, duration: 12, cost: 10, remnants: 28 },
+  setup: { control: 44, duration: 24, speed: 22, area: 20, survival: 16, cost: 12, damage: 8, remnants: 28 },
+  utility: { duration: 46, survival: 40, control: 28, speed: 28, cost: 20, area: 14, damage: 8, remnants: 28 },
+  spirit: { survival: 34, control: 30, cost: 26, duration: 24, damage: 22, speed: 20, area: 16, remnants: 28 },
 };
 
 /**
@@ -118,7 +126,7 @@ const ROLE_AREA_WEIGHTS: Readonly<Record<SkillRole, AreaWeights>> = {
  * benefit is damage while the buff runs, so uptime and damage count most.
  */
 const DAMAGE_BUFF_WEIGHTS: AreaWeights = {
-  duration: 46, damage: 40, speed: 22, control: 16, survival: 12, area: 10, cost: 8,
+  duration: 46, damage: 40, speed: 22, control: 16, survival: 12, area: 10, cost: 8, remnants: 28,
 };
 
 /** A secondary skill is only a part of what the gem does. */
@@ -131,6 +139,12 @@ const CONDITIONAL_SHARE = 0.8;
 const LOW_LIFE_SHARE = 0.4;
 /** Position of effects without a comparable number, relative to a 25% gain. */
 const UNQUANTIFIED_SHARE = 0.6;
+/** Position of 25% stronger or more Remnants, relative to a 25% gain. */
+const REMNANT_OUTPUT_SHARE = 0.5;
+/** A larger pickup range leaves the Remnants as they are, so it counts less. */
+const REMNANT_PICKUP_SHARE = 0.4;
+/** Remnants of these skills can already be collected from anywhere. */
+const INFINITE_PICKUP_STAT_ID = "infusions_have_infinite_pickup_range";
 /** Penetration always applies, only its size depends on the enemy. */
 const PENETRATION_SHARE = 0.85;
 /** Increased damage adds to other increases instead of multiplying. */
@@ -827,6 +841,21 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
     } else if (kind === "fasterDetonation") {
       unquantified.add("speed");
       describedAreas.set("speed", kind);
+    } else if (kind === "remnantEffect" || kind === "additionalRemnants") {
+      gains.push({
+        area: "remnants",
+        reason: kind === "remnantEffect" ? "strongerRemnants" : kind,
+        remnantIncrease: value ?? 0,
+      });
+    } else if (kind === "remnantPickupRange") {
+      gains.push({
+        area: "remnants",
+        reason: kind,
+        ...(skill.stats.includes(INFINITE_PICKUP_STAT_ID) ? { percent: 0 } : {}),
+      });
+    } else if (kind === "remnantsForAllies") {
+      // The player gets nothing from the Remnants any more.
+      gains.push({ area: "remnants", reason: kind, percent: -100 });
     } else if (kind === "manaEfficiency") {
       if (value !== undefined && statId?.endsWith("_cost_+%_final")) {
         // Costs matter per second, so a long cooldown makes them negligible.
@@ -985,12 +1014,22 @@ const UNQUANTIFIED_REASON: Readonly<Record<SupportGainArea, SupportGainReason>> 
   control: "control",
   cost: "cost",
   survival: "survival",
+  remnants: "strongerRemnants",
 };
 
 /** 1 for a 25% gain, with diminishing returns above and below zero alike. */
 function gainValue(percent: number): number {
   const magnitude = Math.abs(percent);
   return (Math.sign(percent) * (magnitude / (magnitude + 20))) / (25 / 45);
+}
+
+/** Position of an effect without a comparable number, relative to a 25% gain. */
+function unquantifiedValue({ reason, share, remnantIncrease }: SupportAreaGain): number {
+  if (reason === "penetration") return PENETRATION_SHARE * (share ?? 1);
+  if (reason === "remnantPickupRange") return REMNANT_PICKUP_SHARE;
+  return remnantIncrease === undefined
+    ? UNQUANTIFIED_SHARE
+    : REMNANT_OUTPUT_SHARE * gainValue(remnantIncrease);
 }
 
 /** An area the role hardly counts cannot be a large gain, however big its number. */
@@ -1027,11 +1066,7 @@ export function evaluateSupportGain(
       points:
         weights[gain.area] *
         share *
-        (gain.percent !== undefined
-          ? gainValue(gain.percent)
-          : gain.reason === "penetration"
-            ? PENETRATION_SHARE * (gain.share ?? 1)
-            : UNQUANTIFIED_SHARE),
+        (gain.percent !== undefined ? gainValue(gain.percent) : unquantifiedValue(gain)),
     }))
     .sort((a, b) => b.points - a.points);
 

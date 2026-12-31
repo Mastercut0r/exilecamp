@@ -362,6 +362,9 @@ const COMFORT_EFFECT_KINDS = new Set<SupportEffectKind>([
   "additionalUses",
   "higherLimit",
   "fasterDetonation",
+  "remnantEffect",
+  "additionalRemnants",
+  "remnantPickupRange",
 ]);
 
 const CONTROL_SYNERGY_EFFECT_KINDS = new Set<SupportEffectKind>([

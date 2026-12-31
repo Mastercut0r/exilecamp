@@ -267,6 +267,54 @@ entries:
       en: "Makes hits against moving enemies easier. The damage per explosion does not rise."
       de: "Erleichtert Treffer gegen bewegliche Gegner. Der Schaden pro Explosion steigt nicht."
 
+  remnantEffect:
+    category: mechanic
+    title:
+      en: "Remnant Effect"
+      de: "Wirkung von Überresten"
+    summary:
+      en: "Makes the Remnants of the skill stronger, for example more Mana per Mana Remnant."
+      de: "Macht die Überreste des Skills stärker, zum Beispiel mehr Mana pro Mana-Überrest."
+    ruleOfThumb:
+      en: "Only helps if you collect the Remnants."
+      de: "Hilft nur, wenn du die Überreste einsammelst."
+
+  additionalRemnants:
+    category: mechanic
+    title:
+      en: "Additional Remnants"
+      de: "Zusätzliche Überreste"
+    summary:
+      en: "The skill has a chance to create one more Remnant."
+      de: "Der Skill hat eine Chance, einen weiteren Überrest zu erzeugen."
+    ruleOfThumb:
+      en: "Only helps if you collect the additional Remnants, too."
+      de: "Hilft nur, wenn du auch die zusätzlichen Überreste einsammelst."
+
+  remnantPickupRange:
+    category: mechanic
+    title:
+      en: "Remnant Pickup Range"
+      de: "Einsammelreichweite"
+    summary:
+      en: "Remnants can be collected from further away."
+      de: "Überreste lassen sich aus größerer Entfernung einsammeln."
+    ruleOfThumb:
+      en: "More comfort: the Remnants themselves do not become stronger."
+      de: "Mehr Komfort: Die Überreste selbst werden nicht stärker."
+
+  remnantsForAllies:
+    category: mechanic
+    title:
+      en: "Remnants for Allies"
+      de: "Überreste für Verbündete"
+    summary:
+      en: "Collected Remnants affect Allies in your Presence instead of you."
+      de: "Eingesammelte Überreste wirken auf Verbündete in deiner Präsenz statt auf dich."
+    ruleOfThumb:
+      en: "Only useful with minions, companions or other players."
+      de: "Nur sinnvoll mit Kreaturen, Begleitern oder Mitspielern."
+
   cooldownRecovery:
     category: additive
     title:
