@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { UiMessages } from "../i18n/messages";
 import type { UnreadableBuilds } from "../storage/build-storage";
+import { downloadRawBuilds } from "../storage/raw-builds-export";
 import { Button, Callout } from "./ui";
 
 interface UnreadableBuildsNoticeProps {
@@ -8,19 +9,6 @@ interface UnreadableBuildsNoticeProps {
   readonly messages: UiMessages;
   readonly onDiscard: () => void;
   readonly onClose: () => void;
-}
-
-/** One stored state per line. The planner writes its states without line breaks. */
-function downloadRawTexts(rawTexts: readonly string[]) {
-  const blob = new Blob([rawTexts.join("\n")], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = "poe2-builds-raw-data.json";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
 }
 
 export function UnreadableBuildsNotice({
@@ -63,7 +51,7 @@ export function UnreadableBuildsNotice({
             </>
           ) : (
             <>
-              <Button size="sm" onClick={() => downloadRawTexts(rawTexts)}>
+              <Button size="sm" onClick={() => downloadRawBuilds(rawTexts)}>
                 {text.unreadableDownload}
               </Button>
               <Button
