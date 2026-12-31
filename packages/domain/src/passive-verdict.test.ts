@@ -459,6 +459,66 @@ describe("skills a suggestion names (#258)", () => {
     expect(suggestSigil("Repulsion")).toEqual(none);
   });
 
+  describe("Empowered Attacks (#293)", () => {
+    const WOLF_ATTACKS = [
+      "slot-lunar-assault",
+      "slot-shred",
+      "slot-cross-slash",
+      "slot-pounce",
+    ];
+    const BOW_ATTACKS = ["slot-lightning-arrow", "slot-lightning-rod"];
+
+    it.each(["Crushing Fear", "Explosive Empowerment", "Bravado", "Hail", "Cremating Cries"])(
+      "%s: names the attacks that Arctic Howl or Barrage empowers",
+      (name) => {
+        expect(suggestWolf(name)).toEqual({ status: "situational", slotIds: WOLF_ATTACKS });
+        expect(suggestBow(name)).toEqual({ status: "situational", slotIds: BOW_ATTACKS });
+        for (const { byName } of [wolf, bow]) {
+          expect(byName(name).verdict).toBe("partial");
+          expect(paramsOf(byName(name), "verdict.atTimes")).toEqual({
+            condition: "Empowered Attacks",
+          });
+        }
+      },
+    );
+
+    it("tells apart what always helps and what only helps empowered attacks", () => {
+      expect(suggestBow("Bolstering Yell")).toEqual({
+        status: "situational",
+        slotIds: BOW_ATTACKS,
+      });
+      // "Warcry Skills have 30% increased Area of Effect"
+      expect(suggestWolf("Bolstering Yell")).toEqual({
+        status: "fits",
+        slotIds: ["slot-arctic-howl"],
+      });
+      expect(
+        paramsOf(wolf.byName("Bolstering Yell"), "passive.alsoEmpoweredAttacks"),
+      ).toEqual({ slotIds: WOLF_ATTACKS.join() });
+    });
+
+    it.each([
+      ["no such skill", planOf("WolfShred")],
+      ["one for spells", planOf("WolfShred", "Unleash")],
+    ])("%s: says what is missing", (_name, plan) => {
+      const { byName } = judge(plan);
+      for (const name of ["Crushing Fear", "Explosive Empowerment", "Bravado", "Bolstering Yell", "Hail"]) {
+        expect(suggest(plan)(name), name).toEqual({ status: "wouldFit", slotIds: ["WolfShred"] });
+        expect(byName(name).verdict, name).toBe("wouldFit");
+        expect(paramsOf(byName(name), "passive.missingCondition"), name).toEqual({
+          kind: "state",
+          value: "Empowered Attacks",
+        });
+      }
+    });
+
+    it("does not credit the skill that empowers", () => {
+      // "Fissures created by Empowered Attacks ...": nobody knows which attacks create them.
+      expect(suggestWolf("Despoliation").slotIds).toEqual([]);
+      expect(suggest(planOf("Unleash", "Fireball"))("Hail")).toEqual(none);
+    });
+  });
+
   it.each([
     ["wolf", REFERENCE_WOLF_BUILD],
     ["bow", REFERENCE_BOW_BUILD],
