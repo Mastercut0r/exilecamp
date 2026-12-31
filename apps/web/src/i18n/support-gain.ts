@@ -54,6 +54,10 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     additionalHits: "Hits more often or reaches more enemies.",
     higherLimit: "More of it can be active at once.",
     fasterDetonation: "Detonates sooner.",
+    strongerRemnants: "Makes the Remnants stronger.",
+    additionalRemnants: "Creates more Remnants.",
+    remnantPickupRange: "Remnants can be collected from further away.",
+    remnantsForAllies: "No gain for you: the Remnants affect Allies in your Presence instead.",
     survival: "Helps with survival or comfort.",
     unprovenTrigger:
       "The bonus needs a trigger that this skill does not reliably provide.",
@@ -81,6 +85,11 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     additionalHits: "Trifft öfter oder erreicht mehr Gegner.",
     higherLimit: "Davon kann mehr gleichzeitig aktiv sein.",
     fasterDetonation: "Zündet früher.",
+    strongerRemnants: "Macht die Überreste stärker.",
+    additionalRemnants: "Erzeugt mehr Überreste.",
+    remnantPickupRange: "Überreste lassen sich aus größerer Entfernung einsammeln.",
+    remnantsForAllies:
+      "Kein Gewinn für dich: Die Überreste wirken stattdessen auf Verbündete in deiner Präsenz.",
     survival: "Hilft beim Überleben oder beim Komfort.",
     unprovenTrigger:
       "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
@@ -219,6 +228,7 @@ function getMainGainText(
 ): string {
   if (gainClass === "none" || !primary) {
     if (primary?.reason === "buffUptime") return NO_GAIN_TEXTS[locale].uptime;
+    if (primary?.reason === "remnantsForAllies") return REASON_TEXTS[locale].remnantsForAllies;
     // A gain that still ends up in this class was cancelled out by a drawback.
     const isUnchanged = !primary || Math.abs(primary.percent ?? 1) < 1;
     if (isUnchanged) return NO_GAIN_TEXTS[locale].none;

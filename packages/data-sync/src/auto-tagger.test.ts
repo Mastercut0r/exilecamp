@@ -579,6 +579,22 @@ describe("stat operands and units", () => {
     expect(tag(id, 20).effects.map((e) => e.kind)).toEqual([kind]);
   });
 
+  it.each([
+    ["remnant_effect_+%", "remnantEffect"],
+    ["chance_%_to_create_additional_remnant", "additionalRemnants"],
+    ["remnant_pickup_range_+%", "remnantPickupRange"],
+  ])("reads %s as an effect on Remnants, not as control", (id, kind) => {
+    expect(tag(id, 25)).toMatchObject({
+      intents: ["utilityDefense"], effects: [{ kind, value: 25 }], drawbacks: [],
+    });
+  });
+
+  it("reads delayed Remnants as a drawback", () => {
+    expect(tag("remnant_delay_X_ms", 3000)).toMatchObject({
+      effects: [], drawbacks: [{ kind: "other", label: "Remnant effect delayed by 3s" }],
+    });
+  });
+
   it("keeps costs, timers and caps out of positive percentage bonuses", () => {
     expect(tag("daze_self_on_critical_hit_for_X_ms", 5000)).toMatchObject({
       effects: [], drawbacks: [{ label: "Dazed for 5s on Critical Hit" }],
