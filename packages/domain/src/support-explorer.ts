@@ -83,6 +83,7 @@ import {
   evaluateSupportGain,
   getDamageGainKind,
   getDamageShare,
+  grantsSkillIndependentBonus,
   type SupportGain,
 } from "./support-gain.js";
 import {
@@ -531,6 +532,28 @@ export interface SupportExplorerResult {
 }
 
 const RECOMMENDED_SCORE_THRESHOLD = 30;
+/** Persistent buffs show at least this many families as recommended. */
+const MIN_RECOMMENDED_BUFF_FAMILIES = 5;
+
+/**
+ * A bonus that has nothing to do with the skill comes after whatever improves the
+ * skill itself. The cap is below the points of an effect without a number.
+ */
+const INDEPENDENT_BONUS_SHARE = 0.25;
+const MAX_INDEPENDENT_BONUS_SCORE = 9;
+
+function rankAsIndependentBonus(result: SupportTargetScoreResult): SupportTargetScoreResult {
+  return {
+    ...result,
+    score:
+      result.score > 0
+        ? Math.min(MAX_INDEPENDENT_BONUS_SCORE, result.score * INDEPENDENT_BONUS_SHARE)
+        : result.score,
+    gain: { ...result.gain, gainClass: "independent" },
+    // They would claim a benefit for the skill.
+    rankingReasons: result.rankingReasons.filter(({ kind }) => kind !== "directBenefit"),
+  };
+}
 
 const CHARGE_MECHANICS: readonly MechanicTag[] = [
   "PowerCharge",
@@ -3273,7 +3296,7 @@ function scoreSupportForContext(
   }
 
   // A ranking fallback or the highest score cannot identify a unique target.
-  const fallback =
+  const targetResult =
     bestResult ??
     (() => {
       const { baselineTarget, otherSameSlotDependencies } =
@@ -3286,6 +3309,9 @@ function scoreSupportForContext(
         otherSameSlotDependencies,
       );
     })();
+  const fallback = grantsSkillIndependentBonus(support)
+    ? rankAsIndependentBonus(targetResult)
+    : targetResult;
   const effectCondition =
     uniqueBaselineTarget &&
     getEffectCondition(support, signals, uniqueBaselineTarget);
@@ -3393,6 +3419,33 @@ function sortExploredGroups(
     sorted.unshift(...sorted.splice(firstProven, 1));
   }
   return sorted;
+}
+
+function isPersistentBuff(skill: SkillDefinition): boolean {
+  return skill.skillTypes.includes("Persistent") && skill.skillTypes.includes("Buff");
+}
+
+/**
+ * Many buffs only have supports without a comparable number, or none at all that
+ * improve the skill. The best families are recommended there, too.
+ */
+function getBuffRecommendedThreshold(
+  families: readonly (readonly SupportTargetScoreResult[])[],
+): number {
+  const bestScores = families
+    .map((results) =>
+      Math.max(
+        0,
+        ...results
+          .filter(({ hasBlockingConflict }) => !hasBlockingConflict)
+          .map(({ score }) => score),
+      ),
+    )
+    .filter((score) => score > 0)
+    .sort((a, b) => b - a);
+  const lastScore =
+    bestScores[Math.min(MIN_RECOMMENDED_BUFF_FAMILIES, bestScores.length) - 1];
+  return Math.min(RECOMMENDED_SCORE_THRESHOLD, lastScore ?? RECOMMENDED_SCORE_THRESHOLD);
 }
 
 /**
@@ -3573,7 +3626,39 @@ export function exploreCompatibleSupports(
     utilityDefense: [],
   };
 
-  for (const group of rawFamilyGroups) {
+  const scoredGroups = rawFamilyGroups.map((group) => {
+    // Socketed supports excluding any member of this same gemFamily so switching
+    // I <-> II <-> III within the family checks compatibility cleanly.
+    const otherSocketedOutsideFamily = resolvedSocketedSupports.filter(
+      (socketed) =>
+        group.gemFamily.length === 0 || socketed.gemFamily !== group.gemFamily,
+    );
+    const scoredSupports = group.supports.map((support) => {
+      const targets = evaluateSupportTargets(
+        skill,
+        support,
+        socketedActiveSkills,
+        otherSocketedOutsideFamily,
+      );
+      const result = scoreSupportForContext(
+        support,
+        scoringContext,
+        targets.attribution,
+        targetFilter,
+      );
+      return { support, targets, result };
+    });
+    return { group, scoredSupports };
+  });
+  const recommendedThreshold = isPersistentBuff(skill)
+    ? getBuffRecommendedThreshold(
+        scoredGroups.map(({ scoredSupports }) =>
+          scoredSupports.map(({ result }) => result),
+        ),
+      )
+    : RECOMMENDED_SCORE_THRESHOLD;
+
+  for (const { group, scoredSupports } of scoredGroups) {
     const normalizedFamily = normalizeSearchText(group.gemFamily);
     const familyNameKind =
       hasActiveSearch && normalizedFamily
@@ -3584,13 +3669,6 @@ export function exploreCompatibleSupports(
             explicitSearchRomanStage,
           )
         : undefined;
-
-    // Socketed supports excluding any member of this same gemFamily so switching
-    // I <-> II <-> III within the family checks compatibility cleanly.
-    const otherSocketedOutsideFamily = resolvedSocketedSupports.filter(
-      (socketed) =>
-        group.gemFamily.length === 0 || socketed.gemFamily !== group.gemFamily,
-    );
 
     const groupUsedInOtherSlots: SupportBuildUsageRef[] = [];
     const seenGroupUsageKeys = new Set<string>();
@@ -3618,17 +3696,12 @@ export function exploreCompatibleSupports(
       readonly matchesSearch: boolean;
       readonly matchesTarget: boolean;
       readonly matchesDesiredEffects: boolean;
-    }[] = group.supports.map((support) => {
+    }[] = scoredSupports.map(({ support, targets, result }) => {
       const isSocketed = socketedIdSet.has(support.id);
       const {
         attribution: supportTargets,
         compatibility: compatibilityWithOtherSocketed,
-      } = evaluateSupportTargets(
-        skill,
-        support,
-        socketedActiveSkills,
-        otherSocketedOutsideFamily,
-      );
+      } = targets;
       const usedInOtherSlots = resolveUsageRefsForSupport(support, usageIndex);
 
       for (const ref of usedInOtherSlots) {
@@ -3653,12 +3726,7 @@ export function exploreCompatibleSupports(
         lunarDurationModel,
         cardDisplay,
         hasBlockingConflict,
-      } = scoreSupportForContext(
-        support,
-        scoringContext,
-        supportTargets,
-        targetFilter,
-      );
+      } = result;
       const primaryRankingReason = rankingReasons[0];
 
       const variantDesiredEffects = getSupportDesiredEffects(support);
@@ -3718,7 +3786,7 @@ export function exploreCompatibleSupports(
       const variantCategories: SupportExplorerCategory[] = [];
       if (
         !item.hasBlockingConflict &&
-        (item.score >= RECOMMENDED_SCORE_THRESHOLD ||
+        (item.score >= recommendedThreshold ||
           item.fillsMissingMechanics.length > 0)
       ) {
         variantCategories.push("recommended");

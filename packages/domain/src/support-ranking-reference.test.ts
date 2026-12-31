@@ -11,6 +11,7 @@ import type {
 } from "./data-types.js";
 import type { SkillFocus } from "./skill-categorization.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
+import { grantsSkillIndependentBonus } from "./support-gain.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
 
 /**
@@ -116,6 +117,43 @@ describe("support ranking reference cases (#229)", () => {
     expect(first?.rankingReasons.map((reason) => reason.code)).not.toContain(
       "unprovenSelfTriggerMechanic",
     );
+  });
+});
+
+describe("persistent buffs (#276)", () => {
+  const roles = ["payoff", "clear", "setup", "utility"] as const;
+  const general = new Set(
+    supports.filter(grantsSkillIndependentBonus).map(({ gemFamily }) => gemFamily),
+  );
+  const cases = [
+    ["ManaRemnants", "Remnant Potency"],
+    ["ManaRemnants", "Harmonic Remnants"],
+    ["GhostDance", "Cooldown Recovery"],
+  ] as const;
+
+  it.each(
+    cases.flatMap(([skillId, family]) =>
+      roles.flatMap((role) =>
+        // Goals that match general supports must not lift them past the others.
+        [[], ["Cold", "Freeze", "Spell"]].map((focusTags) => [skillId, family, role, focusTags] as const),
+      ),
+    ),
+  )("%s: %s comes before general supports for %s with %j", (skillId, family, role, focusTags) => {
+    const ranking = rank(skillId, role, { focusTags });
+    const firstGeneral = ranking.groups.findIndex(({ gemFamily }) => general.has(gemFamily));
+    expect(firstGeneral).toBeGreaterThan(0);
+    expect(ranking.of(family)).toBeLessThanOrEqual(firstGeneral);
+  });
+
+  it("recommends the improvements, and general supports where nothing else fits", () => {
+    const recommended = (skillId: string) =>
+      exploreCompatibleSupports(skillsById.get(skillId)!, "utility", supports, { skillLevels })
+        .groupsByCategory.recommended.map(({ gemFamily }) => gemFamily);
+    expect(recommended("ManaRemnants")).toContain("Remnant Potency");
+    expect(recommended("ManaRemnants")).not.toContain("Mysticism");
+    expect(recommended("GhostDance")[0]).toBe("Cooldown Recovery");
+    expect(recommended("GhostDance")).toContain("Mysticism");
+    expect(recommended("AlchemistsBoon")).toContain("Mysticism");
   });
 });
 

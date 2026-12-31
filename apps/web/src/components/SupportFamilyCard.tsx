@@ -54,6 +54,7 @@ const GAIN_LABEL_CLASSES: Readonly<Record<SupportGainClass, string>> = {
   low: "text-ink-muted",
   none: "text-ink-muted",
   unquantified: "text-ink-muted",
+  independent: "text-ink-muted",
 };
 
 const RANKING_REASON_TONE_BY_KIND: Readonly<

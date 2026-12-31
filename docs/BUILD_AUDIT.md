@@ -200,6 +200,11 @@ stehende Fall (`summary.ranking.deviations`)
   aber oft genutzt. Der Elementarschaden kommt dann von der Waffe. Das bleibt
   fehlender Kontext.
 
+**Nach #276** stehen allgemeine Supports hinter allen, die den Buff selbst verbessern.
+Über alle 131 Buffs im Katalog (Utility, leerer Slot) belegen sie noch bei 16 statt 68 die ersten
+fünf Plätze. Zu diesen 16 passen keine anderen Supports. Die private Stichprobe wurde
+dafür nicht neu gemessen.
+
 **Nach #275** zählen zusätzliche Treffer und Einsätze mit. Die Lage verbessert sich im
 Schnitt von 0,39 auf 0,37 (95-%-Bereich über die Builds 0,01–0,03), die ersten 10 bleiben bei
 34 %. Spell Cascade steht bei Frost Bomb jetzt auf Platz 40–47 statt 128, Upheaval bei
