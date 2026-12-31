@@ -224,6 +224,8 @@ export const DE_MESSAGES: UiMessages = {
     downloadButton: ".json herunterladen",
     copyButton: "JSON kopieren",
     copiedFeedback: "Kopiert!",
+    copyError:
+      "Kein Zugriff auf die Zwischenablage. Das JSON unten ist markiert: Kopiere es von Hand oder lade die Datei herunter.",
     noActiveBuildToExport: "Lege zuerst ein Build an oder wähle eines aus.",
     importHint:
       "Lade eine .json-Datei hoch oder füge JSON unten ein. Ungültige Daten werden sicher abgefangen.",
