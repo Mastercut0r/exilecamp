@@ -49,13 +49,13 @@ export function ErrorNotice({ scope, error, messages }: ErrorNoticeProps) {
         </Button>
       </div>
 
-      <p className="text-xs text-ink-muted">{copy.exportHint}</p>
+      <p className="text-xs text-ink-secondary">{copy.exportHint}</p>
       <p role="status" className="text-sm text-ink-primary empty:hidden">
         {exportResult !== null && exportFeedback[exportResult]}
       </p>
 
       {error instanceof Error && error.message !== "" && (
-        <p className="border-t border-border-hairline pt-3 font-mono text-xs break-words text-ink-muted">
+        <p className="border-t border-border-hairline pt-3 font-mono text-xs break-words text-ink-secondary">
           {copy.technicalDetails} {error.message}
         </p>
       )}

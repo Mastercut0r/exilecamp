@@ -239,7 +239,7 @@ export const DE_MESSAGES: UiMessages = {
   errorView: {
     appTitle: "Der Planer konnte nicht angezeigt werden",
     appDescription:
-      "Ein unerwarteter Fehler ist aufgetreten. Lade die Seite neu. Kommt der Fehler wieder, exportiere zuerst deine Builds, damit du eine Kopie hast.",
+      "Ein unerwarteter Fehler ist aufgetreten. Lade die Seite neu. Kommt der Fehler wieder, exportiere deine Builds, damit du eine Kopie hast.",
     tabTitle: "Dieser Tab konnte nicht angezeigt werden",
     tabDescription:
       "Hier ist ein unerwarteter Fehler aufgetreten. Du kannst die anderen Tabs weiter nutzen oder die Seite neu laden.",

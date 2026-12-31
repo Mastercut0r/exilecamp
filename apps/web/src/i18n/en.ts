@@ -239,7 +239,7 @@ export const EN_MESSAGES: UiMessages = {
   errorView: {
     appTitle: "The planner could not be displayed",
     appDescription:
-      "An unexpected error occurred. Reload the page. If the error comes back, export your builds first so that you have a copy.",
+      "An unexpected error occurred. Reload the page. If the error comes back, export your builds so that you have a copy.",
     tabTitle: "This tab could not be displayed",
     tabDescription:
       "An unexpected error occurred here. You can keep using the other tabs, or reload the page.",
