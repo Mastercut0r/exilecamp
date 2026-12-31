@@ -226,7 +226,7 @@ describe("suggestion by skills (#334)", () => {
 
   it("gives nothing for defences that help any build", () => {
     const smith = assessAscendancy(
-      { tree, buildPlan: planOf("Warrior", "Earthquake"), catalog },
+      { tree, buildPlan: planOf("Warrior", "Fireball"), catalog },
       "Smith of Kitava",
     );
     expect(smith.score).toBe(0);
@@ -252,8 +252,17 @@ describe("suggestion by skills (#334)", () => {
   });
 
   it("does not count a granted spell only because the build casts spells", () => {
-    // Time Snap, Temporal Rift, and Inevitable Agony do nothing for Spark.
-    expect(getScore(planOf("Sorceress", "Spark"), "Chronomancer")).toBe(0);
+    // Without the entries by hand, nothing says that Time Snap or Temporal Rift help Spark.
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const { score } = assessAscendancy(
+      {
+        tree: buildPassiveTreeIndex(automatic),
+        buildPlan: planOf("Sorceress", "Spark"),
+        catalog,
+      },
+      "Chronomancer",
+    );
+    expect(score).toBe(0);
   });
 
   it("weighs main skills more than side skills", () => {
