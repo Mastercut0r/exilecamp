@@ -46,6 +46,7 @@ function draw(
   build: BuildPlan,
   locale: SupportedLocale,
   onUpdateProfile: (patch: BuildProfileUpdate) => void = vi.fn(),
+  grantedSkillIds?: ReadonlySet<string>,
 ) {
   if (!host.isConnected) {
     document.body.append(host);
@@ -54,6 +55,7 @@ function draw(
   root.render(
     <MacroBoard
       build={build}
+      grantedSkillIds={grantedSkillIds}
       onGoToProfile={goToProfile}
       onGoToAscendancies={goToAscendancies}
       onUpdateProfile={onUpdateProfile}
@@ -306,4 +308,34 @@ it("links to the comparison of ascendancies once a skill deals damage (#321)", (
     ),
   );
   expect(hint()).toBeNull();
+});
+
+it("shows which skills the ascendancy grants, and which it no longer does (#324)", () => {
+  goToAscendancies.mockClear();
+  const show = (grantedByAscendancy: boolean, granted?: readonly string[]) => {
+    const build = createEmptyBuildPlan({
+      id: "one",
+      name: "one",
+      className: "Druid",
+      ascendancyName: "Shaman",
+      skillSlots: [
+        { ...slot("Apocalypse"), ...(grantedByAscendancy ? { grantedByAscendancy } : {}) },
+      ],
+    });
+    flushSync(() => draw(build, "de", vi.fn(), granted && new Set(granted)));
+    return {
+      granted: host.querySelector('[data-testid="skill-granted-Apocalypse"]') !== null,
+      ungranted: host.querySelector('[data-testid="skill-ungranted-Apocalypse"]') !== null,
+    };
+  };
+  expect(show(true, ["Apocalypse"])).toEqual({ granted: true, ungranted: false });
+  // The tree is still loading.
+  expect(show(true)).toEqual({ granted: true, ungranted: false });
+  // Picked by hand.
+  expect(show(false, ["Apocalypse"])).toEqual({ granted: true, ungranted: false });
+  expect(show(false, [])).toEqual({ granted: false, ungranted: false });
+
+  expect(show(true, [])).toEqual({ granted: false, ungranted: true });
+  host.querySelector<HTMLElement>('[data-testid="skill-ungranted-Apocalypse"] button')!.click();
+  expect(goToAscendancies).toHaveBeenCalledOnce();
 });

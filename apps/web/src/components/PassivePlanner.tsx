@@ -71,6 +71,8 @@ export interface PassivePlannerProps {
   readonly onPointLimit: (limit: number | null) => void;
   /** Changes the ascendancy or its point plan. */
   readonly onUpdateBuild: (update: (build: BuildPlan) => BuildPlan) => void;
+  /** Takes a skill that a planned ascendancy node grants to the Macro Board. */
+  readonly onAdoptSkill: (skill: SkillDefinition) => void;
   readonly onGoToProfile: () => void;
   readonly onGoToMacroBoard: () => void;
   /** Starts at the ascendancies, after a link from another tab. */
@@ -160,6 +162,7 @@ function PassiveDiscoveryPanel({
   onMark,
   onPointLimit,
   onUpdateBuild,
+  onAdoptSkill,
   onGoToProfile,
   onGoToMacroBoard,
   startAtAscendancy,
@@ -549,6 +552,7 @@ function PassiveDiscoveryPanel({
         skillNameBySlotId={skillNameBySlotId}
         locale={locale}
         onUpdateBuild={onUpdateBuild}
+        onAdoptSkill={onAdoptSkill}
         onGoToMacroBoard={onGoToMacroBoard}
         isJumpTarget={startAtAscendancy}
         onJumped={onStarted}

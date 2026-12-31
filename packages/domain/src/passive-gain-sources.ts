@@ -242,7 +242,7 @@ interface PlannedPassive {
  * All allocated nodes of the ascendancy plan, also the small ones on the way. Picks beyond the
  * points, and those of another ascendancy, do not count.
  */
-function listPlannedAscendancyNodes(
+export function listPlannedAscendancyNodes(
   tree: PassiveTreeIndex,
   { ascendancyPlan, meta: { ascendancyName } }: BuildPlan,
 ): PlannedPassive[] {

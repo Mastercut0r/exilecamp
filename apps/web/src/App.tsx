@@ -1,5 +1,6 @@
 import {
   addSkillSlot,
+  adoptGrantedSkill,
   createProfilePlausibilityCatalogIndex,
   analyzeMacroCombos,
   assignSkillToSlot,
@@ -8,6 +9,7 @@ import {
   deleteSlotVariant,
   duplicateSlotVariant,
   getActiveSupportVariant,
+  getDisplayName,
   getVariantTotalSocketCount,
   inferDefaultSkillFocus,
   removeSkillSlot,
@@ -24,6 +26,7 @@ import {
   updateSkillSlotSocketLimit,
   type BuildPlan,
   type BuildProfileUpdate,
+  type SkillDefinition,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
@@ -46,6 +49,7 @@ import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
+import { useGrantedSkills } from "./state/use-granted-skills";
 import { usePlannedPassives } from "./state/use-planned-passives";
 import {
   formatWorkspaceTabHash,
@@ -199,6 +203,8 @@ function PlannerApp() {
     SUPPORT_CATALOG,
     activeTab === "supports" || activeTab === "macro",
   );
+
+  const grantedSkillIds = useGrantedSkills(activeBuild, activeTab === "macro");
 
   const comboAnalysis = useMemo(
     () =>
@@ -424,6 +430,15 @@ function PlannerApp() {
     );
   }
 
+  function handleAdoptGrantedSkill(skill: SkillDefinition) {
+    updateActiveBuild((current) =>
+      adoptGrantedSkill(current, generateSlotId(inferDefaultSkillFocus(skill)), skill),
+    );
+    showToast(
+      `${getDisplayName(skill, locale)} ${messages.storage.grantedSkillAddedToastSuffix}`,
+    );
+  }
+
   return (
     <div className="min-h-screen bg-surface-canvas text-ink-primary">
       <HeaderBar
@@ -548,6 +563,7 @@ function PlannerApp() {
                 catalog={catalog}
                 build={activeBuild}
                 plannedPassives={plannedPassives}
+                grantedSkillIds={grantedSkillIds}
                 skills={POE2_SKILLS}
                 supports={POE2_SUPPORTS}
                 comboAnalysis={comboAnalysis ?? undefined}
@@ -756,6 +772,7 @@ function PlannerApp() {
                   )
                 }
                 onUpdateBuild={updateActiveBuild}
+                onAdoptSkill={handleAdoptGrantedSkill}
                 startAtAscendancy={startsAtAscendancy}
                 onStarted={() => setStartsAtAscendancy(false)}
                 onGoToProfile={() => selectWorkspaceTab("profile")}

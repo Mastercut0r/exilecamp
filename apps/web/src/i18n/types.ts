@@ -212,6 +212,9 @@ export interface UiMessages {
     readonly variantsCountPlural: string;
     readonly activeVariantPrefix: string;
     readonly unknownSkillWarning: string;
+    readonly grantedByAscendancy: string;
+    readonly ungrantedSkill: string;
+    readonly ungrantedSkillAction: string;
     readonly spiritUnit: string;
     readonly radarToggleOpen: string;
     readonly radarToggleClose: string;
@@ -696,6 +699,7 @@ export interface UiMessages {
     readonly buildDeletedToast: string;
     readonly setupSkillAddedToastPrefix: string;
     readonly setupSkillAddedToastSuffix: string;
+    readonly grantedSkillAddedToastSuffix: string;
     readonly variantActivatedToastPrefix: string;
     readonly variantActivatedToastSuffix: string;
   };

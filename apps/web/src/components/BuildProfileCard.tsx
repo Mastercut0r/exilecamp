@@ -241,6 +241,7 @@ export function BuildProfileCard({
           <AscendancyChangeNotice
             build={build}
             pending={pending}
+            skillsById={catalog.skillsById}
             locale={locale}
             onConfirm={() => {
               confirm();

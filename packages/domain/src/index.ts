@@ -45,6 +45,7 @@ export * from "./ascendancy-fit.js";
 export * from "./ascendancy-suggestion.js";
 export * from "./passive-damage-gain.js";
 export * from "./passive-gain-sources.js";
+export * from "./ascendancy-granted-skills.js";
 export * from "./passive-route-layout.js";
 export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";

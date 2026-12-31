@@ -56,6 +56,7 @@ function Harness({ locale = "de", load = loadTree }: RenderOptions) {
       onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={onGoToProfile}
+      onAdoptSkill={() => {}}
       onGoToMacroBoard={onGoToMacroBoard}
       loadTree={load}
       onReload={onReload}

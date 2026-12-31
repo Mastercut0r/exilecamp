@@ -1,9 +1,12 @@
 import {
+  getDisplayName,
   getFocusTagLabel,
   type AscendancyGrantedSkill,
   type AscendancyNodeStatus,
   type AscendancyPickStatus,
+  type BuildSkillSlot,
   type GrantedSkillFormHint,
+  type SkillDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { describeAnyWeapon, describeTopics, joinList } from "./passive-planner";
@@ -34,6 +37,11 @@ export interface AscendancyCopy {
   readonly pathDrawback: string;
   readonly pathNodes: string;
   readonly grants: string;
+  readonly adoptSkill: string;
+  readonly adoptSkillLabel: (name: string) => string;
+  readonly ungrantedTitle: string;
+  readonly ungrantedText: (names: readonly string[]) => string;
+  readonly ungrantedAction: string;
   readonly planned: (points: number) => string;
   readonly stage: (index: number) => string;
   readonly afterPoints: (points: number) => string;
@@ -64,6 +72,7 @@ export interface AscendancyCopy {
   readonly lostNodes: string;
   readonly lostNodesKept: string;
   readonly changedNodes: string;
+  readonly ungrantedAfterChange: (names: readonly string[]) => string;
   readonly changeUnknown: (count: number) => string;
   readonly confirmChange: string;
   readonly keep: string;
@@ -114,6 +123,14 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     pathDrawback: "Nachteil auf dem Weg",
     pathNodes: "Der Weg führt über",
     grants: "Gibt dir den Skill",
+    adoptSkill: "Skill ins Makro-Board",
+    adoptSkillLabel: (name) => `${name} ins Makro-Board übernehmen`,
+    ungrantedTitle: "Noch im Makro-Board",
+    ungrantedText: (names) =>
+      names.length === 1
+        ? `Du hast ${names[0]} aus der Aszendenz übernommen. Kein geplanter Knoten gewährt den Skill mehr.`
+        : `Du hast ${joinList(names, "de")} aus der Aszendenz übernommen. Kein geplanter Knoten gewährt diese Skills mehr.`,
+    ungrantedAction: "Zum Makro-Board",
     planned: (points) => `${points} von ${MAX_POINTS} Punkten geplant`,
     stage: (index) => `${index}. Prüfung`,
     afterPoints: (points) => `Nach ${points} Punkten`,
@@ -150,6 +167,8 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     lostNodes: "Aus deinem Punkteplan entfallen:",
     lostNodesKept: "Sie bleiben gespeichert und zählen wieder, wenn du zurückwechselst.",
     changedNodes: "Eine andere Wirkung bekommen:",
+    ungrantedAfterChange: (names) =>
+      `Im Makro-Board ${names.length === 1 ? "bleibt" : "bleiben"} ${joinList(names, "de")}, obwohl dann kein geplanter Knoten ${names.length === 1 ? "den Skill" : "diese Skills"} gewährt.`,
     changeUnknown: (count) =>
       `Dein Punkteplan enthält ${count} Knoten. Welche davon entfallen, konnte der Planer nicht laden.`,
     confirmChange: "Wechseln",
@@ -193,6 +212,12 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     pathDrawback: "Drawback on the way",
     pathNodes: "The way leads through",
     grants: "Grants you the skill",
+    adoptSkill: "Skill to Macro Board",
+    adoptSkillLabel: (name) => `Add ${name} to the Macro Board`,
+    ungrantedTitle: "Still on the Macro Board",
+    ungrantedText: (names) =>
+      `You added ${joinList(names, "en")} from your ascendancy. No planned node grants ${names.length === 1 ? "this skill" : "these skills"} any more.`,
+    ungrantedAction: "Go to the Macro Board",
     planned: (points) => `${points} of ${MAX_POINTS} points planned`,
     stage: (index) => `Trial ${index}`,
     afterPoints: (points) => `After ${points} points`,
@@ -228,6 +253,8 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     lostNodes: "These nodes drop out of your point plan:",
     lostNodesKept: "They stay saved and count again if you switch back.",
     changedNodes: "These nodes get a different effect:",
+    ungrantedAfterChange: (names) =>
+      `${joinList(names, "en")} ${names.length === 1 ? "stays" : "stay"} on the Macro Board, although no planned node will grant ${names.length === 1 ? "this skill" : "these skills"} then.`,
     changeUnknown: (count) =>
       `Your point plan has ${count} ${count === 1 ? "node" : "nodes"}. The planner could not load which of them drop out.`,
     confirmChange: "Switch",
@@ -237,6 +264,19 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
 
 export function getAscendancyCopy(locale: SupportedLocale): AscendancyCopy {
   return COPY[locale];
+}
+
+/** Names of the skills in the slots. A skill missing in the catalog keeps its ID. */
+export function listSlotSkillNames(
+  slots: readonly BuildSkillSlot[],
+  skillsById: ReadonlyMap<string, SkillDefinition>,
+  locale: SupportedLocale,
+): string[] {
+  return slots.flatMap(({ skillId }) => {
+    if (skillId === undefined) return [];
+    const skill = skillsById.get(skillId);
+    return [skill ? getDisplayName(skill, locale) : skillId];
+  });
 }
 
 /** Only `leavesFormOnCast` is a player report, see `EFFECT_STAYS_IN_FORM` in the domain. */

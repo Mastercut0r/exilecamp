@@ -389,6 +389,9 @@ export function addSkillSlot(
     id: trimmedId,
     role: resolvedRole,
     ...(trimmedSkillId ? { skillId: trimmedSkillId } : {}),
+    ...(trimmedSkillId && params.grantedByAscendancy
+      ? { grantedByAscendancy: true as const }
+      : {}),
     variants: [],
   };
 

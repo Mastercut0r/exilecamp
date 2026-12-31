@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import {
+  adoptGrantedSkill,
   assessAscendancies,
   buildPassiveTreeIndex,
   createProfilePlausibilityCatalogIndex,
@@ -82,6 +83,10 @@ function Panel({ locale }: { readonly locale: SupportedLocale }) {
       locale={locale}
       onUpdateBuild={(update) => {
         build = update(build);
+        root.render(<Panel locale={locale} />);
+      }}
+      onAdoptSkill={(skill) => {
+        build = adoptGrantedSkill(build, "granted", skill);
         root.render(<Panel locale={locale} />);
       }}
       onGoToMacroBoard={() => {}}
@@ -295,6 +300,65 @@ describe("plan of ascendancy points (#321)", () => {
     expect(build.ascendancyPlan!.picks).toHaveLength(1);
     expect(build.ascendancyPlan!.picks[0]).toMatchObject({ nodeId: pick!.nodeId });
     expect(build.ascendancyPlan!.picks[0]!.choiceId).not.toBe(pick!.choiceId);
+  });
+});
+
+describe("skills granted by planned nodes (#324)", () => {
+  const BRINGER = idOf("Bringer of the Apocalypse", "Shaman");
+  const ADOPT = "Apokalypse ins Makro-Board übernehmen";
+  const isOnBoard = () => build.skillSlots.some(({ skillId }) => skillId === "Apocalypse");
+  const ungranted = () => find("ascendancy-ungranted-skills");
+
+  it("offers the skill only at a planned node, and only once", async () => {
+    await renderPanel(REFERENCE_WOLF_BUILD);
+    expect(buttonWith(ADOPT)).toBeUndefined();
+    await renderPanel(setAscendancyPick(REFERENCE_WOLF_BUILD, BRINGER));
+    expect(isOnBoard()).toBe(false);
+
+    await click(buttonWith(ADOPT));
+    expect(isOnBoard()).toBe(true);
+    expect(buttonWith(ADOPT)).toBeUndefined();
+    expect(find(`ascendancy-node-${BRINGER}`)!.textContent).toContain(
+      "Du hast ihn schon eingeplant.",
+    );
+    // The clicked button is gone, the node keeps the focus.
+    expect(find(`ascendancy-node-${BRINGER}`)!.contains(document.activeElement)).toBe(true);
+    expect(ungranted()).toBeNull();
+  });
+
+  it("points out the skill when its node leaves the plan, and keeps it", async () => {
+    await renderPanel(setAscendancyPick(REFERENCE_WOLF_BUILD, BRINGER));
+    await click(buttonWith(ADOPT));
+    await click(
+      find("ascendancy-picks")!.querySelector<HTMLElement>("[data-focus-item] button:last-child")!,
+    );
+    expect(ungranted()!.textContent).toContain("Apokalypse");
+    expect(isOnBoard()).toBe(true);
+  });
+
+  it("names the skill before the ascendancy changes", async () => {
+    await renderPanel(setAscendancyPick(REFERENCE_WOLF_BUILD, BRINGER));
+    await click(buttonWith(ADOPT));
+    await click(buttonWith("Aszendenzen vergleichen"));
+    await click(buttonWith("Oracle wählen"));
+    expect(find("ascendancy-ungranted-after")!.textContent).toContain("bleibt Apokalypse");
+    await click(buttonWith("Wechseln"));
+    expect(ungranted()).not.toBeNull();
+    expect(isOnBoard()).toBe(true);
+  });
+
+  it("does not offer a skill that the catalog lacks", async () => {
+    const ritualist = updateBuildPlanMeta(REFERENCE_WOLF_BUILD, {
+      className: "Huntress",
+      ascendancyName: "Ritualist",
+    });
+    const node = idOf("Devotion to the King", "Ritualist");
+    await renderPanel(setAscendancyPick(ritualist, node));
+    expect(find(`ascendancy-node-${node}`)!.textContent).toContain("Queen's Procession");
+    expect(find(`ascendancy-node-${node}`)!.textContent).not.toContain("Skill ins Makro-Board");
+    // A node on the way is planned as well.
+    const onPath = idOf("As the Whispers Demand", "Ritualist");
+    expect(find(`ascendancy-node-${onPath}`)!.textContent).toContain("Skill ins Makro-Board");
   });
 });
 
