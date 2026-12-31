@@ -1948,7 +1948,8 @@ const CONDITION_OF_SKILL_TYPE: Readonly<
   Record<string, PassiveConditionKind | undefined>
 > = { Shapeshift: "form", ShieldSkill: "shield" };
 
-function lineMatchesSlotConstraints(
+/** Whether the skill has the form, weapon, and style that the line names. */
+export function lineMatchesSlotConstraints(
   line: ParsedPassiveStatLine,
   slot: SkillEffectProfile,
 ): boolean {

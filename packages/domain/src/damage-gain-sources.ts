@@ -1,7 +1,11 @@
 import type { BuildPlan } from "./build-plan-types.js";
 import type { SkillDefinition } from "./data-types.js";
 import { extractSkillForms, type PassiveDamageType } from "./passive-fit.js";
-import type { PassiveGain, PlannedPassiveBonuses } from "./passive-gain-sources.js";
+import type {
+  PassiveGain,
+  PassiveUptimeBonus,
+  PlannedPassiveBonuses,
+} from "./passive-gain-sources.js";
 import { getLevelValue, type SkillLevelIndex } from "./skill-levels.js";
 import {
   REFERENCE_GEM_LEVEL,
@@ -10,6 +14,7 @@ import {
   readDamageBonus,
   type DamageBonus,
   type DamageGainSource,
+  type UptimeIncrease,
 } from "./support-gain.js";
 import type { DamageElementTag, TargetSkillProfile } from "./support-ranking.js";
 
@@ -19,7 +24,7 @@ export interface GainSourceBuildContext {
   readonly currentSlotId: string;
   /** Without it, other skills are unknown and count for nothing. */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
-  /** Bonuses of the planned notables. Without them, the tree counts for nothing. */
+  /** What the planned notables mean for supports. Without them, the tree counts for nothing. */
   readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
@@ -111,6 +116,24 @@ export function readOwnBuffGainSources(
     .map((buff) => toSource(buff, "ownBuff"));
 }
 
+/** Cooldown recovery and duration that planned notables give to this skill. */
+export function readTreeUptime(
+  skill: SkillDefinition,
+  bonuses: readonly PassiveUptimeBonus[] = [],
+): UptimeIncrease {
+  const forms = extractSkillForms(skill);
+  const increase = { cooldownRecovery: 0, duration: 0 };
+  for (const bonus of bonuses) {
+    if (
+      bonus.skillTypes.every((type) => skill.skillTypes.includes(type)) &&
+      bonus.forms.every((form) => forms.has(form))
+    ) {
+      increase[bonus.kind] += bonus.percent;
+    }
+  }
+  return increase;
+}
+
 /**
  * Buffs of the other skill slots, averaged over their cooldown. Only counts
  * buffs the player can use at any time once the cooldown is over.
@@ -129,7 +152,11 @@ export function collectBuildGainBuffs(
   return [...skillIds].flatMap((skillId) => {
     const skill = skillId ? context.skillsById?.get(skillId) : undefined;
     if (!skill || hasAnyType(skill, CONDITIONAL_BUFF_SKILL_TYPES)) return [];
-    const uptime = readBuffUptime(skill, skillLevels?.get(skill.grantedEffectId));
+    const uptime = readBuffUptime(
+      skill,
+      skillLevels?.get(skill.grantedEffectId),
+      readTreeUptime(skill, context.passives?.uptime),
+    );
     if (uptime === undefined) return [];
     return readGainBuffs(skill, skillLevels).map((buff) => ({
       ...buff,

@@ -61,6 +61,13 @@ describe("usePlannedPassives (#287)", () => {
     expect(result?.gains).toMatchObject([{ percent: 8, gainedType: "Cold" }]);
   });
 
+  it("also loads the tree for uptime and for states of enemies (#288)", async () => {
+    await render(setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Temporal Mastery"), "must"));
+    expect(result?.uptime).toMatchObject([{ kind: "cooldownRecovery", percent: 16 }]);
+    await render(setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Perpetual Freeze"), "must"));
+    expect(result?.mechanicUses[0]?.notable.en).toBe("Perpetual Freeze");
+  });
+
   it("keeps an equal result and follows the point limit", async () => {
     await render(withClaw);
     const first = result;

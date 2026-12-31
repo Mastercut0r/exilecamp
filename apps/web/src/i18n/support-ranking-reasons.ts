@@ -143,6 +143,25 @@ function formatSkillNameList(
   return locale === "de" ? `${head} und ${tail}` : `${head}, and ${tail}`;
 }
 
+const MAX_NAMED_NOTABLES = 3;
+
+/** Names the planned notables that build on the mechanic of the sentence before. */
+function formatPassiveNotables(
+  notables: SupportRankingReason["passiveNotables"] = [],
+  locale: SupportedLocale,
+): string {
+  if (notables.length === 0) return "";
+  const names = notables.map((name) => resolveLocalizedText(name, locale) ?? name.en);
+  const hidden = names.length - MAX_NAMED_NOTABLES;
+  const shown = hidden > 1 ? names.slice(0, MAX_NAMED_NOTABLES) : names;
+  if (hidden > 1) shown.push(locale === "de" ? `${hidden} weitere` : `${hidden} more`);
+  const list = formatSkillNameList(shown, locale);
+  if (locale === "de") {
+    return ` Im Skillbaum ${names.length === 1 ? "baut" : "bauen"} ${list} darauf auf.`;
+  }
+  return ` In the passive tree, ${list} ${names.length === 1 ? "builds" : "build"} on it.`;
+}
+
 /**
  * Formats a typed domain `SupportRankingReason` into a concise, directly
  * readable localized sentence without re-evaluating gem names, stats, or
@@ -152,6 +171,10 @@ export function formatSupportRankingReason(
   reason: SupportRankingReason,
   locale: SupportedLocale = DEFAULT_LOCALE,
 ): string {
+  return formatReasonText(reason, locale) + formatPassiveNotables(reason.passiveNotables, locale);
+}
+
+function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale): string {
   const skillName =
     resolveLocalizedText(reason.target.skillName, locale) ??
     reason.target.skillId;

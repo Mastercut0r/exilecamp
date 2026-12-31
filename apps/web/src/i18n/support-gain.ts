@@ -142,7 +142,11 @@ export function getChangedGainText(
     reducedBy = [],
     raisedBy = [],
     reducedByTreeIncrease,
-  }: Pick<SupportAreaGain, "reducedBy" | "raisedBy" | "reducedByTreeIncrease">,
+    reducedByTreeUptime,
+  }: Pick<
+    SupportAreaGain,
+    "reducedBy" | "raisedBy" | "reducedByTreeIncrease" | "reducedByTreeUptime"
+  >,
   locale: SupportedLocale,
 ): string | undefined {
   const reducing = [...describeSources(reducedBy, locale)];
@@ -155,6 +159,13 @@ export function getChangedGainText(
   }
   const raising = describeSources(raisedBy, locale);
   const texts: string[] = [];
+  if (reducedByTreeUptime) {
+    texts.push(
+      locale === "de"
+        ? `Weniger Gewinn, weil ${TREE_NAMES.de} die Laufzeit schon verbessert.`
+        : `Less gain, because ${TREE_NAMES.en} already improves the uptime.`,
+    );
+  }
   if (reducing.length > 0) {
     texts.push(
       locale === "de"

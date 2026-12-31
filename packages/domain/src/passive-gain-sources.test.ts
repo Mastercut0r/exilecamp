@@ -15,7 +15,7 @@ import { buildPassiveTreeIndex } from "./notable-advisor.js";
 import {
   collectPlannedNotableIds,
   collectPlannedPassiveBonuses,
-  isDamageBonusNotable,
+  isSupportRelevantNotable,
   type PlannedPassiveBonuses,
 } from "./passive-gain-sources.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
@@ -103,6 +103,13 @@ const compare = (
     },
   ).damage;
 
+const NOTHING: PlannedPassiveBonuses = {
+  gains: [],
+  attackIncrease: 0,
+  uptime: [],
+  mechanicUses: [],
+};
+
 describe("planned notables (#287)", () => {
   it("counts must-have notables that the route reaches within the point limit", () => {
     expect(collectPlannedNotableIds(tree, planWith(CLAWS_AND_OWL), catalog)).toEqual(
@@ -120,7 +127,7 @@ describe("planned notables (#287)", () => {
   });
 
   it("leaves out nice-to-have marks", () => {
-    expect(collect(CLAWS_AND_OWL, { priority: "nice" })).toEqual({ gains: [], attackIncrease: 0 });
+    expect(collect(CLAWS_AND_OWL, { priority: "nice" })).toEqual(NOTHING);
   });
 
   it("reads the notables of the example without the bonus for companions", () => {
@@ -150,12 +157,12 @@ describe("planned notables (#287)", () => {
 
   it("knows without a build which notables matter", () => {
     const isRelevant = (id: number) =>
-      isDamageBonusNotable(tree.getNodeById(id)!, dataset.statEffects);
+      isSupportRelevantNotable(tree.getNodeById(id)!, dataset.statEffects);
     expect(CLAWS_AND_OWL.every(isRelevant)).toBe(true);
     const others = dataset.nodes.filter(({ kind, id }) => kind === "notable" && !isRelevant(id));
     expect(others.length).toBeGreaterThan(500);
     const ids = others.map(({ id }) => id);
-    expect(collect(ids, { isOwned: true })).toEqual({ gains: [], attackIncrease: 0 });
+    expect(collect(ids, { isOwned: true })).toEqual(NOTHING);
   });
 });
 
@@ -205,8 +212,8 @@ describe("tree in the support ranking (#287)", () => {
 
   it("splits a random element evenly", () => {
     const random = {
+      ...NOTHING,
       gains: [{ percent: 30, gainedType: "Elemental", reach: "all", forms: [] }],
-      attackIncrease: 0,
     } as const;
     const { reducedBy } = findGain("LunarAssault", "Cold Attunement", random);
     expect(reducedBy).toMatchObject([
@@ -244,7 +251,7 @@ describe("tree in the support ranking (#287)", () => {
           },
         },
       );
-    expect(rank({ gains: [], attackIncrease: 0 })).toEqual(rank(undefined));
+    expect(rank(NOTHING)).toEqual(rank(undefined));
   });
 });
 
@@ -262,7 +269,7 @@ describe("increased damage from the tree (#287)", () => {
   };
   /** A buff for all attacks, so the supported skill itself does not matter. */
   const gainOf = (supportName: string, attackIncrease: number) =>
-    findGain("Archmage", supportName, { gains: [], attackIncrease });
+    findGain("Archmage", supportName, { ...NOTHING, attackIncrease });
 
   it("only counts what every attack has at any time", () => {
     expect(increaseOf("30% increased Damage", "15% increased Attack Damage")).toBe(45);
