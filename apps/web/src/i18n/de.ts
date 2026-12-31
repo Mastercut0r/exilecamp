@@ -238,6 +238,23 @@ export const DE_MESSAGES: UiMessages = {
     importSuccessToast: "Build erfolgreich importiert.",
     close: "Schließen",
   },
+  errorView: {
+    appTitle: "Der Planer konnte nicht angezeigt werden",
+    appDescription:
+      "Ein unerwarteter Fehler ist aufgetreten. Lade die Seite neu. Kommt der Fehler wieder, exportiere deine Builds, damit du eine Kopie hast.",
+    tabTitle: "Dieser Tab konnte nicht angezeigt werden",
+    tabDescription:
+      "Hier ist ein unerwarteter Fehler aufgetreten. Du kannst die anderen Tabs weiter nutzen oder die Seite neu laden.",
+    reloadButton: "Neu laden",
+    exportButton: "Builds exportieren",
+    exportHint:
+      "Der Export enthält alle Builds in einer Datei, genau so, wie sie in diesem Browser gespeichert sind.",
+    exportStarted: "Download gestartet:",
+    exportEmpty: "In diesem Browser sind keine Builds gespeichert.",
+    exportFailed:
+      "Die Builds konnten nicht exportiert werden. Vielleicht blockiert der Browser den Speicher oder Downloads.",
+    technicalDetails: "Technische Details:",
+  },
   macroBoard: {
     sectionTitle: "Makro-Board",
     sectionSubtitle:

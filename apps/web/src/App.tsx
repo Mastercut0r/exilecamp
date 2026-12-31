@@ -39,6 +39,8 @@ import {
   type CreateBuildPayload,
 } from "./components/CreateBuildForm";
 import { CreateBuildModal } from "./components/CreateBuildModal";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { AppErrorView } from "./components/ErrorView";
 import { HeaderBar } from "./components/HeaderBar";
 import { ImportExportModal } from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
@@ -46,6 +48,7 @@ import { PassivePlanner } from "./components/PassivePlanner";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
 import { UnreadableBuildsNotice } from "./components/UnreadableBuildsNotice";
 import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
+import { WorkspaceTabPanel } from "./components/WorkspaceTabPanel";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
 import { useLocale } from "./i18n/useLocale";
@@ -91,6 +94,14 @@ function isDevUiKitRoute(): boolean {
 }
 
 export function App() {
+  return (
+    <ErrorBoundary fallback={(error) => <AppErrorView error={error} />}>
+      <AppContent />
+    </ErrorBoundary>
+  );
+}
+
+function AppContent() {
   if (DevUiKitShowcase !== null && isDevUiKitRoute()) {
     return (
       <Suspense fallback={null}>
@@ -538,10 +549,10 @@ function PlannerApp() {
             </div>
           </div>
         ) : (
-          <div
-            role="tabpanel"
-            id={`workspace-tabpanel-${activeTab}`}
-            aria-labelledby={`workspace-tab-${activeTab}`}
+          <WorkspaceTabPanel
+            activeTab={activeTab}
+            buildId={activeBuild.id}
+            messages={messages}
           >
             {activeTab === "profile" && (
               <BuildProfileCard
@@ -788,7 +799,7 @@ function PlannerApp() {
                 onGoToMacroBoard={() => selectWorkspaceTab("macro")}
               />
             )}
-          </div>
+          </WorkspaceTabPanel>
         )}
       </main>
 

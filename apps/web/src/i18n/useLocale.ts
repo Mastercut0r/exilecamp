@@ -7,7 +7,7 @@ import { useEffect, useState } from "react";
 
 const LOCALE_STORAGE_KEY = "poe2-planner:locale:v1";
 
-function readStoredLocale(): SupportedLocale {
+export function readStoredLocale(): SupportedLocale {
   if (typeof window === "undefined") {
     return DEFAULT_LOCALE;
   }
