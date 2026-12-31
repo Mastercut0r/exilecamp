@@ -114,9 +114,8 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   WarcrySpeed: kind("warcry"),
   AftershockChance: kind("slam"),
   EmpoweredIncrease: mechanics("Empower"),
-  ExtraEmpoweredAttacks: {
-    offense: [{ kind: "warcry" }, { kind: "mechanic", mechanic: "Empower" }],
-  },
+  // Only attacks that warcries empower, not e.g. those of Barrage.
+  ExtraEmpoweredAttacks: kind("warcry"),
 
   // --- Mechanics on enemies ---
   EnemyFreezeBuildup: mechanics("Freeze"),
@@ -159,7 +158,8 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   AilmentChance: mechanics("Bleed", "Ignite", "Poison", "Shock"),
   EnemyHeavyStunBuildup: mechanics("Stun"),
   EnemyPinBuildup: mechanics("Pin"),
-  EnemyImmobilisationBuildup: mechanics("Freeze", "Pin", "Stun"),
+  EnemyElectrocuteBuildup: mechanics("Electrocute"),
+  EnemyImmobilisationBuildup: mechanics("Electrocute", "Freeze", "Pin", "Stun"),
   ArmourBreakPerHit: mechanics("ArmourBreak"),
   FullyBrokenArmourEffect: mechanics("ArmourBreak"),
   BlindEffect: mechanics("Blind"),

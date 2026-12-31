@@ -161,6 +161,7 @@ Validiert gegen `PathOfBuildingCommunity/PathOfBuilding-PoE2` (Branch `dev`, **P
 | :--- | :--- | :--- | :--- |
 | `src/TreeData/1_0/tree.json` | JSON (2,5 MB) | 10 Klassen (inkl. Druid: `Oracle`, `Shaman`), 5.443 Nodes, 1.049 verbundene Main-Notables, 17 reine Anoint-Notables (`recipe`), 38 Keystones, fertige `stats[]`, Koordinaten | **Kanten in `connections` sind einseitig gespeichert** → beim Graph-Aufbau zwingend symmetrisieren! Ascendancy-/Class-Start-Grenzen bei BFS beachten. |
 | `src/Data/Global.lua` | Lua | `SkillType`-Enum (330+ Flags) | Enthält native PoE-2-Kombo-Flags (`Payoff`, `Detonator`, `SkillConsumesFreeze`, `ConsumesFullyBrokenArmour`, `ConsumesRage`, `GeneratesCharges`, `Shapeshift`, `Bear`, `Wolf`, `Wyvern`, …). |
+| `src/Data/ModCache.lua` | Lua (ca. 12.000 Zeilen) | Wirkung einzelner Stat-Zeilen (Name, Art, Wert, Flags, nötige Skilltypen) und der Text, den PoB2 nicht deuten konnte | Nur vollständig gedeutete Zeilen übernehmen. Für den Baum-Planer zählt nur, **was** eine Zeile bewirkt, nicht die Berechnung. |
 | `src/Data/Gems.lua` | Lua (685 KB) | 1.248 Einträge (~664 aktive Skills, ~660 Supports), `Tier`, `gemFamily`, `weaponRequirements`, `tagString`, `grantedEffectId` | 1:1-Join über `grantedEffectId` zu `Skills/*.lua`. `Tier` & `reqStr/Dex/Int` direkt nutzbar für späteren Progression-Filter. |
 | `src/Data/Skills/act_*.lua`, `sup_*.lua` | Lua | `description`, `skillTypes`, `requireSkillTypes`, `excludeSkillTypes`, `addSkillTypes`, `manaMultiplier`, `isLineage`, `constantStats` | **`requireSkillTypes` & `excludeSkillTypes` nutzen RPN (Postfix-Logik)** mit `AND` / `OR` / `NOT` → eigener Stack-Evaluator sichert 100 % spieltreue Kompatibilität. |
 
@@ -172,7 +173,7 @@ Layer 1 (generiert, nicht manuell editieren):
     skills.json      # Aktive Skills + normalisierte Tags + abgeleitete Produces/Consumes
     skill-levels.json # Werte je Gem-Stufe (Schaden, stufenabhängige Stats, Abklingzeit, Mana) für Skills + Zweit-Skills
     supports.json    # Supports + RPN-Regeln + gemFamily + Tier + auto-klassifizierte Effekte
-    tree.json        # Kompakter, symmetrisierter Graph + Notables + Keystones + Koordinaten
+    tree.json        # Kompakter, symmetrisierter Graph + Notables + Keystones + Koordinaten + gedeutete Stat-Zeilen (`statEffects`)
 
 Layer 2 (kuratiert, PR-freundlich, per Zod-Schema validiert):
   data/curated/

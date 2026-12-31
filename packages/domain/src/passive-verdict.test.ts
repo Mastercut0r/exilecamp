@@ -95,8 +95,10 @@ describe("createPassiveVerdicts", () => {
     ["wolf", wolf, "Turn the Clock Forward", "noFit", ["verdict.unusedSkills"]],
     ["bow", bow, "Growing Swarm", "noFit", ["verdict.unusedSkills"]],
     // Not understood
-    ["wolf", wolf, "Wellspring", "unknown", ["verdict.unknown"]],
-    ["bow", bow, "Wellspring", "unknown", ["verdict.unknown"]],
+    ["wolf", wolf, "Tribal Fury", "unknown", ["verdict.unknown"]],
+    ["bow", bow, "Tribal Fury", "unknown", ["verdict.unknown"]],
+    // Understood through PoB2 (#269), but not rated
+    ["wolf", wolf, "Wellspring", "unknown", ["verdict.unratedUtility"]],
   ] as const)("%s: judges %s as %s", (_build, { byName }, name, kind, expected) => {
     const verdict = byName(name);
     expect(verdict.verdict).toBe(kind);

@@ -905,7 +905,13 @@ function assessNode(
   } else {
     // --- Something is missing ---
     const wouldHelp = [
-      ...(offense.status === "noFit" ? [] : offenseLines),
+      // "Detonator skills": no skill matches, but the planner cannot tell whether one would.
+      ...(offense.status === "noFit"
+        ? lines.filter(
+            ({ line, unratedSubject }) =>
+              unratedSubject && line.offensiveEffects.length > 0,
+          )
+        : offenseLines),
       ...survivalLines,
     ].filter((entry) => isUsable(entry, build));
     let missing: ReturnType<typeof findMissing> | undefined;

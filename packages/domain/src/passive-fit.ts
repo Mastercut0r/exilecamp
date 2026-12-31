@@ -1629,6 +1629,8 @@ function isLimitLost(
   effects: readonly PassiveStatEffect[],
 ): boolean {
   if (reading.isDrawback) return false;
+  // "Buffs on you": the type does not say who has the buff. Marks carry it as well.
+  if (reading.skillTypes.includes("Buff")) return true;
   if (
     reading.skillTypes.length === 0 &&
     SPECIFIC_UNOWNED_SKILL_RE.test(text.lower)
@@ -1642,7 +1644,7 @@ function isLimitLost(
   ) {
     return true;
   }
-  // "Enemies you Electrocute have ...": the planner does not know this state.
+  // An effect on enemies without a state that the planner knows.
   return (
     text.conditionTemplates.length === 0 &&
     effects.some(({ actor }) => actor === "enemy") &&
