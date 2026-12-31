@@ -365,6 +365,7 @@ const COMFORT_EFFECT_KINDS = new Set<SupportEffectKind>([
   "remnantEffect",
   "additionalRemnants",
   "remnantPickupRange",
+  "remnantBuff",
 ]);
 
 const CONTROL_SYNERGY_EFFECT_KINDS = new Set<SupportEffectKind>([

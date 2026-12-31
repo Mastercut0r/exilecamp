@@ -69,6 +69,7 @@ export const SUPPORT_EFFECT_KINDS = [
   "additionalRemnants",
   "remnantPickupRange",
   "remnantsForAllies",
+  "remnantBuff",
   "ailmentBuildup",
   "armourBreak",
   "stunBuildup",

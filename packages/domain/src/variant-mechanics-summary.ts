@@ -41,6 +41,7 @@ export type MechanicSummaryBucketId =
   | "additionalRemnants"
   | "remnantPickupRange"
   | "remnantsForAllies"
+  | "remnantBuff"
   | "mana"
   | "addedCooldown"
   | "armourBreak"
@@ -141,6 +142,7 @@ const BUCKET_PRIORITY: Readonly<Record<MechanicSummaryBucketId, number>> = {
   additionalRemnants: 136,
   remnantPickupRange: 137,
   remnantsForAllies: 138,
+  remnantBuff: 139,
   mana: 140,
   addedCooldown: 150,
   armourBreak: 160,
@@ -798,6 +800,7 @@ export function summarizeVariantEvaluationMechanics(
   for (const kind of [
     "additionalHits", "additionalUses", "higherLimit", "fasterDetonation",
     "remnantEffect", "additionalRemnants", "remnantPickupRange", "remnantsForAllies",
+    "remnantBuff",
   ] as const) {
     const contributors = evaluation.resolvedSupports.flatMap((support) =>
       support.effects
@@ -1109,6 +1112,7 @@ const BUCKET_SHORT_LABELS: Readonly<
   additionalRemnants: { en: "Extra Remnants", de: "Mehr Überreste" },
   remnantPickupRange: { en: "Pickup Range", de: "Einsammelreichweite" },
   remnantsForAllies: { en: "Remnants for Allies", de: "Überreste für Verbündete" },
+  remnantBuff: { en: "Remnant Buff", de: "Überrest-Buff" },
   mana: { en: "Mana", de: "Mana" },
   addedCooldown: { en: "CD", de: "CD" },
   armourBreak: { en: "Armour Break", de: "Rüstungsbr." },

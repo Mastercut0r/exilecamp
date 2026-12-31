@@ -362,6 +362,7 @@ describe("remnants (#303)", () => {
     ["Abundant Remnants II", { reason: "additionalRemnants", remnantIncrease: 35 }],
     ["Harmonic Remnants I", { reason: "remnantPickupRange" }],
     ["Magnetic Remnants", { reason: "remnantPickupRange" }],
+    ["Khatal's Rejuvenation", { reason: "remnantBuff" }],
   ])("names what %s does", (name, expected) => {
     const result = gain("ManaRemnants", name, "utility");
     expect(result.gainClass).toBe("unquantified");

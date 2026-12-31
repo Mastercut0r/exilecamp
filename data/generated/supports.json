@@ -23406,9 +23406,15 @@
         "support_lineage_remnants_grant_cdr_buff_on_collection"
       ],
       "intents": [
-        "controlSynergy"
+        "utilityDefense"
       ],
-      "effects": [],
+      "effects": [
+        {
+          "kind": "remnantBuff",
+          "statId": "support_lineage_remnants_grant_cdr_buff_on_collection",
+          "label": "Cooldown Recovery buff when collecting Remnants"
+        }
+      ],
       "drawbacks": [
         {
           "kind": "manaMultiplier",

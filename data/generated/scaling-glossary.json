@@ -727,6 +727,22 @@
       }
     },
     {
+      "key": "remnantBuff",
+      "category": "mechanic",
+      "title": {
+        "en": "Buff from Remnants",
+        "de": "Buff durch Überreste"
+      },
+      "summary": {
+        "en": "Collecting a Remnant grants a stacking buff for a short time that makes cooldowns recover faster.",
+        "de": "Das Einsammeln eines Überrests gibt für kurze Zeit einen stapelbaren Buff, durch den sich Abklingzeiten schneller erholen."
+      },
+      "ruleOfThumb": {
+        "en": "Only helps if you collect Remnants often and use skills with a cooldown.",
+        "de": "Hilft nur, wenn du oft Überreste einsammelst und Skills mit Abklingzeit nutzt."
+      }
+    },
+    {
       "key": "remnantEffect",
       "category": "mechanic",
       "title": {
