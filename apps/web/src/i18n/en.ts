@@ -873,6 +873,17 @@ export const EN_MESSAGES: UiMessages = {
   storage: {
     saveErrorBanner:
       "Could not save changes to browser storage (localStorage may be full or disabled).",
+    unreadableTitle: "Saved builds could not be loaded",
+    unreadableSecured:
+      "The planner cannot read some or all of your saved builds. Their original data is backed up in this browser. This notice comes back on every start until you delete the backup.",
+    unreadableNotSecured:
+      "The planner cannot read some or all of your saved builds, and backing up their original data failed. The browser storage is probably full. To keep that data, new changes are not being saved. Download the raw data, then delete it here to save again.",
+    unreadableDownload: "Download raw data",
+    unreadableDeleteBackup: "Delete backup",
+    unreadableDeleteRaw: "Delete raw data",
+    unreadableDeletePrompt: "Permanently delete the data that could not be read?",
+    unreadableClose: "Close",
+    unreadableDeletedToast: "Unreadable data deleted.",
     buildCreatedToast: "Build created.",
     buildDuplicatedToast: "Build duplicated.",
     buildDeletedToast: "Build deleted.",
