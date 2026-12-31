@@ -121,6 +121,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Rendert niemals als Button-Kasten oder Pill.
 - Varianten:
   - `socketed` / `saved`: leuchtender `6px`-Jade-Punkt + grüner Inline-Text (`#5ec285`).
+  - `unsaved`: `!` statt Punkt + roter Inline-Text (`#d96b64`), Gegenstück zu `saved`.
   - `meta`: schlichter Mono-Text (`#847966`), getrennt per `·`.
   - `highlight`: `✦`-Icon + warmer Goldtext (`#e3c888`), komplett ohne Rahmen/Hintergrund.
   - `lineage`: dezenter Violett-Inline-Indikator (`#c084d4`).

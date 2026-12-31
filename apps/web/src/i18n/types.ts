@@ -134,6 +134,7 @@ export interface UiMessages {
     };
     readonly sectionTitle: string;
     readonly savedLocallyBadge: string;
+    readonly notSavedBadge: string;
     readonly schemaLabel: string;
     readonly buildNameLabel: string;
     readonly classLabel: string;

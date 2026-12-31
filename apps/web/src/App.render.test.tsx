@@ -70,6 +70,7 @@ describe("web UI render smoke checks", () => {
         onGoToBoard={() => {}}
         onGoToAscendancies={() => {}}
         build={build}
+        isSaved
         classes={POE2_CLASSES}
         locale="de"
         messages={getUiMessages("de")}
@@ -82,6 +83,8 @@ describe("web UI render smoke checks", () => {
     );
 
     expect(htmlDe).toContain("Build-Profil");
+    expect(htmlDe).toContain("Lokal gespeichert");
+    expect(htmlDe).not.toContain("Nicht gespeichert");
     expect(htmlDe).toContain("Schema v1");
     expect(htmlDe).toContain("Gestaltwandeln");
     expect(htmlDe).toContain("Kälte");
