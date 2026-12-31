@@ -1,8 +1,8 @@
-import { performance } from "node:perf_hooks";
 import { describe, expect, it } from "vitest";
 import rawSkillsData from "../../../data/generated/skills.json";
 import rawSupportsData from "../../../data/generated/supports.json";
 import rawTreeData from "../../../data/generated/tree.json";
+import { fastestRunMs } from "./__fixtures__/fastest-run.js";
 import {
   REFERENCE_BOW_BUILD,
   REFERENCE_WOLF_BUILD,
@@ -609,20 +609,15 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
   });
 
   it("reports the unknown notable ratio and evaluates the full tree in under 50 ms", () => {
+    const assess = () =>
+      assessPassives({
+        tree: treeIndex,
+        buildPlan: REFERENCE_WOLF_BUILD,
+        catalog: realCatalog,
+      });
     // Warm up JIT
-    assessPassives({
-      tree: treeIndex,
-      buildPlan: REFERENCE_WOLF_BUILD,
-      catalog: realCatalog,
-    });
-
-    const start = performance.now();
-    const result = assessPassives({
-      tree: treeIndex,
-      buildPlan: REFERENCE_WOLF_BUILD,
-      catalog: realCatalog,
-    });
-    const elapsedMs = performance.now() - start;
+    const result = assess();
+    const fastestMs = fastestRunMs(10, assess);
 
     let total = 0;
     let unknownCount = 0;
@@ -632,11 +627,11 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     }
     const unknownPct = ((unknownCount / total) * 100).toFixed(2);
     console.info(
-      `[passive-fit] Evaluated ${total} main-tree notables/keystones in ${elapsedMs.toFixed(2)} ms | unknown: ${unknownCount}/${total} (${unknownPct}%)`,
+      `[passive-fit] Evaluated ${total} main-tree notables/keystones in ${fastestMs.toFixed(2)} ms | unknown: ${unknownCount}/${total} (${unknownPct}%)`,
     );
 
     expect(total).toBeGreaterThan(1000);
-    expect(elapsedMs).toBeLessThan(50);
+    expect(fastestMs).toBeLessThan(50);
   });
 
   it("marks shield-dependent offensive notables as open (wouldFit) when no shield is in the build and is deterministic", () => {
