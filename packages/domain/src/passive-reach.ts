@@ -609,6 +609,18 @@ export interface PassiveSentence {
   readonly conditionalGroups: ReadonlySet<TopicGroup>;
 }
 
+const isContinuation = (stat: string | undefined) =>
+  stat !== undefined && /^[a-z]/.test(stat);
+
+/** The whole sentence of a stat line, as the data splits some over two lines. */
+export function getSentenceText(stats: readonly string[], statIndex: number): string {
+  let start = statIndex;
+  while (start > 0 && isContinuation(stats[start])) start -= 1;
+  let end = statIndex + 1;
+  while (isContinuation(stats[end])) end += 1;
+  return stats.slice(start, end).join(" ");
+}
+
 /** `lines` are the parsed `stats`, with the conditions of their headings. */
 export function analyzePassiveSentences(
   stats: readonly string[],
@@ -620,8 +632,6 @@ export function analyzePassiveSentences(
       .filter(({ offensiveEffects }) => offensiveEffects.length > 0)
       .map(({ statIndex }) => statIndex),
   );
-  const isContinuation = (stat: string | undefined) =>
-    stat !== undefined && /^[a-z]/.test(stat);
   /** "Skills used by Overgrown Totems have:" holds for every line below it. */
   let heading: ParsedPassiveStatLine | undefined;
   const sentences = lines
@@ -631,7 +641,7 @@ export function analyzePassiveSentences(
       while (isContinuation(stats[statIndexes.at(-1)! + 1])) {
         statIndexes.push(statIndexes.at(-1)! + 1);
       }
-      const text = statIndexes.map((index) => stats[index]).join(" ");
+      const text = getSentenceText(stats, line.statIndex);
       const {
         groups: ownGroups,
         shared,

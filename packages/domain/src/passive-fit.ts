@@ -21,6 +21,7 @@ import type { SurvivalPillar } from "./passive-survival.js";
 import {
   analyzePassiveSentences,
   collectBuildTraits,
+  getSentenceText,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
   reachesSlot,
@@ -2353,9 +2354,11 @@ export function quoteCondition(
   text: string,
   conditions: readonly PassiveCondition[],
 ): string {
-  const clause = text.match(
+  const clause = (text.match(
     /\b(?:while|if|when|against|after|during|per(?!\s+second\b)|for\s+each|on\s+kill)\b.*$/i,
-  )?.[0];
+  ) ??
+    // "... of each Elemental Damage Type you have been Hit with Recently"
+    text.match(/\byou(?:'ve|\s+have)\b.*\brecently\b/i))?.[0];
   // In "Skills used while Readied have 10% increased ..." the condition ends before the effect.
   if (clause) return clause.replace(/^(while\s+Readied)\s.*$/i, "$1");
   const value = conditions.find((c) => c.value !== undefined)?.value ?? "";
@@ -2363,6 +2366,17 @@ export function quoteCondition(
   return start < 0 || value === ""
     ? text
     : text.slice(start, start + value.length);
+}
+
+/** Quotes what a stat line that only works at times depends on. */
+export function quoteSituation(
+  stats: readonly string[],
+  { statIndex, conditions }: ParsedPassiveStatLine,
+): string {
+  return quoteCondition(
+    getSentenceText(stats, statIndex),
+    conditions.filter(({ state }) => state === "situational"),
+  );
 }
 
 /**
@@ -2675,25 +2689,16 @@ export function assessPassives(
         });
       }
       if (status === "situational") {
-        const sitCond = dedupedConditions.find(
-          (c) => c.state === "situational",
-        );
         reasons.push({
           code: "passive.situational",
-          params: { condition: sitCond?.value ?? sitCond?.kind ?? "timeWindow" },
+          params: { condition: quoteSituation(node.stats, effectiveBenefitLines[0]!) },
         });
       }
       // "Warcry Skills have ..." always helps, "Empowered Attacks deal ..." other skills at times.
       const alsoAtTimes = new Map<string, Set<string>>();
       for (const { slotId, statIndex } of situationalBenefits) {
         if (distinctSlotIds.has(slotId)) continue;
-        const { line, text } = getSentences().find(({ statIndexes }) =>
-          statIndexes.includes(statIndex),
-        )!;
-        const condition = quoteCondition(
-          text,
-          line.conditions.filter(({ state }) => state === "situational"),
-        );
+        const condition = quoteSituation(node.stats, effectiveLines[statIndex]!);
         const slotIds = alsoAtTimes.get(condition) ?? new Set();
         alsoAtTimes.set(condition, slotIds.add(slotId));
       }
