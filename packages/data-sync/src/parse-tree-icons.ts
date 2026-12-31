@@ -5,6 +5,9 @@ import { deflateSync, inflateSync, zstdDecompressSync } from "node:zlib";
 export const PASSIVE_ICON_SHEETS = [
   "skills_128_128_BC1.dds.zst",
   "skills_64_64_BC1.dds.zst",
+  // One ascendancy icon each
+  "skills_172_172_BC1.dds.zst",
+  "skills_176_176_BC1.dds.zst",
 ] as const;
 
 export type PassiveIconSheetName = (typeof PASSIVE_ICON_SHEETS)[number];
@@ -306,74 +309,61 @@ export function decodeDdsSlice(
 }
 
 /**
- * Downscales 128x128 RGBA image data to 64x64 using an alpha-weighted 2x2 box
- * filter. Passes 64x64 images through unchanged.
+ * Downscales square RGBA image data to 64x64 using an alpha-weighted box filter: every source pixel
+ * counts by the area it covers. Passes 64x64 images through unchanged.
  */
 export function resizeIconRgbaTo64(
   rgba: Uint8Array,
   width: number,
   height: number,
 ): Uint8Array {
-  if (width === PASSIVE_ICON_TARGET_SIZE && height === PASSIVE_ICON_TARGET_SIZE) {
-    return rgba;
-  }
-  if (width === 128 && height === 128) {
-    const out = new Uint8Array(
-      PASSIVE_ICON_TARGET_SIZE * PASSIVE_ICON_TARGET_SIZE * 4,
+  const target = PASSIVE_ICON_TARGET_SIZE;
+  if (width !== height || width < target) {
+    throw new Error(
+      `Unsupported passive icon dimensions ${width}x${height} (expected a square of at least ${target}x${target}).`,
     );
-    for (let y = 0; y < PASSIVE_ICON_TARGET_SIZE; y += 1) {
-      for (let x = 0; x < PASSIVE_ICON_TARGET_SIZE; x += 1) {
-        const sx = x * 2;
-        const sy = y * 2;
-        const i00 = (sy * 128 + sx) * 4;
-        const i01 = i00 + 4;
-        const i10 = ((sy + 1) * 128 + sx) * 4;
-        const i11 = i10 + 4;
+  }
+  if (width === target) return rgba;
 
-        const a00 = rgba[i00 + 3]!;
-        const a01 = rgba[i01 + 3]!;
-        const a10 = rgba[i10 + 3]!;
-        const a11 = rgba[i11 + 3]!;
-        const aSum = a00 + a01 + a10 + a11;
+  // In units of 1/64 source pixel, all bounds and overlaps are integers.
+  const spans = Array.from({ length: target }, (_, i) => {
+    const start = i * width;
+    const end = start + width;
+    const span: { index: number; weight: number }[] = [];
+    for (let index = Math.floor(start / target); index * target < end; index += 1) {
+      const weight =
+        Math.min(end, (index + 1) * target) - Math.max(start, index * target);
+      span.push({ index, weight });
+    }
+    return span;
+  });
 
-        const dst = (y * PASSIVE_ICON_TARGET_SIZE + x) * 4;
-        if (aSum === 0) {
-          out[dst] = 0;
-          out[dst + 1] = 0;
-          out[dst + 2] = 0;
-          out[dst + 3] = 0;
-        } else {
-          out[dst] = Math.round(
-            (rgba[i00]! * a00 +
-              rgba[i01]! * a01 +
-              rgba[i10]! * a10 +
-              rgba[i11]! * a11) /
-              aSum,
-          );
-          out[dst + 1] = Math.round(
-            (rgba[i00 + 1]! * a00 +
-              rgba[i01 + 1]! * a01 +
-              rgba[i10 + 1]! * a10 +
-              rgba[i11 + 1]! * a11) /
-              aSum,
-          );
-          out[dst + 2] = Math.round(
-            (rgba[i00 + 2]! * a00 +
-              rgba[i01 + 2]! * a01 +
-              rgba[i10 + 2]! * a10 +
-              rgba[i11 + 2]! * a11) /
-              aSum,
-          );
-          out[dst + 3] = Math.round(aSum / 4);
+  const out = new Uint8Array(target * target * 4);
+  spans.forEach((rows, y) => {
+    spans.forEach((columns, x) => {
+      let red = 0;
+      let green = 0;
+      let blue = 0;
+      let alpha = 0;
+      for (const row of rows) {
+        for (const column of columns) {
+          const src = (row.index * width + column.index) * 4;
+          const weight = row.weight * column.weight * rgba[src + 3]!;
+          red += rgba[src]! * weight;
+          green += rgba[src + 1]! * weight;
+          blue += rgba[src + 2]! * weight;
+          alpha += weight;
         }
       }
-    }
-    return out;
-  }
-
-  throw new Error(
-    `Unsupported passive icon dimensions ${width}x${height} (expected 64x64 or 128x128).`,
-  );
+      if (alpha === 0) return;
+      const dst = (y * target + x) * 4;
+      out[dst] = Math.round(red / alpha);
+      out[dst + 1] = Math.round(green / alpha);
+      out[dst + 2] = Math.round(blue / alpha);
+      out[dst + 3] = Math.round(alpha / (width * width));
+    });
+  });
+  return out;
 }
 
 // --- Minimal lossless RGBA PNG encoder & decoder (zero dependencies) ---
@@ -591,7 +581,7 @@ export function extractPassiveTreeIcons(params: {
     if (matchedSheetName === undefined || matchedIndex === undefined) {
       skipped.push({
         rawIconPath,
-        reason: "not found in skills_128_128 or skills_64_64 ddsCoords",
+        reason: "not found in the ddsCoords of the loaded skill sheets",
       });
       continue;
     }

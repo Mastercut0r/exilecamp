@@ -1,0 +1,167 @@
+import {
+  resolvePassiveNodeForClass,
+  type GeneratedTreeDataset,
+  type PassiveNode,
+  type SkillDefinition,
+} from "@poe2-planner/domain";
+
+const GRANTS_SKILL_RE = /^Grants Skill: (.+)$/;
+
+type StatSource = Pick<PassiveNode, "name" | "stats">;
+
+/**
+ * All texts a node can have: its own, its class variants and its options. Options with a node of
+ * their own are left out, that node brings the same text.
+ */
+function listStatSources(node: PassiveNode): StatSource[] {
+  return [
+    node,
+    ...Object.values(node.classVariants ?? {}).map((variant) => ({
+      name: variant.name ?? node.name,
+      stats: variant.stats ?? [],
+    })),
+    ...(node.choices ?? []).filter((choice) => !choice.ownNode),
+  ];
+}
+
+/**
+ * "Grants Skill: …" line -> ID in the skill catalog. A name that is missing there or stands for
+ * several skills has no entry.
+ */
+export function resolveGrantedSkills(
+  nodes: readonly PassiveNode[],
+  skills: readonly Pick<SkillDefinition, "id" | "name">[],
+): Readonly<Record<string, string>> {
+  const idsByName = new Map<string, string[]>();
+  for (const { id, name } of skills) {
+    const key = name.toLowerCase();
+    idsByName.set(key, [...(idsByName.get(key) ?? []), id]);
+  }
+  const found = new Map<string, string>();
+  for (const node of nodes) {
+    if (node.kind !== "ascendancy") continue;
+    for (const line of listStatSources(node).flatMap(({ stats }) => stats)) {
+      const name = line.match(GRANTS_SKILL_RE)?.[1]?.trim().toLowerCase();
+      const ids = name ? (idsByName.get(name) ?? []) : [];
+      if (ids.length === 1) found.set(line, ids[0]!);
+    }
+  }
+  return Object.fromEntries(
+    [...found].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
+}
+
+export interface AscendancyDataGaps {
+  readonly notablesWithoutIcon: readonly string[];
+  readonly grantsWithoutSkill: readonly string[];
+}
+
+/** Ascendancy data that the sources do not provide, as "Ascendancy: name". */
+export function findAscendancyDataGaps(
+  tree: GeneratedTreeDataset,
+): AscendancyDataGaps {
+  const notablesWithoutIcon = new Set<string>();
+  const grantsWithoutSkill = new Set<string>();
+  for (const node of tree.nodes) {
+    if (node.kind !== "ascendancy") continue;
+    if (node.ascendancyNotable && !node.iconFile) {
+      notablesWithoutIcon.add(`${node.ascendancyName}: ${node.name}`);
+    }
+    for (const line of listStatSources(node).flatMap(({ stats }) => stats)) {
+      const skillName = line.match(GRANTS_SKILL_RE)?.[1];
+      if (skillName && !tree.grantedSkills?.[line]) {
+        grantsWithoutSkill.add(`${node.ascendancyName}: ${skillName}`);
+      }
+    }
+  }
+  return {
+    notablesWithoutIcon: [...notablesWithoutIcon].sort(),
+    grantsWithoutSkill: [...grantsWithoutSkill].sort(),
+  };
+}
+
+export interface AscendancyCoverage {
+  readonly ascendancyName: string;
+  readonly notableCount: number;
+  /** Lines of all nodes and options. Equal lines of one node count once. */
+  readonly interpretedLines: number;
+  readonly openLines: number;
+  /** Open lines that grant a skill from the catalog. */
+  readonly openLinesWithSkill: number;
+  /** Notables without any interpreted line, also not in an option. */
+  readonly openNotables: readonly string[];
+  /** Those of `openNotables` that grant a skill from the catalog. */
+  readonly openNotablesWithSkill: readonly string[];
+}
+
+/** An ascendancy without nodes of its own ("Abyssal Lich") changes some nodes of another one. */
+function listAscendancyNodes(
+  tree: GeneratedTreeDataset,
+  ascendancyName: string,
+): PassiveNode[] {
+  const nodes = tree.nodes.filter((node) => node.kind === "ascendancy");
+  const own = nodes.filter((node) => node.ascendancyName === ascendancyName);
+  const baseName = nodes.find((node) => node.classVariants?.[ascendancyName])
+    ?.ascendancyName;
+  const effective =
+    own.length > 0
+      ? own
+      : nodes.filter((node) => baseName && node.ascendancyName === baseName);
+  return effective.map((node) => {
+    const { classVariants: _resolved, ...resolved } =
+      resolvePassiveNodeForClass(node, ascendancyName);
+    return resolved;
+  });
+}
+
+export function buildAscendancyCoverage(
+  tree: GeneratedTreeDataset,
+): AscendancyCoverage[] {
+  return tree.classes
+    .flatMap(({ ascendancies }) => ascendancies)
+    .sort()
+    .map((ascendancyName) => {
+      const nodes = listAscendancyNodes(tree, ascendancyName);
+      let interpretedLines = 0;
+      let openLines = 0;
+      let openLinesWithSkill = 0;
+      const openNotables: string[] = [];
+      const openNotablesWithSkill: string[] = [];
+      for (const node of nodes) {
+        const lines = [
+          ...new Set(listStatSources(node).flatMap(({ stats }) => stats)),
+        ];
+        const open = lines.filter((line) => !tree.statEffects?.[line]);
+        const withSkill = open.filter((line) => tree.grantedSkills?.[line]);
+        interpretedLines += lines.length - open.length;
+        openLines += open.length;
+        openLinesWithSkill += withSkill.length;
+        if (!node.ascendancyNotable || open.length < lines.length) continue;
+        openNotables.push(node.name);
+        if (withSkill.length > 0) openNotablesWithSkill.push(node.name);
+      }
+      return {
+        ascendancyName,
+        notableCount: nodes.filter((node) => node.ascendancyNotable).length,
+        interpretedLines,
+        openLines,
+        openLinesWithSkill,
+        openNotables: openNotables.sort(),
+        openNotablesWithSkill: openNotablesWithSkill.sort(),
+      };
+    });
+}
+
+/** Markdown table, one row per ascendancy. */
+export function formatAscendancyReport(tree: GeneratedTreeDataset): string {
+  return [
+    "| Aszendenz | Notables | Gedeutete Zeilen | Offene Zeilen (davon Skill im Katalog) | Notables ohne gedeutete Zeile (davon Skill im Katalog) | Namen (* = Skill im Katalog) |",
+    "| :-- | --: | --: | --: | --: | :-- |",
+    ...buildAscendancyCoverage(tree).map((row) => {
+      const names = row.openNotables.map((name) =>
+        row.openNotablesWithSkill.includes(name) ? `${name}*` : name,
+      );
+      return `| ${row.ascendancyName} | ${row.notableCount} | ${row.interpretedLines} | ${row.openLines} (${row.openLinesWithSkill}) | ${row.openNotables.length} (${row.openNotablesWithSkill.length}) | ${names.join(", ")} |`;
+    }),
+  ].join("\n");
+}

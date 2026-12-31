@@ -6,6 +6,7 @@
   "scripts": {
     "sync": "tsx src/index.ts sync",
     "validate-curated": "tsx src/index.ts validate-curated",
+    "ascendancy-report": "tsx src/index.ts ascendancy-report",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"

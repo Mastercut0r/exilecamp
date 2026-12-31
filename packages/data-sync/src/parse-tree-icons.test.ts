@@ -275,6 +275,17 @@ describe("parse-tree-icons", () => {
     expect(Buffer.compare(decoded!.rgba, downscaled)).toBe(0);
   });
 
+  it("weights partly covered pixels when the size is no multiple of 64", () => {
+    // 96 -> 64: the first target pixel covers source pixel 0 fully and half of pixel 1
+    const rgba = new Uint8Array(96 * 96 * 4);
+    for (let i = 0; i < 96 * 96; i += 1) {
+      rgba.set([i % 96 === 1 ? 90 : 0, 50, 0, 255], i * 4);
+    }
+    const out = resizeIconRgbaTo64(rgba, 96, 96);
+    expect([...out.slice(0, 12)]).toEqual([30, 50, 0, 255, 30, 50, 0, 255, 0, 50, 0, 255]);
+    expect(() => resizeIconRgbaTo64(rgba, 32, 32)).toThrow(/Unsupported/);
+  });
+
   it("only rewrites PNGs when pixels change and deletes stale files", async () => {
     const tmpDir = await mkdtemp(path.join(os.tmpdir(), "poe2-icons-test-"));
     try {

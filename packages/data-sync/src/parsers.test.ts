@@ -5,7 +5,11 @@ import {
   parseSkillsLua,
 } from "./lua-ast.js";
 import { parseRepoeGemIcons, resolveGemIconPath } from "./parse-repoe-icons.js";
-import { parsePob2TreeJson } from "./parse-tree.js";
+import {
+  collectRequiredPassiveIconPaths,
+  parsePob2TreeJson,
+  type RawPob2TreeJson,
+} from "./parse-tree.js";
 import { buildSkillsAndSupportsDatasets } from "./sync.js";
 
 const SAMPLE_META = {
@@ -345,6 +349,89 @@ describe("parsePob2TreeJson", () => {
     expect(anointOnly?.neighbors).toEqual([]);
     expect(anointOnly?.anointOnly).toBe(true);
     expect(anointOnly?.recipe).toEqual(["Paranoia", "Greed", "Isolation"]);
+    expect(questChoice?.choices).toBeUndefined();
+  });
+
+  describe("ascendancy nodes (#318)", () => {
+    const parseAscendancy = (nodes: readonly Record<string, unknown>[]) => {
+      const raw = {
+        classes: [],
+        groups: [],
+        constants: { orbitRadii: [0], skillsPerOrbit: [1] },
+        min_x: 0,
+        max_x: 0,
+        min_y: 0,
+        max_y: 0,
+        nodes: Object.fromEntries(
+          nodes.map((node) => [String(node.skill), { ascendancyName: "Lich", ...node }]),
+        ),
+      };
+      const icons = new Map(
+        [...collectRequiredPassiveIconPaths(raw as unknown as RawPob2TreeJson)].map(
+          (icon) => [icon, `${icon}.png`],
+        ),
+      );
+      const parsed = parsePob2TreeJson(JSON.stringify(raw), SAMPLE_META, icons);
+      return new Map(parsed.nodes.map((node) => [node.id, node]));
+    };
+
+    it("marks notables and keeps their kind", () => {
+      const nodes = parseAscendancy([
+        { skill: 1, name: "Notable", isNotable: true, icon: "a" },
+        { skill: 2, name: "Small", icon: "b" },
+      ]);
+      expect(nodes.get(1)).toMatchObject({
+        kind: "ascendancy",
+        ascendancyNotable: true,
+        iconFile: "a.png",
+      });
+      expect(nodes.get(2)?.kind).toBe("ascendancy");
+      expect(nodes.get(2)?.ascendancyNotable).toBeUndefined();
+      expect(nodes.get(2)?.iconFile).toBeUndefined();
+    });
+
+    it("reads options from the array and from connected nodes, apart from class variants", () => {
+      const nodes = parseAscendancy([
+        {
+          skill: 1,
+          name: "Array",
+          isNotable: true,
+          options: [
+            { effectId: 90, name: "First", stats: ["x\\ny"], icon: "a" },
+            { effectId: 80, name: "Second" },
+          ],
+        },
+        { skill: 2, name: "Nodes", isNotable: true, isMultipleChoice: true, connections: [{ id: 3 }] },
+        { skill: 3, name: "Own", isMultipleChoiceOption: true, stats: ["z"], icon: "b", connections: [{ id: 4 }] },
+        { skill: 4, name: "Behind" },
+        {
+          skill: 5,
+          name: "Variant",
+          isSwitchable: true,
+          options: { "Abyssal Lich": { name: "Other", stats: ["v"] } },
+        },
+      ]);
+      expect(nodes.get(1)?.choices).toEqual([
+        { id: 90, name: "First", stats: ["x", "y"], iconFile: "a.png" },
+        { id: 80, name: "Second", stats: [] },
+      ]);
+      expect(nodes.get(1)?.classVariants).toBeUndefined();
+      expect(nodes.get(2)?.choices).toEqual([
+        { id: 3, ownNode: true, name: "Own", stats: ["z"], iconFile: "b.png" },
+      ]);
+      expect(nodes.get(3)?.choices).toBeUndefined();
+      expect(nodes.get(3)?.iconFile).toBe("b.png");
+      expect(nodes.get(5)?.choices).toBeUndefined();
+      expect(nodes.get(5)?.classVariants).toEqual({
+        "Abyssal Lich": { name: "Other", stats: ["v"] },
+      });
+    });
+
+    it("fails if an option has no ID", () => {
+      expect(() =>
+        parseAscendancy([{ skill: 1, options: [{ name: "First" }] }]),
+      ).toThrow(/effectId/);
+    });
   });
 });
 

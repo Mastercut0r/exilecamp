@@ -1,3 +1,7 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import type { GeneratedTreeDataset } from "@poe2-planner/domain";
+import { formatAscendancyReport } from "./ascendancy-report.js";
 import { resolveSyncConfig } from "./config.js";
 import { runDataSync, runValidateCurated } from "./sync.js";
 
@@ -25,6 +29,18 @@ async function main(): Promise<void> {
         `[data-sync] Skipped passive icon "${skipped.rawIconPath}": ${skipped.reason}.`,
       );
     }
+    const { notablesWithoutIcon, grantsWithoutSkill } =
+      summary.ascendancyDataGaps;
+    if (notablesWithoutIcon.length > 0) {
+      console.warn(
+        `[data-sync] Warning: ${notablesWithoutIcon.length} ascendancy notables have no icon: ${notablesWithoutIcon.join(", ")}.`,
+      );
+    }
+    if (grantsWithoutSkill.length > 0) {
+      console.warn(
+        `[data-sync] Warning: ${grantsWithoutSkill.length} skills granted by ascendancies are not in the skill catalog: ${grantsWithoutSkill.join(", ")}.`,
+      );
+    }
     if (summary.unresolvedGemEffects.length > 0) {
       console.warn(
         `[data-sync] Warning: ${summary.unresolvedGemEffects.length} gems had no matching effect definition.`,
@@ -47,8 +63,17 @@ async function main(): Promise<void> {
     return;
   }
 
+  if (command === "ascendancy-report") {
+    const { outputDir } = resolveSyncConfig(restArgs);
+    const treeJson = await readFile(path.join(outputDir, "tree.json"), "utf8");
+    console.log(
+      formatAscendancyReport(JSON.parse(treeJson) as GeneratedTreeDataset),
+    );
+    return;
+  }
+
   console.log(
-    "Usage: tsx src/index.ts <sync [--offline] [--refresh] [--repo ...] [--ref ...] [--tree-version ...] | validate-curated>",
+    "Usage: tsx src/index.ts <sync [--offline] [--refresh] [--repo ...] [--ref ...] [--tree-version ...] | validate-curated | ascendancy-report>",
   );
 }
 

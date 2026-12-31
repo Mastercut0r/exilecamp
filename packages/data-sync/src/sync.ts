@@ -57,6 +57,11 @@ import {
   parseModCache,
   parseModNames,
 } from "./parse-mod-cache.js";
+import {
+  findAscendancyDataGaps,
+  resolveGrantedSkills,
+  type AscendancyDataGaps,
+} from "./ascendancy-report.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import {
   cleanSupportDescriptionText,
@@ -120,6 +125,7 @@ export interface SyncSummary {
   readonly passiveIconsUnchanged: number;
   readonly passiveIconsRemoved: number;
   readonly skippedPassiveIcons: readonly SkippedPassiveIcon[];
+  readonly ascendancyDataGaps: AscendancyDataGaps;
   readonly outputFiles: readonly string[];
 }
 
@@ -856,6 +862,10 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
       collectPlannerStatLines(parsedTree.nodes),
       parseModNames(loaded.get("src/Data/Global.lua")!),
     ),
+    grantedSkills: resolveGrantedSkills(
+      parsedTree.nodes,
+      skillsDataset.skills,
+    ),
   };
 
   const scalingGlossaryDataset = buildScalingGlossaryDataset(
@@ -972,6 +982,7 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     passiveIconsUnchanged: iconFileSync.unchangedCount,
     passiveIconsRemoved: iconFileSync.removedCount,
     skippedPassiveIcons: extractedIcons.skipped,
+    ascendancyDataGaps: findAscendancyDataGaps(treeDataset),
     outputFiles: [
       skillsPath,
       skillLevelsPath,

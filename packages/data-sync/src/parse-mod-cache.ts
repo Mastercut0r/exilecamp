@@ -222,16 +222,22 @@ export function parseModCache(
   );
 }
 
-/** Lines of all notables and keystones of the main tree, for every class. */
+/**
+ * Lines of all notables and keystones of the main tree and of all ascendancy nodes, with class
+ * variants and options.
+ */
 export function collectPlannerStatLines(
   nodes: readonly PassiveNode[],
 ): Set<string> {
   const lines = new Set<string>();
   for (const node of nodes) {
-    if (node.kind !== "notable" && node.kind !== "keystone") continue;
-    if (node.ascendancyName) continue;
+    const isPlanned =
+      node.kind === "notable" ||
+      node.kind === "keystone" ||
+      node.kind === "ascendancy";
+    if (!isPlanned) continue;
     const variants = Object.values(node.classVariants ?? {});
-    for (const { stats } of [node, ...variants]) {
+    for (const { stats } of [node, ...variants, ...(node.choices ?? [])]) {
       for (const line of stats ?? []) lines.add(line);
     }
   }
