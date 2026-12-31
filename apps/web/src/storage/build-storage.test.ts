@@ -36,6 +36,9 @@ function createMemoryStorage(): StorageLike & {
     setItem(key: string, value: string): void {
       data.set(key, value);
     },
+    removeItem(key: string): void {
+      data.delete(key);
+    },
   };
 }
 
@@ -154,6 +157,7 @@ describe("build-storage", () => {
       setItem: () => {
         throw new Error("QuotaExceededError");
       },
+      removeItem: () => {},
     };
 
     const ok = savePersistedBuilds(

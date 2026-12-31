@@ -694,6 +694,15 @@ export interface UiMessages {
   };
   readonly storage: {
     readonly saveErrorBanner: string;
+    readonly unreadableTitle: string;
+    readonly unreadableSecured: string;
+    readonly unreadableNotSecured: string;
+    readonly unreadableDownload: string;
+    readonly unreadableDeleteBackup: string;
+    readonly unreadableDeleteRaw: string;
+    readonly unreadableDeletePrompt: string;
+    readonly unreadableClose: string;
+    readonly unreadableDeletedToast: string;
     readonly buildCreatedToast: string;
     readonly buildDuplicatedToast: string;
     readonly buildDeletedToast: string;
