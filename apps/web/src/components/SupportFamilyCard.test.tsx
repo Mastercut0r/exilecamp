@@ -394,6 +394,70 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
         "Mehr Schaden. Weniger Schadensgewinn, weil Mondsegen schon Schaden als Kälte gibt.",
         "More damage. Less damage gain, because Lunar Blessing already grants damage as Cold.",
       ],
+      [
+        {
+          gainClass: "medium",
+          primary: { area: "damage", reason: "damage", percent: 13 },
+          areas: [
+            {
+              area: "damage",
+              reason: "damage",
+              percent: 13,
+              reducedBy: [
+                {
+                  percent: 59,
+                  gainedType: "cold",
+                  types: new Set(),
+                  origin: "ownBuff",
+                  skillName: { en: "Lunar Blessing", de: "Mondsegen" },
+                },
+                ...(["cold", "lightning", "fire"] as const).map((gainedType) => ({
+                  percent: 8,
+                  gainedType,
+                  types: new Set<never>(),
+                  origin: "passiveTree" as const,
+                })),
+              ],
+            },
+          ],
+        },
+        "Weniger Schadensgewinn, weil Mondsegen schon Schaden als Kälte gibt und der Skillbaum schon Schaden als Kälte, Blitz und Feuer gibt.",
+        "Less damage gain, because Lunar Blessing already grants damage as Cold and the passive tree already grants damage as Cold, Lightning, and Fire.",
+      ],
+      [
+        {
+          gainClass: "low",
+          primary: { area: "damage", reason: "damage", percent: 6 },
+          areas: [
+            {
+              area: "damage",
+              reason: "damage",
+              percent: 6,
+              raisedBy: [
+                { percent: 30, gainedType: "cold", types: new Set(), origin: "passiveTree" },
+              ],
+            },
+          ],
+        },
+        "Mehr Schadensgewinn, weil der Skillbaum schon Schaden als Kälte gibt.",
+        "More damage gain, because the passive tree already grants damage as Cold.",
+      ],
+      [
+        {
+          gainClass: "low",
+          primary: { area: "damage", reason: "conditionalDamage", percent: 9 },
+          areas: [
+            {
+              area: "damage",
+              reason: "conditionalDamage",
+              percent: 9,
+              reducedByTreeIncrease: true,
+            },
+          ],
+        },
+        "Weniger Schadensgewinn, weil der Skillbaum den Angriffsschaden schon stark erhöht.",
+        "Less damage gain, because the passive tree already increases attack damage a lot.",
+      ],
     ];
     for (const [gain, de, en] of gains) {
       const group = makeGroup([makeVariant(makeSupport(), { gain })]);

@@ -14,6 +14,7 @@ import {
   type ComboLink,
   type ComboMechanicSource,
   type MechanicTag,
+  type PlannedPassiveBonuses,
   type RadarAxisKey,
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
@@ -46,6 +47,8 @@ export interface SlotComboSummary {
 
 interface SkillSlotCardProps {
   readonly build: BuildPlan;
+  /** Damage bonuses of the tree plan. Absent without any. */
+  readonly plannedPassives?: PlannedPassiveBonuses | undefined;
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition | undefined;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -136,6 +139,7 @@ function uniqueStrings(values: readonly string[]): readonly string[] {
 
 export function SkillSlotCard({
   build,
+  plannedPassives,
   slot,
   skill,
   skillsById,
@@ -166,7 +170,12 @@ export function SkillSlotCard({
     const evaluation = evaluateSupportVariant(variantForRadar, supportsById, {
       ...(skill ? { skill } : {}),
       skillLevels: SKILL_LEVEL_INDEX,
-      buildContext: { plan: build, currentSlotId: slot.id, skillsById },
+      buildContext: {
+        plan: build,
+        currentSlotId: slot.id,
+        skillsById,
+        passives: plannedPassives,
+      },
     });
     return normalizeVariantToRadarProfile(evaluation);
   }, [
@@ -176,6 +185,7 @@ export function SkillSlotCard({
     supportsById,
     skillsById,
     build,
+    plannedPassives,
     skill,
     messages.supportExplorer.defaultVariantName,
   ]);

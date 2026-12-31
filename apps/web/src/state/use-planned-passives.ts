@@ -1,0 +1,71 @@
+import {
+  collectPlannedPassiveBonuses,
+  type BuildPlan,
+  type ComboCatalog,
+  type PlannedPassiveBonuses,
+} from "@poe2-planner/domain";
+import { useEffect, useState } from "react";
+import { POE2_DAMAGE_NOTABLE_IDS } from "virtual:poe2-classes";
+import { loadPassiveTree } from "./passive-tree-loader";
+
+const DAMAGE_NOTABLE_IDS: ReadonlySet<number> = new Set(POE2_DAMAGE_NOTABLE_IDS);
+
+/** Whether the tree plan can change how supports are rated. */
+export function hasPlannedDamageNotable(build: BuildPlan | null): boolean {
+  return (
+    build?.passivePlan?.marks.some(
+      ({ nodeId, priority }) => priority === "must" && DAMAGE_NOTABLE_IDS.has(nodeId),
+    ) ?? false
+  );
+}
+
+/**
+ * Damage bonuses of the planned notables. Loads the tree only if the plan has such notables, and
+ * calculates after painting. `undefined` until then and without such notables: supports are then
+ * rated without the tree. While the build changes, the last result stays, so that the ranking does
+ * not jump back and forth.
+ */
+export function usePlannedPassives(
+  build: BuildPlan | null,
+  catalog: ComboCatalog,
+  /** Whether a view that rates supports is open. */
+  isNeeded: boolean,
+  loadTree: typeof loadPassiveTree = loadPassiveTree,
+): PlannedPassiveBonuses | undefined {
+  const [result, setResult] = useState<{
+    readonly buildId: string;
+    readonly bonuses: PlannedPassiveBonuses;
+  }>();
+  const isRelevant = hasPlannedDamageNotable(build);
+  const isActive = isNeeded && isRelevant;
+
+  useEffect(() => {
+    if (!isActive || !build) return;
+    let isCancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const tree = await loadTree();
+        if (isCancelled) return;
+        const bonuses = collectPlannedPassiveBonuses(tree, build, catalog);
+        setResult((last) =>
+          // An equal result keeps its identity, so nothing is rated again.
+          last?.buildId === build.id &&
+          JSON.stringify(last.bonuses) === JSON.stringify(bonuses)
+            ? last
+            : { buildId: build.id, bonuses },
+        );
+      } catch (error) {
+        if (isCancelled) return;
+        console.error(error);
+        // An outdated result would be wrong, so supports are rated without the tree.
+        setResult(undefined);
+      }
+    });
+    return () => {
+      isCancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [isActive, build, catalog, loadTree]);
+
+  return isRelevant && result?.buildId === build?.id ? result?.bonuses : undefined;
+}

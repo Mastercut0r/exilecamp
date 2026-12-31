@@ -19,7 +19,7 @@ import type { SkillLevelIndex } from "./skill-levels.js";
 import {
   computeDamageFactor,
   estimateGemLevelGainForSkill,
-  findReducingSources,
+  findChangingSources,
   getEffectivePercent,
   readDamageBonus,
   type DamageBonus,
@@ -31,6 +31,7 @@ import {
   readGainSources,
   readOwnBuffGainSources,
 } from "./damage-gain-sources.js";
+import type { PlannedPassiveBonuses } from "./passive-gain-sources.js";
 import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
 import {
   getSupportedSkillEffects,
@@ -115,6 +116,8 @@ export interface DamageOrientationProfile {
   readonly qualitativeNotes: readonly VariantSupportEffectRef[];
   /** Extra damage the skill already has, if it noticeably lowers `hitMultiplier`. */
   readonly reducedBy?: readonly DamageGainSource[];
+  /** Extra damage the skill already has, if it noticeably raises `hitMultiplier`. */
+  readonly raisedBy?: readonly DamageGainSource[];
 }
 
 export type FeelRating = "slower" | "neutral" | "faster" | "snappy";
@@ -253,6 +256,8 @@ export interface BuildConflictContext {
   readonly currentSlotId: string;
   /** Needed to count buffs of the other slots, as in the support list. */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
+  /** Damage bonuses of the planned notables, as in the support list. */
+  readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
 export interface EvaluateSupportVariantOptions {
@@ -624,7 +629,13 @@ function resolveDamageTarget(
   const buildBuffs = collectBuildGainBuffs(buildContext, skillLevels);
   return {
     profile,
-    gainSources: readGainSources(skill, profile, buildBuffs, skillLevels),
+    gainSources: readGainSources(
+      skill,
+      profile,
+      buildBuffs,
+      skillLevels,
+      buildContext?.passives,
+    ),
   };
 }
 
@@ -1179,7 +1190,7 @@ export function evaluateSupportVariant(
     damageProfile,
     gainSources,
   );
-  const reducedBy = findReducingSources(
+  const changingSources = findChangingSources(
     hitModifiers.map(({ bonus }) => bonus),
     damageProfile,
     gainSources,
@@ -1279,7 +1290,7 @@ export function evaluateSupportVariant(
       hasConditionalModifiers,
       breakdown: damageBreakdown,
       qualitativeNotes: qualitativeDamageNotes,
-      ...(reducedBy.length > 0 ? { reducedBy } : {}),
+      ...changingSources,
     },
     speedFeel: {
       speedMultiplier,

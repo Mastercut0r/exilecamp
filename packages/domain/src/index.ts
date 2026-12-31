@@ -36,6 +36,7 @@ export * from "./passive-survival.js";
 export * from "./passive-verdict.js";
 export * from "./passive-route.js";
 export * from "./passive-damage-gain.js";
+export * from "./passive-gain-sources.js";
 export * from "./passive-route-layout.js";
 export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";

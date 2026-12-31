@@ -1,5 +1,7 @@
 import type { BuildPlan } from "./build-plan-types.js";
 import type { SkillDefinition } from "./data-types.js";
+import { extractSkillForms, type PassiveDamageType } from "./passive-fit.js";
+import type { PassiveGain, PlannedPassiveBonuses } from "./passive-gain-sources.js";
 import { getLevelValue, type SkillLevelIndex } from "./skill-levels.js";
 import {
   REFERENCE_GEM_LEVEL,
@@ -11,12 +13,14 @@ import {
 } from "./support-gain.js";
 import type { DamageElementTag, TargetSkillProfile } from "./support-ranking.js";
 
-/** Where the buffs of other skills in the build come from. */
+/** Where the damage bonuses of the rest of the build come from. */
 export interface GainSourceBuildContext {
   readonly plan: Pick<BuildPlan, "skillSlots">;
   readonly currentSlotId: string;
   /** Without it, other skills are unknown and count for nothing. */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
+  /** Bonuses of the planned notables. Without them, the tree counts for nothing. */
+  readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
 type GainTarget = Pick<
@@ -44,10 +48,10 @@ const BUFF_GAIN_STAT_RE =
  */
 const CONDITIONAL_BUFF_SKILL_TYPES = ["Mark", "HasUsageCondition", "Triggered"];
 
+/** Damage of these skills is dealt by allies with stats of their own. */
+const MINION_SKILL_TYPES = ["Minion", "CreatesMinion", "CreatesCompanion"];
 /** Damage of these skills is dealt by others, but the buffs are for the player. */
-const PROXY_DAMAGE_SKILL_TYPES = [
-  "Minion", "CreatesMinion", "CreatesCompanion", "SummonsTotem",
-];
+const PROXY_DAMAGE_SKILL_TYPES = [...MINION_SKILL_TYPES, "SummonsTotem"];
 
 function hasAnyType(skill: SkillDefinition, types: readonly string[]): boolean {
   return types.some((type) => skill.skillTypes.includes(type));
@@ -74,7 +78,7 @@ function readGainBuffs(
   });
 }
 
-function reaches(buff: GainBuff, target: GainTarget): boolean {
+function reaches(buff: Pick<GainBuff, "reach">, target: GainTarget): boolean {
   if (buff.reach === "attack") return target.isPrimaryAttack;
   if (buff.reach === "spell") return target.isPrimarySpell;
   return true;
@@ -82,7 +86,7 @@ function reaches(buff: GainBuff, target: GainTarget): boolean {
 
 function toSource(
   { skill, percent, gainedType, types }: GainBuff,
-  origin: DamageGainSource["origin"],
+  origin: "ownBuff" | "buildBuff",
 ): DamageGainSource {
   return { percent, gainedType, types, origin, skillName: skill.localizedName };
 }
@@ -134,12 +138,53 @@ export function collectBuildGainBuffs(
   });
 }
 
+const TYPE_TAGS: Readonly<Record<PassiveDamageType, readonly DamageElementTag[]>> = {
+  Physical: ["physical"],
+  Fire: ["fire"],
+  Cold: ["cold"],
+  Lightning: ["lightning"],
+  Chaos: ["chaos"],
+  Elemental: ["fire", "cold", "lightning"],
+};
+
+/** An animal skill triggers its secondary skills in its own form. */
+function getForms(gemSkill: SkillDefinition, { skill }: GainTarget): ReadonlySet<string> {
+  return new Set([...extractSkillForms(gemSkill), ...extractSkillForms(skill)]);
+}
+
+/** Extra damage from the tree, one source for each pair of old and new damage type. */
+function readPassiveSources(
+  gains: readonly PassiveGain[],
+  gemSkill: SkillDefinition,
+  target: GainTarget,
+): readonly DamageGainSource[] {
+  if (gains.length === 0 || hasAnyType(target.skill, MINION_SKILL_TYPES)) return [];
+  const forms = getForms(gemSkill, target);
+  const sources = new Map<string, DamageGainSource>();
+  for (const gain of gains) {
+    if (!reaches(gain, target) || !gain.forms.every((form) => forms.has(form))) continue;
+    const gainedTypes = TYPE_TAGS[gain.gainedType];
+    for (const gainedType of gainedTypes) {
+      const key = `${gain.sourceType}:${gainedType}`;
+      sources.set(key, {
+        // A random element is each of the three equally often.
+        percent: (sources.get(key)?.percent ?? 0) + gain.percent / gainedTypes.length,
+        gainedType,
+        types: new Set(gain.sourceType ? TYPE_TAGS[gain.sourceType] : []),
+        origin: "passiveTree",
+      });
+    }
+  }
+  return [...sources.values()];
+}
+
 /** All extra damage the target already has from its own gem and from the build. */
 export function readGainSources(
   gemSkill: SkillDefinition,
   target: GainTarget,
   buildBuffs: readonly GainBuff[],
   skillLevels: SkillLevelIndex | undefined,
+  passives?: PlannedPassiveBonuses,
 ): readonly DamageGainSource[] {
   const fromBuild = hasAnyType(target.skill, PROXY_DAMAGE_SKILL_TYPES)
     ? []
@@ -147,5 +192,6 @@ export function readGainSources(
   return [
     ...readOwnBuffGainSources(gemSkill, target, skillLevels),
     ...fromBuild.map((buff) => toSource(buff, "buildBuff")),
+    ...readPassiveSources(passives?.gains ?? [], gemSkill, target),
   ];
 }

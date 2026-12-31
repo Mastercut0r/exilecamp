@@ -1,5 +1,6 @@
 import type {
   DamageGainSource,
+  SupportAreaGain,
   SupportGain,
   SupportGainClass,
   SupportGainReason,
@@ -105,21 +106,70 @@ const DAMAGE_TYPE_NAMES: Texts<DamageGainSource["gainedType"]> = {
   },
 };
 
-/** Names the buffs that already grant extra damage, which makes more of it worth less. */
-export function getReducedGainText(
+/** One phrase for each skill and one for the tree, with all damage types they grant. */
+function describeSources(
   sources: readonly DamageGainSource[],
   locale: SupportedLocale,
-): string {
-  const grants = sources.map(({ skillName, gainedType }) => {
-    const name = resolveLocalizedText(skillName, locale) ?? skillName.en;
-    const type = DAMAGE_TYPE_NAMES[locale][gainedType];
+): readonly string[] {
+  const typesByName = new Map<string, Set<string>>();
+  for (const source of sources) {
+    const name =
+      source.origin === "passiveTree"
+        ? TREE_NAMES[locale]
+        : (resolveLocalizedText(source.skillName, locale) ?? source.skillName.en);
+    const types = typesByName.get(name) ?? new Set();
+    typesByName.set(name, types.add(DAMAGE_TYPE_NAMES[locale][source.gainedType]));
+  }
+  return [...typesByName].map(([name, types]) => {
+    const list = new Intl.ListFormat(locale).format(types);
     return locale === "de"
-      ? `${name} schon Schaden als ${type} gibt`
-      : `${name} already grants damage as ${type}`;
+      ? `${name} schon Schaden als ${list} gibt`
+      : `${name} already grants damage as ${list}`;
   });
-  return locale === "de"
-    ? `Weniger Schadensgewinn, weil ${grants.join(" und ")}.`
-    : `Less damage gain, because ${grants.join(" and ")}.`;
+}
+
+const TREE_NAMES: Readonly<Record<SupportedLocale, string>> = {
+  en: "the passive tree",
+  de: "der Skillbaum",
+};
+
+/**
+ * Names the buffs and the tree if the damage they already give makes a gain
+ * noticeably smaller or larger.
+ */
+export function getChangedGainText(
+  {
+    reducedBy = [],
+    raisedBy = [],
+    reducedByTreeIncrease,
+  }: Pick<SupportAreaGain, "reducedBy" | "raisedBy" | "reducedByTreeIncrease">,
+  locale: SupportedLocale,
+): string | undefined {
+  const reducing = [...describeSources(reducedBy, locale)];
+  if (reducedByTreeIncrease) {
+    reducing.push(
+      locale === "de"
+        ? `${TREE_NAMES.de} den Angriffsschaden schon stark erhöht`
+        : `${TREE_NAMES.en} already increases attack damage a lot`,
+    );
+  }
+  const raising = describeSources(raisedBy, locale);
+  const texts: string[] = [];
+  if (reducing.length > 0) {
+    texts.push(
+      locale === "de"
+        ? `Weniger Schadensgewinn, weil ${reducing.join(" und ")}.`
+        : `Less damage gain, because ${reducing.join(" and ")}.`,
+    );
+  }
+  if (raising.length > 0) {
+    texts.push(
+      locale === "de"
+        ? `Mehr Schadensgewinn, weil ${raising.join(" und ")}.`
+        : `More damage gain, because ${raising.join(" and ")}.`,
+    );
+  }
+  return texts.length > 0 ? texts.join(" ") : undefined;
 }
 
 export function getSupportGainLabel(
@@ -135,9 +185,11 @@ const NAMED_DESPITE_DRAWBACK: ReadonlySet<SupportGainReason> = new Set([
 ]);
 
 export function getSupportGainText(gain: SupportGain, locale: SupportedLocale): string {
-  const reducedBy = gain.areas.find((area) => area.reducedBy)?.reducedBy;
+  const change = gain.areas
+    .map((area) => getChangedGainText(area, locale))
+    .find((entry) => entry !== undefined);
   const text = getMainGainText(gain, locale);
-  return reducedBy ? `${text} ${getReducedGainText(reducedBy, locale)}` : text;
+  return change ? `${text} ${change}` : text;
 }
 
 function getMainGainText(

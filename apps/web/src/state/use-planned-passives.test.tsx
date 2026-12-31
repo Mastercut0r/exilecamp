@@ -1,0 +1,86 @@
+// @vitest-environment jsdom
+import {
+  buildPassiveTreeIndex,
+  setPassiveMark,
+  setPassivePointLimit,
+  type BuildPlan,
+  type PlannedPassiveBonuses,
+} from "@poe2-planner/domain";
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_SUPPORTS } from "virtual:poe2-supports";
+import { POE2_TREE } from "virtual:poe2-tree";
+import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import { usePlannedPassives } from "./use-planned-passives";
+
+const tree = buildPassiveTreeIndex(POE2_TREE);
+const loadTree = vi.fn(() => Promise.resolve(tree));
+const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+const idOf = (name: string) => POE2_TREE.nodes.find((node) => node.name === name)!.id;
+const FROZEN_CLAW = idOf("Frozen Claw");
+const withClaw = setPassiveMark(REFERENCE_WOLF_BUILD, FROZEN_CLAW, "must");
+
+let host: HTMLElement;
+let root: Root;
+let result: PlannedPassiveBonuses | undefined;
+
+function Harness({ build, isNeeded }: { readonly build: BuildPlan; readonly isNeeded: boolean }) {
+  result = usePlannedPassives(build, catalog, isNeeded, loadTree);
+  return null;
+}
+async function render(build: BuildPlan, isNeeded = true) {
+  await act(async () => root.render(<Harness build={build} isNeeded={isNeeded} />));
+  await act(() => new Promise((done) => setTimeout(done, 10)));
+}
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  loadTree.mockClear();
+  host = document.body.appendChild(document.createElement("div"));
+  root = createRoot(host);
+});
+afterEach(async () => {
+  await act(async () => root.unmount());
+  host.remove();
+  vi.unstubAllGlobals();
+});
+
+describe("usePlannedPassives (#287)", () => {
+  it("loads the tree only for must-have notables that matter, and only when needed", async () => {
+    await render(REFERENCE_WOLF_BUILD);
+    await render(setPassiveMark(REFERENCE_WOLF_BUILD, FROZEN_CLAW, "nice"));
+    await render(setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Swift Claw"), "must"));
+    await render(withClaw, false);
+    expect(loadTree).not.toHaveBeenCalled();
+    expect(result).toBeUndefined();
+
+    await render(withClaw);
+    expect(loadTree).toHaveBeenCalledOnce();
+    expect(result?.gains).toMatchObject([{ percent: 8, gainedType: "Cold" }]);
+  });
+
+  it("keeps an equal result and follows the point limit", async () => {
+    await render(withClaw);
+    const first = result;
+    await render({ ...withClaw, focusTags: [...withClaw.focusTags] });
+    expect(result).toBe(first);
+
+    await render(setPassivePointLimit(withClaw, 1));
+    expect(result?.gains).toEqual([]);
+    await render(setPassiveMark(withClaw, FROZEN_CLAW, null));
+    expect(result).toBeUndefined();
+  });
+
+  it("rates without the tree when it cannot be loaded", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    await render(withClaw);
+    expect(result).toBeDefined();
+    loadTree.mockRejectedValueOnce(new Error("offline"));
+    await render(setPassivePointLimit(withClaw, 200));
+    expect(result).toBeUndefined();
+    expect(log).toHaveBeenCalledOnce();
+    log.mockRestore();
+  });
+});

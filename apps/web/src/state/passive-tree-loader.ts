@@ -9,7 +9,7 @@ export type PassiveTreeState =
 let loadedTree: PassiveTreeIndex | undefined;
 
 /** Loads the full tree chunk on first use and keeps its index for the rest of the session. */
-async function loadPassiveTree(): Promise<PassiveTreeIndex> {
+export async function loadPassiveTree(): Promise<PassiveTreeIndex> {
   if (!loadedTree) {
     const { POE2_TREE } = await import("virtual:poe2-tree");
     loadedTree ??= buildPassiveTreeIndex(POE2_TREE);

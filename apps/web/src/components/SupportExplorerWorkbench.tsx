@@ -25,6 +25,7 @@ import {
   type BuildPlan,
   type BuildSkillSlot,
   type LineageFilterMode,
+  type PlannedPassiveBonuses,
   type SkillDefinition,
   type SkillFocus,
   type SupportDefinition,
@@ -59,6 +60,8 @@ import {
 
 interface SupportExplorerWorkbenchProps {
   readonly build: BuildPlan;
+  /** Damage bonuses of the tree plan. Absent without any. */
+  readonly plannedPassives?: PlannedPassiveBonuses | undefined;
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition;
   readonly skills: readonly SkillDefinition[];
@@ -193,6 +196,7 @@ export function removeSupportFromSlotVariant(
 
 export function SupportExplorerWorkbench({
   build,
+  plannedPassives,
   slot,
   skill,
   skills,
@@ -406,9 +410,11 @@ export function SupportExplorerWorkbench({
           plan: build,
           currentSlotId: slot.id,
           skillsById,
+          passives: plannedPassives,
         },
       }),
     [
+      plannedPassives,
       skill,
       effectiveFocus,
       slot.id,
@@ -454,9 +460,14 @@ export function SupportExplorerWorkbench({
     return summarizeVariantMechanics(editingVariant, supportsById, {
       skill,
       skillLevels: SKILL_LEVEL_INDEX,
-      buildContext: { plan: build, currentSlotId: slot.id, skillsById },
+      buildContext: {
+        plan: build,
+        currentSlotId: slot.id,
+        skillsById,
+        passives: plannedPassives,
+      },
     });
-  }, [editingVariant, supportsById, skill, build, slot.id, skillsById]);
+  }, [editingVariant, supportsById, skill, build, slot.id, skillsById, plannedPassives]);
 
   const combinedManaMultiplier = resolvedSocketedSupports.reduce(
     (product, item) => {
@@ -1653,6 +1664,7 @@ export function SupportExplorerWorkbench({
       {/* Side-by-Side Variant Comparison seamlessly connected to Support Explorer */}
       <SupportVariantComparisonPanel
         build={build}
+        plannedPassives={plannedPassives}
         slot={slot}
         skill={skill}
         supports={supports}

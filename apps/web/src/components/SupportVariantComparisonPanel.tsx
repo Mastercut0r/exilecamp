@@ -18,6 +18,7 @@ import {
   type BuildSkillSlot,
   type ComparedSupportVariant,
   type MechanicTag,
+  type PlannedPassiveBonuses,
   type RadarAxisKey,
   type SkillDefinition,
   type SupportDefinition,
@@ -26,7 +27,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
-import { getReducedGainText } from "../i18n/support-gain";
+import { getChangedGainText } from "../i18n/support-gain";
 import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
@@ -45,6 +46,8 @@ import {
 
 interface SupportVariantComparisonPanelProps {
   readonly build: BuildPlan;
+  /** Damage bonuses of the tree plan. Absent without any. */
+  readonly plannedPassives?: PlannedPassiveBonuses | undefined;
   readonly slot: BuildSkillSlot;
   readonly skill: SkillDefinition;
   readonly supports: readonly SupportDefinition[];
@@ -147,6 +150,7 @@ function formatSignedPercent(value: number): string {
 
 export function SupportVariantComparisonPanel({
   build,
+  plannedPassives,
   slot,
   skill,
   supports,
@@ -211,6 +215,7 @@ export function SupportVariantComparisonPanel({
           plan: build,
           currentSlotId: slot.id,
           skillsById,
+          passives: plannedPassives,
         },
         ...(activeMacroVariant?.id
           ? { baselineVariantId: activeMacroVariant.id }
@@ -222,6 +227,7 @@ export function SupportVariantComparisonPanel({
       skill,
       skillsById,
       build,
+      plannedPassives,
       slot.id,
       activeMacroVariant?.id,
     ],
@@ -656,6 +662,7 @@ function VariantComparisonCard({
 }: VariantComparisonCardProps) {
   const copy = messages.variantComparison;
   const { evaluation } = item;
+  const changedGainText = getChangedGainText(evaluation.damage, locale);
 
   const mechanicsSummary = useMemo(
     () => summarizeVariantEvaluationMechanics(evaluation),
@@ -1065,12 +1072,12 @@ function VariantComparisonCard({
                       </ul>
                     )}
 
-                    {evaluation.damage.reducedBy && (
+                    {changedGainText && (
                       <p
-                        data-testid={`variant-reduced-gain-${evaluation.variantId}`}
+                        data-testid={`variant-changed-gain-${evaluation.variantId}`}
                         className="text-ink-secondary"
                       >
-                        {getReducedGainText(evaluation.damage.reducedBy, locale)}
+                        {changedGainText}
                       </p>
                     )}
 
