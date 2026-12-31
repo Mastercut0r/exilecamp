@@ -109,7 +109,7 @@ function PlannerApp() {
   const [store, setStore] = useState<PersistedBuildsState>(() =>
     loadPersistedBuilds(),
   );
-  const persistence = useBuildPersistence(store);
+  const persistence = useBuildPersistence(store, setStore);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [importExportTab, setImportExportTab] = useState<
     "import" | "export" | null
@@ -154,9 +154,7 @@ function PlannerApp() {
   }, [toastMessage]);
 
   const activeBuild =
-    store.builds.find((build) => build.id === store.activeBuildId) ??
-    store.builds[0] ??
-    null;
+    store.builds.find((build) => build.id === store.activeBuildId) ?? null;
 
   const rememberedSupportSlotId =
     activeBuild !== null

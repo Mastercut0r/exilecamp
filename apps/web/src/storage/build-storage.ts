@@ -75,13 +75,25 @@ export function generateVariantId(): string {
 }
 
 /**
- * What this session wrote last. Its own state may always be replaced, which
- * also saves checking it again on every change.
+ * The last completely readable text this tab has read or written. Any other
+ * text comes from another tab. It may always be replaced, which also saves
+ * checking it again on every change.
  */
-let lastWrittenRaw: string | null = null;
+let knownRaw: string | null = null;
+
+/** States that match the storage and need no saving. */
+const storedStates = new WeakSet<PersistedBuildsState>();
+
+export function markAsStored(state: PersistedBuildsState): void {
+  storedStates.add(state);
+}
+
+export function isStored(state: PersistedBuildsState): boolean {
+  return storedStates.has(state);
+}
 
 function canBeReplaced(raw: string): boolean {
-  return raw === lastWrittenRaw || readStoredBuilds(raw).complete;
+  return raw === knownRaw || readStoredBuilds(raw).complete;
 }
 
 /**
@@ -91,13 +103,49 @@ function canBeReplaced(raw: string): boolean {
 export function loadPersistedBuilds(
   storage: StorageLike | null = getDefaultStorage(),
 ): PersistedBuildsState {
-  let raw: string | null = null;
+  const empty: PersistedBuildsState = { builds: [], activeBuildId: null };
+  knownRaw = null;
+  if (!storage) return empty;
+
+  let raw: string | null;
   try {
-    raw = storage?.getItem(BUILDS_STORAGE_KEY) ?? null;
+    raw = storage.getItem(BUILDS_STORAGE_KEY);
   } catch {
     // Same as an empty storage. Saving fails as well while it cannot be read.
+    return empty;
   }
-  return raw ? readStoredBuilds(raw).state : { builds: [], activeBuildId: null };
+  const { state, complete } = raw
+    ? readStoredBuilds(raw)
+    : { state: empty, complete: true };
+  if (complete) {
+    knownRaw = raw;
+    markAsStored(state);
+  }
+  return state;
+}
+
+/**
+ * Returns the builds another tab has stored since this tab last read or wrote
+ * them, and `"removed"` if the entry is gone. Returns null if there is nothing
+ * new or if it cannot be read completely.
+ */
+export function readBuildsFromOtherTab(
+  storage: StorageLike | null = getDefaultStorage(),
+): readonly BuildPlan[] | "removed" | null {
+  try {
+    const raw = storage?.getItem(BUILDS_STORAGE_KEY) ?? null;
+    if (raw === knownRaw) return null;
+    if (!raw) {
+      knownRaw = null;
+      return "removed";
+    }
+    const { state, complete } = readStoredBuilds(raw);
+    if (!complete) return null;
+    knownRaw = raw;
+    return state.builds;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -123,7 +171,8 @@ export function savePersistedBuilds(
     }
     const next = JSON.stringify(envelope);
     storage.setItem(BUILDS_STORAGE_KEY, next);
-    lastWrittenRaw = next;
+    knownRaw = next;
+    markAsStored(state);
     return true;
   } catch {
     return false;

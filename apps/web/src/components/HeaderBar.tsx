@@ -76,6 +76,11 @@ export function HeaderBar({
                 onChange={(event) => onSelectBuild(event.target.value)}
                 className="max-w-56 sm:max-w-80 lg:max-w-96"
               >
+                {activeBuildId === null && (
+                  <option value="" disabled>
+                    {messages.header.buildSelectorPlaceholder}
+                  </option>
+                )}
                 {builds.map((build) => (
                   <option key={build.id} value={build.id}>
                     {formatBuildOptionLabel(build)}

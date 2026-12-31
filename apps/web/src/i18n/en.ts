@@ -6,6 +6,7 @@ export const EN_MESSAGES: UiMessages = {
   appSubtitle: "Hybrid Macro & Micro Workbench",
   header: {
     buildSelectorLabel: "Active build",
+    buildSelectorPlaceholder: "Choose a build",
     newBuild: "New Build",
     importExport: "Import / Export",
     importOnly: "Import JSON",
