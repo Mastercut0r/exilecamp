@@ -1,5 +1,6 @@
 import type {
   DamageGainSource,
+  LocalizedText,
   SupportAreaGain,
   SupportGain,
   SupportGainClass,
@@ -131,7 +132,7 @@ const DAMAGE_TYPE_NAMES: Texts<DamageGainSource["gainedType"]> = {
   },
 };
 
-/** One phrase for each skill and one for the tree, with all damage types they grant. */
+/** One phrase for each skill, the tree and each ascendancy node, with all damage types they grant. */
 function describeSources(
   sources: readonly DamageGainSource[],
   locale: SupportedLocale,
@@ -141,7 +142,9 @@ function describeSources(
     const name =
       source.origin === "passiveTree"
         ? TREE_NAMES[locale]
-        : (resolveLocalizedText(source.skillName, locale) ?? source.skillName.en);
+        : source.origin === "ascendancy"
+          ? nameAscendancyNodes([source.nodeName], locale)
+          : (resolveLocalizedText(source.skillName, locale) ?? source.skillName.en);
     const types = typesByName.get(name) ?? new Set();
     typesByName.set(name, types.add(DAMAGE_TYPE_NAMES[locale][source.gainedType]));
   }
@@ -158,8 +161,39 @@ const TREE_NAMES: Readonly<Record<SupportedLocale, string>> = {
   de: "der Skillbaum",
 };
 
+/** "the ascendancy node Turning of the Seasons" */
+function nameAscendancyNodes(
+  nodes: readonly LocalizedText[],
+  locale: SupportedLocale,
+): string {
+  const names = [...new Set(nodes.map((node) => resolveLocalizedText(node, locale) ?? node.en))];
+  const list = new Intl.ListFormat(locale).format(
+    names.map((name) => (locale === "de" ? `„${name}“` : `“${name}”`)),
+  );
+  const isOne = names.length === 1;
+  return locale === "de"
+    ? `${isOne ? "der" : "die"} Aszendenzknoten ${list}`
+    : `the ascendancy node${isOne ? "" : "s"} ${list}`;
+}
+
+/** The tree and ascendancy nodes as the subject of a sentence. */
+function nameTreeParts(
+  hasTree: boolean,
+  nodes: readonly LocalizedText[],
+  locale: SupportedLocale,
+): { readonly subject: string; readonly isPlural: boolean } {
+  const parts = [
+    ...(hasTree ? [TREE_NAMES[locale]] : []),
+    ...(nodes.length > 0 ? [nameAscendancyNodes(nodes, locale)] : []),
+  ];
+  return {
+    subject: parts.join(locale === "de" ? " und " : " and "),
+    isPlural: parts.length > 1 || new Set(nodes.map(({ en }) => en)).size > 1,
+  };
+}
+
 /**
- * Names the buffs and the tree if the damage they already give makes a gain
+ * Names the buffs, the tree and the ascendancy nodes if the damage they already give makes a gain
  * noticeably smaller or larger.
  */
 export function getChangedGainText(
@@ -168,27 +202,40 @@ export function getChangedGainText(
     raisedBy = [],
     reducedByTreeIncrease,
     reducedByTreeUptime,
+    reducedByAscendancyIncrease = [],
+    reducedByAscendancyUptime = [],
   }: Pick<
     SupportAreaGain,
-    "reducedBy" | "raisedBy" | "reducedByTreeIncrease" | "reducedByTreeUptime"
+    | "reducedBy"
+    | "raisedBy"
+    | "reducedByTreeIncrease"
+    | "reducedByTreeUptime"
+    | "reducedByAscendancyIncrease"
+    | "reducedByAscendancyUptime"
   >,
   locale: SupportedLocale,
 ): string | undefined {
   const reducing = [...describeSources(reducedBy, locale)];
   if (reducedByTreeIncrease) {
+    const { subject, isPlural } = nameTreeParts(true, reducedByAscendancyIncrease, locale);
     reducing.push(
       locale === "de"
-        ? `${TREE_NAMES.de} den Angriffsschaden schon stark erhöht`
-        : `${TREE_NAMES.en} already increases attack damage a lot`,
+        ? `${subject} den Angriffsschaden schon stark ${isPlural ? "erhöhen" : "erhöht"}`
+        : `${subject} already ${isPlural ? "increase" : "increases"} attack damage a lot`,
     );
   }
   const raising = describeSources(raisedBy, locale);
   const texts: string[] = [];
-  if (reducedByTreeUptime) {
+  if (reducedByTreeUptime || reducedByAscendancyUptime.length > 0) {
+    const { subject, isPlural } = nameTreeParts(
+      reducedByTreeUptime === true,
+      reducedByAscendancyUptime,
+      locale,
+    );
     texts.push(
       locale === "de"
-        ? `Weniger Gewinn, weil ${TREE_NAMES.de} die Laufzeit schon verbessert.`
-        : `Less gain, because ${TREE_NAMES.en} already improves the uptime.`,
+        ? `Weniger Gewinn, weil ${subject} die Laufzeit schon ${isPlural ? "verbessern" : "verbessert"}.`
+        : `Less gain, because ${subject} already ${isPlural ? "improve" : "improves"} the uptime.`,
     );
   }
   if (reducing.length > 0) {

@@ -1,6 +1,7 @@
 import {
   DEFAULT_LOCALE,
   resolveLocalizedText,
+  type LocalizedText,
   type MechanicTag,
   type SupportRankingReason,
   type SupportRankingReasonKind,
@@ -145,9 +146,25 @@ function formatSkillNameList(
 
 const MAX_NAMED_NOTABLES = 3;
 
-/** Names the planned notables that build on the mechanic of the sentence before. */
+/** Names the planned passives that build on the mechanic of the sentence before. */
 function formatPassiveNotables(
   notables: SupportRankingReason["passiveNotables"] = [],
+  locale: SupportedLocale,
+): string {
+  return [false, true]
+    .map((isAscendancy) =>
+      formatPassivesOf(
+        notables.filter((name) => (name.isAscendancy ?? false) === isAscendancy),
+        isAscendancy,
+        locale,
+      ),
+    )
+    .join("");
+}
+
+function formatPassivesOf(
+  notables: readonly LocalizedText[],
+  isAscendancy: boolean,
   locale: SupportedLocale,
 ): string {
   if (notables.length === 0) return "";
@@ -157,9 +174,9 @@ function formatPassiveNotables(
   if (hidden > 1) shown.push(locale === "de" ? `${hidden} weitere` : `${hidden} more`);
   const list = formatSkillNameList(shown, locale);
   if (locale === "de") {
-    return ` Im Skillbaum ${names.length === 1 ? "baut" : "bauen"} ${list} darauf auf.`;
+    return ` ${isAscendancy ? "In der Aszendenz" : "Im Skillbaum"} ${names.length === 1 ? "baut" : "bauen"} ${list} darauf auf.`;
   }
-  return ` In the passive tree, ${list} ${names.length === 1 ? "builds" : "build"} on it.`;
+  return ` In the ${isAscendancy ? "ascendancy" : "passive tree"}, ${list} ${names.length === 1 ? "builds" : "build"} on it.`;
 }
 
 /**

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
+  setAscendancyPick,
   setPassiveMark,
   setPassivePointLimit,
   type BuildPlan,
@@ -66,6 +67,21 @@ describe("usePlannedPassives (#287)", () => {
     expect(result?.uptime).toMatchObject([{ kind: "cooldownRecovery", percent: 16 }]);
     await render(setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Perpetual Freeze"), "must"));
     expect(result?.mechanicUses[0]?.notable.en).toBe("Perpetual Freeze");
+  });
+
+  it("loads the tree for planned ascendancy nodes, not for the ascendancy alone (#322)", async () => {
+    expect(REFERENCE_WOLF_BUILD.meta.ascendancyName).toBe("Shaman");
+    await render(REFERENCE_WOLF_BUILD);
+    expect(loadTree).not.toHaveBeenCalled();
+
+    const planned = setAscendancyPick(REFERENCE_WOLF_BUILD, idOf("Turning of the Seasons"));
+    await render(planned);
+    expect(result?.gains).toMatchObject([
+      { percent: 10, ascendancyNode: { en: "Turning of the Seasons" } },
+    ]);
+    const { ascendancyName: _none, ...meta } = planned.meta;
+    await render({ ...planned, meta });
+    expect(result).toBeUndefined();
   });
 
   it("keeps an equal result and follows the point limit", async () => {

@@ -178,6 +178,11 @@ export interface SupportRankingReasonSourceRef {
   readonly skillName: LocalizedText;
 }
 
+/** Name of a planned notable or ascendancy node. */
+export interface PlannedPassiveName extends LocalizedText {
+  readonly isAscendancy?: true;
+}
+
 export interface SupportRankingReason {
   readonly kind: SupportRankingReasonKind;
   readonly code: SupportRankingReasonCode;
@@ -193,8 +198,8 @@ export interface SupportRankingReason {
    * (e.g. Freeze Buildup sources for a primed-freeze cull).
    */
   readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
-  /** Planned notables that build on the blocked mechanic. */
-  readonly passiveNotables?: readonly LocalizedText[];
+  /** Planned notables and ascendancy nodes that build on the blocked mechanic. */
+  readonly passiveNotables?: readonly PlannedPassiveName[];
 }
 
 const REASON_PRIORITY_BY_CODE: Readonly<
@@ -251,7 +256,7 @@ export function createSupportRankingReason(params: {
   readonly conditionScope?: SupportConditionScope;
   readonly focusTag?: string;
   readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
-  readonly passiveNotables?: readonly LocalizedText[];
+  readonly passiveNotables?: readonly PlannedPassiveName[];
 }): SupportRankingReason {
   return {
     kind: params.kind,

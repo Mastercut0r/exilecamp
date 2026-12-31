@@ -1,3 +1,4 @@
+import { planAscendancyPoints } from "./ascendancy-points.js";
 import type { BuildPlan } from "./build-plan-types.js";
 import type { ComboCatalog } from "./combo-types.js";
 import type { GeneratedTreeDataset, MechanicTag, PassiveNode } from "./data-types.js";
@@ -29,24 +30,33 @@ import {
   type GainedDamage,
   type UptimeBonus,
 } from "./passive-stat-effects.js";
-import { ELEMENTAL_AILMENT_MECHANICS, PREVENTABLE_MECHANICS } from "./support-ranking.js";
+import {
+  ELEMENTAL_AILMENT_MECHANICS,
+  PREVENTABLE_MECHANICS,
+  type PlannedPassiveName,
+} from "./support-ranking.js";
 import { assessSurvival } from "./passive-survival.js";
 
-/** Extra damage ("gained as") that a planned notable gives to the player's hits. */
-export interface PassiveGain extends GainedDamage {
+interface PlannedBonusOrigin {
+  /** Name of the ascendancy node that gives the bonus. Missing for notables of the main tree. */
+  readonly ascendancyNode?: LocalizedText;
+}
+
+/** Extra damage ("gained as") that a planned passive gives to the player's hits. */
+export interface PassiveGain extends GainedDamage, PlannedBonusOrigin {
   /** The skill has to belong to all of these forms, e.g. "Shapeshift". */
   readonly forms: readonly string[];
 }
 
-/** Faster cooldown recovery or longer duration from a planned notable. */
-export interface PassiveUptimeBonus extends UptimeBonus {
+/** Faster cooldown recovery or longer duration from a planned passive. */
+export interface PassiveUptimeBonus extends UptimeBonus, PlannedBonusOrigin {
   /** As in `PassiveGain`. */
   readonly forms: readonly string[];
 }
 
-/** A planned notable that strengthens a state of enemies or only works with it. */
+/** A planned passive that strengthens a state of enemies or only works with it. */
 export interface PassiveMechanicUse {
-  readonly notable: LocalizedText;
+  readonly notable: PlannedPassiveName;
   readonly mechanics: readonly MechanicTag[];
   /** The line names a group such as "Ailments", so it still works with any one of `mechanics`. */
   readonly isGroup: boolean;
@@ -54,11 +64,13 @@ export interface PassiveMechanicUse {
   readonly slotIds?: readonly string[];
 }
 
-/** What the planned notables mean for the supports of the player's skills. Plain data, comparable as JSON. */
+/** What the planned notables and ascendancy nodes mean for the supports of the player's skills. Plain data, comparable as JSON. */
 export interface PlannedPassiveBonuses {
   readonly gains: readonly PassiveGain[];
   /** Increased damage that every attack of the player has at any time, in percent. */
   readonly attackIncrease: number;
+  /** Ascendancy nodes with a part in `attackIncrease`. */
+  readonly attackIncreaseNodes?: readonly LocalizedText[];
   readonly uptime: readonly PassiveUptimeBonus[];
   readonly mechanicUses: readonly PassiveMechanicUse[];
 }
@@ -170,7 +182,7 @@ const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
 };
 
 /**
- * Whether planning this node can change `PlannedPassiveBonuses` for any class. Needs no build, so
+ * Whether marking this notable can change `PlannedPassiveBonuses` for any class. Needs no build, so
  * the app can tell from the marks alone whether it has to load the tree.
  */
 export function isSupportRelevantNotable(
@@ -197,6 +209,7 @@ export function collectPlannedNotableIds(
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
 ): readonly number[] {
+  if (!buildPlan.passivePlan?.marks.some(({ priority }) => priority === "must")) return [];
   const input = { tree, buildPlan, catalog };
   // The ratings decide the order of the route, so they have to be the same as in the tree planner.
   const route = planPassiveRoute({
@@ -217,13 +230,71 @@ export function collectPlannedNotableIds(
     .map(({ nodeId }) => nodeId);
 }
 
+interface PlannedPassive {
+  readonly name: LocalizedText;
+  readonly stats: readonly string[];
+  readonly isAscendancy: boolean;
+  /** Only works with one weapon set, and the planner does not know which skills use it. */
+  readonly isForOneWeaponSet: boolean;
+}
+
+/**
+ * All allocated nodes of the ascendancy plan, also the small ones on the way. Picks beyond the
+ * points, and those of another ascendancy, do not count.
+ */
+function listPlannedAscendancyNodes(
+  tree: PassiveTreeIndex,
+  { ascendancyPlan, meta: { ascendancyName } }: BuildPlan,
+): PlannedPassive[] {
+  if (!ascendancyPlan) return [];
+  const { nodes, choiceIds } = planAscendancyPoints({
+    tree,
+    ascendancyName,
+    picks: ascendancyPlan.picks,
+  });
+  return nodes.map(({ nodeId }) => {
+    const node = resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, ascendancyName);
+    // An option with a node of its own is allocated itself.
+    const choice = node.choices?.find(
+      ({ id, ownNode }) => !ownNode && id === choiceIds.get(nodeId),
+    );
+    const { name, localizedName, stats } = choice ?? node;
+    return {
+      name: localizedName ?? { en: name },
+      stats,
+      isAscendancy: true,
+      isForOneWeaponSet: node.onePerWeaponSet === true,
+    };
+  });
+}
+
+function listPlannedNotables(
+  tree: PassiveTreeIndex,
+  buildPlan: BuildPlan,
+  catalog: ComboCatalog,
+): PlannedPassive[] {
+  return collectPlannedNotableIds(tree, buildPlan, catalog).map((nodeId) => {
+    const { name, localizedName, stats } = resolvePassiveNodeForClass(
+      tree.getNodeById(nodeId)!,
+      buildPlan.meta.className,
+    );
+    return {
+      name: localizedName ?? { en: name },
+      stats,
+      isAscendancy: false,
+      isForOneWeaponSet: false,
+    };
+  });
+}
+
 /** Conditions of a line that the build can never meet, e.g. a weapon that no skill uses. */
 const BUILD_CONDITION_KINDS: ReadonlySet<string> = new Set([
   "companion", "form", "minion", "shield", "totem", "weapon",
 ]);
 
 /**
- * Reads what the planned notables mean for supports. Only lines that PoB2 interprets count. Extra
+ * Reads what the planned notables and ascendancy nodes mean for supports. The choice of an
+ * ascendancy alone changes nothing. Only lines that PoB2 interprets count. Extra
  * damage and uptime with a condition are left out, except for the form, which each skill can be
  * checked for.
  */
@@ -237,13 +308,14 @@ export function collectPlannedPassiveBonuses(
   const gains: PassiveGain[] = [];
   const uptime: PassiveUptimeBonus[] = [];
   const mechanicUses: PassiveMechanicUse[] = [];
+  const attackIncreaseNodes: LocalizedText[] = [];
   let attackIncrease = 0;
-  for (const nodeId of collectPlannedNotableIds(tree, buildPlan, catalog)) {
-    const node = tree.getNodeById(nodeId)!;
-    const { stats, name, localizedName } = resolvePassiveNodeForClass(
-      node,
-      buildPlan.meta.className,
-    );
+  const planned = [
+    ...listPlannedNotables(tree, buildPlan, catalog),
+    ...listPlannedAscendancyNodes(tree, buildPlan),
+  ];
+  for (const { name, stats, isAscendancy, isForOneWeaponSet } of planned) {
+    const origin: PlannedBonusOrigin = isAscendancy ? { ascendancyNode: name } : {};
     const lines = stats.map((stat, index) => parsePassiveStatLine(stat, index, context));
     const sentences = analyzePassiveSentences(stats, lines, traits);
     for (const line of lines) {
@@ -270,28 +342,39 @@ export function collectPlannedPassiveBonuses(
           .map(({ slot }) => slot.id);
         for (const { isOwnEffect, ...need } of slotIds.length > 0 ? needs : []) {
           mechanicUses.push({
-            notable: localizedName ?? { en: name },
+            notable: isAscendancy ? { ...name, isAscendancy } : name,
             ...need,
             ...(isOwnEffect ? { slotIds } : {}),
           });
         }
       }
 
+      if (isForOneWeaponSet) continue;
       const forms = conditions.flatMap(({ kind, value }) =>
         kind === "form" && value !== undefined ? [value] : [],
       );
       const hasOnlyForms = forms.length === conditions.length;
       if (hasOnlyForms) {
-        for (const bonus of readUptime(stat, context.statEffects)) uptime.push({ ...bonus, forms });
+        for (const bonus of readUptime(stat, context.statEffects)) {
+          uptime.push({ ...bonus, forms, ...origin });
+        }
       }
       if (!known) continue;
-      attackIncrease += readAttackIncrease(stat);
+      const increase = readAttackIncrease(stat);
+      attackIncrease += increase;
+      if (isAscendancy && increase > 0) attackIncreaseNodes.push(name);
       if (!PLAYER_GAIN_RE.test(stat) || !hasOnlyForms) continue;
       for (const gain of readGainedDamage(context.statEffects?.[stat] ?? [])) {
-        gains.push({ ...gain, forms });
+        gains.push({ ...gain, forms, ...origin });
       }
     }
   }
-  return { gains, attackIncrease: Math.max(0, attackIncrease), uptime, mechanicUses };
+  return {
+    gains,
+    attackIncrease: Math.max(0, attackIncrease),
+    ...(attackIncreaseNodes.length > 0 ? { attackIncreaseNodes } : {}),
+    uptime,
+    mechanicUses,
+  };
 }
 
