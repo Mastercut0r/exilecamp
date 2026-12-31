@@ -24,6 +24,7 @@ import { assessSurvival } from "./passive-survival.js";
 import {
   PASSIVE_VERDICTS,
   createPassiveVerdicts,
+  findDrawbackStatIndexes,
   normalizePassiveQuery,
   searchPassivesByName,
   type PassiveVerdict,
@@ -806,5 +807,31 @@ describe("searchPassivesByName", () => {
       );
       expect(first! < second! || (first === second && ids[0]! < ids[1]!)).toBe(true);
     }
+  });
+});
+
+describe("findDrawbackStatIndexes (#321)", () => {
+  it("finds all lines the verdicts list, and only a few more", () => {
+    const input = { tree, buildPlan: REFERENCE_WOLF_BUILD, catalog };
+    const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, catalog, tree);
+    const getVerdict = createPassiveVerdicts({
+      ...input,
+      fits: assessPassives(input).fits,
+      survival: assessSurvival(input).fits,
+    });
+    let found = 0;
+    const further: string[] = [];
+    for (const node of mainNodes) {
+      const verdict = getVerdict(node.id);
+      // Nodes with a variant for the class have other lines.
+      if (!verdict || node.classVariants) continue;
+      const indexes = findDrawbackStatIndexes(node.stats, context);
+      expect(indexes, node.name).toEqual(expect.arrayContaining([...verdict.drawbackStatIndexes]));
+      if (indexes.length > verdict.drawbackStatIndexes.length) further.push(node.name);
+      found += indexes.length;
+    }
+    expect(found).toBeGreaterThan(0);
+    // Its last line goes on in lower case.
+    expect(further).toEqual(["Wildsurge Incantation"]);
   });
 });

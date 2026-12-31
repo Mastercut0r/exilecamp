@@ -119,6 +119,8 @@ function PlannerApp() {
     useState<RememberedSupportSlotsByBuildId>(() =>
       loadRememberedSupportSlots(),
     );
+  /** Set by links to the ascendancies until the tree tab has shown them. */
+  const [startsAtAscendancy, setStartsAtAscendancy] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const catalog = useMemo(
@@ -234,6 +236,11 @@ function PlannerApp() {
       }
     }
   }, []);
+
+  function goToAscendancies() {
+    setStartsAtAscendancy(true);
+    selectWorkspaceTab("tree");
+  }
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -516,6 +523,7 @@ function PlannerApp() {
               <BuildProfileCard
                 catalog={catalog}
                 onGoToBoard={() => selectWorkspaceTab("macro")}
+                onGoToAscendancies={goToAscendancies}
                 build={activeBuild}
                 classes={POE2_CLASSES}
                 locale={locale}
@@ -536,6 +544,7 @@ function PlannerApp() {
               <MacroBoard
                 onUpdateProfile={handleUpdateProfile}
                 onGoToProfile={() => selectWorkspaceTab("profile")}
+                onGoToAscendancies={goToAscendancies}
                 catalog={catalog}
                 build={activeBuild}
                 plannedPassives={plannedPassives}
@@ -746,6 +755,9 @@ function PlannerApp() {
                     setPassivePointLimit(current, limit),
                   )
                 }
+                onUpdateBuild={updateActiveBuild}
+                startAtAscendancy={startsAtAscendancy}
+                onStarted={() => setStartsAtAscendancy(false)}
                 onGoToProfile={() => selectWorkspaceTab("profile")}
                 onGoToMacroBoard={() => selectWorkspaceTab("macro")}
               />

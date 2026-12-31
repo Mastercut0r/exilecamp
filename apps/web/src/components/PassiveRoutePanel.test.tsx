@@ -73,6 +73,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
       onMark={(nodeId, priority) =>
         update(setPassiveMark(build, nodeId, priority))
       }
+      onUpdateBuild={() => {}}
       onPointLimit={(limit) => update(setPassivePointLimit(build, limit))}
       onGoToProfile={onGoToProfile}
       onGoToMacroBoard={() => {}}

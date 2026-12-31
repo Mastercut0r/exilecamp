@@ -114,6 +114,16 @@ const isDrawback = (line: ParsedPassiveStatLine) =>
     ? !NOT_A_DRAWBACK_RE.test(line.lower)
     : line.target !== "enemy" && FURTHER_DRAWBACK_RE.test(line.lower);
 
+/** Every stat line that is a downside. `PassiveVerdict` only lists those that start a sentence. */
+export function findDrawbackStatIndexes(
+  stats: readonly string[],
+  context: BuildConditionContext,
+): number[] {
+  return parsePassiveStatLines(stats, context)
+    .filter(isDrawback)
+    .map(({ statIndex }) => statIndex);
+}
+
 // ---------------------------------------------------------------------------
 // Verdict
 // ---------------------------------------------------------------------------

@@ -41,6 +41,7 @@ function render(
 }
 
 const goToProfile = vi.fn();
+const goToAscendancies = vi.fn();
 function draw(
   build: BuildPlan,
   locale: SupportedLocale,
@@ -54,6 +55,7 @@ function draw(
     <MacroBoard
       build={build}
       onGoToProfile={goToProfile}
+      onGoToAscendancies={goToAscendancies}
       onUpdateProfile={onUpdateProfile}
       skills={POE2_SKILLS}
       supports={POE2_SUPPORTS}
@@ -281,4 +283,27 @@ it("keeps check-only advice read-only and opens the existing picker or profile",
   expect(goToProfile).toHaveBeenCalledOnce();
   click(ui.boardAssessment.pick);
   expect(host.querySelector('[role="dialog"]')).toBeTruthy();
+});
+
+it("links to the comparison of ascendancies once a skill deals damage (#321)", () => {
+  const hint = () => host.querySelector<HTMLElement>('[data-testid="macro-ascendancy-hint"]');
+  render([]);
+  expect(hint()).toBeNull();
+  render([slot("LunarAssault")], [], "one", "de");
+  expect(hint()!.textContent).not.toMatch(/vorschl|empf/i);
+  hint()!.querySelector("button")!.click();
+  expect(goToAscendancies).toHaveBeenCalledOnce();
+  flushSync(() =>
+    draw(
+      createEmptyBuildPlan({
+        id: "one",
+        name: "one",
+        className: "Druid",
+        ascendancyName: "Shaman",
+        skillSlots: [slot("LunarAssault")],
+      }),
+      "de",
+    ),
+  );
+  expect(hint()).toBeNull();
 });

@@ -10,6 +10,7 @@ import { planAscendancyPoints } from "./ascendancy-points.js";
 import {
   assessAscendancies,
   assessAscendancy,
+  hasDamageSkill,
   type AscendancySuggestion,
 } from "./ascendancy-suggestion.js";
 import type { BuildPlan } from "./build-plan-types.js";
@@ -284,5 +285,15 @@ describe("suggestion by skills (#334)", () => {
     const [first] = once.skillSlots;
     const twice = { ...once, skillSlots: [...once.skillSlots, { ...first!, id: "second-set" }] };
     expect(getScore(twice, "Titan")).toBeCloseTo(getScore(once, "Titan"));
+  });
+});
+
+describe("hasDamageSkill (#321)", () => {
+  it.each([
+    ["no skill", [], false],
+    ["an attack", ["LunarAssault"], true],
+    ["only a buff", ["OverwhelmingPresence"], false],
+  ] as const)("works for %s", (_, skillIds, expected) => {
+    expect(hasDamageSkill({ ...WOLF, skillSlots: slots(...skillIds) }, catalog)).toBe(expected);
   });
 });

@@ -81,6 +81,7 @@ function Harness() {
         build = setPassiveMark(build, nodeId, priority);
         root.render(<Harness />);
       }}
+      onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={() => {}}
       onGoToMacroBoard={() => {}}

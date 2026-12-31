@@ -40,7 +40,7 @@
 Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro ↔ Mikro)** plus **Notable-Advisor** für den passiven Skillbaum.
 
 ### Phase 1: Kontext & Build-Profil
-- **Einstieg A (Neuer Charakter):** Klasse (+ optional Ascendancy) und grobe Ausrichtung wählen.
+- **Einstieg A (Neuer Charakter):** Klasse und grobe Ausrichtung wählen. Die Aszendenz kann warten (*Später entscheiden*).
 - **Einstieg B (Import):** PoB2-Import-Code einfügen → übernimmt Klasse, Level, geskillten Baum und ggf. vorhandene Skills.
 - **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
 - **Vier Profilbereiche & explizite Prioritäten:** Alle 38 Katalog-Tags sind eindeutig den vier Bereichen **Identität** (Archetyp/Form + `Melee`/`Ranged`/`Spell`), **Schaden** (5 Schadenstypen), **Synergien** (Ailments/Synergien + ergänzende Spielstil-Eigenschaften) und **Defensive** (6 Defensiv-Tags) zugeordnet. Über das optionale Schema-v1-Feld `profilePriorities` (`primaryIdentity`, `primaryDamage`) lassen sich Hauptziele explizit speichern, ohne `focusTags` umzusortieren; fehlende Prioritäten werden deterministisch abgeleitet (konkrete Form vor Oberbegriff, dann feste Katalogreihenfolge).
@@ -112,6 +112,19 @@ Per Klick auf einen Skill im Makro-Board öffnet sich die Mikro-Ansicht **mit de
 - **2. Merken:** Spieler sammeln relevante Knoten in einer Merkliste mit zwei Stufen (*Muss* / *Wäre schön*) und sehen auf einen Blick, ob ihre Defensivziele abgedeckt sind.
 - **3. Route:** Ausgehend vom Klassen-Startknoten (oder importierten Baum) berechnet der Planer den günstigsten gemeinsamen Streckenplan zu den gemerkten Zielen (Steinerbaum: bis 9 Ziele exakt, darüber näherungsweise). Die Nummern zeigen die Reihenfolge beim Skillen: erst *Muss*, dann *Wäre schön*, und was auf dem Weg zum nächsten Ziel liegt, kommt vorher dran (#264). Dazu gibt es ein optionales **Punktelimit** (z. B. 20, 40 oder alle Punkte) und eine kompakte Positionskarte statt eines vollständigen Baum-Editors. Keine DPS- oder EHP-Schätzungen; nicht deutbare Effekte bleiben offen.
   - **Obergrenze für erhöhten Schaden (#279):** Der Tooltip nennt je Skill, was der erhöhte Schaden eines Knotens neben den übrigen Knoten der Route **höchstens** bringt: `Bonus / (100 % + Summe der übrigen Boni)`. Damit die Grenze gilt, zählen nur Boni, die den ganzen Treffer sicher betreffen und dieselbe Bedingung haben. Boni auf eine Schadensart zählen nur neben einem Bonus auf dieselbe Schadensart, weil Ausrüstung andere Schadensarten hinzufügen kann. Bekannter verringerter Schaden wird immer abgezogen. Urteil und Reihenfolge bleiben unberührt.
+
+#### Aszendenz als Teil des Ablaufs (#321)
+
+Die Aszendenz ist keine Startfrage. Der Weg führt so durch die Tabs:
+
+1. **Build-Profil:** Ohne Wahl steht dort *Später entscheiden*. Wer schon entschieden hat, wählt sie gleich.
+2. **Makro-Board:** Gibt es einen Skill mit Schaden, aber noch keine Aszendenz, führt ein neutraler Hinweis zum Vergleich.
+3. **Passiver Baum, Bereich „Aszendenz“:** Alle Aszendenzen der Klasse stehen nebeneinander. Zu jedem Knoten stehen Grund, Voraussetzung, verliehener Skill und Nachteil. Was der Planer nicht versteht, bleibt offen und zeigt den Originaltext. Ohne Skills richten sich die Hinweise nur nach den Zielen, das steht dabei.
+4. **Wählen und planen:** Die Wahl setzt dasselbe Feld wie das Profil. Danach merkt man Knoten, ordnet sie und sieht den Stand nach 2, 4, 6 und 8 Punkten.
+
+**Keine Empfehlung:** Die Reihenfolge ist fest und hängt nicht vom Build ab. Es gibt keine Hervorhebung, keine Punktzahl, keinen Rang und keine Zahl passender Knoten. Die Oberfläche nutzt deshalb nur die Bewertung je Knoten, nicht `suggestion` und `score` aus `ascendancy-suggestion.ts`. Über einen Vorschlag entscheidet #335.
+
+**Wechsel:** Würde ein Wechsel von Klasse oder Aszendenz geplante Knoten entfallen lassen oder ihre Wirkung ändern, nennt der Planer sie vorher und fragt nach, im Profil wie im Baum.
 
 ### Fachliche Referenz aus M3
 
