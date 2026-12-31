@@ -1,4 +1,5 @@
 import {
+  EMPOWERED_ATTACKS,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
   MECHANIC_TAGS,
@@ -265,6 +266,7 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   damageOverTime: { de: "Schaden über Zeit", en: "Damage over Time" },
   damagingSpell: { de: "Zauber mit Schaden", en: "damaging Spells" },
   duration: { de: "Skills mit Wirkungsdauer", en: "skills with a duration" },
+  empoweredAttack: { de: "ermächtigte Angriffe", en: "Empowered Attacks" },
   fragment: { de: "Fragmente", en: "Fragments" },
   grenade: { de: "Granaten", en: "Grenades" },
   hazard: { de: "Gefahrenbereiche", en: "Hazards" },
@@ -429,6 +431,11 @@ function describeMissing(
         : "Only after other passives unlock it.";
     case "timeWindow":
     case "state":
+      if (value === EMPOWERED_ATTACKS) {
+        return de
+          ? "In deinem Build ermächtigt noch nichts deine Angriffe."
+          : "Nothing in your build Empowers your attacks yet.";
+      }
       if (value === IMMOBILISED_STATE || (value && isMechanicTag(value))) {
         const mechanic = joinList(
           (value === IMMOBILISED_STATE ? IMMOBILISING_MECHANICS : [value]).map(
@@ -455,6 +462,7 @@ export interface ReasonContext {
   readonly locale: SupportedLocale;
   /** Localized names of the skills this node helps. */
   readonly skillNames: readonly string[];
+  readonly skillNameBySlotId?: ReadonlyMap<string, string>;
 }
 
 type ReasonText = (
@@ -558,6 +566,13 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Matches your primary ${getFocusTagLabel(goal, locale)} goal.`,
   "passive.matchesGoal": describeGoal,
   "passive.situational": describeSituation,
+  "passive.alsoEmpoweredAttacks": ({ slotIds = "" }, { locale, skillNameBySlotId }) => {
+    const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
+    const skills = describeSkills({ locale, skillNames: [...new Set(names)] });
+    return locale === "de"
+      ? `Stärkt zeitweise auch ${skills} („${EMPOWERED_ATTACKS}“).`
+      : `At times also boosts ${skills} (“${EMPOWERED_ATTACKS}”).`;
+  },
   "passive.missingCondition": describeMissingReason,
   "survival.matchesGoal": describeGoal,
   // Several pillars arrive as one comma-separated list, see `buildPassiveCardView`.

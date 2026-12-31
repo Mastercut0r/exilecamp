@@ -23,6 +23,7 @@ export * from "./variant-comparison.js";
 export * from "./variant-radar.js";
 export * from "./gem-attributes.js";
 export * from "./notable-advisor.js";
+export { EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 export * from "./passive-fit.js";
 export {
   IMMOBILISED_STATE,
