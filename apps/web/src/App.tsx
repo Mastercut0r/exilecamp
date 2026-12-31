@@ -820,6 +820,7 @@ function PlannerApp() {
       {importExportTab !== null && (
         <ImportExportModal
           activeBuild={activeBuild}
+          builds={store.builds}
           initialTab={importExportTab}
           skills={POE2_SKILLS}
           supports={POE2_SUPPORTS}

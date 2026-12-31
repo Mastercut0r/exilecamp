@@ -98,7 +98,9 @@ describe("PobImportPanel", () => {
     expect(text).toContain("Late Endgame");
     expect(text).toContain("Weapon set points (24 + 24)");
     expect(text).toContain(copy.neverImported);
-    expect(document.activeElement?.textContent).toBe(copy.previewTitle);
+    await vi.waitFor(() =>
+      expect(document.activeElement?.textContent).toBe(copy.previewTitle),
+    );
     // Nothing is created before the confirmation.
     expect(saved().builds).toEqual([]);
 

@@ -13,8 +13,9 @@ import { getPobImportCopy } from "../i18n/pob-import";
 import { buildExportFilename } from "../storage/build-storage";
 import { downloadJson } from "../storage/download-json";
 import {
+  leaveOutPresentBuilds,
   readBuildsBackup,
-  type BuildsBackup,
+  type NewBuildsBackup,
 } from "../storage/read-builds-backup";
 import {
   BackupImportResult,
@@ -28,6 +29,8 @@ export type ImportExportTab = "import" | "pob" | "export";
 
 interface ImportExportModalProps {
   readonly activeBuild: BuildPlan | null;
+  /** All builds of the planner. */
+  readonly builds: readonly BuildPlan[];
   readonly initialTab: ImportExportTab;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
@@ -43,6 +46,7 @@ interface ImportExportModalProps {
 
 export function ImportExportModal({
   activeBuild,
+  builds: existingBuilds,
   initialTab,
   skills,
   supports,
@@ -59,13 +63,19 @@ export function ImportExportModal({
     readonly BuildPlanValidationIssue[]
   >([]);
   /** A backup of which something was left out. */
-  const [backup, setBackup] = useState<BuildsBackup | null>(null);
+  const [backup, setBackup] = useState<NewBuildsBackup | null>(null);
   const [olderAdded, setOlderAdded] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [copyFailed, setCopyFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const exportTextRef = useRef<HTMLTextAreaElement | null>(null);
+  /** Another tab can change the builds while a file is being read. */
+  const existingBuildsRef = useRef(existingBuilds);
+
+  useEffect(() => {
+    existingBuildsRef.current = existingBuilds;
+  }, [existingBuilds]);
 
   useEffect(() => {
     function handleKeyDown(event: KeyboardEvent) {
@@ -121,16 +131,23 @@ export function ImportExportModal({
       return;
     }
 
-    const { builds, activeBuildId, olderVersions, problems } = readBackup;
+    const newBackup = leaveOutPresentBuilds(
+      readBackup,
+      existingBuildsRef.current,
+    );
+    const { builds, activeBuildId, alreadyPresent, olderVersions, problems } =
+      newBackup;
     if (builds.length > 0) onImportSuccess(builds, activeBuildId);
-    if (builds.length > 0 && olderVersions.length + problems.length === 0) {
+    const leftOut =
+      alreadyPresent.length + olderVersions.length + problems.length;
+    if (builds.length > 0 && leftOut === 0) {
       onClose();
     } else {
-      setBackup(readBackup);
+      setBackup(newBackup);
     }
   }
 
-  function addOlderVersions(backup: BuildsBackup) {
+  function addOlderVersions(backup: NewBuildsBackup) {
     onImportSuccess(
       backup.olderVersions.map(({ build }) => build),
       null,
@@ -257,7 +274,8 @@ export function ImportExportModal({
               }}
               onClose={onClose}
             />
-          ) : backup && backup.builds.length > 0 ? (
+          ) : backup &&
+            backup.builds.length + backup.alreadyPresent.length > 0 ? (
             <BackupImportResult
               backup={backup}
               locale={locale}

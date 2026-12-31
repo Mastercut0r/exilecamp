@@ -384,6 +384,60 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
     expect(saved().activeBuildId).toBe(OTHER_BUILD.id);
   });
 
+  const reordered = (build: BuildPlan) =>
+    Object.fromEntries(Object.entries(build).reverse());
+
+  it("leaves out unchanged builds and says so", async () => {
+    openDialog("import", [OTHER_BUILD, THIRD_BUILD], locale);
+    importText(
+      state([reordered(OTHER_BUILD), FULL_BUILD, THIRD_BUILD], THIRD_BUILD.id),
+    );
+
+    const content = dialog().textContent;
+    expect(content).toContain(text.importExport.backupImported(1));
+    expect(content).toContain(text.importExport.backupPresentTitle);
+    expect(content).toContain(`${text.importExport.backupPresentHint}Storm, Third`);
+    await vi.waitFor(() =>
+      expect(saved()).toMatchObject({
+        builds: [OTHER_BUILD, THIRD_BUILD, FULL_BUILD],
+        activeBuildId: THIRD_BUILD.id,
+      }),
+    );
+  });
+
+  it("says so if all readable builds are already there", () => {
+    openDialog("import", [FULL_BUILD, OTHER_BUILD], locale);
+    const before = saved();
+    importText(
+      state([OTHER_BUILD, FULL_BUILD, { ...THIRD_BUILD, focusTags: "x" }], OTHER_BUILD.id),
+    );
+
+    const content = dialog().textContent;
+    expect(content).toContain(
+      `${text.importExport.backupPresentHint}Storm, ${FULL_BUILD.meta.name}`,
+    );
+    expect(content).not.toContain(text.importExport.backupImported(0));
+    expect(alertText()).toContain("Third");
+    expect(host.textContent).not.toContain(
+      text.importExport.importSuccessToast(0),
+    );
+    click(text.importExport.close);
+    expect(saved()).toEqual(before);
+  });
+
+  it("does not offer an older version that is already there", async () => {
+    const older = named(FULL_BUILD, "Older");
+    openDialog("import", [older], locale);
+    importText([state([older]), state([FULL_BUILD])].join("\n"));
+
+    const content = dialog().textContent;
+    expect(content).toContain(text.importExport.backupImported(1));
+    expect(content).toContain(`${text.importExport.backupPresentHint}Older`);
+    expect(content).not.toContain(text.importExport.backupOlderTitle);
+    await vi.waitFor(() => expect(names()).toEqual(["Older", FULL_BUILD.meta.name]));
+    expect(saved().builds[0]).toEqual(older);
+  });
+
   it("imports nothing if no build is valid", () => {
     openDialog("import", [OTHER_BUILD], locale);
     importText(state([{ ...FULL_BUILD, id: "" }]));
