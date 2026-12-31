@@ -95,11 +95,15 @@ async function retry() {
   button.focus();
   await act(async () => button.click());
 }
+/** Rendering all cards takes most of the default second when all tests run at once. */
 const waitForRetry = () =>
-  vi.waitFor(async () => {
-    await wait(5);
-    expect(text("passive-route-error")).not.toContain("wird neu berechnet");
-  });
+  vi.waitFor(
+    async () => {
+      await wait(5);
+      expect(text("passive-route-error")).not.toContain("wird neu berechnet");
+    },
+    { timeout: 4000 },
+  );
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
