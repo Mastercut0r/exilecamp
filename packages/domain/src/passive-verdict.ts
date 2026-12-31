@@ -4,6 +4,7 @@ import {
   buildPassiveConditionContext,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
+  parsePassiveStatLines,
   quoteCondition,
   type AssessPassivesInput,
   type BuildConditionContext,
@@ -30,7 +31,6 @@ import {
   extractSurvivalPillarsFromLine,
   getSurvivalGoalOfPillar,
   getSelectedSurvivalGoals,
-  parseNodeLinesWithHeaderConditions,
   type SurvivalFit,
   type SurvivalPillar,
 } from "./passive-survival.js";
@@ -134,7 +134,7 @@ function analyzeLines(
 ): AnalyzedLine[] {
   return analyzePassiveSentences(
     node.stats,
-    parseNodeLinesWithHeaderConditions(node, context),
+    parsePassiveStatLines(node.stats, context),
     build,
   ).map((sentence) => {
     const { line, text } = sentence;

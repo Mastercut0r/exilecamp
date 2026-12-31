@@ -14,7 +14,11 @@ import type {
   GeneratedTreeDataset,
 } from "./data-types.js";
 import { buildPassiveTreeIndex } from "./notable-advisor.js";
-import { assessPassives } from "./passive-fit.js";
+import {
+  assessPassives,
+  buildPassiveConditionContext,
+  parsePassiveStatLines,
+} from "./passive-fit.js";
 import { getSentenceText } from "./passive-reach.js";
 import { assessSurvival } from "./passive-survival.js";
 import {
@@ -611,11 +615,72 @@ describe("skills a suggestion names (#258)", () => {
     });
   });
 
+  describe("conditions in the second line of a sentence (#306)", () => {
+    const grenades = planOf("ExplosiveGrenade", "Fireball");
+
+    it("suggests Demolitionist only for builds with grenades", () => {
+      for (const [build, suggestion] of [
+        [wolf, suggestWolf("Demolitionist")],
+        [bow, suggestBow("Demolitionist")],
+      ] as const) {
+        expect(suggestion).toEqual(none);
+        expect(build.byName("Demolitionist").verdict).toBe("noFit");
+        expect(paramsOf(build.byName("Demolitionist"), "verdict.unusedSkills")).toEqual({
+          topics: "skill.grenade",
+        });
+      }
+    });
+
+    it("counts Demolitionist at times for every skill of a build with grenades", () => {
+      const condition = "for every different Grenade fired in the past 8 seconds";
+      expect(suggest(grenades)("Demolitionist")).toEqual({
+        status: "situational",
+        slotIds: ["ExplosiveGrenade", "Fireball"],
+      });
+      const { byName } = judge(grenades);
+      const { fits } = assessPassives({ tree, buildPlan: grenades, catalog });
+      const verdict = byName("Demolitionist");
+      expect(verdict.verdict).toBe("partial");
+      expect(paramsOf(verdict, "verdict.atTimes")).toEqual({ condition });
+      expect(
+        fits
+          .get(verdict.nodeId)!
+          .reasons.find(({ code }) => code === "passive.situational")?.params,
+      ).toEqual({ condition });
+    });
+
+    it.each([
+      ["Lavianga's Brew", ["in the past 8 seconds"]],
+      ["Distilled Power", ["in the past 8 seconds"]],
+      ["Fortified Flask", ["in the past 8 seconds"]],
+      ["Reusable Ammunition", ["Crossbow", "recently"]],
+    ])("%s: reads the condition as a whole", (name, values) => {
+      const { nodeId } = wolf.byName(name);
+      const { fits } = assessPassives({
+        tree,
+        buildPlan: REFERENCE_WOLF_BUILD,
+        catalog,
+      });
+      // No "if you've" that ends with the line and stays unexplained.
+      expect(fits.get(nodeId)!.conditions.map(({ value }) => value)).toEqual(values);
+    });
+
+    it("keeps the lines below a heading apart", () => {
+      const { nodeId } = wolf.byName("Wildsurge Incantation");
+      const node = tree.getNodeById(nodeId)!;
+      const context = buildPassiveConditionContext(REFERENCE_WOLF_BUILD, catalog, tree);
+      expect(parsePassiveStatLines(node.stats, context).map(({ raw }) => raw)).toEqual(
+        node.stats,
+      );
+    });
+  });
+
   it.each([
     ["wolf", REFERENCE_WOLF_BUILD],
     ["bow", REFERENCE_BOW_BUILD],
     ["totem", planOf("ArtilleryBallista", "FlameEffigy", "Fireball", "InfernallCry")],
     ["minion", planOf("SkeletalReaver", "WolfPack", "BoneOffering", "Contagion")],
+    ["grenade", planOf("ExplosiveGrenade", "Fireball")],
   ])("%s: never contradicts the search", (_name, buildPlan) => {
     const { fits } = assessPassives({ tree, buildPlan, catalog });
     const { getVerdict } = judge(buildPlan);

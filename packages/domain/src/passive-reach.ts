@@ -280,7 +280,7 @@ const SPELL_SUBJECT_RE =
 const SKILL_SUBJECT_RULES: readonly (readonly [RegExp, PassiveSkillTopic])[] = [
   [/\bsand\s+disks?\b/i, "sandDisk"],
   [/\bplant\s+skills?\b/i, "plant"],
-  [/\bgrenade\s+skills?\b/i, "grenade"],
+  [/\bgrenade\s+skills?\b|\bgrenades?\s+fired\b/i, "grenade"],
   [/\bhazard\s+skills?\b/i, "hazard"],
   [/\bbanner\s+skills?\b/i, "banner"],
   [/\boffering\s+skills?\b/i, "offering"],
@@ -362,7 +362,7 @@ const CREATURE_SUBJECT_RULES: readonly (readonly [RegExp, PassiveTopic])[] = [
 ];
 
 /** When a line works, e.g. "8% increased Damage for each time you've Warcried Recently". */
-const CIRCUMSTANCE_RE = /\b(?:while|if|when|whenever|after|for\s+each|per)\b[^,]*/gi;
+const CIRCUMSTANCE_RE = /\b(?:while|if|when|whenever|after|for\s+(?:each|every)|per)\b[^,]*/gi;
 
 interface LineTopics {
   /** Everything the line builds on, as far as the planner can tell. One topic of each is enough. */
@@ -609,7 +609,8 @@ export interface PassiveSentence {
   readonly conditionalGroups: ReadonlySet<TopicGroup>;
 }
 
-const isContinuation = (stat: string | undefined) =>
+/** Goes on with the sentence of the line before. */
+export const isContinuation = (stat: string | undefined) =>
   stat !== undefined && /^[a-z]/.test(stat);
 
 /** The whole sentence of a stat line, as the data splits some over two lines. */

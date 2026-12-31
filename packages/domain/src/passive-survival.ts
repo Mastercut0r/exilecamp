@@ -6,12 +6,12 @@ import {
   buildPassiveConditionContext,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
-  parsePassiveStatLine,
+  dedupeConditions,
+  parsePassiveStatLines,
   quoteSituation,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
   type PassiveCondition,
-  type PassiveConditionState,
   type PassiveEnemyState,
   type PassiveFit,
   type PassiveFitReason,
@@ -209,26 +209,6 @@ const CONFLICT_PATTERNS: readonly {
 // Internal Helpers
 // ---------------------------------------------------------------------------
 
-function dedupeConditions(
-  conditions: readonly PassiveCondition[],
-): PassiveCondition[] {
-  const seen = new Map<string, PassiveCondition>();
-  const stateRank: Record<PassiveConditionState, number> = {
-    missing: 4,
-    open: 3,
-    situational: 2,
-    met: 1,
-  };
-  for (const cond of conditions) {
-    const key = `${cond.kind}:${cond.value ?? ""}`;
-    const existing = seen.get(key);
-    if (!existing || stateRank[cond.state] > stateRank[existing.state]) {
-      seen.set(key, cond);
-    }
-  }
-  return [...seen.values()];
-}
-
 function sortPillars(pillars: Iterable<SurvivalPillar>): SurvivalPillar[] {
   return [...new Set(pillars)].sort(
     (a, b) => (PILLAR_ORDER.get(a) ?? 99) - (PILLAR_ORDER.get(b) ?? 99),
@@ -351,33 +331,6 @@ function extractConflictingGoalsFromLine(
   return conflicts;
 }
 
-/** Lines after a header such as "Unarmed Attacks ... have:" inherit its conditions. */
-export function parseNodeLinesWithHeaderConditions(
-  node: PassiveNode,
-  context: BuildConditionContext,
-): ParsedPassiveStatLine[] {
-  const parsedLines = node.stats.map((stat, idx) =>
-    parsePassiveStatLine(stat, idx, context),
-  );
-  let inheritedHeaderConditions: PassiveCondition[] = [];
-  return parsedLines.map((line) => {
-    if (line.raw.trimEnd().endsWith(":")) {
-      inheritedHeaderConditions = [...line.conditions];
-      return line;
-    }
-    if (inheritedHeaderConditions.length > 0) {
-      return {
-        ...line,
-        conditions: dedupeConditions([
-          ...inheritedHeaderConditions,
-          ...line.conditions,
-        ]),
-      };
-    }
-    return line;
-  });
-}
-
 /**
  * Determines whether a passive node's recognized effects are predominantly defensive
  * (used when a node qualifies for both offense #204 and survival #211 so UI lists
@@ -387,7 +340,7 @@ export function isPrimarilyDefensiveNode(
   node: PassiveNode,
   context: BuildConditionContext,
 ): boolean {
-  const lines = parseNodeLinesWithHeaderConditions(node, context);
+  const lines = parsePassiveStatLines(node.stats, context);
   let defensiveCount = 0;
   let offensiveCount = 0;
   for (const line of lines) {
@@ -531,7 +484,7 @@ export function assessSurvival(
 
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
     const unlockCond = evaluateNodeUnlockCondition(node, context);
-    const effectiveLines = parseNodeLinesWithHeaderConditions(node, context);
+    const effectiveLines = parsePassiveStatLines(node.stats, context);
 
     const drawbacks: number[] = [];
     const conflictSet = new Set<SurvivalDefenseGoal>();
