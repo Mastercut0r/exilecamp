@@ -15,6 +15,7 @@ import type {
 } from "./data-types.js";
 import { buildPassiveTreeIndex } from "./notable-advisor.js";
 import { assessPassives } from "./passive-fit.js";
+import { getSentenceText } from "./passive-reach.js";
 import { assessSurvival } from "./passive-survival.js";
 import {
   PASSIVE_VERDICTS,
@@ -488,6 +489,66 @@ describe("skills a suggestion names (#258)", () => {
         { code: "passive.alsoAtTimes", params: { slotIds: atTimes.join(), condition } },
       ]);
     }
+  });
+
+  describe("conditions on the cards (#301)", () => {
+    const wolfInput = { tree, buildPlan: REFERENCE_WOLF_BUILD, catalog };
+    const offense = assessPassives(wolfInput).fits;
+    const survival = assessSurvival(wolfInput).fits;
+
+    it.each([
+      ["Coming Calamity", offense, "while affected by Herald of Ice"],
+      ["Lucky Rabbit Foot", offense, "while you have an active Charm"],
+      ["Giantslayer", offense, "against Rare and Unique Enemies"],
+      ["Dynamism", offense, "if you've Triggered a Skill Recently"],
+      ["Shockwaves", offense, "if you've Stunned an Enemy with a Two Handed Melee Weapon Recently"],
+      ["Adaptive Skin", offense, "you have been Hit with Recently"],
+      ["Stand Ground", survival, "while affected by any Damaging Ailment"],
+      ["Escape Strategy", survival, "if you have been Hit Recently"],
+    ])("%s: quotes the whole condition", (name, fits, condition) => {
+      const { reasons } = fits.get(wolf.byName(name).nodeId)!;
+      expect(reasons.find(({ code }) => code.endsWith(".situational"))?.params).toEqual({
+        condition,
+      });
+    });
+
+    it("joins a sentence that the data splits over two lines", () => {
+      const { stats } = tree.getNodeById(wolf.byName("Lavianga's Brew").nodeId)!;
+      const sentence =
+        "30% increased Mana Cost Efficiency of Attacks if you've used a Mana Flask in the past 8 seconds";
+      expect([0, 1].map((index) => getSentenceText(stats, index))).toEqual([sentence, sentence]);
+    });
+
+    it("quotes the line that helps the skills of the build", () => {
+      const { fits } = assessPassives({ ...wolfInput, buildPlan: REFERENCE_BOW_BUILD });
+      expect(
+        fits
+          .get(wolf.byName("Coming Calamity").nodeId)!
+          .reasons.find(({ code }) => code === "passive.situational")?.params,
+      ).toEqual({ condition: "while affected by Herald of Thunder" });
+    });
+
+    it.each([
+      ["wolf", REFERENCE_WOLF_BUILD],
+      ["bow", REFERENCE_BOW_BUILD],
+      ["totem", planOf("ArtilleryBallista", "FlameEffigy", "Fireball", "InfernallCry")],
+    ])("%s: quotes the same as the search", (_name, buildPlan) => {
+      const input = { tree, buildPlan, catalog };
+      const { getVerdict } = judge(buildPlan);
+      let checked = 0;
+      for (const { fits } of [assessPassives(input), assessSurvival(input)]) {
+        for (const { nodeId, reasons } of fits.values()) {
+          const reason = reasons.find(({ code }) => code.endsWith(".situational"));
+          if (!reason) continue;
+          checked += 1;
+          expect(getVerdict(nodeId)!.reasons, nameOf(nodeId)).toContainEqual({
+            code: "verdict.atTimes",
+            params: reason.params,
+          });
+        }
+      }
+      expect(checked).toBeGreaterThan(50);
+    });
   });
 
   describe("Empowered Attacks (#293)", () => {

@@ -7,6 +7,7 @@ import {
   collectEnemyStates,
   evaluateNodeUnlockCondition,
   parsePassiveStatLine,
+  quoteSituation,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
   type PassiveCondition,
@@ -703,14 +704,16 @@ export function assessSurvival(
         });
       }
       if (status === "situational") {
-        const sitCond = dedupedConditions.find(
-          (c) => c.state === "situational",
-        );
+        // Every active line only works at times here. One that serves a goal comes first.
+        const shownLine =
+          activeLines.find((line) =>
+            extractSurvivalPillarsFromLine(line).some((pillar) =>
+              matchedGoalSet.has(PILLAR_TO_GOAL[pillar] ?? ""),
+            ),
+          ) ?? activeLines[0]!;
         reasons.push({
           code: "survival.situational",
-          params: {
-            condition: sitCond?.value ?? sitCond?.kind ?? "timeWindow",
-          },
+          params: { condition: quoteSituation(node.stats, shownLine) },
         });
       }
     } else if (status === "wouldFit") {

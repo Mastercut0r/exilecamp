@@ -483,14 +483,10 @@ function describeSkills({ locale, skillNames }: ReasonContext): string {
   );
 }
 
-const describeSituation: ReasonText = ({ condition }, { locale }) =>
-  condition === undefined || condition === "timeWindow"
-    ? locale === "de"
-      ? "nur zeitweise aktiv"
-      : "only active at times"
-    : locale === "de"
-      ? `nur zeitweise aktiv („${condition}“)`
-      : `only active at times (“${condition}”)`;
+const describeSituation: ReasonText = ({ condition = "" }, { locale }) =>
+  locale === "de"
+    ? `nur zeitweise aktiv („${condition}“)`
+    : `only active at times (“${condition}”)`;
 
 const describeGoal: ReasonText = ({ goal = "" }, { locale }) =>
   locale === "de"
