@@ -579,6 +579,29 @@ describe("skills a suggestion names (#258)", () => {
     }
   });
 
+  it("Crystalline Resistance: raises resistances if the build has the gems (#314)", () => {
+    const { nodeId } = wolf.byName("Crystalline Resistance");
+    for (const [buildPlan, { byName }] of [
+      [REFERENCE_WOLF_BUILD, wolf],
+      [REFERENCE_BOW_BUILD, bow],
+    ] as const) {
+      const input = { tree, buildPlan, catalog };
+      const survival = assessSurvival(input);
+      expect(survival.fits.get(nodeId)).toMatchObject({
+        status: "wouldFit",
+        pillars: ["resistance"],
+        conditions: [{ kind: "state", state: "open" }],
+      });
+      expect(survival.rankedNodeIds).not.toContain(nodeId);
+      const verdict = byName("Crystalline Resistance");
+      expect(verdict.verdict).toBe("wouldFit");
+      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [] });
+      expect(paramsOf(verdict, "verdict.dependsOn")).toEqual({
+        condition: "if you have at least 5 Red, Green and Blue Support Gems Socketed",
+      });
+    }
+  });
+
   it("still counts lower enemy resistances as damage (#307)", () => {
     // "Damage Penetrates 15% Cold Resistance"
     const { slotIds } = suggestWolf("Piercing Ice");
