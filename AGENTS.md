@@ -54,3 +54,4 @@
 - `pnpm typecheck` & `pnpm build` (alle Packages + Produktions-Bundle grün)
 - Bei Daten-Pipeline-Änderungen: `pnpm sync-data --offline` (nutzt lokalen Cache unter `packages/data-sync/.cache/`) und Determinismus prüfen
 - Bei Änderungen an `data/curated/`: `pnpm validate-curated`
+- **PR-Check:** Bei jedem Pull Request gegen `main` führt `.github/workflows/checks.yml` `pnpm test`, `pnpm build` und `pnpm validate-curated` aus. Erst mergen, wenn alle drei Jobs grün sind (`gh pr checks <nr>`). Der Deploy auf `main` ruft denselben Workflow auf und veröffentlicht nur, wenn er grün ist. Neue Prüfungen deshalb nur dort ergänzen.
