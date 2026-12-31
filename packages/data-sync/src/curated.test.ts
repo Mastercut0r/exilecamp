@@ -121,6 +121,9 @@ nodes:
 notableVariants:
   Primal Spirit: "Urzeitlicher Geist"
   Renamed Variant: "Veralteter Name"
+ascendancyNames:
+  Far Shot: "Weitschuss"
+  Renamed Option: "Veraltete Option"
 `);
 
     const scalingGlossary = parseCuratedScalingGlossaryYaml(`
@@ -172,10 +175,11 @@ rules:
         validSupportIds: new Set(["RapidAttacksSupport"]),
         validNodeIds: new Set([61525]),
         validNotableVariantNames: new Set(["Primal Spirit"]),
+        validAscendancyNames: new Set(["Far Shot"]),
         validKeywordIds: new Set(["Shock"]),
       }),
     ).toThrow(
-      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999[\s\S]*Unknown notable variant[^\n]*"Renamed Variant"[\s\S]*NonExistentRuleSupport[\s\S]*NonExistentKeyword/,
+      /NonExistentSupport[\s\S]*NonExistentSkill[\s\S]*NonExistentTranslatedSkill[\s\S]*9999999[\s\S]*Unknown notable variant[^\n]*"Renamed Variant"[\s\S]*Unknown ascendancy option or variant[^\n]*"Renamed Option"[\s\S]*NonExistentRuleSupport[\s\S]*NonExistentKeyword/,
     );
   });
 

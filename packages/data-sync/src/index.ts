@@ -29,7 +29,7 @@ async function main(): Promise<void> {
         `[data-sync] Skipped passive icon "${skipped.rawIconPath}": ${skipped.reason}.`,
       );
     }
-    const { notablesWithoutIcon, grantsWithoutSkill } =
+    const { notablesWithoutIcon, grantsWithoutSkill, namesWithoutGerman } =
       summary.ascendancyDataGaps;
     if (notablesWithoutIcon.length > 0) {
       console.warn(
@@ -39,6 +39,11 @@ async function main(): Promise<void> {
     if (grantsWithoutSkill.length > 0) {
       console.warn(
         `[data-sync] Warning: ${grantsWithoutSkill.length} skills granted by ascendancies are not in the skill catalog: ${grantsWithoutSkill.join(", ")}.`,
+      );
+    }
+    if (namesWithoutGerman.length > 0) {
+      console.warn(
+        `[data-sync] Warning: ${namesWithoutGerman.length} names of ascendancy nodes, options and variants have no German translation: ${namesWithoutGerman.join(", ")}.`,
       );
     }
     if (summary.unresolvedGemEffects.length > 0) {

@@ -108,6 +108,8 @@ export const CuratedTranslationsFileSchema = z
     nodes: z.record(z.string().regex(/^\d+$/, "Node key must be a numeric node ID"), z.string().trim().min(1)),
     /** German names of class-specific notable variants, keyed by their English name. */
     notableVariants: z.record(z.string().min(1), z.string().trim().min(1)).default({}),
+    /** German names of options and renamed variants of ascendancy nodes, keyed by their English name. */
+    ascendancyNames: z.record(z.string().min(1), z.string().trim().min(1)).default({}),
   })
   .strict();
 
@@ -526,6 +528,7 @@ export function validateCuratedReferences(params: {
   readonly validSupportIds: ReadonlySet<string>;
   readonly validNodeIds?: ReadonlySet<number>;
   readonly validNotableVariantNames?: ReadonlySet<string>;
+  readonly validAscendancyNames?: ReadonlySet<string>;
   readonly validKeywordIds?: ReadonlySet<string>;
 }): void {
   const errors: string[] = [];
@@ -567,6 +570,16 @@ export function validateCuratedReferences(params: {
     for (const name of Object.keys(params.curated.translationsDe.notableVariants)) {
       if (!params.validNotableVariantNames.has(name)) {
         errors.push(`Unknown notable variant in data/curated/translations.de.yaml: "${name}"`);
+      }
+    }
+  }
+
+  if (params.validAscendancyNames) {
+    for (const name of Object.keys(params.curated.translationsDe.ascendancyNames)) {
+      if (!params.validAscendancyNames.has(name)) {
+        errors.push(
+          `Unknown ascendancy option or variant in data/curated/translations.de.yaml: "${name}"`,
+        );
       }
     }
   }

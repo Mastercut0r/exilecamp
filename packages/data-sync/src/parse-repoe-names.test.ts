@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   cleanSupportDescriptionText,
   parseGermanGemNames,
-  parseGermanNotableNames,
+  parseGermanPassiveNames,
   parseGermanSkillNames,
   parseGermanSupportDescriptions,
 } from "./parse-repoe-names.js";
@@ -92,13 +92,13 @@ describe("German RePoE names", () => {
     ]));
   });
 
-  it("indexes only named notables by numeric node ID", () => {
+  it("indexes named passives by numeric node ID", () => {
     const passives = {
       12: { is_notable: true, name: "Effizientes Töten" },
       13: { is_notable: false, name: "Stärke" },
       14: { is_notable: true, name: " " },
     };
-    expect(parseGermanNotableNames(JSON.stringify({ passives })))
-      .toEqual(new Map([[12, "Effizientes Töten"]]));
+    expect(parseGermanPassiveNames(JSON.stringify({ passives })))
+      .toEqual(new Map([[12, "Effizientes Töten"], [13, "Stärke"]]));
   });
 });
