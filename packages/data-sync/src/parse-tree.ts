@@ -1,6 +1,7 @@
 import type {
   GeneratedDatasetMeta,
   GeneratedTreeDataset,
+  PassiveChoice,
   PassiveClassDefinition,
   PassiveClassVariant,
   PassiveNode,
@@ -24,6 +25,11 @@ interface RawTreeClassOption {
   readonly icon?: string;
 }
 
+/** Entry of an `options` array, of which the player picks one. */
+interface RawTreeChoiceOption extends RawTreeClassOption {
+  readonly effectId?: number;
+}
+
 interface RawTreeNode {
   readonly skill: number;
   readonly name?: string;
@@ -39,13 +45,16 @@ interface RawTreeNode {
   readonly isAscendancyStart?: boolean;
   readonly isOnlyImage?: boolean;
   readonly isSwitchable?: boolean;
+  /** The options are the connected nodes with `isMultipleChoiceOption`. */
+  readonly isMultipleChoice?: boolean;
+  readonly isMultipleChoiceOption?: boolean;
   readonly ascendancyName?: string;
   readonly classesStart?: readonly string[];
   readonly recipe?: readonly string[];
   readonly unlockConstraint?: RawTreeUnlockConstraint;
   readonly options?:
     | Readonly<Record<string, RawTreeClassOption>>
-    | readonly unknown[];
+    | readonly RawTreeChoiceOption[];
 }
 
 interface RawTreeGroup {
@@ -167,16 +176,68 @@ function parseClassVariants(
 }
 
 /**
- * Collects all raw `icon` paths referenced by main-tree Notables, Keystones,
- * and their class variants.
+ * Options of an ascendancy node that the player picks from. PoB2 stores them either as an `options`
+ * array or as connected nodes of their own.
+ */
+function parseChoices(
+  node: RawTreeNode,
+  neighbors: readonly RawTreeNode[],
+  iconFileByRawPath?: ReadonlyMap<string, string>,
+): readonly PassiveChoice[] | undefined {
+  if (!node.ascendancyName) return undefined;
+  const toChoice = (
+    id: number,
+    option: RawTreeClassOption,
+    ownNode: boolean,
+  ): PassiveChoice => {
+    const iconFile = option.icon
+      ? iconFileByRawPath?.get(option.icon)
+      : undefined;
+    return {
+      id,
+      ...(ownNode ? { ownNode: true as const } : {}),
+      name: option.name?.trim() ?? "",
+      stats: normalizePassiveStatLines(option.stats),
+      ...(iconFile ? { iconFile } : {}),
+    };
+  };
+
+  const choices = Array.isArray(node.options)
+    ? (node.options as readonly RawTreeChoiceOption[]).map((option) => {
+        if (option.effectId === undefined) {
+          throw new Error(
+            `Option "${option.name}" of node ${node.skill} has no effectId.`,
+          );
+        }
+        return toChoice(option.effectId, option, false);
+      })
+    : node.isMultipleChoice
+      ? neighbors
+          .filter((neighbor) => neighbor.isMultipleChoiceOption)
+          .map((neighbor) => toChoice(neighbor.skill, neighbor, true))
+      : [];
+  return choices.length > 0 ? choices : undefined;
+}
+
+/** Nodes with an icon: notables and keystones of all trees, and options that are ascendancy nodes. */
+function hasPassiveIcon(node: RawTreeNode): boolean {
+  if (node.isOnlyImage) return false;
+  return Boolean(
+    node.isNotable ||
+      (node.ascendancyName ? node.isMultipleChoiceOption : node.isKeystone),
+  );
+}
+
+/**
+ * Collects all raw `icon` paths referenced by the nodes of `hasPassiveIcon`,
+ * their class variants, and the options of ascendancy nodes.
  */
 export function collectRequiredPassiveIconPaths(
   raw: RawPob2TreeJson,
 ): Set<string> {
   const required = new Set<string>();
   for (const node of Object.values(raw.nodes)) {
-    if (node.isOnlyImage || node.ascendancyName) continue;
-    if (!node.isNotable && !node.isKeystone) continue;
+    if (!hasPassiveIcon(node)) continue;
     if (node.icon) {
       required.add(node.icon);
     }
@@ -187,6 +248,11 @@ export function collectRequiredPassiveIconPaths(
         if (opt && typeof opt === "object" && opt.icon) {
           required.add(opt.icon);
         }
+      }
+    }
+    if (node.ascendancyName && Array.isArray(node.options)) {
+      for (const { icon } of node.options as readonly RawTreeChoiceOption[]) {
+        if (icon) required.add(icon);
       }
     }
   }
@@ -284,19 +350,21 @@ export function parsePob2TreeJson(
       !isDecorative &&
       neighbors.length === 0;
 
-    const isMainNotableOrKeystone =
-      (kind === "notable" || kind === "keystone") &&
-      !node.ascendancyName &&
-      !isDecorative;
+    const hasIcon = hasPassiveIcon(node);
     const iconFile =
-      isMainNotableOrKeystone && node.icon
+      hasIcon && node.icon
         ? iconFileByRawPath?.get(node.icon)
         : undefined;
 
     const unlock = parseUnlockConstraint(node.unlockConstraint);
     const classVariants = parseClassVariants(
       node,
-      isMainNotableOrKeystone,
+      hasIcon,
+      iconFileByRawPath,
+    );
+    const choices = parseChoices(
+      node,
+      neighbors.map((neighborId) => rawNodesById.get(neighborId)!),
       iconFileByRawPath,
     );
 
@@ -309,6 +377,9 @@ export function parsePob2TreeJson(
       x,
       y,
       ...(node.ascendancyName ? { ascendancyName: node.ascendancyName } : {}),
+      ...(kind === "ascendancy" && node.isNotable
+        ? { ascendancyNotable: true as const }
+        : {}),
       ...(node.classesStart && node.classesStart.length > 0
         ? { classesStart: [...node.classesStart] }
         : {}),
@@ -319,6 +390,7 @@ export function parsePob2TreeJson(
       ...(isDecorative ? { decorative: true as const } : {}),
       ...(unlock ? { unlock } : {}),
       ...(classVariants ? { classVariants } : {}),
+      ...(choices ? { choices } : {}),
       ...(iconFile ? { iconFile } : {}),
     });
   }

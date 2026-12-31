@@ -877,22 +877,26 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     );
   });
 
-  it("provides 273 extracted passive icon PNGs for main-tree notables, keystones, and class variants (#210)", async () => {
+  it("provides 576 extracted passive icon PNGs for notables, keystones, class variants, and ascendancy options (#210, #318)", async () => {
     const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
     const iconsDir = path.join(REPO_ROOT, "apps", "web", "public", "passive-icons");
     const diskFiles = (await readdir(iconsDir)).sort((a, b) =>
       a.localeCompare(b, "en"),
     );
-    expect(diskFiles).toHaveLength(273);
+    expect(diskFiles).toHaveLength(576);
 
     const referencedFiles = new Set<string>();
+    const ascendancyOptionIds = new Set(
+      tree.nodes.flatMap((n) => (n.choices ?? []).filter((c) => c.ownNode).map((c) => c.id)),
+    );
     for (const node of tree.nodes) {
-      const isMainNotableOrKeystone =
-        (node.kind === "notable" || node.kind === "keystone") &&
-        !node.ascendancyName &&
-        !node.decorative;
+      const hasIcon =
+        node.kind === "notable" ||
+        node.kind === "keystone" ||
+        node.ascendancyNotable ||
+        ascendancyOptionIds.has(node.id);
 
-      if (!isMainNotableOrKeystone) {
+      if (!hasIcon) {
         expect(node.iconFile, `Unexpected iconFile on node ${node.id} (${node.kind})`).toBeUndefined();
         for (const variant of Object.values(node.classVariants ?? {})) {
           expect(variant.iconFile).toBeUndefined();
@@ -908,9 +912,12 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
           referencedFiles.add(variant.iconFile);
         }
       }
+      for (const { iconFile } of node.choices ?? []) {
+        if (iconFile) referencedFiles.add(iconFile);
+      }
     }
 
-    expect(referencedFiles.size).toBe(273);
+    expect(referencedFiles.size).toBe(576);
     for (const fileName of referencedFiles) {
       await expect(
         access(path.join(iconsDir, fileName)),
@@ -1015,7 +1022,7 @@ it("keeps auxiliary stats out of hit damage and fixed projectile counts across t
   ]);
 });
 
-it("stores what PoB2 reads from the lines of notables and keystones (#269)", async () => {
+it("stores what PoB2 reads from the lines of notables, keystones and ascendancy nodes (#269, #318)", async () => {
   const { statEffects = {}, nodes } =
     await readGeneratedJson<GeneratedTreeDataset>("tree.json");
   const lines = Object.keys(statEffects);

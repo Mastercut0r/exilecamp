@@ -112,7 +112,7 @@ describe("parseModCache (#269)", () => {
 });
 
 describe("collectPlannerStatLines", () => {
-  it("takes notables and keystones of the main tree with their class variants", () => {
+  it("takes notables and keystones of the main tree and all ascendancy nodes with variants and options", () => {
     const node = (kind: string, stat: string, extra = {}) =>
       ({ kind, stats: [stat], ...extra }) as unknown as PassiveNode;
     expect([
@@ -120,8 +120,11 @@ describe("collectPlannerStatLines", () => {
         node("notable", "a", { classVariants: { Druid: { stats: ["b"] } } }),
         node("keystone", "c"),
         node("small", "d"),
-        node("notable", "e", { ascendancyName: "Oracle" }),
+        node("ascendancy", "e", {
+          classVariants: { "Abyssal Lich": { stats: ["f"] } },
+          choices: [{ stats: ["g"] }],
+        }),
       ]),
-    ]).toEqual(["a", "b", "c"]);
+    ]).toEqual(["a", "b", "c", "e", "f", "g"]);
   });
 });

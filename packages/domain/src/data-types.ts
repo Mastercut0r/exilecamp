@@ -346,6 +346,21 @@ export interface PassiveClassVariant {
   readonly iconFile?: string;
 }
 
+/** One of several options of a passive node, of which the player picks one. */
+export interface PassiveChoice {
+  /** PoB2 effect ID, or the node ID if `ownNode` is set. */
+  readonly id: number;
+  /**
+   * The option is a node of its own next to the choice node and also stands in `nodes`. Without it
+   * the option has no node, and its name and stats replace those of the choice node.
+   */
+  readonly ownNode?: true;
+  readonly name: string;
+  readonly stats: readonly string[];
+  /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
+  readonly iconFile?: string;
+}
+
 /** Who gets the effect. Without an actor it is the player. */
 export type PassiveStatEffectActor = "minion" | "enemy" | "allies";
 
@@ -379,12 +394,17 @@ export interface PassiveNode {
   readonly x: number;
   readonly y: number;
   readonly ascendancyName?: string;
+  /** Notable of an ascendancy. Its `kind` stays "ascendancy", main-tree notables have "notable". */
+  readonly ascendancyNotable?: true;
   readonly classesStart?: readonly string[];
   readonly anointOnly?: true;
   readonly recipe?: readonly string[];
   readonly decorative?: true;
   readonly unlock?: PassiveUnlock;
+  /** Variants the game picks by class or ascendancy (e.g. "Abyssal Lich"), not the player. */
   readonly classVariants?: Readonly<Record<string, PassiveClassVariant>>;
+  /** Options the player picks from, only for ascendancy nodes. */
+  readonly choices?: readonly PassiveChoice[];
   /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
   readonly iconFile?: string;
 }
@@ -457,10 +477,15 @@ export interface GeneratedTreeDataset {
   readonly bounds: PassiveTreeBounds;
   readonly nodes: readonly PassiveNode[];
   /**
-   * Stat line -> what PoB2 reads from it, for notables and keystones of the main tree. Only lines
-   * that PoB2 interprets completely.
+   * Stat line -> what PoB2 reads from it, for notables and keystones of the main tree and for all
+   * ascendancy nodes. Only lines that PoB2 interprets completely.
    */
   readonly statEffects?: Readonly<Record<string, readonly PassiveStatEffect[]>>;
+  /**
+   * "Grants Skill: …" line of an ascendancy node -> ID in the skill catalog. Lines without a
+   * catalog entry are missing.
+   */
+  readonly grantedSkills?: Readonly<Record<string, string>>;
 }
 
 export interface GeneratedScalingGlossaryDataset {
