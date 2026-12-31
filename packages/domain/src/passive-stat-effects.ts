@@ -18,6 +18,8 @@ interface EffectMeaning {
   readonly utility?: PassiveUtility;
   /** Less of it is better, e.g. costs or effects on the player. */
   readonly lowerIsBetter?: true;
+  /** As a flat value these are seconds, so there less is better. In percent more is. */
+  readonly flatIsSeconds?: true;
   /** The effect hurts whenever it is present. */
   readonly harmful?: true;
   /** Neither more nor less of it is clearly better. */
@@ -251,7 +253,7 @@ const EFFECT_MEANINGS: Readonly<Record<string, EffectMeaning>> = {
   UnluckyEvade: { ...flag(pillar("evasion")), harmful: true },
   EnergyShield: pillar("energyShield"),
   EnergyShieldRecharge: pillar("energyShield"),
-  EnergyShieldRechargeFaster: pillar("energyShield"),
+  EnergyShieldRechargeFaster: { ...pillar("energyShield"), flatIsSeconds: true },
   EnergyShieldRecoup: pillar("energyShield"),
   EnergyShieldLeechAmount: pillar("energyShield"),
   EnergyShieldOnBlock: pillar("energyShield"),
@@ -549,7 +551,9 @@ export function readPassiveStatEffects(
 
     const isReduced = typeof effect.value === "number" && effect.value < 0;
     if (isReduced && meaning.ambiguousWhenReduced) continue;
-    if (meaning.harmful || isReduced !== (meaning.lowerIsBetter ?? false)) {
+    const lowerIsBetter =
+      meaning.lowerIsBetter ?? (effect.type === "BASE" && meaning.flatIsSeconds === true);
+    if (meaning.harmful || isReduced !== lowerIsBetter) {
       hasDrawback = true;
       continue;
     }
