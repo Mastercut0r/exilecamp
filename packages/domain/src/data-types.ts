@@ -341,6 +341,28 @@ export interface PassiveClassVariant {
   readonly iconFile?: string;
 }
 
+/** Who gets the effect. Without an actor it is the player. */
+export type PassiveStatEffectActor = "minion" | "enemy" | "allies";
+
+/** One modifier that PoB2 reads from a stat line. */
+export interface PassiveStatEffect {
+  /** PoB2 name, e.g. "EnemyFreezeBuildup". Its meaning is defined in `passive-stat-effects.ts`. */
+  readonly name: string;
+  /** PoB2 modifier type, e.g. "INC", "MORE", "BASE" or "FLAG". */
+  readonly type: string;
+  readonly value: number | boolean;
+  readonly actor?: PassiveStatEffectActor;
+  /** Only for gem levels and quality, e.g. "level:cold". */
+  readonly keyword?: string;
+  /** Names of PoB2's ModFlags and KeywordFlags, e.g. "Attack" or "Poison". */
+  readonly flags?: readonly string[];
+  /** The skill needs all of these types. */
+  readonly skillTypes?: readonly string[];
+  readonly excludedSkillTypes?: readonly string[];
+  /** Only this one skill, e.g. "Parry". */
+  readonly skillName?: string;
+}
+
 export interface PassiveNode {
   readonly id: number;
   readonly name: string;
@@ -429,6 +451,11 @@ export interface GeneratedTreeDataset {
   readonly classes: readonly PassiveClassDefinition[];
   readonly bounds: PassiveTreeBounds;
   readonly nodes: readonly PassiveNode[];
+  /**
+   * Stat line -> what PoB2 reads from it, for notables and keystones of the main tree. Only lines
+   * that PoB2 interprets completely.
+   */
+  readonly statEffects?: Readonly<Record<string, readonly PassiveStatEffect[]>>;
 }
 
 export interface GeneratedScalingGlossaryDataset {

@@ -67,6 +67,7 @@ export function getPob2SourceFiles(treeVersion: string): readonly string[] {
   return [
     "src/Data/Global.lua",
     "src/Data/Gems.lua",
+    "src/Data/ModCache.lua",
     "src/Data/Skills/act_str.lua",
     "src/Data/Skills/act_dex.lua",
     "src/Data/Skills/act_int.lua",

@@ -42,6 +42,7 @@ describe("parsePassiveStatLine (target, sign, drawback, and domain table tests)"
   const wolfContext = buildPassiveConditionContext(
     REFERENCE_WOLF_BUILD,
     realCatalog,
+    treeIndex,
   );
 
   it.each([
@@ -367,6 +368,7 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     const wolfCtx = buildPassiveConditionContext(
       REFERENCE_WOLF_BUILD,
       realCatalog,
+      treeIndex,
     );
 
     const violations: string[] = [];

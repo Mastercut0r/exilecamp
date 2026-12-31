@@ -301,6 +301,7 @@ export function extractSurvivalPillarsFromLine(
   ) {
     return [];
   }
+  if (line.known) return sortPillars(line.known.pillars);
 
   const pillars: SurvivalPillar[] = [];
 
@@ -516,7 +517,7 @@ export function assessSurvival(
   input: AssessSurvivalInput,
 ): AssessSurvivalResult {
   const { tree, buildPlan, catalog } = input;
-  const context = buildPassiveConditionContext(buildPlan, catalog);
+  const context = buildPassiveConditionContext(buildPlan, catalog, tree);
   const selectedGoals = getSelectedSurvivalGoals(buildPlan.focusTags);
   const selectedGoalSet = new Set<string>(selectedGoals);
 

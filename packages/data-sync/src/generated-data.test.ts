@@ -19,6 +19,7 @@ import {
   type GeneratedTreeDataset,
 } from "@poe2-planner/domain";
 import { REPO_ROOT, resolveSyncConfig } from "./config.js";
+import { collectPlannerStatLines } from "./parse-mod-cache.js";
 import {
   classifyProjectileLaunch,
   extractSkillPartMechanics,
@@ -1012,4 +1013,21 @@ it("keeps auxiliary stats out of hit damage and fixed projectile counts across t
     { label: "Projectile", dealsHitDamage: true },
     { label: "Damage over Time", dealsHitDamage: false, dealsDamageOverTime: true },
   ]);
+});
+
+it("stores what PoB2 reads from the lines of notables and keystones (#269)", async () => {
+  const { statEffects = {}, nodes } =
+    await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+  const lines = Object.keys(statEffects);
+  expect(lines.length).toBeGreaterThan(1200);
+  expect(lines).toEqual([...lines].sort());
+  const planned = collectPlannerStatLines(nodes);
+  expect(lines.filter((line) => !planned.has(line))).toEqual([]);
+
+  expect(statEffects["15% increased Bolt Speed"]).toEqual([
+    { name: "ProjectileSpeed", type: "INC", value: 15, flags: ["Crossbow"] },
+  ]);
+  for (const effects of Object.values(statEffects)) {
+    expect(effects.length).toBeGreaterThan(0);
+  }
 });

@@ -414,6 +414,7 @@ describe("assessSurvival – real PoE 2 tree (Reference Wolf & Bow builds)", () 
     const wolfContext = buildPassiveConditionContext(
       REFERENCE_WOLF_BUILD,
       realCatalog,
+      treeIndex,
     );
     const resilientSoul = treeIndex.getNodeById(
       findMainNotableIdByName("Resilient Soul"),
