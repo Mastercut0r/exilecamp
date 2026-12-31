@@ -5,22 +5,22 @@ import {
   type PlannedPassiveBonuses,
 } from "@poe2-planner/domain";
 import { useEffect, useState } from "react";
-import { POE2_DAMAGE_NOTABLE_IDS } from "virtual:poe2-classes";
+import { POE2_SUPPORT_NOTABLE_IDS } from "virtual:poe2-classes";
 import { loadPassiveTree } from "./passive-tree-loader";
 
-const DAMAGE_NOTABLE_IDS: ReadonlySet<number> = new Set(POE2_DAMAGE_NOTABLE_IDS);
+const SUPPORT_NOTABLE_IDS: ReadonlySet<number> = new Set(POE2_SUPPORT_NOTABLE_IDS);
 
 /** Whether the tree plan can change how supports are rated. */
-export function hasPlannedDamageNotable(build: BuildPlan | null): boolean {
+export function hasPlannedSupportNotable(build: BuildPlan | null): boolean {
   return (
     build?.passivePlan?.marks.some(
-      ({ nodeId, priority }) => priority === "must" && DAMAGE_NOTABLE_IDS.has(nodeId),
+      ({ nodeId, priority }) => priority === "must" && SUPPORT_NOTABLE_IDS.has(nodeId),
     ) ?? false
   );
 }
 
 /**
- * Damage bonuses of the planned notables. Loads the tree only if the plan has such notables, and
+ * What the planned notables mean for supports. Loads the tree only if the plan has such notables, and
  * calculates after painting. `undefined` until then and without such notables: supports are then
  * rated without the tree. While the build changes, the last result stays, so that the ranking does
  * not jump back and forth.
@@ -36,7 +36,7 @@ export function usePlannedPassives(
     readonly buildId: string;
     readonly bonuses: PlannedPassiveBonuses;
   }>();
-  const isRelevant = hasPlannedDamageNotable(build);
+  const isRelevant = hasPlannedSupportNotable(build);
   const isActive = isNeeded && isRelevant;
 
   useEffect(() => {

@@ -256,7 +256,7 @@ export interface BuildConflictContext {
   readonly currentSlotId: string;
   /** Needed to count buffs of the other slots, as in the support list. */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
-  /** Damage bonuses of the planned notables, as in the support list. */
+  /** What the planned notables mean for supports, as in the support list. */
   readonly passives?: PlannedPassiveBonuses | undefined;
 }
 

@@ -82,6 +82,8 @@ export interface SupportAreaGain {
   readonly raisedBy?: readonly DamageGainSource[];
   /** Increased damage from the tree noticeably lowers this gain. */
   readonly reducedByTreeIncrease?: true;
+  /** The tree already keeps the buff running longer or more often, which noticeably lowers this gain. */
+  readonly reducedByTreeUptime?: true;
 }
 
 /** Rough, explainable gain for one skill. Not a DPS estimate. */
@@ -331,7 +333,8 @@ function readAdditionalHits(
   return { sameTarget: canShareTarget ? half : 0, otherTargets: half };
 }
 
-function readBuffDurations(skill: SkillDefinition) {
+/** Increased duration only works on the base, not on what Rage adds, see docs/SUPPORT_EVIDENCE.md. */
+function readBuffDurations(skill: SkillDefinition, increasedDuration = 0) {
   let baseSeconds = 0;
   let extraSeconds = 0;
   for (const stat of skill.constantStats) {
@@ -340,8 +343,20 @@ function readBuffDurations(skill: SkillDefinition) {
       extraSeconds = (stat.value * REFERENCE_RAGE) / 1000;
     }
   }
+  baseSeconds *= toFactor(increasedDuration);
   return { baseSeconds, totalSeconds: baseSeconds + extraSeconds };
 }
+
+/** What the tree adds to a skill, in percent. Bonuses of the same kind add up. */
+export interface UptimeIncrease {
+  readonly cooldownRecovery: number;
+  readonly duration: number;
+}
+
+export const NO_UPTIME_INCREASE: UptimeIncrease = { cooldownRecovery: 0, duration: 0 };
+
+/** Like PoB2, a skill keeps at least a small part, no matter how much reduces it. */
+const toFactor = (percent: number) => Math.max(0.01, 1 + percent / 100);
 
 /**
  * Part of the time a buff runs if it is used whenever its cooldown is over, from
@@ -350,11 +365,12 @@ function readBuffDurations(skill: SkillDefinition) {
 export function readBuffUptime(
   skill: SkillDefinition,
   table: SkillLevelTable | undefined,
+  tree: UptimeIncrease = NO_UPTIME_INCREASE,
 ): number | undefined {
   const cooldownSeconds = readCooldownSeconds(table);
-  const { totalSeconds } = readBuffDurations(skill);
+  const { totalSeconds } = readBuffDurations(skill, tree.duration);
   return cooldownSeconds && totalSeconds > 0
-    ? Math.min(1, totalSeconds / cooldownSeconds)
+    ? Math.min(1, (totalSeconds * toFactor(tree.cooldownRecovery)) / cooldownSeconds)
     : undefined;
 }
 
@@ -372,6 +388,8 @@ export interface SupportGainContext {
   readonly gainSources: readonly DamageGainSource[];
   /** Increased damage that all attacks get from the tree, in percent. */
   readonly treeAttackIncrease: number;
+  /** Cooldown recovery and duration that the skill gets from the tree. */
+  readonly treeUptime: UptimeIncrease;
 }
 
 const DAMAGE_TYPES: readonly DamageElementTag[] = [
@@ -591,9 +609,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
   const { skill } = target;
   const table = skillLevels?.get(skill.grantedEffectId);
   const cooldownSeconds = readCooldownSeconds(table);
-  const durations = readBuffDurations(skill);
-  const buffUptime = readBuffUptime(skill, table);
   const isDamageBuff = amplifiesOwnDamage(skill);
+  const treeUptime = isDamageBuff ? context.treeUptime : NO_UPTIME_INCREASE;
+  const hasTreeUptime = treeUptime.cooldownRecovery !== 0 || treeUptime.duration !== 0;
   // Attacking faster does not make such a skill ready sooner, and it hits too
   // rarely to build up Rage.
   const isCooldownPayoffAttack =
@@ -629,6 +647,27 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       signals.speedProfile.appliesToCast &&
       target.blocksCastSpeedMod);
   let hasBlockedSpeed = false;
+
+  const buffUptime = readBuffUptime(skill, table, treeUptime);
+  /** `getPercent` gives the gain next to these bonuses of the tree. */
+  const addUptimeGain = (
+    reason: "buffUptime" | "buffDuration",
+    getPercent: (tree: UptimeIncrease) => number,
+  ) => {
+    const full = getPercent(treeUptime);
+    // What is missing until the buff runs all the time.
+    const room =
+      hasTreeUptime && buffUptime !== undefined ? (1 / buffUptime - 1) * 100 : Infinity;
+    const percent = Math.min(full, room);
+    const isReducedByTree =
+      hasTreeUptime && getPercent(NO_UPTIME_INCREASE) - percent >= NOTICEABLE_CHANGE;
+    gains.push({
+      area: "duration",
+      reason: percent < full ? "buffUptime" : reason,
+      percent,
+      ...(isReducedByTree ? { reducedByTreeUptime: true as const } : {}),
+    });
+  };
 
   const addBonus = (percent: number, reason: SupportGainReason) => {
     damageBonuses.push({ percent, types: new Set() });
@@ -717,11 +756,11 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       if (value === undefined || !target.hasOwnCooldown) {
         unquantified.add("speed");
       } else if (isDamageBuff && buffUptime !== undefined) {
-        // More casts only help until the buff runs all the time.
-        gains.push({
-          area: "duration",
-          reason: "buffUptime",
-          percent: Math.min(value, (1 / buffUptime - 1) * 100),
+        addUptimeGain("buffUptime", (tree) => {
+          const uptime = readBuffUptime(skill, table, tree) ?? 1;
+          // The bonuses of tree and support add up. More casts only help until
+          // the buff runs all the time.
+          return Math.min(value / toFactor(tree.cooldownRecovery), (1 / uptime - 1) * 100);
         });
       } else {
         gains.push({ area: "speed", reason: "cooldown", percent: value });
@@ -730,13 +769,9 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       if (statId && AILMENT_DURATION_STAT_RE.test(statId)) {
         unquantified.add("control");
       } else if (statId && SKILL_DURATION_STAT_RE.test(statId) && value !== undefined) {
-        gains.push({
-          area: "duration",
-          reason: "buffDuration",
-          percent:
-            durations.totalSeconds > 0
-              ? (value * durations.baseSeconds) / durations.totalSeconds
-              : value,
+        addUptimeGain("buffDuration", (tree) => {
+          const { baseSeconds, totalSeconds } = readBuffDurations(skill, tree.duration);
+          return totalSeconds > 0 ? (value * baseSeconds) / totalSeconds : value;
         });
       }
       // Durations of the support's own buff say nothing about the skill.

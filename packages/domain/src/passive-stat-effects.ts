@@ -544,3 +544,42 @@ export function readGainedDamage(
   }
   return gains;
 }
+
+/** "15% increased Cooldown Recovery Rate", "Warcry Skills have ..." */
+export interface UptimeBonus {
+  readonly kind: "cooldownRecovery" | "duration";
+  /** Percent, negative for "reduced". */
+  readonly percent: number;
+  /** PoB2 skill types. A skill needs all of them. */
+  readonly skillTypes: readonly string[];
+}
+
+const UPTIME_KINDS: Readonly<Record<string, UptimeBonus["kind"]>> = {
+  CooldownRecovery: "cooldownRecovery",
+  Duration: "duration",
+};
+
+/** How a stat line changes cooldown and duration of the player's skills. */
+export function readUptimeBonuses(
+  effects: readonly PassiveStatEffect[],
+): readonly UptimeBonus[] {
+  return effects.flatMap(
+    ({ name, type, value, actor, flags = [], skillTypes = [], excludedSkillTypes, ...rest }) => {
+      const kindOfBonus = UPTIME_KINDS[name];
+      // Warcries are the only limit that PoB2 states as a flag here and that skills have as a type.
+      if (
+        !kindOfBonus ||
+        type !== "INC" ||
+        typeof value !== "number" ||
+        actor !== undefined ||
+        excludedSkillTypes ||
+        rest.skillName !== undefined ||
+        rest.keyword !== undefined ||
+        flags.some((flag) => flag !== "Warcry")
+      ) {
+        return [];
+      }
+      return [{ kind: kindOfBonus, percent: value, skillTypes: [...skillTypes, ...flags] }];
+    },
+  );
+}

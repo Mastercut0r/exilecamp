@@ -192,6 +192,8 @@ export interface SupportRankingReason {
    * (e.g. Freeze Buildup sources for a primed-freeze cull).
    */
   readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
+  /** Planned notables that build on the blocked mechanic. */
+  readonly passiveNotables?: readonly LocalizedText[];
 }
 
 const REASON_PRIORITY_BY_CODE: Readonly<
@@ -248,6 +250,7 @@ export function createSupportRankingReason(params: {
   readonly conditionScope?: SupportConditionScope;
   readonly focusTag?: string;
   readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
+  readonly passiveNotables?: readonly LocalizedText[];
 }): SupportRankingReason {
   return {
     kind: params.kind,
@@ -261,6 +264,9 @@ export function createSupportRankingReason(params: {
     ...(params.focusTag !== undefined ? { focusTag: params.focusTag } : {}),
     ...(params.preparationSources && params.preparationSources.length > 0
       ? { preparationSources: params.preparationSources }
+      : {}),
+    ...(params.passiveNotables && params.passiveNotables.length > 0
+      ? { passiveNotables: params.passiveNotables }
       : {}),
   };
 }
@@ -475,6 +481,23 @@ export function addDamageTypeFromStatRestriction(
   if (/cold/.test(lower) && /damage/.test(lower)) target.add("cold");
   if (/lightning/.test(lower) && /damage/.test(lower)) target.add("lightning");
 }
+
+/** Everything that `addBlockedMechanicsFromStat` can find. */
+export const PREVENTABLE_MECHANICS: ReadonlySet<MechanicTag> = new Set<MechanicTag>([
+  ...ELEMENTAL_AILMENT_MECHANICS,
+  "ArmourBreak",
+  "Bleed",
+  "Blind",
+  "EnduranceCharge",
+  "FrenzyCharge",
+  "Maim",
+  "Parried",
+  "Pin",
+  "Poison",
+  "PowerCharge",
+  "Rage",
+  "Stun",
+]);
 
 export function addBlockedMechanicsFromStat(
   statId: string,

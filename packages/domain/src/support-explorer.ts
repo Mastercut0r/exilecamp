@@ -88,6 +88,7 @@ import {
 import {
   collectBuildGainBuffs,
   readGainSources,
+  readTreeUptime,
   type GainBuff,
 } from "./damage-gain-sources.js";
 import type { PlannedPassiveBonuses } from "./passive-gain-sources.js";
@@ -229,7 +230,7 @@ export interface SupportExplorerBuildContext {
    * verified from structured skill & active-variant data.
    */
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
-  /** Damage bonuses of the planned notables, see `collectPlannedPassiveBonuses`. */
+  /** What the planned notables mean for supports, see `collectPlannedPassiveBonuses`. */
   readonly passives?: PlannedPassiveBonuses | undefined;
 }
 
@@ -586,6 +587,7 @@ interface ScoringContext {
   /** Extra damage that buffs of other slots grant. */
   readonly buildGainBuffs: readonly GainBuff[];
   readonly passives: PlannedPassiveBonuses | undefined;
+  readonly currentSlotId: string | undefined;
 }
 
 function buildScoringContext(
@@ -840,6 +842,7 @@ function buildScoringContext(
     freezeBuildupSources,
     buildGainBuffs: collectBuildGainBuffs(buildContext, skillLevels),
     passives: buildContext?.passives,
+    currentSlotId: buildContext?.currentSlotId,
   };
 }
 
@@ -2093,6 +2096,8 @@ interface SupportTargetScoreResult {
   readonly matchedFocusTags: readonly string[];
   readonly rankingReasons: readonly SupportRankingReason[];
   readonly hasBlockingConflict: boolean;
+  /** The support stops this skill from causing what planned notables build on. */
+  readonly passiveConflict?: SupportRankingReason;
 }
 
 const BLOCKED_MECHANIC_DISPLAY_ORDER: Readonly<
@@ -2118,6 +2123,35 @@ function sortBlockedMechanicsForDisplay(
     if (orderA !== orderB) return orderA - orderB;
     return a.localeCompare(b, "en");
   });
+}
+
+/** The enemy still builds up towards the stun, so bonuses to that keep working. */
+const KEEPS_STUN_BUILDUP_STAT_RE = /_allow_stun_buildup$/;
+
+/** Planned notables that lose their use if the skills of this slot cannot cause `mechanic`. */
+function findNotablesUsing(
+  mechanic: MechanicTag,
+  support: SupportDefinition,
+  { blockedMechanics }: SupportRankingSignals,
+  { passives, currentSlotId }: ScoringContext,
+): readonly LocalizedText[] {
+  if (
+    mechanic === "Stun" &&
+    support.stats.some((stat) => KEEPS_STUN_BUILDUP_STAT_RE.test(stat))
+  ) {
+    return [];
+  }
+  const notables = new Map<string, LocalizedText>();
+  for (const { notable, mechanics, isGroup, slotIds } of passives?.mechanicUses ?? []) {
+    if (
+      mechanics.includes(mechanic) &&
+      (!isGroup || mechanics.every((other) => blockedMechanics.has(other))) &&
+      (!slotIds || (currentSlotId !== undefined && slotIds.includes(currentSlotId)))
+    ) {
+      notables.set(notable.en, notable);
+    }
+  }
+  return [...notables.values()];
 }
 
 function collectSameSlotTargetDependencies(
@@ -2234,6 +2268,11 @@ function scoreSupportForTarget(
   const blockedConflictReasons: SupportRankingReason[] = [];
   const blockedTradeoffReasons: SupportRankingReason[] = [];
   const blockedUncertainReasons: SupportRankingReason[] = [];
+  const passiveConflicts: SupportRankingReason[] = [];
+  const addPassiveConflict = (reason: SupportRankingReason) => {
+    if (reason.passiveNotables) passiveConflicts.push(reason);
+    return reason;
+  };
 
   for (const blocked of sortBlockedMechanicsForDisplay(signals.blockedMechanics)) {
     const isConsumedPayoff =
@@ -2247,25 +2286,23 @@ function scoreSupportForTarget(
       continue;
     }
 
+    // Without evidence that the skill can cause it, the tree loses nothing.
+    const passiveNotables =
+      capability.status === "proven" || capability.reason === "unprovenHitElement"
+        ? findNotablesUsing(blocked, support, signals, ctx)
+        : [];
     const hasProfileGoal = ctx.explicitFocusMechanics.has(blocked);
     const hasMechanicalDependency =
+      passiveNotables.length > 0 ||
       ctx.missingMechanicsSet.has(blocked) ||
       targetExternalConsumers.has(blocked) ||
       otherSameSlotDependencies.has(blocked);
     const hasRelevantContext = hasProfileGoal || hasMechanicalDependency;
 
     if (capability.status === "proven") {
-      // A consumer needs an already frozen enemy, even when it prevents new freezes.
-      if (blocked === "Freeze" && signals.explicitConsumes.has(blocked)) {
-        if (hasRelevantContext) {
-          blocksFocusedOrSkillAilment = true;
-        }
-        continue;
-      }
-
       if (hasRelevantContext) {
         blocksFocusedOrSkillAilment = true;
-        blockedConflictReasons.push(
+        const conflict = addPassiveConflict(
           createSupportRankingReason({
             kind: "provenConflict",
             code: capability.primedOnly
@@ -2274,9 +2311,14 @@ function scoreSupportForTarget(
             target: target.targetRef,
             mechanic: blocked,
             conditionScope: "selfTrigger",
+            passiveNotables,
           }),
         );
-      } else {
+        // A consumer needs an already frozen enemy, even when it prevents new freezes.
+        if (blocked !== "Freeze" || !signals.explicitConsumes.has(blocked)) {
+          blockedConflictReasons.push(conflict);
+        }
+      } else if (blocked !== "Freeze" || !signals.explicitConsumes.has(blocked)) {
         blockedTradeoffReasons.push(
           createSupportRankingReason({
             kind: "localTradeoff",
@@ -2304,13 +2346,16 @@ function scoreSupportForTarget(
     }
     if (capability.reason === "contradictory" || hasRelevantContext) {
       blockedUncertainReasons.push(
-        createSupportRankingReason({
-          kind: "openCondition",
-          code: "supportBlocksUncertainTargetAilment",
-          target: target.targetRef,
-          mechanic: blocked,
-          conditionScope: "selfTrigger",
-        }),
+        addPassiveConflict(
+          createSupportRankingReason({
+            kind: "openCondition",
+            code: "supportBlocksUncertainTargetAilment",
+            target: target.targetRef,
+            mechanic: blocked,
+            conditionScope: "selfTrigger",
+            passiveNotables,
+          }),
+        ),
       );
     }
   }
@@ -2839,6 +2884,7 @@ function scoreSupportForTarget(
       ctx.passives,
     ),
     treeAttackIncrease: ctx.passives?.attackIncrease ?? 0,
+    treeUptime: readTreeUptime(target.skill, ctx.passives?.uptime),
     skillLevels: ctx.skillLevels,
     hasUnprovenTrigger:
       hasBlockingConflict ||
@@ -3062,7 +3108,17 @@ function scoreSupportForTarget(
     matchedFocusTags,
     rankingReasons: sortAndDeduplicateRankingReasons(reasons),
     hasBlockingConflict,
+    ...pickPassiveConflict(passiveConflicts),
   };
+}
+
+/** A certain loss is worth more than a possible one. */
+function pickPassiveConflict(
+  conflicts: readonly SupportRankingReason[],
+): Pick<SupportTargetScoreResult, "passiveConflict"> {
+  const passiveConflict =
+    conflicts.find(({ kind }) => kind === "provenConflict") ?? conflicts[0];
+  return passiveConflict ? { passiveConflict } : {};
 }
 
 function resolveEligibleTargetsForSupport(
@@ -3157,6 +3213,8 @@ function scoreSupportForContext(
   );
 
   let bestResult: SupportTargetScoreResult | undefined;
+  // Any socketed skill may lose the state, not only the one that ranks the support.
+  const passiveConflicts: SupportRankingReason[] = [];
   let uniqueBaselineTarget: TargetSkillProfile | undefined;
   const ownTargetCount = eligibleTargets.filter(
     (target) => target.targetKind !== "secondary",
@@ -3174,11 +3232,14 @@ function scoreSupportForContext(
       ctx,
       otherSameSlotDependencies,
     );
-    if (
+    const isExtraOfMainSkill =
       bestResult !== undefined &&
       target.targetKind === "secondary" &&
-      supportTargets.supportsMainSkill
-    ) {
+      supportTargets.supportsMainSkill;
+    if (candidate.passiveConflict && !isExtraOfMainSkill) {
+      passiveConflicts.push(candidate.passiveConflict);
+    }
+    if (bestResult !== undefined && isExtraOfMainSkill) {
       // The main skill decides on conflicts and reasons. Its secondary skill can
       // only add to the gain, or give a further level the value that the data
       // lacks for the main skill.
@@ -3186,8 +3247,14 @@ function scoreSupportForContext(
         support.effects.some(({ kind }) => kind === "gemLevel") &&
         bestResult.gain.gainClass === "unquantified" &&
         candidate.gain.gainClass !== "unquantified";
+      // Its own short cooldown is no reason for more cooldown recovery once the
+      // tree keeps the buff that triggers it running.
+      const isCoveredByTree =
+        bestResult.gain.primary?.reducedByTreeUptime === true &&
+        candidate.gain.primary?.reason === "cooldown";
       if (
         !bestResult.hasBlockingConflict &&
+        !isCoveredByTree &&
         (candidate.gainPoints > bestResult.gainPoints || providesLevelValue)
       ) {
         bestResult = {
@@ -3237,6 +3304,7 @@ function scoreSupportForContext(
       supportTargets.scope === "secondaryOnly" ? [] : fallback.rankingReasons,
     ...(effectCondition ? { effectCondition } : {}),
     signals,
+    ...pickPassiveConflict(passiveConflicts),
   });
   return {
     ...fallback,

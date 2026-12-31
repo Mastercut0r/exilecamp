@@ -54,7 +54,7 @@ Für den PO-Spieltest wurden ganze Sekunden der beobachteten Buffdauer gemeldet:
 | 48 | 15 s | 16 s | 16,10 s | 18,98 s |
 
 - **Einordnung:** Bei 48 Rausch sprechen die gemessenen `16 s` klar für das Basisdauer-Modell (`16,10 s`) und gegen eine Skalierung des Rauschanteils (`18,98 s`). Bei 0 Rausch unterscheiden sich die beiden Modelle rechnerisch nicht (`6,50 s`). Die alternative Rechnung auf die Gesamtdauer verbleibt ausschließlich hier in der Dokumentation und wird nicht in der Spieleransicht gezeigt.
-- **Grenzen der Evidenz:** Für Verlängerte Dauer II (`+35 %`, rechnerisch `+1,75 s` auf die Basis bzw. `16,35 s` bei 48 Rausch; `19,71 s` bei alternativer Skalierung der Gesamtdauer) liegt noch keine separate Spielmessung vor. Patchstand und Messgenauigkeit (Anzeige/Rundung in ganzen Sekunden im Spiel) wurden nicht dokumentiert. Weitere Dauerboni aus Baum, Ausrüstung oder zusätzlichen Supports werden nicht pauschal aufsummiert.
+- **Grenzen der Evidenz:** Für Verlängerte Dauer II (`+35 %`, rechnerisch `+1,75 s` auf die Basis bzw. `16,35 s` bei 48 Rausch; `19,71 s` bei alternativer Skalierung der Gesamtdauer) liegt noch keine separate Spielmessung vor. Patchstand und Messgenauigkeit (Anzeige/Rundung in ganzen Sekunden im Spiel) wurden nicht dokumentiert. Dauerboni aus dem Baum zählen seit #288 mit, solche aus Ausrüstung oder zusätzlichen Supports nicht.
 
 ## Mondsegen × +1 Stufe [#229](https://github.com/Mastercut0r/path-of-exile-2/issues/229)
 
@@ -286,7 +286,7 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 
 Buffs aus anderen Skill-Slots zählen genauso als vorhandener Gain, aber nur anteilig: Wert × Laufzeit ÷ Abklingzeit, höchstens der volle Wert.
 
-**Annahmen:** Gemmenstufe 20, bei Mondsegen 48 Rausch (0,2 s je Punkt) und Einsatz, sobald die Abklingzeit vorbei ist. Sie beginnt mit dem Einsatz. Supports am Buff selbst, etwa für Dauer oder Abklingzeit, sind nicht eingerechnet.
+**Annahmen:** Gemmenstufe 20, bei Mondsegen 48 Rausch (0,2 s je Punkt) und Einsatz, sobald die Abklingzeit vorbei ist. Sie beginnt mit dem Einsatz. Supports am Buff selbst, etwa für Dauer oder Abklingzeit, sind nicht eingerechnet. Boni aus dem Baum zählen seit #288 mit.
 
 | Buff | Reichweite | Laufzeit | Zählt mit |
 | --- | --- | --- | ---: |
@@ -325,3 +325,27 @@ Der Gain allein ergäbe 0,25 / 1,89 = +13,2 %. Kälte-Einstimmung halbiert aber 
 - **Erhöhter Schaden:** Die Pauschale von 40 % entspricht 150 % erhöhtem Schaden aus allen Quellen: 100 / (100 + 150). Ausrüstung und kleine Knoten kennt der Planer nicht, die Summe der Notables ist deshalb nur eine Untergrenze. Sie ersetzt die Pauschale erst, wenn sie allein über 150 % liegt. Darunter ist die Pauschale die bessere Schätzung.
 - **Was in diese Summe eingeht:** „Erhöht“ mit vergleichbarer Zahl geben derzeit nur Direstrike I und II. Sie wirken als Buff auf alle Angriffe. Deshalb zählen nur Boni, die jeder Angriff ohne Bedingung bekommt. Boni für eine Schadensart, Waffe oder Skillart bleiben außen vor. Upwelling erhöht den Schaden von Kreaturen und behält die Pauschale.
 - **Noch nicht enthalten:** Keystones, kleine Knoten, Aszendenz und Ausrüstung.
+
+### Abklingzeit, Dauer und Konflikte aus dem Skillbaum [#288](https://github.com/Mastercut0r/path-of-exile-2/issues/288)
+
+Es zählen dieselben Notables wie bei [#287](https://github.com/Mastercut0r/path-of-exile-2/issues/287).
+
+**Laufzeit von Schaden-Buffs:** Laufzeit = (Basisdauer × (1 + Dauer aus dem Baum) + Rauschanteil) × (1 + Abklingzeit aus dem Baum) ÷ Abklingzeit, höchstens 100 %. Sie gilt für den Buff selbst und für seinen Gain bei anderen Skills.
+
+- **Addition:** Erhöhte Abklingzeitrate aus Baum und Support addiert sich. Mit 16 % aus dem Baum bringt ein Support mit 30 % noch 30 / 1,16 = 25,9 %. Dauer-Supports wirken als „mehr“ auf die erhöhte Basisdauer.
+- **Obergrenze:** Kein Support bringt mehr, als bis zum dauerhaften Buff fehlt. Danach zählt auch die eigene Abklingzeit des ausgelösten Zweit-Skills nicht als Gewinn. Wie in #229 angenommen, löst der Mondstrahl einmal pro Sekunde aus.
+- **Welche Zeilen zählen:** Nur Boni ohne Bedingung und ohne „je …“. Skillarten (z. B. Kriegsschreie) und die Gestalt werden am Skill geprüft. „Buffs on you expire 10% slower“ zählt wie in PoB2 als 10 % erhöhte Dauer.
+
+**Beispiel Mondsegen** (14,6 von 22 s):
+
+| Support | ohne Baum | 16 % Abklingzeitrate (Temporal Mastery) |
+| --- | ---: | ---: |
+| Abklingzeit I (30 %) | +30 % | +25,9 % |
+| Verlängerte Dauer II (35 % auf die Basis) | +12 % | +12 % |
+
+**Konflikte:** Verhindert ein Support einen Zustand, den ein Notable stärkt („increased Freeze Buildup“) oder voraussetzt („against Frozen Enemies“, „Enemy you've Frozen“), nennt die Karte das Notable.
+
+- **Eigene Auslösung:** Der Hinweis setzt voraus, dass der unterstützte Skill den Zustand sonst auslösen kann ([#184](https://github.com/Mastercut0r/path-of-exile-2/issues/184)). Bei Herold des Eises und Zerfetzen erscheint er deshalb nicht. Eine andere Quelle im Build hebt den Verlust nicht auf.
+- **Belegte Fälle** gelten als Konflikt und senken die Punktzahl wie ein gewähltes Ziel. Bei Zweit-Skills wie dem Mondstrahl nennen die Daten Einfrieren nicht ausdrücklich. Dort steht der Hinweis als offene Frage und kostet keine Punkte.
+- **Gruppen:** Stärkt ein Notable mehrere Zustände gemeinsam („Ailments“, „Immobilisation“), erscheint der Hinweis nur, wenn der Support alle davon verhindert.
+- **Reichweite:** Ein Bonus auf eigene Zustände zählt nur für Skills, die er erreicht, z. B. nicht „with Quarterstaves“ bei Skills in Tiergestalt.

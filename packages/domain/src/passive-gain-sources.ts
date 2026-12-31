@@ -1,16 +1,34 @@
 import type { BuildPlan } from "./build-plan-types.js";
 import type { ComboCatalog } from "./combo-types.js";
-import type { GeneratedTreeDataset, PassiveNode } from "./data-types.js";
+import type { GeneratedTreeDataset, MechanicTag, PassiveNode } from "./data-types.js";
+import type { LocalizedText } from "./i18n.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { readIncreasedDamage } from "./passive-damage-gain.js";
 import {
   assessPassives,
-  buildPassiveConditionContext,
+  buildSlotProfiles,
+  lineMatchesSlotConstraints,
   parsePassiveStatLine,
+  type BuildConditionContext,
+  type ParsedPassiveStatLine,
 } from "./passive-fit.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import {
+  IMMOBILISED_STATE,
+  IMMOBILISING_MECHANICS,
+  analyzePassiveSentences,
+  collectBuildTraits,
+  isMechanicTag,
+  reachesSlot,
+} from "./passive-reach.js";
 import { evaluateRouteProgress, planPassiveRoute } from "./passive-route.js";
-import { readGainedDamage, type GainedDamage } from "./passive-stat-effects.js";
+import {
+  readGainedDamage,
+  readUptimeBonuses,
+  type GainedDamage,
+  type UptimeBonus,
+} from "./passive-stat-effects.js";
+import { ELEMENTAL_AILMENT_MECHANICS, PREVENTABLE_MECHANICS } from "./support-ranking.js";
 import { assessSurvival } from "./passive-survival.js";
 
 /** Extra damage ("gained as") that a planned notable gives to the player's hits. */
@@ -19,11 +37,29 @@ export interface PassiveGain extends GainedDamage {
   readonly forms: readonly string[];
 }
 
-/** What the planned notables add to the damage of the player's skills. Plain data, comparable as JSON. */
+/** Faster cooldown recovery or longer duration from a planned notable. */
+export interface PassiveUptimeBonus extends UptimeBonus {
+  /** As in `PassiveGain`. */
+  readonly forms: readonly string[];
+}
+
+/** A planned notable that strengthens a state of enemies or only works with it. */
+export interface PassiveMechanicUse {
+  readonly notable: LocalizedText;
+  readonly mechanics: readonly MechanicTag[];
+  /** The line names a group such as "Ailments", so it still works with any one of `mechanics`. */
+  readonly isGroup: boolean;
+  /** Only these skill slots gain from it. Without it, the state may come from any skill. */
+  readonly slotIds?: readonly string[];
+}
+
+/** What the planned notables mean for the supports of the player's skills. Plain data, comparable as JSON. */
 export interface PlannedPassiveBonuses {
   readonly gains: readonly PassiveGain[];
   /** Increased damage that every attack of the player has at any time, in percent. */
   readonly attackIncrease: number;
+  readonly uptime: readonly PassiveUptimeBonus[];
+  readonly mechanicUses: readonly PassiveMechanicUse[];
 }
 
 /** PoB2 drops who is meant in e.g. "Skills that have consumed a Frenzy Charge Gain ...". */
@@ -46,11 +82,96 @@ function readAttackIncrease(stat: string): number {
   return value > 0 && isLimited ? 0 : value;
 }
 
+/** The value grows with something the planner does not count. */
+const VARIABLE_VALUE_RE = /\b(?:per|each|up\s+to)\b/i;
+
+const readUptime = (
+  stat: string,
+  statEffects: GeneratedTreeDataset["statEffects"],
+): readonly UptimeBonus[] =>
+  VARIABLE_VALUE_RE.test(stat) ? [] : readUptimeBonuses(statEffects?.[stat] ?? []);
+
+/** "if you've Chilled an Enemy Recently", "per Enemy you've Frozen in the past 8 seconds" */
+const CAUSED_STATE_RE =
+  /\byou(?:'ve|\s+have)\s+(\w+)\s+an\s+enemy\b|\benemy\s+you(?:'ve|\s+have)\s+(\w+)\b/i;
+const MECHANIC_BY_PARTICIPLE: Readonly<Record<string, MechanicTag>> = {
+  chilled: "Chill",
+  electrocuted: "Electrocute",
+  frozen: "Freeze",
+  ignited: "Ignite",
+  pinned: "Pin",
+  poisoned: "Poison",
+  shocked: "Shock",
+  stunned: "Stun",
+};
+/** "affected by Elemental Ailments", "for each type of Elemental Ailment on Enemy" */
+const ELEMENTAL_AILMENT_STATE_RE =
+  /\baffected\s+by\s+elemental\s+ailments\b|\belemental\s+ailment\s+on\s+enem(?:y|ies)\b/i;
+
+type MechanicNeed = Pick<PassiveMechanicUse, "mechanics" | "isGroup"> & {
+  /** The skill itself has to cause it, because the line strengthens its effect. */
+  readonly isOwnEffect: boolean;
+};
+
+/** Mechanics that a line strengthens and states of enemies it needs, if a support can prevent them. */
+function readMechanicNeeds({
+  known,
+  isDrawback,
+  offensiveEffects,
+  conditions,
+  raw,
+}: ParsedPassiveStatLine): readonly MechanicNeed[] {
+  if (!known || isDrawback) return [];
+  const needs: MechanicNeed[] = [];
+  const named = new Set<MechanicTag>();
+  const group = new Set<MechanicTag>();
+  for (const { mechanic, isGroupMember } of offensiveEffects) {
+    if (mechanic) (isGroupMember ? group : named).add(mechanic);
+  }
+  for (const [mechanics, isGroup] of [[named, false], [group, true]] as const) {
+    if (mechanics.size > 0) needs.push({ mechanics: [...mechanics], isGroup, isOwnEffect: true });
+  }
+  const states = conditions.flatMap(({ kind, value }) =>
+    kind === "state" && isMechanicTag(value) ? [value] : [],
+  );
+  const caused = CAUSED_STATE_RE.exec(raw);
+  const causedState = MECHANIC_BY_PARTICIPLE[(caused?.[1] ?? caused?.[2] ?? "").toLowerCase()];
+  if (causedState) states.push(causedState);
+  if (states.length > 0) needs.push({ mechanics: states, isGroup: false, isOwnEffect: false });
+  if (conditions.some(({ kind, value }) => kind === "state" && value === IMMOBILISED_STATE)) {
+    needs.push({ mechanics: IMMOBILISING_MECHANICS, isGroup: true, isOwnEffect: false });
+  }
+  if (ELEMENTAL_AILMENT_STATE_RE.test(raw)) {
+    needs.push({ mechanics: ELEMENTAL_AILMENT_MECHANICS, isGroup: true, isOwnEffect: false });
+  }
+  // A group with a member that no support prevents always keeps working.
+  return needs.filter(({ mechanics, isGroup }) =>
+    isGroup
+      ? mechanics.every((mechanic) => PREVENTABLE_MECHANICS.has(mechanic))
+      : mechanics.some((mechanic) => PREVENTABLE_MECHANICS.has(mechanic)),
+  );
+}
+
+/** For questions about a line that do not depend on the build. */
+const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
+  className: "",
+  importedNodeIds: new Set(),
+  forms: new Set(),
+  hasShapeshiftDamageSkill: false,
+  weapons: new Set(),
+  hasShieldSkill: false,
+  hasTotemSkill: false,
+  hasMinionSkill: false,
+  hasCompanionSkill: false,
+  producedMechanics: new Map(),
+  consumedMechanics: new Set(),
+};
+
 /**
  * Whether planning this node can change `PlannedPassiveBonuses` for any class. Needs no build, so
  * the app can tell from the marks alone whether it has to load the tree.
  */
-export function isDamageBonusNotable(
+export function isSupportRelevantNotable(
   node: PassiveNode,
   statEffects: GeneratedTreeDataset["statEffects"],
 ): boolean {
@@ -61,7 +182,9 @@ export function isDamageBonusNotable(
     if (!effects) return false;
     return (
       (PLAYER_GAIN_RE.test(stat) && readGainedDamage(effects).length > 0) ||
-      readAttackIncrease(stat) !== 0
+      readAttackIncrease(stat) !== 0 ||
+      readUptime(stat, statEffects).length > 0 ||
+      readMechanicNeeds(parsePassiveStatLine(stat, 0, { ...NO_BUILD, statEffects })).length > 0
     );
   });
 }
@@ -92,35 +215,79 @@ export function collectPlannedNotableIds(
     .map(({ nodeId }) => nodeId);
 }
 
+/** Conditions of a line that the build can never meet, e.g. a weapon that no skill uses. */
+const BUILD_CONDITION_KINDS: ReadonlySet<string> = new Set([
+  "companion", "form", "minion", "shield", "totem", "weapon",
+]);
+
 /**
- * Reads the damage bonuses of the planned notables. Only lines that PoB2 interprets count. Extra
- * damage with a condition is left out, except for the form, which each skill can be checked for.
+ * Reads what the planned notables mean for supports. Only lines that PoB2 interprets count. Extra
+ * damage and uptime with a condition are left out, except for the form, which each skill can be
+ * checked for.
  */
 export function collectPlannedPassiveBonuses(
   tree: PassiveTreeIndex,
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
 ): PlannedPassiveBonuses {
-  const context = buildPassiveConditionContext(buildPlan, catalog, tree);
+  const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
+  const traits = collectBuildTraits({ buildPlan, catalog });
   const gains: PassiveGain[] = [];
+  const uptime: PassiveUptimeBonus[] = [];
+  const mechanicUses: PassiveMechanicUse[] = [];
   let attackIncrease = 0;
   for (const nodeId of collectPlannedNotableIds(tree, buildPlan, catalog)) {
     const node = tree.getNodeById(nodeId)!;
-    const { stats } = resolvePassiveNodeForClass(node, buildPlan.meta.className);
-    for (const [index, stat] of stats.entries()) {
-      const { known, conditions } = parsePassiveStatLine(stat, index, context);
-      if (!known) continue;
-      attackIncrease += readAttackIncrease(stat);
-      if (!PLAYER_GAIN_RE.test(stat)) continue;
+    const { stats, name, localizedName } = resolvePassiveNodeForClass(
+      node,
+      buildPlan.meta.className,
+    );
+    const lines = stats.map((stat, index) => parsePassiveStatLine(stat, index, context));
+    const sentences = analyzePassiveSentences(stats, lines, traits);
+    for (const line of lines) {
+      const { raw: stat, known, conditions, statIndex } = line;
+      const isImpossible = conditions.some(
+        ({ kind, state }) => state === "missing" && BUILD_CONDITION_KINDS.has(kind),
+      );
+      const needs = isImpossible ? [] : readMechanicNeeds(line);
+      if (needs.length > 0) {
+        const slotIds = slots
+          .filter(
+            (slot) =>
+              [slot, ...slot.secondaryEffects].some((skill) =>
+                lineMatchesSlotConstraints(line, skill),
+              ) &&
+              sentences.some(
+                (sentence) =>
+                  sentence.statIndexes.includes(statIndex) &&
+                  reachesSlot(sentence, slot.slot.id, traits),
+              ),
+          )
+          .map(({ slot }) => slot.id);
+        for (const { isOwnEffect, ...need } of slotIds.length > 0 ? needs : []) {
+          mechanicUses.push({
+            notable: localizedName ?? { en: name },
+            ...need,
+            ...(isOwnEffect ? { slotIds } : {}),
+          });
+        }
+      }
+
       const forms = conditions.flatMap(({ kind, value }) =>
         kind === "form" && value !== undefined ? [value] : [],
       );
-      if (forms.length < conditions.length) continue;
+      const hasOnlyForms = forms.length === conditions.length;
+      if (hasOnlyForms) {
+        for (const bonus of readUptime(stat, context.statEffects)) uptime.push({ ...bonus, forms });
+      }
+      if (!known) continue;
+      attackIncrease += readAttackIncrease(stat);
+      if (!PLAYER_GAIN_RE.test(stat) || !hasOnlyForms) continue;
       for (const gain of readGainedDamage(context.statEffects?.[stat] ?? [])) {
         gains.push({ ...gain, forms });
       }
     }
   }
-  return { gains, attackIncrease: Math.max(0, attackIncrease) };
+  return { gains, attackIncrease: Math.max(0, attackIncrease), uptime, mechanicUses };
 }
 

@@ -16,6 +16,7 @@ import {
   type SkillDefinition,
   type SupportDefinition,
   type SupportGainClass,
+  type SupportRankingReason,
   type SupportRankingReasonKind,
   type SupportedLocale,
 } from "@poe2-planner/domain";
@@ -87,6 +88,68 @@ const RANKING_REASON_ICON_BY_KIND: Readonly<
   provenSynergy: "✦",
   directBenefit: "✓",
 };
+
+function RankingReasonCallout({
+  reason, showsTarget, stageNote, dataTestId, locale, messages,
+}: {
+  readonly reason: SupportRankingReason;
+  readonly showsTarget: boolean;
+  readonly stageNote?: string | null;
+  readonly dataTestId: string;
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+}) {
+  return (
+    <Callout
+      tone={RANKING_REASON_TONE_BY_KIND[reason.kind]}
+      dataTestId={dataTestId}
+      className="!py-1.5"
+    >
+      <div
+        data-ranking-reason-kind={reason.kind}
+        data-ranking-reason-code={reason.code}
+        data-ranking-reason-target-kind={reason.target.targetKind}
+        data-ranking-reason-target-skill={reason.target.skillId}
+        className="space-y-0.5"
+      >
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span
+            data-testid={`${dataTestId}-kind`}
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] ${RANKING_REASON_LABEL_CLASSES[reason.kind]}`}
+          >
+            <span aria-hidden="true">{RANKING_REASON_ICON_BY_KIND[reason.kind]}</span>
+            <span>{getSupportRankingReasonHeading(reason, messages)}</span>
+          </span>
+          {showsTarget && (
+            <StatusBadge
+              variant="meta"
+              dataTestId={`${dataTestId}-target`}
+              items={[formatSupportRankingReasonTarget(reason, locale, messages)]}
+            />
+          )}
+        </div>
+        <p
+          data-testid={`${dataTestId}-text`}
+          className="text-xs leading-snug text-ink-primary"
+        >
+          <IngameKeywordText
+            text={formatSupportRankingReason(reason, locale)}
+            locale={locale}
+            messages={messages}
+          />
+        </p>
+        {stageNote && (
+          <p
+            data-testid="support-ranking-stage-note"
+            className="font-mono text-[11px] text-ink-muted"
+          >
+            {stageNote}
+          </p>
+        )}
+      </div>
+    </Callout>
+  );
+}
 
 function SwiftExample({
   condition, locale, name, copy,
@@ -577,71 +640,14 @@ export function SupportFamilyCard({
 
         {/* Domain-derived ranking explanation for the currently visible support stage */}
         {primaryRankingReason ? (
-          <Callout
-            tone={RANKING_REASON_TONE_BY_KIND[primaryRankingReason.kind]}
+          <RankingReasonCallout
+            reason={primaryRankingReason}
+            showsTarget={showTargetScopeNotice}
+            stageNote={rankingStageAttributionText}
             dataTestId="support-ranking-reason"
-            className="!py-1.5"
-          >
-            <div
-              data-ranking-reason-kind={primaryRankingReason.kind}
-              data-ranking-reason-code={primaryRankingReason.code}
-              data-ranking-reason-target-kind={
-                primaryRankingReason.target.targetKind
-              }
-              data-ranking-reason-target-skill={
-                primaryRankingReason.target.skillId
-              }
-              className="space-y-0.5"
-            >
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                <span
-                  data-testid="support-ranking-reason-kind"
-                  className={`inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-[0.04em] ${RANKING_REASON_LABEL_CLASSES[primaryRankingReason.kind]}`}
-                >
-                  <span aria-hidden="true">
-                    {RANKING_REASON_ICON_BY_KIND[primaryRankingReason.kind]}
-                  </span>
-                  <span>
-                    {getSupportRankingReasonHeading(
-                      primaryRankingReason,
-                      messages,
-                    )}
-                  </span>
-                </span>
-                {showTargetScopeNotice && (
-                  <StatusBadge
-                    variant="meta"
-                    dataTestId="support-ranking-reason-target"
-                    items={[
-                      formatSupportRankingReasonTarget(
-                        primaryRankingReason,
-                        locale,
-                        messages,
-                      ),
-                    ]}
-                  />
-                )}
-              </div>
-              <p
-                data-testid="support-ranking-reason-text"
-                className="text-xs leading-snug text-ink-primary"
-              >
-                <IngameKeywordText
-                  text={formatSupportRankingReason(primaryRankingReason, locale)}
-                  locale={locale}
-                  messages={messages}
-                />
-              </p>
-              {rankingStageAttributionText && (
-                <p
-                  data-testid="support-ranking-stage-note"
-                  className="font-mono text-[11px] text-ink-muted"
-                >
-                  {rankingStageAttributionText}
-                </p>
-              )}
-            </div>
-          </Callout>
+            locale={locale}
+            messages={messages}
+          />
         ) : rankingStageAttributionText ? (
           <div className="px-0.5">
             <StatusBadge
@@ -651,6 +657,15 @@ export function SupportFamilyCard({
             />
           </div>
         ) : null}
+        {cardDisplay.passiveConflict && (
+          <RankingReasonCallout
+            reason={cardDisplay.passiveConflict}
+            showsTarget={showTargetScopeNotice}
+            dataTestId="support-passive-conflict"
+            locale={locale}
+            messages={messages}
+          />
+        )}
 
         {/* Build profile match (flat StatusBadge), open combo gap & added mechanics (flat InfoTriggers) */}
         {(matchedFocusLabels.length > 0 ||

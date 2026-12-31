@@ -11,8 +11,8 @@ declare module "virtual:poe2-classes" {
 
   export const POE2_PASSIVES: readonly import("@poe2-planner/domain").ProfilePassive[];
   export const POE2_CLASSES: readonly PassiveClassDefinition[];
-  /** Notables that can matter to supports, see `isDamageBonusNotable`. */
-  export const POE2_DAMAGE_NOTABLE_IDS: readonly number[];
+  /** Notables that can matter to supports, see `isSupportRelevantNotable`. */
+  export const POE2_SUPPORT_NOTABLE_IDS: readonly number[];
 }
 
 /** Full passive tree. Import dynamically so it stays in its own chunk. */

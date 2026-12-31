@@ -458,6 +458,28 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
         "Weniger Schadensgewinn, weil der Skillbaum den Angriffsschaden schon stark erhöht.",
         "Less damage gain, because the passive tree already increases attack damage a lot.",
       ],
+      [
+        {
+          gainClass: "high",
+          primary: { area: "duration", reason: "buffUptime", percent: 26, reducedByTreeUptime: true },
+          areas: [
+            { area: "duration", reason: "buffUptime", percent: 26, reducedByTreeUptime: true },
+          ],
+        },
+        "Der Buff ist öfter aktiv. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
+        "The buff is active more often. Less gain, because the passive tree already improves the uptime.",
+      ],
+      [
+        {
+          gainClass: "none",
+          primary: { area: "duration", reason: "buffUptime", percent: 0, reducedByTreeUptime: true },
+          areas: [
+            { area: "duration", reason: "buffUptime", percent: 0, reducedByTreeUptime: true },
+          ],
+        },
+        "Der Buff hält schon jetzt bis zum Ende der Abklingzeit. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
+        "The buff already lasts until the cooldown is over. Less gain, because the passive tree already improves the uptime.",
+      ],
     ];
     for (const [gain, de, en] of gains) {
       const group = makeGroup([makeVariant(makeSupport(), { gain })]);
@@ -471,6 +493,56 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
         host?.remove();
       }
     }
+  });
+
+  it("names the notables that build on a state the support prevents (#288)", () => {
+    const conflict = makeReason({
+      kind: "provenConflict",
+      code: "supportBlocksTargetOrFocusAilment",
+      target: {
+        skillId: "LunarAssault",
+        skillName: { en: "Lunar Assault", de: "Mondangriff" },
+        targetKind: "main",
+      },
+      mechanic: "Freeze",
+      passiveNotables: [{ en: "Heavy Frost", de: "Heftiger Frost" }],
+    });
+    const sentences = {
+      de: "Mit dieser Unterstützung kann Mondangriff nicht mehr selbst einfrieren. Im Skillbaum baut Heftiger Frost darauf auf.",
+      en: "With this support, Lunar Assault can no longer freeze on its own. In the passive tree, Heavy Frost builds on it.",
+    };
+    const cardDisplay = {
+      effectsMode: "structured",
+      effectFallbackReasons: [],
+      duplicateStatLabels: [],
+      suppressedGenericReasons: [],
+      preferredSpecificOverGeneric: false,
+    } as const;
+    for (const locale of ["de", "en"] as const) {
+      for (const [testId, display] of [
+        ["support-ranking-reason", { rankingReason: conflict }],
+        ["support-passive-conflict", { passiveConflict: conflict }],
+      ] as const) {
+        mountCard(
+          makeGroup([makeVariant(makeSupport(), { cardDisplay: { ...cardDisplay, ...display } })]),
+          locale,
+        );
+        const callouts = host!.querySelectorAll('[data-ui="callout"][data-tone="crimson"]');
+        expect([...callouts].map((entry) => entry.getAttribute("data-testid"))).toEqual([testId]);
+        expect(host!.querySelector(`[data-testid="${testId}-text"]`)?.textContent).toBe(
+          sentences[locale],
+        );
+        act(() => root?.unmount());
+        host?.remove();
+      }
+    }
+
+    const names = ["A", "B", "C", "D", "E"].map((en) => ({ en }));
+    const format = (count: number) =>
+      formatSupportRankingReason({ ...conflict, passiveNotables: names.slice(0, count) }, "de");
+    expect(format(2)).toContain("Im Skillbaum bauen A und B darauf auf.");
+    expect(format(4)).toContain("Im Skillbaum bauen A, B, C und D darauf auf.");
+    expect(format(5)).toContain("Im Skillbaum bauen A, B, C und 2 weitere darauf auf.");
   });
 
   it("attributes a higher-ranked stage without assigning that stage's reason to a reason-less preview stage", () => {

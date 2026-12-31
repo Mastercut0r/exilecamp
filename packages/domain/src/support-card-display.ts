@@ -62,6 +62,11 @@ export interface SupportCardDisplayDecision {
    */
   readonly rankingReason?: SupportRankingReason;
   /**
+   * The support stops a skill from causing what planned notables build on. Only
+   * set if `rankingReason` does not say so already.
+   */
+  readonly passiveConflict?: SupportRankingReason;
+  /**
    * Generic placeholder ranking reasons present in scoring that were suppressed
    * from card display (used for auditing and regression guards).
    */
@@ -438,8 +443,9 @@ export function evaluateSupportCardDisplay(input: {
   readonly primaryRankingReason?: SupportRankingReason;
   readonly effectCondition?: EffectCondition;
   readonly signals?: SupportRankingSignals;
+  readonly passiveConflict?: SupportRankingReason;
 }): SupportCardDisplayDecision {
-  const { support, rankingReasons, effectCondition, signals } = input;
+  const { support, rankingReasons, effectCondition, signals, passiveConflict } = input;
   const effectiveReasons =
     rankingReasons.length > 0
       ? rankingReasons
@@ -467,6 +473,7 @@ export function evaluateSupportCardDisplay(input: {
     effectFallbackReasons: effectDecision.fallbackReasons,
     duplicateStatLabels: effectDecision.duplicateStatLabels,
     ...(rankingReason ? { rankingReason } : {}),
+    ...(passiveConflict && rankingReason !== passiveConflict ? { passiveConflict } : {}),
     suppressedGenericReasons,
     preferredSpecificOverGeneric:
       suppressedGenericReasons.length > 0 && rankingReason !== undefined,
