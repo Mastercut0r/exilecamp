@@ -4,6 +4,7 @@ import type { GeneratedTreeDataset, MechanicTag, PassiveNode } from "./data-type
 import type { LocalizedText } from "./i18n.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { readIncreasedDamage } from "./passive-damage-gain.js";
+import { EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import {
   assessPassives,
   buildSlotProfiles,
@@ -165,6 +166,7 @@ const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
   hasCompanionSkill: false,
   producedMechanics: new Map(),
   consumedMechanics: new Set(),
+  hasEmpoweredAttack: false,
 };
 
 /**
@@ -247,7 +249,9 @@ export function collectPlannedPassiveBonuses(
     for (const line of lines) {
       const { raw: stat, known, conditions, statIndex } = line;
       const isImpossible = conditions.some(
-        ({ kind, state }) => state === "missing" && BUILD_CONDITION_KINDS.has(kind),
+        ({ kind, value, state }) =>
+          state === "missing" &&
+          (BUILD_CONDITION_KINDS.has(kind) || value === EMPOWERED_ATTACKS),
       );
       const needs = isImpossible ? [] : readMechanicNeeds(line);
       if (needs.length > 0) {
