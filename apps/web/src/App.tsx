@@ -66,9 +66,9 @@ import {
   type WorkspaceTab,
 } from "./state/workspace-navigation";
 import {
-  appendImportedBuild,
   generateBuildId,
   generateSlotId,
+  importBuilds,
   loadPersistedBuilds,
   loadRememberedSupportSlots,
   saveRememberedSupportSlots,
@@ -401,20 +401,13 @@ function PlannerApp() {
     showToast(messages.storage.buildDeletedToast);
   }
 
-  function handleImportSuccess(importedPlan: BuildPlan) {
-    setStore((prev) => {
-      const { builds, insertedBuild } = appendImportedBuild(
-        prev.builds,
-        importedPlan,
-      );
-      return {
-        builds,
-        activeBuildId: insertedBuild.id,
-      };
-    });
-    setImportExportTab(null);
+  function handleImportSuccess(
+    importedPlans: readonly BuildPlan[],
+    activeBuildId: string | null,
+  ) {
+    setStore((prev) => importBuilds(prev, importedPlans, activeBuildId));
     selectWorkspaceTab("macro");
-    showToast(messages.importExport.importSuccessToast);
+    showToast(messages.importExport.importSuccessToast(importedPlans.length));
   }
 
   function handleJumpToComboGaps() {

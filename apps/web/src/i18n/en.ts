@@ -229,14 +229,33 @@ export const EN_MESSAGES: UiMessages = {
       "Could not access the clipboard. The JSON below is selected: copy it manually or download the file.",
     noActiveBuildToExport: "Create or select a build first to export it.",
     importHint:
-      "Upload a .json build file or paste JSON below. Invalid files are rejected safely.",
+      "Upload a .json build file or a raw data backup with several builds, or paste JSON below. Invalid builds are rejected safely.",
     uploadFileButton: "Choose .json File",
     pasteLabel: "Or paste Build JSON",
     pastePlaceholder: '{\n  "schemaVersion": 1,\n  "id": "...",\n  ...\n}',
     importButton: "Import Build",
     errorHeading: "Could not import build JSON:",
     fileReadError: "Could not read the selected file.",
-    importSuccessToast: "Build imported successfully.",
+    importSuccessToast: (count) =>
+      count === 1
+        ? "Build imported successfully."
+        : `${count} builds imported successfully.`,
+    backupImported: (count) =>
+      count === 1 ? "1 build imported" : `${count} builds imported`,
+    backupProblems: "Could not be imported",
+    backupEmpty: "The file contains no builds.",
+    backupBuildPosition: (position) => `Build no. ${position}`,
+    backupLines: (lines, count) =>
+      `${count === 1 ? "line" : "lines"} ${lines}`,
+    backupWholeLine: "Saved builds",
+    backupImportedInstead: (line) =>
+      `The readable version from line ${line} was imported instead.`,
+    backupOlderTitle: "Older versions with different content",
+    backupOlderHint:
+      "The file contains these builds more than once. The most recent readable version was imported. You can add the older ones as separate builds.",
+    backupAddOlder: (count) =>
+      count === 1 ? "Add older version" : `Add ${count} older versions`,
+    backupOlderAdded: "The older versions were added.",
     close: "Close",
   },
   errorView: {

@@ -229,14 +229,35 @@ export const DE_MESSAGES: UiMessages = {
       "Kein Zugriff auf die Zwischenablage. Das JSON unten ist markiert: Kopiere es von Hand oder lade die Datei herunter.",
     noActiveBuildToExport: "Lege zuerst ein Build an oder wähle eines aus.",
     importHint:
-      "Lade eine .json-Datei hoch oder füge JSON unten ein. Ungültige Daten werden sicher abgefangen.",
+      "Lade eine .json-Datei mit einem Build oder eine Rohdaten-Sicherung mit mehreren Builds hoch oder füge JSON unten ein. Ungültige Daten werden sicher abgefangen.",
     uploadFileButton: ".json-Datei wählen",
     pasteLabel: "Oder Build-JSON einfügen",
     pastePlaceholder: '{\n  "schemaVersion": 1,\n  "id": "...",\n  ...\n}',
     importButton: "Build importieren",
     errorHeading: "Build-JSON konnte nicht importiert werden:",
     fileReadError: "Die ausgewählte Datei konnte nicht gelesen werden.",
-    importSuccessToast: "Build erfolgreich importiert.",
+    importSuccessToast: (count) =>
+      count === 1
+        ? "Build erfolgreich importiert."
+        : `${count} Builds erfolgreich importiert.`,
+    backupImported: (count) =>
+      count === 1 ? "1 Build importiert" : `${count} Builds importiert`,
+    backupProblems: "Nicht übernommen",
+    backupEmpty: "Die Datei enthält keine Builds.",
+    backupBuildPosition: (position) => `Build Nr. ${position}`,
+    backupLines: (lines, count) =>
+      `${count === 1 ? "Zeile" : "Zeilen"} ${lines}`,
+    backupWholeLine: "Gespeicherte Builds",
+    backupImportedInstead: (line) =>
+      `Stattdessen wurde die lesbare Version aus Zeile ${line} übernommen.`,
+    backupOlderTitle: "Ältere Versionen mit anderem Inhalt",
+    backupOlderHint:
+      "Diese Builds stehen mehrfach in der Datei. Übernommen wurde die neueste lesbare Version. Die älteren kannst du als eigene Builds hinzufügen.",
+    backupAddOlder: (count) =>
+      count === 1
+        ? "Ältere Version hinzufügen"
+        : `${count} ältere Versionen hinzufügen`,
+    backupOlderAdded: "Die älteren Versionen wurden hinzugefügt.",
     close: "Schließen",
   },
   errorView: {
