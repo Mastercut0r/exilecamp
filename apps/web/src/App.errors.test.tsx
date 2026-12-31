@@ -7,6 +7,7 @@ import { REFERENCE_WOLF_BUILD } from "../../../packages/domain/src/__fixtures__/
 import { App } from "./App";
 import type { MacroBoard } from "./components/MacroBoard";
 import { BUILDS_STORAGE_KEY } from "./storage/build-storage";
+import { BUILDS_BACKUP_STORAGE_KEY } from "./storage/builds-backup";
 
 /** What currently throws. */
 const broken = vi.hoisted(() => ({ app: false, macroBoard: false }));
@@ -113,11 +114,18 @@ describe("error while the app starts", () => {
     // The view must not depend on the data being readable.
     localStorage.setItem(BUILDS_STORAGE_KEY, `${STORED.slice(0, -5)}…`);
     await click(button("Export builds"));
-    expect(downloads.map(({ name }) => name)).toEqual(["poe2-builds-backup.json"]);
+    expect(downloads.map(({ name }) => name)).toEqual(["poe2-builds-raw-data.json"]);
     expect(await readBlob(downloads[0]!.blob)).toBe(`${STORED.slice(0, -5)}…`);
     expect(host.querySelector('[role="status"]')?.textContent).toBe(
-      "Download started: poe2-builds-backup.json",
+      "Download started: poe2-builds-raw-data.json",
     );
+  });
+
+  it("also exports builds that were backed up as unreadable", async () => {
+    localStorage.setItem(BUILDS_BACKUP_STORAGE_KEY, JSON.stringify(["older state"]));
+    await start();
+    await click(button("Export builds"));
+    expect(await readBlob(downloads[0]!.blob)).toBe(`older state\n${STORED}`);
   });
 
   it("uses the stored language", async () => {
@@ -177,4 +185,20 @@ describe("error in a tab", () => {
     });
     expect(host.textContent).toContain("Board of Other");
   });
+});
+
+it("starts with a stored variant that is null and backs that build up", async () => {
+  const [first] = REFERENCE_WOLF_BUILD.skillSlots;
+  const damaged = JSON.stringify({
+    schemaVersion: 1,
+    activeBuildId: OTHER_BUILD.id,
+    builds: [
+      { ...REFERENCE_WOLF_BUILD, skillSlots: [{ ...first, variants: [null] }] },
+      OTHER_BUILD,
+    ],
+  });
+  localStorage.setItem(BUILDS_STORAGE_KEY, damaged);
+  await start();
+  expect(host.textContent).toContain("Board of Other");
+  expect(JSON.parse(localStorage.getItem(BUILDS_BACKUP_STORAGE_KEY)!)).toEqual([damaged]);
 });
