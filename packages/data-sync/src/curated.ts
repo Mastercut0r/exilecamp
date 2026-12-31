@@ -352,7 +352,8 @@ const CuratedPassiveSchema = z
   .object({
     nodeId: z.number().int().positive(),
     name: z.string().trim().min(1),
-    lines: z.array(z.string().min(1)).min(1),
+    choiceId: z.number().int().positive().optional(),
+    lines: z.array(z.string().min(1)),
     requires: z.array(TopicGroupSchema).min(1).optional(),
     helps: z
       .object({
@@ -392,13 +393,13 @@ export const CuratedPassivesFileSchema = z
   .strict()
   .superRefine(({ passives }, ctx) => {
     const seen = new Set<string>();
-    for (const [index, { nodeId, name }] of passives.entries()) {
-      const key = curatedPassiveKey(nodeId, name);
+    for (const [index, { nodeId, name, choiceId }] of passives.entries()) {
+      const key = curatedPassiveKey({ nodeId, name, ...(choiceId ? { choiceId } : {}) });
       if (seen.has(key)) {
         ctx.addIssue({
           code: "custom",
           path: ["passives", index],
-          message: `Duplicate entry for node ${nodeId} "${name}"`,
+          message: `Duplicate entry for node ${nodeId} "${name}"${choiceId ? ` (option ${choiceId})` : ""}`,
         });
       }
       seen.add(key);
@@ -462,7 +463,10 @@ export function parseCuratedPassivesYaml(yamlText: string): CuratedPassivesFile 
 /** Sorted, so that the order in the YAML file does not change the generated data. */
 export function buildCuratedPassives({ passives }: CuratedPassivesFile): CuratedPassive[] {
   return [...passives].sort(
-    (a, b) => a.nodeId - b.nodeId || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0),
+    (a, b) =>
+      a.nodeId - b.nodeId ||
+      (a.name < b.name ? -1 : a.name > b.name ? 1 : 0) ||
+      (a.choiceId ?? 0) - (b.choiceId ?? 0),
   ) as CuratedPassive[];
 }
 
@@ -474,14 +478,18 @@ function findCuratedPassiveErrors(
   validSkillIds: ReadonlySet<string>,
 ): string[] {
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
-  return passives.flatMap(({ nodeId, name, lines, sources = [] }) => {
-    const where = `data/curated/passives.yaml (${nodeId} "${name}")`;
+  return passives.flatMap(({ nodeId, name, choiceId, lines, sources = [] }) => {
+    const where = `data/curated/passives.yaml (${nodeId} "${name}"${choiceId ? `, option ${choiceId}` : ""})`;
     const node = nodesById.get(nodeId);
     if (!node) return [`Unknown nodeId in ${where}`];
     // Only ascendancy notables are rated by hand so far, others would be ignored (#272).
     if (!node.ascendancyNotable) return [`Not an ascendancy notable in ${where}`];
     // A player picks an option, so the entry has to describe that and not the node around it.
-    const texts = node.choices ?? [
+    if (choiceId !== undefined && !node.choices?.some(({ id }) => id === choiceId)) {
+      return [`Unknown choiceId in ${where}`];
+    }
+    const options = node.choices?.filter(({ id }) => choiceId === undefined || id === choiceId);
+    const texts = options ?? [
       node,
       ...Object.values(node.classVariants ?? {}).map((variant) => ({
         name: variant.name ?? node.name,
@@ -490,6 +498,9 @@ function findCuratedPassiveErrors(
     ];
     const named = texts.filter((text) => text.name === name);
     if (named.length === 0) return [`Unknown name in ${where}`];
+    if (lines.length === 0 && named.some(({ stats }) => stats.length > 0)) {
+      return [`Missing lines in ${where}`];
+    }
     return [
       ...lines
         .filter((line) => !named.some(({ stats }) => stats.includes(line)))

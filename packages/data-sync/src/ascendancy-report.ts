@@ -150,7 +150,10 @@ export function buildAscendancyCoverage(
         openLines += open.length;
         openLinesWithSkill += withSkill.length;
         if (!node.ascendancyNotable) continue;
-        if ((node.choices ?? [node]).some(({ name }) => findCuratedPassive(tree, node.id, name))) {
+        const isCurated = node.choices
+          ? node.choices.some(({ id, name }) => findCuratedPassive(tree, node.id, name, id))
+          : findCuratedPassive(tree, node.id, node.name) !== undefined;
+        if (isCurated) {
           curatedNotables.push(node.name);
           continue;
         }
