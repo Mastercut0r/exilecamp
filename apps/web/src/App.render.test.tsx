@@ -111,6 +111,8 @@ describe("web UI render smoke checks", () => {
         activeBuild={build}
         builds={[build]}
         initialTab="export"
+        skills={[]}
+        supports={[]}
         locale="en"
         messages={getUiMessages("en")}
         onImportSuccess={() => {}}

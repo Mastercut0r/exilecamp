@@ -3,10 +3,13 @@ import {
   serializeBuildPlanJson,
   type BuildPlan,
   type BuildPlanValidationIssue,
+  type SkillDefinition,
+  type SupportDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { useEffect, useRef, useState, type ChangeEvent } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { getPobImportCopy } from "../i18n/pob-import";
 import { buildExportFilename } from "../storage/build-storage";
 import { downloadJson } from "../storage/download-json";
 import {
@@ -19,13 +22,18 @@ import {
   BackupProblems,
   IssueText,
 } from "./BackupImportResult";
+import { PobImportPanel } from "./PobImportPanel";
 import { Button, Callout, SegmentedControl } from "./ui";
+
+export type ImportExportTab = "import" | "pob" | "export";
 
 interface ImportExportModalProps {
   readonly activeBuild: BuildPlan | null;
   /** All builds of the planner. */
   readonly builds: readonly BuildPlan[];
-  readonly initialTab: "import" | "export";
+  readonly initialTab: ImportExportTab;
+  readonly skills: readonly SkillDefinition[];
+  readonly supports: readonly SupportDefinition[];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   /** With null as `activeBuildId` the selected build stays as it is. */
@@ -40,13 +48,15 @@ export function ImportExportModal({
   activeBuild,
   builds: existingBuilds,
   initialTab,
+  skills,
+  supports,
   locale,
   messages,
   onImportSuccess,
   onClose,
 }: ImportExportModalProps) {
-  const [activeTab, setActiveTab] = useState<"import" | "export">(
-    initialTab === "export" && activeBuild ? "export" : "import",
+  const [activeTab, setActiveTab] = useState<ImportExportTab>(
+    initialTab === "export" && !activeBuild ? "import" : initialTab,
   );
   const [rawImportText, setRawImportText] = useState("");
   const [validationIssues, setValidationIssues] = useState<
@@ -206,6 +216,7 @@ export function ImportExportModal({
             onChange={setActiveTab}
             options={[
               { value: "import", label: messages.importExport.tabImport },
+              { value: "pob", label: getPobImportCopy(locale).tab },
               { value: "export", label: messages.importExport.tabExport },
             ]}
           />
@@ -251,6 +262,18 @@ export function ImportExportModal({
                 {messages.importExport.noActiveBuildToExport}
               </p>
             )
+          ) : activeTab === "pob" ? (
+            <PobImportPanel
+              skills={skills}
+              supports={supports}
+              locale={locale}
+              messages={messages}
+              onImport={(plan) => {
+                onImportSuccess([plan], plan.id);
+                onClose();
+              }}
+              onClose={onClose}
+            />
           ) : backup &&
             backup.builds.length + backup.alreadyPresent.length > 0 ? (
             <BackupImportResult

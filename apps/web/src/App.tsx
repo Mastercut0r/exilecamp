@@ -42,7 +42,10 @@ import { CreateBuildModal } from "./components/CreateBuildModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppErrorView } from "./components/ErrorView";
 import { HeaderBar } from "./components/HeaderBar";
-import { ImportExportModal } from "./components/ImportExportModal";
+import {
+  ImportExportModal,
+  type ImportExportTab,
+} from "./components/ImportExportModal";
 import { MacroBoard } from "./components/MacroBoard";
 import { PassivePlanner } from "./components/PassivePlanner";
 import { SupportExplorerWorkbench } from "./components/SupportExplorerWorkbench";
@@ -51,6 +54,7 @@ import { WorkspaceNavBar } from "./components/WorkspaceNavBar";
 import { WorkspaceTabPanel } from "./components/WorkspaceTabPanel";
 import { Button, SectionPanel, StatusBadge } from "./components/ui";
 import { getUiMessages } from "./i18n/messages";
+import { getPobImportCopy } from "./i18n/pob-import";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
 import { useBuildPersistence } from "./state/use-build-persistence";
@@ -122,9 +126,9 @@ function PlannerApp() {
   );
   const persistence = useBuildPersistence(store, setStore);
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [importExportTab, setImportExportTab] = useState<
-    "import" | "export" | null
-  >(null);
+  const [importExportTab, setImportExportTab] = useState<ImportExportTab | null>(
+    null,
+  );
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(() =>
     resolveInitialWorkspaceTab(
       typeof window !== "undefined" ? window.location.hash : "",
@@ -529,13 +533,22 @@ function PlannerApp() {
                 <p className="text-sm leading-relaxed text-ink-secondary">
                   {messages.startscreen.orImportDescription}
                 </p>
-                <Button
-                  variant="secondary"
-                  fullWidth
-                  onClick={() => setImportExportTab("import")}
-                >
-                  {messages.startscreen.openImportButton}
-                </Button>
+                <div className="space-y-2">
+                  <Button
+                    variant="secondary"
+                    fullWidth
+                    onClick={() => setImportExportTab("pob")}
+                  >
+                    {getPobImportCopy(locale).openButton}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    fullWidth
+                    onClick={() => setImportExportTab("import")}
+                  >
+                    {messages.startscreen.openImportButton}
+                  </Button>
+                </div>
               </SectionPanel>
             </div>
           </div>
@@ -809,6 +822,8 @@ function PlannerApp() {
           activeBuild={activeBuild}
           builds={store.builds}
           initialTab={importExportTab}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
           locale={locale}
           messages={messages}
           onImportSuccess={handleImportSuccess}

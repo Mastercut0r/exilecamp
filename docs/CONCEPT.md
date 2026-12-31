@@ -41,7 +41,7 @@ Die App arbeitet als **hybrider Planner mit zwei verbundenen Zoom-Ebenen (Makro 
 
 ### Phase 1: Kontext & Build-Profil
 - **Einstieg A (Neuer Charakter):** Klasse und grobe Ausrichtung wählen. Die Aszendenz kann warten (*Später entscheiden*).
-- **Einstieg B (Import):** PoB2-Import-Code einfügen → übernimmt Klasse, Level, geskillten Baum und ggf. vorhandene Skills.
+- **Einstieg B (Import):** PoB2-Export-Code einfügen → Vorschau → neues Build mit Klasse, Aszendenz, Level, geskilltem Baum sowie Skills und Supports. Aus den Werten der geskillten Knoten leitet der Planer Fokus-Tags ab, die man vor dem Anlegen und später im Profil ändern kann. Was nicht übernommen wird (z. B. unbekannte Knoten oder Gems, weitere Bäume, Ausrüstung), steht in der Vorschau. Ein vorhandenes Build überschreibt der Import nie. Links ruft er nicht ab.
 - **Ergebnis:** Ein transparentes, **editierbares Build-Profil** (z. B. *Shapeshift · Cold · Melee · Armour/ES*), das Vorschläge vorsortiert, aber niemals Optionen sperrt.
 - **Vier Profilbereiche & explizite Prioritäten:** Alle 38 Katalog-Tags sind eindeutig den vier Bereichen **Identität** (Archetyp/Form + `Melee`/`Ranged`/`Spell`), **Schaden** (5 Schadenstypen), **Synergien** (Ailments/Synergien + ergänzende Spielstil-Eigenschaften) und **Defensive** (6 Defensiv-Tags) zugeordnet. Über das optionale Schema-v1-Feld `profilePriorities` (`primaryIdentity`, `primaryDamage`) lassen sich Hauptziele explizit speichern, ohne `focusTags` umzusortieren; fehlende Prioritäten werden deterministisch abgeleitet (konkrete Form vor Oberbegriff, dann feste Katalogreihenfolge).
 

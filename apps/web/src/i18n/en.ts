@@ -9,7 +9,7 @@ export const EN_MESSAGES: UiMessages = {
     buildSelectorPlaceholder: "Choose a build",
     newBuild: "New Build",
     importExport: "Import / Export",
-    importOnly: "Import JSON",
+    importOnly: "Import",
     languageLabel: "Language",
   },
   navigation: {
@@ -76,9 +76,9 @@ export const EN_MESSAGES: UiMessages = {
       "Start with a class and focus tags. Everything saves automatically in your browser and exports cleanly as versioned JSON.",
     createCardTitle: "Create your first build",
     createCardSubtitle: "Pick a name, class, and optional ascendancy to begin.",
-    orImportTitle: "Already have a build file?",
+    orImportTitle: "Already have a build?",
     orImportDescription:
-      "Import a previously exported JSON build plan (schema v1) to continue right where you left off.",
+      "Take over your character with an export code from Path of Building 2, or import a previously exported JSON build plan (schema v1) to continue right where you left off.",
     openImportButton: "Import Build JSON",
   },
   createForm: {
@@ -218,7 +218,7 @@ export const EN_MESSAGES: UiMessages = {
     },
   },
   importExport: {
-    modalTitle: "Import & Export Build JSON",
+    modalTitle: "Import & Export Builds",
     tabImport: "Import JSON",
     tabExport: "Export JSON",
     exportHint:
