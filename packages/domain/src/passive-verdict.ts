@@ -4,6 +4,7 @@ import {
   buildPassiveConditionContext,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
+  quoteCondition,
   type AssessPassivesInput,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
@@ -116,23 +117,6 @@ const isDrawback = (line: ParsedPassiveStatLine) =>
 // ---------------------------------------------------------------------------
 // Verdict
 // ---------------------------------------------------------------------------
-
-/** The English condition of a stat line, e.g. "if you've been Hit Recently". */
-function quoteCondition(
-  text: string,
-  conditions: readonly PassiveCondition[],
-): string {
-  const clause = text.match(
-    /\b(?:while|if|when|against|after|during|per(?!\s+second\b)|for\s+each|on\s+kill)\b.*$/i,
-  )?.[0];
-  // In "Skills used while Readied have 10% increased ..." the condition ends before the effect.
-  if (clause) return clause.replace(/^(while\s+Readied)\s.*$/i, "$1");
-  const value = conditions.find((c) => c.value !== undefined)?.value ?? "";
-  const start = text.toLowerCase().indexOf(value.toLowerCase());
-  return start < 0 || value === ""
-    ? text
-    : text.slice(start, start + value.length);
-}
 
 const isBlocking = ({ state }: PassiveCondition) =>
   state === "missing" || state === "open";
@@ -339,7 +323,7 @@ function assessNode(
         offenseReasons.push(atTimes(activeOffense[0]));
       }
       offenseReasons.push(
-        ...offense.reasons.filter(({ code }) => code === "passive.alsoEmpoweredAttacks"),
+        ...offense.reasons.filter(({ code }) => code === "passive.alsoAtTimes"),
       );
     }
     const survivalReasons: PassiveFitReason[] = [];

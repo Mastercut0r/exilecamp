@@ -41,10 +41,13 @@ describe("passive planner texts", () => {
     }
   });
 
-  it("names the attacks that a passive only helps while they are empowered", () => {
+  it("names the skills that a passive only helps at times", () => {
     const describe = (locale: (typeof LOCALES)[number]) =>
       describeReason(
-        { code: "passive.alsoEmpoweredAttacks", params: { slotIds: "a,b,c" } },
+        {
+          code: "passive.alsoAtTimes",
+          params: { slotIds: "a,b,c", condition: "Empowered Attacks" },
+        },
         {
           locale,
           skillNames: ["Arctic Howl"],

@@ -459,6 +459,37 @@ describe("skills a suggestion names (#258)", () => {
     expect(suggestSigil("Repulsion")).toEqual(none);
   });
 
+  it.each([
+    [
+      "Deafening Cries",
+      ["slot-arctic-howl"],
+      ["slot-lunar-assault", "slot-shred", "slot-cross-slash", "slot-pounce", "slot-herald-of-ice"],
+      "for each time you've Warcried Recently",
+    ],
+    [
+      "Encompassing Domain",
+      ["slot-lunar-assault", "slot-shred", "slot-cross-slash", "slot-pounce", "slot-herald-of-ice"],
+      ["slot-arctic-howl"],
+      "if you have Stunned an Enemy Recently",
+    ],
+    [
+      "Honed Blade",
+      ["slot-lunar-assault", "slot-shred", "slot-cross-slash", "slot-pounce"],
+      ["slot-herald-of-ice"],
+      "against Rare and Unique Enemies",
+    ],
+  ])("%s: also names the skills it only helps at times (#296)", (name, always, atTimes, condition) => {
+    const { slotIds } = suggestWolf(name);
+    expect([...slotIds].sort()).toEqual([...always].sort());
+    const { fits } = assessPassives({ tree, buildPlan: REFERENCE_WOLF_BUILD, catalog });
+    const { nodeId } = wolf.byName(name);
+    for (const { reasons } of [fits.get(nodeId)!, wolf.byName(name)]) {
+      expect(reasons.filter(({ code }) => code === "passive.alsoAtTimes")).toEqual([
+        { code: "passive.alsoAtTimes", params: { slotIds: atTimes.join(), condition } },
+      ]);
+    }
+  });
+
   describe("Empowered Attacks (#293)", () => {
     const WOLF_ATTACKS = [
       "slot-lunar-assault",
@@ -493,8 +524,8 @@ describe("skills a suggestion names (#258)", () => {
         slotIds: ["slot-arctic-howl"],
       });
       expect(
-        paramsOf(wolf.byName("Bolstering Yell"), "passive.alsoEmpoweredAttacks"),
-      ).toEqual({ slotIds: WOLF_ATTACKS.join() });
+        paramsOf(wolf.byName("Bolstering Yell"), "passive.alsoAtTimes"),
+      ).toEqual({ slotIds: WOLF_ATTACKS.join(), condition: "Empowered Attacks" });
     });
 
     it.each([
