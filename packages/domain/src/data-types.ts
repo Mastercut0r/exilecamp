@@ -361,6 +361,17 @@ export interface PassiveChoice {
   readonly iconFile?: string;
 }
 
+/** The node only exists while a certain option of another node is chosen. */
+export interface PassiveChoiceRequirement {
+  /** The node with the `choices`. */
+  readonly nodeId: number;
+  /**
+   * `PassiveChoice.id` of that option. Without it the node is a placeholder that the game shows
+   * while nothing is chosen. It can never be allocated.
+   */
+  readonly choiceId?: number;
+}
+
 /** Who gets the effect. Without an actor it is the player. */
 export type PassiveStatEffectActor = "minion" | "enemy" | "allies";
 
@@ -405,6 +416,12 @@ export interface PassiveNode {
   readonly classVariants?: Readonly<Record<string, PassiveClassVariant>>;
   /** Options the player picks from, only for ascendancy nodes. */
   readonly choices?: readonly PassiveChoice[];
+  /** Only for ascendancy nodes, e.g. "Deadly Current" (Master at Arms) needs Brinerot. */
+  readonly choiceRequirement?: PassiveChoiceRequirement;
+  /** Costs no ascendancy point. Free quest rewards outside the ascendancies are not marked. */
+  readonly freeAllocate?: true;
+  /** At most one of the connected nodes with this mark per weapon set, e.g. "Weapon Mastery: Ruin". */
+  readonly onePerWeaponSet?: true;
   /** Dateiname unter /passive-icons/, z. B. "avoidchilling.png" */
   readonly iconFile?: string;
 }

@@ -2,6 +2,7 @@ import type {
   GeneratedDatasetMeta,
   GeneratedTreeDataset,
   PassiveChoice,
+  PassiveChoiceRequirement,
   PassiveClassDefinition,
   PassiveClassVariant,
   PassiveNode,
@@ -17,6 +18,11 @@ interface RawTreeConnection {
 interface RawTreeUnlockConstraint {
   readonly ascendancy?: string;
   readonly nodes?: readonly number[];
+}
+
+interface RawTreeVariantRequirement {
+  readonly nodeId: number;
+  readonly effectId?: number;
 }
 
 interface RawTreeClassOption {
@@ -51,6 +57,9 @@ interface RawTreeNode {
   readonly ascendancyName?: string;
   readonly classesStart?: readonly string[];
   readonly recipe?: readonly string[];
+  readonly isFreeAllocate?: boolean;
+  readonly isOnlyWeaponSet?: boolean;
+  readonly variantRequirement?: RawTreeVariantRequirement;
   readonly unlockConstraint?: RawTreeUnlockConstraint;
   readonly options?:
     | Readonly<Record<string, RawTreeClassOption>>
@@ -134,6 +143,16 @@ function parseUnlockConstraint(
   return {
     ...(ascendancyName ? { ascendancyName } : {}),
     nodeIds,
+  };
+}
+
+function parseChoiceRequirement(
+  raw: RawTreeVariantRequirement | undefined,
+): PassiveChoiceRequirement | undefined {
+  if (!raw) return undefined;
+  return {
+    nodeId: raw.nodeId,
+    ...(raw.effectId !== undefined ? { choiceId: raw.effectId } : {}),
   };
 }
 
@@ -368,6 +387,8 @@ export function parsePob2TreeJson(
       iconFileByRawPath,
     );
 
+    const choiceRequirement = parseChoiceRequirement(node.variantRequirement);
+
     nodes.push({
       id,
       name: node.name ?? "",
@@ -391,6 +412,13 @@ export function parsePob2TreeJson(
       ...(unlock ? { unlock } : {}),
       ...(classVariants ? { classVariants } : {}),
       ...(choices ? { choices } : {}),
+      ...(choiceRequirement ? { choiceRequirement } : {}),
+      ...(kind === "ascendancy" && node.isFreeAllocate
+        ? { freeAllocate: true as const }
+        : {}),
+      ...(kind === "ascendancy" && node.isOnlyWeaponSet
+        ? { onePerWeaponSet: true as const }
+        : {}),
       ...(iconFile ? { iconFile } : {}),
     });
   }
