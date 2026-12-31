@@ -1,4 +1,5 @@
 import {
+  resolveAscendancyTreeName,
   resolvePassiveNodeForClass,
   type GeneratedTreeDataset,
   type PassiveNode,
@@ -94,20 +95,16 @@ export interface AscendancyCoverage {
   readonly openNotablesWithSkill: readonly string[];
 }
 
-/** An ascendancy without nodes of its own ("Abyssal Lich") changes some nodes of another one. */
 function listAscendancyNodes(
   tree: GeneratedTreeDataset,
   ascendancyName: string,
 ): PassiveNode[] {
-  const nodes = tree.nodes.filter((node) => node.kind === "ascendancy");
-  const own = nodes.filter((node) => node.ascendancyName === ascendancyName);
-  const baseName = nodes.find((node) => node.classVariants?.[ascendancyName])
-    ?.ascendancyName;
-  const effective =
-    own.length > 0
-      ? own
-      : nodes.filter((node) => baseName && node.ascendancyName === baseName);
-  return effective.map((node) => {
+  const treeName = resolveAscendancyTreeName(tree, ascendancyName);
+  const nodes = tree.nodes.filter(
+    (node) =>
+      treeName && node.kind === "ascendancy" && node.ascendancyName === treeName,
+  );
+  return nodes.map((node) => {
     const { classVariants: _resolved, ...resolved } =
       resolvePassiveNodeForClass(node, ascendancyName);
     return resolved;

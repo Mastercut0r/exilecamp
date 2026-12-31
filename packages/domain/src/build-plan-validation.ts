@@ -7,6 +7,8 @@ import {
   SKILL_ROLE_SET,
   normalizeFocusTags,
   normalizeSupportIds,
+  type AscendancyPick,
+  type AscendancyPlan,
   type BuildPlan,
   type BuildPlanParseResult,
   type BuildPlanValidationIssue,
@@ -302,6 +304,59 @@ function validatePassivePlan(
   return normalizePassivePlan(marks, rawLimit);
 }
 
+/** Checks only the structure. Nodes and options missing in the tree data stay in the plan. */
+function validateAscendancyPlan(
+  rawPlan: unknown,
+  issues: BuildPlanValidationIssue[],
+): AscendancyPlan | undefined {
+  if (rawPlan === undefined) return undefined;
+
+  if (!isPlainObject(rawPlan) || !Array.isArray(rawPlan.picks)) {
+    issues.push({
+      code: "INVALID_ASCENDANCY_PLAN",
+      path: "ascendancyPlan",
+      message: {
+        en: "Field 'ascendancyPlan' must be an object with the array 'picks' when provided.",
+        de: "Das Feld 'ascendancyPlan' muss ein Objekt mit dem Array 'picks' sein, wenn es angegeben ist.",
+      },
+    });
+    return undefined;
+  }
+
+  const picks: AscendancyPick[] = [];
+  rawPlan.picks.forEach((rawPick: unknown, index) => {
+    if (
+      !isPlainObject(rawPick) ||
+      !isNonNegativeInteger(rawPick.nodeId) ||
+      (rawPick.choiceId !== undefined && !isNonNegativeInteger(rawPick.choiceId))
+    ) {
+      issues.push({
+        code: "INVALID_ASCENDANCY_PLAN",
+        path: `ascendancyPlan.picks[${index}]`,
+        message: {
+          en: `Planned ascendancy node #${index + 1} needs a non-negative integer 'nodeId' and, if provided, a non-negative integer 'choiceId'.`,
+          de: `Geplanter Aszendenzknoten #${index + 1} braucht eine nicht-negative Ganzzahl als 'nodeId' und, falls angegeben, als 'choiceId'.`,
+        },
+      });
+      return;
+    }
+    const { nodeId, choiceId } = rawPick;
+    if (picks.some((pick) => pick.nodeId === nodeId)) {
+      issues.push({
+        code: "INVALID_ASCENDANCY_PLAN",
+        path: `ascendancyPlan.picks[${index}].nodeId`,
+        message: {
+          en: `Ascendancy node ${nodeId} is planned more than once.`,
+          de: `Der Aszendenzknoten ${nodeId} ist mehrfach geplant.`,
+        },
+      });
+      return;
+    }
+    picks.push({ nodeId, ...(choiceId !== undefined ? { choiceId } : {}) });
+  });
+  return picks.length > 0 ? { picks } : undefined;
+}
+
 /**
  * Validates an unknown parsed JSON value against the BuildPlan schema (v1).
  * Returns either a normalized `BuildPlan` or structured, localized validation issues.
@@ -523,6 +578,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
 
   const skillSlots = validateSkillSlots(input.skillSlots, issues);
   const passivePlan = validatePassivePlan(input.passivePlan, issues);
+  const ascendancyPlan = validateAscendancyPlan(input.ascendancyPlan, issues);
 
   if (issues.length > 0) {
     return {
@@ -547,6 +603,7 @@ export function validateBuildPlan(input: unknown): BuildPlanParseResult {
       ...(profilePriorities ? { profilePriorities } : {}),
       skillSlots,
       ...(passivePlan ? { passivePlan } : {}),
+      ...(ascendancyPlan ? { ascendancyPlan } : {}),
     },
   };
 }

@@ -210,8 +210,11 @@ BuildPlan           // Makro-Dokument
                     // erweiterbar für spätere Multi-Fokus-Tags), skillId, activeVariantId,
                     // variants: SupportVariant[1..3]
   ├── comboLinks[]  // automatisch erkannte + manuell gepinnte Producer -> Consumer Links
-  └── passivePlan?  // optional: marks[] (nodeId + "must" | "nice", nach nodeId sortiert), pointLimit? (1–200);
-                    // die Route wird immer berechnet, nie gespeichert (v1-abwärtskompatibel)
+  ├── passivePlan?  // optional: marks[] (nodeId + "must" | "nice", nach nodeId sortiert), pointLimit? (1–200);
+  │                 // die Route wird immer berechnet, nie gespeichert (v1-abwärtskompatibel)
+  └── ascendancyPlan? // optional: picks[] (nodeId + choiceId?) in der Reihenfolge des Skillens (v1-abwärtskompatibel).
+                    // Wege, Kosten und der Stand nach 2, 4, 6 und 8 Punkten werden berechnet (planAscendancyPoints),
+                    // getrennt vom pointLimit. Knoten einer anderen Aszendenz bleiben gespeichert und kosten nichts.
 ```
 
 ---
