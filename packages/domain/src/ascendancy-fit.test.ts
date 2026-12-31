@@ -37,8 +37,12 @@ const withSkills = (buildPlan: BuildPlan, ...skillIds: readonly string[]): Build
 });
 
 /** Finds ratings by the name of the notable or option. */
-function rate(ascendancyName: string, buildPlan: BuildPlan = REFERENCE_WOLF_BUILD) {
-  const nodes = assessAscendancyNodes({ tree, buildPlan, catalog }, ascendancyName);
+function rate(
+  ascendancyName: string,
+  buildPlan: BuildPlan = REFERENCE_WOLF_BUILD,
+  index = tree,
+) {
+  const nodes = assessAscendancyNodes({ tree: index, buildPlan, catalog }, ascendancyName);
   return (name: string) =>
     nodes.find(({ nodeId, choiceId }) => {
       const node = tree.getNodeById(nodeId)!;
@@ -60,7 +64,9 @@ describe("assessAscendancyNodes (#319)", () => {
   });
 
   it("names what it does not understand instead of calling it bad", () => {
-    const oracle = rate("Oracle");
+    // Entries by hand explain some of these lines.
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const oracle = rate("Oracle", REFERENCE_WOLF_BUILD, buildPassiveTreeIndex(automatic));
     for (const name of ["The Unseen Path", "Entwined Realities"]) {
       expect(oracle(name)).toMatchObject({ status: "open", openStatIndexes: [0] });
     }
@@ -93,7 +99,8 @@ describe("assessAscendancyNodes (#319)", () => {
 
   it("needs the notable of a skill that the build uses", () => {
     const buildPlan = withSkills(REFERENCE_WOLF_BUILD, "AscendancyAlignFate");
-    expect(rate("Oracle")("Fateful Vision").status).toBe("open");
+    // The wolf casts no damaging Spells.
+    expect(rate("Oracle")("Fateful Vision").status).toBe("wouldFit");
     const fit = rate("Oracle", buildPlan)("Fateful Vision");
     expect(fit.status).toBe("fits");
     expect(fit.grantedSkills[0]?.slotIds).toEqual(["slot-AscendancyAlignFate"]);
