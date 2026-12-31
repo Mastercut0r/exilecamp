@@ -90,7 +90,8 @@ export function HeaderBar({
             </div>
           )}
 
-          {hasBuilds && (
+          {/* The start screen already shows the form. */}
+          {activeBuildId !== null && (
             <Button variant="primary" size="md" onClick={onOpenCreateModal}>
               <span aria-hidden="true">+</span>
               <span>{messages.header.newBuild}</span>
