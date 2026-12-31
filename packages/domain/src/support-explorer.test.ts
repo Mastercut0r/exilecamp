@@ -2325,6 +2325,44 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
     });
   });
 
+  it("names the skill that has to kill for the explosions of Frozen Spite (#328)", () => {
+    const variant = explore(skill("WolfLunarBlessing")).variant("FrozenSpiteSupport");
+    const condition = variant.effectCondition;
+    expect(condition).toMatchObject({
+      kind: "killExplosion",
+      value: 10,
+      explosion: { state: "Freeze", damage: { type: "cold", explosions: 3, delaySeconds: 1.5 } },
+    });
+    expect(
+      condition?.kind === "killExplosion" &&
+        condition.triggeredBy.map(({ localizedName }) => localizedName.en),
+    ).toEqual(["Moonbeam"]);
+    // It clears groups, but makes no hit of the skill stronger.
+    expect(variant.gain).toMatchObject({
+      gainClass: "unquantified",
+      primary: { area: "area", reason: "killExplosion" },
+    });
+    expect(variant.rankingReasons.map(({ code }) => code)).not.toContain(
+      "directPrimaryDamageMatch",
+    );
+  });
+
+  it("asks for a source of the state an enemy has to die in (#328)", () => {
+    const codes = (skillId: string, supportId: string) =>
+      explore(skill(skillId), { lineage: "include" })
+        .variant(supportId)
+        .rankingReasons.map(({ code }) => code);
+    // Fire never freezes, but any cold hit can.
+    expect(codes("Fireball", "FrozenSpiteSupport")).toContain("unmetTargetStateMechanic");
+    expect(codes("IceStrike", "FrozenSpiteSupport")).not.toContain("unmetTargetStateMechanic");
+    expect(codes("Fireball", "SupportBurstingPlague")).toContain("unprovenSelfTriggerMechanic");
+    // Eonyr's Thunder lets lightning damage Electrocute, but the skill has to deal some.
+    expect(codes("Fireball", "EonyrsThunderSupport")).toContain("unprovenSelfTriggerMechanic");
+    expect(codes("LightningArrow", "EonyrsThunderSupport")).not.toContain(
+      "unprovenSelfTriggerMechanic",
+    );
+  });
+
   it("reads 'Heavy Stunning a target' as a trigger of the skill itself", () => {
     const support = SUPPORTS_DATA.supports.find(({ name }) => name === "Practical Magic II")!;
     const variant = explore(skill("GladiatorsProwess")).variant(support.id);

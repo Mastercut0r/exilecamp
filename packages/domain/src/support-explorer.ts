@@ -1,3 +1,4 @@
+import { getKillExplosion, type KillExplosion } from "./kill-explosions.js";
 import {
   DEFAULT_SUPPORT_SOCKETS,
   MAX_SUPPORT_SOCKETS,
@@ -354,6 +355,13 @@ export type EffectCondition = {
        */
       readonly triggeredBy: readonly SkillDefinition[];
       readonly state: "proven" | "uncertain" | "blocked";
+    }
+  | {
+      /** `value` is the damage in percent of the slain enemy's maximum Life. */
+      readonly kind: "killExplosion";
+      readonly explosion: KillExplosion & Required<Pick<KillExplosion, "damage">>;
+      /** Skills of the slot that can trigger it. */
+      readonly triggeredBy: readonly SkillDefinition[];
     }
   | {
       readonly kind: "fullArmourBreakEnduranceCharge";
@@ -2113,6 +2121,32 @@ function getLowLifeHitDamageCondition(
   };
 }
 
+/** The hit's damage type can cause the ailment, although the data does not name it. */
+function canHitCauseByDefault(target: TargetSkillProfile, mechanic: MechanicTag): boolean {
+  const capability = assessTargetOwnMechanicCapability(target, mechanic);
+  return capability.status === "uncertain" && capability.reason === "unprovenHitElement";
+}
+
+/** Applies to all skills in the slot, because each of them can kill on its own. */
+function getKillExplosionCondition(
+  support: SupportDefinition,
+  { skill: target }: TargetSkillProfile,
+  eligibleTargets: readonly TargetSkillProfile[],
+): EffectCondition | undefined {
+  const explosion = getKillExplosion(support);
+  const triggeredBy = eligibleTargets
+    .map(({ skill }) => skill)
+    .filter(({ skillTypes }) => skillTypes.includes("Hit"));
+  if (!explosion?.damage || triggeredBy.length === 0) return;
+  return {
+    kind: "killExplosion",
+    target,
+    value: explosion.damage.lifePercent,
+    explosion: { ...explosion, damage: explosion.damage },
+    triggeredBy,
+  };
+}
+
 function getEffectCondition(
   support: SupportDefinition,
   signals: SupportRankingSignals,
@@ -2288,6 +2322,8 @@ function scoreSupportForTarget(
   let score = 0;
   const reasons: SupportRankingReason[] = [];
   let hasBlockingConflict = false;
+  // Such an explosion uses the skill's element and ailment, but strengthens neither.
+  const killExplosion = getKillExplosion(support);
   const conflictedMechanics = new Set<MechanicTag>();
 
   const isCooldownPayoffAttack =
@@ -2536,6 +2572,22 @@ function scoreSupportForTarget(
     }
   }
 
+  if (
+    killExplosion?.stateFromDamage &&
+    !target.allDamageTypes.has(killExplosion.stateFromDamage)
+  ) {
+    score -= 18;
+    reasons.push(
+      createSupportRankingReason({
+        kind: "openCondition",
+        code: "unprovenSelfTriggerMechanic",
+        target: target.targetRef,
+        mechanic: killExplosion.state,
+        conditionScope: "selfTrigger",
+      }),
+    );
+  }
+
   for (const mechanic of signals.selfScalingMechanics) {
     if (signals.selfTriggerMechanics.has(mechanic)) continue;
     const noBuildup = mechanic === "Freeze" && target.freezeBuildup === "none" &&
@@ -2583,6 +2635,9 @@ function scoreSupportForTarget(
           conditionScope: "targetState",
         }),
       );
+    } else if (killExplosion && canHitCauseByDefault(target, mechanic)) {
+      // E.g. any cold hit can freeze. The card names the state, so this is no gap.
+      continue;
     } else if (ctx.focusMechanics.has(mechanic)) {
       // Bare profile goal is separated from an active producer in the build
       score -= isExplicit ? 14 : 10;
@@ -3068,7 +3123,7 @@ function scoreSupportForTarget(
       // 6b. Damage type focus tags
       const mappedDamageType = FOCUS_TAG_TO_DAMAGE_TYPE[lower];
       if (mappedDamageType) {
-        if (signals.blockedDamageTypes.has(mappedDamageType)) {
+        if (killExplosion || signals.blockedDamageTypes.has(mappedDamageType)) {
           continue;
         }
         const isElementalMatch =
@@ -3113,7 +3168,7 @@ function scoreSupportForTarget(
 
   // 8. Target Skill affinity (separates primary damage types from secondary sub-effects)
   let skillAffinityBonus = 0;
-  if (!hasDamageTypeConflict) {
+  if (!hasDamageTypeConflict && !killExplosion) {
     const matchesPrimaryElementDirect = [...target.primaryDamageTypes].some(
       (dmgType) =>
         signals.damageTypes.has(dmgType) &&
@@ -3377,15 +3432,16 @@ function scoreSupportForContext(
     ? rankAsIndependentBonus(targetResult)
     : targetResult;
   const effectCondition =
-    uniqueBaselineTarget &&
-    getEffectCondition(
-      support,
-      signals,
-      uniqueBaselineTarget,
-      uniqueBaselineTarget.targetKind === "main"
-        ? eligibleTargets.filter(({ targetKind }) => targetKind === "secondary")
-        : [],
-    );
+    getKillExplosionCondition(support, ctx.mainTarget, eligibleTargets) ??
+    (uniqueBaselineTarget &&
+      getEffectCondition(
+        support,
+        signals,
+        uniqueBaselineTarget,
+        uniqueBaselineTarget.targetKind === "main"
+          ? eligibleTargets.filter(({ targetKind }) => targetKind === "secondary")
+          : [],
+      ));
   const lunarDurationModel = uniqueBaselineTarget
     ? buildLunarBlessingDurationModel(
         uniqueBaselineTarget.skill,

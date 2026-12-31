@@ -194,6 +194,17 @@ function SwiftExample({
   );
 }
 
+function getUniqueNames(
+  skills: readonly SkillDefinition[],
+  locale: SupportedLocale,
+): readonly string[] {
+  return [
+    ...new Set(
+      skills.map(({ localizedName, name }) => resolveLocalizedText(localizedName, locale) ?? name),
+    ),
+  ];
+}
+
 function formatEffectCondition(
   copy: UiMessages["supportExplorer"]["effectCondition"],
   condition: EffectCondition,
@@ -216,17 +227,16 @@ function formatEffectCondition(
     case "heavyStunDamageBuff":
       return copy.heavyStunDamageBuff(
         skill,
-        [
-          ...new Set(
-            condition.triggeredBy.map(
-              ({ localizedName, name }) => resolveLocalizedText(localizedName, locale) ?? name,
-            ),
-          ),
-        ],
+        getUniqueNames(condition.triggeredBy, locale),
         condition.value,
         condition.bonus,
         condition.durationSeconds,
         condition.state,
+      );
+    case "killExplosion":
+      return copy.killExplosion(
+        getUniqueNames(condition.triggeredBy, locale),
+        condition.explosion,
       );
     case "fullArmourBreakEnduranceCharge":
       return copy.fullArmourBreakEnduranceCharge(

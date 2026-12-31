@@ -1,3 +1,4 @@
+import { getKillExplosionText } from "./kill-explosion";
 import type { UiMessages } from "./types";
 
 export const EN_MESSAGES: UiMessages = {
@@ -485,6 +486,8 @@ export const EN_MESSAGES: UiMessages = {
           ? `${text}${noHit} The enemy must be Primed for Stun first.`
           : `${text}${noHit} Hits build up stun based on their damage. The app cannot tell how often that is enough.`;
       },
+      killExplosion: (triggeredBy, explosion) =>
+        getKillExplosionText(triggeredBy, explosion, "en"),
       fullArmourBreakEnduranceCharge: (
         skill,
         breaksArmourFromPhysicalDamage,

@@ -31,3 +31,36 @@ describe("damage buff after a Heavy Stun (#311)", () => {
     );
   });
 });
+
+describe("explosion of slain enemies (#328)", () => {
+  const explosion = (locale: "de" | "en") =>
+    getUiMessages(locale).supportExplorer.effectCondition.killExplosion;
+
+  it("names trigger, delay and damage of Frozen Spite", () => {
+    const values = {
+      state: "Freeze",
+      needs: "hit",
+      damage: { type: "cold", lifePercent: 10, explosions: 3, delaySeconds: 1.5 },
+    } as const;
+    expect(explosion("de")(["Mondstrahl"], values)).toBe(
+      "Wenn Mondstrahl einen eingefrorenen Gegner tötet, entstehen nach 1,5 s 3 Explosionen mit je 10 % seines maximalen Lebens als Kälteschaden.",
+    );
+    expect(explosion("en")(["Moonbeam"], values)).toBe(
+      "When Moonbeam kills a Frozen enemy, it causes 3 explosions, each dealing 10% of its maximum Life as Cold damage after 1.5s.",
+    );
+  });
+
+  it("names the chance of Fiery Death", () => {
+    const values = {
+      state: "Ignite",
+      needs: "state",
+      damage: { type: "fire", lifePercent: 10, chancePercent: 60 },
+    } as const;
+    expect(explosion("de")(["Feuerball"], values)).toBe(
+      "Wenn ein Gegner stirbt, den Feuerball entzündet hat, entsteht mit 60 % Chance eine Explosion mit 10 % seines maximalen Lebens als Feuerschaden.",
+    );
+    expect(explosion("en")(["Fireball"], values)).toBe(
+      "When an enemy Ignited by Fireball dies, there is a 60% chance of an explosion dealing 10% of its maximum Life as Fire damage.",
+    );
+  });
+});
