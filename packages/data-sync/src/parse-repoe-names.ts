@@ -90,14 +90,15 @@ export function parseGermanSupportDescriptions(
   return descriptions;
 }
 
-export function parseGermanNotableNames(raw: string): Map<number, string> {
+/** German names of all passive nodes, keyed by node ID. */
+export function parseGermanPassiveNames(raw: string): Map<number, string> {
   const { passives } = JSON.parse(raw) as {
-    passives: Record<string, { is_notable: boolean; name?: string }>;
+    passives: Record<string, { name?: string }>;
   };
   const names = new Map<number, string>();
   for (const [id, passive] of Object.entries(passives)) {
     const name = passive.name?.trim();
-    if (passive.is_notable && name) names.set(Number(id), name);
+    if (name) names.set(Number(id), name);
   }
   return names;
 }

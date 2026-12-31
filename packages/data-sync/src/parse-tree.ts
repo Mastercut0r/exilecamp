@@ -469,6 +469,74 @@ export function collectNotableVariantNames(
 }
 
 /**
+ * English names of ascendancy options and renamed variants (e.g. "Abyssal Lich") without a node of
+ * their own. RePoE does not know them.
+ */
+export function collectCuratedAscendancyNames(
+  nodes: readonly PassiveNode[],
+): Set<string> {
+  const names = new Set<string>();
+  for (const node of nodes) {
+    if (node.kind !== "ascendancy") continue;
+    for (const { name } of [
+      ...Object.values(node.classVariants ?? {}),
+      ...(node.choices ?? []).filter(({ ownNode }) => !ownNode),
+    ]) {
+      if (name && name !== node.name) names.add(name);
+    }
+  }
+  return names;
+}
+
+/**
+ * Adds German names to an ascendancy node, its options and its renamed variants. `nodeNames` is
+ * keyed by node ID, `curatedNames` by English name.
+ */
+export function localizeAscendancyNode(
+  node: PassiveNode,
+  nodeNames: ReadonlyMap<number, string>,
+  curatedNames: Readonly<Record<string, string>>,
+): PassiveNode {
+  const withGerman = <T extends { readonly name?: string }>(entry: T, de?: string): T =>
+    entry.name && de ? { ...entry, localizedName: { en: entry.name, de } } : entry;
+  const nodeName = nodeNames.get(node.id);
+
+  return withGerman(
+    {
+      ...node,
+      ...(node.classVariants
+        ? {
+            classVariants: Object.fromEntries(
+              Object.entries(node.classVariants).map(([key, variant]) => [
+                key,
+                // Variants keeping the name inherit the translation of the node.
+                variant.name && variant.name !== node.name
+                  ? withGerman(variant, curatedNames[variant.name])
+                  : variant,
+              ]),
+            ),
+          }
+        : {}),
+      ...(node.choices
+        ? {
+            choices: node.choices.map((choice) =>
+              withGerman(
+                choice,
+                choice.ownNode
+                  ? nodeNames.get(choice.id)
+                  : choice.name === node.name
+                    ? nodeName
+                    : curatedNames[choice.name],
+              ),
+            ),
+          }
+        : {}),
+    },
+    nodeName,
+  );
+}
+
+/**
  * Adds German names to renamed class variants of a notable. RePoE only knows
  * the base node; variants keeping its name inherit the base translation.
  */

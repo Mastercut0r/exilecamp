@@ -1,9 +1,10 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
-import type {
-  GeneratedSkillsDataset,
-  GeneratedTreeDataset,
-  PassiveNode,
+import {
+  resolvePassiveNodeForClass,
+  type GeneratedSkillsDataset,
+  type GeneratedTreeDataset,
+  type PassiveNode,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
 import {
@@ -89,19 +90,33 @@ describe("ascendancy report", () => {
     for (const [line, id] of Object.entries(tree.grantedSkills!)) {
       expect(skillIds.has(id), line).toBe(true);
     }
-    const { notablesWithoutIcon, grantsWithoutSkill } = findAscendancyDataGaps(tree);
+    const { notablesWithoutIcon, grantsWithoutSkill, namesWithoutGerman } =
+      findAscendancyDataGaps(tree);
+    // New names belong in data/curated/translations.de.yaml.
+    expect(namesWithoutGerman).toEqual([]);
     expect(notablesWithoutIcon).toEqual([]);
     expect(grantsWithoutSkill).toHaveLength(9);
   });
 
-  it("names notables without an icon and skills without a catalog entry", () => {
+  it("names notables without an icon, skills without a catalog entry and missing German names", () => {
+    const german = { en: "English", de: "Deutsch" };
     const tree = makeTree([
+      node({
+        name: "Translated",
+        localizedName: german,
+        classVariants: { "Abyssal Lich": { name: "Variant" }, Other: { name: "Translated" } },
+        choices: [
+          { id: 1, name: "Option", stats: [] },
+          { id: 2, name: "Known Option", localizedName: german, stats: [] },
+        ],
+      }),
       node({ name: "Bare", ascendancyNotable: true, stats: ["Grants Skill: Missing"] }),
       node({ name: "Small" }),
     ]);
     expect(findAscendancyDataGaps(tree)).toEqual({
       notablesWithoutIcon: ["Lich: Bare"],
       grantsWithoutSkill: ["Lich: Missing"],
+      namesWithoutGerman: ["Lich: Bare", "Lich: Option", "Lich: Small", "Lich: Variant"],
     });
   });
 
@@ -125,6 +140,22 @@ describe("ascendancy report", () => {
     expect(byName("Necromantic Conduit").classVariants?.["Abyssal Lich"]?.name).toBe(
       "Umbral Well",
     );
+
+    const german = (node: PassiveNode) => node.localizedName?.de;
+    expect(german(byName("Gathering Winds"))).toBe("Heranziehender Sturm");
+    // Missing in RePoE, comes from translations.de.yaml
+    expect(german(byName("Shaper of Winter"))).toBe("Winterformerin");
+    expect(byName("Path Seeker").choices?.map((c) => c.localizedName?.de)).toEqual([
+      "Weg der Zauberin",
+      "Weg des Kriegers",
+    ]);
+    expect(byName("Implanted Gems").choices?.[0]?.localizedName).toEqual({
+      en: "Bolstering Implants",
+      de: "Polsternde Implantate",
+    });
+    const conduit = byName("Necromantic Conduit");
+    expect(german(conduit)).toBe("Nekromantischer Leiter");
+    expect(german(resolvePassiveNodeForClass(conduit, "Abyssal Lich"))).toBe("Dunkelbrunnen");
     expect(statEffects).toHaveProperty(["+2 to Level of all Skills with a Strength requirement"]);
   });
 });

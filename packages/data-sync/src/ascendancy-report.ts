@@ -55,6 +55,8 @@ export function resolveGrantedSkills(
 export interface AscendancyDataGaps {
   readonly notablesWithoutIcon: readonly string[];
   readonly grantsWithoutSkill: readonly string[];
+  /** Nodes, options and renamed variants that stay English in the German UI. */
+  readonly namesWithoutGerman: readonly string[];
 }
 
 /** Ascendancy data that the sources do not provide, as "Ascendancy: name". */
@@ -63,10 +65,19 @@ export function findAscendancyDataGaps(
 ): AscendancyDataGaps {
   const notablesWithoutIcon = new Set<string>();
   const grantsWithoutSkill = new Set<string>();
+  const namesWithoutGerman = new Set<string>();
   for (const node of tree.nodes) {
     if (node.kind !== "ascendancy") continue;
     if (node.ascendancyNotable && !node.iconFile) {
       notablesWithoutIcon.add(`${node.ascendancyName}: ${node.name}`);
+    }
+    const variants = Object.values(node.classVariants ?? {}).filter(
+      ({ name }) => name && name !== node.name,
+    );
+    for (const { name, localizedName } of [node, ...variants, ...(node.choices ?? [])]) {
+      if (!localizedName?.de) {
+        namesWithoutGerman.add(`${node.ascendancyName}: ${name}`);
+      }
     }
     for (const line of listStatSources(node).flatMap(({ stats }) => stats)) {
       const skillName = line.match(GRANTS_SKILL_RE)?.[1];
@@ -78,6 +89,7 @@ export function findAscendancyDataGaps(
   return {
     notablesWithoutIcon: [...notablesWithoutIcon].sort(),
     grantsWithoutSkill: [...grantsWithoutSkill].sort(),
+    namesWithoutGerman: [...namesWithoutGerman].sort(),
   };
 }
 
