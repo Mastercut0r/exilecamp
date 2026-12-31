@@ -11,6 +11,8 @@ import {
   normalizeFocusTags,
   resolveSlotSocketLimit,
   type AddSkillSlotParams,
+  type AscendancyPick,
+  type AscendancyPlan,
   type AssignSkillToSlotOptions,
   type BuildPlan,
   type BuildPlanMeta,
@@ -66,6 +68,8 @@ export {
   getActiveSupportVariant,
   resolveSlotSocketLimit,
   type AddSkillSlotParams,
+  type AscendancyPick,
+  type AscendancyPlan,
   type AssignSkillToSlotOptions,
   type BuildPlan,
   type BuildPlanMeta,
@@ -86,6 +90,12 @@ export {
   type SkillRole,
   type SupportVariant,
 };
+
+export {
+  moveAscendancyPick,
+  removeAscendancyPicks,
+  setAscendancyPick,
+} from "./build-plan-ascendancy.js";
 
 export { setPassiveMark, setPassivePointLimit } from "./build-plan-passives.js";
 

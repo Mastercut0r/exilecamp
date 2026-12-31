@@ -427,6 +427,21 @@ describe("parsePob2TreeJson", () => {
       });
     });
 
+    it("keeps what decides about costs and access (#320)", () => {
+      const nodes = parseAscendancy([
+        { skill: 1, isFreeAllocate: true, isOnlyWeaponSet: true },
+        { skill: 2, variantRequirement: { nodeId: 1, effectId: 90 } },
+        { skill: 3, variantRequirement: { nodeId: 1 } },
+        { skill: 4, ascendancyName: undefined, isFreeAllocate: true },
+      ]);
+      expect(nodes.get(1)).toMatchObject({ freeAllocate: true, onePerWeaponSet: true });
+      expect(nodes.get(2)?.freeAllocate).toBeUndefined();
+      expect(nodes.get(2)?.onePerWeaponSet).toBeUndefined();
+      expect(nodes.get(2)?.choiceRequirement).toEqual({ nodeId: 1, choiceId: 90 });
+      expect(nodes.get(3)?.choiceRequirement).toEqual({ nodeId: 1 });
+      expect(nodes.get(4)?.freeAllocate).toBeUndefined();
+    });
+
     it("fails if an option has no ID", () => {
       expect(() =>
         parseAscendancy([{ skill: 1, options: [{ name: "First" }] }]),

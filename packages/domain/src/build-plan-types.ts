@@ -128,6 +128,17 @@ export interface PassivePlan {
   readonly pointLimit?: number;
 }
 
+export interface AscendancyPick {
+  readonly nodeId: number;
+  /** Chosen option (`PassiveChoice.id`) of a node with `choices`. */
+  readonly choiceId?: number;
+}
+
+export interface AscendancyPlan {
+  /** Planned ascendancy nodes in the order of allocation, each node at most once. */
+  readonly picks: readonly AscendancyPick[];
+}
+
 export interface BuildPlan {
   readonly schemaVersion: typeof BUILD_PLAN_SCHEMA_VERSION;
   readonly id: string;
@@ -145,6 +156,11 @@ export interface BuildPlan {
    * Omitted when empty. The route itself is always derived and never stored.
    */
   readonly passivePlan?: PassivePlan;
+  /**
+   * Planned ascendancy nodes (Schema v1 backwards-compatible). Omitted when empty. Paths and costs
+   * are derived (`planAscendancyPoints`). Can hold nodes of another ascendancy than the chosen one.
+   */
+  readonly ascendancyPlan?: AscendancyPlan;
 }
 
 export interface BuildProfilePrioritiesPatch {
@@ -195,7 +211,8 @@ export type BuildPlanValidationErrorCode =
   | "INVALID_FOCUS_TAGS"
   | "INVALID_PROFILE_PRIORITIES"
   | "INVALID_SKILL_SLOTS"
-  | "INVALID_PASSIVE_PLAN";
+  | "INVALID_PASSIVE_PLAN"
+  | "INVALID_ASCENDANCY_PLAN";
 
 export interface BuildPlanValidationIssue {
   readonly code: BuildPlanValidationErrorCode;
