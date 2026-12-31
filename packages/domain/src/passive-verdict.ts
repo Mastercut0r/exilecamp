@@ -1,26 +1,30 @@
-import { resolveSlotMechanics } from "./combo-graph.js";
-import {
-  MECHANIC_TAGS,
-  type MechanicTag,
-  type PassiveNode,
-} from "./data-types.js";
+import type { PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   buildPassiveConditionContext,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
-  IMMOBILISED_STATE,
-  IMMOBILISING_MECHANICS,
   type AssessPassivesInput,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
   type PassiveCondition,
-  type PassiveDamageType,
   type PassiveEnemyState,
   type PassiveFit,
   type PassiveFitReason,
 } from "./passive-fit.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import {
+  analyzePassiveSentences,
+  canUseAny,
+  canUseTopic,
+  collectBuildTraits,
+  getConditionTopics,
+  isMechanicTag,
+  type BuildTraits,
+  type PassiveSentence,
+  type PassiveTopic,
+  type TopicGroup,
+} from "./passive-reach.js";
 import {
   extractSurvivalPillarsFromLine,
   getSurvivalGoalOfPillar,
@@ -46,43 +50,6 @@ export const PASSIVE_VERDICTS = [
   "noFit",
 ] as const;
 export type PassiveVerdictKind = (typeof PASSIVE_VERDICTS)[number];
-
-/** Things a passive can build on besides damage types and mechanics. */
-export const PASSIVE_SKILL_TOPICS = [
-  "allies",
-  "area",
-  "attack",
-  "ballista",
-  "banner",
-  "channelling",
-  "companion",
-  "cooldown",
-  "damageOverTime",
-  "damagingSpell",
-  "duration",
-  "fragment",
-  "grenade",
-  "hazard",
-  "herald",
-  "melee",
-  "minion",
-  "offering",
-  "plant",
-  "projectile",
-  "ranged",
-  "sandDisk",
-  "slam",
-  "spell",
-  "strike",
-  "totem",
-  "warcry",
-] as const;
-export type PassiveSkillTopic = (typeof PASSIVE_SKILL_TOPICS)[number];
-
-export type PassiveTopic =
-  | `damage.${PassiveDamageType}`
-  | `mechanic.${MechanicTag}`
-  | `skill.${PassiveSkillTopic}`;
 
 /** General stats that the planner recognizes but does not rate. */
 export const PASSIVE_UTILITIES = [
@@ -117,433 +84,6 @@ export interface PassiveVerdict {
 export interface PassiveVerdictInput extends AssessPassivesInput {
   readonly fits: ReadonlyMap<number, PassiveFit>;
   readonly survival: ReadonlyMap<number, SurvivalFit>;
-}
-
-// ---------------------------------------------------------------------------
-// What the build has
-// ---------------------------------------------------------------------------
-
-interface BuildTraits {
-  readonly hasSkills: boolean;
-  /**
-   * Lower-case skill types and tags of all skills, including the further skills of a gem, socketed
-   * skills, and active supports. The rating only looks at the main skill. To claim that something is
-   * missing, all of them must lack it.
-   */
-  readonly traces: ReadonlySet<string>;
-  readonly mechanics: ReadonlySet<MechanicTag>;
-  readonly hasDamagingSpell: boolean;
-  /** The same per skill slot. */
-  readonly slots: ReadonlyMap<string, BuildTraits>;
-}
-
-const EMPTY_SLOTS: ReadonlyMap<string, BuildTraits> = new Map();
-
-function collectBuildTraits({
-  buildPlan,
-  catalog,
-}: AssessPassivesInput): BuildTraits {
-  const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
-  const supportsById = new Map(
-    catalog.supports.map((support) => [support.id, support]),
-  );
-  const traces = new Set<string>();
-  const mechanics = new Set<MechanicTag>();
-  const slots = new Map<string, BuildTraits>();
-
-  for (const slot of buildPlan.skillSlots) {
-    const resolved = resolveSlotMechanics(slot, skillsById, supportsById);
-    if (!resolved) continue;
-    const slotTraces = new Set<string>();
-    const slotMechanics = new Set(
-      [...resolved.produces, ...resolved.consumes].map((m) => m.mechanic),
-    );
-    let hasDamagingSpell = false;
-    const added = resolved.activeSupports.flatMap((support) => [
-      ...support.tags,
-      ...support.addSkillTypes,
-    ]);
-    const parts = [resolved.skill, ...resolved.activeSocketedSkills].flatMap(
-      (skill) => [
-        { ...skill, types: [...skill.skillTypes, ...skill.tags] },
-        ...(skill.secondarySkills ?? []).map((secondary) => ({
-          ...secondary,
-          types: secondary.skillTypes,
-        })),
-      ],
-    );
-    for (const { types, skillParts = [] } of parts) {
-      const own = new Set(
-        [
-          ...types,
-          ...added,
-          ...skillParts.flatMap((part) =>
-            (part.physicalConversion ?? []).map(({ element }) => element),
-          ),
-        ].map((type) => type.toLowerCase()),
-      );
-      for (const type of own) slotTraces.add(type);
-      hasDamagingSpell ||=
-        own.has("spell") &&
-        ["hit", "damage", "damageovertime"].some((type) => own.has(type));
-    }
-    for (const type of slotTraces) traces.add(type);
-    for (const mechanic of slotMechanics) mechanics.add(mechanic);
-    slots.set(slot.id, {
-      hasSkills: true,
-      traces: slotTraces,
-      mechanics: slotMechanics,
-      hasDamagingSpell,
-      slots: EMPTY_SLOTS,
-    });
-  }
-  return {
-    hasSkills: slots.size > 0,
-    traces,
-    mechanics,
-    hasDamagingSpell: [...slots.values()].some((s) => s.hasDamagingSpell),
-    slots,
-  };
-}
-
-/** Any of these skill types or tags means that the build can use the topic. */
-const SKILL_TOPIC_TRACES: Readonly<
-  Record<Exclude<PassiveSkillTopic, "damagingSpell">, readonly string[]>
-> = {
-  allies: [],
-  area: ["area"],
-  attack: ["attack"],
-  ballista: ["totemsareballistae"],
-  banner: ["banner"],
-  channelling: ["channel", "channelled", "channelling"],
-  companion: ["companion", "createscompanion", "createspackcompanion"],
-  cooldown: ["cooldown", "dynamiccooldown"],
-  // Fire damage can ignite.
-  damageOverTime: ["damageovertime", "degenonlyspelldamage", "fire"],
-  duration: ["duration", "auraduration"],
-  fragment: ["fragment", "icefragment"],
-  grenade: ["grenade"],
-  hazard: ["hazard"],
-  herald: ["herald"],
-  melee: ["melee", "meleesingletarget"],
-  minion: [
-    "minion",
-    "createsminion",
-    "createsskeletonminion",
-    "createsundeadminion",
-    "createsdemonminion",
-    "commandableminion",
-    "commandsminions",
-    "golem",
-  ],
-  offering: ["offering"],
-  plant: ["plant"],
-  projectile: ["projectile"],
-  ranged: ["rangedattack", "bow", "crossbowskill", "projectile"],
-  sandDisk: ["createssanddisk"],
-  slam: ["slam"],
-  spell: ["spell"],
-  strike: ["strike"],
-  totem: [
-    "totem",
-    "summonstotem",
-    "summonsattacktotem",
-    "totemsareballistae",
-    "usedbytotem",
-  ],
-  warcry: ["warcry"],
-};
-
-/** Damage that causes a mechanic by itself, even if no skill is built around it. */
-const NATIVE_MECHANIC_TRACES: Readonly<
-  Partial<Record<MechanicTag, readonly string[]>>
-> = {
-  Chill: ["cold"],
-  Freeze: ["cold"],
-  Ignite: ["fire"],
-  Shock: ["lightning"],
-  Stun: ["hit"],
-  Rage: ["consumesrage"],
-  EnduranceCharge: ["skillconsumesendurancechargesonuse"],
-  FrenzyCharge: ["skillconsumesfrenzychargesonuse"],
-  PowerCharge: ["skillconsumespowerchargesonuse"],
-  Curse: ["appliescurse", "hex"],
-  Corpse: ["cantargetunusablecorpse", "targetsdestructiblecorpses"],
-  ArmourBreak: ["nondamagearmourbreak", "consumesfullybrokenarmour"],
-  Maim: ["appliesmaim"],
-  Parried: ["appliesparried"],
-};
-
-/** False only if nothing in the build has anything to do with the topic. */
-function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
-  const { traces, mechanics } = build;
-  const hasAny = (types: readonly string[]) =>
-    types.some((type) => traces.has(type));
-  const [group, value] = topic.split(".") as [string, string];
-
-  if (group === "mechanic") {
-    const mechanic = value as MechanicTag;
-    return (
-      mechanics.has(mechanic) ||
-      traces.has(value.toLowerCase()) ||
-      hasAny(NATIVE_MECHANIC_TRACES[mechanic] ?? [])
-    );
-  }
-  if (group === "damage") {
-    if (value === "Elemental") return hasAny(["cold", "fire", "lightning"]);
-    // Attacks start with the physical damage of the weapon.
-    return hasAny(
-      value === "Physical" ? ["physical", "attack"] : [value.toLowerCase()],
-    );
-  }
-  const skillTopic = value as PassiveSkillTopic;
-  if (skillTopic === "damagingSpell") return build.hasDamagingSpell;
-  if (skillTopic === "allies") {
-    return (["minion", "companion", "totem"] as const).some((ally) =>
-      hasAny(SKILL_TOPIC_TRACES[ally]),
-    );
-  }
-  return (
-    hasAny(SKILL_TOPIC_TRACES[skillTopic]) ||
-    (skillTopic === "damageOverTime" &&
-      (["Bleed", "Poison", "Ignite"] as const).some((m) => mechanics.has(m)))
-  );
-}
-
-// ---------------------------------------------------------------------------
-// What a stat line builds on
-// ---------------------------------------------------------------------------
-
-/**
- * The stat parser sees a damage type or a mechanic in these lines, but they do not boost it:
- * conversions, "Deal no ... Damage", parried hits, and effects of enemies' hits on the player.
- */
-const NOT_A_BOOST_RE =
-  /\bconvert(?:s|ed)?\b|\bdeals?\s+no\b|\bhits\s+taken\b|\byour\s+heavy\s+stun\s+buildup\b|\bparrying\b/i;
-/** Damage that does not come from the skills themselves, so their damage types do not matter. */
-const OWN_DAMAGE_RE = /\bexplode\b|\badds\s+\d+\s+to\s+\d+\b/i;
-/** Rage strengthens attacks by itself, no skill has to use it. */
-const GRANTS_RAGE_RE = /\b(?:gain|regenerate)\s+\d+\s+rage\b/i;
-/** The passive causes the mechanic itself, e.g. "Attacks have 10% chance to Maim on Hit". */
-const GRANTS_MECHANIC_RE = /\bchance\s+to\s+(?:\w+\s+){1,3}on\s+hit\b/i;
-const SPELL_SUBJECT_RE =
-  /\b(?:fire|cold|lightning|chaos|physical|echoed|triggered)\s+spells?\b/i;
-
-const SKILL_SUBJECT_RULES: readonly (readonly [RegExp, PassiveSkillTopic])[] = [
-  [/\bsand\s+disks?\b/i, "sandDisk"],
-  [/\bplant\s+skills?\b/i, "plant"],
-  [/\bgrenade\s+skills?\b/i, "grenade"],
-  [/\bhazard\s+skills?\b/i, "hazard"],
-  [/\bbanner\s+skills?\b/i, "banner"],
-  [/\boffering\s+skills?\b/i, "offering"],
-  [/\bballista\s+skills?\b/i, "ballista"],
-  [/\bfragment\s+skills?\b/i, "fragment"],
-  [/\bherald\s+skills?\b/i, "herald"],
-  [/\bwarcr(?:y|ies|ied)\b/i, "warcry"],
-];
-
-/** Topic of a skill type that PoB2 names as a requirement. */
-const TOPIC_BY_SKILL_TYPE: ReadonlyMap<string, PassiveSkillTopic> = new Map(
-  (
-    [
-      "area",
-      "attack",
-      "ballista",
-      "banner",
-      "channelling",
-      "companion",
-      "grenade",
-      "hazard",
-      "herald",
-      "minion",
-      "slam",
-      "spell",
-      "warcry",
-    ] as const
-  ).flatMap((topic) =>
-    SKILL_TOPIC_TRACES[topic].map((type) => [type, topic] as const),
-  ),
-);
-
-const CHARGE_RULES: readonly (readonly [RegExp, MechanicTag])[] = [
-  [/\bendurance\b[^.]*\bcharge/i, "EnduranceCharge"],
-  [/\bfrenzy\b[^.]*\bcharge/i, "FrenzyCharge"],
-  [/\bpower\b[^.]*\bcharge/i, "PowerCharge"],
-  [/\bevery\s+(?:\w+\s+)?rage\b/i, "Rage"],
-];
-
-/** Things the rating does not know about, so it cannot tell whether the build has them. */
-const UNRATED_SUBJECT_RE =
-  /\b(?:detonator\s+skills|archon\s+buffs?|(?:jagged|blood|chilled|shocked|ignited)\s+ground|molten\s+fissures|storm\s+and\s+plant\s+spells|thorns|ancestrally\s+boosted\s+attacks|consuming\s+heat|per\s+combo\s+consumed|opening\s+blows)\b/i;
-
-function isMechanicTag(value: string | undefined): value is MechanicTag {
-  return (MECHANIC_TAGS as readonly (string | undefined)[]).includes(value);
-}
-
-/** Topics that can stand in for each other: the build needs only one of them. */
-type TopicGroup = readonly PassiveTopic[];
-
-const canUseAny = (group: TopicGroup, build: BuildTraits) =>
-  group.some((topic) => canUseTopic(topic, build));
-
-/** Topics of a condition that stands for something the build has or lacks. Any one meets it. */
-function getConditionTopics(condition: PassiveCondition): TopicGroup {
-  switch (condition.kind) {
-    case "minion":
-    case "totem":
-    case "companion":
-      return [`skill.${condition.kind}`];
-    case "state":
-      if (condition.value === IMMOBILISED_STATE) {
-        return IMMOBILISING_MECHANICS.map((m) => `mechanic.${m}` as const);
-      }
-      return isMechanicTag(condition.value)
-        ? [`mechanic.${condition.value}`]
-        : [];
-    default:
-      return [];
-  }
-}
-
-/**
- * Everything a line builds on, as far as the planner can tell. Empty if it cannot. The build needs
- * one topic of each group.
- */
-function getLineTopics(
-  line: ParsedPassiveStatLine,
-  build: BuildTraits,
-): TopicGroup[] {
-  const { lower, scope, offensiveEffects } = line;
-  // For allies nothing else matters, e.g. not whether a skill deals the damage type.
-  if (/\ballies\s+in\s+your\s+presence\b/i.test(lower)) return [["skill.allies"]];
-  if (
-    line.target === "minion" ||
-    line.target === "totem" ||
-    line.target === "companion"
-  ) {
-    const targetTopic: PassiveTopic = `skill.${line.target}`;
-    return [[targetTopic]];
-  }
-  if (/\btotems?\b/i.test(lower)) return [["skill.totem"]];
-
-  const spellTopic: PassiveTopic = build.traces.has("spell")
-    ? "skill.damagingSpell"
-    : "skill.spell";
-  const topics = new Set<PassiveTopic>();
-  if (scope.requiresSpell || SPELL_SUBJECT_RE.test(lower)) {
-    topics.add(spellTopic);
-  }
-  const toGroups = (): TopicGroup[] => [...topics].map((topic) => [topic]);
-  if (NOT_A_BOOST_RE.test(lower)) return toGroups();
-
-  if (scope.requiresAttack) topics.add("skill.attack");
-  if (scope.requiresMelee) topics.add("skill.melee");
-  for (const [re, topic] of SKILL_SUBJECT_RULES) {
-    if (re.test(lower)) topics.add(`skill.${topic}`);
-  }
-  for (const type of scope.skillTypes) {
-    const topic = TOPIC_BY_SKILL_TYPE.get(type.toLowerCase());
-    if (topic) topics.add(topic === "spell" ? spellTopic : `skill.${topic}`);
-  }
-  const anyOf: TopicGroup[] = [];
-  for (const condition of line.conditions) {
-    const conditionTopics = getConditionTopics(condition);
-    if (conditionTopics.length > 1) anyOf.push(conditionTopics);
-    else for (const topic of conditionTopics) topics.add(topic);
-  }
-  if (OWN_DAMAGE_RE.test(lower)) return [...toGroups(), ...anyOf];
-
-  /** Boosted mechanics, e.g. "Duration of Ignite, Shock and Chill": one is enough. */
-  const boosted = new Set<PassiveTopic>();
-  for (const effect of offensiveEffects) {
-    switch (effect.kind) {
-      case "attackSpeed":
-        topics.add("skill.attack");
-        if (effect.damageType) topics.add(`damage.${effect.damageType}`);
-        break;
-      case "attackDamage":
-      case "attackAreaDamage":
-      case "attackAreaOfEffect":
-      case "accuracy":
-        topics.add("skill.attack");
-        break;
-      case "spellDamage":
-        topics.add(spellTopic);
-        break;
-      case "castSpeed":
-        topics.add("skill.spell");
-        if (effect.damageType) topics.add(`damage.${effect.damageType}`);
-        break;
-      case "meleeDamage":
-        topics.add("skill.melee");
-        break;
-      case "rangedDamage":
-        topics.add("skill.ranged");
-        break;
-      case "projectileDamage":
-      case "projectile":
-        topics.add("skill.projectile");
-        break;
-      case "areaDamage":
-      case "areaOfEffect":
-        topics.add("skill.area");
-        break;
-      case "damageOverTime":
-      case "cooldown":
-      case "duration":
-      case "warcry":
-      case "herald":
-      case "strike":
-      case "slam":
-      case "channelling":
-        topics.add(`skill.${effect.kind}`);
-        break;
-      case "damageType":
-      case "penetration":
-      case "skillLevel":
-      case "attackAndCastSpeed":
-        if (effect.damageType) topics.add(`damage.${effect.damageType}`);
-        break;
-      case "extraDamage":
-        if (effect.sourceDamageType) {
-          topics.add(`damage.${effect.sourceDamageType}`);
-        }
-        break;
-      case "mechanic":
-        if (
-          effect.mechanic &&
-          !effect.mechanic.endsWith("Charge") &&
-          !GRANTS_MECHANIC_RE.test(lower) &&
-          !(effect.mechanic === "Rage" && GRANTS_RAGE_RE.test(lower))
-        ) {
-          boosted.add(`mechanic.${effect.mechanic}`);
-        }
-        break;
-      case "mark":
-        topics.add("mechanic.Mark");
-        break;
-      case "curse":
-        topics.add("mechanic.Curse");
-        break;
-      case "genericDamage":
-      case "skillSpeed":
-      case "crit":
-        break;
-    }
-  }
-  if (offensiveEffects.length > 0) {
-    // The parser only sees the last one in "Endurance, Frenzy and Power Charge".
-    for (const [re, mechanic] of CHARGE_RULES) {
-      if (re.test(lower)) boosted.add(`mechanic.${mechanic}`);
-    }
-  }
-  // What a condition already asks for is no alternative.
-  const alternatives = [...boosted].filter((topic) => !topics.has(topic));
-  return [
-    ...toGroups(),
-    ...anyOf,
-    ...(alternatives.length > 0 ? [alternatives] : []),
-  ];
 }
 
 const UTILITY_RULES: readonly (readonly [RegExp, PassiveUtility])[] = [
@@ -597,19 +137,9 @@ function quoteCondition(
 const isBlocking = ({ state }: PassiveCondition) =>
   state === "missing" || state === "open";
 
-interface AnalyzedLine {
-  readonly line: ParsedPassiveStatLine;
-  /** All stat lines of the sentence. */
-  readonly statIndexes: readonly number[];
-  /** Something the line depends on and the planner knows nothing about. */
-  readonly unratedSubject: string | undefined;
-  /** With the rest of the sentence when the data splits it over two lines. */
-  readonly text: string;
+interface AnalyzedLine extends PassiveSentence {
   readonly isDrawback: boolean;
   readonly pillars: readonly SurvivalPillar[];
-  /** The build needs one topic of each group. */
-  readonly topicGroups: readonly TopicGroup[];
-  readonly topics: readonly PassiveTopic[];
   readonly utilities: readonly PassiveUtility[];
 }
 
@@ -618,54 +148,26 @@ function analyzeLines(
   context: BuildConditionContext,
   build: BuildTraits,
 ): AnalyzedLine[] {
-  const isContinuation = (stat: string | undefined) =>
-    stat !== undefined && /^[a-z]/.test(stat);
-  const lines = parseNodeLinesWithHeaderConditions(node, context)
-    .filter((line) => line.statIndex === 0 || !isContinuation(line.raw))
-    .map((line) => {
-      const statIndexes = [line.statIndex];
-      while (isContinuation(node.stats[statIndexes.at(-1)! + 1])) {
-        statIndexes.push(statIndexes.at(-1)! + 1);
-      }
-      const text = statIndexes.map((index) => node.stats[index]).join(" ");
-      const drawback = isDrawback(line);
-      const topicGroups =
-        drawback || line.domain === "unknown" ? [] : getLineTopics(line, build);
-      return {
-        line,
-        statIndexes,
-        unratedSubject: line.conditions.some(({ state }) => state !== "met")
-          ? undefined
-          : text.match(UNRATED_SUBJECT_RE)?.[0],
-        text,
-        isDrawback: drawback,
-        pillars: extractSurvivalPillarsFromLine(line),
-        topicGroups,
-        topics: unique(topicGroups.flat()),
-        utilities:
-          drawback || line.target !== "self"
-            ? []
-            : unique([
-                ...UTILITY_RULES.filter(([re]) => re.test(text)).map(
-                  ([, id]) => id,
-                ),
-                ...(line.known?.utilities ?? []),
-              ]),
-      };
-    });
-
-  // A passive that grants Rage itself needs no skill for it, only what brings the Rage.
-  const source = lines.find(({ line }) => GRANTS_RAGE_RE.test(line.lower));
-  if (!source) return lines;
-  return lines.map((entry) => {
-    if (!entry.topics.includes("mechanic.Rage")) return entry;
-    const topicGroups = [
-      ...entry.topicGroups
-        .map((group) => group.filter((topic) => topic !== "mechanic.Rage"))
-        .filter((group) => group.length > 0),
-      ...source.topicGroups,
-    ];
-    return { ...entry, topicGroups, topics: unique(topicGroups.flat()) };
+  return analyzePassiveSentences(
+    node.stats,
+    parseNodeLinesWithHeaderConditions(node, context),
+    build,
+  ).map((sentence) => {
+    const { line, text } = sentence;
+    const drawback = isDrawback(line);
+    return {
+      ...sentence,
+      ...(drawback ? { topicGroups: [], topics: [] } : {}),
+      isDrawback: drawback,
+      pillars: extractSurvivalPillarsFromLine(line),
+      utilities:
+        drawback || line.target !== "self"
+          ? []
+          : unique([
+              ...UTILITY_RULES.filter(([re]) => re.test(text)).map(([, id]) => id),
+              ...(line.known?.utilities ?? []),
+            ]),
+    };
   });
 }
 
@@ -744,23 +246,6 @@ function isUsable(entry: AnalyzedLine, build: BuildTraits): boolean {
   );
 }
 
-/** Whether the line reaches this skill. Mechanics may come from any other skill. */
-function reachesSlot(
-  { topicGroups }: AnalyzedLine,
-  slotId: string,
-  build: BuildTraits,
-): boolean {
-  const slot = build.slots.get(slotId);
-  return (
-    slot !== undefined &&
-    topicGroups.every((group) =>
-      group.some((topic) =>
-        canUseTopic(topic, topic.startsWith("skill.") ? slot : build),
-      ),
-    )
-  );
-}
-
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 function assessNode(
@@ -793,21 +278,9 @@ function assessNode(
   const offenseLines = lines.filter(({ statIndexes }) =>
     statIndexes.some((index) => helpingStats.has(index)),
   );
-  // It is generous with special skills, though. Here a benefit has to hold for the skill itself.
-  const benefits = offense.benefits.filter(({ statIndex, slotId }) =>
-    offenseLines.some(
-      (entry) =>
-        entry.statIndexes.includes(statIndex) &&
-        !entry.unratedSubject &&
-        reachesSlot(entry, slotId, build),
-    ),
-  );
-  const usedStats = new Set(benefits.map((b) => b.statIndex));
   const activeOffense =
     offense.status === "fits" || offense.status === "situational"
-      ? offenseLines.filter(({ statIndexes }) =>
-          statIndexes.some((index) => usedStats.has(index)),
-        )
+      ? offenseLines
       : [];
   const offenseReason = offense.reasons.find(
     ({ code }) =>
@@ -905,13 +378,11 @@ function assessNode(
   } else {
     // --- Something is missing ---
     const wouldHelp = [
+      ...offenseLines,
       // "Detonator skills": no skill matches, but the planner cannot tell whether one would.
-      ...(offense.status === "noFit"
-        ? lines.filter(
-            ({ line, unratedSubject }) =>
-              unratedSubject && line.offensiveEffects.length > 0,
-          )
-        : offenseLines),
+      ...lines.filter(
+        ({ unratedSubject, isOffensive }) => unratedSubject && isOffensive,
+      ),
       ...survivalLines,
     ].filter((entry) => isUsable(entry, build));
     let missing: ReturnType<typeof findMissing> | undefined;
@@ -1001,8 +472,18 @@ function assessNode(
   const isOnlyUnknown = reasons.some(({ code }) => code === "verdict.unknown");
   if (!isOnlyUnknown) {
     const openLines = lines.filter(
-      ({ line, statIndexes, isDrawback: harmful, pillars, topics, utilities }) =>
+      ({
+        line,
+        statIndexes,
+        isDrawback: harmful,
+        pillars,
+        topics,
+        utilities,
+        unratedSubject,
+        isOffensive,
+      }) =>
         !harmful &&
+        !(unratedSubject && isOffensive) &&
         pillars.length === 0 &&
         topics.length === 0 &&
         !statIndexes.some((index) => helpingStats.has(index)) &&
@@ -1026,7 +507,7 @@ function assessNode(
     verdict,
     reasons,
     purpose: {
-      slotIds: unique(benefits.map((benefit) => benefit.slotId)),
+      slotIds: unique(offense.benefits.map((benefit) => benefit.slotId)),
       pillars: pillarsOf(survivalLines),
       topics: unique(lines.flatMap((entry) => entry.topics)),
     },
