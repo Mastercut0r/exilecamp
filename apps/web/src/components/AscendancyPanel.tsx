@@ -1,4 +1,6 @@
 import {
+  collectGrantedSkillIds,
+  findUngrantedSlots,
   getDisplayName,
   getFocusTagLabel,
   moveAscendancyPick,
@@ -22,13 +24,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { getAscendancyCopy } from "../i18n/ascendancy";
+import { getAscendancyCopy, listSlotSkillNames } from "../i18n/ascendancy";
 import {
   getPickOption,
   listAscendancyNodes,
   listAscendancyStages,
   resolveAscendancyNode,
   type AscendancyNodeView,
+  type AscendancyPickOption,
 } from "../state/ascendancy-view";
 import { useAscendancyChange } from "../state/use-ascendancy-change";
 import { AscendancyChangeNotice } from "./AscendancyChangeNotice";
@@ -46,6 +49,7 @@ export interface AscendancyPanelProps {
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
   readonly onUpdateBuild: (update: (build: BuildPlan) => BuildPlan) => void;
+  readonly onAdoptSkill: (skill: SkillDefinition) => void;
   readonly onGoToMacroBoard: () => void;
   /** Moves scroll position and focus here once, after a link from another tab. */
   readonly isJumpTarget?: boolean;
@@ -63,6 +67,7 @@ export function AscendancyPanel({
   skillNameBySlotId,
   locale,
   onUpdateBuild,
+  onAdoptSkill,
   onGoToMacroBoard,
   isJumpTarget = false,
   onJumped,
@@ -100,6 +105,13 @@ export function AscendancyPanel({
   const skillsById = useMemo(
     () => new Map(skills.map((skill) => [skill.id, skill])),
     [skills],
+  );
+
+  const grantedSkillIds = useMemo(() => collectGrantedSkillIds(tree, build), [tree, build]);
+  const ungrantedNames = listSlotSkillNames(
+    findUngrantedSlots(build, grantedSkillIds),
+    skillsById,
+    locale,
   );
 
   const panelRef = useRef<HTMLDivElement>(null);
@@ -173,6 +185,20 @@ export function AscendancyPanel({
               </Callout>
             )}
 
+            {ungrantedNames.length > 0 && (
+              <Callout
+                tone="crimson"
+                role="status"
+                title={copy.ungrantedTitle}
+                dataTestId="ascendancy-ungranted-skills"
+              >
+                <p>{copy.ungrantedText(ungrantedNames)}</p>
+                <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+                  {copy.ungrantedAction}
+                </Button>
+              </Callout>
+            )}
+
             {isComparing ? (
               <>
                 {chosen && (
@@ -218,6 +244,7 @@ export function AscendancyPanel({
                         <AscendancyChangeNotice
                           build={build}
                           pending={pending}
+                          skillsById={skillsById}
                           locale={locale}
                           onConfirm={confirm}
                           onCancel={() => cancelChange(name)}
@@ -233,8 +260,11 @@ export function AscendancyPanel({
                 tree={tree}
                 ascendancyName={chosen}
                 views={nodesByName.get(chosen)!}
+                skillsById={skillsById}
+                grantedSkillIds={grantedSkillIds}
                 locale={locale}
                 onUpdateBuild={onUpdateBuild}
+                onAdoptSkill={onAdoptSkill}
                 onCompare={() => setComparing(true)}
                 renderNode={(view, actions) => (
                   <AscendancyNode view={view} actions={actions} {...nodeProps} />
@@ -302,13 +332,21 @@ function PointPlan({
   tree,
   ascendancyName,
   views,
+  skillsById,
+  grantedSkillIds,
   locale,
   onUpdateBuild,
+  onAdoptSkill,
   onCompare,
   renderNode,
-}: Pick<AscendancyPanelProps, "build" | "tree" | "locale" | "onUpdateBuild"> & {
+}: Pick<
+  AscendancyPanelProps,
+  "build" | "tree" | "locale" | "onUpdateBuild" | "onAdoptSkill"
+> & {
   readonly ascendancyName: string;
   readonly views: readonly AscendancyNodeView[];
+  readonly skillsById: ReadonlyMap<string, SkillDefinition>;
+  readonly grantedSkillIds: ReadonlySet<string>;
   readonly onCompare: () => void;
   readonly renderNode: (view: AscendancyNodeView, actions: ReactNode) => ReactNode;
 }) {
@@ -358,8 +396,37 @@ function PointPlan({
   const remove = (nodeId: number) =>
     onUpdateBuild((current) => removeAscendancyPicks(current, [nodeId]));
 
-  const renderActions = ({ fit: { nodeId, choiceId }, node }: AscendancyNodeView) => {
+  const renderActions = (view: AscendancyNodeView) => {
+    const { nodeId, choiceId } = view.fit;
     const option = getPickOption({ tree, ascendancyName, picks, plan }, nodeId, choiceId);
+    const isPlanned = option.kind === "picked" || option.kind === "onPath";
+    return (
+      <div className="flex flex-wrap items-center gap-1.5">
+        {renderPickAction(view, option)}
+        {isPlanned &&
+          view.fit.grantedSkills.map(({ skillId, slotIds, statIndex }) => {
+            const skill = skillId && skillsById.get(skillId);
+            // A pick beyond the points grants nothing.
+            if (!skill || slotIds.length > 0 || !grantedSkillIds.has(skill.id)) return null;
+            return (
+              <Button
+                key={statIndex}
+                size="sm"
+                aria-label={copy.adoptSkillLabel(getDisplayName(skill, locale))}
+                onClick={() => onAdoptSkill(skill)}
+              >
+                {copy.adoptSkill}
+              </Button>
+            );
+          })}
+      </div>
+    );
+  };
+
+  const renderPickAction = (
+    { fit: { nodeId, choiceId }, node }: AscendancyNodeView,
+    option: AscendancyPickOption,
+  ) => {
     const name = getDisplayName(node, locale);
     if (option.kind === "onPath") {
       return <p className="text-xs text-ink-secondary">{copy.onPath}</p>;

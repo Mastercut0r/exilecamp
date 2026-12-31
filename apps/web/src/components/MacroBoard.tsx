@@ -38,6 +38,8 @@ interface MacroBoardProps {
   readonly build: BuildPlan;
   /** Damage bonuses of the tree plan. Absent without any. */
   readonly plannedPassives?: PlannedPassiveBonuses | undefined;
+  /** Skills that the planned ascendancy nodes grant. Absent while unknown. */
+  readonly grantedSkillIds?: ReadonlySet<string> | undefined;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
   readonly comboAnalysis?: MacroComboAnalysis;
@@ -70,6 +72,7 @@ const CATEGORY_ACCENT_DOT: Record<SkillBoardCategory, string> = {
 export function MacroBoard({
   build,
   plannedPassives,
+  grantedSkillIds,
   onUpdateProfile,
   onGoToProfile,
   onGoToAscendancies,
@@ -409,6 +412,7 @@ export function MacroBoard({
                       build={build}
                       plannedPassives={plannedPassives}
                       slot={slot}
+                      grantedSkillIds={grantedSkillIds}
                       skill={
                         slot.skillId ? skillsById.get(slot.skillId) : undefined
                       }
@@ -417,6 +421,7 @@ export function MacroBoard({
                       comboSummary={slotComboSummariesById.get(slot.id)}
                       locale={locale}
                       messages={messages}
+                      onGoToAscendancies={onGoToAscendancies}
                       onPickSkill={handleOpenPickerForSlot}
                       onChangeFocus={onChangeSlotFocus}
                       onRemoveSlot={onRemoveSlot}

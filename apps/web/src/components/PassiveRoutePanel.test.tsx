@@ -76,6 +76,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
       onUpdateBuild={() => {}}
       onPointLimit={(limit) => update(setPassivePointLimit(build, limit))}
       onGoToProfile={onGoToProfile}
+      onAdoptSkill={() => {}}
       onGoToMacroBoard={() => {}}
       loadTree={loadTree}
     />

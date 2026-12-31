@@ -43,6 +43,11 @@ export interface BuildSkillSlot {
   /** Active skill ID (`SkillDefinition.id`), or omitted if the slot is empty. */
   readonly skillId?: string;
   /**
+   * The skill was taken over from an ascendancy node. Stays when that node leaves the plan, so that
+   * the planner can point it out. Omitted otherwise.
+   */
+  readonly grantedByAscendancy?: true;
+  /**
    * Configured support socket limit for this skill gem (2–5, PoE 2 Jeweller's Orb progression).
    * Omitted when unset (defaults to `DEFAULT_SUPPORT_SOCKETS` = 5 for Schema v1 backwards compatibility).
    */
@@ -89,6 +94,8 @@ export interface AddSkillSlotParams {
    * is omitted) and `skillId` (when `skillId` is omitted and `skill.id` is set).
    */
   readonly skill?: SkillFocusInferenceInput & { readonly id?: string };
+  /** See `BuildSkillSlot.grantedByAscendancy`. */
+  readonly grantedByAscendancy?: true;
 }
 
 export interface AssignSkillToSlotOptions {

@@ -1,6 +1,13 @@
-import type { BuildPlan, SupportedLocale } from "@poe2-planner/domain";
+import {
+  collectGrantedSkillIds,
+  findUngrantedSlots,
+  updateBuildPlanMeta,
+  type BuildPlan,
+  type SkillDefinition,
+  type SupportedLocale,
+} from "@poe2-planner/domain";
 import { useEffect, useRef } from "react";
-import { getAscendancyCopy } from "../i18n/ascendancy";
+import { getAscendancyCopy, listSlotSkillNames } from "../i18n/ascendancy";
 import { resolveAscendancyNode } from "../state/ascendancy-view";
 import type { PendingAscendancyChange } from "../state/use-ascendancy-change";
 import { PassiveNotableBadge } from "./PassiveNotable";
@@ -9,6 +16,7 @@ import { Button, Callout } from "./ui";
 interface AscendancyChangeNoticeProps {
   readonly build: BuildPlan;
   readonly pending: PendingAscendancyChange;
+  readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly locale: SupportedLocale;
   readonly onConfirm: () => void;
   readonly onCancel: () => void;
@@ -18,6 +26,7 @@ interface AscendancyChangeNoticeProps {
 export function AscendancyChangeNotice({
   build,
   pending: { change, impact, tree },
+  skillsById,
   locale,
   onConfirm,
   onCancel,
@@ -41,6 +50,17 @@ export function AscendancyChangeNotice({
         );
       })}
     </ul>
+  );
+
+  const findUngranted = (plan: BuildPlan) =>
+    tree ? findUngrantedSlots(plan, collectGrantedSkillIds(tree, plan)) : [];
+  const alreadyUngranted = findUngranted(build);
+  const ungrantedNames = listSlotSkillNames(
+    findUngranted(updateBuildPlanMeta(build, change)).filter(
+      (slot) => !alreadyUngranted.includes(slot),
+    ),
+    skillsById,
+    locale,
   );
 
   const changesClass =
@@ -73,6 +93,11 @@ export function AscendancyChangeNotice({
             {/* With the effect that they will have. */}
             {renderNodes(impact.changedPickIds, change.ascendancyName ?? "")}
           </div>
+        )}
+        {ungrantedNames.length > 0 && (
+          <p data-testid="ascendancy-ungranted-after">
+            {copy.ungrantedAfterChange(ungrantedNames)}
+          </p>
         )}
         <div className="flex flex-wrap gap-2">
           <Button ref={confirmRef} size="sm" onClick={onConfirm}>

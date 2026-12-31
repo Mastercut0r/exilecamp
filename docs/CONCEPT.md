@@ -126,6 +126,8 @@ Die Aszendenz ist keine Startfrage. Der Weg führt so durch die Tabs:
 
 **Wechsel:** Würde ein Wechsel von Klasse oder Aszendenz geplante Knoten entfallen lassen oder ihre Wirkung ändern, nennt der Planer sie vorher und fragt nach, im Profil wie im Baum.
 
+**Gewährte Skills (#324):** Gewährt ein geplanter Knoten einen Skill aus dem Katalog, lässt er sich per Klick ins Makro-Board übernehmen, nie automatisch und nie doppelt. Die Karte dort nennt ihn „Von der Aszendenz gewährt“. Fällt der Knoten weg, bleibt der Skill im Board. Planer und Karte weisen darauf hin.
+
 ### Fachliche Referenz aus M3
 
 Die folgenden Regeln, Schwellenwerte und Profilinteraktionen beschreiben den bisherigen Stand. M4 trennt die Darstellung nach Planungsphase. Die rohe Auswertung bleibt unverändert prüfbar. Eine intern berechnete Plausibilitätsstufe aus Katalogoptionen reicht für ein Urteil auf dem Board nicht aus. Die [Stichproben aus dem Build-Audit](BUILD_AUDIT.md) rekonstruieren Profile ohne bestätigte Spielabsicht. Ihre Statusverteilungen sind keine Sollwerte für die Vorwärtsplanung.
@@ -221,7 +223,7 @@ BuildPlan           // Makro-Dokument
   ├── profilePriorities? // optional: explizite primaryIdentity / primaryDamage (v1-abwärtskompatibel)
   ├── skillSlots[]  // role (primärer SkillFocus; Legacy "spirit" kompatibel & normalisierbar;
                     // erweiterbar für spätere Multi-Fokus-Tags), skillId, activeVariantId,
-                    // variants: SupportVariant[1..3]
+                    // variants: SupportVariant[1..3], grantedByAscendancy? (aus der Aszendenz übernommen)
   ├── comboLinks[]  // automatisch erkannte + manuell gepinnte Producer -> Consumer Links
   ├── passivePlan?  // optional: marks[] (nodeId + "must" | "nice", nach nodeId sortiert), pointLimit? (1–200);
   │                 // die Route wird immer berechnet, nie gespeichert (v1-abwärtskompatibel)

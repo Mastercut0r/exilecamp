@@ -84,6 +84,7 @@ function Harness() {
       onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={() => {}}
+      onAdoptSkill={() => {}}
       onGoToMacroBoard={() => {}}
       loadTree={loadTree}
     />

@@ -107,6 +107,21 @@ function validateSkillSlots(
     }
 
     if (
+      rawSlot.grantedByAscendancy !== undefined &&
+      typeof rawSlot.grantedByAscendancy !== "boolean"
+    ) {
+      issues.push({
+        code: "INVALID_SKILL_SLOTS",
+        path: `${slotPath}.grantedByAscendancy`,
+        message: {
+          en: `Skill slot #${i + 1} has an invalid 'grantedByAscendancy' (expected true or false).`,
+          de: `Skill-Slot #${i + 1} hat ein ungültiges 'grantedByAscendancy' (erwartet true oder false).`,
+        },
+      });
+      continue;
+    }
+
+    if (
       rawSlot.activeVariantId !== undefined &&
       typeof rawSlot.activeVariantId !== "string"
     ) {
@@ -208,6 +223,9 @@ function validateSkillSlots(
       id: rawSlot.id.trim(),
       role: rawSlot.role as SkillRole,
       ...(trimmedSkillId ? { skillId: trimmedSkillId } : {}),
+      ...(trimmedSkillId && rawSlot.grantedByAscendancy
+        ? { grantedByAscendancy: true as const }
+        : {}),
       ...(typeof rawSlot.socketLimit === "number"
         ? { socketLimit: rawSlot.socketLimit }
         : {}),

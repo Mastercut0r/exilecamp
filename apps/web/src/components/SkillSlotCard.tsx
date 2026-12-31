@@ -50,6 +50,8 @@ interface SkillSlotCardProps {
   /** Damage bonuses of the tree plan. Absent without any. */
   readonly plannedPassives?: PlannedPassiveBonuses | undefined;
   readonly slot: BuildSkillSlot;
+  /** Skills that the planned ascendancy nodes grant. Absent while unknown. */
+  readonly grantedSkillIds?: ReadonlySet<string> | undefined;
   readonly skill: SkillDefinition | undefined;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly supportsById: ReadonlyMap<string, SupportDefinition>;
@@ -57,6 +59,7 @@ interface SkillSlotCardProps {
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly defaultRadarExpanded?: boolean;
+  readonly onGoToAscendancies?: (() => void) | undefined;
   readonly onPickSkill: (slotId: string) => void;
   readonly onChangeFocus: (slotId: string, focus: SkillFocus) => void;
   readonly onRemoveSlot: (slotId: string) => void;
@@ -141,6 +144,7 @@ export function SkillSlotCard({
   build,
   plannedPassives,
   slot,
+  grantedSkillIds,
   skill,
   skillsById,
   supportsById,
@@ -148,6 +152,7 @@ export function SkillSlotCard({
   locale,
   messages,
   defaultRadarExpanded = false,
+  onGoToAscendancies,
   onPickSkill,
   onChangeFocus,
   onRemoveSlot,
@@ -270,6 +275,9 @@ export function SkillSlotCard({
     ? Math.max(0, skill.tags.length - keyTags.length)
     : 0;
 
+  // Without the tree, the planner trusts that the node is still planned.
+  const isGranted = grantedSkillIds?.has(slot.skillId) ?? slot.grantedByAscendancy;
+
   const activeSupportIds = activeVariant?.supportIds ?? [];
   const activeSocketedSkillIds = getVariantSocketedSkillIds(activeVariant);
   const totalOccupiedSockets =
@@ -348,6 +356,21 @@ export function SkillSlotCard({
             </div>
           </div>
         </div>
+
+        {isGranted ? (
+          <StatusBadge variant="highlight" dataTestId={`skill-granted-${slot.id}`}>
+            {messages.macroBoard.grantedByAscendancy}
+          </StatusBadge>
+        ) : (
+          slot.grantedByAscendancy && (
+            <Callout tone="crimson" dataTestId={`skill-ungranted-${slot.id}`}>
+              <p>{messages.macroBoard.ungrantedSkill}</p>
+              <Button size="sm" className="mt-2" onClick={onGoToAscendancies}>
+                {messages.macroBoard.ungrantedSkillAction}
+              </Button>
+            </Callout>
+          )
+        )}
 
         {/* Unknown skill warning (e.g., from an outdated JSON import) */}
         {!skill && (

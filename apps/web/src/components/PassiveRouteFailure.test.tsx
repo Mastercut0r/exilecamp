@@ -70,6 +70,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
       onUpdateBuild={() => {}}
       onPointLimit={() => {}}
       onGoToProfile={() => {}}
+      onAdoptSkill={() => {}}
       onGoToMacroBoard={() => {}}
       loadTree={loadTree}
     />
