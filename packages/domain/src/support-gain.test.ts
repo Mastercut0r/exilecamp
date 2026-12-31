@@ -10,8 +10,13 @@ import type {
 import type { SkillFocus } from "./skill-categorization.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
-import { buildTargetSkillProfile } from "./support-ranking.js";
-import { amplifiesOwnDamage, estimateGemLevelGain } from "./support-gain.js";
+import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
+import {
+  amplifiesOwnDamage,
+  computeDamageFactor,
+  estimateGemLevelGain,
+  readOwnBuffGainSources,
+} from "./support-gain.js";
 import { evaluateSupportVariant } from "./variant-comparison.js";
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
@@ -475,5 +480,59 @@ describe("damage types in the variant comparison", () => {
     }
     expect(compared).toBeGreaterThan(100);
     expect(differences).toEqual([]);
+  });
+});
+
+describe("extra damage from the skill's own buff (#285)", () => {
+  const sources = (id: string) => {
+    const gem = skill(id);
+    const target = buildTargetSkillProfile(
+      toStandaloneSkill(gem, gem.secondarySkills![0]!),
+      "secondary",
+    );
+    return readOwnBuffGainSources(gem, target, skillLevels);
+  };
+
+  it("reads the buff at the reference level", () => {
+    expect(sources("WolfLunarBlessing")).toEqual([
+      { percent: 59, gainedType: "cold", types: new Set(), origin: "ownBuff" },
+    ]);
+    expect(sources("BlessingOfLunaris")).toMatchObject([{ percent: 53, gainedType: "cold" }]);
+    // The same on every level, so it is not part of the level data.
+    expect(sources("WalkingCalamity")).toMatchObject([{ percent: 30, gainedType: "fire" }]);
+  });
+
+  it("finds none where the bonus is no buff on the secondary skill", () => {
+    // Only empowered attacks gain the damage, not the exploding corpses.
+    expect(sources("InfernallCry")).toEqual([]);
+    expect(sources("WolfShred")).toEqual([]);
+    const blessing = skill("WolfLunarBlessing");
+    expect(
+      readOwnBuffGainSources(blessing, buildTargetSkillProfile(blessing, "main"), skillLevels),
+    ).toEqual([]);
+  });
+
+  it("adds extra damage up, but multiplies more damage", () => {
+    // (1 + 0.59 + 0.25) / 1.59
+    expect(gain("WolfLunarBlessing", "Cold Attunement")).toMatchObject({
+      gainClass: "medium",
+      primary: { area: "damage", percent: 15.723 },
+    });
+    expect(gain("WolfLunarBlessing", "Elemental Focus")).toMatchObject({
+      gainClass: "high",
+      primary: { area: "damage", percent: 25 },
+    });
+  });
+
+  it("applies typed bonuses to the damage the sources already add", () => {
+    const factor = (type: "physical" | "cold") =>
+      computeDamageFactor(
+        [{ percent: 50, types: new Set([type]) }],
+        { damageShares: new Map([["physical", 1]]), hasKnownConversion: true, isPrimaryAttack: true },
+        [{ percent: 25, gainedType: "cold", types: new Set(), origin: "ownBuff" }],
+      );
+    expect(factor("physical").factor).toBeCloseTo(1.75 / 1.25, 10);
+    expect(factor("cold").factor).toBeCloseTo(1.375 / 1.25, 10);
+    expect(factor("cold").shares[0]).toBeCloseTo(0.2, 10);
   });
 });

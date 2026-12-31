@@ -18,7 +18,8 @@ import { exploreCompatibleSupports } from "./support-explorer.js";
  *
  * Sources:
  * - "PO": socket decisions and feedback from play, recorded in #160
- * - "Calculation": docs/SUPPORT_EVIDENCE.md, section "Mondsegen × +1 Stufe"
+ * - "Calculation": docs/SUPPORT_EVIDENCE.md, sections "Mondsegen × +1 Stufe"
+ *   and "Eigener Gain-Buff"
  */
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
@@ -115,5 +116,40 @@ describe("support ranking reference cases (#229)", () => {
     expect(first?.rankingReasons.map((reason) => reason.code)).not.toContain(
       "unprovenSelfTriggerMechanic",
     );
+  });
+});
+
+describe("own gain buff of Lunar Blessing (#285)", () => {
+  const roles = ["payoff", "clear", "utility"] as const;
+
+  it.each(roles)("Calculation: Elemental Focus beats Cold Attunement for %s", (role) => {
+    const blessing = rank("WolfLunarBlessing", role, { focusTags: ["Cold"] });
+    expect(blessing.of("Elemental Focus")).toBeLessThan(blessing.of("Cold Attunement"));
+  });
+
+  it.each(
+    roles.flatMap((role) =>
+      [["Freeze"], ["Cold", "Freeze"], ["Chill"], ["Cold", "Chill"]].map(
+        (focusTags) => [role, focusTags] as const,
+      ),
+    ),
+  )("Rule: Elemental Focus prevents the ailment goal for %s with %j", (role, focusTags) => {
+    const blessing = rank("WolfLunarBlessing", role, { focusTags });
+    expect(blessing.of("Cold Attunement")).toBeLessThan(blessing.of("Elemental Focus"));
+  });
+
+  it("Rule: at the same score, more damage comes before extra damage", () => {
+    // Without its level values, the buff is unknown and both gain 25%.
+    const { groups } = exploreCompatibleSupports(
+      skillsById.get("WolfLunarBlessing")!,
+      "payoff",
+      supports,
+      { focusTags: ["Cold"] },
+    );
+    const position = (family: string) => groups.findIndex((group) => group.gemFamily === family);
+    const attunement = position("Cold Attunement");
+    const focus = position("Elemental Focus");
+    expect(groups[focus]!.recommendationScore).toBe(groups[attunement]!.recommendationScore);
+    expect(focus).toBeLessThan(attunement);
   });
 });
