@@ -108,6 +108,17 @@ describe("uptime from the tree (#288)", () => {
     );
   });
 
+  it("does not blame the tree if the buff runs all the time without it (#299)", () => {
+    const { find } = setup(COOLDOWN, ["WolfArcticHowl"]);
+    for (const support of ["Cooldown Recovery II", "Prolonged Duration II"]) {
+      expect(durationGain(find(support)), support).toEqual({
+        area: "duration",
+        reason: "buffUptime",
+        percent: 0,
+      });
+    }
+  });
+
   it("only extends the base duration", () => {
     const { find } = setup(["Everlasting Bloom"]); // 30%
     expect(durationGain(find("Cooldown Recovery II"))!.percent).toBeCloseTo(
