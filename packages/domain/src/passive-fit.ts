@@ -502,6 +502,14 @@ const POSITIVE_REDUCTION_RE =
 const DRAWBACK_RE =
   /\b\d+%\s+(?:reduced|less)\s+(?:maximum\s+)?(?:armour|evasion|energy\s+shield|life|mana|(?:[\w\s]*?)?damage|attack\s+speed|cast\s+speed|skill\s+speed|movement\s+speed|area\s+of\s+effect|critical|accuracy|block|life\s+recovery|mana\s+recovery|flask|defences|global\s+defences|projectile\s+speed|(?:freeze|chill|shock|ignite|bleeding|poison|stun)\s+duration\s+on\s+enemies)\b|\b-\d+%?\s+to\b|\btake\s+\d+%\s+(?:increased|more)\s+damage\b|\bincreased\s+(?:mana\s+)?cost\s+of\s+skills\b|\bskills\s+cost\s+.*\bmore\b|\bcannot\s+(?:evade|block|leech|deal|critically\s+hit|inflict|regenerate|recover|use|gain)\b|\b(?:armour|evasion|energy\s+shield)\s+is\s+(?:zero|0)\b/i;
 
+/** Downsides in other words, which no other pattern knows. They also hold against PoB2's reading. */
+const FURTHER_DRAWBACK_RE =
+  /^-\d+(?:\.\d+)?%?\s+(?:to|increased)\b|\bincreased\s+life\s+cost\s+of\s+skills\b|\bslower\s+start\s+of\b|\bis\s+halved\b|\b(?:less|reduced)\s+(?:spirit|presence\s+area)\b|\byou\s+have\s+no\s+(?:spirit|mana)\b|\bcosts\s+are\s+doubled\b|\b(?:less|reduced)\s+reservation\s+efficiency\b|\bnever\s+deal\b|\bdeal\s+no\b|\bno\s+rage\s+effect\b|\bchance\s+to\s+evade\s+is\s+unlucky\b|\bdoes\s+not\s+recharge\b|^lose\s+\d+%|^leech\s+life\s+.*\b(?:slower|less\s+quickly)\b|\btriple\s+attribute\s+requirements\b|\bcannot\s+avoid\s+damage\b|\breduced\s+(?:magnitude\s+of\s+)?poison\b|\breduced\s+curse\s+duration\b|\bdouble\s+activation\s+delay\b|\brecovery\s+period\s+expires\s+\d+%\s+slower\b|\bless\s+effect\s+of\s+archon\b|\b(?:less|reduced)\s+bonuses\s+gained\b|\bno\s+inherent\s+mana\s+regeneration\b|\bless\s+effects\s+of\s+rage\b|\bdo\s+not\s+affect\s+allies\b|\breflected\s+back\s+to\s+you\b|\balso\s+applied\s+to\s+you\b|\bincreased\s+movement\s+speed\s+penalty\b|\bless\s+(?:recovery|duration)\b|\bfaster\s+start\s+of\s+inherent\s+rage\s+loss\b/i;
+
+/** Would match `DRAWBACK_RE`, but these weaken enemies or save charges. */
+const NOT_A_DRAWBACK_RE =
+  /\breduced\s+flask\s+charges\s+used\b|\bof\s+targets\b|\benemies\s+you\s+curse\b/i;
+
 const DEFENSIVE_STAT_RE =
   /\b(?:maximum\s+life|life\s+regeneration|life\s+leech|life\s+leeched|recouped\s+as\s+life|life\s+on\s+kill|life\s+on\s+hit|life\s+recovery|armour(?!\s+break)|evasion|deflection|energy\s+shield|block\s+chance|chance\s+to\s+block|elemental\s+resistances?|fire\s+resistance|cold\s+resistance|lightning\s+resistance|chaos\s+resistance|all\s+resistances|maximum\s+(?:(?:fire|cold|lightning|chaos|elemental|all)\s+resistance|resistances\b)|stun\s+threshold|freeze\s+threshold|ailment\s+threshold|elemental\s+ailment\s+threshold|damage\s+taken|defend\s+with\s+\d+%\s+of\s+armour|global\s+defences|physical\s+damage\s+reduction|avoid\s+(?:being\s+)?(?:stunned|frozen|chilled|ignited|shocked|bleeding|poisoned|elemental\s+ailments)|reduced\s+extra\s+damage\s+from\s+critical|reduced\s+slowing\s+potency|debuffs?\s+on\s+you\s+expire\s+(?:\d+%\s+)?faster)\b/i;
 
@@ -1678,6 +1686,7 @@ function parseStatLineText(raw: string): StaticParsedStatLine {
     };
   } else if (
     !POSITIVE_REDUCTION_RE.test(lower) &&
+    !NOT_A_DRAWBACK_RE.test(lower) &&
     DRAWBACK_RE.test(lower)
   ) {
     parsed = {
@@ -1838,6 +1847,9 @@ function getStaticParsedStatLine(
     const reading = effects && readPassiveStatEffects(effects);
     if (reading && !isLimitLost(parsed, reading, effects)) {
       parsed = applyReading(parsed, reading);
+    }
+    if (parsed.target !== "enemy" && FURTHER_DRAWBACK_RE.test(parsed.lower)) {
+      parsed = { ...parsed, domain: "drawback", isDrawback: true, offensiveEffects: [] };
     }
     cache.set(raw, parsed);
   }

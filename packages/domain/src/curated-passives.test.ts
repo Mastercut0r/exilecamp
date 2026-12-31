@@ -145,4 +145,38 @@ describe("passives rated by hand (#323)", () => {
     expect(score).toBeGreaterThan(0);
     expect(support.slotIds).toEqual(["Tempest Bell"]);
   });
+
+  // #336
+  it.each([
+    ["Stormweaver", "Multiplying Squalls", "Orb of Storms", "Arc"],
+    ["Stormweaver", "Storm's Recollection", "Frost Bomb", "Fireball"],
+    ["Chronomancer", "Now and Again", "Fireball", "Incinerate"],
+    ["Chronomancer", "Unbound Encore", "Frost Bomb", "Spark"],
+    ["Titan", "Mountain Splitter", "Earthquake", "Lightning Arrow"],
+  ])("%s: %s helps %s, but not %s", (ascendancyName, name, helped, other) => {
+    const fit = rate(ascendancyName, name, [helped, other]);
+    expect(fit.offense.benefits.map(({ slotId }) => slotId)).toEqual([helped]);
+    expect(rate(ascendancyName, name, [other]).status).toBe("wouldFit");
+  });
+
+  it("need an Elemental Skill for a higher Limit of Elemental Skills", () => {
+    // Bone Cage and other Physical Spells can have a Limit too.
+    const physical = catalog.skills.find(
+      ({ skillTypes, tags, secondarySkills }) =>
+        skillTypes.includes("Limit") &&
+        !secondarySkills?.length &&
+        !["Fire", "Cold", "Lightning"].some(
+          (type) => skillTypes.includes(type) || tags.includes(type.toLowerCase()),
+        ),
+    )!;
+    expect(rate("Stormweaver", "Multiplying Squalls", [physical.name]).status).toBe("wouldFit");
+  });
+
+  it("rate each option of a notable by itself", () => {
+    const rateBanner = (name: string) =>
+      rate("Knight", name, ["War Banner", "Boneshatter"]).status;
+    expect(rateBanner("Bannerlord of the Vaal")).toBe("partial");
+    expect(rateBanner("Bannerlord of the Karui")).toBe("wouldFit");
+    expect(rateBanner("Bannerlord of the Ezomyte")).toBe("wouldFit");
+  });
 });

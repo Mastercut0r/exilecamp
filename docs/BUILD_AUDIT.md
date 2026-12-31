@@ -254,6 +254,7 @@ ist der Vorschlag kaum noch Zufall und darf in der Oberfläche erscheinen (#335)
 | Vor #323 | 34 | 10,17 | 12,08 | 18 |
 | Nach #323 | 34 | 11,67 | 12,08 | 18 |
 | Nach #334 | 24 | 10,5 | 8,42 | 14 |
+| Nach #336 | 26 | 12,33 | 9,42 | 15 |
 
 **Die Grenze ist verfehlt, der Vorschlag bleibt unsichtbar.**
 
@@ -269,8 +270,9 @@ Warum der Vorschlag vor #334 falsch lag:
 
 Was jetzt noch fehlt:
 
-- **Offene Knoten (#336).** Bei Stormweaver, Disciple of Varashta, Tactician, Ritualist und
-  Infernalist versteht der Planer oft über die Hälfte der Notables nicht.
+- **Angaben, die der Planer nicht kennt.** Seit #336 ist jedes Notable gedeutet oder beschrieben.
+  Einige bleiben trotzdem offen, weil ihr Nutzen von Ausrüstung, Zufall oder dem Baum abhängt,
+  z. B. *Penetrate*, *Oathsworn* und *The Unseen Path*.
 - **Gründe außerhalb der Skills.** Smith of Kitava, Ritualist oder Gemling Legionnaire wählt man
   oft wegen Ausrüstung, Verteidigung oder Gems. Das steht nicht im Plan.
 
