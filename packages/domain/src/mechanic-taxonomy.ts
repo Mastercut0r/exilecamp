@@ -336,16 +336,37 @@ function getGermanMechanicNames(mechanic: MechanicTag): readonly string[] {
     .map((name) => name.toLowerCase());
 }
 
+/** Tag and English name of the mechanic, in lower case. */
+function getEnglishMechanicNames(mechanic: MechanicTag): readonly string[] {
+  return [mechanic.toLowerCase(), MECHANIC_TAXONOMY[mechanic].label.en.toLowerCase()];
+}
+
 /**
- * All names a search finds the mechanic by, in lower case: tag, English name, German names.
- * Every search over mechanics takes its names from here or from `matchesGermanMechanicName`.
+ * Whether a lower-case search word finds one of the mechanics: by any part of the tag or the
+ * English name, or by the German name as in `matchesGermanMechanicName`.
  */
-export function getMechanicSearchTerms(mechanic: MechanicTag): readonly string[] {
-  return [
-    mechanic.toLowerCase(),
-    MECHANIC_TAXONOMY[mechanic].label.en.toLowerCase(),
-    ...getGermanMechanicNames(mechanic),
-  ];
+export function matchesMechanicName(
+  mechanics: readonly MechanicTag[],
+  searchWord: string,
+  locale: SupportedLocale,
+): boolean {
+  return (
+    mechanics.some((mechanic) =>
+      getEnglishMechanicNames(mechanic).some((name) => name.includes(searchWord)),
+    ) || matchesGermanMechanicName(mechanics, searchWord, locale)
+  );
+}
+
+/**
+ * Whether a lower-case search word is the English name of a mechanic and no German one.
+ * Inside a longer German word it is only a coincidence, e.g. "stun" in "Rüstung".
+ */
+export function isEnglishMechanicWord(searchWord: string): boolean {
+  return (
+    MECHANIC_TAGS.some((mechanic) =>
+      getEnglishMechanicNames(mechanic).some((name) => name.split(" ").includes(searchWord)),
+    ) && !matchesGermanMechanicName(MECHANIC_TAGS, searchWord, "de")
+  );
 }
 
 /**

@@ -850,6 +850,42 @@ describe("support-explorer domain engine (S4.1)", () => {
     }
   });
 
+  it("does not find Armour Break by \"stun\" (#415)", () => {
+    const maul = requireSkill((skill) => skill.name === "Maul");
+    const search = (searchQuery: string, locale: "de" | "en") =>
+      exploreCompatibleSupports(maul, "payoff", SUPPORTS_DATA.supports, {
+        lineage: "include",
+        includeUntiered: true,
+        locale,
+        searchQuery,
+      }).groups;
+
+    for (const locale of ["de", "en"] as const) {
+      const groups = search("stun", locale);
+      const families = groups.map((group) => group.gemFamily);
+      expect(families).toEqual(expect.arrayContaining(["Heft", "Ruthless"]));
+      for (const { support } of groups.flatMap((group) => group.variants)) {
+        const englishText = [
+          support.name,
+          support.description,
+          ...support.effects.map((effect) => effect.label),
+          ...support.drawbacks.map((drawback) => drawback.label),
+          ...support.addsProduces,
+          ...support.addsConsumes,
+          support.feelSummary?.en,
+          support.curatedNotes?.en,
+        ].join(" ");
+        expect(englishText, support.name).toMatch(/stun/i);
+      }
+    }
+    // The German name still finds them, also unfinished.
+    const broken = search("Rüstungsbruch", "de").map((group) => group.gemFamily);
+    expect(broken).toEqual(expect.arrayContaining(["Undermine", "Corrosion"]));
+    expect(search("Rüstungsbr", "de").map((group) => group.gemFamily)).toEqual(broken);
+    // English words may still contain the search word.
+    expect(search("power", "de").map((group) => group.gemFamily)).toContain("Overpowering Fury");
+  });
+
   it("resolves stage previews for Rage III / Rausch III and respects active tier/lineage/untiered filters (#146)", () => {
     const shred = requireSkill((skill) => skill.id === "WolfShred");
 

@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import { MECHANIC_TAGS } from "./data-types.js";
 import {
   getMechanicRole,
-  getMechanicSearchTerms,
   getMechanicTaxonomy,
   isComboPayoffMechanic,
   isStandaloneValueMechanic,
+  isEnglishMechanicWord,
   matchesGermanMechanicName,
+  matchesMechanicName,
   MECHANIC_ROLES,
   MECHANIC_TAXONOMY,
 } from "./mechanic-taxonomy.js";
@@ -39,20 +40,28 @@ describe("MECHANIC_TAXONOMY", () => {
 });
 
 describe("names of mechanics in searches (#409)", () => {
-  it("lists tag, English name, German name and former names", () => {
-    expect(getMechanicSearchTerms("PowerCharge")).toEqual([
-      "powercharge",
-      "power charge",
-      "energie-ladung",
-      "kraft-ladung",
-    ]);
-    expect(getMechanicSearchTerms("Pin")).toEqual(["pin", "pin", "festsetzen", "festnageln"]);
-    expect(getMechanicSearchTerms("Hinder")).toEqual([
-      "hinder",
-      "hinder",
-      "lähmen",
-      "behinderung",
-    ]);
+  it("finds a mechanic by tag, English name, German name and former names", () => {
+    for (const [mechanic, words] of [
+      ["PowerCharge", ["powercharge", "power", "charge", "energie-ladung", "kraft-ladung"]],
+      ["Pin", ["pin", "festsetzen", "festnageln"]],
+      ["Hinder", ["hinder", "lähmen", "behinderung"]],
+      ["Stun", ["stun", "betäubung"]],
+    ] as const) {
+      for (const word of words) {
+        expect(matchesMechanicName([mechanic], word, "en"), word).toBe(true);
+        expect(matchesMechanicName([mechanic], word, "de"), word).toBe(true);
+      }
+    }
+    expect(matchesMechanicName(["ArmourBreak"], "stun", "de")).toBe(false);
+  });
+
+  it("knows the English names that are no German ones", () => {
+    for (const word of ["stun", "pin", "hinder"]) {
+      expect(isEnglishMechanicWord(word), word).toBe(true);
+    }
+    for (const word of ["detonat", "infusion", "schaden", "stu"]) {
+      expect(isEnglishMechanicWord(word), word).toBe(false);
+    }
   });
 
   it("matches German names from the start of a word", () => {
