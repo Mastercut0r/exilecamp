@@ -176,7 +176,7 @@ export const TOPIC_CIRCUMSTANCES: readonly (readonly [RegExp, PassiveSkillTopic]
   ],
   [/\bper\s+glory\s+consumed\s+for\s+\d+\s+seconds\b[^;.]*/i, "glory"],
   [
-    /\bfor\s+each\s+rare\s+or\s+unique\s+monster\s+in\s+your\s+presence\b/i,
+    /(?<=\bglory\b.*)\bfor\s+each\s+rare\s+or\s+unique\s+monster\s+in\s+your\s+presence\b/i,
     "glory",
   ],
   [
