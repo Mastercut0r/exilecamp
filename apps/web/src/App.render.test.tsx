@@ -48,7 +48,9 @@ const TEST_SUPPORTS_BY_ID = new Map(
 describe("web UI render smoke checks", () => {
   it("renders the English startscreen by default when no builds exist", () => {
     const html = renderToStaticMarkup(<App />);
-    expect(html).toContain("PoE 2 Build &amp; Support Planner");
+    expect(html).toContain("Exile Camp");
+    expect(html).toContain("Path of Exile 2 Build Planner");
+    expect(html).toContain("exile-camp.svg");
     expect(html).toContain("Create your first build");
     expect(html).toContain("Import Build JSON");
     expect(html).toContain("Druid");

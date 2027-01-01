@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 210">
+  <defs>
+    <radialGradient id="sky">
+      <stop stop-color="#80512c"/>
+      <stop offset="1" stop-color="#090807"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#ffab46" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#de5511" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="fade">
+      <stop stop-color="#090807"/>
+      <stop offset=".26" stop-color="#090807" stop-opacity="0"/>
+      <stop offset=".9" stop-color="#090807" stop-opacity="0"/>
+      <stop offset="1" stop-color="#090807"/>
+    </linearGradient>
+    <path id="pine" d="M0 0-5 19-2 17-10 34-5 31-14 49-7 46-18 65-10 62-22 81-3 75-2 94H2L3 75 20 82 10 61 17 65 7 45 14 49 5 31 10 34 2 17 5 19Z"/>
+  </defs>
+  <ellipse cx="249" cy="113" rx="230" ry="101" fill="url(#sky)"/>
+  <g fill="#e3c888">
+    <circle cx="266" cy="79" r="44" opacity=".8"/>
+    <circle cx="266" cy="79" r="49" fill="none" stroke="#c5a664" opacity=".45"/>
+    <path d="m179 34 1 5 4 1-4 1-1 5-1-5-4-1 4-1Zm159 12 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z"/>
+    <circle cx="133" cy="67" r="1"/><circle cx="209" cy="23" r="1"/><circle cx="369" cy="29" r="1"/>
+  </g>
+  <path fill="#66452c" d="m61 141 87-65 41 27 21-14 13 3 23-19 19 18 20 12 45-36 75 72v34H61Z"/>
+  <path fill="#302419" stroke="#a57b45" d="m18 147 91-50 13 3 60-46 28 35 15 5 33 32 41-41 12 2 41-34 40 39 64 41v42H18Z"/>
+  <path fill="#bb9056" d="m182 54-60 46 32-16-5 9 23-20-4 18 13-27 17 18Zm170-1-41 34 17-7-8 12 23-24-3 17 12-23 23 19Z"/>
+  <path fill="#171410" d="m0 112 78-7 78 19 56-16 60 29 106-45 102 26v63H0Z"/>
+  <g fill="#100e0b">
+    <use href="#pine" transform="translate(128 89) scale(.8)"/>
+    <use href="#pine" transform="translate(151 101) scale(.66)"/>
+    <use href="#pine" transform="translate(347 98) scale(.7)"/>
+    <use href="#pine" transform="translate(366 75) scale(.95)"/>
+  </g>
+  <g fill="#090807">
+    <use href="#pine" x="85" y="75"/>
+    <use href="#pine" transform="translate(111 48) scale(1.35)"/>
+    <use href="#pine" transform="translate(395 30) scale(1.6)"/>
+    <use href="#pine" transform="translate(428 67) scale(1.25)"/>
+    <path d="m0 131 103 11 67 15 117 4 116-20 77 7v62H0Z"/>
+  </g>
+  <path fill="#302016" stroke="#bb9056" d="m146 166 48-45 49-8 40 51-60 10Z"/>
+  <path fill="#100e0b" d="m223 173 20-60 40 51Z"/>
+  <path fill="#d38339" d="m237 170 8-44 20 40Z"/>
+  <path stroke="#b5884e" fill="none" d="m128 169 115-56 58 54m-97 3 39-57-5-9m-15 69 23-70"/>
+  <ellipse cx="303" cy="158" rx="64" ry="40" fill="url(#glow)"/>
+  <path fill="#ff9931" d="M304 166q-15-1-10-17l4 5q-1-8 7-20-1 11 5 15l2-5q7 21-8 22"/>
+  <path fill="#fff1ba" d="M303 166q-8-3 1-16 9 14-1 16"/>
+  <path stroke="#db9e56" stroke-width="2" d="m288 164 30 6m-30 0 30-6"/>
+  <path stroke="#da8e43" d="m301 131-2-4m9-7 1-3m-12-5-1-2m-31 67h45m-26 5h41m-97 2h22m69-10h18"/>
+  <path fill="url(#fade)" d="M0 0h480v210H0z"/>
+</svg>

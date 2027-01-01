@@ -76,13 +76,16 @@ function PlacementIcon({ target }: { readonly target: HeaderPlacement }) {
   );
 }
 
-function AppEmblem() {
+function Brand({ subtitle }: { readonly subtitle: string }) {
   return (
-    <div
-      aria-hidden="true"
-      className="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-border-brass bg-gradient-to-b from-[#2b2317] to-[#17130d] text-sm font-bold tracking-[0.08em] text-accent-brass-bright shadow-[inset_0_0_0_1px_#0c0a07,inset_0_1px_0_1px_rgba(227,200,136,0.14),0_1px_3px_rgba(0,0,0,0.5)]"
-    >
-      P2
+    <div className="flex min-w-0 items-center gap-2.5">
+      <img src={`${import.meta.env.BASE_URL}exile-camp.svg`} alt="" width="40" height="40" />
+      <div>
+        <div className="font-display text-xl leading-tight font-bold tracking-[0.09em] whitespace-nowrap text-accent-brass-bright uppercase">
+          Exile Camp
+        </div>
+        <div className="text-xs text-ink-secondary">{subtitle}</div>
+      </div>
     </div>
   );
 }
@@ -277,10 +280,7 @@ export function HeaderBar({
           }`}
         >
           <div className="ui-panel-header flex items-center gap-3 px-4 py-2.5">
-            <AppEmblem />
-            <div className="min-w-0 flex-1 text-sm font-semibold tracking-tight text-ink-primary">
-              {messages.appTitle}
-            </div>
+            <Brand subtitle={messages.appSubtitle} />
             <Button
               ref={closeButtonRef}
               variant="ghost"
@@ -324,15 +324,7 @@ export function HeaderBar({
     >
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8 xl:px-10">
         <div className={`flex items-center gap-3 ${isCompact ? "w-full" : ""}`}>
-          <AppEmblem />
-          <div>
-            <div className="text-sm font-semibold tracking-tight text-ink-primary sm:text-base">
-              {messages.appTitle}
-            </div>
-            <div className="hidden text-xs text-ink-muted sm:block">
-              {messages.appSubtitle}
-            </div>
-          </div>
+          <Brand subtitle={messages.appSubtitle} />
           {isCompact && (
             <Button
               ref={collapseButtonRef}

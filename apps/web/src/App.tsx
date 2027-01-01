@@ -505,15 +505,20 @@ function PlannerApp() {
 
       <main className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 sm:py-7 lg:px-8 xl:px-10">
         {activeBuild === null ? (
-          <div className="mx-auto max-w-5xl space-y-8 py-4 sm:py-8">
-            <div className="space-y-3">
+          <div className="mx-auto max-w-5xl space-y-6 py-2 sm:py-4">
+            <div className="relative isolate space-y-3 py-4 lg:py-6">
+              <img
+                alt=""
+                src={`${import.meta.env.BASE_URL}camp.svg`}
+                className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[45%] object-contain object-right lg:block"
+              />
               <StatusBadge variant="highlight">
                 {messages.startscreen.badge}
               </StatusBadge>
-              <h1 className="text-3xl font-semibold tracking-tight text-ink-primary sm:text-4xl">
+              <h1 className="font-display text-3xl font-semibold text-ink-primary sm:text-4xl lg:text-[2.5rem]">
                 {messages.startscreen.heading}
               </h1>
-              <p className="max-w-2xl text-base leading-relaxed text-ink-secondary">
+              <p className="max-w-xl text-base leading-relaxed text-ink-secondary lg:max-w-[55%]">
                 {messages.startscreen.description}
               </p>
             </div>
@@ -819,7 +824,10 @@ function PlannerApp() {
 
       <footer className="mt-12 border-t border-border-hairline px-4 py-4 text-xs text-ink-muted sm:px-6">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="leading-relaxed">{messages.footer.disclaimer}</p>
+          <p className="leading-relaxed">
+            <span className="font-display font-bold text-ink-secondary">Exile Camp</span>
+            {" · "}{messages.footer.disclaimer}
+          </p>
           <div className="flex shrink-0 items-center gap-3 font-mono">
             <a
               href="https://github.com/Mastercut0r/exilecamp/blob/main/LICENSE"

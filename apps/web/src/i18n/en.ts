@@ -2,8 +2,7 @@ import { getKillExplosionText } from "./kill-explosion";
 import type { UiMessages } from "./types";
 
 export const EN_MESSAGES: UiMessages = {
-  appTitle: "PoE 2 Build & Support Planner",
-  appSubtitle: "Hybrid Macro & Micro Workbench",
+  appSubtitle: "Path of Exile 2 Build Planner",
   header: {
     buildSelectorLabel: "Active build",
     buildSelectorPlaceholder: "Choose a build",
@@ -75,10 +74,10 @@ export const EN_MESSAGES: UiMessages = {
     conditionMissing: "Condition not met",
   },
   startscreen: {
-    badge: "100% Client-Side · No Account Required",
-    heading: "Plan your Path of Exile 2 build with clarity",
+    badge: "Saved locally · No account required",
+    heading: "Welcome to Exile Camp",
     description:
-      "Start with a class and focus tags. Everything saves automatically in your browser and exports cleanly as versioned JSON.",
+      "Plan your Path of Exile 2 build. Start with a class or import an existing build from Path of Building 2 or a JSON file.",
     createCardTitle: "Create your first build",
     createCardSubtitle: "Pick a name, class, and optional ascendancy to begin.",
     orImportTitle: "Already have a build?",
