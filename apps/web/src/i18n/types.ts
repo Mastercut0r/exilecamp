@@ -12,7 +12,6 @@ import type {
 import type { KillExplosionValues } from "./kill-explosion";
 
 export interface UiMessages {
-  readonly appTitle: string;
   readonly appSubtitle: string;
   readonly header: {
     readonly buildSelectorLabel: string;
