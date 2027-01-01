@@ -17,12 +17,11 @@ import type {
 } from "./data-types.js";
 import {
   DEFAULT_LOCALE,
-  resolveLocalizedText,
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
 import { findEffectInputs } from "./effect-inputs.js";
-import { getMechanicSearchTerms } from "./mechanic-taxonomy.js";
+import { isEnglishMechanicWord, matchesMechanicName } from "./mechanic-taxonomy.js";
 import {
   evaluateSupportTargets,
   getEffectiveMetaSocketedSkillTypes,
@@ -1125,6 +1124,18 @@ function normalizeSearchText(value: string): string {
 const TRAILING_ROMAN_STAGE_RE = /\s+(i|ii|iii|iv|v)$/;
 const WORD_CHAR_RE = /[a-z0-9äöüß]/;
 
+/**
+ * Whether German text contains the query. An English mechanic name has to start a word, because
+ * inside a German one it is a coincidence ("stun" in "Rüstung").
+ */
+function includesInGermanText(text: string, query: string): boolean {
+  if (!isEnglishMechanicWord(query)) return text.includes(query);
+  for (let index = text.indexOf(query); index >= 0; index = text.indexOf(query, index + 1)) {
+    if (index === 0 || !WORD_CHAR_RE.test(text[index - 1]!)) return true;
+  }
+  return false;
+}
+
 function extractTrailingRomanStage(normalizedText: string): string | undefined {
   const match = TRAILING_ROMAN_STAGE_RE.exec(normalizedText);
   return match?.[1];
@@ -1137,15 +1148,23 @@ function stripTrailingRomanStage(normalizedName: string): string | undefined {
     : undefined;
 }
 
+interface NameCandidate {
+  /** Normalized with `normalizeSearchText`. */
+  readonly text: string;
+  readonly isGerman: boolean;
+}
+
 function matchesSubstringWithBoundary(
-  candidate: string,
+  { text: candidate, isGerman }: NameCandidate,
   query: string,
   requireEndWordBoundary: boolean,
 ): { readonly prefix: boolean; readonly contains: boolean } {
   if (!requireEndWordBoundary) {
     return {
       prefix: candidate.startsWith(query),
-      contains: candidate.includes(query),
+      contains: isGerman
+        ? includesInGermanText(candidate, query)
+        : candidate.includes(query),
     };
   }
 
@@ -1171,40 +1190,36 @@ function matchesSubstringWithBoundary(
 }
 
 function collectVariantNameCandidates(variant: SupportDefinition): {
-  readonly fullNames: readonly string[];
-  readonly allNames: readonly string[];
+  readonly fullNames: readonly NameCandidate[];
+  readonly allNames: readonly NameCandidate[];
   readonly romanStages: ReadonlySet<string>;
 } {
-  const fullSet = new Set<string>();
-  const allSet = new Set<string>();
+  const fullNames: NameCandidate[] = [];
+  const allNames: NameCandidate[] = [];
   const romanStages = new Set<string>();
 
   const rawNames = [
-    variant.name,
-    variant.localizedName.en,
-    variant.localizedName.de,
+    { raw: variant.name, isGerman: false },
+    { raw: variant.localizedName.en, isGerman: false },
+    { raw: variant.localizedName.de, isGerman: true },
   ];
-  for (const raw of rawNames) {
+  for (const { raw, isGerman } of rawNames) {
     if (!raw) continue;
     const normalized = normalizeSearchText(raw);
     if (!normalized) continue;
-    fullSet.add(normalized);
-    allSet.add(normalized);
+    fullNames.push({ text: normalized, isGerman });
+    allNames.push({ text: normalized, isGerman });
     const stage = extractTrailingRomanStage(normalized);
     if (stage) {
       romanStages.add(stage);
     }
     const base = stripTrailingRomanStage(normalized);
     if (base) {
-      allSet.add(base);
+      allNames.push({ text: base, isGerman });
     }
   }
 
-  return {
-    fullNames: [...fullSet],
-    allNames: [...allSet],
-    romanStages,
-  };
+  return { fullNames, allNames, romanStages };
 }
 
 function matchesNameTokens(
@@ -1231,7 +1246,7 @@ function matchesNameTokens(
 }
 
 function matchNameCandidates(
-  candidates: readonly string[],
+  candidates: readonly NameCandidate[],
   normalizedQuery: string,
   tokens: readonly string[],
   explicitRomanStage: string | undefined,
@@ -1239,7 +1254,7 @@ function matchNameCandidates(
   const requireEndBoundary = explicitRomanStage !== undefined;
 
   for (const candidate of candidates) {
-    if (candidate === normalizedQuery) {
+    if (candidate.text === normalizedQuery) {
       return "exactName";
     }
   }
@@ -1261,7 +1276,7 @@ function matchNameCandidates(
         normalizedQuery,
         requireEndBoundary,
       ).contains ||
-      matchesNameTokens(candidate, tokens, explicitRomanStage)
+      matchesNameTokens(candidate.text, tokens, explicitRomanStage)
     ) {
       return "nameContains";
     }
@@ -1269,67 +1284,37 @@ function matchNameCandidates(
   return undefined;
 }
 
-function collectVariantMechanicStrings(
+function collectVariantFullText(
   variant: SupportDefinition,
-): readonly string[] {
-  const mechanics = [...variant.addsProduces, ...variant.addsConsumes];
-  return [...new Set(mechanics.flatMap(getMechanicSearchTerms))];
-}
-
-function collectVariantFullTextParts(
-  variant: SupportDefinition,
-  locale: SupportedLocale,
-  mechanicStrings: readonly string[],
   normalizedFamily: string,
-): string[] {
-  const parts: string[] = [normalizeSearchText(variant.name)];
-  if (normalizedFamily) {
-    parts.push(normalizedFamily);
-  }
-  const enName = normalizeSearchText(variant.localizedName.en);
-  if (enName) {
-    parts.push(enName);
-  }
-  const localizedName = resolveLocalizedText(variant.localizedName, locale);
-  if (localizedName) {
-    parts.push(normalizeSearchText(localizedName));
-  }
-  if (variant.localizedName.de) {
-    parts.push(normalizeSearchText(variant.localizedName.de));
-  }
-  parts.push(normalizeSearchText(variant.description));
-  if (variant.localizedDescription) {
-    parts.push(normalizeSearchText(variant.localizedDescription.en));
-    if (variant.localizedDescription.de) {
-      parts.push(normalizeSearchText(variant.localizedDescription.de));
-    }
-  }
-  parts.push(normalizeSearchText(variant.tagString));
-  for (const tag of variant.tags) {
-    parts.push(normalizeSearchText(tag));
-  }
-  for (const effect of variant.effects) {
-    parts.push(normalizeSearchText(effect.label));
-  }
-  for (const drawback of variant.drawbacks) {
-    parts.push(normalizeSearchText(drawback.label));
-  }
-  for (const mechanicText of mechanicStrings) {
-    parts.push(mechanicText);
-  }
-  if (variant.feelSummary) {
-    parts.push(normalizeSearchText(variant.feelSummary.en));
-    if (variant.feelSummary.de) {
-      parts.push(normalizeSearchText(variant.feelSummary.de));
-    }
-  }
-  if (variant.curatedNotes) {
-    parts.push(normalizeSearchText(variant.curatedNotes.en));
-    if (variant.curatedNotes.de) {
-      parts.push(normalizeSearchText(variant.curatedNotes.de));
-    }
-  }
-  return parts;
+): { readonly english: string; readonly german: string } {
+  const { localizedName, localizedDescription, feelSummary, curatedNotes } = variant;
+  const join = (parts: readonly (string | undefined)[]) =>
+    parts
+      .filter((part) => part !== undefined)
+      .map(normalizeSearchText)
+      .join(" ");
+  return {
+    english: join([
+      variant.name,
+      normalizedFamily,
+      localizedName.en,
+      variant.description,
+      localizedDescription?.en,
+      variant.tagString,
+      ...variant.tags,
+      ...variant.effects.map((effect) => effect.label),
+      ...variant.drawbacks.map((drawback) => drawback.label),
+      feelSummary?.en,
+      curatedNotes?.en,
+    ]),
+    german: join([
+      localizedName.de,
+      localizedDescription?.de,
+      feelSummary?.de,
+      curatedNotes?.de,
+    ]),
+  };
 }
 
 interface VariantSearchEvaluation {
@@ -1383,15 +1368,9 @@ function evaluateVariantSearchMatch(
     };
   }
 
-  const mechanicStrings = collectVariantMechanicStrings(variant);
+  const mechanics = [...variant.addsProduces, ...variant.addsConsumes];
   if (!hasConflictingRomanStage) {
-    const mechanicJoined = mechanicStrings.join(" ");
-    const matchesMechanic =
-      mechanicStrings.some((candidate) => candidate.includes(normalizedQuery)) ||
-      (tokens.length > 1 &&
-        mechanicJoined.length > 0 &&
-        tokens.every((token) => mechanicJoined.includes(token)));
-    if (matchesMechanic) {
+    if (tokens.every((token) => matchesMechanicName(mechanics, token, locale))) {
       return {
         kind: "mechanic",
         rank: SEARCH_MATCH_KIND_RANK.mechanic,
@@ -1414,15 +1393,9 @@ function evaluateVariantSearchMatch(
     return undefined;
   }
 
-  const fullTextParts = collectVariantFullTextParts(
-    variant,
-    locale,
-    mechanicStrings,
-    normalizedFamily,
-  );
-  const variantHaystack = fullTextParts.join(" ");
+  const fullText = collectVariantFullText(variant, normalizedFamily);
   const haystackWords = new Set(
-    variantHaystack.split(/[^a-z0-9äöüß]+/).filter(Boolean),
+    `${fullText.english} ${fullText.german}`.split(/[^a-z0-9äöüß]+/).filter(Boolean),
   );
   const matchesAllTokens = tokens.every((token, index) => {
     const isRomanStageToken =
@@ -1432,7 +1405,11 @@ function evaluateVariantSearchMatch(
     if (token.length === 1 || isRomanStageToken) {
       return haystackWords.has(token);
     }
-    return variantHaystack.includes(token);
+    return (
+      fullText.english.includes(token) ||
+      includesInGermanText(fullText.german, token) ||
+      matchesMechanicName(mechanics, token, locale)
+    );
   });
 
   if (matchesAllTokens) {
@@ -3813,7 +3790,7 @@ export function exploreCompatibleSupports(
     const familyNameKind =
       hasActiveSearch && normalizedFamily
         ? matchNameCandidates(
-            [normalizedFamily],
+            [{ text: normalizedFamily, isGerman: false }],
             normalizedSearchQuery,
             searchTokens,
             explicitSearchRomanStage,
