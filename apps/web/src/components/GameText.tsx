@@ -2,17 +2,20 @@ import {
   buildSkillNameIndex,
   getDisplayName,
   resolveLocalizedText,
+  segmentGermanStatText,
   segmentSkillNames,
   type DescribedSkill,
   type LocalizedNamedEntity,
   type NamedSkill,
   type SkillDefinition,
   type SkillNameIndex,
+  type StatTextSegment,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import { createContext, Fragment, useContext, useMemo, type ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
-import { IngameKeywordText } from "./IngameKeywordTooltip";
+import type { GermanStatTexts } from "../i18n/stat-texts";
+import { IngameKeywordTerm, IngameKeywordText } from "./IngameKeywordTooltip";
 import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
 import { InfoTrigger, type InfoTriggerTone } from "./ui";
 
@@ -200,7 +203,71 @@ export function GameText({
   readonly ownSkillId?: string;
 }) {
   const index = useContext(SkillNamesContext);
-  return segmentSkillNames(text, index, ownSkillId).map((segment, position) => (
+  return (
+    <GameTextSegments
+      segments={segmentSkillNames(text, index, ownSkillId)}
+      locale={locale}
+      tone={tone}
+    />
+  );
+}
+
+/** German stat lines of the loaded passive tree. */
+export const GermanStatTextsContext = createContext<GermanStatTexts | undefined>(undefined);
+
+const GRANT_LINE_RE = /^Grants Skill: (.+)$/;
+
+/**
+ * Stat line of a passive in the chosen language. Takes the English line, which stays as it is if the
+ * game has no certain German counterpart.
+ */
+export function PassiveStatText({
+  stat,
+  locale,
+  tone = "brass",
+}: {
+  readonly stat: string;
+  readonly locale: SupportedLocale;
+  readonly tone?: InfoTriggerTone;
+}) {
+  const index = useContext(SkillNamesContext);
+  const german = useContext(GermanStatTextsContext)?.[stat];
+  if (locale === "de") {
+    if (german !== undefined) {
+      return (
+        <GameTextSegments
+          segments={segmentGermanStatText(german, stat, index)}
+          locale={locale}
+          tone={tone}
+        />
+      );
+    }
+    const granted = GRANT_LINE_RE.exec(stat)?.[1];
+    if (granted !== undefined) {
+      return (
+        <>
+          Gewährt Fertigkeit: <GrantedSkillName name={granted} locale={locale} />
+        </>
+      );
+    }
+  }
+  return (
+    <span lang="en">
+      <GameText text={stat} locale={locale} tone={tone} />
+    </span>
+  );
+}
+
+function GameTextSegments({
+  segments,
+  locale,
+  tone,
+}: {
+  readonly segments: readonly StatTextSegment[];
+  readonly locale: SupportedLocale;
+  readonly tone: InfoTriggerTone;
+}) {
+  return segments.map((segment, position) => (
     <Fragment key={position}>
       {segment.kind === "skill" ? (
         <SkillNameTrigger named={segment.named} locale={locale} tone={tone}>
@@ -210,6 +277,15 @@ export function GameText({
         <DescribedSkillTrigger described={segment.described} locale={locale} tone={tone}>
           {segment.text}
         </DescribedSkillTrigger>
+      ) : segment.kind === "term" ? (
+        <IngameKeywordTerm
+          keywordId={segment.keywordId}
+          locale={locale}
+          messages={getUiMessages(locale)}
+          tone={tone}
+        >
+          {segment.text}
+        </IngameKeywordTerm>
       ) : segment.kind === "unknownSkill" ? (
         segment.text
       ) : (

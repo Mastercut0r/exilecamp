@@ -224,7 +224,7 @@ describe("PassiveRoutePanel", () => {
         document.querySelector(
           `[data-testid="passive-notable-tooltip-${wolf}"]`,
         )?.textContent,
-      ).toContain("Penetrates 12%");
+      ).toContain("durchdringt 12%");
       await act(async () => stop.blur());
     }
     await render(withMarks(MUST, ["Frozen Claw"]));

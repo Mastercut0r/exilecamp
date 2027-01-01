@@ -23,9 +23,10 @@ import {
   getPassivePlannerCopy,
   type ReasonContext,
 } from "../i18n/passive-planner";
+import { quoteStatText } from "../i18n/stat-texts";
 import type { PassiveDiscovery } from "../state/passive-discovery";
 import type { PassiveAlternativesView } from "../state/use-passive-alternatives";
-import { GameText } from "./GameText";
+import { PassiveStatText } from "./GameText";
 import {
   PassiveEnemyStates,
   PassiveNotableBadge,
@@ -120,7 +121,8 @@ export function buildPassiveCardView({
   const skillNames = [...skillNameBySlotId]
     .filter(([slotId]) => slotIds.has(slotId))
     .map(([, name]) => name);
-  const context: ReasonContext = { locale, skillNames, skillNameBySlotId };
+  const { germanStatTexts } = tree.dataset;
+  const context: ReasonContext = { locale, skillNames, skillNameBySlotId, germanStatTexts };
 
   const describeConflicts = (goals: readonly string[] = []) =>
     goals.map((goal) =>
@@ -134,7 +136,7 @@ export function buildPassiveCardView({
     enemyStates,
   }: Pick<PassiveFit, "enemyStates">) =>
     enemyStates.map((state) =>
-      describeEnemyState(state, node.stats, skillNameBySlotId, locale),
+      describeEnemyState(state, node.stats, skillNameBySlotId, locale, germanStatTexts),
     );
 
   const damageGains = gainSource
@@ -145,6 +147,7 @@ export function buildPassiveCardView({
         skillNameBySlotId,
         gainSource.takenNodeIds.has(nodeId),
         locale,
+        germanStatTexts,
       ),
     );
 
@@ -168,7 +171,9 @@ export function buildPassiveCardView({
       ...(drawbackStatIndexes.length > 0 && !notes?.drawback
         ? {
             drawback: copy.drawback(
-              drawbackStatIndexes.map((index) => node.stats[index]!),
+              drawbackStatIndexes.map((index) =>
+                quoteStatText(node.stats[index]!, locale, germanStatTexts),
+              ),
             ),
           }
         : {}),
@@ -460,8 +465,7 @@ function PassiveDiscoveryCardComponent({
         />
       )}
 
-      {/* Stats are only available in English so far (#207). */}
-      <ul lang="en" className="space-y-0.5 text-xs leading-relaxed text-ink-secondary">
+      <ul className="space-y-0.5 text-xs leading-relaxed text-ink-secondary">
         {node.stats.map((stat, index) => (
           <li
             key={index}
@@ -469,8 +473,8 @@ function PassiveDiscoveryCardComponent({
               drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined
             }
           >
-            <GameText
-              text={stat}
+            <PassiveStatText
+              stat={stat}
               locale={locale}
               tone={drawbackStatIndexes.includes(index) ? "crimson" : "brass"}
             />

@@ -5,6 +5,7 @@ import {
   buildPassiveTreeIndex,
   createProfilePlausibilityCatalogIndex,
   setAscendancyPick,
+  stripStatTextMarks,
   updateBuildPlanMeta,
   type BuildPlan,
   type PassiveTreeIndex,
@@ -209,7 +210,7 @@ describe("comparison of ascendancies (#321)", () => {
     const others = find("ascendancy-card-Shaman")!.querySelector('[data-testid="ascendancy-other-nodes"]')!;
     expect(others.querySelector("summary")!.textContent).toBe("Ohne Nutzen für deinen Build");
     const unused = others.querySelector('[data-status="noFit"]')!;
-    expect(unused.querySelector("ul[lang=en]")!.textContent!.length).toBeGreaterThan(5);
+    expect(unused.querySelector("ul")!.textContent!.length).toBeGreaterThan(5);
     expect(unused.querySelector("details")).toBeNull();
   });
 
@@ -232,14 +233,14 @@ describe("comparison of ascendancies (#321)", () => {
       scope.querySelector<HTMLElement>("[data-testid='skill-name-trigger-Apocalypse']")!;
 
     const line = [...node.querySelectorAll("li")].find(
-      ({ textContent }) => textContent === "Grants Skill: Apocalypse",
+      ({ textContent }) => textContent === "Gewährt Fertigkeit: Apokalypse",
     )!;
     await expectExplained(triggerIn(line));
     await expectExplained(triggerIn(node.querySelector("[data-testid='ascendancy-granted-skill']")!));
 
     await click(node.querySelector<HTMLElement>("[data-testid^='passive-notable-trigger-']")!);
     const card = document.querySelector("[data-testid^='passive-notable-tooltip-']")!;
-    expect(card.textContent).toContain("Grants Skill: Apocalypse");
+    expect(card.textContent).toContain("Gewährt Fertigkeit: Apokalypse");
     await click(triggerIn(card));
     expect(tooltips()).toHaveLength(1);
     expect(card.isConnected).toBe(true);
@@ -252,12 +253,14 @@ describe("comparison of ascendancies (#321)", () => {
       await renderPanel(
         updateBuildPlanMeta(withoutAscendancy, { className: name, ascendancyName: null }),
       );
-      for (const line of host.querySelectorAll("ul[lang=en] > li")) {
-        const text = line.textContent!;
-        if (text.startsWith("Grants Skill: ") && !line.querySelector("button")) plain.add(text);
+      for (const line of host.querySelectorAll('[data-testid^="ascendancy-node-"] ul > li')) {
+        // Skills without data keep their English name.
+        const name = /^Gewährt Fertigkeit: (.+)$/.exec(line.textContent!)?.[1];
+        if (name && !line.querySelector("button")) plain.add(`Grants Skill: ${name}`);
       }
     }
     expect([...plain].filter((line) => POE2_TREE.grantedSkills![line])).toEqual([]);
+    expect(plain.size).toBeGreaterThan(0);
     expect(plain.size).toBeLessThan(10);
   });
 
@@ -518,6 +521,23 @@ describe("change of class or ascendancy in the profile (#321)", () => {
     expect(loadTree).not.toHaveBeenCalled();
   });
 
+  it("shows the lines of the planned nodes in German (#207)", async () => {
+    const { id, stats } = tree.dataset.nodes.find(
+      (node) =>
+        node.ascendancyName === "Oracle" &&
+        node.ascendancyNotable &&
+        !node.choices &&
+        stripStatTextMarks(tree.dataset.germanStatTexts?.[node.stats[0]!] ?? "") !== "",
+    )!;
+    await renderProfile(setAscendancyPick(oracle, id));
+    await select("profile-build-ascendancy", "Shaman");
+    await click(find(`passive-notable-trigger-${id}`)!);
+    const tooltip = document.querySelector(`[data-testid="passive-notable-tooltip-${id}"]`)!;
+    expect(tooltip.textContent).toContain(
+      stripStatTextMarks(tree.dataset.germanStatTexts![stats[0]!]!),
+    );
+  });
+
   it("asks before planned nodes drop out, for ascendancy and class", async () => {
     await renderProfile(setAscendancyPick(oracle, PATHS));
     const field = await select("profile-build-ascendancy", "Shaman");
@@ -527,7 +547,7 @@ describe("change of class or ascendancy in the profile (#321)", () => {
     await click(find(`passive-notable-trigger-${PATHS}`)!);
     expect(
       document.querySelector("[data-testid^='skill-name-trigger-']")!.textContent,
-    ).toBe("Moment of Vulnerability");
+    ).toBe("Moment der Verwundbarkeit");
     await click(buttonWith("Nicht wechseln"));
     expect(document.activeElement).toBe(field);
     expect(build.meta.ascendancyName).toBe("Oracle");

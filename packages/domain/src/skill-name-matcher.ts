@@ -72,6 +72,75 @@ export function buildSkillNameIndex(
   };
 }
 
+const MARKED_TERM_RE = /\[([^|\]]+)\|([^\]]+)\]/g;
+
+/** Plain text of a line in `GeneratedTreeDataset.germanStatTexts`. */
+export const stripStatTextMarks = (text: string): string =>
+  text.replace(MARKED_TERM_RE, "$2");
+
+export type StatTextSegment =
+  | SkillNameSegment
+  /** Term that the glossary of the game explains. */
+  | { readonly kind: "term"; readonly text: string; readonly keywordId: string };
+
+/** Endings that a German name takes in a sentence, e.g. "des Arkanen Blitzes". */
+const GERMAN_ENDINGS = "(?:e[mnrs]?|n|s)?";
+
+/**
+ * Splits a German line of `germanStatTexts` at its marked terms and at the skills that `english`, the
+ * same line in English, names. A skill whose German name is not in the text stays plain text.
+ */
+export function segmentGermanStatText(
+  german: string,
+  english: string,
+  index: SkillNameIndex,
+): readonly StatTextSegment[] {
+  let text = "";
+  let cursor = 0;
+  const found: { start: number; segment: StatTextSegment }[] = [];
+  for (const match of german.matchAll(MARKED_TERM_RE)) {
+    text += german.slice(cursor, match.index);
+    const [, keywordId, label] = match as unknown as readonly [string, string, string];
+    found.push({ start: text.length, segment: { kind: "term", text: label, keywordId } });
+    text += label;
+    cursor = match.index + match[0].length;
+  }
+  text += german.slice(cursor);
+
+  for (const named of segmentSkillNames(english, index)) {
+    if (named.kind !== "skill" && named.kind !== "describedSkill") continue;
+    const entity =
+      named.kind === "describedSkill"
+        ? named.described
+        : (named.named.skill.secondarySkills?.find(
+            ({ name }) => name === named.named.partName,
+          ) ?? named.named.skill);
+    const name = entity.localizedName?.de;
+    if (!name) continue;
+    const words = name.split(" ").map((word) => escapeRegExp(word) + GERMAN_ENDINGS);
+    const match = new RegExp(`(?<![\\p{L}\\p{N}])${words.join(" ")}(?![\\p{L}\\p{N}])`, "u").exec(text);
+    if (!match) continue;
+    const start = match.index;
+    const end = start + match[0].length;
+    // The name of a skill may contain a term ("Herold der Asche").
+    for (let i = found.length - 1; i >= 0; i -= 1) {
+      const other = found[i]!;
+      if (other.start < end && other.start + other.segment.text.length > start) found.splice(i, 1);
+    }
+    found.push({ start, segment: { ...named, text: match[0] } });
+  }
+
+  const segments: StatTextSegment[] = [];
+  cursor = 0;
+  for (const { start, segment } of found.sort((a, b) => a.start - b.start)) {
+    if (start > cursor) segments.push({ kind: "text", text: text.slice(cursor, start) });
+    segments.push(segment);
+    cursor = start + segment.text.length;
+  }
+  if (cursor < text.length) segments.push({ kind: "text", text: text.slice(cursor) });
+  return segments;
+}
+
 function toSegment(text: string, found: NamedSkill | DescribedSkill): SkillNameSegment {
   return "skill" in found
     ? { kind: "skill", text, named: found }
