@@ -44,13 +44,13 @@ import { skillMatchesFocusTag } from "./skill-discovery.js";
 
 /**
  * Like `PassiveVerdictKind`, with two differences:
- * - `useful`: helps all the time, but the build is not made for it, e.g. less damage taken.
+ * - `useful` also covers defence that is no goal of the build, e.g. less damage taken. It has to help
+ *   all the time.
  * - `open` instead of `unknown`: the planner cannot judge the notable. Only notables without an entry
  *   in `data/curated/passives.yaml` end up here, e.g. after a patch. That is no downside.
  */
 export type AscendancyNodeStatus =
   | Exclude<PassiveVerdictKind, "unknown">
-  | "useful"
   | "open";
 
 /**
