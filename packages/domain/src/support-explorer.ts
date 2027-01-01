@@ -22,7 +22,7 @@ import {
   type SupportedLocale,
 } from "./i18n.js";
 import { findEffectInputs } from "./effect-inputs.js";
-import { MECHANIC_TAXONOMY } from "./mechanic-taxonomy.js";
+import { getMechanicSearchTerms } from "./mechanic-taxonomy.js";
 import {
   evaluateSupportTargets,
   getEffectiveMetaSocketedSkillTypes,
@@ -1272,23 +1272,8 @@ function matchNameCandidates(
 function collectVariantMechanicStrings(
   variant: SupportDefinition,
 ): readonly string[] {
-  const values = new Set<string>();
-  for (const mechanic of [...variant.addsProduces, ...variant.addsConsumes]) {
-    values.add(normalizeSearchText(mechanic));
-    const entry = MECHANIC_TAXONOMY[mechanic];
-    if (entry) {
-      const enLabel = normalizeSearchText(entry.label.en);
-      if (enLabel) values.add(enLabel);
-      if (entry.label.de) {
-        const deLabel = normalizeSearchText(entry.label.de);
-        if (deLabel) values.add(deLabel);
-      }
-      for (const alias of entry.searchAliases) {
-        values.add(normalizeSearchText(alias));
-      }
-    }
-  }
-  return [...values];
+  const mechanics = [...variant.addsProduces, ...variant.addsConsumes];
+  return [...new Set(mechanics.flatMap(getMechanicSearchTerms))];
 }
 
 function collectVariantFullTextParts(

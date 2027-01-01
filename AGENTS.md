@@ -22,7 +22,7 @@
 - **Keine Phantom-Dependencies:** Jedes Package deklariert alle genutzten `dependencies` und `devDependencies` explizit in seiner eigenen `package.json` (z. B. `vitest` in jedem getesteten Package).
 - **Strict TypeScript & Tests:** Gemeinsame Basis `tsconfig.base.json` (`strict`, `noUncheckedIndexedAccess`, `verbatimModuleSyntax`). In Vitest-Tests `describe`, `it`, `expect` explizit aus `"vitest"` importieren (kein `vitest/globals`).
 - **Mehrsprachigkeit (i18n):** Englisch (`en`) ist verpflichtende Basissprache, Deutsch (`de`) ist die erste alternative Sprache (`LocalizedText` + `resolveLocalizedText` aus `@poe2-planner/domain`). Kuratierte Texte in `data/curated/*.yaml` pflegen `en` immer und `de` nach Möglichkeit mit.
-- **Deutsche Spielbegriffe:** Maßgeblich sind die Namen in `data/generated/keywords.json`, z. B. „Rausch“ (Rage), „Widerstands-Ladung“ und „Energie-Ladung“. `german-terms.test.ts` meldet die früheren Namen. Die Suche im Support-Labor findet sie weiter über `searchAliases` in `mechanic-taxonomy.ts`. „Wut“ heißt im Spiel nur *Fury* von *Savage Fury*.
+- **Deutsche Spielbegriffe:** Maßgeblich sind die Namen in `data/generated/keywords.json`, z. B. „Rausch“ (Rage), „Widerstands-Ladung“ und „Energie-Ladung“. `german-terms.test.ts` meldet die früheren Namen. Die Suchen nach Skills und Supports finden sie weiter über `searchAliases` in `mechanic-taxonomy.ts`, der gemeinsamen Quelle aller Suchnamen. „Wut“ heißt im Spiel nur *Fury* von *Savage Fury*.
 - **Zeilenenden:** `.gitattributes` normiert Textdateien auf `LF`.
 
 ## Bekannte PoB2-Daten-Fallstricke (verifiziert gegen PoE 2 `1.0`)
