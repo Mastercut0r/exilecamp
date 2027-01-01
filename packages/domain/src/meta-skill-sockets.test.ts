@@ -395,3 +395,27 @@ describe("meta-skill-sockets against PoE 2 generated datasets", () => {
     expect(pounceExplore.behaviorNote?.de).toContain("Überschreibt");
   });
 });
+
+describe("search by the German names of mechanics (#409)", () => {
+  it("finds the same socketable skills as the English name", () => {
+    const castOnCrit = SKILLS_DATASET.skills.find(
+      ({ name }) => name === "Cast on Critical",
+    )!;
+    const search = (searchQuery: string, locale: "en" | "de") =>
+      exploreCompatibleMetaSocketSkills(castOnCrit, SKILLS_DATASET.skills, {
+        searchQuery,
+        locale,
+      }).skills.map(({ skill }) => skill);
+
+    const freezing = exploreCompatibleMetaSocketSkills(castOnCrit, SKILLS_DATASET.skills)
+      .skills.map(({ skill }) => skill)
+      .filter(({ produces, consumes }) => [...produces, ...consumes].includes("Freeze"));
+    expect(freezing.length).toBeGreaterThan(0);
+    for (const locale of ["en", "de"] as const) {
+      expect(search("Einfrieren", locale)).toEqual(
+        expect.arrayContaining(freezing),
+      );
+      expect(search("einfrieren quatsch", locale)).toEqual([]);
+    }
+  });
+});

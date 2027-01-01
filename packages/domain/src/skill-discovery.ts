@@ -6,6 +6,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
 import {
   getSkillBoardCategory,
   isSpiritBoardSkill,
@@ -964,6 +965,7 @@ function getRoleAffinityScore(skill: SkillDefinition, role: SkillRole): number {
 function matchesSearchQuery(
   skill: SkillDefinition,
   rawQuery: string,
+  locale: SupportedLocale,
 ): boolean {
   const tokens = rawQuery
     .trim()
@@ -972,6 +974,7 @@ function matchesSearchQuery(
     .filter((token) => token.length > 0);
   if (tokens.length === 0) return true;
 
+  const mechanics = [...skill.produces, ...skill.consumes];
   const haystack = [
     skill.name,
     skill.localizedName.en,
@@ -980,14 +983,17 @@ function matchesSearchQuery(
     skill.tagString,
     ...skill.tags,
     ...skill.weaponRequirements,
-    ...skill.produces,
-    ...skill.consumes,
+    ...mechanics,
     skill.description,
   ]
     .join(" ")
     .toLowerCase();
 
-  return tokens.every((token) => haystack.includes(token));
+  return tokens.every(
+    (token) =>
+      haystack.includes(token) ||
+      matchesGermanMechanicName(mechanics, token, locale),
+  );
 }
 
 /**
@@ -1021,7 +1027,7 @@ export function filterAndRankSkills(
     if (archetype && !archetype.matches(skill)) continue;
     if (subform && !subform.matches(skill)) continue;
     if (damageType && !hasTag(skill, damageType)) continue;
-    if (searchQuery.length > 0 && !matchesSearchQuery(skill, searchQuery)) {
+    if (searchQuery.length > 0 && !matchesSearchQuery(skill, searchQuery, locale)) {
       continue;
     }
 

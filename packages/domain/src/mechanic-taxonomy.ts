@@ -325,3 +325,42 @@ export function getMechanicSummary(
     MECHANIC_TAXONOMY[mechanic].summary.en
   );
 }
+
+/** German names a search finds the mechanic by, in lower case, including the former ones. */
+function getGermanMechanicNames(mechanic: MechanicTag): readonly string[] {
+  const { label, searchAliases } = MECHANIC_TAXONOMY[mechanic];
+  return [label.de ?? "", ...searchAliases]
+    .filter((name) => name.length > 0)
+    .map((name) => name.toLowerCase());
+}
+
+/**
+ * All names a search finds the mechanic by, in lower case: tag, English name, German names.
+ * Every search over mechanics takes its names from here or from `matchesGermanMechanicName`.
+ */
+export function getMechanicSearchTerms(mechanic: MechanicTag): readonly string[] {
+  return [
+    mechanic.toLowerCase(),
+    MECHANIC_TAXONOMY[mechanic].label.en.toLowerCase(),
+    ...getGermanMechanicNames(mechanic),
+  ];
+}
+
+/**
+ * Whether a lower-case search word is the German name of one of the mechanics, or a word of it.
+ * It never matches inside a word, otherwise "stun" finds "Rüstungsbruch". Unfinished words count
+ * in German only, so that "behind" does not find "Behinderung" in the English app.
+ */
+export function matchesGermanMechanicName(
+  mechanics: readonly MechanicTag[],
+  searchWord: string,
+  locale: SupportedLocale,
+): boolean {
+  return mechanics.some((mechanic) =>
+    getGermanMechanicNames(mechanic).some((name) =>
+      [name, ...name.split("-")].some((word) =>
+        locale === "de" ? word.startsWith(searchWord) : word === searchWord,
+      ),
+    ),
+  );
+}

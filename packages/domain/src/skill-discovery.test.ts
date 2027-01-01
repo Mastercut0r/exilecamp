@@ -10,6 +10,8 @@ import {
   getSkillArchetypeOptions,
   isRangedAttackSkill,
   skillMatchesFocusTag,
+  MECHANIC_TAGS,
+  MECHANIC_TAXONOMY,
   type RangedAttackClassificationInput,
 } from "./index.js";
 
@@ -731,5 +733,51 @@ describe("Ranged Attack Classification (real PoE 2 skills.json)", () => {
     // Unfiltered discovery returns the complete catalog
     const allResults = filterAndRankSkills(allSkills, { archetypeId: "all" });
     expect(allResults).toHaveLength(allSkills.length);
+  });
+});
+
+describe("search by the names of mechanics (#409)", () => {
+  const search = (searchQuery: string, locale: "en" | "de") =>
+    new Set(
+      filterAndRankSkills(allSkills, { searchQuery, locale }).map(
+        ({ skill }) => skill.id,
+      ),
+    );
+
+  it.each(MECHANIC_TAGS)("finds every skill with %s by its German names", (mechanic) => {
+    const expected = allSkills
+      .filter(({ produces, consumes }) =>
+        [...produces, ...consumes].includes(mechanic),
+      )
+      .map(({ id }) => id);
+    const { label, searchAliases } = MECHANIC_TAXONOMY[mechanic];
+    for (const name of [label.de!, ...searchAliases]) {
+      for (const locale of ["en", "de"] as const) {
+        const found = search(name, locale);
+        expect(expected.filter((id) => !found.has(id))).toEqual([]);
+      }
+    }
+  });
+
+  it("finds the same skills by English words as by plain text", () => {
+    for (const word of ["stun", "rage", "charge", "behind", "wide", "end", "ignite"]) {
+      const plain = allSkills.filter((skill) =>
+        [
+          skill.name,
+          skill.localizedName.de ?? "",
+          skill.gemType,
+          skill.tagString,
+          ...skill.tags,
+          ...skill.weaponRequirements,
+          ...skill.produces,
+          ...skill.consumes,
+          skill.description,
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(word),
+      );
+      expect([...search(word, "en")].sort()).toEqual(plain.map(({ id }) => id).sort());
+    }
   });
 });
