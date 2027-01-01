@@ -33,6 +33,7 @@ import {
 import { assessSurvival, type SurvivalFit } from "./passive-survival.js";
 import {
   createPassiveVerdicts,
+  isLastingDefence,
   type PassiveVerdict,
   type PassiveVerdictKind,
 } from "./passive-verdict.js";
@@ -361,17 +362,8 @@ const isMissingSomething = ({ weapons, topics }: AscendancyGrantedSkill["missing
 // Rating
 // ---------------------------------------------------------------------------
 
-const isHelping = ({ status }: { readonly status: string }) =>
-  status === "fits" || status === "situational";
-
 /** Helps the whole time and costs nothing, just no skill and no goal in particular. */
-const isUseful = ({ verdict, offense, survival, isGeneral }: PassiveRating) =>
-  isGeneral ||
-  (verdict.verdict === "partial" &&
-    survival.status === "fits" &&
-    !isHelping(offense) &&
-    verdict.drawbackStatIndexes.length === 0 &&
-    verdict.conflictsWithGoals.length === 0);
+const isUseful = (rating: PassiveRating) => rating.isGeneral || isLastingDefence(rating);
 
 /**
  * A general stat next to the actual effect says little about an ascendancy notable, e.g. the Movement
@@ -441,7 +433,12 @@ export function assessAscendancyNodes(
   const ratingInput = { ...input, tree };
   const { fits } = assessPassives(ratingInput);
   const survival = assessSurvival(ratingInput).fits;
-  const getVerdict = createPassiveVerdicts({ ...ratingInput, fits, survival });
+  const getVerdict = createPassiveVerdicts({
+    ...ratingInput,
+    fits,
+    survival,
+    isAscendancy: true,
+  });
   const build = collectBuildSkills(input);
 
   return options.map((option): AscendancyNodeFit => {

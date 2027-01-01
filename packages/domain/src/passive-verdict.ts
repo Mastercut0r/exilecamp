@@ -49,7 +49,8 @@ import {
 /**
  * Best first.
  * - `useful`: helps nearly every build, e.g. with more Mana, but no skill and no goal in particular.
- *   Only the search shows it, the suggestions do not (#271).
+ *   Only the search shows it, the suggestions do not (#271). Lasting defence that is no goal of the
+ *   build counts as well, and the suggestions list it under the same name (#393).
  * - `unknown` comes before `noFit`: it may still help, while `noFit` is only given when something the
  *   passive builds on is proven to be missing.
  */
@@ -99,6 +100,8 @@ export interface PassiveVerdict {
 export interface PassiveVerdictInput extends AssessPassivesInput {
   readonly fits: ReadonlyMap<number, PassiveFit>;
   readonly survival: ReadonlyMap<number, SurvivalFit>;
+  /** Ascendancies also weigh granted skills, so `ascendancy-fit.ts` names lasting defence itself. */
+  readonly isAscendancy?: boolean;
 }
 
 /**
@@ -603,6 +606,41 @@ function assessNode(
   };
 }
 
+interface RatedPassive {
+  readonly verdict: PassiveVerdict;
+  readonly offense: Pick<PassiveFit, "status">;
+  readonly survival: Pick<SurvivalFit, "status">;
+}
+
+/** Improves survival the whole time and costs nothing, just no skill and no goal in particular. */
+export const isLastingDefence = ({ verdict, offense, survival }: RatedPassive): boolean =>
+  verdict.verdict === "partial" &&
+  survival.status === "fits" &&
+  offense.status !== "fits" &&
+  offense.status !== "situational" &&
+  verdict.drawbackStatIndexes.length === 0 &&
+  verdict.conflictsWithGoals.length === 0;
+
+/** That the profile names no such goal takes nothing away from a passive that helps any build. */
+const NO_GOAL_REASONS: ReadonlySet<string> = new Set(["verdict.notYourGoal", "verdict.noGoals"]);
+
+/** Names lasting defence like the suggestions and the ascendancies do (#393). */
+function nameLastingDefence(
+  verdict: PassiveVerdict,
+  offense: PassiveFit,
+  survival: SurvivalFit,
+): PassiveVerdict {
+  // Another line may serve a goal at times.
+  if (survival.matchedGoals.length > 0 || !isLastingDefence({ verdict, offense, survival })) {
+    return verdict;
+  }
+  return {
+    ...verdict,
+    verdict: "useful",
+    reasons: verdict.reasons.filter(({ code }) => !NO_GOAL_REASONS.has(code)),
+  };
+}
+
 /**
  * Joins both ratings into one verdict with reasons. Nodes are judged on demand and only once.
  * `undefined` for anything but notables and keystones of the main tree.
@@ -642,11 +680,12 @@ export function createPassiveVerdicts(
     const offense = input.fits.get(nodeId);
     const survival = input.survival.get(nodeId);
     if (!node || !offense || !survival) return undefined;
-    const verdict = judge(
+    const own = judge(
       resolvePassiveNodeForClass(node, input.buildPlan.meta.className),
       offense,
       survival,
     );
+    const verdict = input.isAscendancy ? own : nameLastingDefence(own, offense, survival);
     cache.set(nodeId, verdict);
     return verdict;
   };
