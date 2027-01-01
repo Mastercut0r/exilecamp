@@ -207,6 +207,54 @@ describe("comparison of ascendancies (#321)", () => {
     expect(unused.querySelector("details")).toBeNull();
   });
 
+  it("explains a granted skill wherever its stat line stands (#382)", async () => {
+    await renderPanel(withoutAscendancy);
+    const node = find(`ascendancy-node-${idOf("Bringer of the Apocalypse", "Shaman")}`)!;
+    const tooltips = () => document.querySelectorAll("[data-testid='granted-skill-tooltip-Apocalypse']");
+    const expectExplained = async (trigger: HTMLElement) => {
+      await click(trigger);
+      expect(tooltips()).toHaveLength(1);
+      const text = tooltips()[0]!.textContent!;
+      expect(text).toContain("Apokalypse");
+      expect(text).toContain("Build Glory by Hitting enemies");
+      expect(text).toContain("Dauer der Apokalypse beträgt 12 Sekunden");
+      await click(trigger);
+      await act(async () => trigger.blur());
+      expect(tooltips()).toHaveLength(0);
+    };
+    const triggerIn = (scope: ParentNode) =>
+      scope.querySelector<HTMLElement>("[data-testid='granted-skill-trigger-Apocalypse']")!;
+
+    const line = [...node.querySelectorAll("li")].find(
+      ({ textContent }) => textContent === "Grants Skill: Apocalypse",
+    )!;
+    await expectExplained(triggerIn(line));
+    await expectExplained(triggerIn(node.querySelector("[data-testid='ascendancy-granted-skill']")!));
+
+    await click(node.querySelector<HTMLElement>("[data-testid^='passive-notable-trigger-']")!);
+    const card = document.querySelector("[data-testid^='passive-notable-tooltip-']")!;
+    expect(card.textContent).toContain("Grants Skill: Apocalypse");
+    await click(triggerIn(card));
+    expect(tooltips()).toHaveLength(1);
+    expect(card.isConnected).toBe(true);
+  });
+
+  it("only leaves skills without data unexplained (#382)", async () => {
+    const plain = new Set<string>();
+    for (const { name, ascendancies } of POE2_CLASSES) {
+      if (ascendancies.length === 0) continue;
+      await renderPanel(
+        updateBuildPlanMeta(withoutAscendancy, { className: name, ascendancyName: null }),
+      );
+      for (const line of host.querySelectorAll("ul[lang=en] > li")) {
+        const text = line.textContent!;
+        if (text.startsWith("Grants Skill: ") && !line.querySelector("button")) plain.add(text);
+      }
+    }
+    expect([...plain].filter((line) => POE2_TREE.grantedSkills![line])).toEqual([]);
+    expect(plain.size).toBeLessThan(10);
+  });
+
   it("gives every node a clear answer (#375)", async () => {
     await renderPanel(withoutAscendancy);
     for (const name of ["Shaman", "Oracle"]) {
@@ -469,6 +517,11 @@ describe("change of class or ascendancy in the profile (#321)", () => {
     const field = await select("profile-build-ascendancy", "Shaman");
     expect(find("ascendancy-lost-nodes")!.textContent).toContain("Konvergierende Wege");
     expect(field.value).toBe("Oracle");
+    // The notice explains granted skills as well.
+    await click(find(`passive-notable-trigger-${PATHS}`)!);
+    expect(
+      document.querySelector("[data-testid^='granted-skill-trigger-']")!.textContent,
+    ).toBe("Moment of Vulnerability");
     await click(buttonWith("Nicht wechseln"));
     expect(document.activeElement).toBe(field);
     expect(build.meta.ascendancyName).toBe("Oracle");

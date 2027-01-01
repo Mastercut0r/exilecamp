@@ -36,6 +36,7 @@ import {
 import { useAscendancyChange } from "../state/use-ascendancy-change";
 import { AscendancyChangeNotice } from "./AscendancyChangeNotice";
 import { AscendancyNode, isSupporting, NotableMention } from "./AscendancyNode";
+import { GrantedSkillsProvider } from "./GrantedSkill";
 import { PassiveNotableBadge } from "./PassiveNotable";
 import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { Button, Callout, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
@@ -159,121 +160,123 @@ export function AscendancyPanel({
 
   return (
     <div ref={panelRef} {...focusProps}>
-      <SectionPanel
-        title={copy.title}
-        titleProps={FOCUS_HEADING}
-        data-testid="ascendancy-panel"
-        bodyClassName="space-y-4"
-      >
-        {names.length === 0 ? (
-          <p className="text-sm text-ink-secondary">{copy.unknownClass}</p>
-        ) : (
-          <>
-            {isComparing && (
-              <p className="max-w-3xl text-sm text-ink-secondary">{copy.compareIntro}</p>
-            )}
-            {hasSkills ? (
-              <p className="text-xs text-ink-secondary">
-                {copy.basis(skillNameBySlotId.size, goals)}
-              </p>
-            ) : (
-              <Callout tone="frost" title={copy.noSkillsTitle} dataTestId="ascendancy-no-skills">
-                <p>{copy.noSkillsText(goals)}</p>
-                <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
-                  {copy.noSkillsAction}
-                </Button>
-              </Callout>
-            )}
-
-            {ungrantedNames.length > 0 && (
-              <Callout
-                tone="crimson"
-                role="status"
-                title={copy.ungrantedTitle}
-                dataTestId="ascendancy-ungranted-skills"
-              >
-                <p>{copy.ungrantedText(ungrantedNames)}</p>
-                <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
-                  {copy.ungrantedAction}
-                </Button>
-              </Callout>
-            )}
-
-            {isComparing ? (
-              <>
-                {chosen && (
-                  <Button size="sm" onClick={() => setComparing(false)}>
-                    {copy.backToPlan}
+      <GrantedSkillsProvider tree={tree} skillsById={skillsById}>
+        <SectionPanel
+          title={copy.title}
+          titleProps={FOCUS_HEADING}
+          data-testid="ascendancy-panel"
+          bodyClassName="space-y-4"
+        >
+          {names.length === 0 ? (
+            <p className="text-sm text-ink-secondary">{copy.unknownClass}</p>
+          ) : (
+            <>
+              {isComparing && (
+                <p className="max-w-3xl text-sm text-ink-secondary">{copy.compareIntro}</p>
+              )}
+              {hasSkills ? (
+                <p className="text-xs text-ink-secondary">
+                  {copy.basis(skillNameBySlotId.size, goals)}
+                </p>
+              ) : (
+                <Callout tone="frost" title={copy.noSkillsTitle} dataTestId="ascendancy-no-skills">
+                  <p>{copy.noSkillsText(goals)}</p>
+                  <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+                    {copy.noSkillsAction}
                   </Button>
-                )}
-                <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
-                  {names.map((name) => (
-                    <SurfaceCard
-                      key={name}
-                      as="article"
-                      aria-labelledby={`ascendancy-${name}`}
-                      data-testid={`ascendancy-card-${name}`}
-                      className="min-w-0 space-y-4"
-                    >
-                      <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3
-                          id={`ascendancy-${name}`}
-                          className="font-display text-base font-semibold text-ink-primary"
-                        >
-                          {name}
-                        </h3>
-                        {name === chosen && (
-                          <span className="text-xs text-ink-secondary">{copy.chosen}</span>
-                        )}
-                      </div>
-                      <NodeLists
-                        views={nodesByName.get(name)!}
-                        locale={locale}
-                        renderNode={(view) => <AscendancyNode view={view} {...nodeProps} />}
-                      />
-                      {name !== chosen && (
-                        <Button
-                          data-choose={name}
-                          fullWidth
-                          onClick={() => void request({ ascendancyName: name })}
-                        >
-                          {copy.choose(name)}
-                        </Button>
-                      )}
-                      {pending?.change.ascendancyName === name && (
-                        <AscendancyChangeNotice
-                          build={build}
-                          pending={pending}
-                          skillsById={skillsById}
+                </Callout>
+              )}
+
+              {ungrantedNames.length > 0 && (
+                <Callout
+                  tone="crimson"
+                  role="status"
+                  title={copy.ungrantedTitle}
+                  dataTestId="ascendancy-ungranted-skills"
+                >
+                  <p>{copy.ungrantedText(ungrantedNames)}</p>
+                  <Button size="sm" className="mt-2" onClick={onGoToMacroBoard}>
+                    {copy.ungrantedAction}
+                  </Button>
+                </Callout>
+              )}
+
+              {isComparing ? (
+                <>
+                  {chosen && (
+                    <Button size="sm" onClick={() => setComparing(false)}>
+                      {copy.backToPlan}
+                    </Button>
+                  )}
+                  <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+                    {names.map((name) => (
+                      <SurfaceCard
+                        key={name}
+                        as="article"
+                        aria-labelledby={`ascendancy-${name}`}
+                        data-testid={`ascendancy-card-${name}`}
+                        className="min-w-0 space-y-4"
+                      >
+                        <div className="flex flex-wrap items-baseline justify-between gap-2">
+                          <h3
+                            id={`ascendancy-${name}`}
+                            className="font-display text-base font-semibold text-ink-primary"
+                          >
+                            {name}
+                          </h3>
+                          {name === chosen && (
+                            <span className="text-xs text-ink-secondary">{copy.chosen}</span>
+                          )}
+                        </div>
+                        <NodeLists
+                          views={nodesByName.get(name)!}
                           locale={locale}
-                          onConfirm={confirm}
-                          onCancel={() => cancelChange(name)}
+                          renderNode={(view) => <AscendancyNode view={view} {...nodeProps} />}
                         />
-                      )}
-                    </SurfaceCard>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <PointPlan
-                build={build}
-                tree={tree}
-                ascendancyName={chosen}
-                views={nodesByName.get(chosen)!}
-                skillsById={skillsById}
-                grantedSkillIds={grantedSkillIds}
-                locale={locale}
-                onUpdateBuild={onUpdateBuild}
-                onAdoptSkill={onAdoptSkill}
-                onCompare={() => setComparing(true)}
-                renderNode={(view, actions) => (
-                  <AscendancyNode view={view} actions={actions} {...nodeProps} />
-                )}
-              />
-            )}
-          </>
-        )}
-      </SectionPanel>
+                        {name !== chosen && (
+                          <Button
+                            data-choose={name}
+                            fullWidth
+                            onClick={() => void request({ ascendancyName: name })}
+                          >
+                            {copy.choose(name)}
+                          </Button>
+                        )}
+                        {pending?.change.ascendancyName === name && (
+                          <AscendancyChangeNotice
+                            build={build}
+                            pending={pending}
+                            skillsById={skillsById}
+                            locale={locale}
+                            onConfirm={confirm}
+                            onCancel={() => cancelChange(name)}
+                          />
+                        )}
+                      </SurfaceCard>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <PointPlan
+                  build={build}
+                  tree={tree}
+                  ascendancyName={chosen}
+                  views={nodesByName.get(chosen)!}
+                  skillsById={skillsById}
+                  grantedSkillIds={grantedSkillIds}
+                  locale={locale}
+                  onUpdateBuild={onUpdateBuild}
+                  onAdoptSkill={onAdoptSkill}
+                  onCompare={() => setComparing(true)}
+                  renderNode={(view, actions) => (
+                    <AscendancyNode view={view} actions={actions} {...nodeProps} />
+                  )}
+                />
+              )}
+            </>
+          )}
+        </SectionPanel>
+      </GrantedSkillsProvider>
     </div>
   );
 }
