@@ -57,7 +57,7 @@ const CONDITIONAL_BUFF_SKILL_TYPES = ["Mark", "HasUsageCondition", "Triggered"];
 /** Damage of these skills is dealt by allies with stats of their own. */
 const MINION_SKILL_TYPES = ["Minion", "CreatesMinion", "CreatesCompanion"];
 /** Damage of these skills is dealt by others, but the buffs are for the player. */
-const PROXY_DAMAGE_SKILL_TYPES = [...MINION_SKILL_TYPES, "SummonsTotem"];
+export const PROXY_DAMAGE_SKILL_TYPES: readonly string[] = [...MINION_SKILL_TYPES, "SummonsTotem"];
 
 function hasAnyType(skill: SkillDefinition, types: readonly string[]): boolean {
   return types.some((type) => skill.skillTypes.includes(type));

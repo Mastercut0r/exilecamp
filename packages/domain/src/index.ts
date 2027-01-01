@@ -13,6 +13,7 @@ export * from "./lunar-blessing-duration.js";
 export * from "./support-explorer.js";
 export * from "./support-gain.js";
 export * from "./kill-explosions.js";
+export * from "./build-effects.js";
 export * from "./damage-gain-sources.js";
 export * from "./support-card-display.js";
 export * from "./support-card-audit.js";

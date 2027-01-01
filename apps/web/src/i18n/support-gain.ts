@@ -272,8 +272,24 @@ export function getSupportGainText(gain: SupportGain, locale: SupportedLocale): 
   const change = gain.areas
     .map((area) => getChangedGainText(area, locale))
     .find((entry) => entry !== undefined);
-  const text = getMainGainText(gain, locale);
-  return change ? `${text} ${change}` : text;
+  return [getMainGainText(gain, locale), change, getCoveredText(gain.coveredBy, locale)]
+    .filter((entry) => entry !== undefined)
+    .join(" ");
+}
+
+/** Names the skills of the build that already do most of what the support does. */
+export function getCoveredText(
+  coveredBy: readonly LocalizedText[] = [],
+  locale: SupportedLocale,
+): string | undefined {
+  if (coveredBy.length === 0) return undefined;
+  const names = new Intl.ListFormat(locale).format(
+    coveredBy.map((name) => resolveLocalizedText(name, locale) ?? name.en),
+  );
+  const isOne = coveredBy.length === 1;
+  return locale === "de"
+    ? `${names} ${isOne ? "deckt" : "decken"} das weitgehend ab.`
+    : `${names} already ${isOne ? "covers" : "cover"} most of this.`;
 }
 
 function getMainGainText(

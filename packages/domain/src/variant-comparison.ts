@@ -14,6 +14,7 @@ import type {
   SupportEffectKind,
   SupportEffectSummary,
 } from "./data-types.js";
+import { collectBuildEffects, findCoveringEffects, type BuildEffect } from "./build-effects.js";
 import type { LocalizedText } from "./i18n.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
 import {
@@ -136,6 +137,13 @@ export interface DamageOrientationProfile {
   readonly reducedBy?: readonly DamageGainSource[];
   /** Extra damage the skill already has, if it noticeably raises `hitMultiplier`. */
   readonly raisedBy?: readonly DamageGainSource[];
+}
+
+/** A support whose effect other skills of the build already cover for the most part. */
+export interface CoveredSupport {
+  readonly supportId: string;
+  readonly supportName: string;
+  readonly coveredBy: readonly LocalizedText[];
 }
 
 export type FeelRating = "slower" | "neutral" | "faster" | "snappy";
@@ -304,6 +312,8 @@ export interface SupportVariantEvaluation {
   readonly controlSynergy: ControlSynergyProfile;
   readonly costsAndTradeoffs: CostsAndTradeoffsProfile;
   readonly buildConflicts: readonly BuildSupportConflict[];
+  /** The same verdict as `SupportGain.coveredBy` on the support cards. */
+  readonly coveredSupports: readonly CoveredSupport[];
 }
 
 export interface VariantComparisonDelta {
@@ -688,6 +698,37 @@ function findOutOfRangeTarget(
   const isOut = ({ reach, targetKind }: TargetSkillProfile) =>
     isOutOfBonusRange(statId, targetKind === "secondary" ? [reach, main.reach] : [reach]);
   return targets.every(isOut) ? targets[0] : undefined;
+}
+
+/** Supports of the variant that other skills of the build cover, in socket order. */
+function findCoveredSupports(
+  skill: SkillDefinition,
+  socketedSkills: readonly SkillDefinition[],
+  supports: readonly SupportDefinition[],
+  effects: readonly BuildEffect[],
+): readonly CoveredSupport[] {
+  if (effects.length === 0) return [];
+  return supports.flatMap((support) => {
+    const { attribution } = evaluateSupportTargets(
+      skill,
+      support,
+      socketedSkills,
+      supports.filter((other) => other.id !== support.id),
+    );
+    const supported = [
+      ...(attribution.supportsMainSkill ? [skill] : []),
+      ...(skill.secondarySkills ?? [])
+        .filter(({ effectId }) => attribution.supportedSecondaryEffectIds?.includes(effectId))
+        .map((entry) => toStandaloneSkill(skill, entry)),
+      ...socketedSkills.filter(({ id }) => attribution.supportedSocketedSkillIds.includes(id)),
+    ];
+    const coveredBy = findCoveringEffects(support, supported, effects).map(
+      ({ source }) => source.name,
+    );
+    return coveredBy.length > 0
+      ? [{ supportId: support.id, supportName: support.name, coveredBy }]
+      : [];
+  });
 }
 
 /**
@@ -1326,13 +1367,33 @@ export function evaluateSupportVariant(
     aftershockScoreBonus;
 
   // Finalize Dimension 4 (Control / Synergy)
+  const coveredSupports = skill
+    ? findCoveredSupports(
+        skill,
+        socketedSkills,
+        resolvedSupports,
+        collectBuildEffects(
+          options.buildContext && {
+            ...options.buildContext,
+            currentSlot: { ...variant, id: options.buildContext.currentSlotId },
+          },
+          supportsById,
+        ),
+      )
+    : [];
+  const coveredIds = new Set(coveredSupports.map(({ supportId }) => supportId));
+  const controlEffectScore = controlEffects.reduce(
+    (sum, { supportId }) => sum + (coveredIds.has(supportId) ? 1 : 2),
+    0,
+  );
   const producesBreakdown = toSortedMechanicContributions(producesMap);
   const consumesBreakdown = toSortedMechanicContributions(consumesMap);
   const addedProduces = producesBreakdown.map((entry) => entry.mechanic);
   const addedConsumes = consumesBreakdown.map((entry) => entry.mechanic);
   const controlScore =
     addedProduces.length * 4 +
-    controlEffects.length * 2 +
+    // As on the support card, a covered effect is worth half.
+    controlEffectScore +
     addedConsumes.length;
 
   // Finalize Dimension 5 (Costs & Trade-offs)
@@ -1412,6 +1473,7 @@ export function evaluateSupportVariant(
       tradeOffCount,
     },
     buildConflicts,
+    coveredSupports,
   };
 }
 

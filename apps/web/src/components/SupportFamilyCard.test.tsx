@@ -16,6 +16,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getUiMessages } from "../i18n/messages";
+import { getCoveredText, getSupportGainText } from "../i18n/support-gain";
 import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
@@ -337,6 +338,31 @@ describe("clear statements instead of doubts (#377)", () => {
   it("states the distances of Longshot and Close Combat", () => {
     for (const text of format("farRangeOnMeleeTarget")) expect(text).toMatch(/3[.,]5 m.* 7 m/);
     for (const text of format("closeRangeOnRangedTarget")) expect(text).toMatch(/1 m.*3[.,]5 m/);
+  });
+});
+
+describe("effects that another skill covers (#329)", () => {
+  const ice = { en: "Herald of Ice", de: "Herold des Eises" };
+  const plague = { en: "Herald of Plague", de: "Herold der Seuche" };
+
+  it("names one or more skills in the language of the app", () => {
+    expect(getCoveredText([], "de")).toBeUndefined();
+    expect(getCoveredText([ice], "de")).toBe("Herold des Eises deckt das weitgehend ab.");
+    expect(getCoveredText([ice, plague], "de")).toBe(
+      "Herold des Eises und Herold der Seuche decken das weitgehend ab.",
+    );
+    expect(getCoveredText([ice], "en")).toBe("Herald of Ice already covers most of this.");
+    expect(getCoveredText([ice, plague], "en")).toBe(
+      "Herald of Ice and Herald of Plague already cover most of this.",
+    );
+  });
+
+  it("adds the sentence to the gain on the card", () => {
+    const gain: SupportGain = { gainClass: "none", areas: [] };
+    const plain = getSupportGainText(gain, "de");
+    expect(getSupportGainText({ ...gain, coveredBy: [ice] }, "de")).toBe(
+      `${plain} Herold des Eises deckt das weitgehend ab.`,
+    );
   });
 });
 

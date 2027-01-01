@@ -37,6 +37,8 @@ function rank(
     readonly focusTags?: readonly string[];
     readonly missingMechanics?: readonly MechanicTag[];
     readonly lineage?: "include";
+    /** Skill of the reference build that is left out. */
+    readonly without?: string;
   } = {},
 ) {
   const skill = skillsById.get(skillId);
@@ -46,7 +48,9 @@ function rank(
     ...REFERENCE_WOLF_BUILD,
     focusTags,
     skillSlots: [
-      ...REFERENCE_WOLF_BUILD.skillSlots.filter((slot) => slot.skillId !== skillId),
+      ...REFERENCE_WOLF_BUILD.skillSlots.filter(
+        (slot) => slot.skillId !== skillId && slot.skillId !== options.without,
+      ),
       { id: "slot-current", role, skillId, variants: [] },
     ],
   };
@@ -110,10 +114,26 @@ describe("support ranking reference cases (#229)", () => {
   });
 
   it("Rule: explosions on death stay a good pick to clear groups (#328)", () => {
-    const position = rank("WolfShred", "clear").of("Frozen Spite");
+    const position = rank("WolfShred", "clear", { without: "HeraldOfIce" }).of("Frozen Spite");
     expect(position).toBeLessThanOrEqual(5);
     // It needs a frozen enemy to die first, so it is no top pick either.
     expect(position).toBeGreaterThan(1);
+  });
+
+  it("Rule: Herald of Ice covers Frozen Spite, so it ranks lower but stays in the list (#329)", () => {
+    const find = (skillId: string, role: SkillFocus, without?: string) => {
+      const result = rank(skillId, role, without ? { without } : {});
+      const group = result.groups.find(({ gemFamily }) => gemFamily === "Frozen Spite")!;
+      return { position: result.of("Frozen Spite"), score: group.recommendationScore };
+    };
+    for (const skillId of ["WolfLunarBlessing", "WolfShred"]) {
+      for (const role of ["payoff", "clear", "setup", "utility"] as const) {
+        const covered = find(skillId, role);
+        const alone = find(skillId, role, "HeraldOfIce");
+        expect(covered.score, `${skillId} ${role}`).toBeLessThan(alone.score);
+        expect(covered.position, `${skillId} ${role}`).toBeGreaterThan(alone.position);
+      }
+    }
   });
 
   it("Calculation: Cooldown Recovery beats Efficiency on Lunar Blessing", () => {
