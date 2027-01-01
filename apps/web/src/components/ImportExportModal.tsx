@@ -70,8 +70,17 @@ export function ImportExportModal({
   const [copyFailed, setCopyFailed] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const exportTextRef = useRef<HTMLTextAreaElement | null>(null);
+  const copyResetTimerRef = useRef<number | null>(null);
   /** Another tab can change the builds while a file is being read. */
   const existingBuildsRef = useRef(existingBuilds);
+
+  useEffect(() => {
+    return () => {
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     existingBuildsRef.current = existingBuilds;
@@ -100,7 +109,13 @@ export function ImportExportModal({
       await navigator.clipboard.writeText(exportedJson);
       setCopyFailed(false);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 1800);
+      if (copyResetTimerRef.current !== null) {
+        window.clearTimeout(copyResetTimerRef.current);
+      }
+      copyResetTimerRef.current = window.setTimeout(() => {
+        copyResetTimerRef.current = null;
+        setCopied(false);
+      }, 1800);
     } catch {
       // No clipboard access (blocked or insecure context): select the text for manual copying.
       setCopied(false);

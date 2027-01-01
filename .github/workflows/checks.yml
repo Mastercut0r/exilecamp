@@ -15,10 +15,14 @@ permissions:
   contents: read
 
 jobs:
-  test:
-    name: Test
+  test-shard:
+    name: Test (${{ matrix.shard }}/3)
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,8 +30,23 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
 
-      - name: Run tests
-        run: pnpm test
+      - name: Run tests (shard ${{ matrix.shard }}/3)
+        run: pnpm test -- --shard=${{ matrix.shard }}/3
+
+  # Branch protection on main requires the exact status check name "Test".
+  test:
+    name: Test
+    needs: test-shard
+    if: always() && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify test shards succeeded
+        run: |
+          if [ "${{ needs.test-shard.result }}" != "success" ]; then
+            echo "Test shards did not succeed (result: ${{ needs.test-shard.result }})."
+            exit 1
+          fi
 
   build:
     name: Typecheck & Build
