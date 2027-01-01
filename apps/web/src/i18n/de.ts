@@ -958,4 +958,10 @@ export const DE_MESSAGES: UiMessages = {
     variantActivatedToastPrefix: "Aktive Variante übernommen:",
     variantActivatedToastSuffix: "– Makro-Board & Kombo-Loop aktualisiert.",
   },
+  footer: {
+    disclaimer:
+      "Nicht verbunden mit, unterstützt, gesponsert oder genehmigt von Grinding Gear Games. Path of Exile 2 sowie alle zugehörigen Inhalte und Assets sind Eigentum von Grinding Gear Games.",
+    licenseLabel: "Quellcode: GPLv3",
+    githubLabel: "GitHub",
+  },
 };

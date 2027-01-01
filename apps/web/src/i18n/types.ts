@@ -746,4 +746,9 @@ export interface UiMessages {
     readonly variantActivatedToastPrefix: string;
     readonly variantActivatedToastSuffix: string;
   };
+  readonly footer: {
+    readonly disclaimer: string;
+    readonly licenseLabel: string;
+    readonly githubLabel: string;
+  };
 }
