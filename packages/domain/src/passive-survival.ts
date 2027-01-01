@@ -3,10 +3,11 @@ import type { ComboCatalog } from "./combo-types.js";
 import type { PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
-  buildPassiveConditionContext,
+  buildSlotProfiles,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
   dedupeConditions,
+  getLockedReason,
   parsePassiveStatLines,
   quoteSituation,
   type BuildConditionContext,
@@ -17,7 +18,9 @@ import {
   type PassiveFitReason,
   type PassiveFitStatus,
 } from "./passive-fit.js";
+import { findReplacingEntry, rateMainTreePassive, type CuratedBuild } from "./curated-passives.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import { collectBuildTraits } from "./passive-reach.js";
 
 // ---------------------------------------------------------------------------
 // Public Contract (#211)
@@ -475,7 +478,12 @@ export function assessSurvival(
   input: AssessSurvivalInput,
 ): AssessSurvivalResult {
   const { tree, buildPlan, catalog } = input;
-  const context = buildPassiveConditionContext(buildPlan, catalog, tree);
+  const { context, slots } = buildSlotProfiles(buildPlan, catalog, tree);
+  const curatedBuild: CuratedBuild = {
+    traits: collectBuildTraits(input),
+    slots,
+    focusTags: buildPlan.focusTags,
+  };
   const selectedGoals = getSelectedSurvivalGoals(buildPlan.focusTags);
   const selectedGoalSet = new Set<string>(selectedGoals);
 
@@ -549,7 +557,23 @@ export function assessSurvival(
       }
     }
 
-    const dedupedConditions = dedupeConditions(allConditions);
+    const entry = findReplacingEntry(tree.dataset, node);
+    const curated =
+      entry &&
+      rateMainTreePassive(entry, node, {}, curatedBuild, getLockedReason(unlockCond)).survival;
+    if (curated) {
+      // The entry covers every line, and `fitsWhen` names the conditions.
+      for (const pillars of [metPillars, situationalPillars, blockedPillars]) pillars.clear();
+      for (const pillar of curated.pillars) {
+        if (curated.status === "fits") metPillars.add(pillar);
+        else if (curated.status === "situational") situationalPillars.add(pillar);
+      }
+      activeLines.length = 0;
+    }
+
+    const dedupedConditions = dedupeConditions(
+      curated ? (unlockCond ? [unlockCond] : []) : allConditions,
+    );
     const unlockBlocked =
       unlockCond !== undefined && unlockCond.state === "missing";
 
@@ -578,6 +602,10 @@ export function assessSurvival(
       status = "unknown";
     } else {
       status = "noFit";
+    }
+    if (curated) {
+      status = curated.status;
+      if (status === "wouldFit") pillars = sortPillars(curated.pillars);
     }
 
     // Determine matched goals (in selectedGoals order), distinguishing permanent vs situational
@@ -660,7 +688,7 @@ export function assessSurvival(
           params: { goal },
         });
       }
-      if (status === "situational") {
+      if (status === "situational" && !curated) {
         // Every active line only works at times here. One that serves a goal comes first.
         const shownLine =
           activeLines.find((line) =>
@@ -679,15 +707,17 @@ export function assessSurvival(
         dedupedConditions.find(
           (c) => c.state === "missing" || c.state === "open",
         );
-      reasons.push({
-        code: "survival.missingCondition",
-        params: {
-          kind: missingCond?.kind ?? "state",
-          ...(missingCond?.value !== undefined
-            ? { value: missingCond.value }
-            : {}),
-        },
-      });
+      if (missingCond || !curated) {
+        reasons.push({
+          code: "survival.missingCondition",
+          params: {
+            kind: missingCond?.kind ?? "state",
+            ...(missingCond?.value !== undefined
+              ? { value: missingCond.value }
+              : {}),
+          },
+        });
+      }
     }
 
     const fit: SurvivalFit = {

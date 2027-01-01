@@ -1,4 +1,4 @@
-import type { GeneratedTreeDataset, SkillDefinition } from "./data-types.js";
+import type { GeneratedTreeDataset, PassiveNode, SkillDefinition } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
 import type { PassiveFit, PassiveFitReason, ResolvedSlotProfile } from "./passive-fit.js";
 import {
@@ -125,6 +125,9 @@ const isExplainedByEntry = ({ code }: PassiveFitReason, verdict: PassiveVerdictK
   UNRATED_REASONS.has(code) ||
   (code === "verdict.improvesUtility" && verdict !== "useful");
 
+const withoutUnratedReasons = ({ verdict, reasons }: PassiveVerdict) =>
+  reasons.filter((reason) => !isExplainedByEntry(reason, verdict));
+
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 function getMissingReasons(missing: readonly TopicGroup[]): PassiveFitReason[] {
@@ -147,7 +150,7 @@ function reservesSpirit({ skillTypes, spiritReservation = 0 }: SpiritUser, kind:
   );
 }
 
-interface CuratedBuild {
+export interface CuratedBuild {
   readonly traits: BuildTraits;
   readonly slots: readonly Pick<ResolvedSlotProfile, "slot" | "skill">[];
   readonly focusTags: readonly string[];
@@ -160,14 +163,23 @@ export function rateCuratedPassive(
   automatic: PassiveRating,
   build: CuratedBuild,
 ): PassiveRating {
-  const own = rateByEntry(entry, stats, automatic, build);
-  const { verdict } = automatic;
+  const { verdict, offense, survival } = automatic;
+  const own = rateByEntry(
+    entry,
+    stats,
+    {
+      nodeId: verdict.nodeId,
+      conflictsWithGoals: verdict.conflictsWithGoals,
+      drawbackStatIndexes: verdict.drawbackStatIndexes,
+      offenseDrawbacks: offense.drawbacks,
+      survivalDrawbacks: survival.drawbacks,
+    },
+    build,
+  );
   // "useful" only knows general stats. What the entry says about the build goes before it.
   const isAnswered = ["fits", "partial", "wouldFit"].includes(verdict.verdict);
   if (!entry.keepsRating || (!isAnswered && entry.helps)) return own;
-  const reasons = verdict.reasons.filter(
-    (reason) => !isExplainedByEntry(reason, verdict.verdict),
-  );
+  const reasons = withoutUnratedReasons(verdict);
   return {
     ...automatic,
     ...(own.isGeneral ? { isGeneral: true } : {}),
@@ -182,6 +194,15 @@ export function rateCuratedPassive(
   };
 }
 
+/** What the stat lines tell, no matter what the entry says. */
+interface LineFacts {
+  readonly nodeId: number;
+  readonly conflictsWithGoals: readonly string[];
+  readonly drawbackStatIndexes: readonly number[];
+  readonly offenseDrawbacks: readonly number[];
+  readonly survivalDrawbacks: readonly number[];
+}
+
 /**
  * Replaces the automatic rating by what the entry says. The scale is the same: `fits` if it always
  * helps skills or serves a defensive goal, `partial` if it helps at times or in another way, `useful`
@@ -190,11 +211,11 @@ export function rateCuratedPassive(
 function rateByEntry(
   { lines, requires = [], helps }: CuratedPassive,
   stats: readonly string[],
-  automatic: PassiveRating,
+  facts: LineFacts,
   build: CuratedBuild,
 ): PassiveRating {
   const { traits, focusTags } = build;
-  const { nodeId } = automatic.verdict;
+  const { nodeId } = facts;
   const statIndex = Math.max(0, stats.indexOf(lines[0] ?? ""));
 
   const skillTopics = helps?.skills ?? [];
@@ -300,8 +321,8 @@ function rateByEntry(
         topics: unique([...requires.flat(), ...skillTopics]),
       },
       enemyStates: [],
-      conflictsWithGoals: automatic.verdict.conflictsWithGoals,
-      drawbackStatIndexes: automatic.verdict.drawbackStatIndexes,
+      conflictsWithGoals: facts.conflictsWithGoals,
+      drawbackStatIndexes: facts.drawbackStatIndexes,
     },
     offense: {
       nodeId,
@@ -317,7 +338,7 @@ function rateByEntry(
       matchedGoals: helpsGoals ? goals : [],
       conditions: [],
       enemyStates: [],
-      drawbacks: automatic.offense.drawbacks,
+      drawbacks: facts.offenseDrawbacks,
       // Only orders the notables of the main tree.
       score: 0,
       reasons: reasons.filter(({ code }) => code.startsWith("passive.")),
@@ -329,10 +350,84 @@ function rateByEntry(
       matchedGoals: survivalGoals,
       conditions: [],
       enemyStates: [],
-      conflictsWithGoals: automatic.survival.conflictsWithGoals,
-      drawbacks: automatic.survival.drawbacks,
+      conflictsWithGoals: facts.conflictsWithGoals,
+      drawbacks: facts.survivalDrawbacks,
       score: 0,
       reasons: reasons.filter(({ code }) => code.startsWith("survival.")),
     },
   };
+}
+
+// ---------------------------------------------------------------------------
+// Main tree (#272)
+// ---------------------------------------------------------------------------
+
+/** The entry that replaces the automatic rating of a notable or keystone of the main tree. */
+export function findReplacingEntry(
+  dataset: GeneratedTreeDataset,
+  { id, name }: PassiveNode,
+): CuratedPassive | undefined {
+  const entry = findCuratedPassive(dataset, id, name);
+  return entry?.keepsRating ? undefined : entry;
+}
+
+/**
+ * Rates a passive of the main tree by its entry. The suggestions and the search both use this, so they
+ * agree. Differences to ascendancies, as for every other passive of the main tree:
+ * - `noFit` if the build lacks what the entry requires.
+ * - `unknown` as long as the build has no skills and the entry depends on them.
+ * - `wouldFit` if only the player can tell. `fitsWhen` then names the condition.
+ */
+export function rateMainTreePassive(
+  entry: CuratedPassive,
+  { id, stats }: PassiveNode,
+  facts: Partial<Omit<LineFacts, "nodeId">>,
+  build: CuratedBuild,
+  lockedReason?: PassiveFitReason,
+): PassiveRating {
+  const rating = rateByEntry(
+    entry,
+    stats,
+    {
+      nodeId: id,
+      conflictsWithGoals: [],
+      drawbackStatIndexes: [],
+      offenseDrawbacks: [],
+      survivalDrawbacks: [],
+      ...facts,
+    },
+    build,
+  );
+  const { verdict, offense, survival } = rating;
+  if (verdict.verdict === "wouldFit") {
+    return {
+      verdict: { ...verdict, verdict: "noFit", purpose: { ...verdict.purpose, slotIds: [] } },
+      offense: { ...offense, status: "noFit", benefits: [] },
+      survival: { ...survival, status: "noFit" },
+    };
+  }
+  const isOpen = verdict.verdict === "unknown";
+  if (!isOpen && !lockedReason) return rating;
+
+  const dependsOnSkills = entry.requires !== undefined || entry.helps?.skills !== undefined;
+  if (isOpen && dependsOnSkills && !build.traits.hasSkills) return rating;
+  const helpsSurvival = survival.status !== "unknown";
+  return {
+    verdict: {
+      ...verdict,
+      verdict: "wouldFit",
+      reasons: lockedReason ? [lockedReason] : [],
+    },
+    offense: {
+      ...offense,
+      status: helpsSurvival && offense.benefits.length === 0 ? "unknown" : "wouldFit",
+    },
+    survival: { ...survival, status: helpsSurvival ? "wouldFit" : "unknown" },
+  };
+}
+
+/** For `keepsRating`: the texts of the entry replace what the automatic rating leaves open. */
+export function explainByEntry(verdict: PassiveVerdict): PassiveVerdict {
+  const reasons = withoutUnratedReasons(verdict);
+  return reasons.length > 0 ? { ...verdict, reasons } : verdict;
 }

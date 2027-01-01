@@ -65,6 +65,7 @@ export const PASSIVE_SKILL_TOPICS = [
   "slam",
   "spell",
   "stealth",
+  "stormOrPlantSpell",
   "strike",
   "totem",
   "trap",
@@ -267,7 +268,12 @@ const SKILL_TOPIC_TRACES: Readonly<
   Record<
     Exclude<
       PassiveSkillTopic,
-      "damagingSpell" | "empoweredAttack" | "limitedElemental" | "metaBuff" | "repeatableSpell"
+      | "damagingSpell"
+      | "empoweredAttack"
+      | "limitedElemental"
+      | "metaBuff"
+      | "repeatableSpell"
+      | "stormOrPlantSpell"
     >,
     readonly string[]
   >
@@ -390,6 +396,9 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
   if (skillTopic === "empoweredAttack") return build.hasEmpoweredAttack;
   if (skillTopic === "limitedElemental") return build.hasLimitedElemental;
   if (skillTopic === "repeatableSpell") return build.hasRepeatableSpell;
+  if (skillTopic === "stormOrPlantSpell") {
+    return build.parts.some((part) => part.has("spell") && (part.has("storm") || part.has("plant")));
+  }
   if (skillTopic === "metaBuff") {
     // Meta Skills that stay active, e.g. Cast on Critical. Pounce is a Meta Skill too, but no buff.
     return build.slots.size > 0

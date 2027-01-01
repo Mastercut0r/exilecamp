@@ -341,6 +341,7 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   slam: { de: "Slams", en: "Slams" },
   spell: { de: "Zauber", en: "Spells" },
   stealth: { de: "Verstohlenheit", en: "Stealth" },
+  stormOrPlantSpell: { de: "Sturm- und Pflanzenzauber", en: "Storm and Plant Spells" },
   strike: { de: "Strikes", en: "Strikes" },
   totem: { de: "Totems", en: "Totems" },
   trap: { de: "Fallen", en: "Traps" },

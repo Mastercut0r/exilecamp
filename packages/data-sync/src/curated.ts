@@ -352,7 +352,8 @@ const TopicGroupSchema = z.array(PassiveTopicSchema).min(1);
 const CuratedPassiveSchema = z
   .object({
     nodeId: z.number().int().positive(),
-    name: z.string().trim().min(1),
+    // Not trimmed: the game calls one notable "Shuriken ".
+    name: z.string().regex(/\S/),
     choiceId: z.number().int().positive().optional(),
     lines: z.array(z.string().min(1)),
     keepsRating: z.literal(true).optional(),
@@ -528,6 +529,24 @@ export function buildCuratedPassives({ passives }: CuratedPassivesFile): Curated
   ) as CuratedPassive[];
 }
 
+/**
+ * The suggestions of the main tree list passives by skills and pillars only, so the search must not
+ * judge by anything else.
+ */
+function findMainTreeErrors(
+  { lines, keepsRating, helps }: CuratedPassivesFile["passives"][number],
+  named: readonly Pick<PassiveNode, "stats">[],
+  where: string,
+): string[] {
+  return [
+    ...(keepsRating && helps ? [`keepsRating with helps in ${where}`] : []),
+    ...(helps?.goals || helps?.spirit ? [`helps.goals or helps.spirit in ${where}`] : []),
+    ...[...new Set(named.flatMap(({ stats }) => stats))]
+      .filter((line) => !lines.includes(line))
+      .map((line) => `Stat line without explanation in ${where}: "${line}"`),
+  ];
+}
+
 /** Reports nodes, names and stat lines that no longer exist, e.g. after a patch. */
 function findCuratedPassiveErrors(
   { passives }: CuratedPassivesFile,
@@ -536,12 +555,15 @@ function findCuratedPassiveErrors(
   validSkillIds: ReadonlySet<string>,
 ): string[] {
   const nodesById = new Map(nodes.map((node) => [node.id, node]));
-  return passives.flatMap(({ nodeId, name, choiceId, lines, sources = [] }) => {
+  return passives.flatMap((entry) => {
+    const { nodeId, name, choiceId, lines, sources = [] } = entry;
     const where = `data/curated/passives.yaml (${nodeId} "${name}"${choiceId ? `, option ${choiceId}` : ""})`;
     const node = nodesById.get(nodeId);
     if (!node) return [`Unknown nodeId in ${where}`];
-    // Only ascendancy notables are rated by hand so far, others would be ignored (#272).
-    if (!node.ascendancyNotable) return [`Not an ascendancy notable in ${where}`];
+    const isMainTree =
+      !node.ascendancyName && (node.kind === "notable" || node.kind === "keystone");
+    // Nothing rates other nodes, so their entry would be ignored.
+    if (!node.ascendancyNotable && !isMainTree) return [`Not a notable or keystone in ${where}`];
     // A player picks an option, so the entry has to describe that and not the node around it.
     if (choiceId !== undefined && !node.choices?.some(({ id }) => id === choiceId)) {
       return [`Unknown choiceId in ${where}`];
@@ -560,6 +582,7 @@ function findCuratedPassiveErrors(
       return [`Missing lines in ${where}`];
     }
     return [
+      ...(isMainTree ? findMainTreeErrors(entry, named, where) : []),
       ...lines
         .filter((line) => !named.some(({ stats }) => stats.includes(line)))
         .map((line) => `Unknown stat line in ${where}: "${line}"`),

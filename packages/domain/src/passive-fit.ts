@@ -13,6 +13,11 @@ import type {
 import { resolveBuildProfilePriorities } from "./focus-tags.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import type { GemAttribute } from "./gem-attributes.js";
+import {
+  findReplacingEntry,
+  rateMainTreePassive,
+  type CuratedBuild,
+} from "./curated-passives.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
 import {
   readPassiveStatEffects,
@@ -2525,6 +2530,20 @@ export function quoteSituation(
   );
 }
 
+/** Why nobody can allocate the node yet. */
+export const getLockedReason = (
+  unlock: PassiveCondition | undefined,
+): PassiveFitReason | undefined =>
+  unlock?.state === "missing"
+    ? {
+        code: "passive.missingCondition",
+        params: {
+          kind: unlock.kind,
+          ...(unlock.value !== undefined ? { value: unlock.value } : {}),
+        },
+      }
+    : undefined;
+
 /**
  * Evaluates all main-tree Notables & Keystones against the active BuildPlan's
  * skills, active support variants, macro combos, and profile priorities.
@@ -2535,6 +2554,7 @@ export function assessPassives(
   const { tree, buildPlan, catalog } = input;
   const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
   const traits = collectBuildTraits(input);
+  const curatedBuild: CuratedBuild = { traits, slots, focusTags: buildPlan.focusTags };
   const slotById = new Map<string, ResolvedSlotProfile>(
     slots.map((s) => [s.slot.id, s]),
   );
@@ -2694,7 +2714,6 @@ export function assessPassives(
       }
     }
 
-    const dedupedConditions = dedupeConditions(allConditions);
     const unlockBlocked = unlockCond !== undefined && unlockCond.state === "missing";
 
     // Determine status & effective benefits (blocked lines never inflate fits/situational)
@@ -2744,6 +2763,21 @@ export function assessPassives(
       status = "noFit";
     }
 
+    const curated = findReplacingEntry(tree.dataset, node);
+    if (curated) {
+      const { offense } = rateMainTreePassive(
+        curated,
+        node,
+        {},
+        curatedBuild,
+        getLockedReason(unlockCond),
+      );
+      status = offense.status;
+      benefits = [...offense.benefits];
+      comboMechanicsHit = new Set();
+      slotBenefitCounts = new Map(benefits.map(({ slotId }) => [slotId, 1]));
+    }
+
     // Distinct supported skills & weighted count
     const distinctSlotIds = new Set<string>(benefits.map((b) => b.slotId));
     let weightedSkillCount = 0;
@@ -2751,7 +2785,13 @@ export function assessPassives(
       weightedSkillCount += slotById.get(slotId)?.weight ?? 1;
     }
 
-    const benefitStatIndices = new Set<number>(benefits.map((b) => b.statIndex));
+    // The entry covers every line, and `fitsWhen` names the conditions.
+    const dedupedConditions = dedupeConditions(
+      curated ? (unlockCond ? [unlockCond] : []) : allConditions,
+    );
+    const benefitStatIndices = new Set<number>(
+      curated ? [] : benefits.map((b) => b.statIndex),
+    );
     const effectiveBenefitLines = effectiveLines.filter((l) =>
       benefitStatIndices.has(l.statIndex),
     );
@@ -2813,7 +2853,7 @@ export function assessPassives(
           params: { goal },
         });
       }
-      if (status === "situational") {
+      if (status === "situational" && !curated) {
         reasons.push({
           code: "passive.situational",
           params: { condition: quoteSituation(node.stats, effectiveBenefitLines[0]!) },
@@ -2821,7 +2861,7 @@ export function assessPassives(
       }
       // "Warcry Skills have ..." always helps, "Empowered Attacks deal ..." other skills at times.
       const alsoAtTimes = new Map<string, Set<string>>();
-      for (const { slotId, statIndex } of situationalBenefits) {
+      for (const { slotId, statIndex } of curated ? [] : situationalBenefits) {
         if (distinctSlotIds.has(slotId)) continue;
         const condition = quoteSituation(
           node.stats,
@@ -2842,15 +2882,17 @@ export function assessPassives(
         dedupedConditions.find(
           (c) => c.state === "missing" || c.state === "open",
         );
-      reasons.push({
-        code: "passive.missingCondition",
-        params: {
-          kind: missingCond?.kind ?? "state",
-          ...(missingCond?.value !== undefined
-            ? { value: missingCond.value }
-            : {}),
-        },
-      });
+      if (missingCond || !curated) {
+        reasons.push({
+          code: "passive.missingCondition",
+          params: {
+            kind: missingCond?.kind ?? "state",
+            ...(missingCond?.value !== undefined
+              ? { value: missingCond.value }
+              : {}),
+          },
+        });
+      }
     }
 
     const fit: PassiveFit = {
