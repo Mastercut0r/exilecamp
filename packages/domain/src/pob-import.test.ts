@@ -11,6 +11,11 @@ import type {
   SupportDefinition,
 } from "./data-types.js";
 import { buildPassiveTreeIndex } from "./notable-advisor.js";
+import {
+  collectPlannedNotableIds,
+  collectPlannedPassiveBonuses,
+} from "./passive-gain-sources.js";
+import { assessSurvival, evaluateSurvivalCoverage } from "./passive-survival.js";
 import { decodePobCode, parsePobXml } from "./pob-code.js";
 import {
   importPobBuild,
@@ -83,6 +88,33 @@ describe("importPobBuild with real codes", () => {
     expect(parsed).toMatchObject({ ok: true });
     // Only suggested, not set.
     expect(plan.focusTags).toEqual([]);
+  });
+
+  it("brings the allocated notables to supports and defensive goals (#366)", () => {
+    const plan = { ...importIssue(3029).plan, focusTags: ["Armour", "Evasion"] };
+    const { importedNodeIds } = plan.meta;
+    const notableIds = collectPlannedNotableIds(catalog.tree, plan, catalog);
+    expect(notableIds).toHaveLength(24);
+    const bonuses = collectPlannedPassiveBonuses(catalog.tree, plan, catalog);
+    expect(bonuses.attackIncrease).toBeGreaterThan(0);
+    expect(bonuses.mechanicUses.map(({ notable }) => notable.en)).toContain("Giantslayer");
+
+    const { fits } = assessSurvival({ tree: catalog.tree, buildPlan: plan, catalog });
+    const { goals } = evaluateSurvivalCoverage(
+      [],
+      fits,
+      plan.focusTags,
+      undefined,
+      importedNodeIds,
+    );
+    expect(goals).toMatchObject([
+      { goal: "Armour", level: "thin", markedNodeIds: [] },
+      { goal: "Evasion", level: "thin", markedNodeIds: [] },
+    ]);
+    for (const { allocatedNodeIds } of goals) {
+      expect(allocatedNodeIds).toHaveLength(1);
+      expect(importedNodeIds).toContain(allocatedNodeIds[0]);
+    }
   });
 
   it("accounts for every allocated node", () => {

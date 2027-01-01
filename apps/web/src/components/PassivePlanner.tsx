@@ -264,8 +264,9 @@ function PassiveDiscoveryPanel({
         discovery.survival,
         focusTags,
         discovery.fits,
+        meta.importedNodeIds,
       ),
-    [marks, discovery, focusTags],
+    [marks, discovery, focusTags, meta.importedNodeIds],
   );
   const gap = useMemo(
     () =>
@@ -431,14 +432,22 @@ function PassiveDiscoveryPanel({
         )}
         {survivalGroups.goals.map(({ goal, nodeIds }) => {
           const key = getGoalGroupKey(goal);
-          const level = coverage.goals.find((entry) => entry.goal === goal)?.level;
+          const goalCoverage = coverage.goals.find((entry) => entry.goal === goal);
           return (
             <NotableGroup
               key={key}
               id={key}
               title={getFocusTagLabel(goal, locale)}
               subtitle={copy.goalSubtitle}
-              status={level && <SurvivalLevelLabel level={level} locale={locale} />}
+              status={
+                goalCoverage && (
+                  <SurvivalLevelLabel
+                    coverage={goalCoverage}
+                    hasImportedTree={meta.importedNodeIds.length > 0}
+                    locale={locale}
+                  />
+                )
+              }
             >
               {nodeIds.length > 0 ? (
                 renderCards(key, nodeIds, "survival")

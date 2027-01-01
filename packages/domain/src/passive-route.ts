@@ -98,7 +98,7 @@ export interface PlanPassiveRouteInput {
 export interface SuggestRouteHintsInput extends PlanPassiveRouteInput {
   /** Result of `planPassiveRoute` for the same input. */
   readonly route: PassiveRoute;
-  /** Result of `evaluateSurvivalCoverage` for the marked nodes. */
+  /** Result of `evaluateSurvivalCoverage` for the marked and allocated nodes. */
   readonly coverage: SurvivalCoverage;
 }
 
@@ -562,7 +562,7 @@ export function suggestRouteHints(
   );
   const onRoute = new Set(route.nodeIds);
 
-  // Goals without enough marked notables, most urgent first.
+  // Goals without enough notables, most urgent first.
   const weakGoals = [
     ...coverage.goals.filter((goal) => goal.level === "open"),
     ...coverage.goals.filter((goal) => goal.level === "thin"),
@@ -666,7 +666,10 @@ export function suggestRouteHints(
   // Removing one of these would leave its defensive goal below "covered".
   const neededForGoal = new Set(
     coverage.goals
-      .filter((goal) => goal.markedNodeIds.length <= SURVIVAL_GUIDE.coveredFrom)
+      .filter(
+        ({ markedNodeIds, allocatedNodeIds }) =>
+          markedNodeIds.length + allocatedNodeIds.length <= SURVIVAL_GUIDE.coveredFrom,
+      )
       .flatMap((goal) => goal.markedNodeIds),
   );
   let removable = targets.filter((index) => {

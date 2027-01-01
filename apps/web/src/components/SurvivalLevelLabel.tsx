@@ -11,19 +11,26 @@ const LEVEL_STYLES: Readonly<
   covered: { glyph: "✓", className: "text-accent-jade" },
 };
 
-/** How well the marked notables cover one defensive goal. */
+/** How well the notables cover one defensive goal. */
 export function SurvivalLevelLabel({
-  level,
+  coverage: { level, allocatedNodeIds, markedNodeIds },
+  hasImportedTree,
   locale,
 }: {
-  readonly level: SurvivalLevel;
+  readonly coverage: SurvivalCoverage["goals"][number];
+  /** Then it also says how many of the notables are allocated and how many only marked. */
+  readonly hasImportedTree: boolean;
   readonly locale: SupportedLocale;
 }) {
   const { glyph, className } = LEVEL_STYLES[level];
+  const copy = getPassiveRouteCopy(locale);
   return (
     <span data-level={level} className={className}>
       <span aria-hidden="true">{glyph} </span>
-      {getPassiveRouteCopy(locale).levels[level]}
+      {copy.levels[level]}
+      {hasImportedTree &&
+        level !== "open" &&
+        ` (${copy.coverageSources(allocatedNodeIds.length, markedNodeIds.length)})`}
     </span>
   );
 }
