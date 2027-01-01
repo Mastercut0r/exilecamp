@@ -182,8 +182,8 @@ const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
 };
 
 /**
- * Whether marking this notable can change `PlannedPassiveBonuses` for any class. Needs no build, so
- * the app can tell from the marks alone whether it has to load the tree.
+ * Whether marking or allocating this notable can change `PlannedPassiveBonuses` for any class. Needs no build, so
+ * the app can tell from the plan alone whether it has to load the tree.
  */
 export function isSupportRelevantNotable(
   node: PassiveNode,
@@ -203,13 +203,21 @@ export function isSupportRelevantNotable(
   });
 }
 
-/** Notables marked "must" that the recommended route pays for within the point limit. */
+/**
+ * Allocated notables, and those marked "must" that the recommended route pays for within the point
+ * limit. Each only once.
+ */
 export function collectPlannedNotableIds(
   tree: PassiveTreeIndex,
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
 ): readonly number[] {
-  if (!buildPlan.passivePlan?.marks.some(({ priority }) => priority === "must")) return [];
+  const isNotable = (nodeId: number) => tree.getNodeById(nodeId)?.kind === "notable";
+  const allocated = buildPlan.meta.importedNodeIds.filter(isNotable);
+  // Only marks need the route, which takes long to calculate.
+  if (!buildPlan.passivePlan?.marks.some(({ priority }) => priority === "must")) {
+    return [...new Set(allocated)];
+  }
   const input = { tree, buildPlan, catalog };
   // The ratings decide the order of the route, so they have to be the same as in the tree planner.
   const route = planPassiveRoute({
@@ -218,16 +226,15 @@ export function collectPlannedNotableIds(
     fits: assessPassives(input).fits,
     survival: assessSurvival(input).fits,
   });
-  const { reachedNodeIds } = evaluateRouteProgress(route, buildPlan.passivePlan?.pointLimit);
+  const { reachedNodeIds } = evaluateRouteProgress(route, buildPlan.passivePlan.pointLimit);
   const reached = new Set([...reachedNodeIds, ...route.alreadyOwned]);
-  return (buildPlan.passivePlan?.marks ?? [])
+  const marked = buildPlan.passivePlan.marks
     .filter(
       ({ nodeId, priority }) =>
-        priority === "must" &&
-        reached.has(nodeId) &&
-        tree.getNodeById(nodeId)?.kind === "notable",
+        priority === "must" && reached.has(nodeId) && isNotable(nodeId),
     )
     .map(({ nodeId }) => nodeId);
+  return [...new Set([...allocated, ...marked])];
 }
 
 interface PlannedPassive {

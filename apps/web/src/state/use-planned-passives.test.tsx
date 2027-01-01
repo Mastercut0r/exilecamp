@@ -62,6 +62,17 @@ describe("usePlannedPassives (#287)", () => {
     expect(result?.gains).toMatchObject([{ percent: 8, gainedType: "Cold" }]);
   });
 
+  it("loads the tree for allocated notables that matter, without any mark (#366)", async () => {
+    const withTree = (name: string): BuildPlan => ({
+      ...REFERENCE_WOLF_BUILD,
+      meta: { ...REFERENCE_WOLF_BUILD.meta, importedNodeIds: [idOf(name)] },
+    });
+    await render(withTree("Swift Claw"));
+    expect(loadTree).not.toHaveBeenCalled();
+    await render(withTree("Frozen Claw"));
+    expect(result?.gains).toMatchObject([{ percent: 8, gainedType: "Cold" }]);
+  });
+
   it("also loads the tree for uptime and for states of enemies (#288)", async () => {
     await render(setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Temporal Mastery"), "must"));
     expect(result?.uptime).toMatchObject([{ kind: "cooldownRecovery", percent: 16 }]);

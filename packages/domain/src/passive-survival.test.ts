@@ -613,11 +613,13 @@ describe("evaluateSurvivalCoverage", () => {
     expect(openCov.goals[0]).toEqual({
       goal: "Life",
       markedNodeIds: [],
+      allocatedNodeIds: [],
       level: "open",
     });
     expect(openCov.goals[1]).toEqual({
       goal: "Armour",
       markedNodeIds: [],
+      allocatedNodeIds: [],
       level: "open",
     });
 
@@ -691,6 +693,46 @@ describe("evaluateSurvivalCoverage", () => {
     expect(armourGoal.markedNodeIds).toEqual([]);
     expect(blockGoal.level).toBe("thin");
     expect(blockGoal.markedNodeIds).toEqual([wideBarrierId]);
+  });
+
+  it("counts allocated notables for the goals, each only once (#366)", () => {
+    const smallNodeId = realTree.nodes.find(
+      ({ kind, stats }) =>
+        kind === "small" && stats.some((stat) => /increased Armour$/.test(stat)),
+    )!.id;
+    const cover = (marked: readonly number[], allocated: readonly number[]) =>
+      evaluateSurvivalCoverage(
+        marked,
+        wolfResult.fits,
+        ["Armour"],
+        undefined,
+        allocated,
+      );
+    expect(cover([], [devotedProtectorId, smallNodeId]).goals).toEqual([
+      {
+        goal: "Armour",
+        markedNodeIds: [],
+        allocatedNodeIds: [devotedProtectorId],
+        level: "thin",
+      },
+    ]);
+    expect(cover([devotedProtectorId], [devotedProtectorId]).goals).toEqual(
+      cover([], [devotedProtectorId]).goals,
+    );
+    expect(cover([insulatingHideId], [devotedProtectorId]).goals).toEqual([
+      {
+        goal: "Armour",
+        markedNodeIds: [insulatingHideId],
+        allocatedNodeIds: [devotedProtectorId],
+        level: "covered",
+      },
+    ]);
+    // The share of survival is about the marks.
+    expect(cover([], nonSurvivalIds)).toMatchObject({
+      offenseCount: 0,
+      survivalCount: 0,
+      needsMoreSurvival: false,
+    });
   });
 
   it("counts dual offense+survival notables in both offenseCount and survivalCount when offenseFits is provided", () => {

@@ -577,6 +577,8 @@ function hintsFor(input: ReturnType<typeof syntheticInput>) {
       input.buildPlan.passivePlan!.marks.map((mark) => mark.nodeId),
       input.survival,
       input.buildPlan.focusTags,
+      undefined,
+      input.buildPlan.meta.importedNodeIds,
     ),
   });
 }
@@ -836,16 +838,21 @@ describe("suggestRouteHints", () => {
   });
 
   it("never suggests dropping a survival target its goal still needs", () => {
-    const hintsWith = (survivalIds: readonly number[]) =>
+    const hintsWith = (survivalIds: readonly number[], imported: readonly number[] = []) =>
       hintsFor(
         syntheticInput({
           tree: makeTree(edges),
+          imported,
           marks: { 13: "must", 25: "must", 33: "nice" },
           survival: survivalIds.map((id) => lifeFit(id)),
         }),
       ).filter((hint) => hint.kind === "saving");
     expect(hintsWith([25, 33])).toEqual([]);
     expect(hintsWith([13, 25, 33])).toEqual([
+      { kind: "saving", nodeId: 33, savedPoints: 3 },
+    ]);
+    // An allocated notable covers the goal like a marked one.
+    expect(hintsWith([11, 25, 33], [11])).toEqual([
       { kind: "saving", nodeId: 33, savedPoints: 3 },
     ]);
   });

@@ -42,12 +42,15 @@ export interface PassiveRouteCopy {
     Record<PassiveRouteUnreachableReason, string>
   >;
   readonly unknownNode: (nodeId: number) => string;
-  readonly offense: (count: number) => string;
-  readonly survival: (count: number) => string;
+  /** With an imported tree the texts tell allocated and marked notables apart. */
+  readonly offense: (count: number, hasImportedTree: boolean) => string;
+  readonly survival: (count: number, hasImportedTree: boolean) => string;
   readonly balanceTitle: string;
   readonly levels: Readonly<Record<GoalLevel, string>>;
+  /** "2 allocated, 1 marked", at least one of them is not 0. */
+  readonly coverageSources: (allocated: number, marked: number) => string;
   readonly noGoals: string;
-  readonly gapGoal: (goal: string) => string;
+  readonly gapGoal: (goal: string, hasImportedTree: boolean) => string;
   readonly gapShare: (survival: number, total: number) => string;
   readonly gapSuggestion: string;
   readonly gapPending: string;
@@ -74,6 +77,13 @@ export interface PassiveRouteCopy {
 
 const pointsDe = (n: number) => `${n} ${n === 1 ? "Punkt" : "Punkte"}`;
 const pointsEn = (n: number) => `${n} ${n === 1 ? "point" : "points"}`;
+
+const notablesDe = (n: number) => `${n} ${n === 1 ? "Notable" : "Notables"}`;
+const notablesEn = (n: number) => `${n} ${n === 1 ? "notable" : "notables"}`;
+const joinSources = (allocated: number, marked: number, words: readonly [string, string]) =>
+  [allocated > 0 && `${allocated} ${words[0]}`, marked > 0 && `${marked} ${words[1]}`]
+    .filter(Boolean)
+    .join(", ");
 
 const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
   de: {
@@ -122,15 +132,18 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
       unknownNode: "Diesen Knoten gibt es im aktuellen Baum nicht.",
     },
     unknownNode: (nodeId) => `Unbekannter Knoten ${nodeId}`,
-    offense: (count) =>
-      `Angriff: ${count} ${count === 1 ? "Notable" : "Notables"}`,
-    survival: (count) =>
-      `Überleben: ${count} ${count === 1 ? "Notable" : "Notables"}`,
+    offense: (count, hasImportedTree) =>
+      `Angriff: ${hasImportedTree ? `${count} gemerkt` : notablesDe(count)}`,
+    survival: (count, hasImportedTree) =>
+      `Überleben: ${hasImportedTree ? `${count} gemerkt` : notablesDe(count)}`,
     balanceTitle: "Balance",
     levels: { open: "offen", thin: "noch dünn", covered: "gut abgedeckt" },
+    coverageSources: (allocated, marked) =>
+      joinSources(allocated, marked, ["geskillt", "gemerkt"]),
     noGoals:
       "Wähle im Profil ein Defensivziel. Dann siehst du hier, wie gut deine Notables es abdecken.",
-    gapGoal: (goal) => `Für dein Ziel ${goal} ist noch nichts gemerkt.`,
+    gapGoal: (goal, hasImportedTree) =>
+      `Für dein Ziel ${goal} ist noch nichts ${hasImportedTree ? "geskillt oder " : ""}gemerkt.`,
     gapShare: (survival, total) =>
       `Bisher ${survival === 1 ? "hilft" : "helfen"} ${survival} von ${total} gemerkten Notables beim Überleben.`,
     gapSuggestion: "Dazu passt:",
@@ -204,15 +217,18 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
       unknownNode: "This passive does not exist in the current tree.",
     },
     unknownNode: (nodeId) => `Unknown passive ${nodeId}`,
-    offense: (count) =>
-      `Offense: ${count} ${count === 1 ? "notable" : "notables"}`,
-    survival: (count) =>
-      `Survival: ${count} ${count === 1 ? "notable" : "notables"}`,
+    offense: (count, hasImportedTree) =>
+      `Offense: ${hasImportedTree ? `${count} marked` : notablesEn(count)}`,
+    survival: (count, hasImportedTree) =>
+      `Survival: ${hasImportedTree ? `${count} marked` : notablesEn(count)}`,
     balanceTitle: "Balance",
     levels: { open: "open", thin: "still thin", covered: "well covered" },
+    coverageSources: (allocated, marked) =>
+      joinSources(allocated, marked, ["allocated", "marked"]),
     noGoals:
       "Pick a defensive goal in your profile to see here how well your notables cover it.",
-    gapGoal: (goal) => `Nothing is marked for your ${goal} goal yet.`,
+    gapGoal: (goal, hasImportedTree) =>
+      `Nothing is ${hasImportedTree ? "allocated or " : ""}marked for your ${goal} goal yet.`,
     gapShare: (survival, total) =>
       `So far, ${survival} of ${total} marked notables ${survival === 1 ? "helps" : "help"} you survive.`,
     gapSuggestion: "A good match:",
