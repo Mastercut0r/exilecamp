@@ -4,6 +4,7 @@ import type {
   ElementalDamageType,
   EternalMarkKind,
   HeraldAttackPartKind,
+  PassiveResourceSource,
   ProfileFocusStatus,
   ProfilePlausibilityFindingCode,
   ProfilePlausibilityStatus,
@@ -127,7 +128,7 @@ export interface UiMessages {
       readonly mechanics: string;
       readonly focus: string;
       readonly treeSource: string;
-      readonly trigger: Record<"melee" | "ignite" | "totem" | "bleed" | "hit" | "stun" | "infusion", string>;
+      readonly trigger: Record<PassiveResourceSource["trigger"], string>;
       readonly typical: string;
       readonly active: string;
       readonly option: string;

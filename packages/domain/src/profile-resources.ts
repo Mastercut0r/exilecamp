@@ -1,9 +1,15 @@
 import type { ResolvedBuildSlotMechanics } from "./combo-types.js";
 import type { MechanicTag, PassiveNode, SkillDefinition } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
+import { getSupportedSkillEffects } from "./support-compatibility.js";
 
 /** Trigger for passives that need a skill to use up an Elemental Infusion. */
 export const INFUSION_USE = "InfusionUse";
+/** A skill spends Frenzy Charges and another effect of the build supplies them without Rage. */
+const FRENZY_USE = "FrenzyUse";
+/** A melee hit that only an axe can deal. */
+const AXE_MELEE = "AxeMelee";
+const BURIED_BLADE = "BuriedBlade";
 
 export type ProfilePassive = Pick<
   PassiveNode,
@@ -11,49 +17,77 @@ export type ProfilePassive = Pick<
 >;
 
 // Only direct generation. Increased gains, maximums, decay and charge
-// conversion require an existing source and cannot establish one.
+// conversion require an existing source and cannot establish one. `requires` lists
+// everything the build must provide (`collectPassiveTriggers`).
 const triggers = [
   {
     pattern: /^Gain \d+ Rage on Melee Hit$/,
     mechanic: "Rage",
-    requires: "Melee",
+    requires: ["Melee"],
     trigger: "melee",
   },
   {
     pattern: /^Gain \d+ Rage when your Hit Ignites a target$/,
     mechanic: "Rage",
-    requires: "Ignite",
+    requires: ["Ignite"],
     trigger: "ignite",
   },
   {
     pattern: /^Gain \d+ Rage when you summon a Totem$/,
     mechanic: "Rage",
-    requires: "Totem",
+    requires: ["Totem"],
     trigger: "totem",
   },
   {
     pattern: /^Gain \d+ Rage when you kill a Bleeding Enemy$/,
     mechanic: "Rage",
-    requires: "Bleed",
+    requires: ["Bleed"],
     trigger: "bleed",
   },
   {
     pattern: /^Gain \d+ Rage when Hit by an Enemy$/,
     mechanic: "Rage",
-    requires: null,
+    requires: [],
     trigger: "hit",
+  },
+  {
+    // Every character carries a Life Flask, so no skill is needed.
+    pattern: /^Gain \d+ Rage when you use a Life Flask$/,
+    mechanic: "Rage",
+    requires: [],
+    trigger: "lifeFlask",
+  },
+  {
+    pattern: /^Gain \d+ Rage on Melee Axe Hit$/,
+    mechanic: "Rage",
+    requires: [AXE_MELEE],
+    trigger: "axe",
+  },
+  {
+    pattern:
+      /^Gain \d+ Rage on Melee Hit if you've spent a Frenzy Charge Recently$/,
+    mechanic: "Rage",
+    requires: ["Melee", FRENZY_USE],
+    trigger: "frenzy",
+  },
+  {
+    pattern:
+      /^Gain \d+ Rage on Melee Hit while a Buried Blade is in your Presence$/,
+    mechanic: "Rage",
+    requires: ["Melee", BURIED_BLADE],
+    trigger: "buriedBlade",
   },
   {
     pattern:
       /^Gain an Endurance Charge when you Heavy Stun a Rare or Unique Enemy$/,
     mechanic: "EnduranceCharge",
-    requires: "Stun",
+    requires: ["Stun"],
     trigger: "stun",
   },
   {
     pattern: /^Gain a Power Charge when you consume an Elemental Infusion$/,
     mechanic: "PowerCharge",
-    requires: INFUSION_USE,
+    requires: [INFUSION_USE],
     trigger: "infusion",
   },
 ] as const;
@@ -104,7 +138,7 @@ export function findPassiveSource(
   // over a generic option like being hit. Never suggest another ascendancy.
   let option: PassiveResourceSource | undefined;
   for (const { mechanic, requires, pattern, trigger } of triggers) {
-    if (!targets.has(mechanic) || (requires && !selected.has(requires)))
+    if (!targets.has(mechanic) || !requires.every((need) => selected.has(need)))
       continue;
     for (const node of nodes) {
       const owned = allocated.has(node.id);
@@ -124,20 +158,79 @@ export function findPassiveSource(
   return option;
 }
 
+/** The build does not know its weapon. Only a skill that works with nothing but axes proves one. */
+function needsAxe({ weaponRequirements }: SkillDefinition): boolean {
+  return (
+    weaponRequirements.length > 0 && weaponRequirements.every((weapon) => /\bAxes?$/.test(weapon))
+  );
+}
+
+function createsBuriedBlades({
+  skill,
+  activeSocketedSkills,
+  activeSupports,
+}: ResolvedBuildSlotMechanics): boolean {
+  const used = [skill, ...activeSocketedSkills];
+  return (
+    used
+      .flatMap((entry) => [entry, ...(entry.secondarySkills ?? [])])
+      .some(({ skillTypes }) =>
+        skillTypes.some((type) => type === "CreatesBuriedBlades" || type === "BuriedBlade"),
+      ) ||
+    // E.g. "Blade Eruption", but only where it really supports the skill.
+    activeSupports.some(
+      (support) =>
+        support.addSkillTypes.includes("CreatesBuriedBlades") &&
+        used.some((entry) => {
+          const { main, secondaryEffectIds } = getSupportedSkillEffects(entry, support);
+          return main || secondaryEffectIds.length > 0;
+        }),
+    )
+  );
+}
+
+/** "Blood Rage" turns Rage into Frenzy Charges, so its charges cannot be what Rage starts from. */
+function suppliesFrenzyWithoutRage({
+  skill,
+  activeSocketedSkills,
+  activeSupports,
+  produces,
+}: ResolvedBuildSlotMechanics): boolean {
+  const needRage = new Set([
+    ...[skill, ...activeSocketedSkills].filter((s) => s.consumes.includes("Rage")).map((s) => s.id),
+    ...activeSupports.filter((s) => s.addsConsumes.includes("Rage")).map((s) => s.id),
+  ]);
+  return produces.some(
+    ({ mechanic, sources }) =>
+      mechanic === "FrenzyCharge" &&
+      sources.some(
+        (source) => !needRage.has(source.kind === "support" ? source.supportId : source.skillId),
+      ),
+  );
+}
+
 /** Which passive triggers the skills can set off. Wished-for tags never count. */
 export function collectPassiveTriggers(
   slots: readonly ResolvedBuildSlotMechanics[],
 ): ReadonlySet<string> {
   const found = new Set<string>();
-  for (const { skill, activeSocketedSkills, produces, consumes } of slots) {
+  let spendsFrenzy = false;
+  for (const slot of slots) {
+    const { skill, activeSocketedSkills, produces, consumes } = slot;
     for (const { mechanic } of produces) found.add(mechanic);
     if (consumes.some(({ mechanic }) => mechanic === "Infusion")) found.add(INFUSION_USE);
+    spendsFrenzy ||= consumes.some(({ mechanic }) => mechanic === "FrenzyCharge");
+    if (createsBuriedBlades(slot)) found.add(BURIED_BLADE);
     for (const used of [skill, ...activeSocketedSkills]) {
       // A warcry can have the melee tag without ever hitting.
-      if (isMeleeSkill(used) && used.skillTypes.includes("Hit")) found.add("Melee");
+      if (isMeleeSkill(used) && used.skillTypes.includes("Hit")) {
+        found.add("Melee");
+        if (needsAxe(used)) found.add(AXE_MELEE);
+      }
       if (isTotemSkill(used)) found.add("Totem");
     }
   }
+  if (spendsFrenzy && slots.some(suppliesFrenzyWithoutRage)) found.add(FRENZY_USE);
   return found;
 }
 
