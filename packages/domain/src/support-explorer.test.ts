@@ -1303,7 +1303,7 @@ describe("support-explorer domain engine (S4.1)", () => {
       {
         lineage: "exclude",
         includeUntiered: true,
-        missingMechanics: comboAlone.missingMechanics.map((gap) => gap.mechanic),
+        missingMechanics: comboAlone.missingMechanics,
         focusTags: shredOnlyPlan.focusTags,
         buildProducedMechanics: comboAlone.producedMechanics,
         buildContext: { plan: shredOnlyPlan, currentSlotId: "slot-shred" },
@@ -1406,7 +1406,7 @@ describe("support-explorer domain engine (S4.1)", () => {
       {
         lineage: "exclude",
         includeUntiered: true,
-        missingMechanics: comboRage.missingMechanics.map((gap) => gap.mechanic),
+        missingMechanics: comboRage.missingMechanics,
         focusTags: shredRagePlan.focusTags,
         buildProducedMechanics: comboRage.producedMechanics,
         buildContext: { plan: shredRagePlan, currentSlotId: "slot-shred" },
@@ -1441,7 +1441,7 @@ describe("support-explorer domain engine (S4.1)", () => {
         lineage: "exclude",
         tiers: [1, 2, 3],
         includeUntiered: true,
-        missingMechanics: comboRage.missingMechanics.map((gap) => gap.mechanic),
+        missingMechanics: comboRage.missingMechanics,
         focusTags: shredRagePlan.focusTags,
         buildProducedMechanics: comboRage.producedMechanics,
         buildContext: { plan: shredRagePlan, currentSlotId: "slot-shred" },
@@ -1657,9 +1657,7 @@ describe("support-explorer domain engine (S4.1)", () => {
       {
         lineage: "exclude",
         includeUntiered: true,
-        missingMechanics: comboWithLunar.missingMechanics.map(
-          (gap) => gap.mechanic,
-        ),
+        missingMechanics: comboWithLunar.missingMechanics,
         focusTags: shredWithLunarPlan.focusTags,
         buildProducedMechanics: comboWithLunar.producedMechanics,
         buildContext: { plan: shredWithLunarPlan, currentSlotId: "slot-shred" },

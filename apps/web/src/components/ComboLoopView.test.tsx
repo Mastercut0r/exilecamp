@@ -95,7 +95,7 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
 
     expect(analysis.activeSynergyCount).toBe(2);
     expect(analysis.coreGaps).toHaveLength(0);
-    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+    expect(analysis.optionalSynergies.map((g) => g.id)).toEqual([
       "EnduranceCharge",
     ]);
     expect(analysis.activeEffects.map((e) => e.mechanic)).toEqual([
@@ -331,7 +331,7 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
     );
 
     expect(analysis.activeSynergies).toContain("Mark");
-    expect(analysis.coreGaps.some((g) => g.mechanic === "Freeze")).toBe(true);
+    expect(analysis.coreGaps.some((g) => g.id === "Freeze")).toBe(true);
     expect(
       analysis.unusedResources.some((r) => r.mechanic === "PowerCharge"),
     ).toBe(true);
@@ -386,5 +386,31 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
     // Unused combo resource is cleanly separated from Active Effects
     expect(htmlDe).toContain("Ungenutzte Kombo-Ressourcen");
     expect(htmlDe).toContain('data-testid="combo-unused-resource-PowerCharge"');
+  });
+
+  it("shows equally good effects as one gap that names them all (#374)", () => {
+    const analysis = analyzeMacroCombos(
+      createEmptyBuildPlan({
+        id: "b-374",
+        name: "Combat Frenzy",
+        className: "Druid",
+        skillSlots: [{ id: "slot", role: "utility", skillId: "CombatFrenzy", variants: [] }],
+      }),
+      { skills: POE2_SKILLS, supports: POE2_SUPPORTS },
+      { maxSkillSuggestions: 6, maxSupportSuggestions: 5 },
+    );
+    const text = renderToStaticMarkup(
+      <ComboLoopView
+        analysis={analysis}
+        skillsById={SKILLS_BY_ID}
+        supportsById={SUPPORTS_BY_ID}
+        locale="de"
+        messages={getUiMessages("de")}
+        {...NOOP_HANDLERS}
+      />,
+    ).replace(/<[^>]+>/g, "");
+    expect(text).toContain("1 offene Setup-Lücke");
+    expect(text).toContain("Fehlendes Setup: Elektrisieren, Einfrieren oder Festnageln");
+    expect(text).toContain("Einer dieser Effekte genügt.");
   });
 });

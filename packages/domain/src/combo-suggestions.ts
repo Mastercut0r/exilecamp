@@ -272,13 +272,13 @@ function classifySkillWeaponCompatibility(
 }
 
 /**
- * Returns candidate active skills that produce `mechanic`, classified by weapon
+ * Returns candidate active skills that produce one of `mechanics`, classified by weapon
  * compatibility (`matched` / `generic` vs. `swap`), prioritized by weapon
  * compatibility and `focusTags` (without hard-excluding off-profile options),
  * and deterministically ordered.
  */
-export function suggestProducerSkillsForMechanic(
-  mechanic: MechanicTag,
+export function suggestProducerSkillsForMechanics(
+  mechanics: readonly MechanicTag[],
   allSkills: readonly SkillDefinition[],
   options: SuggestProducerSkillsOptions = {},
 ): readonly SuggestedProducerSkill[] {
@@ -311,7 +311,7 @@ export function suggestProducerSkillsForMechanic(
     if (excludedSkillIds.has(skill.id)) {
       continue;
     }
-    if (!skill.produces.includes(mechanic)) {
+    if (!skill.produces.some((mechanic) => mechanics.includes(mechanic))) {
       continue;
     }
 
@@ -679,15 +679,15 @@ function pickRepresentativeSupport(
  * `options.limit` applies to **support families** (not raw tier variants) so a
  * 3-stage family never consumes 3 slots of the suggestion budget.
  */
-export function suggestProducerSupportFamiliesForMechanic(
-  mechanic: MechanicTag,
+export function suggestProducerSupportFamiliesForMechanics(
+  mechanics: readonly MechanicTag[],
   allSupports: readonly SupportDefinition[],
   resolvedSlots: readonly ResolvedBuildSlotMechanics[],
   options: SuggestProducerSupportsOptions = {},
 ): readonly SuggestedProducerSupportFamily[] {
   // Fetch all matching raw supports without raw-tier truncation; limit applies per family below.
-  const rawSupports = suggestProducerSupportsForMechanic(
-    mechanic,
+  const rawSupports = suggestProducerSupportsForMechanics(
+    mechanics,
     allSupports,
     resolvedSlots,
     {
@@ -799,10 +799,13 @@ export function suggestProducerSupportFamiliesForMechanic(
         ? repBase
         : undefined;
 
-    const conditionSummary = describeSupportMechanicProduction(
-      representative,
-      mechanic,
-    );
+    const conditions = mechanics
+      .filter((mechanic) => representative.addsProduces.includes(mechanic))
+      .map((mechanic) => describeSupportMechanicProduction(representative, mechanic));
+    const conditionSummary: LocalizedText = {
+      en: [...new Set(conditions.map(({ en }) => en))].join(" "),
+      de: [...new Set(conditions.map(({ en, de }) => de ?? en))].join(" "),
+    };
 
     families.push({
       gemFamily: group.gemFamily,
@@ -881,12 +884,12 @@ export function suggestProducerSupportFamiliesForMechanic(
 }
 
 /**
- * Returns candidate supports that add `mechanic` to `addsProduces`, checked
+ * Returns candidate supports that add one of `mechanics` to `addsProduces`, checked
  * against the resolved build slots via the RPN compatibility engine (`S2.1`)
  * and deterministically ordered.
  */
-export function suggestProducerSupportsForMechanic(
-  mechanic: MechanicTag,
+export function suggestProducerSupportsForMechanics(
+  mechanics: readonly MechanicTag[],
   allSupports: readonly SupportDefinition[],
   resolvedSlots: readonly ResolvedBuildSlotMechanics[],
   options: SuggestProducerSupportsOptions = {},
@@ -907,7 +910,7 @@ export function suggestProducerSupportsForMechanic(
   const candidates: SuggestedProducerSupport[] = [];
 
   for (const support of allSupports) {
-    if (!support.addsProduces.includes(mechanic)) {
+    if (!support.addsProduces.some((mechanic) => mechanics.includes(mechanic))) {
       continue;
     }
     if (!matchesSupportFilter(support, options.supportFilter)) {
@@ -971,8 +974,32 @@ export function suggestProducerSupportsForMechanic(
   return candidates;
 }
 
-export function buildSuggestionsForMechanic(
-  mechanic: MechanicTag,
+/**
+ * The best `limit` entries of a ranked list. Every mechanic that has a producer keeps
+ * its best one, otherwise a gap with several effects could show only one of them.
+ */
+function limitCoveringAll<T>(
+  ranked: readonly T[],
+  mechanics: readonly MechanicTag[],
+  getProduced: (entry: T) => readonly MechanicTag[],
+  limit: number | undefined,
+): readonly T[] {
+  if (limit === undefined || limit < 0 || ranked.length <= limit) return ranked;
+  const best = new Set(
+    mechanics.flatMap(
+      (mechanic) => ranked.find((entry) => getProduced(entry).includes(mechanic)) ?? [],
+    ),
+  );
+  const kept = new Set<T>();
+  for (const entry of [...best, ...ranked]) {
+    if (kept.size >= limit) break;
+    kept.add(entry);
+  }
+  return ranked.filter((entry) => kept.has(entry));
+}
+
+export function buildGapSuggestions(
+  mechanics: readonly MechanicTag[],
   focusTags: readonly string[],
   resolvedSlots: readonly ResolvedBuildSlotMechanics[],
   catalog: ComboCatalog,
@@ -988,8 +1015,8 @@ export function buildSuggestionsForMechanic(
   // Fetch all ranked producer skills first so compatible and weapon-swap buckets
   // each respect `maxSkillSuggestions` independently (ensuring off-weapon skills
   // remain accessible behind the optional UI toggle even when >= 6 compatible skills exist).
-  const allRankedSkills = suggestProducerSkillsForMechanic(
-    mechanic,
+  const allRankedSkills = suggestProducerSkillsForMechanics(
+    mechanics,
     catalog.skills,
     {
       focusTags,
@@ -998,33 +1025,23 @@ export function buildSuggestionsForMechanic(
     },
   );
 
-  const skillLimit =
-    options.maxSkillSuggestions !== undefined && options.maxSkillSuggestions >= 0
-      ? options.maxSkillSuggestions
-      : undefined;
-
-  const compatibleSkillsAll = allRankedSkills.filter(
-    (entry) => !entry.requiresWeaponSwap,
+  const limitSkills = (entries: readonly SuggestedProducerSkill[]) =>
+    limitCoveringAll(
+      entries,
+      mechanics,
+      ({ skill }) => skill.produces,
+      options.maxSkillSuggestions,
+    );
+  const skills = limitSkills(allRankedSkills);
+  const compatibleSkills = limitSkills(
+    allRankedSkills.filter((entry) => !entry.requiresWeaponSwap),
   );
-  const weaponSwapSkillsAll = allRankedSkills.filter(
-    (entry) => entry.requiresWeaponSwap,
+  const weaponSwapSkills = limitSkills(
+    allRankedSkills.filter((entry) => entry.requiresWeaponSwap),
   );
 
-  const compatibleSkills =
-    skillLimit !== undefined
-      ? compatibleSkillsAll.slice(0, skillLimit)
-      : compatibleSkillsAll;
-  const weaponSwapSkills =
-    skillLimit !== undefined
-      ? weaponSwapSkillsAll.slice(0, skillLimit)
-      : weaponSwapSkillsAll;
-  const skills =
-    skillLimit !== undefined
-      ? allRankedSkills.slice(0, skillLimit)
-      : allRankedSkills;
-
-  const supportFamilies = suggestProducerSupportFamiliesForMechanic(
-    mechanic,
+  const allRankedFamilies = suggestProducerSupportFamiliesForMechanics(
+    mechanics,
     catalog.supports,
     resolvedSlots,
     {
@@ -1032,10 +1049,13 @@ export function buildSuggestionsForMechanic(
       ...(options.requireCompatibleSlot !== undefined
         ? { requireCompatibleSlot: options.requireCompatibleSlot }
         : {}),
-      ...(options.maxSupportSuggestions !== undefined
-        ? { limit: options.maxSupportSuggestions }
-        : {}),
     },
+  );
+  const supportFamilies = limitCoveringAll(
+    allRankedFamilies,
+    mechanics,
+    ({ variants }) => variants.flatMap(({ support }) => support.addsProduces),
+    options.maxSupportSuggestions,
   );
 
   const supports: SuggestedProducerSupport[] = [];

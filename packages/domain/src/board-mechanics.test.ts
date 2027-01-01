@@ -3,6 +3,7 @@ import skills from "../../../data/generated/skills.json";
 import supports from "../../../data/generated/supports.json";
 import rules from "../../../data/generated/profile-rules.json";
 import {
+  analyzeMacroCombos,
   createProfilePlausibilityCatalogIndex,
   evaluateBoardMechanics,
   evaluateBuildProfilePlausibility,
@@ -144,7 +145,7 @@ describe("board mechanics", () => {
   it("preserves producer and payoff evidence without requiring profile tags", () => {
     const payoff = slot("WolfShred", "payoff");
     expect(evaluateBoardMechanics(input([payoff], [])).findings).toMatchObject([
-      { kind: "open", mechanic: "Freeze", consumer: { slotId: payoff.id } },
+      { kind: "open", mechanics: ["Freeze"], consumers: [{ slotId: payoff.id }] },
     ]);
     const result = evaluateBoardMechanics(
       input([payoff, slot("LunarAssault", "setup")], ["Freeze"]),
@@ -171,7 +172,7 @@ describe("board mechanics", () => {
         evaluateBoardMechanics(input([buff], ["Wolf", "Melee", "Rage"], ids))
           .findings,
       ).toMatchObject([
-        { kind: "open", mechanic: "Rage", code: "missingSource" },
+        { kind: "open", mechanics: ["Rage"], code: "missingSource" },
       ]);
     }
     const result = evaluateBoardMechanics(
@@ -182,9 +183,29 @@ describe("board mechanics", () => {
         kind: "conditional",
         code: "passiveTrigger",
         passive: { id: 1, allocated: true, trigger: "melee" },
-        consumer: { slotId: buff.id },
+        consumers: [{ slotId: buff.id }],
       },
     ]);
+  });
+
+  it("counts as many open gaps as the combo loop (#374)", () => {
+    for (const skillIds of [
+      ["CombatFrenzy"],
+      ["CombatFrenzy", "HeraldOfIce"],
+      ["HeraldOfIce", "WolfShred"],
+      ["SiphonElements", "ElementalInvocation", "WolfArcticHowl", "AncestralWarriorTotem"],
+    ]) {
+      const { buildPlan, ...rest } = input(skillIds.map((id) => slot(id)));
+      const open = evaluateBoardMechanics({ buildPlan, ...rest }).findings.filter(
+        ({ kind }) => kind === "open",
+      );
+      const { coreGaps } = analyzeMacroCombos(buildPlan, {
+        skills: [...catalog.skillsById.values()],
+        supports: [...catalog.supportsById.values()],
+      });
+      expect(coreGaps.length).toBeGreaterThan(0);
+      expect(open).toHaveLength(coreGaps.length);
+    }
   });
 
   it("requires a melee hit for the passive even when a warcry has a melee tag", () => {
@@ -196,7 +217,7 @@ describe("board mechanics", () => {
       ),
     );
     expect(result.findings).toContainEqual(
-      expect.objectContaining({ code: "missingSource", mechanic: "Rage" }),
+      expect.objectContaining({ code: "missingSource", mechanics: ["Rage"] }),
     );
   });
 
@@ -207,8 +228,8 @@ describe("board mechanics", () => {
     expect(optional.findings).toMatchObject([
       {
         kind: "conditional",
-        mechanic: "Rage",
-        consumer: { severity: "optional" },
+        mechanics: ["Rage"],
+        consumers: [{ severity: "optional" }],
       },
     ]);
     const setup = {
@@ -253,6 +274,6 @@ describe("board mechanics", () => {
           { ...attack, activeVariantId: "off" },
         ]),
       ).findings,
-    ).toMatchObject([{ kind: "open", mechanic: "Rage" }]);
+    ).toMatchObject([{ kind: "open", mechanics: ["Rage"] }]);
   });
 });

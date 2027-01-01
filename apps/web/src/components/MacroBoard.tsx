@@ -173,14 +173,12 @@ export function MacroBoard({
       }
     }
 
-    for (const gap of comboAnalysis.missingMechanics) {
+    for (const gap of comboAnalysis.gaps) {
       for (const slotId of gap.consumerSlotIds) {
-        const set = missingBySlot.get(slotId);
-        if (set) {
-          set.add(gap.mechanic);
-        } else {
-          missingBySlot.set(slotId, new Set([gap.mechanic]));
-        }
+        missingBySlot.set(
+          slotId,
+          new Set([...(missingBySlot.get(slotId) ?? []), ...gap.mechanics]),
+        );
       }
     }
 

@@ -43,14 +43,15 @@ export type BoardMechanicFinding =
   | {
       readonly kind: "open" | "conditional";
       readonly code: "missingSource";
-      readonly mechanic: MechanicTag;
-      readonly consumer: ComboConsumerReference;
+      /** Any one of them is enough, see `ComboGap.mechanics`. */
+      readonly mechanics: readonly MechanicTag[];
+      readonly consumers: readonly ComboConsumerReference[];
     }
   | {
       readonly kind: "conditional";
       readonly code: "passiveTrigger";
       readonly mechanic: MechanicTag;
-      readonly consumer: ComboConsumerReference;
+      readonly consumers: readonly ComboConsumerReference[];
       readonly passive: NonNullable<ResourcePlan["passive"]>;
     }
   | {
@@ -273,33 +274,24 @@ export function evaluateBoardMechanics(
     }
   }
   const allocated = new Set(buildPlan.meta?.importedNodeIds);
-  for (const { mechanic, consumers } of combos.missingMechanics) {
-    const passive = allocated.size
-      ? findPassiveSource(
-          index.passives,
-          new Set([mechanic]),
-          triggers,
-          allocated,
-        )
-      : undefined;
-    for (const consumer of consumers) {
-      if (passive?.allocated) {
-        findings.push({
-          kind: "conditional",
-          code: "passiveTrigger",
-          mechanic,
-          consumer,
-          passive,
-        });
-      } else {
-        findings.push({
-          kind: consumer.severity === "core" ? "open" : "conditional",
-          code: "missingSource",
-          mechanic,
-          consumer,
-        });
-      }
-    }
+  // One finding per gap, so that the board counts like the combo loop (#374).
+  for (const { mechanics, severity, consumers } of combos.gaps) {
+    const covered = mechanics.flatMap((mechanic) => {
+      const passive = allocated.size
+        ? findPassiveSource(index.passives, new Set([mechanic]), triggers, allocated)
+        : undefined;
+      return passive?.allocated ? [{ mechanic, passive }] : [];
+    })[0];
+    findings.push(
+      covered
+        ? { kind: "conditional", code: "passiveTrigger", ...covered, consumers }
+        : {
+            kind: severity === "core" ? "open" : "conditional",
+            code: "missingSource",
+            mechanics,
+            consumers,
+          },
+    );
   }
 
   return {

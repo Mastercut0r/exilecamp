@@ -6,7 +6,7 @@ import {
   parseBuildPlanJson,
   serializeBuildPlanJson,
 } from "./build-plan.js";
-import { suggestProducerSupportsForMechanic } from "./combo-suggestions.js";
+import { suggestProducerSupportsForMechanics } from "./combo-suggestions.js";
 import type {
   GeneratedSkillsDataset,
   GeneratedSupportsDataset,
@@ -383,8 +383,8 @@ describe("one decision everywhere (#230)", () => {
         isSupportCompatible(lunarBlessing, entry) &&
         !matchesTypes(lunarBlessing.skillTypes, entry),
     )!;
-    const suggestions = suggestProducerSupportsForMechanic(
-      producer.addsProduces[0]!,
+    const suggestions = suggestProducerSupportsForMechanics(
+      [producer.addsProduces[0]!],
       supports,
       [
         {
@@ -392,7 +392,7 @@ describe("one decision everywhere (#230)", () => {
           role: "utility",
           skill: lunarBlessing,
           activeSupports: [],
-        } as unknown as Parameters<typeof suggestProducerSupportsForMechanic>[2][number],
+        } as unknown as Parameters<typeof suggestProducerSupportsForMechanics>[2][number],
       ],
     );
     expect(suggestions.map((entry) => entry.support.id)).toContain(producer.id);

@@ -42,3 +42,13 @@ export function getMechanicLabel(
 ): string {
   return resolveLocalizedText(MECHANIC_LABELS[mechanic], locale) ?? mechanic;
 }
+
+/** "Freeze, Ignite, or Shock" */
+export function formatMechanicChoice(
+  mechanics: readonly MechanicTag[],
+  locale: SupportedLocale = DEFAULT_LOCALE,
+): string {
+  return new Intl.ListFormat(locale, { type: "disjunction" }).format(
+    mechanics.map((mechanic) => getMechanicLabel(mechanic, locale)),
+  );
+}

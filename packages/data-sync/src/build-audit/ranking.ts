@@ -27,7 +27,7 @@ function rankSlot(plan: BuildPlan, slotId: string) {
   const combos = analyzeMacroCombos(empty, { skills, supports }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
   const { groups } = exploreCompatibleSupports(skill, slot.role, supports, {
     socketedActiveSkills: (variant.socketedSkillIds ?? []).flatMap(id => skillsById.get(id) ?? []),
-    missingMechanics: combos.missingMechanics.map(gap => gap.mechanic),
+    missingMechanics: combos.missingMechanics,
     focusTags: plan.focusTags, buildProducedMechanics: combos.producedMechanics, skillLevels,
     buildContext: { plan: empty, currentSlotId: slotId, skillsById },
   });

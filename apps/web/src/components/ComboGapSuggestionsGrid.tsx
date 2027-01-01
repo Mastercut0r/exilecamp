@@ -1,12 +1,13 @@
 import {
   getFocusTagLabel,
   resolveLocalizedText,
-  type MissingComboMechanic,
+  type ComboGap,
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
   type SuggestedProducerSupportFamily,
   type SupportedLocale,
 } from "@poe2-planner/domain";
+import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { FOCUS_ACCENT_DOT, resolveSlotDisplay } from "./ComboFlowNode";
 import { Button, StatusBadge, ToggleChip } from "./ui";
@@ -38,7 +39,7 @@ function formatSupportFamilyMetaItems(
 }
 
 export interface ComboGapSuggestionsGridProps {
-  readonly gap: MissingComboMechanic;
+  readonly gap: ComboGap;
   readonly resolvedSlotsById: ReadonlyMap<string, ResolvedBuildSlotMechanics>;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly locale: SupportedLocale;
@@ -66,6 +67,18 @@ export function ComboGapSuggestionsGrid({
 }: ComboGapSuggestionsGridProps) {
   const copy = messages.comboOverview;
 
+  /** Which of several equally good effects the skill brings along. */
+  const renderEffects = (skill: SkillDefinition) =>
+    gap.mechanics.length > 1 && (
+      <span className="text-[11px] text-ink-secondary">
+        ·{" "}
+        {gap.mechanics
+          .filter((mechanic) => skill.produces.includes(mechanic))
+          .map((mechanic) => getMechanicLabel(mechanic, locale))
+          .join(", ")}
+      </span>
+    );
+
   return (
     <div className="mt-3.5 grid gap-5 lg:grid-cols-2 lg:divide-x lg:divide-border-hairline">
       {/* Column 1: Weapon-Compatible 1-Click Setup Skills + Optional Weapon-Swap Toggle */}
@@ -78,8 +91,8 @@ export function ComboGapSuggestionsGrid({
           <p
             data-testid={
               gap.suggestions.weaponSwapSkills.length > 0
-                ? `combo-gap-no-weapon-skill-${gap.mechanic}`
-                : `combo-gap-no-skill-${gap.mechanic}`
+                ? `combo-gap-no-weapon-skill-${gap.id}`
+                : `combo-gap-no-skill-${gap.id}`
             }
             className="text-xs italic text-ink-muted"
           >
@@ -119,6 +132,7 @@ export function ComboGapSuggestionsGrid({
                     +
                   </span>
                   <span>{skillName}</span>
+                  {renderEffects(suggestion.skill)}
                   {suggestion.matchesProfile && (
                     <span className="text-[11px] font-medium text-accent-brass-bright">
                       ·{" "}
@@ -140,14 +154,14 @@ export function ComboGapSuggestionsGrid({
               selected={isWeaponSwapVisible}
               count={gap.suggestions.weaponSwapSkills.length}
               onToggle={onToggleWeaponSwap}
-              dataTestId={`combo-gap-weapon-swap-toggle-${gap.mechanic}`}
+              dataTestId={`combo-gap-weapon-swap-toggle-${gap.id}`}
             >
               {copy.showWeaponSwapToggle}
             </ToggleChip>
 
             {isWeaponSwapVisible && (
               <div
-                data-testid={`combo-gap-weapon-swap-skills-${gap.mechanic}`}
+                data-testid={`combo-gap-weapon-swap-skills-${gap.id}`}
                 className="space-y-1.5 border-l-2 border-border-brass-dim/70 pl-3"
               >
                 <p className="text-[11px] font-medium text-ink-muted">
@@ -183,6 +197,7 @@ export function ComboGapSuggestionsGrid({
                           +
                         </span>
                         <span>{skillName}</span>
+                        {renderEffects(suggestion.skill)}
                         {weaponText && (
                           <span className="font-mono text-[11px] text-ink-muted">
                             · {weaponText}
@@ -221,7 +236,7 @@ export function ComboGapSuggestionsGrid({
                 family,
                 copy.tierPrefix,
               );
-              const expandKey = `${gap.mechanic}::${family.gemFamily}`;
+              const expandKey = `${gap.id}::${family.gemFamily}`;
               const isExpanded = isOtherSlotsExpanded(expandKey);
               const otherCount = family.otherCompatibleSlotIds.length;
               const rankedBySlotId = new Map(
@@ -231,7 +246,7 @@ export function ComboGapSuggestionsGrid({
               return (
                 <li
                   key={family.gemFamily}
-                  data-testid={`combo-gap-support-family-${gap.mechanic}-${family.gemFamily}`}
+                  data-testid={`combo-gap-support-family-${gap.id}-${family.gemFamily}`}
                   className="space-y-2 py-2.5 text-xs first:pt-1 last:pb-0"
                 >
                   {/* Row 1: Support family identity + compact stages/tiers */}
@@ -257,7 +272,7 @@ export function ComboGapSuggestionsGrid({
 
                   {/* Row 2: 1-line trigger condition / mechanism summary */}
                   <p
-                    data-testid={`combo-gap-support-condition-${gap.mechanic}-${family.gemFamily}`}
+                    data-testid={`combo-gap-support-condition-${gap.id}-${family.gemFamily}`}
                     className="text-xs leading-snug text-ink-secondary"
                   >
                     {conditionText}
@@ -290,7 +305,7 @@ export function ComboGapSuggestionsGrid({
                               <Button
                                 variant="secondary"
                                 size="sm"
-                                data-testid={`combo-gap-open-support-lab-${gap.mechanic}-${family.representative.id}-${recSlot.slotId}`}
+                                data-testid={`combo-gap-open-support-lab-${gap.id}-${family.representative.id}-${recSlot.slotId}`}
                                 onClick={() =>
                                   onOpenSupportLabForSlot(recSlot.slotId)
                                 }
@@ -322,7 +337,7 @@ export function ComboGapSuggestionsGrid({
                             variant="ghost"
                             size="sm"
                             aria-expanded={isExpanded}
-                            data-testid={`combo-gap-support-more-slots-toggle-${gap.mechanic}-${family.gemFamily}`}
+                            data-testid={`combo-gap-support-more-slots-toggle-${gap.id}-${family.gemFamily}`}
                             onClick={() => onToggleOtherSlots(expandKey)}
                             className="!h-7 !px-2 text-[11px] text-ink-muted hover:text-ink-primary"
                           >
@@ -339,7 +354,7 @@ export function ComboGapSuggestionsGrid({
 
                       {isExpanded && otherCount > 0 && (
                         <div
-                          data-testid={`combo-gap-support-other-slots-${gap.mechanic}-${family.gemFamily}`}
+                          data-testid={`combo-gap-support-other-slots-${gap.id}-${family.gemFamily}`}
                           className="flex flex-wrap items-center gap-1.5 border-l-2 border-border-hairline pt-0.5 pl-3"
                         >
                           <span className="text-[11px] text-ink-muted">
@@ -365,7 +380,7 @@ export function ComboGapSuggestionsGrid({
                                 key={`${family.gemFamily}-other-${slotId}`}
                                 variant="secondary"
                                 size="sm"
-                                data-testid={`combo-gap-open-support-lab-${gap.mechanic}-${family.representative.id}-${slotId}`}
+                                data-testid={`combo-gap-open-support-lab-${gap.id}-${family.representative.id}-${slotId}`}
                                 onClick={() => onOpenSupportLabForSlot(slotId)}
                                 title={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} — ${reasonText}`}
                                 aria-label={`${copy.openSupportLabAction}: ${slotDisplay.fullLabel} (${reasonText})`}
