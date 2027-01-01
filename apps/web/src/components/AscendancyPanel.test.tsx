@@ -188,15 +188,36 @@ describe("comparison of ascendancies (#321)", () => {
     }
   });
 
-  it("shows reasons, granted skills, ways, and the original text of open nodes", async () => {
+  it("shows reasons, granted skills, ways, and the original text of nodes without a use", async () => {
     await renderPanel(withoutAscendancy);
     const shaman = find("ascendancy-card-Shaman")!;
     expect(shaman.textContent).toContain("Stärkt ");
     expect(shaman.textContent).toContain("Gibt dir den Skill Apokalypse");
     expect(shaman.textContent).toContain("Der Weg führt über");
-    const open = shaman.querySelector('[data-testid="ascendancy-other-nodes"] [data-status="open"]')!;
-    expect(open.querySelector("ul[lang=en]")!.textContent!.length).toBeGreaterThan(5);
-    expect(open.querySelector("details")).toBeNull();
+
+    // Turning of the Seasons only helps skills that deal damage.
+    await renderPanel({
+      ...withoutAscendancy,
+      skillSlots: [{ id: "a", skillId: "Despair", role: "payoff", variants: [] }],
+    } as BuildPlan);
+    const others = find("ascendancy-card-Shaman")!.querySelector('[data-testid="ascendancy-other-nodes"]')!;
+    expect(others.querySelector("summary")!.textContent).toBe("Ohne Nutzen für deinen Build");
+    const unused = others.querySelector('[data-status="noFit"]')!;
+    expect(unused.querySelector("ul[lang=en]")!.textContent!.length).toBeGreaterThan(5);
+    expect(unused.querySelector("details")).toBeNull();
+  });
+
+  it("gives every node a clear answer (#375)", async () => {
+    await renderPanel(withoutAscendancy);
+    for (const name of ["Shaman", "Oracle"]) {
+      const card = find(`ascendancy-card-${name}`)!;
+      expect(card.querySelector('[data-status="open"]')).toBeNull();
+      expect(card.textContent).not.toMatch(/Wirkung offen|Planer|keines deiner Defensivziele/);
+    }
+    expect(find("ascendancy-node-61983")!.textContent).toContain("Nützlich");
+    const sacredFlow = find("ascendancy-node-16204")!.textContent!;
+    expect(sacredFlow).toMatch(/Schafft Spirit für \S/);
+    expect(sacredFlow).toContain("Leere Charm-Plätze");
   });
 
   it("explains an option that grants an item instead of stat lines (#341)", async () => {

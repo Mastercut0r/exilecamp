@@ -27,7 +27,7 @@ export interface AscendancyCopy {
   readonly backToPlan: string;
   readonly statuses: Readonly<Record<AscendancyNodeStatus, string>>;
   readonly nothingSupports: string;
-  readonly otherNodes: string;
+  readonly otherNodes: (hasOpen: boolean) => string;
   readonly originalText: string;
   readonly optionOf: (name: string) => string;
   readonly points: (points: number) => string;
@@ -106,6 +106,7 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     backToPlan: "Zurück zum Punkteplan",
     statuses: {
       fits: "Passt",
+      useful: "Nützlich",
       partial: "Passt teilweise",
       wouldFit: "Würde passen, wenn …",
       open: "Wirkung offen",
@@ -113,7 +114,8 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     },
     nothingSupports:
       "Bisher erkennt der Planer hier keinen Knoten, der deinen Build stützt.",
-    otherNodes: "Offen oder ohne Nutzen für deinen Build",
+    otherNodes: (hasOpen) =>
+      hasOpen ? "Offen oder ohne Nutzen für deinen Build" : "Ohne Nutzen für deinen Build",
     originalText: "Originaltext",
     optionOf: (name) => `Option von ${name}`,
     points: dePoints,
@@ -196,13 +198,15 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     backToPlan: "Back to the point plan",
     statuses: {
       fits: "Fits",
+      useful: "Useful",
       partial: "Partly fits",
       wouldFit: "Would fit if …",
       open: "Effect not rated",
       noFit: "Does not help here",
     },
     nothingSupports: "So far, the planner sees no node here that supports your build.",
-    otherNodes: "Not rated or of no use to your build",
+    otherNodes: (hasOpen) =>
+      hasOpen ? "Not rated or of no use to your build" : "Of no use to your build",
     originalText: "Original text",
     optionOf: (name) => `Option of ${name}`,
     points: enPoints,

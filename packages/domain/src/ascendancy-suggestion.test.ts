@@ -77,15 +77,14 @@ describe("assessAscendancies (#319)", () => {
       "Oracle",
       "Shaman",
     ]);
-    // What the planner understands of both would help nearly any build (#334).
-    expect(suggestion).toEqual({
-      kind: "notEnoughBasis",
-      reason: "nothingTargeted",
-      manyOpenNodes: ["Oracle"],
+    // Rage from Furious Wellspring strengthens the attacks of the wolf (#375).
+    expect(suggestion).toMatchObject({
+      kind: "suggested",
+      ascendancyNames: ["Shaman"],
+      manyOpenNodes: [],
     });
     const shaman = ascendancies.find(({ ascendancyName }) => ascendancyName === "Shaman")!;
     expect(shaman.support.goals).toContain("Cold");
-    expect(shaman.support.pillars).toContain("mitigation");
     expect(shaman.support.grantedSkillIds).toContain("Apocalypse");
     expect(shaman.support.slotIds).toContain("slot-shred");
   });
@@ -122,9 +121,12 @@ describe("assessAscendancies (#319)", () => {
     expect(ascendancies).toHaveLength(3);
     expectSuggested(suggestion);
     const smith = ascendancies.find(({ ascendancyName }) => ascendancyName === "Smith of Kitava")!;
-    const helpful = smith.nodes.filter(({ status }) => status === "fits" || status === "partial");
+    const helpful = smith.nodes.filter(({ status }) =>
+      ["fits", "useful", "partial"].includes(status),
+    );
     expect(helpful.length).toBeGreaterThan(smith.selection.length);
-    expect(suggestion.ascendancyNames).toEqual(["Titan"]);
+    // Smith of Kitava serves the goals Armour and Life, but does not win by its number of notables.
+    expect(suggestion.ascendancyNames).toEqual(["Titan", "Smith of Kitava"]);
   });
 
   it("names equal ascendancies and what sets them apart", () => {
@@ -198,7 +200,12 @@ describe("assessAscendancies (#319)", () => {
   });
 
   it("does not hold open notables against an ascendancy", () => {
-    const oracle = assessAscendancy({ tree, buildPlan: WOLF, catalog }, "Oracle");
+    // The entries by hand leave nothing open.
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const oracle = assessAscendancy(
+      { tree: buildPassiveTreeIndex(automatic), buildPlan: WOLF, catalog },
+      "Oracle",
+    );
     expect(oracle.hasManyOpenNodes).toBe(true);
     const open = oracle.nodes.filter(({ status }) => status === "open");
     expect(open.length).toBeGreaterThan(0);
@@ -274,16 +281,17 @@ describe("suggestion by skills (#334)", () => {
   });
 
   it("makes no suggestion if a single side skill could decide between all of them", () => {
-    expect(
-      getSuggested(planOf("Warrior", "Earthquake:setup", "AncestralWarriorTotem")),
-    ).toMatchObject({ kind: "notEnoughBasis", reason: "tooClose" });
+    expect(getSuggested(planOf("Witch", "Despair:utility", "Fireball"))).toMatchObject({
+      kind: "notEnoughBasis",
+      reason: "tooClose",
+    });
     expect(getSuggested(planOf("Ranger", "PoisonBurstArrow"))).toMatchObject({
       reason: "tooClose",
     });
   });
 
-  it("names several if a side skill could decide between them, but not the rest", () => {
-    const { suggestion } = assess(planOf("Witch", "Despair:utility", "Fireball"));
+  it("names several if too little sets them apart, but not the rest", () => {
+    const { suggestion } = assess(planOf("Witch", "Despair", "Fireball"));
     expectSuggested(suggestion);
     expect(suggestion.ascendancyNames).toEqual(["Lich", "Abyssal Lich"]);
     expect(suggestion.differences).toHaveLength(2);

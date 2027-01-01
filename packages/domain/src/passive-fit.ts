@@ -93,6 +93,7 @@ export const PASSIVE_REASON_CODES = [
   "passive.matchesGoal",
   "passive.situational",
   "passive.alsoAtTimes",
+  "passive.spiritFor",
   "passive.missingCondition",
   "survival.matchesGoal",
   "survival.supportsPillar",

@@ -34,6 +34,7 @@ export const PASSIVE_SKILL_TOPICS = [
   "impale",
   "limitedElemental",
   "melee",
+  "metaBuff",
   "minion",
   "offering",
   "plant",
@@ -226,7 +227,7 @@ const SKILL_TOPIC_TRACES: Readonly<
   Record<
     Exclude<
       PassiveSkillTopic,
-      "damagingSpell" | "empoweredAttack" | "limitedElemental" | "repeatableSpell"
+      "damagingSpell" | "empoweredAttack" | "limitedElemental" | "metaBuff" | "repeatableSpell"
     >,
     readonly string[]
   >
@@ -331,6 +332,12 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
   if (skillTopic === "empoweredAttack") return build.hasEmpoweredAttack;
   if (skillTopic === "limitedElemental") return build.hasLimitedElemental;
   if (skillTopic === "repeatableSpell") return build.hasRepeatableSpell;
+  if (skillTopic === "metaBuff") {
+    // Meta Skills that stay active, e.g. Cast on Critical. Pounce is a Meta Skill too, but no buff.
+    return build.slots.size > 0
+      ? [...build.slots.values()].some((slot) => canUseTopic(topic, slot))
+      : traces.has("meta") && traces.has("hasreservation");
+  }
   if (skillTopic === "allies") {
     return (["minion", "companion", "totem"] as const).some((ally) =>
       hasAny(SKILL_TOPIC_TRACES[ally]),

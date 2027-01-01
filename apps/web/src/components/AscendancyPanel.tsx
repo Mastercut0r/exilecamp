@@ -318,7 +318,7 @@ function NodeLists({
       {others.length > 0 && (
         <details data-testid="ascendancy-other-nodes">
           <summary className="cursor-pointer py-1 text-sm text-accent-brass-bright">
-            {copy.otherNodes}
+            {copy.otherNodes(others.some(({ fit }) => fit.status === "open"))}
           </summary>
           <div className="mt-2">{renderList(others)}</div>
         </details>

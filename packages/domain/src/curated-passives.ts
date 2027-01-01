@@ -1,4 +1,4 @@
-import type { GeneratedTreeDataset } from "./data-types.js";
+import type { GeneratedTreeDataset, SkillDefinition } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
 import type { PassiveFit, PassiveFitReason, ResolvedSlotProfile } from "./passive-fit.js";
 import {
@@ -41,16 +41,28 @@ export interface CuratedPassive extends CuratedPassiveNotes {
    * data has none, e.g. for an option that grants an item.
    */
   readonly lines: readonly string[];
+  /**
+   * The automatic rating is right and stays. The entry adds its texts, and decides only where the
+   * automatic rating has no answer.
+   */
+  readonly keepsRating?: true;
   /** The build needs one topic of each group. */
   readonly requires?: readonly TopicGroup[];
-  /** Without it the planner cannot tell whether the passive helps, so it stays open. */
+  /** Without it the passive helps some players and not others. `fitsWhen` tells whom. */
   readonly helps?: {
     /** Skills with any of these topics gain from the passive. */
     readonly skills?: TopicGroup;
     readonly pillars?: readonly SurvivalPillar[];
     /** Goals of the profile that the passive serves by itself, e.g. with a creature of its own. */
     readonly goals?: readonly string[];
-    /** Not always, e.g. only after a dodge roll. */
+    /** Nearly every build gains from it, no matter which skills it has. */
+    readonly general?: true;
+    /**
+     * It gives Spirit, or skills reserve less of it: all of them, or only buffs such as Heralds, but
+     * no Minions. Helps a build with such skills.
+     */
+    readonly spirit?: "all" | "buffs";
+    /** Not always, e.g. only after a dodge roll, or only for a high price. */
     readonly atTimes?: true;
   };
 }
@@ -96,7 +108,18 @@ export interface PassiveRating {
   readonly verdict: PassiveVerdict;
   readonly offense: PassiveFit;
   readonly survival: SurvivalFit;
+  /** Helps nearly every build, see `CuratedPassive.helps.general`. */
+  readonly isGeneral?: boolean;
 }
+
+/** Reasons that only say what the planner cannot judge. The entry explains that instead. */
+const UNRATED_REASONS: ReadonlySet<PassiveFitReason["code"]> = new Set<PassiveFitReason["code"]>([
+  "verdict.dependsOn",
+  "verdict.openLines",
+  "verdict.unknown",
+  "verdict.unratedUtility",
+  "verdict.usableTopics",
+]);
 
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
@@ -111,19 +134,56 @@ function getMissingReasons(missing: readonly TopicGroup[]): PassiveFitReason[] {
   }));
 }
 
+type SpiritUser = Pick<SkillDefinition, "skillTypes" | "spiritReservation">;
+
+function reservesSpirit({ skillTypes, spiritReservation = 0 }: SpiritUser, kind: "all" | "buffs") {
+  return (
+    (spiritReservation > 0 || skillTypes.includes("HasReservation")) &&
+    (kind === "all" || (skillTypes.includes("Persistent") && skillTypes.includes("Buff")))
+  );
+}
+
+interface CuratedBuild {
+  readonly traits: BuildTraits;
+  readonly slots: readonly Pick<ResolvedSlotProfile, "slot" | "skill">[];
+  readonly focusTags: readonly string[];
+}
+
+/** The entry goes before the automatic rating, or completes it (`keepsRating`). */
+export function rateCuratedPassive(
+  entry: CuratedPassive,
+  stats: readonly string[],
+  automatic: PassiveRating,
+  build: CuratedBuild,
+): PassiveRating {
+  const own = rateByEntry(entry, stats, automatic, build);
+  const { verdict } = automatic;
+  const isAnswered = ["fits", "partial", "wouldFit"].includes(verdict.verdict);
+  if (!entry.keepsRating || (!isAnswered && entry.helps)) return own;
+  const reasons = verdict.reasons.filter(({ code }) => !UNRATED_REASONS.has(code));
+  return {
+    ...automatic,
+    ...(own.isGeneral ? { isGeneral: true } : {}),
+    verdict: {
+      ...verdict,
+      reasons: [
+        ...reasons,
+        ...own.verdict.reasons.filter(({ code }) => code === "passive.spiritFor"),
+        ...(reasons.length === 0 ? [{ code: "verdict.unknown" as const, params: {} }] : []),
+      ],
+    },
+  };
+}
+
 /**
  * Replaces the automatic rating by what the entry says. The scale is the same: `fits` if it always
  * helps skills or serves a defensive goal, `partial` if it helps at times or in another way.
  */
-export function rateCuratedPassive(
+function rateByEntry(
   { lines, requires = [], helps }: CuratedPassive,
   stats: readonly string[],
   automatic: PassiveRating,
-  build: {
-    readonly traits: BuildTraits;
-    readonly slots: readonly Pick<ResolvedSlotProfile, "slot" | "skill">[];
-    readonly focusTags: readonly string[];
-  },
+  build: CuratedBuild,
 ): PassiveRating {
   const { traits, focusTags } = build;
   const { nodeId } = automatic.verdict;
@@ -135,13 +195,20 @@ export function rateCuratedPassive(
     return own !== undefined && canUseAny(skillTopics, own);
   });
   const pillars = helps?.pillars ?? [];
+  const spiritUsers = helps?.spirit
+    ? build.slots.filter(({ skill }) => reservesSpirit(skill, helps.spirit!))
+    : [];
   const goals = (helps?.goals ?? []).filter((goal) => focusTags.includes(goal));
 
   // Without skills nothing can be missing from them, but nothing is met either.
   const unmet = requires.filter((group) => !canUseAny(group, traits));
   const isBlocked = unmet.length > 0;
   const helpsOnlySkills =
-    skillTopics.length > 0 && pillars.length === 0 && helps?.goals === undefined;
+    skillTopics.length > 0 &&
+    pillars.length === 0 &&
+    !helps?.goals &&
+    !helps?.general &&
+    !helps?.spirit;
   const missing =
     helpsOnlySkills && reached.length === 0 && !isBlocked ? [skillTopics] : unmet;
 
@@ -150,13 +217,17 @@ export function rateCuratedPassive(
   const helpsSkills = isActive && reached.length > 0;
   const helpsGoals = isActive && goals.length > 0;
   const helpsSurvival = isActive && pillars.length > 0;
+  const givesSpirit = isActive && spiritUsers.length > 0;
+  const isGeneral = isActive && helps?.general === true;
   const survivalGoals = getSelectedSurvivalGoals(focusTags).filter((goal) =>
     pillars.some((pillar) => getSurvivalGoalOfPillar(pillar) === goal),
   );
 
   let kind: PassiveVerdictKind;
-  if (helpsSkills || helpsGoals || helpsSurvival) {
-    const isSure = !helps?.atTimes && (helpsSkills || (helpsSurvival && survivalGoals.length > 0));
+  if (helpsSkills || helpsGoals || helpsSurvival || givesSpirit || isGeneral) {
+    const isSure =
+      !helps?.atTimes &&
+      (helpsSkills || givesSpirit || (helpsSurvival && survivalGoals.length > 0));
     kind = isSure ? "fits" : "partial";
   } else {
     kind = missing.length > 0 && traits.hasSkills ? "wouldFit" : "unknown";
@@ -178,6 +249,12 @@ export function rateCuratedPassive(
         (goal): PassiveFitReason => ({ code: "survival.matchesGoal", params: { goal } }),
       ),
     );
+  }
+  if (givesSpirit) {
+    reasons.push({
+      code: "passive.spiritFor",
+      params: { slotIds: spiritUsers.map(({ slot }) => slot.id).join() },
+    });
   }
   if (kind === "wouldFit") reasons.push(...getMissingReasons(missing));
   if (reasons.length === 0) {
@@ -201,6 +278,7 @@ export function rateCuratedPassive(
       ? "wouldFit"
       : "unknown";
   return {
+    ...(isGeneral && !helps.atTimes ? { isGeneral } : {}),
     verdict: {
       nodeId,
       verdict: kind,

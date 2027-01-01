@@ -46,23 +46,25 @@ describe("measureAscendancySuggestions", () => {
       [
         plan("Titan", slams, "Warrior"),
         plan("Warbringer", slams, "Warrior"),
-        // Without the granted skill the planner makes no suggestion.
+        // Without the granted skill the planner suggests Shaman.
         plan("Oracle", [...wolf, "AscendancyAlignFate"]),
+        // Nothing deals damage, so the planner makes no suggestion.
+        plan("Oracle", ["Despair"]),
         // Not measurable
         plan("Nobody", wolf),
       ],
       tree,
       { skills, supports },
     );
-    expect(result).toMatchObject({ builds: 3, random: 1.17 });
+    expect(result).toMatchObject({ builds: 4, random: 1.67 });
     expect(result.withoutGranted).toMatchObject({
       sole: 1,
       expected: 1,
-      suggested: 2,
+      suggested: 3,
       silent: 1,
-      random: 0.67,
-      needed: 2,
+      random: 1.17,
+      needed: 3,
     });
-    expect(result.withGranted).toMatchObject({ sole: 2, suggested: 3, silent: 0 });
+    expect(result.withGranted).toMatchObject({ sole: 2, suggested: 3, silent: 1 });
   });
 });

@@ -134,7 +134,7 @@ interface RatedNotable {
 function rateNotable(fit: AscendancyNodeFit, relevance: NotableRelevance): RatedNotable {
   const { status, survival } = fit;
   const general =
-    (status === "fits" ? 2 : status === "partial" ? 1 : 0) -
+    (status === "fits" ? 2 : status === "partial" || status === "useful" ? 1 : 0) -
     (survival.conflictsWithGoals.length > 0 ? 1 : 0);
   return { fit, relevance, value: relevance.value + general * GENERAL_BONUS };
 }
@@ -221,7 +221,9 @@ function selectNotables(
 // ---------------------------------------------------------------------------
 
 function collectSupport(fits: readonly AscendancyNodeFit[]): AscendancySupport {
-  const helpful = fits.filter(({ status }) => status === "fits" || status === "partial");
+  const helpful = fits.filter(
+    ({ status }) => status === "fits" || status === "useful" || status === "partial",
+  );
   const isActive = ({ status }: { readonly status: string }) =>
     status === "fits" || status === "situational";
   const offense = helpful.map((fit) => fit.offense).filter(isActive);

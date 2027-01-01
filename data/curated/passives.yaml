@@ -7,17 +7,22 @@
 # lines         The stat lines that the entry explains, word for word. Others stay open.
 #               Empty only if the data has none, e.g. for an option that grants an item.
 # requires      The build needs one topic of each group. Otherwise the passive "would fit".
-# helps         What gains from it. Leave it out if that depends on something the planner does not
-#               know, e.g. equipment. The passive then stays open, but the text is still shown.
+# keepsRating   Set if the automatic rating is right and only its explanation is missing. The entry
+#               then adds its texts. Its `helps` only counts where the automatic rating has no answer.
+# helps         What gains from it. Leave it out if only the player can tell, e.g. because it depends
+#               on equipment. The passive then "would fit if", and `fitsWhen` names the condition.
 #   skills      Skills with any of these topics.
 #   pillars     Parts of survival.
 #   goals       Goals of the profile that it serves by itself, e.g. with a creature of its own.
-#   atTimes     Set if it does not always work. The passive then fits partly at best.
+#   general     Nearly every build gains from it. Then the passive is at least "useful".
+#   spirit      It gives Spirit or saves it, for "all" persistent skills or only for "buffs".
+#   atTimes     Set if it does not always work, or has a high price. It then fits partly at best.
 # fitsWhen, needs, drawback   Texts for the player. English is required, German if possible.
 # sources       Required for rules that the text of the passive does not state:
 #               a https link, keyword:<id> (keywords.json) or skill:<id> (skills.json).
 #
-# Follow the text of the game, not what popular builds play. What is not proven stays open.
+# Follow the text of the game, not what popular builds play. Do not claim what is not proven.
+# The texts say when a passive pays off. They never say what the planner cannot rate (#375).
 schemaVersion: 1
 passives:
   # --- Master at Arms ---
@@ -68,8 +73,8 @@ passives:
     lines: ["Gain added Fire Attack damage equal to 30% of thrown weapon's Fire damage"]
     requires: [[skill.attack]]
     fitsWhen:
-      en: "The weapon you throw has high Fire damage. The planner does not know your weapons."
-      de: "Die geworfene Waffe hat viel Feuerschaden. Deine Waffen kennt der Planer nicht."
+      en: "The weapon you throw has high Fire damage."
+      de: "Die geworfene Waffe hat viel Feuerschaden."
   - nodeId: 15479
     name: Heat Mirage
     lines: ["Consuming Redblade-Forged causes a Forged Mirage to Echo the Strike"]
@@ -120,8 +125,8 @@ passives:
     lines: ["Gain added Cold Attack damage equal to 30% of thrown weapon's Cold damage"]
     requires: [[skill.attack]]
     fitsWhen:
-      en: "The weapon you throw has high Cold damage. The planner does not know your weapons."
-      de: "Die geworfene Waffe hat viel Kälteschaden. Deine Waffen kennt der Planer nicht."
+      en: "The weapon you throw has high Cold damage."
+      de: "Die geworfene Waffe hat viel Kälteschaden."
   - nodeId: 40578
     name: Myriad Flurry
     lines:
@@ -171,8 +176,8 @@ passives:
     lines: ["Gain added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage"]
     requires: [[skill.attack]]
     fitsWhen:
-      en: "The weapon you throw has high Lightning damage. The planner does not know your weapons."
-      de: "Die geworfene Waffe hat viel Blitzschaden. Deine Waffen kennt der Planer nicht."
+      en: "The weapon you throw has high Lightning damage."
+      de: "Die geworfene Waffe hat viel Blitzschaden."
   - nodeId: 30726
     name: Blackguard Training
     lines: ["Grants Skill: Blades of the Blackguard"]
@@ -239,8 +244,8 @@ passives:
       en: "Something in your build empowers your attacks. Later attacks then add the Impale damage."
       de: "Etwas in deinem Build ermächtigt deine Angriffe. Spätere Angriffe fügen dann den Aufspießen-Schaden hinzu."
     needs:
-      en: "Stealth for the other two effects. The planner does not check that."
-      de: "Verstohlenheit für die anderen beiden Effekte. Das prüft der Planer nicht."
+      en: "Stealth for the other two effects."
+      de: "Verstohlenheit für die anderen beiden Effekte."
     sources: ["keyword:Impale", "keyword:Ambushing"]
   - nodeId: 18378
     name: "Weapon Mastery: Bombardment"
@@ -275,6 +280,72 @@ passives:
       en: "Kills for Intimidate, and a skill that parries for the longer debuff."
       de: "Kills zum Einschüchtern und einen Skill, der pariert, für die längere Schwächung."
     sources: ["keyword:Intimidate", "keyword:VampiricBoost", "keyword:Parry"]
+  - nodeId: 9029
+    name: The Storm Lord
+    lines:
+      - "Lightning damage from Hits does not Contribute to Shock Chance"
+      - "Lightning damage from Hits Contributes to Electrocution Buildup"
+      - "Targets you Electrocute are Shocked"
+    requires: [[damage.Lightning]]
+    helps: { skills: [damage.Lightning] }
+    fitsWhen:
+      en: "You deal Lightning damage and want to hold enemies in place. Once Electrocuted, they are also Shocked."
+      de: "Du machst Blitzschaden und willst Gegner festhalten. Sind sie elektrisiert, sind sie auch geschockt."
+    drawback:
+      en: "Your Lightning damage no longer Shocks by itself, only through Electrocution."
+      de: "Dein Blitzschaden schockt nicht mehr von selbst, sondern nur noch über das Elektrisieren."
+    sources: ["keyword:Electrocute"]
+  - nodeId: 13437
+    name: "Weapon Mastery: Conviction"
+    lines:
+      - "20% of Blood Loss on enemies Leeched as Life on Killing Blow"
+      - "Physical Damage with Hits is Lucky"
+      - "Final Strikes can be performed twice in succession"
+    keepsRating: true
+    fitsWhen:
+      en: "Your Hits deal Physical damage. You gain most with skills that end in a Final Strike, as it then happens twice."
+      de: "Deine Treffer machen physischen Schaden. Am meisten bringt es bei Skills mit Abschlussschlag, denn der kommt dann zweimal."
+    needs:
+      en: "A source of Blood Loss for the Life Leech."
+      de: "Für den Lebensraub eine Quelle von Blutverlust."
+  - nodeId: 18262
+    name: "Weapon Mastery: Consideration"
+    lines:
+      - "+15% to Block chance"
+      - "10% increased Spirit"
+      - "Fissures Branch an additional time"
+    keepsRating: true
+    helps: { spirit: all }
+    fitsWhen:
+      en: "You can Block, e.g. with a Shield, and use persistent skills."
+      de: "Du kannst blocken, z. B. mit einem Schild, und nutzt dauerhafte Skills."
+    needs:
+      en: "A skill that creates Fissures for the additional branch."
+      de: "Für die zusätzliche Verzweigung einen Skill, der Spalten erzeugt."
+  - nodeId: 49122
+    name: "Weapon Mastery: Pinpoint"
+    lines:
+      - "20% more Ignite duration"
+      - "20% increased Cooldown Recovery Rate"
+      - "20% less Movement Speed Penalty from using Skills while moving"
+    keepsRating: true
+    fitsWhen:
+      en: "You Ignite enemies or use skills with a cooldown. You also stay faster when you use skills while moving."
+      de: "Du entzündest Gegner oder nutzt Skills mit Abklingzeit. Außerdem bleibst du schneller, wenn du Skills im Laufen einsetzt."
+  - nodeId: 50042
+    name: Manifold Master
+    lines:
+      - "Gain an additional Weapon Set"
+      - "Select 1 free Weapon Mastery for each Weapon Set"
+      - "Martial Weapons have 20% reduced Attribute Requirements"
+      - "6 Passive Skill Points become Weapon Set Skill Points"
+    fitsWhen:
+      en: "You switch between skills for different weapons. You gain a third Weapon Set and a free Weapon Mastery for each of them."
+      de: "Du wechselst zwischen Skills für verschiedene Waffen. Du erhältst ein drittes Waffenset und für jedes eine kostenlose Waffenmeisterschaft."
+    needs:
+      en: "Weapons and skills for the additional set."
+      de: "Waffen und Skills für das zusätzliche Set."
+    sources: ["keyword:WeaponSets"]
 
   # --- Disciple of Varashta ---
   - nodeId: 13289
@@ -426,6 +497,26 @@ passives:
       en: "Has a long cooldown and costs Mana."
       de: "Hat eine lange Abklingzeit und kostet Mana."
     sources: ["https://poe2db.tw/us/Ruzhans_Reckoning"]
+  - nodeId: 20701
+    name: Instruments of Power
+    lines:
+      - "You can equip a Focus while wielding a Staff"
+      - "50% reduced bonuses gained from Equipped Focus"
+    fitsWhen:
+      en: "You wield a Staff and own a good Focus, e.g. one with a lot of Energy Shield."
+      de: "Du trägst einen Stab und besitzt einen guten Fokus, z. B. mit viel Energieschild."
+    drawback:
+      en: "The Focus only gives half of its bonuses."
+      de: "Der Fokus gibt nur die Hälfte seiner Boni."
+  - nodeId: 36891
+    name: Baryanic Leylines
+    lines: ["Non-Unique Time-Lost Jewels have 40% increased radius"]
+    fitsWhen:
+      en: "You use Time-Lost Jewels that are not Unique. Their radius then covers more passives."
+      de: "Du nutzt zeitverlorene Juwelen, die nicht einzigartig sind. Ihr Radius deckt dann mehr Knoten ab."
+    needs:
+      en: "Allocated passives or Jewel sockets where the larger radius reaches useful passives."
+      de: "Juwelenfassungen, um die herum im größeren Radius nützliche Knoten liegen."
 
   # --- Martial Artist ---
   - nodeId: 1739
@@ -479,8 +570,8 @@ passives:
       - "1 Gloves socket"
       - "1 Boots socket"
     fitsWhen:
-      en: "You have good Runes for armour. What you gain depends on them, and the planner does not know them."
-      de: "Du hast gute Runen für Rüstungsteile. Der Nutzen hängt von ihnen ab, und der Planer kennt sie nicht."
+      en: "You have good Runes for armour. What you gain depends on them."
+      de: "Du hast gute Runen für Rüstungsteile. Der Nutzen hängt von ihnen ab."
   - nodeId: 39595
     name: Way of the Stonefist
     lines:
@@ -488,8 +579,8 @@ passives:
       - "their Explicit Modifiers are transformed into more powerful related Modifiers"
       - "Ignore Attribute Requirements to equip Gloves"
     fitsWhen:
-      en: "You own gloves with modifiers that turn into something useful. The planner does not know your gloves."
-      de: "Du besitzt Handschuhe, deren Modifikatoren zu etwas Nützlichem werden. Deine Handschuhe kennt der Planer nicht."
+      en: "You own gloves with modifiers that turn into something useful."
+      de: "Du besitzt Handschuhe, deren Modifikatoren zu etwas Nützlichem werden."
     drawback:
       en: "Your gloves lose their own base type. Fists of Stone grant Evasion and Energy Shield."
       de: "Deine Handschuhe verlieren ihren Basistyp. Fists of Stone geben Ausweichwert und Energieschild."
@@ -640,6 +731,26 @@ passives:
     drawback:
       en: "The spirit changes at random every 20 seconds."
       de: "Der Geist wechselt alle 20 Sekunden zufällig."
+  - nodeId: 765
+    name: The Mórrigan's Balance
+    lines: ["Companions gain added Attack damage equal to 60% of your main hand Weapon's damage"]
+    keepsRating: true
+    fitsWhen:
+      en: "You have Companions that attack, and a strong main hand weapon yourself."
+      de: "Du hast Begleiter, die angreifen, und selbst eine starke Waffe in der Haupthand."
+  - nodeId: 56489
+    name: Idolatry
+    lines:
+      - "Companions deal 10% increased damage per Idol in your Equipment"
+      - "2% increased Reservation Efficiency of Skills per Idol in your Equipment"
+      - "-4% to all Elemental Resistances per non-Idol Augment in your Equipment"
+    helps: { skills: [skill.companion], spirit: all, atTimes: true }
+    fitsWhen:
+      en: "You socket many Idols. Each one strengthens your Companions and frees up Spirit."
+      de: "Du setzt viele Idole ein. Jedes stärkt deine Begleiter und schafft Spirit."
+    drawback:
+      en: "Every other Augment, e.g. a Rune, lowers your Elemental Resistances by 4%."
+      de: "Jeder andere Einsatz, z. B. eine Rune, senkt deine Elementarwiderstände um 4%."
 
   # --- Gemling Legionnaire ---
   - nodeId: 11641
@@ -660,8 +771,8 @@ passives:
     name: Advanced Thaumaturgy
     lines: ["Gem Quality grants Socketed Skills an additional effect"]
     fitsWhen:
-      en: "Your gems have high Quality and their additional effect is useful. The planner does not know either."
-      de: "Deine Gems haben hohe Qualität und ihr zusätzlicher Effekt ist nützlich. Beides kennt der Planer nicht."
+      en: "Your gems have high Quality and their additional effect is useful."
+      de: "Deine Gems haben hohe Qualität und ihr zusätzlicher Effekt ist nützlich."
     needs:
       en: "Gems with Quality."
       de: "Gems mit Qualität."
@@ -696,8 +807,8 @@ passives:
     name: Adaptive Capability
     lines: ["Attribute Requirements of Gems can be satisified by your highest Attribute"]
     fitsWhen:
-      en: "Your gems need different attributes that you would otherwise lack. The planner does not know your attributes."
-      de: "Deine Gems brauchen verschiedene Attribute, die dir sonst fehlen. Deine Attribute kennt der Planer nicht."
+      en: "Your gems need different attributes that you would otherwise lack."
+      de: "Deine Gems brauchen verschiedene Attribute, die dir sonst fehlen."
     drawback:
       en: "Does not strengthen your skills by itself."
       de: "Verstärkt deine Skills nicht selbst."
@@ -727,6 +838,27 @@ passives:
       en: "With less of each attribute you may no longer meet the requirements of gems and equipment."
       de: "Mit weniger Attributen erfüllst du die Anforderungen von Gems und Ausrüstung eventuell nicht mehr."
     sources: ["keyword:Strength", "keyword:Dexterity", "keyword:Intelligence"]
+  - nodeId: 60287
+    name: Bolstering Implants
+    lines: ["+2 to Level of all Skills with a Strength requirement"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your main skills require Strength. Each of them gains two levels."
+      de: "Deine wichtigsten Skills verlangen Stärke. Jeder davon steigt um zwei Stufen."
+  - nodeId: 60287
+    name: Motoric Implants
+    lines: ["+2 to Level of all Skills with a Dexterity requirement"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your main skills require Dexterity. Each of them gains two levels."
+      de: "Deine wichtigsten Skills verlangen Geschick. Jeder davon steigt um zwei Stufen."
+  - nodeId: 60287
+    name: Neurological Implants
+    lines: ["+2 to Level of all Skills with an Intelligence requirement"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your main skills require Intelligence. Each of them gains two levels."
+      de: "Deine wichtigsten Skills verlangen Intelligenz. Jeder davon steigt um zwei Stufen."
 
   # --- Lich and Abyssal Lich ---
   - nodeId: 59
@@ -837,8 +969,8 @@ passives:
       - "100% increased Effect of bonuses gained from Socketed Jewel"
       - "50% more Mana Cost of Skills if you have no Energy Shield"
     fitsWhen:
-      en: "You own a strong Jewel. What you gain depends on it, and the planner does not know it."
-      de: "Du besitzt ein starkes Juwel. Der Nutzen hängt von ihm ab, und der Planer kennt es nicht."
+      en: "You own a strong Jewel. What you gain depends on it."
+      de: "Du besitzt ein starkes Juwel. Der Nutzen hängt von ihm ab."
     needs:
       en: "Energy Shield, or your skills cost more Mana."
       de: "Energieschild, sonst kosten deine Skills mehr Mana."
@@ -899,6 +1031,22 @@ passives:
     drawback:
       en: "10% of the damage you take bypasses Energy Shield, and you lose your inherent Mana Regeneration."
       de: "10 % des erlittenen Schadens umgehen deinen Energieschild und deine natürliche Manaregeneration entfällt."
+  - nodeId: 58932
+    name: Eldritch Empowerment
+    lines:
+      - "Sacrificing Energy Shield does not interrupt Recharge"
+      - "Sacrifice 5% of maximum Energy Shield when you Cast a Spell"
+      - "Spells for which this Sacrifice was fully made deal 30% more Damage"
+    keepsRating: true
+    fitsWhen:
+      en: "You deal damage with Spells and have enough Energy Shield to pay for each cast."
+      de: "Du machst Schaden mit Zaubern und hast genug Energieschild, um jeden Einsatz zu bezahlen."
+    needs:
+      en: "Enough Energy Shield for the full price. Otherwise the Spell gains nothing."
+      de: "Genug Energieschild für den vollen Preis. Sonst hat der Zauber nichts davon."
+    drawback:
+      en: "Each Spell costs 5% of your maximum Energy Shield."
+      de: "Jeder Zauber kostet 5% deines maximalen Energieschilds."
 
   # --- Stormweaver ---
   - nodeId: 12882
@@ -953,6 +1101,60 @@ passives:
       en: "You have to be near the Remnant again after 3 seconds."
       de: "Du musst nach 3 Sekunden wieder in der Nähe des Überrests sein."
     sources: ["keyword:Remnant", "keyword:ElementalInfusion"]
+  - nodeId: 2857
+    name: Strike Twice
+    lines:
+      - "Targets can be affected by two of your Shocks at the same time"
+      - "25% less Magnitude of Shock you inflict"
+    requires: [[mechanic.Shock]]
+    helps: { skills: [mechanic.Shock] }
+    fitsWhen:
+      en: "You Shock enemies again and again. Two Shocks count together, one and a half times as much as a single one before."
+      de: "Du schockst Gegner immer wieder. Zwei Schocks zählen zusammen, anderthalbmal so viel wie vorher ein einzelner."
+    drawback:
+      en: "A single Shock is a quarter weaker."
+      de: "Ein einzelner Schock ist ein Viertel schwächer."
+  - nodeId: 8867
+    name: Constant Gale
+    lines: ["You have Arcane Surge"]
+    helps: { skills: [skill.spell] }
+    fitsWhen:
+      en: "You cast Spells. You then always cast faster and regenerate Mana faster."
+      de: "Du wirkst Zauber. Du wirkst sie dann immer schneller und regenerierst schneller Mana."
+    sources: ["https://poe2db.tw/us/Arcane_Surge"]
+  - nodeId: 18849
+    name: Shaper of Winter
+    lines: ["All Damage from Hits Contributes to Chill Magnitude"]
+    keepsRating: true
+    helps: { general: true }
+    fitsWhen:
+      en: "Your Hits deal more than just Cold damage. All of it then Chills enemies, which slows them."
+      de: "Deine Treffer machen nicht nur Kälteschaden. Der ganze Schaden unterkühlt Gegner dann und macht sie langsamer."
+    sources: ["keyword:Chill", "keyword:Contributes"]
+  - nodeId: 39640
+    name: Shaper of Storms
+    lines: ["All Damage from Hits Contributes to Shock Chance"]
+    keepsRating: true
+    helps: { general: true }
+    fitsWhen:
+      en: "Your Hits deal more than just Lightning damage. All of it can then Shock enemies, so they take more damage."
+      de: "Deine Treffer machen nicht nur Blitzschaden. Der ganze Schaden kann Gegner dann schocken, und sie nehmen mehr Schaden."
+    sources: ["keyword:Shock", "keyword:Contributes"]
+  - nodeId: 61985
+    name: Heavy Snows
+    lines:
+      - "Targets can be affected by two of your Chills at the same time"
+      - "Your Chills can Slow targets by up to a maximum of 35%"
+      - "25% less Magnitude of Chill you inflict"
+    requires: [[mechanic.Chill]]
+    helps: { skills: [mechanic.Chill] }
+    fitsWhen:
+      en: "You Chill enemies again and again. Two Chills count together and slow them more."
+      de: "Du unterkühlst Gegner immer wieder. Zwei Unterkühlungen zählen zusammen und machen sie langsamer."
+    drawback:
+      en: "A single Chill is a quarter weaker."
+      de: "Eine einzelne Unterkühlung ist ein Viertel schwächer."
+    sources: ["keyword:Chill"]
 
   # --- Tactician ---
   - nodeId: 1988
@@ -998,14 +1200,69 @@ passives:
       en: "Does nothing for your own attacks."
       de: "Bringt deinen eigenen Angriffen nichts."
     sources: ["keyword:Presence"]
+  - nodeId: 4086
+    name: Strategic Embankments
+    lines: ["Totems you place grant Embankment Auras"]
+    requires: [[skill.totem]]
+    helps: { general: true }
+    fitsWhen:
+      en: "You fight next to your Totems. Each kind gives you its own bonus, e.g. Artillery Ballista 20% Skill Speed or Spell Totem 50% Critical Hit Chance."
+      de: "Du kämpfst neben deinen Totems. Jede Art gibt dir einen eigenen Bonus, z. B. die Artillerie-Balliste 20% Skill-Tempo oder das Zaubertotem 50% kritische Trefferchance."
+    sources: ["https://poe2db.tw/us/Embankment_Auras"]
+  - nodeId: 15044
+    name: A Solid Plan
+    lines: ["Persistent Buffs have 50% less Reservation"]
+    helps: { spirit: buffs }
+    fitsWhen:
+      en: "You use persistent Buffs such as Heralds or Auras. They then reserve only half as much."
+      de: "Du nutzt dauerhafte Stärkungen wie Herolde oder Auren. Sie reservieren dann nur noch halb so viel."
+    drawback:
+      en: "Persistent Minions reserve as much as before."
+      de: "Dauerhafte Kreaturen reservieren so viel wie vorher."
+    sources: ["keyword:Persistent"]
+  - nodeId: 37523
+    name: "Cannons, Ready!"
+    lines:
+      - "+1 to maximum number of Summoned Totems"
+      - "Skills used by Totems have 30% more Skill Speed"
+      - "Totems only use Skills when you fire an Attack Projectile"
+    requires: [[skill.totem], [skill.projectile]]
+    helps: { skills: [skill.totem] }
+    fitsWhen:
+      en: "You have Totems and shoot yourself. They fire whenever you do, and faster than usual."
+      de: "Du hast Totems und schießt selbst. Sie feuern immer dann, wenn du schießt, und schneller als sonst."
+    needs:
+      en: "Your own attacks with Projectiles."
+      de: "Eigene Angriffe mit Projektilen."
+    drawback:
+      en: "Without your attacks, the Totems do nothing."
+      de: "Ohne deine Angriffe tun die Totems nichts."
+  - nodeId: 44746
+    name: Suppressing Fire
+    lines: ["40% more Immobilisation buildup"]
+    keepsRating: true
+    fitsWhen:
+      en: "You want to hold enemies in place by Pinning, Freezing, Electrocuting or Heavy Stunning them."
+      de: "Du willst Gegner festhalten, also festsetzen, einfrieren, elektrisieren oder schwer betäuben."
+    sources: ["keyword:Immobilised"]
+  - nodeId: 54838
+    name: Right Where We Want Them
+    lines:
+      - "Projectile Damage builds Pin"
+      - "Pinned enemies cannot perform actions"
+    helps: { skills: [skill.projectile] }
+    fitsWhen:
+      en: "You shoot Projectiles. They then Pin enemies, which cannot do anything while Pinned."
+      de: "Du schießt Projektile. Sie setzen Gegner fest, und die können dann nichts tun."
+    sources: ["keyword:Pinned"]
 
   # --- Ritualist ---
   - nodeId: 18280
     name: Mind Phylacteries
     lines: ["Can instead consume 20% of maximum Mana to trigger Charms with insufficient charges"]
     fitsWhen:
-      en: "You have useful Charms and Mana to spare. The planner does not know your Charms."
-      de: "Du hast nützliche Charms und Mana übrig. Deine Charms kennt der Planer nicht."
+      en: "You have useful Charms and Mana to spare."
+      de: "Du hast nützliche Charms und Mana übrig."
     needs:
       en: "20% of your maximum Mana for each Charm without enough charges."
       de: "20 % deines maximalen Manas für jeden Charm ohne genug Ladungen."
@@ -1016,8 +1273,8 @@ passives:
     name: As the Whispers Demand
     lines: ["Grants Skill: Ritual Sacrifice"]
     fitsWhen:
-      en: "You want Modifiers of Rare Monsters for yourself. Which ones you gain depends on the Monster, so the planner cannot rate it."
-      de: "Du willst Modifikatoren seltener Monster für dich selbst. Welche du erhältst, hängt vom Monster ab, daher kann der Planer das nicht bewerten."
+      en: "You want Modifiers of Rare Monsters for yourself. Which ones you gain depends on the Monster."
+      de: "Du willst Modifikatoren seltener Monster für dich selbst. Welche du erhältst, hängt vom Monster ab."
     needs:
       en: "The Corpse of a Rare Monster, or 20% of your maximum Life for a random Modifier."
       de: "Die Leiche eines seltenen Monsters oder 20 % deines maximalen Lebens für einen zufälligen Modifikator."
@@ -1055,6 +1312,33 @@ passives:
       en: "Each Hit of the swarm damages you and can end in a Heavy Stun. The skill has a reservation."
       de: "Jeder Treffer des Schwarms schadet dir und kann dich am Ende schwer betäuben. Der Skill reserviert einen Teil deiner Ressourcen."
     sources: ["https://poe2db.tw/us/Queens_Procession", "keyword:Impale"]
+  - nodeId: 4891
+    name: Intricate Sigils
+    lines:
+      - "+1 Charm Slot"
+      - "20% more Charm Charges gained"
+    helps: { general: true }
+    fitsWhen:
+      en: "You have a useful Charm for another slot."
+      de: "Du hast einen nützlichen Charm für einen weiteren Platz."
+    needs:
+      en: "You can have 3 Charm slots at most."
+      de: "Mehr als 3 Charm-Plätze kannst du nicht haben."
+    sources: ["https://poe2db.tw/us/Keywords"]
+  - nodeId: 7068
+    name: Mystic Attunement
+    lines: ["25% increased bonuses gained from Equipped Rings and Amulets"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You wear good Rings and a good Amulet. Everything on them counts for a quarter more."
+      de: "Du trägst gute Ringe und ein gutes Amulett. Alles darauf zählt ein Viertel mehr."
+  - nodeId: 34785
+    name: Unfurled Finger
+    lines: ["+1 Ring Slot"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You have a third good Ring, e.g. for missing Resistances."
+      de: "Du hast einen dritten guten Ring, z. B. für fehlende Widerstände."
 
   # --- Infernalist ---
   - nodeId: 17754
@@ -1149,6 +1433,72 @@ passives:
       en: "You lose more and more Life. Any skill that is not a Spell returns you to human form."
       de: "Du verlierst immer mehr Leben. Jeder Skill, der kein Zauber ist, bringt dich in Menschengestalt zurück."
     sources: ["skill:DemonForm"]
+  - nodeId: 24039
+    name: Beidat's Hand
+    lines:
+      - "Reserves 33% of Life"
+      - "+1 to Maximum Energy Shield per 8 Maximum Life"
+    helps: { pillars: [energyShield], atTimes: true }
+    fitsWhen:
+      en: "You have a lot of maximum Life but rely on Energy Shield."
+      de: "Du hast viel maximales Leben, verlässt dich aber auf Energieschild."
+    drawback:
+      en: "A third of your Life is reserved and no longer protects you."
+      de: "Ein Drittel deines Lebens ist reserviert und schützt dich nicht mehr."
+    sources: ["keyword:Reservation"]
+  - nodeId: 36564
+    name: Beidat's Gaze
+    lines:
+      - "Reserves 33% of Life"
+      - "+1 to Maximum Mana per 6 Maximum Life"
+    helps: { goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You have a lot of maximum Life and need much more Mana, e.g. for Pyromantic Pact."
+      de: "Du hast viel maximales Leben und brauchst deutlich mehr Mana, z. B. für „Pyromantischer Pakt“."
+    drawback:
+      en: "A third of your Life is reserved and no longer protects you."
+      de: "Ein Drittel deines Lebens ist reserviert und schützt dich nicht mehr."
+    sources: ["keyword:Reservation", "skill:PyromanticPact"]
+  - nodeId: 46644
+    name: Beidat's Will
+    lines:
+      - "Reserves 33% of Life"
+      - "+1 to Maximum Spirit per 25 Maximum Life"
+    helps: { spirit: all, atTimes: true }
+    fitsWhen:
+      en: "You have a lot of maximum Life and want more persistent skills than your Spirit allows."
+      de: "Du hast viel maximales Leben und willst mehr dauerhafte Skills, als dein Spirit zulässt."
+    drawback:
+      en: "A third of your Life is reserved and no longer protects you."
+      de: "Ein Drittel deines Lebens ist reserviert und schützt dich nicht mehr."
+    sources: ["keyword:Reservation"]
+  - nodeId: 34419
+    name: Pyromantic Pact
+    lines:
+      - "Gain 5% of Damage as Extra Fire Damage"
+      - "Grants Skill: Pyromantic Pact"
+    keepsRating: true
+    fitsWhen:
+      en: "You cast Spells that are not Channelled and have a lot of Mana. They deal extra Fire damage, twice as much at High Mana."
+      de: "Du wirkst Zauber, die nicht kanalisiert werden, und hast viel Mana. Sie machen zusätzlichen Feuerschaden, bei hohem Mana doppelt so viel."
+    drawback:
+      en: "These Spells cost more Mana, the more Mana you have."
+      de: "Diese Zauber kosten mehr Mana, je mehr Mana du hast."
+    sources: ["skill:PyromanticPact"]
+  - nodeId: 61267
+    name: Mastered Darkness
+    lines: ["Demonflame has no maximum"]
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You stay in Demon Form for a long time. Each Demonflame gives your Spells 3% more damage, now also beyond 10."
+      de: "Du bleibst lange in Dämonengestalt. Jede Dämonenflamme gibt deinen Zaubern 3% mehr Schaden, jetzt auch über 10 hinaus."
+    needs:
+      en: "Demonic Possession on the way here, and enough Life recovery."
+      de: "„Dämonische Besitznahme“ auf dem Weg hierher und genug Lebensrückgewinnung."
+    drawback:
+      en: "Each Demonflame costs Life every second. At 1 Life, Demon Form ends."
+      de: "Jede Dämonenflamme kostet pro Sekunde Leben. Bei 1 Leben endet die Dämonengestalt."
+    sources: ["skill:DemonForm"]
 
   # --- Chronomancer ---
   - nodeId: 3605
@@ -1224,6 +1574,29 @@ passives:
       en: "Has a cooldown, and each repeat within 30 seconds lasts half as long on the same enemy."
       de: "Hat eine Abklingzeit, und jede Wiederholung innerhalb von 30 Sekunden hält beim selben Gegner nur halb so lang."
     sources: ["skill:TimeFreeze"]
+  - nodeId: 28153
+    name: Phased Form
+    lines:
+      - "Take 30% less Damage"
+      - "4 seconds after being Damaged by an Enemy Hit, take Damage equal to 30% of that Hit's Damage"
+    helps: { general: true, pillars: [mitigation] }
+    fitsWhen:
+      en: "Strong Hits are your problem. You take 30% less, and have 4 seconds to recover before the second part follows."
+      de: "Starke Treffer sind dein Problem. Du nimmst 30% weniger Schaden und hast 4 Sekunden, dich zu erholen, bevor der zweite Teil folgt."
+    drawback:
+      en: "The second part is 30% of the Hit, so you need Life recovery in between."
+      de: "Der zweite Teil beträgt 30% des Treffers. Dazwischen brauchst du Lebensrückgewinnung."
+  - nodeId: 49049
+    name: Apex of the Moment
+    lines: ["Enemies in your Presence are Slowed by 20%"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You fight close to your enemies. They then move and attack more slowly."
+      de: "Du kämpfst nah an deinen Gegnern. Sie bewegen sich und handeln dann langsamer."
+    drawback:
+      en: "Against strong enemies less remains: 14% for Rare and 10% for Unique ones."
+      de: "Bei starken Gegnern bleibt weniger: 14% bei seltenen und 10% bei einzigartigen."
+    sources: ["keyword:Slow", "keyword:Presence"]
 
   # --- Disciple of Varashta: Sacred Rituals ---
   - nodeId: 56857
@@ -1325,6 +1698,93 @@ passives:
       en: "Which flame appears is random. The skill has a reservation."
       de: "Welche Flamme erscheint, ist Zufall. Der Skill reserviert einen Teil deiner Ressourcen."
     sources: ["skill:IntoTheBreach", "https://poe2db.tw/us/Flame_of_Chayula"]
+  - nodeId: 3781
+    name: Weaving Fire
+    lines: ["Chaos Damage from Hits also Contributes to Flammability and Ignite Magnitudes"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your Hits deal Chaos damage and you want to Ignite enemies with it."
+      de: "Deine Treffer verursachen Chaosschaden und du willst Gegner damit entzünden."
+    sources: ["keyword:Contributes"]
+  - nodeId: 3781
+    name: Weaving Cold
+    lines: ["Chaos Damage from Hits also Contributes to Freeze Buildup"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your Hits deal Chaos damage and you want to Freeze enemies with it."
+      de: "Deine Treffer verursachen Chaosschaden und du willst Gegner damit einfrieren."
+    sources: ["keyword:Contributes"]
+  - nodeId: 3781
+    name: Weaving Lightning
+    lines: ["Chaos Damage from Hits also Contributes to Shock Chance"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your Hits deal Chaos damage and you want to Shock enemies with it."
+      de: "Deine Treffer verursachen Chaosschaden und du willst Gegner damit schocken."
+    sources: ["keyword:Contributes"]
+  - nodeId: 3781
+    name: Unravelling
+    lines: ["Grants Unravelling"]
+    helps: { skills: [damage.Chaos], atTimes: true }
+    fitsWhen:
+      en: "Your skills deal Chaos damage. It then also Freezes, Ignites or Shocks."
+      de: "Deine Skills verursachen Chaosschaden. Er friert dann zusätzlich ein, entzündet oder schockt."
+    drawback:
+      en: "The effect changes at random every two seconds, so you cannot plan with one of them."
+      de: "Der Effekt wechselt alle zwei Sekunden zufällig. Mit einem bestimmten kannst du nicht planen."
+    sources: ["https://poe2db.tw/us/Unravelling"]
+  - nodeId: 25781
+    name: Sap of Nightmares
+    lines: ["Leech recovers based on Chaos Damage as well as Physical Damage"]
+    helps: { skills: [damage.Chaos], atTimes: true }
+    fitsWhen:
+      en: "Your skills deal Chaos damage and you Leech Life or Mana."
+      de: "Deine Skills verursachen Chaosschaden und du raubst Leben oder Mana."
+    needs:
+      en: "Leech from another source, e.g. your equipment or the tree. This notable gives none itself."
+      de: "Lebens- oder Manaraub aus einer anderen Quelle, z. B. Ausrüstung oder Baum. Der Knoten selbst gibt keinen."
+  - nodeId: 52395
+    name: Choice of Power
+    lines:
+      - "Remnants you create have 50% increased effect"
+      - "Remnants can be collected from 50% further away"
+      - "All Flames of Chayula that you manifest are Purple"
+    helps: { skills: [skill.remnant], goals: [Chaos], atTimes: true }
+    fitsWhen:
+      en: "You want more damage. Purple Flames add Chaos damage to your skills."
+      de: "Du willst mehr Schaden. Violette Flammen geben deinen Skills zusätzlichen Chaosschaden."
+    needs:
+      en: "Into the Breach, which shows you the Flames, and a walk to collect them."
+      de: "„In den Riss“, damit du die Flammen siehst, und den Weg dorthin, um sie einzusammeln."
+    sources: ["skill:IntoTheBreach", "https://poe2db.tw/us/Into_the_Breach"]
+  - nodeId: 52395
+    name: Choice of Mana
+    lines:
+      - "Remnants you create have 50% increased effect"
+      - "Remnants can be collected from 50% further away"
+      - "All Flames of Chayula that you manifest are Blue"
+    helps: { skills: [skill.remnant], goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You run out of Mana. Blue Flames restore it."
+      de: "Dir geht das Mana aus. Blaue Flammen füllen es auf."
+    needs:
+      en: "Into the Breach, which shows you the Flames, and a walk to collect them."
+      de: "„In den Riss“, damit du die Flammen siehst, und den Weg dorthin, um sie einzusammeln."
+    sources: ["skill:IntoTheBreach", "https://poe2db.tw/us/Into_the_Breach"]
+  - nodeId: 52395
+    name: Choice of Life
+    lines:
+      - "Remnants you create have 50% increased effect"
+      - "Remnants can be collected from 50% further away"
+      - "All Flames of Chayula that you manifest are Red"
+    helps: { skills: [skill.remnant], pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You need to recover Life in a fight. Red Flames restore it."
+      de: "Du brauchst im Kampf Leben zurück. Rote Flammen füllen es auf."
+    needs:
+      en: "Into the Breach, which shows you the Flames, and a walk to collect them."
+      de: "„In den Riss“, damit du die Flammen siehst, und den Weg dorthin, um sie einzusammeln."
+    sources: ["skill:IntoTheBreach", "https://poe2db.tw/us/Into_the_Breach"]
 
   # --- Infiltrator ---
   - nodeId: 1226
@@ -1355,8 +1815,8 @@ passives:
       en: "You want to spend Runic Ward on Hazards that deal Lightning damage and Electrocute. Their damage does not depend on your weapon."
       de: "Du willst mit Runenschutz Gefahrenbereiche legen, die Blitzschaden verursachen und elektrisieren. Ihr Schaden hängt nicht von deiner Waffe ab."
     needs:
-      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
-      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+      en: "Body armour with high defences. They decide how much Runic Ward you gain."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst."
     drawback:
       en: "Runic Ward that the skill spends no longer saves you from fatal damage."
       de: "Runenschutz, den der Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
@@ -1373,8 +1833,8 @@ passives:
       en: "You kill or Immobilise many enemies and want to stay alive longer. Both can leave Remnants that restore Runic Ward, even above its maximum."
       de: "Du tötest oder immobilisierst viele Gegner und willst länger überleben. Beides kann Überreste hinterlassen, die Runenschutz wiederherstellen, auch über das Maximum hinaus."
     needs:
-      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
-      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+      en: "Body armour with high defences. They decide how much Runic Ward you gain."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst."
     drawback:
       en: "You have to pick up the Remnants. Against a single enemy, only Immobilising creates them."
       de: "Du musst die Überreste einsammeln. Gegen einen einzelnen Gegner entstehen sie nur durch Immobilisieren."
@@ -1391,8 +1851,8 @@ passives:
       en: "You can fight from one spot. While you stand on a leyline, you deal more damage."
       de: "Du kannst von einer Stelle aus kämpfen. Solange du auf einer Ley-Linie stehst, verursachst du mehr Schaden."
     needs:
-      en: "Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
-      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+      en: "Body armour with high defences. They decide how much Runic Ward you gain."
+      de: "Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst."
     drawback:
       en: "Leylines constantly drain Runic Ward, which then no longer saves you from fatal damage. Without Runic Ward they vanish for a while."
       de: "Ley-Linien verbrauchen ständig Runenschutz, der dich dann nicht mehr vor tödlichem Schaden bewahrt. Ohne Runenschutz verschwinden sie eine Zeit lang."
@@ -1409,8 +1869,8 @@ passives:
       en: "You want to spend Runic Ward on a volcano that keeps firing Ice Fragments for a few seconds."
       de: "Du willst mit Runenschutz einen Vulkan erschaffen, der einige Sekunden lang Eisfragmente verschießt."
     needs:
-      en: "A martial weapon or no weapon. Body armour with high defences. They decide how much Runic Ward you gain, and the planner does not know them."
-      de: "Eine Kampfwaffe oder keine Waffe. Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst, und der Planer kennt sie nicht."
+      en: "A martial weapon or no weapon. Body armour with high defences. They decide how much Runic Ward you gain."
+      de: "Eine Kampfwaffe oder keine Waffe. Eine Körperrüstung mit hohen Verteidigungswerten. Sie bestimmen, wie viel Runenschutz du erhältst."
     drawback:
       en: "Runic Ward that the skill spends no longer saves you from fatal damage."
       de: "Runenschutz, den der Skill verbraucht, bewahrt dich nicht mehr vor tödlichem Schaden."
@@ -1485,8 +1945,8 @@ passives:
     name: Cadigan's Masterwork
     lines: ["Grants Skill: Cadigan's Masterwork"]
     fitsWhen:
-      en: "You are happy with random bonuses. They change between areas, so the planner cannot rate them."
-      de: "Dir reichen zufällige Boni. Sie wechseln zwischen Gebieten, daher kann der Planer sie nicht bewerten."
+      en: "You are happy with random bonuses. They change between areas."
+      de: "Dir reichen zufällige Boni. Sie wechseln zwischen Gebieten."
     drawback:
       en: "You cannot plan with a certain bonus. The skill has a reservation."
       de: "Mit einem bestimmten Bonus kannst du nicht planen. Der Skill reserviert einen Teil deiner Ressourcen."
@@ -1505,6 +1965,26 @@ passives:
       en: "A skill that can be detonated. Any Fire Skill with an area then sets it off."
       de: "Einen Skill, der sich zünden lässt. Jeder Feuer-Skill mit Fläche löst ihn dann aus."
     sources: ["keyword:Detonator"]
+  - nodeId: 27091
+    name: Stolen Sight
+    lines:
+      - "Enemies Blinded by you have 30% reduced Critical Hit Chance"
+      - "You have Stolen Sight while a Blinded enemy is in your Presence"
+    requires: [[mechanic.Blind]]
+    helps: { general: true, atTimes: true }
+    fitsWhen:
+      en: "You Blind enemies near you. You then hit more often, evade more, and land more Critical Hits."
+      de: "Du blendest Gegner in deiner Nähe. Dann triffst du öfter, weichst besser aus und landest mehr kritische Treffer."
+    sources: ["https://poe2db.tw/us/Stolen_Sight", "keyword:Blind"]
+  - nodeId: 58418
+    name: Expert Planning
+    lines:
+      - "Non-Instant Skills with Cooldowns have +1 Cooldown Use"
+      - "30% increased Cooldown Recovery Rate"
+    keepsRating: true
+    fitsWhen:
+      en: "You use skills with a cooldown. They are ready sooner and store one more use, unless they are instant."
+      de: "Du nutzt Skills mit Abklingzeit. Sie sind schneller bereit und speichern eine Nutzung mehr, außer sie wirken sofort."
 
   # --- Knight ---
   - nodeId: 7040
@@ -1526,8 +2006,8 @@ passives:
     name: Oathsworn
     lines: ["When you become Honourbound, gain a random non-damaging Shrine buff for 20 seconds"]
     fitsWhen:
-      en: "You often become Honourbound. Which Shrine buff you gain is random, so the planner cannot rate it."
-      de: "Du wirst oft ehregebunden. Welchen Schrein-Bonus du erhältst, ist Zufall, daher kann der Planer ihn nicht bewerten."
+      en: "You often become Honourbound. Which Shrine buff you gain is random."
+      de: "Du wirst oft ehregebunden. Welchen Schrein-Bonus du erhältst, ist Zufall."
     needs:
       en: "The notable Honourbound and maximum Valour."
       de: "Das Notable „Ehregebunden“ und maximale Tapferkeit."
@@ -1646,6 +2126,34 @@ passives:
       en: "A way to Block, usually a shield."
       de: "Eine Möglichkeit zu blocken, meist einen Schild."
     sources: ["keyword:Guard"]
+  - nodeId: 52121
+    name: Crusade of Justice
+    lines:
+      - "Skills which require Glory generate 3 Glory every 2 seconds"
+      - "15% more Damage while a single Rare or Unique enemy is in your Presence"
+      - "15% less Damage taken while Surrounded"
+    keepsRating: true
+    fitsWhen:
+      en: "You want more damage against a single strong enemy and protection against groups. Skills that need Glory also charge by themselves."
+      de: "Du willst mehr Schaden gegen einen einzelnen starken Gegner und Schutz gegen Gruppen. Skills, die Ruhm brauchen, laden sich außerdem von selbst auf."
+    needs:
+      en: "At least 5 enemies within 3 metres for the protection."
+      de: "Für den Schutz mindestens 5 Gegner im Umkreis von 3 Metern."
+    sources: ["keyword:Surrounded", "keyword:Glory"]
+  - nodeId: 52121
+    name: Crusade of Faith
+    lines:
+      - "Skills which require Glory generate 3 Glory every 2 seconds"
+      - "15% more Damage while Surrounded"
+      - "15% less Damage taken while a single Rare or Unique enemy is in your Presence"
+    keepsRating: true
+    fitsWhen:
+      en: "You want more damage in the middle of a group and protection against a single strong enemy. Skills that need Glory also charge by themselves."
+      de: "Du willst mehr Schaden mitten in einer Gruppe und Schutz gegen einen einzelnen starken Gegner. Skills, die Ruhm brauchen, laden sich außerdem von selbst auf."
+    needs:
+      en: "At least 5 enemies within 3 metres for the damage."
+      de: "Für den Schaden mindestens 5 Gegner im Umkreis von 3 Metern."
+    sources: ["keyword:Surrounded", "keyword:Glory"]
 
   # --- Assassin ---
   - nodeId: 11312
@@ -1743,6 +2251,45 @@ passives:
       en: "Darkness and Rage displace each other."
       de: "Dunkelheit und Rage verdrängen sich gegenseitig."
     sources: ["keyword:Darkness", "https://poe2db.tw/us/Shadowcloak"]
+  - nodeId: 1053
+    name: Prospero's Blade
+    lines:
+      - "Unlocks: Soul Contracts"
+      - "Unique Bosses drop Prospero's Coins when slain"
+      - "You can equip up to 2 Prospero's Coins"
+    fitsWhen:
+      en: "You own Prospero's Coins with modifiers that suit your build. You can equip two of them."
+      de: "Du besitzt Prosperos Münzen mit Modifikatoren, die zu deinem Build passen. Zwei davon kannst du ausrüsten."
+    needs:
+      en: "The coins themselves. Unique Bosses drop them once you have this notable."
+      de: "Die Münzen selbst. Einzigartige Bosse lassen sie fallen, sobald du den Knoten hast."
+  - nodeId: 12799
+    name: Reaper's Touch
+    lines:
+      - "Gain 1 Reaper's Touch per Power of slain Rare or Unique Enemies"
+      - "15% more Damage against Rare and Unique enemies"
+    keepsRating: true
+    fitsWhen:
+      en: "You fight many Rare and Unique enemies. Killing them also lets you finish off Normal and Magic enemies early."
+      de: "Du kämpfst oft gegen seltene und einzigartige Gegner. Tötest du sie, erledigst du danach normale und magische Gegner früher."
+    needs:
+      en: "A new kill of that kind every 15 seconds, or you lose all Reaper's Touch."
+      de: "Alle 15 Sekunden einen solchen Kill, sonst verfällt die Berührung des Schnitters ganz."
+    sources: ["https://poe2db.tw/us/Reapers_Touch", "keyword:CullingStrike"]
+  - nodeId: 22050
+    name: Lethal Venom
+    lines:
+      - "Poisons you inflict deal Damage 30% faster"
+      - "Cannot inflict non-Necrotic Poison on targets already inflicted with non-Necrotic Poison"
+      - "Non-Necrotic Poison you inflict has 50% chance to be re-inflicted as Necrotic Poison after expiring, with an unscalable duration of 16 seconds"
+    requires: [[mechanic.Poison]]
+    helps: { skills: [mechanic.Poison] }
+    fitsWhen:
+      en: "You Poison enemies that live long enough for the Poison to run out. Half of them are then Poisoned again for 16 seconds."
+      de: "Du vergiftest Gegner, die lange genug leben, bis das Gift abläuft. In der Hälfte der Fälle folgt ein zweites Gift für 16 Sekunden."
+    drawback:
+      en: "An enemy can only have one of your normal Poisons at a time."
+      de: "Ein Gegner kann immer nur eines deiner normalen Gifte tragen."
 
   # --- Amazon ---
   - nodeId: 7979
@@ -1787,8 +2334,8 @@ passives:
       - "to 25% of the Accuracy Rating on the Weapon"
     requires: [[skill.attack]]
     fitsWhen:
-      en: "Your weapon has high Accuracy. The planner does not know your weapons."
-      de: "Deine Waffe hat viel Genauigkeit. Deine Waffen kennt der Planer nicht."
+      en: "Your weapon has high Accuracy."
+      de: "Deine Waffe hat viel Genauigkeit."
     needs:
       en: "Accuracy on the weapon itself. Accuracy from other sources does not count."
       de: "Genauigkeit auf der Waffe selbst. Genauigkeit aus anderen Quellen zählt nicht."
@@ -1804,6 +2351,44 @@ passives:
     needs:
       en: "Flask charges."
       de: "Flask-Ladungen."
+  - nodeId: 9294
+    name: Critical Strike
+    lines:
+      - "Chance to Hit with Attacks can exceed 100%"
+      - "Gain additional Critical Hit Chance equal to 25% of excess chance to Hit with Attacks"
+    keepsRating: true
+    fitsWhen:
+      en: "You attack and have so much Accuracy that you would hit anyway. A quarter of the excess becomes Critical Hit Chance."
+      de: "Du greifst an und hast so viel Genauigkeit, dass du ohnehin triffst. Ein Viertel des Überschusses wird zu kritischer Trefferchance."
+    needs:
+      en: "More than 100% chance to hit. Below that, the notable does nothing."
+      de: "Mehr als 100% Trefferchance. Darunter bringt der Knoten nichts."
+  - nodeId: 35187
+    name: In for the Kill
+    lines:
+      - "20% increased Movement Speed while an enemy with an Open Weakness is in your Presence"
+      - "40% increased Skill Speed while an enemy with an Open Weakness is in your Presence"
+    helps: { general: true, atTimes: true }
+    fitsWhen:
+      en: "An enemy near you has an Open Weakness. You then move faster and use skills 40% faster."
+      de: "Ein Gegner in deiner Nähe hat eine offene Schwachstelle. Dann bist du schneller und setzt Skills 40% schneller ein."
+    needs:
+      en: "Something that reveals or inflicts Weaknesses. Predatory Instinct on the way here does it for Rare and Unique enemies."
+      de: "Etwas, das Schwachstellen aufdeckt oder verursacht. „Raubtierinstinkt“ auf dem Weg hierher tut das bei seltenen und einzigartigen Gegnern."
+    sources: ["keyword:Presence", "https://poe2db.tw/us/Weaknesses"]
+  - nodeId: 55796
+    name: Predatory Instinct
+    lines:
+      - "Reveal Weaknesses against Rare and Unique enemies"
+      - "25% more damage against enemies with an Open Weakness"
+    helps: { general: true, atTimes: true }
+    fitsWhen:
+      en: "You fight strong enemies. You see their Weaknesses and deal more damage while one is open."
+      de: "Du kämpfst gegen starke Gegner. Du siehst ihre Schwachstellen und machst mehr Schaden, solange eine offen ist."
+    needs:
+      en: "Against Normal and Magic enemies you need something else that inflicts a Weakness, e.g. Skewer."
+      de: "Bei normalen und magischen Gegnern brauchst du etwas anderes, das eine Schwachstelle verursacht, z. B. „Zerfleischen“."
+    sources: ["https://poe2db.tw/us/Weaknesses"]
 
   # --- Oracle ---
   - nodeId: 4197
@@ -1858,6 +2443,56 @@ passives:
       en: "There are several seconds between two images. The skill has a reservation."
       de: "Zwischen zwei Abbildern vergehen mehrere Sekunden. Der Skill reserviert einen Teil deiner Ressourcen."
     sources: ["skill:AscendancyAlignFate"]
+  - nodeId: 30904
+    name: Harmony Within
+    lines:
+      - "Hit damage is taken from Mana before Life if your current Mana is higher than your current Life"
+      - "15% less maximum Life"
+      - "15% less maximum Mana"
+    helps: { goals: [Mana], atTimes: true }
+    fitsWhen:
+      en: "You have more Mana than Life. Hits then cost you Mana first."
+      de: "Du hast mehr Mana als Leben. Treffer kosten dich dann zuerst Mana."
+    needs:
+      en: "More current Mana than current Life at the moment you are hit."
+      de: "Mehr aktuelles Mana als aktuelles Leben in dem Moment, in dem du getroffen wirst."
+    drawback:
+      en: "15% less maximum Life and Mana."
+      de: "15% weniger maximales Leben und Mana."
+  - nodeId: 34313
+    name: The Lesser Harm
+    lines:
+      - "Enemy Critical Hit Chance against you is Unlucky"
+      - "Damage of Enemies Hitting you is Unlucky"
+    helps: { general: true, pillars: [mitigation] }
+    fitsWhen:
+      en: "Hits are what kills you. Enemies land fewer Critical Hits, and their Hits deal less damage on average."
+      de: "Treffer sind das, was dich umbringt. Gegner treffen seltener kritisch und ihre Treffer machen im Schnitt weniger Schaden."
+    drawback:
+      en: "Does not help against damage over time."
+      de: "Hilft nicht gegen Schaden über Zeit."
+  - nodeId: 52374
+    name: Unnamed Heartwood
+    lines:
+      - "+1 to maximum number of Summoned Totems"
+      - "Totems die 6 seconds after their Life is reduced to 0"
+      - "50% increased Cost Efficiency of Skills used by Totems"
+    requires: [[skill.totem]]
+    helps: { skills: [skill.totem] }
+    fitsWhen:
+      en: "You fight with Totems. You can have one more, their skills cost less, and they last longer under fire."
+      de: "Du kämpfst mit Totems. Du kannst eines mehr haben, ihre Skills kosten weniger und unter Beschuss halten sie länger."
+  - nodeId: 55135
+    name: Forced Outcome
+    lines: ["Inevitable Critical Hits"]
+    keepsRating: true
+    fitsWhen:
+      en: "You already have a high Critical Hit Chance. Every Hit that can be critical then is."
+      de: "Du hast schon eine hohe kritische Trefferchance. Jeder Treffer, der kritisch sein kann, ist es dann auch."
+    drawback:
+      en: "Each reroll halves the Critical Damage Bonus. With a low chance, little of it is left."
+      de: "Jeder neue Wurf halbiert den kritischen Schadensbonus. Bei niedriger Chance bleibt davon wenig übrig."
+    sources: ["https://poe2db.tw/us/Inevitable_Critical_Hits"]
 
   # --- Smith of Kitava ---
   - nodeId: 16276
@@ -1914,6 +2549,44 @@ passives:
       en: "You have to channel first. At most 12 attacks are Empowered."
       de: "Du musst zuerst kanalisieren. Höchstens 12 Angriffe werden ermächtigt."
     sources: ["skill:TemperWeapon"]
+  - nodeId: 9988
+    name: Smith's Masterwork
+    lines:
+      - "Can only use a Normal Body Armour"
+      - "+200 to Armour for each Connected Notable Passive Skill Allocated"
+    helps: { pillars: [armour] }
+    fitsWhen:
+      en: "You want to spend several points on the notables around it. Each gives 200 Armour and another bonus."
+      de: "Du willst mehrere Punkte in die Notables ringsum stecken. Jedes gibt 200 Rüstung und einen weiteren Bonus."
+    drawback:
+      en: "You can only wear a Normal Body Armour, without modifiers."
+      de: "Du kannst nur eine normale Körperrüstung ohne Modifikatoren tragen."
+  - nodeId: 20195
+    name: Spiked Plates
+    lines: ["Body Armour grants 100% increased Thorns damage"]
+    fitsWhen:
+      en: "You want to hurt enemies with Thorns when they hit you in melee."
+      de: "Du willst Gegner mit Dornen verletzen, wenn sie dich im Nahkampf treffen."
+    needs:
+      en: "Thorns damage from another source, e.g. your equipment. This notable only raises it."
+      de: "Dornenschaden aus einer anderen Quelle, z. B. Ausrüstung. Der Knoten erhöht ihn nur."
+    sources: ["keyword:Thorns"]
+  - nodeId: 22908
+    name: Tribute to Utula
+    lines: ["Body Armour grants 30% increased Spirit"]
+    helps: { spirit: all }
+    fitsWhen:
+      en: "You want more persistent skills, e.g. Auras, Heralds or Companions."
+      de: "Du willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Begleiter."
+    sources: ["keyword:Spirit"]
+  - nodeId: 49340
+    name: Support Straps
+    lines: ["Body Armour grants 20% increased Strength"]
+    helps: { general: true, pillars: [lifePool] }
+    fitsWhen:
+      en: "You have a lot of Strength. Each point gives 2 maximum Life."
+      de: "Du hast viel Stärke. Jeder Punkt gibt 2 maximales Leben."
+    sources: ["keyword:Strength"]
 
   # --- Witchhunter ---
   - nodeId: 3704
@@ -1965,6 +2638,51 @@ passives:
     drawback:
       en: "Does not help against a single enemy."
       de: "Hilft nicht gegen einen einzelnen Gegner."
+  - nodeId: 6935
+    name: Ceremonial Ablution
+    lines: ["Sorcery Ward's Barrier can also take Physical and Chaos Damage from Hits"]
+    helps: { general: true, pillars: [mitigation] }
+    fitsWhen:
+      en: "You rely on Sorcery Ward. Its barrier then holds back every kind of Hit, not only elemental ones."
+      de: "Du verlässt dich auf den Zauberschutz. Seine Barriere hält dann jede Art von Treffer ab, nicht nur elementare."
+    needs:
+      en: "Obsessive Rituals on the way here, which grants the barrier."
+      de: "„Obsessive Rituale“ auf dem Weg hierher, das die Barriere gewährt."
+    sources: ["skill:SorceryWard"]
+  - nodeId: 8272
+    name: Weapon Master
+    lines: ["100 Passive Skill Points become Weapon Set Skill Points"]
+    fitsWhen:
+      en: "You use two Weapon Sets with different skills. You can then build almost the whole tree separately for each."
+      de: "Du nutzt zwei Waffensets mit verschiedenen Skills. Dann kannst du fast den ganzen Baum für jedes eigens auslegen."
+    needs:
+      en: "Weapons and skills for the second set."
+      de: "Waffen und Skills für das zweite Set."
+    sources: ["keyword:WeaponSetPassiveSkillPoints"]
+  - nodeId: 38601
+    name: Obsessive Rituals
+    lines:
+      - "50% less Armour and Evasion Rating"
+      - "Grants Skill: Sorcery Ward"
+    helps: { pillars: [mitigation] }
+    fitsWhen:
+      en: "You do not rely on Armour or Evasion. A barrier then takes the Elemental damage from Hits for you."
+      de: "Du verlässt dich nicht auf Rüstung oder Ausweichen. Eine Barriere fängt dann den Elementarschaden von Treffern ab."
+    needs:
+      en: "A short break without Hits, in which the barrier fills up again."
+      de: "Eine kurze Pause ohne Treffer, in der sich die Barriere wieder füllt."
+    drawback:
+      en: "Your Armour and Evasion are halved."
+      de: "Deine Rüstung und dein Ausweichwert halbieren sich."
+    sources: ["skill:SorceryWard"]
+  - nodeId: 61973
+    name: Pitiless Killer
+    lines: ["Culling Strike"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You want to finish off enemies early: Normal ones at 35% Life, Magic ones at 20%, Rare ones at 10%, Unique ones at 5%."
+      de: "Du willst Gegner früher erledigen: normale bei 35% Leben, magische bei 20%, seltene bei 10%, einzigartige bei 5%."
+    sources: ["keyword:CullingStrike"]
 
   # --- Deadeye ---
   - nodeId: 5817
@@ -2006,6 +2724,63 @@ passives:
       en: "You do not choose the target. The skill has a reservation."
       de: "Das Ziel wählst du nicht selbst. Der Skill reserviert einen Teil deiner Ressourcen."
     sources: ["skill:MetaDeadeyeMarks"]
+  - nodeId: 30
+    name: Gathering Winds
+    lines: ["Gain Tailwind on Skill use"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You use skills often and rarely get hit. Each stack of Tailwind makes you faster and harder to hit."
+      de: "Du setzt oft Skills ein und wirst selten getroffen. Jeder Stapel Rückenwind macht dich schneller und schwerer zu treffen."
+    drawback:
+      en: "A single Hit removes all stacks."
+      de: "Ein einziger Treffer entfernt alle Stapel."
+    sources: ["https://poe2db.tw/us/Tailwind"]
+  - nodeId: 12033
+    name: Endless Munitions
+    lines: ["Skills fire an additional Projectile"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your skills fire Projectiles. Each of them fires one more."
+      de: "Deine Skills verschießen Projektile. Jeder davon verschießt eines mehr."
+  - nodeId: 24226
+    name: Bullseye
+    lines: ["Apply 10 Critical Weakness to Enemies when Consuming a Mark on them"]
+    requires: [[mechanic.Mark]]
+    helps: { general: true, atTimes: true }
+    fitsWhen:
+      en: "You Mark strong enemies and consume the Mark. Your Hits then have +10% to Critical Hit Chance against them for 8 seconds."
+      de: "Du markierst starke Gegner und verbrauchst das Mal. Deine Treffer haben dann 8 Sekunden lang +10% kritische Trefferchance gegen sie."
+    needs:
+      en: "A skill that Marks, and something that consumes the Mark."
+      de: "Einen Skill, der markiert, und etwas, das das Mal verbraucht."
+    sources: ["keyword:CriticalWeakness", "keyword:Mark"]
+  - nodeId: 42416
+    name: Far Shot
+    lines: ["Projectiles deal 0% more Hit damage to targets in the first 3.5 metres of their movement, scaling up with distance travelled to reach 20% after 7 metres"]
+    keepsRating: true
+    fitsWhen:
+      en: "You keep your distance. The full bonus starts at 7 metres."
+      de: "Du hältst Abstand. Den vollen Bonus gibt es ab 7 Metern."
+    drawback:
+      en: "Within 3.5 metres you gain nothing."
+      de: "Näher als 3,5 Meter bringt er nichts."
+  - nodeId: 42416
+    name: Point Blank
+    lines: ["Projectiles deal 20% more Hit damage to targets in the first 3.5 metres of their movement, scaling down with distance travelled to reach 0% after 7 metres"]
+    keepsRating: true
+    fitsWhen:
+      en: "You shoot from up close. The full bonus applies within 3.5 metres."
+      de: "Du schießt aus der Nähe. Den vollen Bonus gibt es bis 3,5 Meter."
+    drawback:
+      en: "From 7 metres on you gain nothing."
+      de: "Ab 7 Metern bringt er nichts."
+  - nodeId: 23508
+    name: Thrilling Chase
+    lines: ["Benefits from consuming Frenzy Charges for your Skills have 50% chance to be doubled"]
+    keepsRating: true
+    fitsWhen:
+      en: "Your skills consume Frenzy Charges. Half of the time they gain twice as much from it."
+      de: "Deine Skills verbrauchen Raserei-Ladungen. In der Hälfte der Fälle haben sie doppelt so viel davon."
 
   # --- Invoker ---
   - nodeId: 12876
@@ -2052,6 +2827,58 @@ passives:
       en: "You cannot build Fury while Unbound, so there are breaks between uses."
       de: "Während der Wirkung baust du keinen Zorn auf, daher gibt es Pausen."
     sources: ["skill:AscendancyUnboundAvatar"]
+  - nodeId: 7621
+    name: "I am the Thunder..."
+    lines:
+      - "Gain 15% of Damage as Extra Lightning Damage"
+      - "25% chance on Shocking Enemies to created Shocked Ground"
+    keepsRating: true
+    fitsWhen:
+      en: "Your skills deal damage, no matter which type. It pays off more if you also Shock enemies."
+      de: "Deine Skills machen Schaden, egal welcher Art. Mehr bringt es, wenn du Gegner auch schockst."
+  - nodeId: 8143
+    name: "Lead me through Grace..."
+    lines:
+      - "+1 to Spirit for every 8 Item Energy Shield on Equipped Body Armour"
+      - "+1 to Spirit for every 20 Evasion Rating on Equipped Body Armour"
+      - "Cannot gain Spirit from Equipment"
+    helps: { spirit: all, atTimes: true }
+    fitsWhen:
+      en: "Your body armour has a lot of Evasion or Energy Shield. It then gives you Spirit for persistent skills."
+      de: "Deine Körperrüstung hat viel Ausweichen oder Energieschild. Daraus wird Spirit für dauerhafte Skills."
+    needs:
+      en: "Body armour that gives more Spirit than you lose on your other equipment."
+      de: "Eine Körperrüstung, die mehr Spirit bringt, als du an der übrigen Ausrüstung verlierst."
+    drawback:
+      en: "Your equipment gives no Spirit any more, e.g. a Sceptre."
+      de: "Deine Ausrüstung gibt keinen Spirit mehr, z. B. ein Zepter."
+    sources: ["keyword:Spirit"]
+  - nodeId: 23587
+    name: "I am the Blizzard..."
+    lines:
+      - "Gain 15% of Damage as Extra Cold Damage"
+      - "On Freezing Enemies create Chilled Ground"
+    keepsRating: true
+    fitsWhen:
+      en: "Your skills deal damage, no matter which type. It pays off more if you also Freeze enemies."
+      de: "Deine Skills machen Schaden, egal welcher Art. Mehr bringt es, wenn du Gegner auch einfrierst."
+  - nodeId: 63236
+    name: The Soul Springs Eternal
+    lines:
+      - "Meta Skills gain 35% more Energy"
+      - "Meta Skills have 50% increased Reservation Efficiency"
+    helps: { skills: [skill.metaBuff] }
+    fitsWhen:
+      en: "You use persistent Meta Skills such as Cast on Critical. They trigger more often and reserve less Spirit."
+      de: "Du nutzt dauerhafte Meta-Skills wie „Zaubern bei kritischem Treffer“. Sie lösen öfter aus und reservieren weniger Spirit."
+    sources: ["keyword:Energy", "keyword:Meta"]
+  - nodeId: 63713
+    name: "Sunder my Enemies..."
+    lines: ["Critical Hits ignore non-negative Enemy Monster Elemental Resistances"]
+    keepsRating: true
+    fitsWhen:
+      en: "You often land Critical Hits with Fire, Cold or Lightning damage."
+      de: "Du landest oft kritische Treffer mit Feuer-, Kälte- oder Blitzschaden."
 
   # --- Pathfinder ---
   - nodeId: 16433
@@ -2148,6 +2975,30 @@ passives:
     needs: *concoctionNeeds
     drawback: *concoctionDrawback
     sources: ["skill:AscendancyBleedingConcoction"]
+  - nodeId: 41619
+    name: Enduring Elixirs
+    lines:
+      - "Life Flask Effects are not removed when Unreserved Life is Filled"
+      - "Life Flask Effects do not Queue"
+    helps: { general: true, pillars: [recovery] }
+    fitsWhen:
+      en: "You use your Life Flask early. It keeps healing you even after your Life was full."
+      de: "Du nutzt deine Lebensflasche früh. Sie heilt dich weiter, auch wenn dein Leben schon voll war."
+    drawback:
+      en: "Using it several times in a row does not line up the recovery."
+      de: "Mehrere Schlucke hintereinander reihen die Heilung nicht aneinander."
+  - nodeId: 29074
+    name: Overwhelming Toxicity
+    lines:
+      - "Double the number of your Poisons that targets can be affected by at the same time"
+      - "50% less Poison Duration"
+    keepsRating: true
+    fitsWhen:
+      en: "You Poison enemies with many fast Hits, so that the Poisons add up."
+      de: "Du vergiftest Gegner mit vielen schnellen Treffern, sodass sich die Gifte summieren."
+    drawback:
+      en: "Each Poison lasts half as long, so a few slow Hits gain nothing."
+      de: "Jedes Gift hält nur halb so lange. Wenige langsame Treffer haben nichts davon."
 
   # --- Blood Mage ---
   - nodeId: 26282
@@ -2175,6 +3026,53 @@ passives:
       en: "They only fight for you for a short time."
       de: "Sie kämpfen nur kurze Zeit für dich."
     sources: ["skill:Dominate"]
+  - nodeId: 8415
+    name: Sanguimancy
+    lines:
+      - "Skills gain a Base Life Cost equal to Base Mana Cost"
+      - "Grants Skill: Life Remnants"
+    helps: { pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You can spare Life for your skills. Life Remnants give it back and can even fill it above its maximum."
+      de: "Du kannst Leben für deine Skills entbehren. Lebens-Überreste geben es zurück, sogar über dein Maximum hinaus."
+    needs:
+      en: "Enemies to hit or kill, and a walk to the Remnants they leave."
+      de: "Gegner, die du triffst oder tötest, und den Weg zu den Überresten, die sie hinterlassen."
+    drawback:
+      en: "Every skill also costs as much Life as it costs Mana."
+      de: "Jeder Skill kostet zusätzlich so viel Leben wie Mana."
+    sources: ["skill:AscendancyLifeRemnants"]
+  - nodeId: 26383
+    name: Sunder the Flesh
+    lines: ["Base Critical Hit Chance for Spells is 15%"]
+    keepsRating: true
+    fitsWhen:
+      en: "You deal damage with Spells whose own Critical Hit Chance is below 15%, and you invest in Critical Hits."
+      de: "Du machst Schaden mit Zaubern, deren eigene kritische Trefferchance unter 15% liegt, und baust auf kritische Treffer."
+  - nodeId: 27667
+    name: Whispers of the Flesh
+    lines:
+      - "Targets Cursed by you have 100% reduced Life Regeneration Rate"
+      - "Targets Cursed by you have at least 15% of Life Reserved"
+    requires: [[mechanic.Curse]]
+    helps: { skills: [mechanic.Curse] }
+    fitsWhen:
+      en: "You Curse enemies. They then stop regenerating Life, and at least 15% of it is reserved, so you have less to deal."
+      de: "Du verfluchst Gegner. Sie regenerieren dann kein Leben mehr und mindestens 15% davon sind reserviert. Du musst also weniger Schaden machen."
+    sources: ["keyword:Reservation"]
+  - nodeId: 52703
+    name: Sanguine Tides
+    lines:
+      - "Life Leech effects are not removed when Unreserved Life is Filled"
+      - "Grants Skill: Blood Reservoir"
+    helps: { pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You Leech Life. The Leech goes on at full Life, and Blood Reservoir turns what you Leeched into damage around you."
+      de: "Du raubst Leben. Der Raub läuft auch bei vollem Leben weiter, und die „Blutreserve“ macht aus dem geraubten Leben Schaden um dich herum."
+    needs:
+      en: "Life Leech. Vitality Siphon on the way here gives it to your Spells."
+      de: "Lebensraub. „Vitalitätszehrer“ auf dem Weg hierher gibt ihn deinen Zaubern."
+    sources: ["skill:LeechBearer"]
 
   # --- Titan ---
   - nodeId: 59540
@@ -2194,6 +3092,47 @@ passives:
     fitsWhen:
       en: "You want to carry more loot. It does not change your skills or your defences."
       de: "Du willst mehr Beute tragen. An deinen Skills und deiner Verteidigung ändert sich nichts."
+  - nodeId: 30115
+    name: Hulking Form
+    lines: ["50% increased effect of Small Passive Skills"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You take many small passives. Each of them counts for half more."
+      de: "Du nimmst viele kleine Knoten. Jeder davon zählt um die Hälfte mehr."
+    drawback:
+      en: "Notables and Keystones gain nothing."
+      de: "Notables und Schlüsselknoten haben nichts davon."
+  - nodeId: 59372
+    name: Crushing Impacts
+    lines:
+      - "25% more Damage against Heavy Stunned Enemies"
+      - "Your Hits are Crushing Blows"
+    helps: { skills: [mechanic.Stun], atTimes: true }
+    fitsWhen:
+      en: "You hit hard enough to Heavy Stun enemies. It happens earlier, and they then take more damage."
+      de: "Du triffst hart genug, um Gegner schwer zu betäuben. Das gelingt früher, und danach nehmen sie mehr Schaden."
+    sources: ["https://poe2db.tw/us/Crushing_Blows", "keyword:HeavyStun"]
+  - nodeId: 3762
+    name: Ancestral Empowerment
+    lines: ["Every second Slam Skill you use yourself is Ancestrally Boosted"]
+    keepsRating: true
+    fitsWhen:
+      en: "You use Slams yourself. Every second one deals 30% more damage in a larger area."
+      de: "Du nutzt selbst Slams. Jeder zweite macht 30% mehr Schaden in einer größeren Fläche."
+    drawback:
+      en: "Slams that your Totems use gain nothing."
+      de: "Slams deiner Totems haben nichts davon."
+    sources: ["keyword:AncestralBoost"]
+  - nodeId: 42275
+    name: Earthbreaker
+    lines: ["35% Surpassing chance for Slam Skills you use yourself to cause an Aftershock"]
+    keepsRating: true
+    fitsWhen:
+      en: "You use Slams yourself. About every third one hits again with an Aftershock."
+      de: "Du nutzt selbst Slams. Etwa jeder dritte trifft mit einem Nachbeben noch einmal."
+    drawback:
+      en: "Slams that your Totems use gain nothing."
+      de: "Slams deiner Totems haben nichts davon."
 
   # --- Warbringer ---
   - nodeId: 6127
@@ -2227,6 +3166,67 @@ passives:
     drawback:
       en: "The explosions use up Corpses that other skills may need."
       de: "Die Explosionen verbrauchen Leichen, die andere Skills brauchen könnten."
+  - nodeId: 39411
+    name: Answered Call
+    lines:
+      - "+1 to maximum number of Summoned Totems"
+      - "Trigger Ancestral Spirits when you Summon a Totem"
+      - "Grants Skill: Ancestral Spirits"
+    requires: [[skill.totem]]
+    helps: { skills: [skill.totem] }
+    fitsWhen:
+      en: "You fight with Totems. You can have one more, and each brings a Spirit that fights for you."
+      de: "Du kämpfst mit Totems. Du kannst eines mehr haben, und jedes bringt einen Geist mit, der für dich kämpft."
+    drawback:
+      en: "The Spirit dies with its Totem."
+      de: "Der Geist stirbt mit seinem Totem."
+    sources: ["skill:AncestralSpriits"]
+  - nodeId: 40915
+    name: Wooden Wall
+    lines: ["30% of Damage from Hits is taken from your nearest Totem's Life before you"]
+    requires: [[skill.totem]]
+    helps: { general: true, pillars: [mitigation] }
+    fitsWhen:
+      en: "You always have a Totem nearby. It takes almost a third of the damage from Hits for you."
+      de: "Du hast immer ein Totem in der Nähe. Es nimmt dir fast ein Drittel des Schadens aus Treffern ab."
+    drawback:
+      en: "The Totem dies sooner. Then you take the full damage again."
+      de: "Das Totem stirbt früher. Danach nimmst du wieder den vollen Schaden."
+  - nodeId: 52068
+    name: Turtle Charm
+    lines:
+      - "You take 15% of damage from Blocked Hits"
+      - "Maximum Block chance is 75%"
+    helps: { pillars: [block] }
+    fitsWhen:
+      en: "You build a very high Block chance, e.g. with a Shield. Up to three out of four Hits are then Blocked."
+      de: "Du baust eine sehr hohe Blockchance auf, z. B. mit einem Schild. Dann blockst du bis zu drei von vier Treffern."
+    drawback:
+      en: "Blocked Hits still deal 15% of their damage to you."
+      de: "Geblockte Treffer kosten dich trotzdem 15% ihres Schadens."
+  - nodeId: 36659
+    name: Imploding Impacts
+    lines:
+      - "Fully Broken Armour you inflict increases all Damage Taken from Hits instead"
+      - "You can Break Enemy Armour to below 0"
+    keepsRating: true
+    helps: { general: true, atTimes: true }
+    fitsWhen:
+      en: "You deal more than Physical damage. Enemies with Fully Broken Armour then take more damage from every Hit."
+      de: "Du machst nicht nur physischen Schaden. Gegner mit vollständig zerbrochener Rüstung nehmen dann durch jeden Treffer mehr Schaden."
+    needs:
+      en: "Hits that break the Armour completely. Anvil's Weight on the way here breaks it with every Hit."
+      de: "Treffer, die die Rüstung ganz zerbrechen. „Gewicht des Ambosses“ auf dem Weg hierher zerbricht sie mit jedem Treffer weiter."
+    sources: ["keyword:ArmourBreak"]
+  - nodeId: 58704
+    name: Anvil's Weight
+    lines: ["Break Armour equal to 10% of Hit Damage dealt"]
+    keepsRating: true
+    helps: { skills: [damage.Physical], atTimes: true }
+    fitsWhen:
+      en: "Your Hits deal Physical damage. They break Armour, and once it is gone, enemies take 25% increased Physical damage."
+      de: "Deine Treffer machen physischen Schaden. Sie zerbrechen Rüstung, und ist sie weg, nehmen Gegner um 25% erhöhten physischen Schaden."
+    sources: ["keyword:ArmourBreak"]
 
   # --- Shaman ---
   - nodeId: 28745
@@ -2244,6 +3244,97 @@ passives:
       en: "Not active all the time. You cannot gain Glory for it while it lasts."
       de: "Nicht dauerhaft aktiv. Solange es wirkt, erhältst du dafür keinen Ruhm."
     sources: ["skill:Apocalypse", "keyword:Glory"]
+  - nodeId: 16204
+    name: Sacred Flow
+    lines: ["+40 to Spirit for each of your empty Charm slots"]
+    helps: { spirit: all }
+    fitsWhen:
+      en: "You can do without Charms and want more persistent skills, e.g. Auras, Heralds or Companions."
+      de: "Du kannst auf Charms verzichten und willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Begleiter."
+    needs:
+      en: "Empty Charm slots. You can have 3 at most."
+      de: "Leere Charm-Plätze. Mehr als 3 kannst du nicht haben."
+    drawback:
+      en: "A slot only counts while it is empty, so you lose the protection of a Charm."
+      de: "Ein Platz zählt nur, solange er leer ist. Dir fehlt dann der Schutz durch einen Charm."
+    sources: ["keyword:Spirit", "https://poe2db.tw/us/Keywords"]
+  - nodeId: 35762
+    name: Furious Wellspring
+    lines:
+      - "No Inherent loss of Rage"
+      - "Regenerate 6% of your maximum Rage per second"
+      - "Increases and Reductions to Mana Regeneration Rate also apply to Rage Regeneration Rate"
+      - "Skills have +5 to Rage cost"
+      - "+7 to Maximum Rage"
+    keepsRating: true
+    helps: { skills: [skill.attack], atTimes: true }
+    fitsWhen:
+      en: "You attack or use skills that need Rage. It comes back on its own and gives attacks 1% more damage per point."
+      de: "Du greifst an oder nutzt Skills, die Rausch brauchen. Er kommt von allein zurück und gibt Angriffen pro Punkt 1% mehr Schaden."
+    drawback:
+      en: "Each skill costs 5 more Rage."
+      de: "Jeder Skill kostet 5 Rausch mehr."
+    sources: ["keyword:Rage"]
+  - nodeId: 42253
+    name: Wisdom of the Maji
+    lines: ["Gain the benefits of Bonded modifiers on Runes and Idols"]
+    helps: { general: true }
+    fitsWhen:
+      en: "You socket Runes or Idols into your equipment. Their second, Bonded modifier only works with this notable."
+      de: "Du setzt Runen oder Idole in deine Ausrüstung ein. Ihr zweiter, gebundener Modifikator wirkt nur mit diesem Knoten."
+    needs:
+      en: "Runes or Idols whose Bonded modifier suits you, e.g. more maximum Life. The item shows it."
+      de: "Runen oder Idole, deren gebundener Modifikator zu dir passt, z. B. mehr maximales Leben. Er steht auf dem Gegenstand."
+    sources: ["https://poe2db.tw/us/Wisdom_of_the_Maji"]
+  - nodeId: 56933
+    name: Druidic Champion
+    lines: ["Every 2 Rage also grants 1% more Spell damage"]
+    keepsRating: true
+    helps: { skills: [skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You deal damage with Spells and keep a lot of Rage while doing so."
+      de: "Du machst Schaden mit Zaubern und hältst dabei viel Rausch."
+    needs:
+      en: "A source of Rage that also works for casters, e.g. Furious Wellspring."
+      de: "Eine Quelle für Rausch, die auch ohne Angriffe funktioniert, z. B. „Quelle des Zorns“."
+    sources: ["keyword:Rage"]
+  - nodeId: 58646
+    name: Reactive Growth
+    lines:
+      - "Adapt to the highest Elemental Damage Type of each Hit you take"
+      - "10% less Elemental Damage taken"
+      - "10% less Damage taken of each Elemental Damage Type per matching Adaptation"
+    keepsRating: true
+    fitsWhen:
+      en: "Enemies hit you with Fire, Cold or Lightning. After each Hit you take less damage of that type, up to three Adaptations."
+      de: "Gegner treffen dich mit Feuer, Kälte oder Blitz. Nach jedem Treffer nimmst du weniger Schaden dieser Art, mit bis zu drei Anpassungen."
+    sources: ["https://poe2db.tw/us/Adaptation"]
+  - nodeId: 61983
+    name: Avatar of Evolution
+    lines:
+      - "5% of Physical Damage taken as Fire Damage"
+      - "5% of Physical Damage taken as Lightning Damage"
+      - "5% of Physical Damage taken as Cold Damage"
+      - "Adaptations have a duration of 5 seconds"
+      - "Double Adaptation Effect"
+    helps: { general: true, pillars: [mitigation] }
+    fitsWhen:
+      en: "Enemies keep hitting you with Fire, Cold or Lightning. Each Adaptation from Reactive Growth then takes off 20% instead of 10%, and part of Physical damage counts as elemental."
+      de: "Gegner treffen dich immer wieder mit Feuer, Kälte oder Blitz. Jede Anpassung aus „Reaktiver Wuchs“ senkt den Schaden dann um 20% statt 10%, und ein Teil des physischen Schadens zählt als Elementarschaden."
+    drawback:
+      en: "Adaptations now run out after 5 seconds. Without this notable they have no time limit."
+      de: "Anpassungen laufen jetzt nach 5 Sekunden ab. Ohne diesen Knoten haben sie kein Zeitlimit."
+    sources: ["https://poe2db.tw/us/Adaptation"]
+  - nodeId: 62523
+    name: Turning of the Seasons
+    lines:
+      - "Gain 10% of Damage as Extra Damage of a random Element"
+      - "Enemies in your Presence have Exposure"
+    keepsRating: true
+    fitsWhen:
+      en: "You deal Fire, Cold or Lightning damage near your enemies. Exposure lowers their Resistances to it."
+      de: "Du machst nah am Gegner Feuer-, Kälte- oder Blitzschaden. Die Anfälligkeit senkt seine Widerstände dagegen."
+    sources: ["keyword:Exposure", "keyword:Presence"]
 
   # --- Master at Arms: Traditions of Combat ---
   - nodeId: 34566
@@ -2256,8 +3347,8 @@ passives:
       en: "Your Hits deal Cold damage and should also Ignite. More Strength gives every build some Life."
       de: "Deine Treffer verursachen Kälteschaden und sollen auch entzünden. Mehr Stärke gibt jedem Build etwas Leben."
     needs:
-      en: "Sand Disks for the Wind Blades. The planner does not rate those."
-      de: "Sandscheiben für die Windklingen. Diese bewertet der Planer nicht."
+      en: "Sand Disks for the Wind Blades."
+      de: "Sandscheiben für die Windklingen."
     sources: ["keyword:Strength"]
   - nodeId: 34566
     name: Vaal Artefacts

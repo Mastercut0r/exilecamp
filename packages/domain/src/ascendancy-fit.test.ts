@@ -52,7 +52,8 @@ function rate(
 
 describe("assessAscendancyNodes (#319)", () => {
   it("rates by the rules of main tree notables", () => {
-    const shaman = rate("Shaman");
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const shaman = rate("Shaman", REFERENCE_WOLF_BUILD, buildPassiveTreeIndex(automatic));
     const seasons = shaman("Turning of the Seasons");
     expect(seasons.status).toBe("fits");
     expect(seasons.offense.benefits.length).toBeGreaterThan(0);
@@ -73,7 +74,17 @@ describe("assessAscendancyNodes (#319)", () => {
     // Totems do not help the build, but one line is not understood.
     expect(oracle("Unnamed Heartwood")).toMatchObject({ status: "open", openStatIndexes: [1] });
     // The rest of the notable is still rated.
-    expect(oracle("The Lesser Harm")).toMatchObject({ status: "partial", openStatIndexes: [1] });
+    expect(oracle("The Lesser Harm")).toMatchObject({ status: "useful", openStatIndexes: [1] });
+  });
+
+  it("calls what helps all the time useful, unless it costs something", () => {
+    // No goal of the build asks for less damage taken.
+    expect(rate("Infernalist")("Altered Flesh").status).toBe("useful");
+    // Halves the Evasion of the Body Armour.
+    expect(rate("Amazon")("Stalking Panther")).toMatchObject({
+      status: "partial",
+      verdict: { drawbackStatIndexes: [1] },
+    });
   });
 
   it("names downsides", () => {

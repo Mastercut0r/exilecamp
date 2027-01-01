@@ -119,7 +119,7 @@ Die Aszendenz ist keine Startfrage. Der Weg führt so durch die Tabs:
 
 1. **Build-Profil:** Ohne Wahl steht dort *Später entscheiden*. Wer schon entschieden hat, wählt sie gleich.
 2. **Makro-Board:** Gibt es einen Skill mit Schaden, aber noch keine Aszendenz, führt ein neutraler Hinweis zum Vergleich.
-3. **Passiver Baum, Bereich „Aszendenz“:** Alle Aszendenzen der Klasse stehen nebeneinander. Zu jedem Knoten stehen Grund, Voraussetzung, verliehener Skill und Nachteil. Was der Planer nicht versteht, bleibt offen und zeigt den Originaltext. Ohne Skills richten sich die Hinweise nur nach den Zielen, das steht dabei.
+3. **Passiver Baum, Bereich „Aszendenz“:** Alle Aszendenzen der Klasse stehen nebeneinander. Zu jedem Knoten stehen Grund, Voraussetzung, verliehener Skill und Nachteil. Jeder Knoten bekommt ein klares Urteil, auch ohne Bezug zu einem Skill oder Ziel („Nützlich“ oder „Würde passen, wenn …“ mit Bedingung). Der Originaltext lässt sich aufklappen. Ohne Skills richten sich die Hinweise nur nach den Zielen, das steht dabei.
 4. **Wählen und planen:** Die Wahl setzt dasselbe Feld wie das Profil. Danach merkt man Knoten, ordnet sie und sieht den Stand nach 2, 4, 6 und 8 Punkten.
 
 **Keine Empfehlung:** Die Reihenfolge ist fest und hängt nicht vom Build ab. Es gibt keine Hervorhebung, keine Punktzahl, keinen Rang und keine Zahl passender Knoten. Die Oberfläche nutzt deshalb nur die Bewertung je Knoten, nicht `suggestion` und `score` aus `ascendancy-suggestion.ts`. Über einen Vorschlag entscheidet #335.

@@ -354,6 +354,7 @@ const CuratedPassiveSchema = z
     name: z.string().trim().min(1),
     choiceId: z.number().int().positive().optional(),
     lines: z.array(z.string().min(1)),
+    keepsRating: z.literal(true).optional(),
     requires: z.array(TopicGroupSchema).min(1).optional(),
     helps: z
       .object({
@@ -363,12 +364,15 @@ const CuratedPassiveSchema = z
           .array(z.string().refine((id) => FOCUS_TAG_BY_ID.has(id), "Unknown focus tag"))
           .min(1)
           .optional(),
+        general: z.literal(true).optional(),
+        spirit: z.enum(["all", "buffs"]).optional(),
         atTimes: z.literal(true).optional(),
       })
       .strict()
       .refine(
-        ({ skills, pillars, goals }) => skills || pillars || goals,
-        "helps needs skills, pillars or goals. Leave it out if the benefit is open",
+        ({ skills, pillars, goals, general, spirit }) =>
+          skills || pillars || goals || general || spirit,
+        "helps needs skills, pillars, goals, general or spirit. Leave it out if only the player can tell",
       )
       .optional(),
     fitsWhen: LocalizedTextSchema,
