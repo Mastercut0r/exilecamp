@@ -6,12 +6,18 @@ import type {
 } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
 import type { MechanicRole } from "./mechanic-taxonomy.js";
+import type { PassiveResourceSource, ProfilePassive } from "./profile-resources.js";
 import type { SkillFocus } from "./skill-categorization.js";
 import type { SupportFilterOptions } from "./support-compatibility.js";
 
 export interface ComboCatalog {
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
+  /**
+   * Passives that can generate resources (`isProfileResourcePassive`). Without them, resources
+   * from the allocated tree are unknown and their needs stay open.
+   */
+  readonly passives?: readonly ProfilePassive[];
 }
 
 export type ComboMechanicSource =
@@ -209,6 +215,16 @@ export interface ComboGap {
   readonly suggestions: ComboGapSuggestions;
 }
 
+/** A need that only an allocated passive covers. Like `links`, but the source is no skill. */
+export interface ComboPassiveLink {
+  /** Same key as the gap would have, see `ComboGap.id`. */
+  readonly id: string;
+  /** What the passive generates. */
+  readonly mechanic: MechanicTag;
+  readonly passive: PassiveResourceSource;
+  readonly consumers: readonly ComboConsumerReference[];
+}
+
 export interface UnconsumedComboMechanic {
   readonly mechanic: MechanicTag;
   /** Taxonomy role of this produced mechanic (`comboPayoff`, `hybridResource`, or `standaloneEffect`). */
@@ -226,7 +242,9 @@ export interface MacroComboAnalysis {
   readonly slots: readonly ResolvedBuildSlotMechanics[];
   /** All fulfilled Producer -> Consumer links (including self-links marked `isSelfLink: true`). */
   readonly links: readonly ComboLink[];
-  /** Deterministically sorted unique mechanics with at least one active Producer -> Consumer link. */
+  /** Needs that an allocated passive covers, because the build sets off its trigger. Never in `gaps`. */
+  readonly passiveLinks: readonly ComboPassiveLink[];
+  /** Sorted unique mechanics that a skill, support or allocated passive supplies to a consumer. */
   readonly activeSynergies: readonly MechanicTag[];
   /** Number of distinct active mechanic synergies (`activeSynergies.length`). */
   readonly activeSynergyCount: number;
@@ -240,7 +258,8 @@ export interface MacroComboAnalysis {
   readonly optionalSynergies: readonly ComboGap[];
   /**
    * Sorted effects that would close any of `gaps`. Equally good effects all count,
-   * so use this to rate producers and never to count gaps.
+   * so use this to rate producers and never to count gaps. What an allocated passive
+   * supplies is not missing, so another producer of it closes nothing (#406).
    */
   readonly missingMechanics: readonly MechanicTag[];
   /**
@@ -258,7 +277,7 @@ export interface MacroComboAnalysis {
    * (`comboPayoff`, e.g. Power/Frenzy/Endurance Charges, Infusions, Corpses, Marks).
    */
   readonly unusedResources: readonly UnconsumedComboMechanic[];
-  /** Deterministically sorted unique mechanics produced across all resolved slots. */
+  /** Sorted unique mechanics that resolved slots or allocated passives produce. */
   readonly producedMechanics: readonly MechanicTag[];
   /** Deterministically sorted unique mechanics consumed across all resolved slots. */
   readonly consumedMechanics: readonly MechanicTag[];

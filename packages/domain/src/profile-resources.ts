@@ -1,8 +1,13 @@
-import type { MechanicTag, PassiveNode } from "./data-types.js";
+import type { ResolvedBuildSlotMechanics } from "./combo-types.js";
+import type { MechanicTag, PassiveNode, SkillDefinition } from "./data-types.js";
+import type { LocalizedText } from "./i18n.js";
+
+/** Trigger for passives that need a skill to use up an Elemental Infusion. */
+export const INFUSION_USE = "InfusionUse";
 
 export type ProfilePassive = Pick<
   PassiveNode,
-  "id" | "name" | "stats" | "ascendancyName"
+  "id" | "name" | "localizedName" | "stats" | "ascendancyName"
 >;
 
 // Only direct generation. Increased gains, maximums, decay and charge
@@ -48,20 +53,37 @@ const triggers = [
   {
     pattern: /^Gain a Power Charge when you consume an Elemental Infusion$/,
     mechanic: "PowerCharge",
-    requires: null,
+    requires: INFUSION_USE,
     trigger: "infusion",
   },
 ] as const;
 
+/** A passive that generates a resource, and what makes it do so. */
+export interface PassiveResourceSource {
+  readonly id: number;
+  readonly name: string;
+  readonly localizedName?: LocalizedText;
+  readonly trigger: (typeof triggers)[number]["trigger"];
+  readonly allocated: boolean;
+}
+
 export interface ResourcePlan {
   readonly tag: string;
   readonly stage: "profile" | "skills" | "tree";
-  readonly passive?: {
-    id: number;
-    name: string;
-    trigger: (typeof triggers)[number]["trigger"];
-    allocated: boolean;
-  };
+  readonly passive?: PassiveResourceSource;
+}
+
+export function isMeleeSkill({ skillTypes, tags }: SkillDefinition): boolean {
+  return skillTypes.includes("Melee") || tags.includes("melee");
+}
+
+export function isTotemSkill({ skillTypes, tags, gemType }: SkillDefinition): boolean {
+  return (
+    tags.includes("totem") ||
+    skillTypes.includes("Totem") ||
+    skillTypes.includes("SummonsTotem") ||
+    gemType === "Totem"
+  );
 }
 
 export function isProfileResourcePassive(
@@ -77,10 +99,10 @@ export function findPassiveSource(
   targets: ReadonlySet<MechanicTag>,
   selected: ReadonlySet<string>,
   allocated: ReadonlySet<number>,
-): ResourcePlan["passive"] {
+): PassiveResourceSource | undefined {
   // Prefer an allocated source, then a trigger matching the intended style
   // over a generic option like being hit. Never suggest another ascendancy.
-  let option: ResourcePlan["passive"];
+  let option: PassiveResourceSource | undefined;
   for (const { mechanic, requires, pattern, trigger } of triggers) {
     if (!targets.has(mechanic) || (requires && !selected.has(requires)))
       continue;
@@ -88,10 +110,55 @@ export function findPassiveSource(
       const owned = allocated.has(node.id);
       if (!owned && (option || node.ascendancyName)) continue;
       if (!node.stats.some((stat) => pattern.test(stat))) continue;
-      const match = { id: node.id, name: node.name, trigger, allocated: owned };
+      const match = {
+        id: node.id,
+        name: node.name,
+        ...(node.localizedName ? { localizedName: node.localizedName } : {}),
+        trigger,
+        allocated: owned,
+      };
       if (owned) return match;
       option = match;
     }
   }
   return option;
+}
+
+/** Which passive triggers the skills can set off. Wished-for tags never count. */
+export function collectPassiveTriggers(
+  slots: readonly ResolvedBuildSlotMechanics[],
+): ReadonlySet<string> {
+  const found = new Set<string>();
+  for (const { skill, activeSocketedSkills, produces, consumes } of slots) {
+    for (const { mechanic } of produces) found.add(mechanic);
+    if (consumes.some(({ mechanic }) => mechanic === "Infusion")) found.add(INFUSION_USE);
+    for (const used of [skill, ...activeSocketedSkills]) {
+      // A warcry can have the melee tag without ever hitting.
+      if (isMeleeSkill(used) && used.skillTypes.includes("Hit")) found.add("Melee");
+      if (isTotemSkill(used)) found.add("Totem");
+    }
+  }
+  return found;
+}
+
+/**
+ * Resources that allocated passives generate with the skills of the build. This is the only place
+ * that decides it, for the combo loop, the header, the board and the Support Lab alike (#406).
+ */
+export function collectAllocatedResources(
+  passives: readonly ProfilePassive[],
+  allocatedNodeIds: readonly number[],
+  slots: readonly ResolvedBuildSlotMechanics[],
+): ReadonlyMap<MechanicTag, PassiveResourceSource> {
+  const allocated = new Set(allocatedNodeIds);
+  const owned = passives.filter(({ id }) => allocated.has(id));
+  const resources = new Map<MechanicTag, PassiveResourceSource>();
+  if (!owned.length) return resources;
+  const available = collectPassiveTriggers(slots);
+  for (const { mechanic } of triggers) {
+    if (resources.has(mechanic)) continue;
+    const source = findPassiveSource(owned, new Set([mechanic]), available, allocated);
+    if (source) resources.set(mechanic, source);
+  }
+  return resources;
 }

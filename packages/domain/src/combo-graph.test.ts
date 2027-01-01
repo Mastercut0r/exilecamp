@@ -1152,6 +1152,63 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     expect(served.activeSynergies).toEqual(["Freeze"]);
   });
 
+  describe("resources from allocated passives (#406)", () => {
+    const passives = [
+      { id: 7, name: "Later", stats: ["Gain 1 Rage on Melee Hit"] },
+      { id: 9, name: "Hurt", stats: ["Gain 2 Rage when Hit by an Enemy"] },
+    ];
+    const attack = makeSkill({ id: "attack", skillTypes: ["Attack", "Hit", "Melee"] });
+    const needsRage = makeSkill({ id: "needs", skillTypes: ["Buff"], consumes: ["Rage"] });
+    const source = makeSkill({ id: "source", skillTypes: ["Buff"], produces: ["Rage"] });
+    const analyze = (skillIds: readonly string[], importedNodeIds: readonly number[]) => {
+      const plan = createEmptyBuildPlan({ id: "b", name: "b", className: "Druid" });
+      return analyzeMacroCombos(
+        {
+          ...plan,
+          meta: { ...plan.meta, importedNodeIds: [...importedNodeIds] },
+          skillSlots: skillIds.map((skillId) => ({
+            id: skillId,
+            role: "clear" as const,
+            skillId,
+            variants: [],
+          })),
+        },
+        { skills: [attack, needsRage, source], supports: [], passives },
+      );
+    };
+
+    it("close the gap, count as a synergy and name the passive", () => {
+      const result = analyze(["attack", "needs"], [7]);
+      expect(result.gaps).toEqual([]);
+      expect(result.missingMechanics).toEqual([]);
+      expect(result.activeSynergies).toEqual(["Rage"]);
+      expect(result.producedMechanics).toEqual(["Rage"]);
+      expect(result.passiveLinks).toMatchObject([
+        { id: "Rage", mechanic: "Rage", passive: { id: 7, trigger: "melee" }, consumers: [{ slotId: "needs" }] },
+      ]);
+      // Being hit needs no skill of the build.
+      expect(analyze(["needs"], [9]).passiveLinks).toMatchObject([{ passive: { id: 9 } }]);
+    });
+
+    it("leave the gap open without the passive or its trigger", () => {
+      for (const result of [analyze(["attack", "needs"], []), analyze(["needs"], [7])]) {
+        expect(result.gaps.map(({ id }) => id)).toEqual(["Rage"]);
+        expect(result.missingMechanics).toEqual(["Rage"]);
+        expect(result.passiveLinks).toEqual([]);
+        expect(result.activeSynergies).toEqual([]);
+      }
+    });
+
+    it("stay in the background if a skill is the source or nothing needs them", () => {
+      const supplied = analyze(["attack", "needs", "source"], [7]);
+      expect(supplied.links).toHaveLength(1);
+      expect(supplied.passiveLinks).toEqual([]);
+      const unused = analyze(["attack"], [7]);
+      expect(unused.activeSynergies).toEqual([]);
+      expect(unused.activeEffects).toEqual([]);
+    });
+  });
+
   describe("equally good effects (#374)", () => {
     const analyze = (
       skillSlots: readonly (string | readonly [skillId: string, supportId: string])[],

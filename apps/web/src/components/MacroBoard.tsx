@@ -12,6 +12,7 @@ import {
   type BuildProfileUpdate,
   type BuildSkillSlot,
   type ComboLink,
+  type ComboPassiveLink,
   type MacroComboAnalysis,
   type MechanicTag,
   type PlannedPassiveBonuses,
@@ -106,13 +107,13 @@ export function MacroBoard({
       externalComboAnalysis ??
       analyzeMacroCombos(
         build,
-        { skills, supports },
+        { skills, supports, passives: catalog.passives },
         {
           maxSkillSuggestions: 0,
           maxSupportSuggestions: 0,
         },
       ),
-    [externalComboAnalysis, build, skills, supports],
+    [externalComboAnalysis, build, skills, supports, catalog],
   );
   const comboAnalysis = externalComboAnalysis ?? fallbackComboAnalysis;
 
@@ -156,6 +157,7 @@ export function MacroBoard({
     const outgoingBySlot = new Map<string, ComboLink[]>();
     const incomingBySlot = new Map<string, ComboLink[]>();
     const missingBySlot = new Map<string, Set<MechanicTag>>();
+    const passiveLinksBySlot = new Map<string, ComboPassiveLink[]>();
 
     for (const link of comboAnalysis.links) {
       const outgoing = outgoingBySlot.get(link.producerSlotId);
@@ -182,12 +184,19 @@ export function MacroBoard({
       }
     }
 
+    for (const link of comboAnalysis.passiveLinks) {
+      for (const { slotId } of link.consumers) {
+        passiveLinksBySlot.set(slotId, [...(passiveLinksBySlot.get(slotId) ?? []), link]);
+      }
+    }
+
     const summaries = new Map<string, SlotComboSummary>();
     for (const resolved of comboAnalysis.slots) {
       summaries.set(resolved.slotId, {
         resolved,
         outgoingLinks: outgoingBySlot.get(resolved.slotId) ?? [],
         incomingLinks: incomingBySlot.get(resolved.slotId) ?? [],
+        passiveLinks: passiveLinksBySlot.get(resolved.slotId) ?? [],
         missingMechanics: missingBySlot.get(resolved.slotId) ?? new Set(),
       });
     }

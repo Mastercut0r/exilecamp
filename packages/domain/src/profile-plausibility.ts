@@ -13,7 +13,14 @@ import {
   type SkillDefinition,
   type SupportDefinition,
 } from "./data-types.js";
-import { findPassiveSource, type ResourcePlan, type ProfilePassive } from "./profile-resources.js";
+import {
+  findPassiveSource,
+  INFUSION_USE,
+  isMeleeSkill,
+  isTotemSkill,
+  type ResourcePlan,
+  type ProfilePassive,
+} from "./profile-resources.js";
 import type { BuildPlan } from "./build-plan.js";
 import {
   assessActiveSkills,
@@ -354,7 +361,7 @@ function skillMatchesNonMechanicFocusTag(
     case "Ranged":
       return rangedClassification.isRangedAttack;
     case "Melee":
-      return hasSkillTypeExact(skill, "Melee") || hasLowerTag(skill, "melee");
+      return isMeleeSkill(skill);
     case "Spell":
       return (
         hasSkillTypeExact(skill, "Spell") ||
@@ -385,12 +392,7 @@ function skillMatchesNonMechanicFocusTag(
         skill.gemType === "Minion"
       );
     case "Totem":
-      return (
-        hasLowerTag(skill, "totem") ||
-        hasSkillTypeExact(skill, "Totem") ||
-        hasSkillTypeExact(skill, "SummonsTotem") ||
-        skill.gemType === "Totem"
-      );
+      return isTotemSkill(skill);
     case "Warcry":
       return (
         hasLowerTag(skill, "warcry") ||
@@ -1340,7 +1342,8 @@ export function evaluateBuildProfilePlausibility(
       const passive = findPassiveSource(
         index.passives,
         targetMechanicSet,
-        selectedSet,
+        // No profile tag asks for Infusions, so the use is taken for granted here.
+        new Set([...selectedSet, INFUSION_USE]),
         allocated,
       );
       resourcePlans.push({

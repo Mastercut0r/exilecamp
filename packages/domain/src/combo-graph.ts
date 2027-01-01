@@ -15,6 +15,7 @@ import type {
   ComboGap,
   ComboLink,
   ComboMechanicSource,
+  ComboPassiveLink,
   ComboSlotReference,
   ComboSuggestionOptions,
   MacroComboAnalysis,
@@ -28,6 +29,7 @@ import type {
   SupportDefinition,
 } from "./data-types.js";
 import { getMechanicTaxonomy } from "./mechanic-taxonomy.js";
+import { collectAllocatedResources } from "./profile-resources.js";
 
 export * from "./combo-types.js";
 export {
@@ -205,7 +207,7 @@ function resolveBuildSlots(
 }
 
 /**
- * Groups the needs that nothing in the build covers. Effects that serve a source
+ * Groups the needs that no skill or support in the build covers. Effects that serve a source
  * equally well form one need. A source that insists on one of them keeps its own (#374).
  */
 function collectOpenNeeds(
@@ -261,12 +263,16 @@ function collectOpenNeeds(
  * Analyzes a `BuildPlan`'s skill slots (including active support variants) to:
  * 1. Identify all fulfilled `Producer -> Consumer` links (including self-links
  *    marked with `isSelfLink: true`),
- * 2. Detect open gaps (one per need, see `collectOpenNeeds`) along with profile-prioritized
+ * 2. Cover remaining needs with allocated passives whose trigger the build sets off
+ *    (`collectAllocatedResources`, needs `catalog.passives`),
+ * 3. Detect open gaps (one per need, see `collectOpenNeeds`) along with profile-prioritized
  *    producer skill suggestions and RPN-compatible support suggestions,
- * 3. Surface unconsumed produced mechanics for incremental / opener-first flows.
+ * 4. Surface unconsumed produced mechanics for incremental / opener-first flows.
  */
 export function analyzeMacroCombos(
-  plan: Pick<BuildPlan, "focusTags" | "skillSlots">,
+  plan: Pick<BuildPlan, "focusTags" | "skillSlots"> & {
+    readonly meta?: Pick<BuildPlan["meta"], "importedNodeIds"> | undefined;
+  },
   catalog: ComboCatalog,
   options: ComboSuggestionOptions = {},
 ): MacroComboAnalysis {
@@ -314,7 +320,8 @@ export function analyzeMacroCombos(
   }
 
   const links: ComboLink[] = [];
-  const activeSynergies: MechanicTag[] = [];
+  const passiveLinks: ComboPassiveLink[] = [];
+  const synergies = new Set<MechanicTag>();
   const unconsumedMechanics: UnconsumedComboMechanic[] = [];
   const activeEffects: UnconsumedComboMechanic[] = [];
   const unusedResources: UnconsumedComboMechanic[] = [];
@@ -322,13 +329,27 @@ export function analyzeMacroCombos(
   const consumedMechanics = [...consumersByMechanic.keys()].sort((a, b) =>
     a.localeCompare(b, "en"),
   );
-  const producedMechanics = [...producersByMechanic.keys()].sort((a, b) =>
+  const slotMechanics = [...producersByMechanic.keys()].sort((a, b) =>
     a.localeCompare(b, "en"),
   );
+  const treeResources = collectAllocatedResources(
+    catalog.passives ?? [],
+    plan.meta?.importedNodeIds ?? [],
+    resolvedSlots,
+  );
 
-  const gaps: readonly ComboGap[] = collectOpenNeeds(resolvedSlots, (mechanic) =>
+  const openNeeds = collectOpenNeeds(resolvedSlots, (mechanic) =>
     producersByMechanic.has(mechanic),
-  ).map((need) => ({
+  ).filter(({ id, mechanics, consumers }) => {
+    const mechanic = mechanics.find((candidate) => treeResources.has(candidate));
+    const passive = mechanic && treeResources.get(mechanic);
+    if (!passive) return true;
+    passiveLinks.push({ id, mechanic, passive, consumers });
+    synergies.add(mechanic);
+    return false;
+  });
+
+  const gaps: readonly ComboGap[] = openNeeds.map((need) => ({
     ...need,
     severity: need.consumers.some(({ severity }) => severity === "core") ? "core" : "optional",
     consumerSlotIds: need.consumers.map(({ slotId }) => slotId),
@@ -346,7 +367,7 @@ export function analyzeMacroCombos(
     const producers = producersByMechanic.get(mechanic);
     if (!producers) continue;
 
-    activeSynergies.push(mechanic);
+    synergies.add(mechanic);
 
     for (const producer of producers) {
       for (const consumer of consumers) {
@@ -381,7 +402,7 @@ export function analyzeMacroCombos(
     return a.consumerSlotId.localeCompare(b.consumerSlotId, "en");
   });
 
-  for (const mechanic of producedMechanics) {
+  for (const mechanic of slotMechanics) {
     if (consumersByMechanic.has(mechanic)) {
       continue;
     }
@@ -402,9 +423,12 @@ export function analyzeMacroCombos(
     }
   }
 
+  const activeSynergies = [...synergies].sort((a, b) => a.localeCompare(b, "en"));
+
   return {
     slots: resolvedSlots,
     links,
+    passiveLinks,
     activeSynergies,
     activeSynergyCount: activeSynergies.length,
     activeLinkCount: links.length,
@@ -417,7 +441,9 @@ export function analyzeMacroCombos(
     unconsumedMechanics,
     activeEffects,
     unusedResources,
-    producedMechanics,
+    producedMechanics: [...new Set([...slotMechanics, ...treeResources.keys()])].sort((a, b) =>
+      a.localeCompare(b, "en"),
+    ),
     consumedMechanics,
     unresolvedSlotIds,
   };
