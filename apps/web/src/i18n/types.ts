@@ -22,6 +22,11 @@ export interface UiMessages {
     readonly importExport: string;
     readonly importOnly: string;
     readonly languageLabel: string;
+    readonly menuTitle: string;
+    readonly openMenu: string;
+    readonly closeMenu: string;
+    readonly moveToTop: string;
+    readonly moveToSide: string;
   };
   readonly navigation: {
     readonly ariaLabel: string;

@@ -29,6 +29,8 @@ export interface WorkspaceNavBarProps {
   readonly activeCombosCount: number;
   readonly missingCombosCount: number;
   readonly optionalSynergiesCount?: number;
+  /** `vertical` for the side panel on phones. */
+  readonly orientation?: "horizontal" | "vertical";
   readonly messages: UiMessages;
   readonly onSelectTab: (tab: WorkspaceTab) => void;
   readonly onJumpToComboGaps: () => void;
@@ -171,6 +173,7 @@ export function WorkspaceNavBar({
   activeCombosCount,
   missingCombosCount,
   optionalSynergiesCount = 0,
+  orientation = "horizontal",
   messages,
   onSelectTab,
   onJumpToComboGaps,
@@ -246,6 +249,7 @@ export function WorkspaceNavBar({
     };
   }, [hoveredTooltip, updateTooltipPosition]);
 
+  const isVertical = orientation === "vertical";
   const copy = messages.navigation;
   const focusTagsCount = build.focusTags.length;
   const markedPassivesCount = build.passivePlan?.marks.length ?? 0;
@@ -349,7 +353,11 @@ export function WorkspaceNavBar({
       icon: <SupportLabIcon />,
       subtitle:
         activeSupportLabSkillName !== null ? (
-          <span className="hidden max-w-28 truncate font-mono text-[11px] text-ink-muted md:inline">
+          <span
+            className={`truncate font-mono text-[11px] text-ink-muted ${
+              isVertical ? "min-w-0" : "hidden max-w-28 md:inline"
+            }`}
+          >
             · {activeSupportLabSkillName}
           </span>
         ) : undefined,
@@ -379,9 +387,9 @@ export function WorkspaceNavBar({
     currentIndex: number,
   ) {
     let nextIndex: number | null = null;
-    if (event.key === "ArrowRight") {
+    if (event.key === (isVertical ? "ArrowDown" : "ArrowRight")) {
       nextIndex = (currentIndex + 1) % WORKSPACE_TABS.length;
-    } else if (event.key === "ArrowLeft") {
+    } else if (event.key === (isVertical ? "ArrowUp" : "ArrowLeft")) {
       nextIndex =
         (currentIndex - 1 + WORKSPACE_TABS.length) % WORKSPACE_TABS.length;
     } else if (event.key === "Home") {
@@ -469,13 +477,24 @@ export function WorkspaceNavBar({
   return (
     <div
       data-testid="workspace-nav-bar"
-      className="ui-workspace-nav-bar border-t border-border-hairline"
+      className={
+        isVertical ? "" : "ui-workspace-nav-bar border-t border-border-hairline"
+      }
     >
-      <div className="mx-auto flex max-w-[1600px] items-stretch justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-10">
+      <div
+        className={
+          isVertical
+            ? "space-y-3"
+            : "mx-auto flex max-w-[1600px] items-stretch justify-between gap-3 px-4 sm:px-6 lg:px-8 xl:px-10"
+        }
+      >
         <div
           role="tablist"
           aria-label={copy.ariaLabel}
-          className="flex min-w-0 items-stretch gap-1 overflow-x-auto pt-1.5"
+          aria-orientation={orientation}
+          className={`flex min-w-0 items-stretch gap-1 ${
+            isVertical ? "flex-col" : "overflow-x-auto pt-1.5"
+          }`}
         >
           {tabs.map((tab, index) => {
             const isActive = tab.id === activeTab;
@@ -503,7 +522,9 @@ export function WorkspaceNavBar({
                   onSelectTab(tab.id);
                 }}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
-                onMouseEnter={(event) =>
+                onMouseEnter={(event) => {
+                  // It would cover the other tabs of the panel.
+                  if (isVertical) return;
                   showTooltip(
                     tooltipKey,
                     event.currentTarget,
@@ -511,11 +532,15 @@ export function WorkspaceNavBar({
                     tab.tooltipDescription,
                     tab.tooltipDetail,
                     tab.shortcut,
-                  )
-                }
+                  );
+                }}
                 onMouseLeave={() => hideTooltip(tooltipKey)}
                 onBlur={() => hideTooltip(tooltipKey)}
-                className="ui-workspace-tab relative flex shrink-0 items-center gap-2 px-3.5 py-2 text-xs font-semibold tracking-[0.02em] whitespace-nowrap sm:text-[13px]"
+                className={`ui-workspace-tab relative flex shrink-0 items-center gap-2 px-3.5 font-semibold tracking-[0.02em] whitespace-nowrap ${
+                  isVertical
+                    ? "min-h-11 text-sm"
+                    : "py-2 text-xs sm:text-[13px]"
+                }`}
               >
                 <span
                   className={
@@ -534,8 +559,12 @@ export function WorkspaceNavBar({
         </div>
 
         {/* Right-side Build Pulse & Quick Profile Context */}
-        <div className="hidden shrink-0 items-center gap-3 py-1.5 md:flex">
-          {activeTab !== "profile" && (
+        <div
+          className={`shrink-0 items-center gap-3 ${
+            isVertical ? "flex px-3.5" : "hidden py-1.5 md:flex"
+          }`}
+        >
+          {!isVertical && activeTab !== "profile" && (
             <button
               type="button"
               onClick={() => {
@@ -598,7 +627,7 @@ export function WorkspaceNavBar({
             >
               <WarningIcon />
               <span className="font-mono">{missingCombosCount}</span>
-              <span className="hidden lg:inline">
+              <span className={isVertical ? undefined : "hidden lg:inline"}>
                 {missingCombosCount === 1
                   ? copy.pulseGapsSingular
                   : copy.pulseGapsPlural}

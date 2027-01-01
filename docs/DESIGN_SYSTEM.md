@@ -154,6 +154,11 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Fällt ein Tab oder die ganze App beim Rendern aus, ersetzt sie nur diesen Teil: `SectionPanel` mit `Callout` (`crimson`, `role="alert"`), „Neu laden“ (`primary`) und „Builds exportieren“ (`secondary`).
 - Sie darf nie Build-Daten auswerten, denn diese können den Fehler auslösen. Der Export gibt den gespeicherten Text unverändert aus.
 
+### 5.10 Kopfbereich auf dem Handy (`HeaderBar`)
+- Auf Handys ist der Kopfbereich eingeklappt, sichtbar bleibt nur der Menü-Knopf unten links (44 × 44 px). Er öffnet das Panel von links mit Tabs, Build-Auswahl, Import/Export und Sprache.
+- „Oben anzeigen“ im Panel macht daraus die waagerechte Leiste, „Links einklappen“ in der Leiste macht es rückgängig. `use-header-placement.ts` merkt sich die Wahl. Breitere Bildschirme zeigen immer die Leiste.
+- Das `<header>`-Element bleibt in beiden Formen dasselbe und `sticky`, eingeklappt mit Höhe 0. Daran messen `scroll-below-header.ts` und `PassiveRouteMap`, wie viel Platz oben verdeckt ist.
+
 ---
 
 ## 6. Globale Base-Regeln & Barrierefreiheit
