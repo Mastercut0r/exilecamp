@@ -40,8 +40,8 @@ const mainNodes = dataset.nodes.filter(
     !node.ascendancyName && (node.kind === "notable" || node.kind === "keystone"),
 );
 
-function judge(buildPlan: BuildPlan) {
-  const input = { tree, buildPlan, catalog };
+function judge(buildPlan: BuildPlan, ofTree = tree) {
+  const input = { tree: ofTree, buildPlan, catalog };
   const getVerdict = createPassiveVerdicts({
     ...input,
     fits: assessPassives(input).fits,
@@ -56,6 +56,8 @@ function judge(buildPlan: BuildPlan) {
   };
 }
 
+/** Without the entries by hand, to test how stat lines are read. */
+const automaticTree = buildPassiveTreeIndex({ ...dataset, curatedPassives: [] });
 const wolf = judge(REFERENCE_WOLF_BUILD);
 const bow = judge(REFERENCE_BOW_BUILD);
 const noSkills = judge({ ...REFERENCE_WOLF_BUILD, skillSlots: [] });
@@ -77,6 +79,7 @@ const flameWall = withSkills("FlameWall");
 const codes = ({ reasons }: PassiveVerdict) => reasons.map(({ code }) => code);
 const paramsOf = ({ reasons }: PassiveVerdict, code: string) =>
   reasons.find((reason) => reason.code === code)?.params;
+const handRatedIds = new Set(dataset.curatedPassives!.map(({ nodeId }) => nodeId));
 const nameOf = (nodeId: number) => tree.getNodeById(nodeId)!.name;
 
 describe("createPassiveVerdicts", () => {
@@ -100,8 +103,8 @@ describe("createPassiveVerdicts", () => {
     ["wolf", wolf, "Turn the Clock Forward", "noFit", ["verdict.unusedSkills"]],
     ["bow", bow, "Growing Swarm", "noFit", ["verdict.unusedSkills"]],
     // Not understood
-    ["wolf", wolf, "Tribal Fury", "unknown", ["verdict.unknown"]],
-    ["bow", bow, "Tribal Fury", "unknown", ["verdict.unknown"]],
+    ["wolf", wolf, "Left Ventricle", "unknown", ["verdict.unknown"]],
+    ["bow", bow, "Left Ventricle", "unknown", ["verdict.unknown"]],
     // Helps any build (#271)
     ["wolf", wolf, "Wellspring", "useful", ["verdict.improvesUtility", "verdict.openLines"]],
   ] as const)("%s: judges %s as %s", (_build, { byName }, name, kind, expected) => {
@@ -115,9 +118,13 @@ describe("createPassiveVerdicts", () => {
       for (const { id } of mainNodes) {
         const verdict = getVerdict(id)!;
         expect(PASSIVE_VERDICTS).toContain(verdict.verdict);
-        expect(verdict.reasons.length).toBeGreaterThan(0);
-        const names = verdict.reasons.filter(({ code }) =>
-          code.startsWith("verdict.unused"),
+        // Only the entry by hand can say everything.
+        if (verdict.verdict !== "wouldFit" || !handRatedIds.has(id)) {
+          expect(verdict.reasons.length).toBeGreaterThan(0);
+        }
+        const names = verdict.reasons.filter(
+          ({ code }) =>
+            code.startsWith("verdict.unused") || code === "verdict.needsMechanic",
         );
         // "Does not fit" always names what is missing.
         if (verdict.verdict === "noFit") expect(names.length).toBeGreaterThan(0);
@@ -265,7 +272,7 @@ describe("generally useful passives (#271)", () => {
     expect(rawMana.drawbackStatIndexes).toEqual([1]);
     // Losing all Mana is no gain of Mana, and neither is paying with Life.
     for (const name of ["Blood Magic", "Eldritch Battery", "Tukohama's Brew"]) {
-      expect(wolf.byName(name).verdict, name).toBe("unknown");
+      expect(wolf.byName(name).verdict, name).toBe("wouldFit");
     }
   });
 
@@ -281,8 +288,6 @@ describe("generally useful passives (#271)", () => {
     // Flasks and Mana only trigger these effects.
     "Blood of Rage",
     "Archon of the Storm",
-    // Nobody knows how many Charm slots are empty.
-    "Magnum Opus",
     // Presence does nothing by itself.
     "One For All",
   ])("does not claim a benefit: %s", (name) => {
@@ -371,8 +376,6 @@ describe("effects that are easy to misread (#268)", () => {
     ["wolf", wolf, "Master of Hexes", "noFit", ["verdict.unusedMechanics"]],
     // Needs a totem, no matter when it was summoned
     ["wolf", wolf, "Ancestral Alacrity", "wouldFit", ["passive.missingCondition"]],
-    // Swaps charges and adds none
-    ["wolf", wolf, "Resonance", "unknown", ["verdict.unknown"]],
   ] as const)("%s: judges %s as %s", (_build, { byName }, name, kind, expected) => {
     const verdict = byName(name);
     expect(verdict.verdict).toBe(kind);
@@ -491,8 +494,8 @@ describe("states of the enemy (#278)", () => {
 });
 
 describe("skills a suggestion names (#258)", () => {
-  const suggest = (buildPlan: BuildPlan) => {
-    const { fits } = assessPassives({ tree, buildPlan, catalog });
+  const suggest = (buildPlan: BuildPlan, ofTree = tree) => {
+    const { fits } = assessPassives({ tree: ofTree, buildPlan, catalog });
     return (name: string) => {
       const { status, benefits } = fits.get(
         mainNodes.find((node) => node.name === name)!.id,
@@ -559,9 +562,9 @@ describe("skills a suggestion names (#258)", () => {
   it("applies a heading to every line below it", () => {
     // "Skills used by Overgrown Totems have:" ... "Slams have 25% chance to cause ..."
     expect(suggestWolf("Tawhoa's Overgrowth")).toEqual(none);
-    expect(suggest(planOf("ShockwaveTotem"))("Tawhoa's Overgrowth").slotIds).toEqual([
-      "ShockwaveTotem",
-    ]);
+    expect(
+      suggest(planOf("ShockwaveTotem"), automaticTree)("Tawhoa's Overgrowth").slotIds,
+    ).toEqual(["ShockwaveTotem"]);
     // "Traps Triggered by breaking Stealth grant bonuses ...:"
     expect(suggestWolf("Careful Planning")).toEqual(none);
     expect(paramsOf(wolf.byName("Careful Planning"), "verdict.unusedSkills")).toEqual({
@@ -845,7 +848,7 @@ describe("skills a suggestion names (#258)", () => {
     ])("%s: reads the condition as a whole", (name, values) => {
       const { nodeId } = wolf.byName(name);
       const { fits } = assessPassives({
-        tree,
+        tree: automaticTree,
         buildPlan: REFERENCE_WOLF_BUILD,
         catalog,
       });
@@ -871,6 +874,7 @@ describe("skills a suggestion names (#258)", () => {
     ["grenade", planOf("ExplosiveGrenade", "Fireball")],
   ])("%s: never contradicts the search", (_name, buildPlan) => {
     const { fits } = assessPassives({ tree, buildPlan, catalog });
+    const survival = assessSurvival({ tree, buildPlan, catalog }).fits;
     const { getVerdict } = judge(buildPlan);
     for (const { nodeId, status, benefits } of fits.values()) {
       const { verdict, purpose } = getVerdict(nodeId)!;
@@ -878,6 +882,12 @@ describe("skills a suggestion names (#258)", () => {
       expect(purpose.slotIds, name).toEqual([...new Set(benefits.map((b) => b.slotId))]);
       if (status === "fits") expect(verdict, name).toBe("fits");
       if (status === "situational") expect(["fits", "partial"], name).toContain(verdict);
+      if (!handRatedIds.has(nodeId)) continue;
+      // Entries by hand decide for both sides alone, so each verdict has one place (#272).
+      const statuses = [status, survival.get(nodeId)!.status];
+      const isOffered = statuses.some((own) => own === "fits" || own === "situational");
+      expect(isOffered, name).toBe(verdict === "fits" || verdict === "partial");
+      expect(!isOffered && statuses.includes("wouldFit"), name).toBe(verdict === "wouldFit");
     }
   });
 });
@@ -989,7 +999,7 @@ describe("topics such as traps, Remnants, and Glory (#270)", () => {
     ["Infusing Power", "infusion", ["LivingBombPlayer", "Comet"], "fits", ["Comet"]],
     // Comet consumes Fire, Frost Bomb creates Cold.
     ["Infused Limits", "infusion", ["FrostBomb", "Comet"], "unknown", []],
-    ["Elemental Equilibrium", "infusion", ["FrostBomb", "IceNova"], "unknown", []],
+    ["Elemental Equilibrium", "infusion", ["FrostBomb", "IceNova"], "wouldFit", []],
     ["Frozen Limit", "coldInfusion", ["FrostBomb", "IceNova"], "fits", ["IceNova"]],
     ["Infernal Limit", "fireInfusion", ["LivingBombPlayer", "Comet"], "fits", ["Comet"]],
     ["Shocking Limit", "lightningInfusion", ["OrbOfStorms", "Arc"], "fits", ["Arc"]],
@@ -1005,7 +1015,7 @@ describe("topics such as traps, Remnants, and Glory (#270)", () => {
     ["Veil Beyond Death", "shade", ["ShadowstepReservation"], "unknown", []],
     ["A Debt to Darkness", "darkness", ["ShadowstepReservation"], "fits", ["ShadowstepReservation"]],
     ["Invocated Limit", "invocation", ["ElementalInvocation"], "fits", ["ElementalInvocation"]],
-    ["Ritual Cadence", "invocation", ["ElementalInvocation"], "unknown", []],
+    ["Ritual Cadence", "invocation", ["ElementalInvocation"], "partial", ["ElementalInvocation"]],
     ["Evocational Practitioner", "energy", ["CastOnCriticalStrike"], "partial", ["CastOnCriticalStrike"]],
     ["Energise", "energy", ["CastOnCriticalStrike"], "unknown", []],
     ["Efficient Inscriptions", "metaBuff", ["Blasphemy"], "fits", ["Blasphemy"]],

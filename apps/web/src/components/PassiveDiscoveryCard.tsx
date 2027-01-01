@@ -1,4 +1,5 @@
 import {
+  findCuratedPassive,
   getDisplayName,
   getFocusTagLabel,
   resolvePassiveNodeForClass,
@@ -26,6 +27,7 @@ import { GameText } from "./GameText";
 import {
   PassiveEnemyStates,
   PassiveNotableBadge,
+  PassiveNoteText,
   type PassiveNotableInfo,
 } from "./PassiveNotable";
 import { Callout, SegmentedControl, SurfaceCard } from "./ui";
@@ -101,6 +103,7 @@ export function buildPassiveCardView({
 }: CardViewInput): PassiveCardView {
   const copy = getPassivePlannerCopy(locale);
   const node = resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, className);
+  const notes = findCuratedPassive(tree.dataset, nodeId, node.name);
   const offenseFit = discovery.fits.get(nodeId);
   const survivalFit = discovery.survival.get(nodeId);
   const useSurvival =
@@ -146,7 +149,7 @@ export function buildPassiveCardView({
   if (verdict) {
     const text = verdict.reasons
       .map((reason) => describeReason(reason, context))
-      .join(" ");
+      .join(" ") || undefined;
     const { drawbackStatIndexes } = verdict;
     return {
       info: {
@@ -155,10 +158,12 @@ export function buildPassiveCardView({
         enemyStates: describeEnemyStates(verdict),
         damageGains,
         drawbackStatIndexes,
+        notes,
       },
       headline: text,
       conflicts: describeConflicts(verdict.conflictsWithGoals),
-      ...(drawbackStatIndexes.length > 0
+      // The text by hand replaces the quote.
+      ...(drawbackStatIndexes.length > 0 && !notes?.drawback
         ? {
             drawback: copy.drawback(
               drawbackStatIndexes.map((index) => node.stats[index]!),
@@ -207,6 +212,7 @@ export function buildPassiveCardView({
           ...(survivalFit?.drawbacks ?? []),
         ]),
       ],
+      notes,
     },
     headline,
     benefit: useSurvival
@@ -280,7 +286,7 @@ function PassiveDiscoveryCardComponent({
   const copy = getPassivePlannerCopy(locale);
   const { info, headline, benefit, conflicts, drawback } =
     buildPassiveCardView(viewInput);
-  const { node, condition, enemyStates = [], drawbackStatIndexes = [] } = info;
+  const { node, condition, enemyStates = [], drawbackStatIndexes = [], notes } = info;
   const name = getDisplayName(node, locale);
 
   let points: string;
@@ -362,6 +368,12 @@ function PassiveDiscoveryCardComponent({
           </li>
         ))}
       </ul>
+
+      {notes && (
+        <div data-testid="passive-notes" className="space-y-1 leading-relaxed text-ink-primary">
+          <PassiveNoteText notes={notes} locale={locale} />
+        </div>
+      )}
 
       {conflicts.length > 0 && (
         <Callout tone="crimson">

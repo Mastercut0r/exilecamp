@@ -621,7 +621,11 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     });
 
     expect(result.groups).toEqual([]);
-    expect(result.wouldFit).toEqual([]);
+    // Only entries by hand that do not depend on skills, e.g. Iron Reflexes (#272).
+    for (const nodeId of result.wouldFit) {
+      const entry = realTree.curatedPassives!.find((curated) => curated.nodeId === nodeId)!;
+      expect(entry.requires ?? entry.helps?.skills, entry.name).toBeUndefined();
+    }
     for (const fit of result.fits.values()) {
       expect(fit.status).not.toBe("fits");
       expect(fit.status).not.toBe("situational");

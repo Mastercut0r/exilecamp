@@ -1,5 +1,6 @@
 # Passives that change rules, rated by hand (#323). An entry goes before the automatic rating.
-# So far only ascendancy notables are rated this way. Main tree passives follow with #272.
+# Notables of ascendancies, and keystones and notables of the main tree (#272). All keystones have an
+# entry. Notables of the main tree only need one if they change a rule that the stat parser cannot read.
 # Run `pnpm validate-curated` after editing, and `pnpm sync-data --offline` to regenerate JSONs.
 #
 # nodeId, name  English name of the node, of a class variant (Abyssal Lich), or of an option.
@@ -20,6 +21,10 @@
 # fitsWhen, needs, drawback   Texts for the player. English is required, German if possible.
 # sources       Required for rules that the text of the passive does not state:
 #               a https link, keyword:<id> (keywords.json) or skill:<id> (skills.json).
+#
+# In the main tree the search and the suggestions follow the entry. There `lines` has to name every stat
+# line, `helps` only knows skills, pillars, general and atTimes, and `keepsRating` goes without `helps`.
+# If the build lacks what `requires` or `helps.skills` names, the passive "does not fit".
 #
 # Follow the text of the game, not what popular builds play. Do not claim what is not proven.
 # The texts say when a passive pays off. They never say what the planner cannot rate (#375).
@@ -3378,3 +3383,1053 @@ passives:
       en: "Attacks that cost Life for the added damage."
       de: "Angriffe, die Leben kosten, für den zusätzlichen Schaden."
     sources: ["keyword:Guard"]
+
+  # --- Main tree: Keystones ---
+  - nodeId: 52
+    name: Zealot's Oath
+    lines:
+      - "Excess Life Recovery from Regeneration is applied to Energy Shield"
+      - "Energy Shield does not Recharge"
+    fitsWhen:
+      en: "You have Energy Shield and regenerate Life, even while your Life is full."
+      de: "Du hast Energieschild und regenerierst Leben, auch wenn dein Leben voll ist."
+    needs:
+      en: "Life Regeneration. Without it your Energy Shield hardly comes back."
+      de: "Lebensregeneration. Ohne sie kommt dein Energieschild kaum zurück."
+    drawback:
+      en: "Your Energy Shield no longer recharges by itself."
+      de: "Dein Energieschild lädt sich nicht mehr von selbst auf."
+  - nodeId: 9085
+    name: Crimson Assault
+    lines:
+      - "Bleeding you inflict is Aggravated"
+      - "Base Bleeding Duration is 1 second"
+      - "50% more Magnitude of Bleeding you inflict"
+    helps: { skills: [mechanic.Bleed], atTimes: true }
+    fitsWhen:
+      en: "You inflict Bleeding again and again in quick succession."
+      de: "Du fügst in schneller Folge immer wieder Bluten zu."
+    drawback:
+      en: "Bleeding ends after 1 second instead of 8. A single strong Bleed gains nothing from it."
+      de: "Bluten endet nach 1 Sekunde statt nach 8. Ein einzelnes starkes Bluten hat nichts davon."
+    sources: ["keyword:Bleeding", "keyword:Aggravate"]
+  - nodeId: 11230
+    name: Ritual Cadence
+    lines:
+      - "Invocation Skills instead Trigger Spells every 2 seconds"
+      - "Invocation Skills cannot gain Energy while Triggering Spells"
+      - "Invoked Spells consume 50% less Energy"
+    helps: { skills: [skill.invocation], atTimes: true }
+    fitsWhen:
+      en: "Your Invocation should trigger many Spells from one charge."
+      de: "Deine Beschwörung soll mit einer Ladung viele Zauber auslösen."
+    drawback:
+      en: "The Spells come one by one every 2 seconds. Meanwhile the Invocation gains no Energy."
+      de: "Die Zauber kommen einzeln alle 2 Sekunden. Solange erhält die Beschwörung keine Energie."
+    sources: ["keyword:Invocation"]
+  - nodeId: 14540
+    name: Unwavering Stance
+    lines:
+      - "Cannot be Light Stunned"
+      - "Hits taken while Sprinting only cause 35% Heavy Stun buildup"
+      - "Movement Speed bonus from Sprinting is halved"
+    keepsRating: true
+    fitsWhen:
+      en: "Light Stuns often interrupt your skills."
+      de: "Leichte Betäubungen unterbrechen oft deine Skills."
+    drawback:
+      en: "You gain less Movement Speed while Sprinting."
+      de: "Du bist beim Sprinten weniger schnell."
+    sources: ["keyword:LightStun"]
+  - nodeId: 14793
+    name: Embrace the Night
+    lines:
+      - "You have no Spirit"
+      - "Base Maximum Nightguard is 100"
+      - "+10 to Maximum Nightguard per Level"
+      - "If you would lose Energy Shield or Life from taking Damage, Reserve that much Nightguard instead if able"
+      - "Nightguard Reservation lasts for 5 seconds"
+    fitsWhen:
+      en: "You use nothing that reserves Spirit, and want a buffer that takes damage instead of your Life and Energy Shield."
+      de: "Du nutzt nichts, das Spirit reserviert, und willst einen Puffer, der Schaden statt Leben und Energieschild abfängt."
+    drawback:
+      en: "You have no Spirit. Heralds, persistent Minions and other skills that reserve it no longer work."
+      de: "Du hast keinen Spirit mehr. Herolde, dauerhafte Kreaturen und andere Skills, die ihn reservieren, fallen weg."
+    sources: ["keyword:Spirit"]
+  - nodeId: 16498
+    name: Indomitable Will
+    lines:
+      - "Modifiers which add a percentage of maximum Energy Shield to your Stun or Ailment Threshold add a percentage of maximum Mana to your Stun or Ailment Threshold instead"
+    fitsWhen:
+      en: "You have a lot of Mana, and passives or equipment that add a part of your Energy Shield to your Stun or Ailment Threshold."
+      de: "Du hast viel Mana und dazu Knoten oder Ausrüstung, die einen Teil deines Energieschilds auf deine Betäubungs- oder Beeinträchtigungsschwelle anrechnen."
+    needs:
+      en: "Such a modifier. Without one the Keystone does nothing."
+      de: "Einen solchen Modifikator. Ohne ihn bewirkt der Keystone nichts."
+    drawback:
+      en: "Your Energy Shield no longer counts for these thresholds."
+      de: "Dein Energieschild zählt für diese Schwellen nicht mehr."
+  - nodeId: 18684
+    name: Avatar of Fire
+    lines:
+      - "75% of Damage Converted to Fire Damage"
+      - "Deal no Non-Fire Damage"
+    fitsWhen:
+      en: "You build on Fire damage or Ignite, but your skills or weapon also deal other damage."
+      de: "Du setzt auf Feuerschaden oder Entzünden, aber deine Skills oder deine Waffe machen auch anderen Schaden."
+    drawback:
+      en: "You lose all damage that is still not Fire after that. If all your damage is Fire already, you gain nothing."
+      de: "Was danach kein Feuerschaden ist, verlierst du. Machst du schon jetzt nur Feuerschaden, bringt der Keystone nichts."
+    sources: ["keyword:Conversion"]
+  - nodeId: 19288
+    name: Glancing Blows
+    lines:
+      - "Chance to Evade is Unlucky"
+      - "Chance to Deflect is Lucky"
+    fitsWhen:
+      en: "You have a lot of Deflection Rating and rely on it more than on evading."
+      de: "Du hast viel Abwendungswert und verlässt dich darauf mehr als auf das Ausweichen."
+    drawback:
+      en: "You evade less often. A deflected Hit still deals 60% of its damage."
+      de: "Du weichst seltener aus. Ein abgewendeter Treffer macht immer noch 60 % seines Schadens."
+    sources: ["keyword:Deflect", "keyword:Lucky"]
+  - nodeId: 25100
+    name: Oasis
+    lines:
+      - "Cannot use Charms"
+      - "30% more Recovery from Flasks"
+    fitsWhen:
+      en: "You use Flasks often and can do without Charms."
+      de: "Du nutzt oft Flasks und kommst ohne Charms aus."
+    drawback:
+      en: "You lose the protection of all your Charms."
+      de: "Du verlierst den Schutz aller deiner Charms."
+    sources: ["keyword:Charm"]
+  - nodeId: 25520
+    name: Resonance
+    lines:
+      - "Gain Power Charges instead of Frenzy Charges"
+      - "Gain Frenzy Charges instead of Endurance Charges"
+      - "Gain Endurance Charges instead of Power Charges"
+    requires: [[mechanic.PowerCharge, mechanic.FrenzyCharge, mechanic.EnduranceCharge]]
+    fitsWhen:
+      en: "You gain a type of Charge that you have no use for and need the one it turns into."
+      de: "Du erhältst eine Art von Ladungen, die du nicht brauchst, und kannst die gebrauchen, zu der sie wird."
+    needs:
+      en: "Frenzy becomes Power, Endurance becomes Frenzy, and Power becomes Endurance."
+      de: "Aus Raserei wird Energie, aus Widerstand wird Raserei, aus Energie wird Widerstand."
+    drawback:
+      en: "All three types change. Skills that made the right Charge before now make another one."
+      de: "Alle drei Arten ändern sich. Skills, die bisher die richtige Ladung gaben, geben nun eine andere."
+  - nodeId: 28492
+    name: Iron Reflexes
+    lines: ["Converts all Evasion Rating to Armour"]
+    fitsWhen:
+      en: "Your equipment has a lot of Evasion, but you build on Armour."
+      de: "Deine Ausrüstung hat viel Ausweichwert, aber du setzt auf Rüstung."
+    drawback:
+      en: "You no longer evade Hits. By default, Armour only reduces Physical damage from Hits."
+      de: "Du weichst Treffern nicht mehr aus. Rüstung senkt normalerweise nur physischen Trefferschaden."
+    sources: ["keyword:Armour", "keyword:Evasion"]
+  - nodeId: 32349
+    name: Giant's Blood
+    lines:
+      - "You can wield Two-Handed Axes, Maces and Swords in one hand"
+      - "Triple Attribute requirements of Martial Weapons"
+      - "Inherent Life granted by Strength is halved"
+    fitsWhen:
+      en: "You want to hold a Two-Handed Axe, Mace or Sword in one hand, and a Shield or second weapon in the other."
+      de: "Du willst eine Zweihandaxt, einen Zweihandstreitkolben oder ein Zweihandschwert in einer Hand führen und in der anderen einen Schild oder eine zweite Waffe."
+    needs:
+      en: "Three times the Attributes that your weapons normally need."
+      de: "Dreimal so viele Attribute, wie deine Waffen sonst verlangen."
+    drawback:
+      en: "Strength gives you only half as much Life."
+      de: "Stärke gibt dir nur noch halb so viel Leben."
+  - nodeId: 33255
+    name: Emergency Aid
+    lines: ["Your Companions use your Life Flasks when reaching Low Life"]
+    helps: { skills: [skill.companion], atTimes: true }
+    fitsWhen:
+      en: "Your Companion often comes close to dying."
+      de: "Dein Begleiter stirbt oft fast."
+    drawback:
+      en: "Uses up charges of your Life Flasks that you may need yourself."
+      de: "Verbraucht Ladungen deiner Lebensflasks, die du vielleicht selbst brauchst."
+    sources: ["keyword:Flask"]
+  - nodeId: 33369
+    name: Vaal Pact
+    lines:
+      - "50% more amount of Life Leeched"
+      - "Leech Life 67% less quickly"
+      - "Cannot Recover Life other than from Leech"
+      - "Life Leech effects are not removed when Unreserved Life is Filled"
+    fitsWhen:
+      en: "Your Hits leech a lot of Life."
+      de: "Deine Treffer rauben viel Leben."
+    needs:
+      en: "Life Leech. Without it you cannot recover Life at all."
+      de: "Lebensraub. Ohne ihn erhältst du gar kein Leben zurück."
+    drawback:
+      en: "Life Flasks, Regeneration and Recoup no longer recover Life, and Leech works more slowly."
+      de: "Lebensflasks, Regeneration und Wiedergewinnung bringen kein Leben mehr, und Lebensraub wirkt langsamer."
+  - nodeId: 33404
+    name: Eternal Youth
+    lines:
+      - "Life Recharges instead of Energy Shield"
+      - "50% less Life Recovery from Flasks"
+    helps: { pillars: [recovery], atTimes: true }
+    fitsWhen:
+      en: "You rely on Life and can often avoid damage for a few seconds."
+      de: "Du setzt auf Leben und kannst oft ein paar Sekunden ohne Schaden bleiben."
+    needs:
+      en: "4 seconds without losing Life, until the Recharge starts."
+      de: "4 Sekunden ohne Lebensverlust, bis die Wiederaufladung beginnt."
+    drawback:
+      en: "Your Energy Shield no longer recharges, and Life Flasks only recover half as much."
+      de: "Dein Energieschild lädt sich nicht mehr auf, und Lebensflasks bringen nur noch die Hälfte."
+    sources: ["keyword:ESRecharge"]
+  - nodeId: 33420
+    name: Trarthan Ingenuity
+    lines:
+      - "You can use Grenade Skills with any Main Hand Martial Weapon"
+      - "Grenade Skills require consuming 10 Mana Flask charges"
+    requires: [[skill.grenade]]
+    fitsWhen:
+      en: "You want to throw Grenades without a Crossbow."
+      de: "Du willst Granaten ohne Armbrust werfen."
+    needs:
+      en: "A Mana Flask with enough charges."
+      de: "Eine Manaflask mit genug Ladungen."
+    drawback:
+      en: "Each use costs 10 charges of your Mana Flask, also with a Crossbow."
+      de: "Jeder Einsatz kostet 10 Ladungen deiner Manaflask, auch mit Armbrust."
+    sources: ["keyword:Grenade"]
+  - nodeId: 33979
+    name: Conduit
+    lines: ["If you would gain a Charge, Allies in your Presence gain that Charge instead"]
+    requires: [[mechanic.PowerCharge, mechanic.FrenzyCharge, mechanic.EnduranceCharge]]
+    fitsWhen:
+      en: "You gain Charges easily and play with others who need them more than you."
+      de: "Du erhältst leicht Ladungen und spielst mit anderen, die sie dringender brauchen."
+    drawback:
+      en: "You gain no Charges yourself."
+      de: "Du selbst erhältst keine Ladungen mehr."
+    sources: ["keyword:Allies"]
+  - nodeId: 34497
+    name: Heartstopper
+    lines:
+      - "Take 50% less Damage over Time if you've started taking Damage over Time in the past second"
+      - "Take 50% more Damage over Time if you haven't started taking Damage over Time in the past second"
+    fitsWhen:
+      en: "Damage over Time mostly reaches you in short bursts."
+      de: "Schaden über Zeit trifft dich meist nur kurz."
+    drawback:
+      en: "After the first second you take 50% more of it, e.g. from a long Ignite or Poison."
+      de: "Nach der ersten Sekunde erleidest du 50 % mehr davon, z. B. durch langes Entzünden oder Gift."
+  - nodeId: 37484
+    name: Primal Hunger
+    lines:
+      - "100% more Maximum Rage"
+      - "Regenerate 1 Rage per second per 4 Rage spent Recently"
+      - "No Rage effect"
+    requires: [[mechanic.Rage]]
+    fitsWhen:
+      en: "You have a skill that spends Rage."
+      de: "Du hast einen Skill, der Rage verbraucht."
+    needs:
+      en: "A skill that spends Rage. The regeneration only starts once you have spent some."
+      de: "Einen Skill, der Rage verbraucht. Erst dadurch regenerierst du neue."
+    drawback:
+      en: "Rage no longer increases your Attack damage."
+      de: "Rage erhöht deinen Angriffsschaden nicht mehr."
+    sources: ["keyword:Rage"]
+  - nodeId: 39935
+    name: Necromantic Talisman
+    lines: ["All bonuses from Equipped Amulet apply to your Minions instead of you"]
+    requires: [[skill.minion]]
+    fitsWhen:
+      en: "Your Minions deal most of your damage and your Amulet has bonuses that help them."
+      de: "Deine Kreaturen machen den meisten Schaden und dein Amulett hat Boni, die ihnen nützen."
+    drawback:
+      en: "You get nothing from your Amulet yourself, e.g. no Attributes or Spirit."
+      de: "Du selbst hast nichts mehr von deinem Amulett, z. B. keine Attribute und keinen Spirit."
+  - nodeId: 41861
+    name: Trusted Kinship
+    lines:
+      - "You can have two Companions of different types"
+      - "30% more Reservation Efficiency of Companion Skills"
+      - "20% less Reservation Efficiency of non-Companion Skills"
+    helps: { skills: [skill.companion] }
+    fitsWhen:
+      en: "You want to fight with two different Companions."
+      de: "Du willst mit zwei verschiedenen Begleitern kämpfen."
+    needs:
+      en: "Enough Spirit for both."
+      de: "Genug Spirit für beide."
+    drawback:
+      en: "All other skills that stay active reserve more."
+      de: "Alle anderen dauerhaften Skills reservieren mehr."
+    sources: ["keyword:Companion"]
+  - nodeId: 42680
+    name: Blackflame Covenant
+    lines:
+      - "Fire Spells Convert 100% of Fire Damage to Chaos Damage"
+      - "Chaos Damage from Fire Spells Contributes to Flammability and Ignite Magnitudes"
+      - "Ignite inflicted with Fire Spells deals Chaos Damage instead of Fire Damage"
+    requires: [[skill.damagingSpell], [damage.Fire]]
+    fitsWhen:
+      en: "You use Fire Spells and take bonuses to Chaos damage."
+      de: "Du nutzt Feuerzauber und nimmst Boni für Chaosschaden."
+    drawback:
+      en: "Bonuses to Fire damage no longer help these Spells."
+      de: "Boni für Feuerschaden helfen diesen Zaubern nicht mehr."
+    sources: ["keyword:Conversion"]
+  - nodeId: 44017
+    name: Resolute Technique
+    lines:
+      - "Accuracy Rating is Doubled"
+      - "Never deal Critical Hits"
+    helps: { skills: [skill.attack] }
+    fitsWhen:
+      en: "Your attacks often miss and you do not build on Critical Hits."
+      de: "Deine Angriffe verfehlen oft und du setzt nicht auf kritische Treffer."
+    drawback:
+      en: "You never deal Critical Hits. All bonuses for them are lost."
+      de: "Du landest nie kritische Treffer. Alle Boni dafür sind verloren."
+  - nodeId: 45202
+    name: Ancestral Bond
+    lines:
+      - "Your Totem Limit is doubled"
+      - "No Charge requirement for placing Totems"
+      - "Totems reserve 75 Spirit each"
+    helps: { skills: [skill.totem], atTimes: true }
+    fitsWhen:
+      en: "Your Totems deal most of your damage and you have a lot of free Spirit."
+      de: "Deine Totems machen den meisten Schaden und du hast viel freien Spirit."
+    needs:
+      en: "75 Spirit for each Totem."
+      de: "75 Spirit je Totem."
+    drawback:
+      en: "This Spirit is then missing for Heralds, Minions and other skills that stay active."
+      de: "Dieser Spirit fehlt dann für Herolde, Kreaturen und andere dauerhafte Skills."
+  - nodeId: 45918
+    name: Mind Over Matter
+    lines:
+      - "All Damage is taken from Mana before Life"
+      - "50% less Mana Recovery Rate"
+    keepsRating: true
+    fitsWhen:
+      en: "You have a lot of Mana and get it back quickly."
+      de: "Du hast viel Mana und bekommst es schnell zurück."
+    drawback:
+      en: "Damage costs you the Mana that your skills need, and you recover only half as much of it."
+      de: "Schaden kostet dich das Mana, das deine Skills brauchen, und du gewinnst nur halb so viel davon zurück."
+  - nodeId: 46742
+    name: Elemental Equilibrium
+    lines:
+      - "Create Lightning Infusion Remnants instead of Fire"
+      - "Create Cold Infusion Remnants instead of Lightning"
+      - "Create Fire Infusion Remnants instead of Cold"
+    requires: [[skill.infusion]]
+    fitsWhen:
+      en: "You create one type of Infusion, but your skills consume another."
+      de: "Du erzeugst eine Art von Infusionen, aber deine Skills verbrauchen eine andere."
+    needs:
+      en: "Fire becomes Lightning, Lightning becomes Cold, and Cold becomes Fire."
+      de: "Aus Feuer wird Blitz, aus Blitz wird Kälte, aus Kälte wird Feuer."
+    drawback:
+      en: "If source and consumer already match, they no longer do."
+      de: "Passen Quelle und Verbraucher schon zusammen, passen sie danach nicht mehr."
+    sources: ["keyword:ElementalInfusion"]
+  - nodeId: 47759
+    name: Whispers of Doom
+    lines:
+      - "You can apply an additional Curse"
+      - "Double Activation Delay of Curses"
+    helps: { skills: [mechanic.Curse], atTimes: true }
+    fitsWhen:
+      en: "You want to apply two different Curses to the same enemies."
+      de: "Du willst dieselben Gegner mit zwei verschiedenen Flüchen belegen."
+    needs:
+      en: "A second Curse."
+      de: "Einen zweiten Fluch."
+    drawback:
+      en: "Your Curses take twice as long until they take effect."
+      de: "Deine Flüche brauchen doppelt so lange, bis sie wirken."
+    sources: ["keyword:Curse"]
+  - nodeId: 49363
+    name: Wildsurge Incantation
+    lines:
+      - "Storm and Plant Spells:"
+      - "deal 50% more damage"
+      - "cost 50% less"
+      - "have 75% less duration"
+    helps: { skills: [skill.stormOrPlantSpell], atTimes: true }
+    fitsWhen:
+      en: "Your main damage comes from a Storm or Plant Spell that you can cast often."
+      de: "Dein Hauptschaden kommt von einem Sturm- oder Pflanzenzauber, den du oft wirken kannst."
+    drawback:
+      en: "These Spells only last a quarter as long, so you have to cast them more often."
+      de: "Diese Zauber halten nur ein Viertel so lange, du musst sie also öfter wirken."
+  - nodeId: 49547
+    name: Scarred Faith
+    lines:
+      - "5% of Physical Damage prevented Recouped as Energy Shield per monster Power"
+      - "Energy Shield does not Recharge"
+      - "You cannot Recover Energy Shield from Regeneration"
+      - "You cannot Recover Energy Shield to above Armour"
+    fitsWhen:
+      en: "You have a lot of Armour and Energy Shield, and take many Physical Hits."
+      de: "Du hast viel Rüstung und Energieschild und steckst viele physische Treffer ein."
+    needs:
+      en: "Both. Your Energy Shield can only be refilled up to the value of your Armour."
+      de: "Beides. Dein Energieschild füllt sich nur bis zur Höhe deiner Rüstung."
+    drawback:
+      en: "Energy Shield no longer recharges or regenerates. You only get it back by taking Hits."
+      de: "Energieschild lädt sich nicht mehr auf und regeneriert nicht. Du bekommst es nur zurück, wenn du getroffen wirst."
+    sources: ["keyword:Recoup"]
+  - nodeId: 51749
+    name: Blood Magic
+    lines:
+      - "You have no Mana"
+      - "Skill Mana Costs Converted to Life Costs"
+    fitsWhen:
+      en: "You recover a lot of Life and do not want to care about Mana."
+      de: "Du gewinnst viel Leben zurück und willst dich nicht um Mana kümmern."
+    needs:
+      en: "Enough Life Recovery to pay for your skills."
+      de: "Genug Lebensrückgewinnung, um deine Skills zu bezahlen."
+    drawback:
+      en: "Each skill costs Life. All your bonuses to Mana are lost."
+      de: "Jeder Skill kostet Leben. Alle deine Boni für Mana sind verloren."
+  - nodeId: 55048
+    name: Pain Attunement
+    lines:
+      - "Deal 20% more Damage for 8 seconds when you are Hit by an Enemy when on Low Life"
+      - "Hits against you have 50% more Critical Damage Bonus"
+    helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
+    fitsWhen:
+      en: "You stay on Low Life on purpose, i.e. at 35% of your Life or less."
+      de: "Du bleibst absichtlich bei niedrigem Leben, also bei höchstens 35 %."
+    drawback:
+      en: "Critical Hits against you hurt much more."
+      de: "Kritische Treffer gegen dich tun deutlich mehr weh."
+    sources: ["keyword:LowLife"]
+  - nodeId: 55208
+    name: Arcane Archery
+    lines:
+      - "You can equip a Wand while wielding a Bow"
+      - "50% less bonuses gained from Equipped Wand"
+    fitsWhen:
+      en: "You attack with a Bow and own a Wand whose bonuses help your attacks."
+      de: "Du greifst mit einem Bogen an und besitzt einen Zauberstab, dessen Boni deinen Angriffen helfen."
+    drawback:
+      en: "The Wand only gives half of its bonuses."
+      de: "Der Zauberstab gibt nur die Hälfte seiner Boni."
+  - nodeId: 56349
+    name: Chaos Inoculation
+    lines:
+      - "Maximum Life is 1"
+      - "Immune to Chaos Damage and Bleeding"
+    fitsWhen:
+      en: "Your protection comes entirely from Energy Shield."
+      de: "Dein Schutz kommt ganz aus dem Energieschild."
+    needs:
+      en: "A lot of Energy Shield. Nothing else keeps you alive."
+      de: "Viel Energieschild. Sonst hält dich nichts am Leben."
+    drawback:
+      en: "You have 1 Life. All your bonuses to Life are lost."
+      de: "Du hast 1 Leben. Alle deine Boni für Leben sind verloren."
+  - nodeId: 56605
+    name: Bulwark
+    lines:
+      - "Dodge Roll cannot Avoid Damage"
+      - "Take 30% less Damage from Hits while Dodge Rolling"
+    fitsWhen:
+      en: "You mostly get hit during a Dodge Roll anyway, e.g. by large areas."
+      de: "Dich treffen Angriffe auch während der Ausweichrolle, z. B. weil sie eine große Fläche haben."
+    drawback:
+      en: "You can no longer roll out of a Hit. You take it, only weakened."
+      de: "Du kannst einem Treffer nicht mehr durch Rollen entgehen. Er trifft dich, nur abgeschwächt."
+  - nodeId: 57513
+    name: Eldritch Battery
+    lines:
+      - "Convert 100% of maximum Energy Shield to maximum Mana"
+      - "Mana Costs are Doubled"
+    fitsWhen:
+      en: "Your equipment has a lot of Energy Shield, but you would rather have Mana."
+      de: "Deine Ausrüstung hat viel Energieschild, aber du brauchst stattdessen Mana."
+    drawback:
+      en: "You have no Energy Shield left, and your skills cost twice as much Mana."
+      de: "Du hast kein Energieschild mehr, und deine Skills kosten doppelt so viel Mana."
+  - nodeId: 59451
+    name: Withering Disintegration
+    lines:
+      - "Withered you inflict also increases Chaos Hit Damage Taken"
+      - "You deal no Damage over Time"
+    requires: [[damage.Chaos]]
+    fitsWhen:
+      en: "You hit with Chaos damage and inflict Withered."
+      de: "Du triffst mit Chaosschaden und belegst Gegner mit Verkümmert."
+    needs:
+      en: "A source of Withered."
+      de: "Eine Quelle von Verkümmert."
+    drawback:
+      en: "You deal no Damage over Time, e.g. no Poison, Ignite or Bleeding damage."
+      de: "Du machst keinen Schaden über Zeit, z. B. durch Gift, Entzünden oder Bluten."
+    sources: ["keyword:Withered", "keyword:DamagingAilments"]
+  - nodeId: 61942
+    name: Lord of the Wilds
+    lines:
+      - "You can equip a non-Unique Sceptre while wielding a Talisman"
+      - "50% less Spirit"
+      - "Non-Minion Skills have 50% less Reservation Efficiency"
+    fitsWhen:
+      en: "You fight with a Talisman and own a Sceptre that helps your Minions or allies."
+      de: "Du kämpfst mit einem Talisman und besitzt ein Zepter, das deinen Kreaturen oder Verbündeten hilft."
+    drawback:
+      en: "You have half as much Spirit, and persistent skills other than Minions reserve more."
+      de: "Du hast nur halb so viel Spirit, und dauerhafte Skills außer Kreaturen reservieren mehr."
+    sources: ["keyword:Sceptre"]
+  - nodeId: 64601
+    name: Hollow Palm Technique
+    lines:
+      - "Can Attack as though using a Quarterstaff while both of your hand slots are empty"
+      - "Unarmed Attacks that would use an Equipped Quarterstaff's damage have:"
+      - "Base Unarmed Physical damage replaced with damage based on their Skill Level"
+      - "1% more Attack Speed per 75 Item Evasion on Equipped Armour Items"
+      - "+0.1% to Critical Hit Chance per 10 Item Energy Shield on Equipped Armour Items"
+    requires: [[skill.attack]]
+    fitsWhen:
+      en: "You use Quarterstaff skills and wear armour with a lot of Evasion and Energy Shield."
+      de: "Du nutzt Kampfstab-Skills und trägst Rüstungsteile mit viel Ausweichwert und Energieschild."
+    needs:
+      en: "Two empty hands."
+      de: "Zwei leere Hände."
+    drawback:
+      en: "You lose all bonuses that a weapon would give you."
+      de: "Du verlierst alle Boni, die dir eine Waffe geben würde."
+
+  # --- Main tree: Notables ---
+  - nodeId: 750
+    name: Tribal Fury
+    lines: ["Strikes deal Splash Damage"]
+    helps: { skills: [skill.strike], atTimes: true }
+    fitsWhen:
+      en: "You attack groups with Strikes."
+      de: "Du greifst Gruppen mit Strikes an."
+    drawback:
+      en: "Does nothing against a single enemy."
+      de: "Bringt gegen einen einzelnen Gegner nichts."
+    sources: ["keyword:MeleeSplash"]
+  - nodeId: 4661
+    name: Inspiring Leader
+    lines: ["Banners also grant +25% to all Elemental Resistances for affected targets"]
+    requires: [[skill.banner]]
+    helps: { pillars: [resistance], atTimes: true }
+    fitsWhen:
+      en: "You place Banners and fight near them."
+      de: "Du stellst Banner auf und kämpfst in ihrer Nähe."
+  - nodeId: 5332
+    name: Crystallised Immunities
+    lines:
+      - "Gain immunity to an Elemental Ailment if you have more socketed Support Gems of one colour than any other:"
+      - "Red: Ignite"
+      - "Green: Shock"
+      - "Blue: Chill"
+    fitsWhen:
+      en: "Among your Support Gems there is one colour more often than any other: red protects you from Ignite, green from Shock, blue from Chill."
+      de: "Unter deinen Support-Gems kommt eine Farbe öfter vor als jede andere: Rot schützt dich vor Entzünden, Grün vor Schock, Blau vor Unterkühlen."
+    drawback:
+      en: "Does nothing if two colours are tied for first place."
+      de: "Bringt nichts, wenn zwei Farben gleichauf vorn liegen."
+  - nodeId: 5660
+    name: Hinekora's Protection
+    lines:
+      - "+10% to Chaos Resistance while you have a Totem"
+      - "Your Totems cannot die if they have been Summoned Recently"
+    requires: [[skill.totem]]
+    helps: { skills: [skill.totem], pillars: [resistance], atTimes: true }
+    fitsWhen:
+      en: "Enemies often destroy your Totems right after you place them."
+      de: "Gegner zerstören deine Totems oft gleich nach dem Aufstellen."
+    needs:
+      en: "A new Totem every 4 seconds to keep the protection."
+      de: "Alle 4 Sekunden ein neues Totem, damit der Schutz bleibt."
+    sources: ["keyword:Recently"]
+  - nodeId: 6655
+    name: Aggravation
+    lines: ["Attack Hits Aggravate any Bleeding on targets which is older than 4 seconds"]
+    requires: [[mechanic.Bleed], [skill.attack]]
+    helps: { skills: [mechanic.Bleed], atTimes: true }
+    fitsWhen:
+      en: "Enemies survive your Bleeding for more than 4 seconds and you keep attacking them."
+      de: "Gegner überleben dein Bluten länger als 4 Sekunden und du greifst sie weiter an."
+    drawback:
+      en: "Does nothing if you renew the Bleeding sooner or the enemy dies before that."
+      de: "Bringt nichts, wenn du das Bluten früher erneuerst oder der Gegner vorher stirbt."
+    sources: ["keyword:Aggravate"]
+  - nodeId: 6681
+    name: Ancestral Blockade
+    lines:
+      - "8% of Damage from Hits is taken from your nearest Totem's Life before you"
+      - "Totems Regenerate 2% of maximum Life per second"
+    requires: [[skill.totem]]
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You almost always have a Totem nearby."
+      de: "Du hast fast immer ein Totem in der Nähe."
+    drawback:
+      en: "Your Totems die sooner, because they take a part of your damage."
+      de: "Deine Totems sterben eher, weil sie einen Teil deines Schadens abbekommen."
+  - nodeId: 7553
+    name: Trusted Partner
+    lines:
+      - "Companions have 20% increased maximum Life"
+      - "5% of Damage from Hits is taken from your Damageable Companion's Life before you"
+    requires: [[skill.companion]]
+    helps: { skills: [skill.companion], pillars: [mitigation] }
+    fitsWhen:
+      en: "You fight with a Companion that can take damage."
+      de: "Du kämpfst mit einem Begleiter, der Schaden erleiden kann."
+    drawback:
+      en: "Your Companion takes a part of your damage."
+      de: "Dein Begleiter bekommt einen Teil deines Schadens ab."
+  - nodeId: 7782
+    name: Touch of the Grave
+    lines: ["Physical Spell Critical Hits build Pin"]
+    requires: [[skill.damagingSpell], [damage.Physical]]
+    fitsWhen:
+      en: "You use Physical Spells and often land Critical Hits with them."
+      de: "Du nutzt physische Zauber und landest mit ihnen oft kritische Treffer."
+    needs:
+      en: "Critical Hit Chance for your Spells."
+      de: "Kritische Trefferchance für deine Zauber."
+    sources: ["keyword:Pinned"]
+  - nodeId: 8273
+    name: Endless Circuit
+    lines: ["25% chance on Consuming a Shock on an Enemy to reapply it"]
+    requires: [[mechanic.Shock]]
+    fitsWhen:
+      en: "You use a skill that consumes Shock, and something else that inflicts it."
+      de: "Du nutzt einen Skill, der Schock verbraucht, und etwas anderes, das schockt."
+    needs:
+      en: "Both. Shocking alone gains nothing from it."
+      de: "Beides. Schocken allein hat nichts davon."
+  - nodeId: 14343
+    name: Deterioration
+    lines:
+      - "Damaging Ailments Cannot Be inflicted on you while you already have one"
+      - "20% increased Magnitude of Damaging Ailments you inflict"
+    helps: { skills: [mechanic.Bleed, mechanic.Ignite, mechanic.Poison], pillars: [stability] }
+    fitsWhen:
+      en: "Bleeding, Ignite and Poison together are dangerous to you, or you inflict them yourself."
+      de: "Bluten, Entzünden und Gift sind dir zusammen gefährlich, oder du fügst sie selbst zu."
+    sources: ["keyword:DamagingAilments"]
+  - nodeId: 15030
+    name: Consistent Intake
+    lines:
+      - "15% increased Parried Debuff Magnitude"
+      - "Cannot be Critically Hit while Parrying"
+    requires: [[mechanic.Parried]]
+    helps: { skills: [mechanic.Parried], pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You parry often."
+      de: "Du parierst oft."
+    needs:
+      en: "A Buckler or another way to parry."
+      de: "Einen Faustschild oder eine andere Möglichkeit zu parieren."
+    sources: ["keyword:Parry"]
+  - nodeId: 15114
+    name: Boundless Growth
+    lines: ["Plants have a 20% chance to immediately Overgrow"]
+    helps: { skills: [skill.plant], atTimes: true }
+    fitsWhen:
+      en: "You use Plant Skills that get stronger once they are Overgrown."
+      de: "Du nutzt Pflanzen-Skills, die durch Überwuchs stärker werden."
+    sources: ["keyword:Plant"]
+  - nodeId: 16150
+    name: Inspiring Ally
+    lines: ["Increases and Reductions to Companion Damage also apply to you"]
+    requires: [[skill.companion]]
+    fitsWhen:
+      en: "You take bonuses to Companion damage and also deal damage yourself."
+      de: "Du nimmst Boni für den Schaden deines Begleiters und machst auch selbst Schaden."
+    needs:
+      en: "Bonuses to Companion damage. Without them it does nothing."
+      de: "Boni für Begleiterschaden. Ohne sie bringt es nichts."
+  - nodeId: 17600
+    name: Brother in Arms
+    lines:
+      - "Leeching Life from your Hits causes your Companion to also Leech the same amount of Life"
+    requires: [[skill.companion]]
+    fitsWhen:
+      en: "Your Hits leech Life and your Companion needs healing."
+      de: "Deine Treffer rauben Leben und dein Begleiter braucht Heilung."
+    needs:
+      en: "Life Leech."
+      de: "Lebensraub."
+  - nodeId: 17696
+    name: Augmented Flesh
+    lines: ["Grants 2 additional Skill Slots"]
+    fitsWhen:
+      en: "You want to use more skills than you have slots for."
+      de: "Du willst mehr Skills nutzen, als du Plätze hast."
+  - nodeId: 17894
+    name: Her Final Bite
+    lines:
+      - "20% increased Physical Damage with Bows"
+      - "Bow Attacks have Culling Strike"
+    keepsRating: true
+    fitsWhen:
+      en: "You attack with a Bow."
+      de: "Du greifst mit einem Bogen an."
+    sources: ["keyword:CullingStrike"]
+  - nodeId: 20495
+    name: Dark Entropy
+    lines: ["Withered also causes enemies to deal 1% reduced Damage"]
+    fitsWhen:
+      en: "You inflict Withered and keep it up. Enemies then hit you less hard."
+      de: "Du belegst Gegner dauerhaft mit Verkümmert. Sie treffen dich dann schwächer."
+    needs:
+      en: "A source of Withered."
+      de: "Eine Quelle von Verkümmert."
+    sources: ["keyword:Withered"]
+  - nodeId: 23557
+    name: Tawhoa's Overgrowth
+    lines:
+      - "Your Melee Totems can be Overgrown"
+      - "Skills used by Overgrown Totems have:"
+      - "Fissures Branch an additional time"
+      - "Strikes deal Splash Damage"
+      - "Slams have 25% chance to cause an additional Aftershock"
+    requires: [[skill.totem], [skill.melee]]
+    fitsWhen:
+      en: "You use Totems with melee attacks and can make them Overgrown."
+      de: "Du nutzt Totems mit Nahkampfangriffen und kannst sie überwuchern lassen."
+    needs:
+      en: "Something that causes Overgrowth."
+      de: "Etwas, das Überwuchs auslöst."
+    sources: ["keyword:Plant"]
+  - nodeId: 25619
+    name: Sand in the Eyes
+    lines:
+      - "9% increased Attack Speed"
+      - "Blind you inflict with Hits against Enemies is also applied to You"
+    helps: { skills: [skill.attack] }
+    fitsWhen:
+      en: "You attack a lot and do not depend on Accuracy or Evasion."
+      de: "Du greifst viel an und bist nicht auf Genauigkeit oder Ausweichen angewiesen."
+    drawback:
+      en: "If you blind an enemy, you are blind, too. You then have 20% less Accuracy and Evasion."
+      de: "Blendest du einen Gegner, bist du auch selbst geblendet. Du hast dann 20 % weniger Genauigkeit und Ausweichwert."
+    sources: ["keyword:Blind"]
+  - nodeId: 26214
+    name: Dominion
+    lines:
+      - "66% less effect of Archon Buffs on you"
+      - "Archon Buffs have no recovery period after you lose one"
+    fitsWhen:
+      en: "You gain Archon Buffs and can trigger them again quickly."
+      de: "Du erhältst Archonstärkungen und kannst sie schnell erneut auslösen."
+    drawback:
+      en: "Each Archon Buff only has a third of its effect."
+      de: "Jede Archonstärkung wirkt nur noch zu einem Drittel."
+    sources: ["keyword:Archon"]
+  - nodeId: 26228
+    name: Prize of the Hunt
+    lines:
+      - "10% chance that if you would gain Frenzy Charges, you instead gain up to your maximum number of Frenzy Charges"
+    helps: { skills: [mechanic.FrenzyCharge], atTimes: true }
+    fitsWhen:
+      en: "You gain Frenzy Charges often and spend them quickly."
+      de: "Du erhältst oft Raserei-Ladungen und verbrauchst sie schnell."
+  - nodeId: 26479
+    name: Steadfast Resolve
+    lines: ["You cannot be Light Stunned if you've been Stunned Recently"]
+    helps: { pillars: [stability], atTimes: true }
+    fitsWhen:
+      en: "Many Hits in a row would stun you again and again."
+      de: "Viele Treffer hintereinander würden dich immer wieder betäuben."
+    drawback:
+      en: "The first Stun still hits you. The protection only lasts 4 seconds after it."
+      de: "Die erste Betäubung trifft dich trotzdem. Der Schutz hält danach nur 4 Sekunden."
+    sources: ["keyword:Recently", "keyword:LightStun"]
+  - nodeId: 29875
+    name: Fortified Flask
+    lines:
+      - "20% of Damage is taken from Mana before Life if you've"
+      - "used a Mana Flask in the past 8 seconds"
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You have Mana to spare and use a Mana Flask regularly."
+      de: "Du hast Mana übrig und nutzt regelmäßig eine Manaflask."
+    drawback:
+      en: "The Mana that is lost is missing for your skills."
+      de: "Das verlorene Mana fehlt für deine Skills."
+  - nodeId: 30395
+    name: Shattering Claws
+    lines: ["Fragments have a 20% chance to Detonate a second time"]
+    helps: { skills: [skill.fragment], atTimes: true }
+    fitsWhen:
+      en: "You often trigger Fragment skills."
+      de: "Du löst oft Fragment-Skills aus."
+    sources: ["keyword:Fragment"]
+  - nodeId: 31755
+    name: Vivisection
+    lines: ["You can apply +5 Maximum Impales on targets"]
+    requires: [[skill.impale]]
+    fitsWhen:
+      en: "You inflict more than 20 Impales on a target before you extract them."
+      de: "Du spießt ein Ziel mehr als 20-mal auf, bevor du die Effekte auslöst."
+    drawback:
+      en: "Does nothing below this limit."
+      de: "Bringt unterhalb dieser Grenze nichts."
+    sources: ["keyword:Impale"]
+  # mechanic.Stun stands for every skill that hits. Only a Hit can be a Culling Strike.
+  - nodeId: 32655
+    name: Hunting Companion
+    lines:
+      - "20% increased Culling Strike Threshold"
+      - "Culling Strike against Beasts while your Companion is in your Presence"
+    requires: [[skill.companion]]
+    helps: { skills: [mechanic.Stun], atTimes: true }
+    fitsWhen:
+      en: "You often fight Beasts with your Companion close by."
+      de: "Du kämpfst oft gegen Bestien und dein Begleiter ist in deiner Nähe."
+    drawback:
+      en: "Culling Strike only works against Beasts here."
+      de: "Der Todesstoß wirkt hier nur gegen Bestien."
+    sources: ["keyword:CullingStrike"]
+  - nodeId: 32799
+    name: Captivating Companionship
+    lines:
+      - "5% of Damage from Hits is taken from your Damageable Companion's Life before you"
+      - "20% increased Armour, Evasion and Energy Shield while your Companion is in your Presence"
+    requires: [[skill.companion]]
+    helps: { pillars: [armour, evasion, energyShield, mitigation], atTimes: true }
+    fitsWhen:
+      en: "You fight with a Companion that stays close to you."
+      de: "Du kämpfst mit einem Begleiter, der in deiner Nähe bleibt."
+    drawback:
+      en: "Your Companion takes a part of your damage."
+      de: "Dein Begleiter bekommt einen Teil deines Schadens ab."
+  - nodeId: 35046
+    name: Mystic Avalanche
+    lines:
+      - "Final Echo of Cascadable Spells also Cascades to either side of the targeted Area along a random axis"
+    requires: [[skill.repeatableSpell]]
+    fitsWhen:
+      en: "Your Spell can Cascade, and something makes it Echo."
+      de: "Dein Zauber kann kaskadieren und etwas lässt ihn echoen."
+    needs:
+      en: "A source of Echoes for this Spell."
+      de: "Eine Quelle von Echos für diesen Zauber."
+  # mechanic.Stun stands for every skill that hits. Only a Hit can be a Culling Strike.
+  - nodeId: 36976
+    name: Marked for Death
+    lines: ["Culling Strike against Enemies you Mark"]
+    requires: [[mechanic.Mark]]
+    helps: { skills: [mechanic.Stun], atTimes: true }
+    fitsWhen:
+      en: "You Mark strong enemies and then hit them."
+      de: "Du belegst starke Gegner mit einem Mal und triffst sie dann."
+    drawback:
+      en: "Only helps at the end of a fight, when the enemy has little Life left."
+      de: "Hilft erst am Ende eines Kampfes, wenn der Gegner nur noch wenig Leben hat."
+    sources: ["keyword:CullingStrike"]
+  - nodeId: 37742
+    name: "Shuriken "
+    lines:
+      - "You can apply +2 Maximum Impales on targets"
+      - "25% Surpassing chance to extract an additional Impale"
+    helps: { skills: [skill.impale], atTimes: true }
+    fitsWhen:
+      en: "You inflict Impale often and have other attacks that extract it."
+      de: "Du spießt Gegner oft auf und hast andere Angriffe, die das auslösen."
+    needs:
+      en: "Attacks that do not inflict Impale themselves. Only they extract it."
+      de: "Angriffe, die nicht selbst aufspießen. Nur sie lösen den Effekt aus."
+    sources: ["keyword:Impale"]
+  - nodeId: 37806
+    name: Branching Bolts
+    lines: ["60% chance for Lightning Skills to Chain an additional time"]
+    requires: [[damage.Lightning]]
+    fitsWhen:
+      en: "You fight groups with Lightning Skills that can Chain."
+      de: "Du kämpfst gegen Gruppen und nutzt Blitz-Skills, die verketten können."
+    drawback:
+      en: "Does nothing against a single enemy."
+      de: "Bringt gegen einen einzelnen Gegner nichts."
+  - nodeId: 37846
+    name: Bastion of Light
+    lines:
+      - "Blind enemies 3 metres in front of you every 0.25 seconds while Blocking"
+      - "Raise Shield inflicts Parried on Hit"
+    fitsWhen:
+      en: "You often raise a Shield to Block."
+      de: "Du hebst oft einen Schild, um zu blocken."
+    needs:
+      en: "A Shield."
+      de: "Einen Schild."
+    sources: ["keyword:ActiveBlocking"]
+  - nodeId: 38479
+    name: Close Confines
+    lines: ["50% chance for Projectiles to Pierce Enemies within 3m distance of you"]
+    helps: { skills: [skill.projectile], atTimes: true }
+    fitsWhen:
+      en: "You shoot Projectiles at enemies close to you."
+      de: "Du schießt mit Projektilen auf Gegner in deiner Nähe."
+    drawback:
+      en: "Does nothing further away than 3 metres, or without enemies behind the first one."
+      de: "Bringt ab 3 Metern Abstand nichts und auch nicht, wenn hinter dem ersten Gegner keiner steht."
+  - nodeId: 39568
+    name: Magnum Opus
+    lines: ["Charms applied to you have 100% increased Effect per empty Charm slot"]
+    fitsWhen:
+      en: "You use only one or two Charms and leave the other slots empty."
+      de: "Du nutzt nur ein oder zwei Charms und lässt die übrigen Plätze leer."
+    drawback:
+      en: "Each Charm you leave out no longer protects you."
+      de: "Jeder Charm, den du weglässt, schützt dich nicht mehr."
+    sources: ["keyword:Charm"]
+  - nodeId: 41033
+    name: Utmost Offering
+    lines: ["Offerings cannot be damaged if they have been created Recently"]
+    helps: { skills: [skill.offering], atTimes: true }
+    fitsWhen:
+      en: "Enemies often destroy your Offerings."
+      de: "Gegner zerstören oft deine Opfergaben."
+    drawback:
+      en: "The protection ends after 4 seconds."
+      de: "Der Schutz endet nach 4 Sekunden."
+    sources: ["keyword:Recently", "keyword:Offering"]
+  - nodeId: 46365
+    name: Gigantic Following
+    lines:
+      - "Your Minions are Gigantic"
+      - "25% reduced Reservation Efficiency of Minion Skills"
+    helps: { skills: [skill.minion], atTimes: true }
+    fitsWhen:
+      en: "You use few but strong Minions."
+      de: "Du nutzt wenige, aber starke Kreaturen."
+    drawback:
+      en: "Your Minions reserve more Spirit, so you may have to do without one."
+      de: "Deine Kreaturen reservieren mehr Spirit, du musst also vielleicht auf eine verzichten."
+    sources: ["keyword:Gigantic"]
+  - nodeId: 50908
+    name: Strength of the Deep
+    lines:
+      - "10% chance that if you would gain Endurance Charges, you instead gain up to maximum Endurance Charges"
+    helps: { skills: [mechanic.EnduranceCharge], atTimes: true }
+    fitsWhen:
+      en: "You gain Endurance Charges often and spend them quickly."
+      de: "Du erhältst oft Widerstands-Ladungen und verbrauchst sie schnell."
+  - nodeId: 51602
+    name: Unsight
+    lines:
+      - "Enemies near Enemies you Mark are Blinded"
+      - "Enemies you Mark cannot deal Critical Hits"
+    requires: [[mechanic.Mark]]
+    helps: { pillars: [mitigation], atTimes: true }
+    fitsWhen:
+      en: "You Mark the strongest enemy. It then deals no Critical Hits."
+      de: "Du belegst den stärksten Gegner mit einem Mal. Er landet dann keine kritischen Treffer."
+  - nodeId: 51820
+    name: Arohongui's Crescent
+    lines:
+      - "Totems' Action Speed cannot be modified to below base value"
+      - "50% reduced Slowing Potency of Debuffs on You while you have a Totem"
+    helps: { skills: [skill.totem], atTimes: true }
+    fitsWhen:
+      en: "Enemies often slow you and your Totems."
+      de: "Gegner verlangsamen oft dich und deine Totems."
+  - nodeId: 53131
+    name: Tukohama's Brew
+    lines:
+      - "50% of Skill Mana costs Converted to Life Costs if you've used a Life Flask in the past 8 seconds"
+    fitsWhen:
+      en: "Your Mana often runs out and you use a Life Flask regularly."
+      de: "Dein Mana wird oft knapp und du nutzt regelmäßig eine Lebensflask."
+    drawback:
+      en: "Your skills then also cost Life."
+      de: "Deine Skills kosten dann auch Leben."
+  - nodeId: 54425
+    name: Celestial Concoction
+    lines:
+      - "Increases and Reductions to Mana Regeneration Rate also"
+      - "apply to amount of Mana Recovered by Flasks"
+    fitsWhen:
+      en: "You have a lot of increased Mana Regeneration and use Mana Flasks."
+      de: "Du hast stark erhöhte Manaregeneration und nutzt Manaflasks."
+    needs:
+      en: "Bonuses to Mana Regeneration. Without them it does nothing."
+      de: "Boni für Manaregeneration. Ohne sie bringt es nichts."
+  - nodeId: 55958
+    name: Sanguinic Corruption
+    lines:
+      - "Your Blood Ground applies Blood Fever on enemies, causing them to gain 2% of their maximum Life as Corrupted Blood per second"
+    fitsWhen:
+      en: "You create Blood Ground and enemies stand in it for a while."
+      de: "Du erzeugst blutigen Boden und Gegner stehen eine Weile darin."
+    needs:
+      en: "A source of Blood Ground."
+      de: "Eine Quelle von blutigem Boden."
+    sources: ["keyword:BloodFever", "keyword:CorruptedBlood"]
+  - nodeId: 56666
+    name: Thaumaturgic Generator
+    lines: ["Grants Thaumaturgical Dynamism"]
+    requires: [[mechanic.PowerCharge, mechanic.FrenzyCharge, mechanic.EnduranceCharge]]
+    fitsWhen:
+      en: "One of your skills consumes Charges. You gain one every 5 seconds."
+      de: "Einer deiner Skills verbraucht Ladungen. Du erhältst alle 5 Sekunden eine."
+    needs:
+      en: "Skill Gems of the right Attribute: Strength gives Endurance, Dexterity Frenzy, Intelligence Power Charges."
+      de: "Skill-Gems mit dem passenden Attribut: Stärke gibt Widerstands-, Geschick Raserei- und Intelligenz Energie-Ladungen."
+    drawback:
+      en: "You cannot choose the type. The Attributes only decide how likely each one is."
+      de: "Die Art kannst du nicht wählen. Die Attribute bestimmen nur, wie wahrscheinlich jede ist."
+    sources: ["keyword:ThaumaturgicalDynamism", "keyword:Charges"]
+  - nodeId: 56997
+    name: Heavy Contact
+    lines: ["Hits that Heavy Stun Enemies have Culling Strike"]
+    requires: [[mechanic.Stun]]
+    fitsWhen:
+      en: "You often Heavy Stun enemies."
+      de: "Du betäubst Gegner oft schwer."
+    drawback:
+      en: "Only kills enemies that already have little Life left."
+      de: "Tötet nur Gegner, die schon wenig Leben haben."
+    sources: ["keyword:CullingStrike", "keyword:HeavyStun"]
+  - nodeId: 60267
+    name: The Cup Runneth Over
+    lines:
+      - "Mana Flask Effects are not removed when Unreserved Mana is Filled if used while on Low Mana"
+      - "Mana Flasks gain 0.5 charges per Second while they have less than 10 charges"
+    fitsWhen:
+      en: "You often use your Mana Flask on Low Mana, i.e. at 35% or less."
+      de: "Du nutzt deine Manaflask oft bei niedrigem Mana, also bei höchstens 35 %."
+    sources: ["keyword:LowMana"]
+  - nodeId: 60992
+    name: Nurturing Guardian
+    lines: ["Life Recovery from your Flasks also applies to your Companions"]
+    helps: { skills: [skill.companion], atTimes: true }
+    fitsWhen:
+      en: "You use Life Flasks regularly and your Companion needs healing."
+      de: "Du nutzt regelmäßig Lebensflasks und dein Begleiter braucht Heilung."
+  - nodeId: 62455
+    name: Bannerman
+    lines: ["Banner Buffs linger on you for 2 seconds after you leave the Area"]
+    helps: { skills: [skill.banner], atTimes: true }
+    fitsWhen:
+      en: "You place Banners but keep leaving their area."
+      de: "Du stellst Banner auf, verlässt ihren Bereich aber immer wieder."
+  - nodeId: 64525
+    name: Easy Target
+    lines: ["Your Hits cannot be Evaded by Heavy Stunned Enemies"]
+    requires: [[mechanic.Stun], [skill.attack]]
+    fitsWhen:
+      en: "You often Heavy Stun enemies and your attacks would otherwise miss."
+      de: "Du betäubst Gegner oft schwer und deine Angriffe würden sonst verfehlen."
+    sources: ["keyword:HeavyStun"]

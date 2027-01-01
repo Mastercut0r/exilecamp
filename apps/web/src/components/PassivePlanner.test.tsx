@@ -508,8 +508,22 @@ describe("PassivePlanner search", () => {
       "Schon geskillt",
     );
     await search("mind over matter");
-    expect(find("passive-search-results")!.textContent).toContain("Nachteil: „50% less");
+    expect(find("passive-search-results")!.textContent).toContain("Nachteil: Schaden kostet");
   });
+
+  it.each([
+    ["de", "Würde passen, wenn …", "Passt, wenn: Deine Ausrüstung", "Nachteil: Du weichst"],
+    ["en", "Would fit if …", "Fits if: Your equipment", "Drawback: You no longer evade"],
+  ] as const)(
+    "explains passives that change a rule (%s, #272)",
+    async (locale, verdict, fitsWhen, drawback) => {
+      await render({ locale });
+      await search("iron reflexes");
+      const text = find("passive-search-results")!.textContent;
+      for (const part of [verdict, fitsWhen, drawback]) expect(text).toContain(part);
+      expect(text).not.toMatch(/deuten|cannot interpret/);
+    },
+  );
 
   it("points to the macro board instead of rejecting without skills", async () => {
     build = { ...REFERENCE_WOLF_BUILD, skillSlots: [] };

@@ -1,9 +1,16 @@
+import {
+  explainByEntry,
+  findCuratedPassive,
+  rateMainTreePassive,
+  type CuratedBuild,
+} from "./curated-passives.js";
 import type { PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
-  buildPassiveConditionContext,
+  buildSlotProfiles,
   collectEnemyStates,
   evaluateNodeUnlockCondition,
+  getLockedReason,
   parsePassiveStatLines,
   quoteCondition,
   type AssessPassivesInput,
@@ -72,7 +79,10 @@ export type PassiveUtility = (typeof PASSIVE_UTILITIES)[number];
 export interface PassiveVerdict {
   readonly nodeId: number;
   readonly verdict: PassiveVerdictKind;
-  /** Never empty. The most important one comes first. */
+  /**
+   * The most important one comes first. Only empty if the entry by hand says everything, i.e. when
+   * the passive "would fit" (`findCuratedPassive`).
+   */
   readonly reasons: readonly PassiveFitReason[];
   /** What the passive is for, no matter whether the build can use it. */
   readonly purpose: {
@@ -276,29 +286,15 @@ const improvesUtility = (entry: AnalyzedLine, build: BuildTraits): boolean =>
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 function assessNode(
-  rawNode: PassiveNode,
+  node: PassiveNode,
   offense: PassiveFit,
   survival: SurvivalFit,
   input: AssessPassivesInput,
   context: BuildConditionContext,
   build: BuildTraits,
 ): PassiveVerdict {
-  const node = resolvePassiveNodeForClass(
-    rawNode,
-    input.buildPlan.meta.className,
-  );
   const lines = analyzeLines(node, context, build);
-  const unlock = evaluateNodeUnlockCondition(node, context);
-  const lockedReason: PassiveFitReason | undefined =
-    unlock?.state === "missing"
-      ? {
-          code: "passive.missingCondition",
-          params: {
-            kind: unlock.kind,
-            ...(unlock.value !== undefined ? { value: unlock.value } : {}),
-          },
-        }
-      : undefined;
+  const lockedReason = getLockedReason(evaluateNodeUnlockCondition(node, context));
 
   // --- Offense: the rating already knows the lines that help. ---
   const helpingStats = new Set(offense.benefits.map((b) => b.statIndex));
@@ -614,12 +610,30 @@ function assessNode(
 export function createPassiveVerdicts(
   input: PassiveVerdictInput,
 ): (nodeId: number) => PassiveVerdict | undefined {
-  const context = buildPassiveConditionContext(
-    input.buildPlan,
-    input.catalog,
-    input.tree,
-  );
+  const { context, slots } = buildSlotProfiles(input.buildPlan, input.catalog, input.tree);
   const build = collectBuildTraits(input);
+  const curatedBuild: CuratedBuild = {
+    traits: build,
+    slots,
+    focusTags: input.buildPlan.focusTags,
+  };
+  const judge = (node: PassiveNode, offense: PassiveFit, survival: SurvivalFit) => {
+    const entry = findCuratedPassive(input.tree.dataset, node.id, node.name);
+    if (entry && !entry.keepsRating) {
+      return rateMainTreePassive(
+        entry,
+        node,
+        {
+          conflictsWithGoals: survival.conflictsWithGoals,
+          drawbackStatIndexes: findDrawbackStatIndexes(node.stats, context),
+        },
+        curatedBuild,
+        getLockedReason(evaluateNodeUnlockCondition(node, context)),
+      ).verdict;
+    }
+    const verdict = assessNode(node, offense, survival, input, context, build);
+    return entry ? explainByEntry(verdict) : verdict;
+  };
   const cache = new Map<number, PassiveVerdict>();
   return (nodeId) => {
     const cached = cache.get(nodeId);
@@ -628,7 +642,11 @@ export function createPassiveVerdicts(
     const offense = input.fits.get(nodeId);
     const survival = input.survival.get(nodeId);
     if (!node || !offense || !survival) return undefined;
-    const verdict = assessNode(node, offense, survival, input, context, build);
+    const verdict = judge(
+      resolvePassiveNodeForClass(node, input.buildPlan.meta.className),
+      offense,
+      survival,
+    );
     cache.set(nodeId, verdict);
     return verdict;
   };

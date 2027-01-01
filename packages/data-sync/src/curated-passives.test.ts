@@ -80,6 +80,13 @@ describe("passives.yaml (#323)", () => {
 
   const node = { id: 1, name: "A", stats: ["x"], ascendancyNotable: true } as const;
 
+  const mainNode = { id: 1, name: "A", kind: "notable", stats: ["x"] } as const;
+
+  it("accepts notables and keystones of the main tree (#272)", () => {
+    expect(() => validate(VALID, [mainNode])).not.toThrow();
+    expect(() => validate(VALID, [{ ...mainNode, kind: "keystone" }])).not.toThrow();
+  });
+
   it("knows nodes, class variants and options", () => {
     expect(() => validate(`${VALID}, sources: ["skill:Known", "keyword:Combo"]`, [node])).not.toThrow();
     expect(() =>
@@ -120,7 +127,16 @@ describe("passives.yaml (#323)", () => {
       [{ ...node, choices: [{ id: 2, name: "C", stats: ["x"] }] }],
       /Unknown name/,
     ],
-    ["the main tree", VALID, [{ id: 1, name: "A", stats: ["x"] }], /Not an ascendancy notable/],
+    ["a small node", VALID, [{ ...mainNode, kind: "small" }], /Not a notable or keystone/],
+    ["a main tree line that nobody explains", VALID, [{ ...mainNode, stats: ["x", "y"] }], /without explanation.*"y"/],
+    ["goals in the main tree", `${VALID}, helps: { goals: [Cold] }`, [mainNode], /helps\.goals/],
+    ["Spirit in the main tree", `${VALID}, helps: { spirit: all }`, [mainNode], /helps\.spirit/],
+    [
+      "keepsRating with helps in the main tree",
+      `${VALID}, keepsRating: true, helps: { general: true }`,
+      [mainNode],
+      /keepsRating with helps/,
+    ],
     ["an unknown skill", `${VALID}, sources: ["skill:Nope"]`, [node], /Unknown source.*skill:Nope/],
     ["an unknown keyword", `${VALID}, sources: ["keyword:No"]`, [node], /Unknown source.*keyword:No/],
   ])("reports %s", (_case, entry, nodes, message) => {

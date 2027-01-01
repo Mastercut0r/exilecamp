@@ -13,7 +13,10 @@ import type {
   GeneratedTreeDataset,
 } from "./data-types.js";
 import { buildPassiveTreeIndex } from "./notable-advisor.js";
+import { assessPassives } from "./passive-fit.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
+import { assessSurvival } from "./passive-survival.js";
+import { createPassiveVerdicts } from "./passive-verdict.js";
 
 const dataset = rawTreeData as unknown as GeneratedTreeDataset;
 const tree = buildPassiveTreeIndex(dataset);
@@ -305,5 +308,131 @@ describe("passives rated by hand (#323)", () => {
     for (const { curated, grantedSkills } of forge) {
       expect(curated?.sources).toContain(`skill:${grantedSkills[0]?.skillId}`);
     }
+  });
+});
+
+describe("main tree passives rated by hand (#272)", () => {
+  const mainNodes = dataset.nodes.filter(
+    ({ ascendancyName, kind }) =>
+      !ascendancyName && (kind === "notable" || kind === "keystone"),
+  );
+  const withoutEntries = buildPassiveTreeIndex({ ...dataset, curatedPassives: [] });
+
+  function judge(buildPlan: BuildPlan, index = tree) {
+    const input = { tree: index, buildPlan, catalog };
+    const offense = assessPassives(input);
+    const survival = assessSurvival(input);
+    const getVerdict = createPassiveVerdicts({
+      ...input,
+      fits: offense.fits,
+      survival: survival.fits,
+    });
+    return (name: string) => {
+      const { id } = mainNodes.find((node) => node.name === name)!;
+      return {
+        verdict: getVerdict(id)!,
+        offense: offense.fits.get(id)!,
+        survival: survival.fits.get(id)!,
+        isSuggested:
+          offense.groups.some(({ nodeIds }) => nodeIds.includes(id)) ||
+          survival.rankedNodeIds.includes(id),
+      };
+    };
+  }
+  const codesOf = ({ verdict }: ReturnType<ReturnType<typeof judge>>) =>
+    verdict.reasons.map(({ code }) => code);
+
+  it("covers every keystone", () => {
+    const rated = new Set(dataset.curatedPassives!.map(({ nodeId }) => nodeId));
+    const keystones = mainNodes.filter(({ kind }) => kind === "keystone");
+    expect(keystones.length).toBe(38);
+    expect(keystones.filter(({ id }) => !rated.has(id)).map(({ name }) => name)).toEqual([]);
+  });
+
+  it.each([
+    ["spell", ["Fireball", "Herald of Ice"]],
+    ["attack", ["Lightning Arrow", "Earthquake"]],
+    ["minion and totem", ["Skeletal Arsonist", "Ancestral Warrior Totem"]],
+    ["curse", ["Despair"]],
+  ])("leaves no keystone without an answer: %s", (_name, skills) => {
+    const get = judge(makePlan(skills));
+    for (const { kind, name } of mainNodes) {
+      if (kind !== "keystone") continue;
+      const { verdict } = get(name);
+      expect(verdict.verdict, name).not.toBe("unknown");
+      expect(verdict.reasons.map(({ code }) => code), name).not.toContain("verdict.openLines");
+    }
+  });
+
+  it("goes before the automatic rating, for the search and the suggestions", () => {
+    const plan = makePlan(["Boneshatter"]);
+    expect(judge(plan, withoutEntries)("Tribal Fury").verdict.verdict).toBe("unknown");
+    const fury = judge(plan)("Tribal Fury");
+    expect(fury.verdict.verdict).toBe("partial");
+    expect(fury.offense.status).toBe("situational");
+    expect(fury.isSuggested).toBe(true);
+    // "Cannot Recover Life other than from Leech" is no gain for a build without Leech.
+    const life = makePlan(["Boneshatter"], ["Life"]);
+    expect(judge(life, withoutEntries)("Vaal Pact").verdict.verdict).toBe("fits");
+    const pact = judge(life)("Vaal Pact");
+    expect(pact.verdict.verdict).toBe("wouldFit");
+    expect(pact.isSuggested).toBe(false);
+  });
+
+  it("does not fit if the build lacks what the passive builds on", () => {
+    const bond = judge(makePlan(["Lightning Arrow"]))("Ancestral Bond");
+    expect(bond.verdict.verdict).toBe("noFit");
+    expect(codesOf(bond)).toEqual(["verdict.unusedSkills"]);
+    expect([bond.offense.status, bond.survival.status]).toEqual(["noFit", "noFit"]);
+    expect(judge(makePlan(["Ancestral Warrior Totem"]))("Ancestral Bond").verdict.verdict).toBe(
+      "partial",
+    );
+  });
+
+  it("would fit if only the player can tell, and leaves the rest to the texts", () => {
+    for (const skills of [["Lightning Arrow"], []]) {
+      const reflexes = judge(makePlan(skills))("Iron Reflexes");
+      expect(reflexes.verdict.verdict).toBe("wouldFit");
+      expect(reflexes.verdict.reasons).toEqual([]);
+      expect(reflexes.offense.status).toBe("wouldFit");
+    }
+  });
+
+  it("waits for skills if the passive depends on them", () => {
+    const bond = judge(makePlan([]))("Ancestral Bond");
+    expect(bond.verdict.verdict).toBe("unknown");
+    expect(codesOf(bond)).toEqual(["verdict.noSkills"]);
+  });
+
+  it("serves defensive goals and keeps naming harmed ones", () => {
+    const get = judge(makePlan(["Lightning Arrow"], ["Life", "EnergyShield"]));
+    expect(get("Eternal Youth").verdict.verdict).toBe("partial");
+    expect(get("Eternal Youth").survival.matchedGoals).toEqual(["Life"]);
+    expect(get("Chaos Inoculation").verdict.conflictsWithGoals).toEqual(["Life"]);
+    expect(get("Eldritch Battery").verdict.conflictsWithGoals).toEqual(["EnergyShield"]);
+  });
+
+  it("names the lock of a passive before anything else", () => {
+    const plan = makePlan(["Azmerian Wolf"]);
+    const partner = judge(plan)("Trusted Partner");
+    expect(partner.verdict.verdict).toBe("wouldFit");
+    expect(codesOf(partner)).toEqual(["passive.missingCondition"]);
+    const oracle = { ...plan, meta: { ...plan.meta, ascendancyName: "Oracle" } };
+    expect(judge(oracle)("Trusted Partner").verdict.verdict).toBe("fits");
+  });
+
+  it("keeps the automatic rating where the entry says so", () => {
+    const plan = makePlan(["Lightning Arrow"]);
+    const own = judge(plan, withoutEntries)("Mind Over Matter");
+    expect(judge(plan)("Mind Over Matter")).toEqual(own);
+  });
+
+  it("recognizes Storm and Plant Spells", () => {
+    const rateWith = (...skills: string[]) =>
+      judge(makePlan(skills))("Wildsurge Incantation").verdict.verdict;
+    expect(rateWith("Thunderstorm")).toBe("partial");
+    expect(rateWith("Entangle")).toBe("partial");
+    // A Plant Skill, but an attack.
+    expect(rateWith("Vine Arrow", "Fireball")).toBe("noFit");
   });
 });

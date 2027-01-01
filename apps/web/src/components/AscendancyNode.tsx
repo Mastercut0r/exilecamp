@@ -15,7 +15,12 @@ import {
 } from "../i18n/passive-planner";
 import type { AscendancyNodeView } from "../state/ascendancy-view";
 import { GameText, GrantedSkillName } from "./GameText";
-import { PassiveEnemyStates, PassiveNotableBadge } from "./PassiveNotable";
+import {
+  LabelledText,
+  PassiveEnemyStates,
+  PassiveNotableBadge,
+  PassiveNoteText,
+} from "./PassiveNotable";
 
 const STATUS_STYLES: Readonly<
   Record<AscendancyNodeStatus, { readonly glyph: string; readonly className: string }>
@@ -159,15 +164,7 @@ export function AscendancyNode({
           locale={locale}
         />
       ))}
-      {curated && (
-        <LabelledText
-          label={copy.fitsWhen}
-          text={curated.fitsWhen[locale] ?? curated.fitsWhen.en}
-        />
-      )}
-      {curated?.needs && (
-        <LabelledText label={copy.needs} text={curated.needs[locale] ?? curated.needs.en} />
-      )}
+      <PassiveNoteText notes={curated} kinds={["fitsWhen", "needs"]} locale={locale} />
       <PassiveEnemyStates texts={enemyStates} />
       {pathNotables.length > 0 && (
         <div className="flex flex-wrap items-center gap-1 text-xs">
@@ -184,11 +181,7 @@ export function AscendancyNode({
         </p>
       )}
       {curated?.drawback ? (
-        <LabelledText
-          label={copy.drawback}
-          text={curated.drawback[locale] ?? curated.drawback.en}
-          isDrawback
-        />
+        <PassiveNoteText notes={curated} kinds={["drawback"]} locale={locale} />
       ) : (
         drawbackStatIndexes.length > 0 && (
           <p className="text-xs text-[#f09b95]">
@@ -228,20 +221,4 @@ export function NotableMention({
   readonly locale: SupportedLocale;
 }) {
   return <PassiveNotableBadge info={{ node }} locale={locale} size="xs" inline />;
-}
-
-function LabelledText({
-  label,
-  text,
-  isDrawback = false,
-}: {
-  readonly label: string;
-  readonly text: string;
-  readonly isDrawback?: boolean;
-}) {
-  return (
-    <p className={isDrawback ? "text-xs text-[#f09b95]" : "text-xs"}>
-      <span className="font-semibold">{label}:</span> {text}
-    </p>
-  );
 }

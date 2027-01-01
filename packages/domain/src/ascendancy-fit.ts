@@ -186,7 +186,8 @@ function getRatingTree(dataset: GeneratedTreeDataset, ascendancyName: string) {
         y: 0,
       }),
     );
-    entry = { options, tree: buildPassiveTreeIndex({ ...dataset, nodes }) };
+    // `assessAscendancyNodes` applies the entries by hand itself.
+    entry = { options, tree: buildPassiveTreeIndex({ ...dataset, nodes, curatedPassives: [] }) };
     trees.set(ascendancyName, entry);
   }
   return entry;

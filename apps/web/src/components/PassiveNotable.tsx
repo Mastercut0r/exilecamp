@@ -1,10 +1,12 @@
 import {
   getDisplayName,
   getGemSocketMonogram,
+  type CuratedPassiveNotes,
   type PassiveNode,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import type { ReactNode } from "react";
+import { getAscendancyCopy } from "../i18n/ascendancy";
 import { getUiMessages } from "../i18n/messages";
 import { DAMAGE_GAIN_COPY } from "../i18n/passive-planner";
 import { resolvePassiveIconUrl } from "../passive-icons";
@@ -36,6 +38,8 @@ export interface PassiveNotableInfo {
   readonly damageGains?: readonly string[];
   /** Indexes into `node.stats` that are drawbacks for this build. */
   readonly drawbackStatIndexes?: readonly number[];
+  /** Written by hand for passives that change a rule. */
+  readonly notes?: CuratedPassiveNotes;
 }
 
 const ICON_SIZES: Readonly<
@@ -136,6 +140,50 @@ export function PassiveEnemyStates({ texts }: { readonly texts: readonly string[
   ));
 }
 
+export function LabelledText({
+  label,
+  text,
+  isDrawback = false,
+}: {
+  readonly label: string;
+  readonly text: string;
+  readonly isDrawback?: boolean;
+}) {
+  return (
+    <p className={isDrawback ? "text-xs text-[#f09b95]" : "text-xs"}>
+      <span className="font-semibold">{label}:</span> {text}
+    </p>
+  );
+}
+
+const NOTE_KINDS = ["fitsWhen", "needs", "drawback"] as const;
+
+/** When the passive pays off, what it needs, and its price. */
+export function PassiveNoteText({
+  notes,
+  kinds = NOTE_KINDS,
+  locale,
+}: {
+  readonly notes: CuratedPassiveNotes | undefined;
+  readonly kinds?: readonly (typeof NOTE_KINDS)[number][];
+  readonly locale: SupportedLocale;
+}) {
+  const copy = getAscendancyCopy(locale);
+  return kinds.map((kind) => {
+    const text = notes?.[kind];
+    return (
+      text && (
+        <LabelledText
+          key={kind}
+          label={copy[kind]}
+          text={text[locale] ?? text.en}
+          isDrawback={kind === "drawback"}
+        />
+      )
+    );
+  });
+}
+
 /** Tooltip content; usable standalone, e.g. for targets in an SVG route plan. */
 export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
   const {
@@ -145,6 +193,7 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
     enemyStates = [],
     damageGains = [],
     drawbackStatIndexes = [],
+    notes,
   } = info;
   const copy = getUiMessages(locale).passiveNotable;
   const displayName = getDisplayName(node, locale);
@@ -221,6 +270,12 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
           </span>
           {condition.text}
         </p>
+      )}
+
+      {notes && (
+        <div data-testid="passive-notes" className="space-y-1.5 leading-relaxed text-ink-secondary">
+          <PassiveNoteText notes={notes} locale={locale} />
+        </div>
       )}
 
       <PassiveEnemyStates texts={enemyStates} />
