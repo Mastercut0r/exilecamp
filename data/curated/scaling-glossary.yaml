@@ -394,7 +394,7 @@ entries:
       de: "Ladungs- / Rausch-Erzeugung"
     summary:
       en: "Builds Power, Frenzy, Endurance Charges, or Rage during combat to fuel buffs and payoff skills."
-      de: "Erzeugt Power-, Frenzy-, Endurance-Ladungen oder Rausch im Kampf für Buffs und Payoff-Skills."
+      de: "Erzeugt Energie-, Raserei- oder Widerstands-Ladungen oder Rausch im Kampf für Buffs und Payoff-Skills."
     ruleOfThumb:
       en: "Socket on your frequent Clear or Setup skill so your heavy Payoff skill always has fuel ready."
       de: "Am besten im häufig genutzten Clear- oder Setup-Skill sockeln, damit dein Payoff immer genug Ressourcen hat."

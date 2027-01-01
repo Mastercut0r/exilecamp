@@ -8,11 +8,14 @@ const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "../../..");
 /** Names the German game does not use, see `data/generated/keywords.json`. */
 const WRONG_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[] = [
   { term: "Rausch", pattern: /wut/i },
+  { term: "Widerstands-Ladung", pattern: /ausdauer-?(?:ladung|[ ,])/i },
+  { term: "Energie-Ladung", pattern: /kraft-(?:ladung|[ ,])|kraftladung/i },
 ];
 
 /** The same for German texts that keep the English name. */
 const ENGLISH_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[] = [
   { term: "Rausch", pattern: /\brage\b/i },
+  { term: "Ladung", pattern: /\b(?:power|frenzy|endurance)[- ,]/i },
 ];
 
 function listSourceFiles(directory: string): readonly string[] {
@@ -40,7 +43,7 @@ function findLines(
   );
 }
 
-describe("German terms match the game (#380)", () => {
+describe("German terms match the game (#380, #400)", () => {
   const sourceFiles = [
     ...listSourceFiles("apps/web/src"),
     ...listSourceFiles("packages/domain/src"),
@@ -63,7 +66,7 @@ describe("German terms match the game (#380)", () => {
 
   it.each(ENGLISH_TERMS)("says $term instead of $pattern in German texts", ({ pattern }) => {
     const found = findLines([...sourceFiles, ...curatedFiles], (line) => {
-      const german = /\bde:\s*["'`](.*)/.exec(line)?.[1];
+      const german = /\bde:\s*(["'`])(.*?)\1/.exec(line)?.[2];
       return german !== undefined && pattern.test(german);
     });
     expect(found).toEqual([]);

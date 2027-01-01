@@ -47,9 +47,9 @@ function getChargeLabels(mechanic: MechanicTag): {
       return {
         enSingular: "an Endurance Charge",
         enPlural: "Endurance Charges",
-        deSingularAcc: "eine Ausdauer-Ladung",
-        deSingularGen: "einer Ausdauer-Ladung",
-        dePlural: "Ausdauer-Ladungen",
+        deSingularAcc: "eine Widerstands-Ladung",
+        deSingularGen: "einer Widerstands-Ladung",
+        dePlural: "Widerstands-Ladungen",
       };
     case "FrenzyCharge":
       return {
@@ -63,9 +63,9 @@ function getChargeLabels(mechanic: MechanicTag): {
       return {
         enSingular: "a Power Charge",
         enPlural: "Power Charges",
-        deSingularAcc: "eine Kraft-Ladung",
-        deSingularGen: "einer Kraft-Ladung",
-        dePlural: "Kraft-Ladungen",
+        deSingularAcc: "eine Energie-Ladung",
+        deSingularGen: "einer Energie-Ladung",
+        dePlural: "Energie-Ladungen",
       };
     default: {
       const tax = getMechanicTaxonomy(mechanic);
@@ -120,7 +120,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Requires 3 Power and/or Endurance Charges to raise the Totem.",
-            de: "Benötigt 3 Kraft- und/oder Ausdauer-Ladungen, um das Totem zu beschwören.",
+            de: "Benötigt 3 Energie- und/oder Widerstands-Ladungen, um das Totem zu beschwören.",
           },
         };
       }
@@ -417,7 +417,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Consumes Corpses to generate Power Charges and sustain.",
-            de: "Verbraucht Leichen, um Kraft-Ladungen und Regeneration zu gewinnen.",
+            de: "Verbraucht Leichen, um Energie-Ladungen und Regeneration zu gewinnen.",
           },
         };
       }
@@ -793,7 +793,7 @@ export function describeSupportMechanicProduction(
     if (mechanic === "EnduranceCharge") {
       return {
         en: "Grants an Endurance Charge on Full Armour Break.",
-        de: "Gewährt eine Ausdauer-Ladung bei Full Armour Break (vollständigem Rüstungsbruch).",
+        de: "Gewährt eine Widerstands-Ladung bei Full Armour Break (vollständigem Rüstungsbruch).",
       };
     }
     return {
@@ -914,7 +914,7 @@ export function describeSupportMechanicProduction(
   if (/consume.*power charge/i.test(desc)) {
     return {
       en: `Optionally consumes a Power Charge to apply ${targetEn}.`,
-      de: `Verbraucht optional eine Kraft-Ladung für ${targetDeAcc}.`,
+      de: `Verbraucht optional eine Energie-Ladung für ${targetDeAcc}.`,
     };
   }
   if (/dismember/i.test(desc)) {
