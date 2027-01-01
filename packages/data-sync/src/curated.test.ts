@@ -171,6 +171,7 @@ rules:
           scalingGlossary,
           profileRules,
           passives: { schemaVersion: 1, passives: [] },
+          grantedSkills: { schemaVersion: 1, skills: [] },
         },
         validSkillIds: new Set(["BearMaul"]),
         validSupportIds: new Set(["RapidAttacksSupport"]),

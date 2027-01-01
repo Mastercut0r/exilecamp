@@ -1,7 +1,10 @@
 import {
   buildSkillNameIndex,
   getDisplayName,
+  resolveLocalizedText,
   segmentSkillNames,
+  type DescribedSkill,
+  type LocalizedNamedEntity,
   type NamedSkill,
   type SkillDefinition,
   type SkillNameIndex,
@@ -19,12 +22,17 @@ const SkillNamesContext = createContext<SkillNameIndex>(NO_SKILL_NAMES);
 /** Lets every `GameText` inside explain the skills that it names. */
 export function SkillNamesProvider({
   skills,
+  describedSkills,
   children,
 }: {
   readonly skills: readonly SkillDefinition[];
+  readonly describedSkills?: readonly DescribedSkill[];
   readonly children: ReactNode;
 }) {
-  const index = useMemo(() => buildSkillNameIndex(skills), [skills]);
+  const index = useMemo(
+    () => buildSkillNameIndex(skills, describedSkills),
+    [skills, describedSkills],
+  );
   return <SkillNamesContext.Provider value={index}>{children}</SkillNamesContext.Provider>;
 }
 
@@ -53,40 +61,68 @@ export function SkillExplanation({
   );
 }
 
-/** Skill name that explains the skill. */
-export function SkillNameTrigger({
-  named: { skill, partName },
-  locale,
-  tone,
-  children,
-}: {
-  readonly named: NamedSkill;
+interface SkillTriggerProps {
   readonly locale: SupportedLocale;
   readonly tone?: InfoTriggerTone;
   readonly children: ReactNode;
+}
+
+function SkillTooltipTrigger({
+  testId,
+  entity,
+  explanation,
+  locale,
+  tone,
+  children,
+}: SkillTriggerProps & {
+  readonly testId: string;
+  readonly entity: LocalizedNamedEntity;
+  readonly explanation: ReactNode;
 }) {
-  const part =
-    partName === undefined
-      ? undefined
-      : skill.secondarySkills?.find(({ name }) => name === partName);
-  const original = part ?? skill;
-  const name = getDisplayName(original, locale);
+  const name = getDisplayName(entity, locale);
   return (
     <InfoTrigger
       inline
       tone={tone}
-      dataTestId={`skill-name-trigger-${skill.id}`}
-      tooltipTestId={`skill-name-tooltip-${skill.id}`}
+      dataTestId={`skill-name-trigger-${testId}`}
+      tooltipTestId={`skill-name-tooltip-${testId}`}
       tooltipInteractive
       tooltipClassName="w-80 max-h-[calc(100dvh-24px)] overflow-y-auto"
       tooltipContent={
         <>
           <p className="font-display text-sm font-semibold text-accent-brass-bright">{name}</p>
-          {name !== original.name && (
+          {name !== entity.name && (
             <p lang="en" className="text-[11px] text-ink-muted">
-              {original.name}
+              {entity.name}
             </p>
           )}
+          {explanation}
+        </>
+      }
+    >
+      {children}
+    </InfoTrigger>
+  );
+}
+
+/** Skill name that explains the skill. */
+export function SkillNameTrigger({
+  named: { skill, partName },
+  locale,
+  ...props
+}: SkillTriggerProps & { readonly named: NamedSkill }) {
+  const part =
+    partName === undefined
+      ? undefined
+      : skill.secondarySkills?.find(({ name }) => name === partName);
+  return (
+    <SkillTooltipTrigger
+      {...props}
+      testId={skill.id}
+      entity={part ?? skill}
+      locale={locale}
+      explanation={
+        <>
           {part && (
             <p className="mt-1 text-xs text-ink-secondary">
               {getUiMessages(locale).socketBar.partOfSkillPrefix}{" "}
@@ -96,9 +132,54 @@ export function SkillNameTrigger({
           <SkillExplanation skill={skill} locale={locale} />
         </>
       }
-    >
-      {children}
-    </InfoTrigger>
+    />
+  );
+}
+
+/** The same for a skill of which only the text is known. */
+function DescribedSkillTrigger({
+  described,
+  locale,
+  ...props
+}: SkillTriggerProps & { readonly described: DescribedSkill }) {
+  return (
+    <SkillTooltipTrigger
+      {...props}
+      testId={described.name}
+      entity={described}
+      locale={locale}
+      explanation={
+        <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
+          <IngameKeywordText
+            text={resolveLocalizedText(described.localizedDescription, locale) ?? ""}
+            locale={locale}
+            messages={getUiMessages(locale)}
+            tone="brass"
+          />
+        </p>
+      }
+    />
+  );
+}
+
+/** Name of a granted skill in the chosen language, with an explanation if there is one. */
+export function GrantedSkillName({
+  name,
+  locale,
+}: {
+  readonly name: string;
+  readonly locale: SupportedLocale;
+}) {
+  const found = useContext(SkillNamesContext).byName.get(name);
+  if (!found) return <span lang="en">{name}</span>;
+  return "skill" in found ? (
+    <SkillNameTrigger named={found} locale={locale}>
+      {getDisplayName(found.skill, locale)}
+    </SkillNameTrigger>
+  ) : (
+    <DescribedSkillTrigger described={found} locale={locale}>
+      {getDisplayName(found, locale)}
+    </DescribedSkillTrigger>
   );
 }
 
@@ -125,6 +206,10 @@ export function GameText({
         <SkillNameTrigger named={segment.named} locale={locale} tone={tone}>
           {segment.text}
         </SkillNameTrigger>
+      ) : segment.kind === "describedSkill" ? (
+        <DescribedSkillTrigger described={segment.described} locale={locale} tone={tone}>
+          {segment.text}
+        </DescribedSkillTrigger>
       ) : segment.kind === "unknownSkill" ? (
         segment.text
       ) : (

@@ -3,7 +3,6 @@ import {
   type AscendancyGrantedSkill,
   type AscendancyNodeStatus,
   type PassiveNode,
-  type SkillDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import type { ReactNode } from "react";
@@ -15,7 +14,7 @@ import {
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { AscendancyNodeView } from "../state/ascendancy-view";
-import { GameText, SkillNameTrigger } from "./GameText";
+import { GameText, GrantedSkillName } from "./GameText";
 import { PassiveEnemyStates, PassiveNotableBadge } from "./PassiveNotable";
 
 const STATUS_STYLES: Readonly<
@@ -62,31 +61,22 @@ function describeReasons(
 
 function GrantedSkill({
   granted,
-  skill,
   locale,
 }: {
   readonly granted: AscendancyGrantedSkill;
-  readonly skill: SkillDefinition | undefined;
   readonly locale: SupportedLocale;
 }) {
   return (
     <p data-testid="ascendancy-granted-skill">
       {getAscendancyCopy(locale).grants}{" "}
-      {skill ? (
-        <SkillNameTrigger named={{ skill }} locale={locale}>
-          {getDisplayName(skill, locale)}
-        </SkillNameTrigger>
-      ) : (
-        <span lang="en">{granted.name}</span>
-      )}
-      . {describeGrantedSkill(granted, locale).join(" ")}
+      <GrantedSkillName name={granted.name} locale={locale} />.{" "}
+      {describeGrantedSkill(granted, locale).join(" ")}
     </p>
   );
 }
 
 export interface AscendancyNodeProps {
   readonly view: AscendancyNodeView;
-  readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
   /** Only in the point plan. */
@@ -96,7 +86,6 @@ export interface AscendancyNodeProps {
 /** What one notable, or one of its options, does for the build. */
 export function AscendancyNode({
   view,
-  skillsById,
   skillNameBySlotId,
   locale,
   actions,
@@ -167,7 +156,6 @@ export function AscendancyNode({
         <GrantedSkill
           key={granted.statIndex}
           granted={granted}
-          skill={granted.skillId ? skillsById.get(granted.skillId) : undefined}
           locale={locale}
         />
       ))}

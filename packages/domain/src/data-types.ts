@@ -441,10 +441,19 @@ export interface PassiveTreeBounds {
   readonly maxY: number;
 }
 
+/** Skill that a passive grants and that PoB2 does not know. Only its name and text are known. */
+export interface DescribedSkill {
+  readonly name: string;
+  readonly localizedName: LocalizedText;
+  readonly localizedDescription: LocalizedText;
+}
+
 export interface GeneratedSkillsDataset {
   readonly meta: GeneratedDatasetMeta;
   readonly skillTypes: readonly string[];
   readonly skills: readonly SkillDefinition[];
+  /** From `data/curated/granted-skills.yaml`, sorted by name. */
+  readonly describedSkills?: readonly DescribedSkill[];
 }
 
 /**

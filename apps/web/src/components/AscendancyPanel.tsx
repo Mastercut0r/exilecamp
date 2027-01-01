@@ -154,7 +154,7 @@ export function AscendancyPanel({
   };
 
   const focusProps = useFocusFallback();
-  const nodeProps = { skillsById, skillNameBySlotId, locale };
+  const nodeProps = { skillNameBySlotId, locale };
   const goals = focusTags.map((tag) => getFocusTagLabel(tag, locale));
   const hasSkills = skillNameBySlotId.size > 0;
 

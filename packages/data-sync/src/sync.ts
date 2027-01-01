@@ -28,6 +28,7 @@ import {
   applyCuratedSkillOverride,
   applyCuratedSupportOverride,
   buildCuratedPassives,
+  buildDescribedSkills,
   buildProfileRulesDataset,
   buildScalingGlossaryDataset,
   loadCuratedData,
@@ -615,6 +616,9 @@ export function buildSkillsAndSupportsDatasets(params: {
       meta: params.meta,
       skillTypes: params.skillTypes,
       skills,
+      ...(params.curated
+        ? { describedSkills: buildDescribedSkills(params.curated.grantedSkills) }
+        : {}),
     },
     supportsDataset: {
       meta: params.meta,
@@ -649,6 +653,9 @@ export async function runValidateCurated(config: SyncConfig): Promise<{
   validateCuratedReferences({
     curated,
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
+    describedSkillNames: new Set(
+      skillsDataset.skills.filter((s) => s.description).map((s) => s.name),
+    ),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(treeDataset.nodes.map((n) => n.id)),
     passiveNodes: treeDataset.nodes,
@@ -845,6 +852,9 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   validateCuratedReferences({
     curated,
     validSkillIds: new Set(skillsDataset.skills.map((s) => s.id)),
+    describedSkillNames: new Set(
+      skillsDataset.skills.filter((s) => s.description).map((s) => s.name),
+    ),
     validSupportIds: new Set(supportsDataset.supports.map((s) => s.id)),
     validNodeIds: new Set(parsedTree.nodes.map((n) => n.id)),
     passiveNodes: parsedTree.nodes,
