@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import { MECHANIC_TAGS } from "./data-types.js";
 import {
   getMechanicRole,
+  getMechanicSearchTerms,
   getMechanicTaxonomy,
   isComboPayoffMechanic,
   isStandaloneValueMechanic,
+  matchesGermanMechanicName,
   MECHANIC_ROLES,
   MECHANIC_TAXONOMY,
 } from "./mechanic-taxonomy.js";
@@ -33,5 +35,29 @@ describe("MECHANIC_TAXONOMY", () => {
       expect(isComboPayoffMechanic(mechanic)).toBe(entry.expectsConsumer);
       expect(getMechanicRole(mechanic)).toBe(entry.role);
     }
+  });
+});
+
+describe("names of mechanics in searches (#409)", () => {
+  it("lists tag, English name, German name and former names", () => {
+    expect(getMechanicSearchTerms("PowerCharge")).toEqual([
+      "powercharge",
+      "power charge",
+      "energie-ladung",
+      "kraft-ladung",
+    ]);
+  });
+
+  it("matches German names from the start of a word", () => {
+    for (const word of ["energie-ladung", "energie", "ladung", "kraft-ladung"]) {
+      expect(matchesGermanMechanicName(["PowerCharge"], word, "en")).toBe(true);
+      expect(matchesGermanMechanicName(["PowerCharge"], word, "de")).toBe(true);
+    }
+    expect(matchesGermanMechanicName(["ArmourBreak"], "stun", "de")).toBe(false);
+  });
+
+  it("matches unfinished German names in German only", () => {
+    expect(matchesGermanMechanicName(["Hinder"], "behind", "de")).toBe(true);
+    expect(matchesGermanMechanicName(["Hinder"], "behind", "en")).toBe(false);
   });
 });

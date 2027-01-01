@@ -10,6 +10,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
 import {
   checkSupportCompatibility,
   getSupportableSecondarySkills,
@@ -673,6 +674,7 @@ function matchesMetaSkillSearch(
 
   const localizedName =
     resolveLocalizedText(skill.localizedName, locale) ?? skill.name;
+  const mechanics = [...skill.produces, ...skill.consumes];
   const parts: string[] = [
     skill.name.toLowerCase(),
     localizedName.toLowerCase(),
@@ -681,8 +683,7 @@ function matchesMetaSkillSearch(
     skill.description.toLowerCase(),
     ...skill.tags.map((tag) => tag.toLowerCase()),
     ...skill.skillTypes.map((st) => st.toLowerCase()),
-    ...skill.produces.map((m) => m.toLowerCase()),
-    ...skill.consumes.map((m) => m.toLowerCase()),
+    ...mechanics.map((m) => m.toLowerCase()),
   ];
   if (skill.curatedNotes) {
     parts.push(skill.curatedNotes.en.toLowerCase());
@@ -692,7 +693,11 @@ function matchesMetaSkillSearch(
   }
 
   const haystack = parts.join(" ");
-  return tokens.every((token) => haystack.includes(token));
+  return tokens.every(
+    (token) =>
+      haystack.includes(token) ||
+      matchesGermanMechanicName(mechanics, token, locale),
+  );
 }
 
 /**
