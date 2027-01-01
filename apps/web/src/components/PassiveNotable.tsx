@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
 import { DAMAGE_GAIN_COPY } from "../i18n/passive-planner";
 import { resolvePassiveIconUrl } from "../passive-icons";
+import { GrantedSkillLine } from "./GrantedSkill";
 import { InfoTooltip, type TooltipSelection } from "./InfoTooltip";
 import { IngameKeywordText } from "./IngameKeywordTooltip";
 import { Callout, InfoTrigger, StatusBadge } from "./ui";
@@ -190,13 +191,15 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
               )}
               {/* Stats are only available in English so far (#207). */}
               <span lang="en">
-                <IngameKeywordText
-                  text={stat}
-                  locale={locale}
-                  textLocale="en"
-                  messages={messages}
-                  tone={isDrawback ? "crimson" : "brass"}
-                />
+                <GrantedSkillLine stat={stat} locale={locale}>
+                  <IngameKeywordText
+                    text={stat}
+                    locale={locale}
+                    textLocale="en"
+                    messages={messages}
+                    tone={isDrawback ? "crimson" : "brass"}
+                  />
+                </GrantedSkillLine>
               </span>
             </li>
           );

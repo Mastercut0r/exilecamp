@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { getAscendancyCopy, listSlotSkillNames } from "../i18n/ascendancy";
 import { resolveAscendancyNode } from "../state/ascendancy-view";
 import type { PendingAscendancyChange } from "../state/use-ascendancy-change";
+import { GrantedSkillsProvider } from "./GrantedSkill";
 import { PassiveNotableBadge } from "./PassiveNotable";
 import { Button, Callout } from "./ui";
 
@@ -66,48 +67,50 @@ export function AscendancyChangeNotice({
   const changesClass =
     change.className !== undefined && change.className !== build.meta.className;
   return (
-    <Callout
-      tone="crimson"
-      role="alert"
-      dataTestId="ascendancy-change-notice"
-      title={
-        changesClass
-          ? copy.changeClassTitle(change.className)
-          : change.ascendancyName === null
-            ? copy.changeToNoneTitle
-            : copy.changeTitle(change.ascendancyName)
-      }
-    >
-      <div className="space-y-2.5">
-        {!impact && <p>{copy.changeUnknown(picks.length)}</p>}
-        {impact && impact.lostPickIds.length > 0 && (
-          <div data-testid="ascendancy-lost-nodes">
-            <p>{copy.lostNodes}</p>
-            {renderNodes(impact.lostPickIds, build.meta.ascendancyName ?? "")}
-            <p className="mt-1.5">{copy.lostNodesKept}</p>
+    <GrantedSkillsProvider tree={tree} skillsById={skillsById}>
+      <Callout
+        tone="crimson"
+        role="alert"
+        dataTestId="ascendancy-change-notice"
+        title={
+          changesClass
+            ? copy.changeClassTitle(change.className)
+            : change.ascendancyName === null
+              ? copy.changeToNoneTitle
+              : copy.changeTitle(change.ascendancyName)
+        }
+      >
+        <div className="space-y-2.5">
+          {!impact && <p>{copy.changeUnknown(picks.length)}</p>}
+          {impact && impact.lostPickIds.length > 0 && (
+            <div data-testid="ascendancy-lost-nodes">
+              <p>{copy.lostNodes}</p>
+              {renderNodes(impact.lostPickIds, build.meta.ascendancyName ?? "")}
+              <p className="mt-1.5">{copy.lostNodesKept}</p>
+            </div>
+          )}
+          {impact && impact.changedPickIds.length > 0 && (
+            <div data-testid="ascendancy-changed-nodes">
+              <p>{copy.changedNodes}</p>
+              {/* With the effect that they will have. */}
+              {renderNodes(impact.changedPickIds, change.ascendancyName ?? "")}
+            </div>
+          )}
+          {ungrantedNames.length > 0 && (
+            <p data-testid="ascendancy-ungranted-after">
+              {copy.ungrantedAfterChange(ungrantedNames)}
+            </p>
+          )}
+          <div className="flex flex-wrap gap-2">
+            <Button ref={confirmRef} size="sm" onClick={onConfirm}>
+              {copy.confirmChange}
+            </Button>
+            <Button size="sm" variant="ghost" onClick={onCancel}>
+              {copy.keep}
+            </Button>
           </div>
-        )}
-        {impact && impact.changedPickIds.length > 0 && (
-          <div data-testid="ascendancy-changed-nodes">
-            <p>{copy.changedNodes}</p>
-            {/* With the effect that they will have. */}
-            {renderNodes(impact.changedPickIds, change.ascendancyName ?? "")}
-          </div>
-        )}
-        {ungrantedNames.length > 0 && (
-          <p data-testid="ascendancy-ungranted-after">
-            {copy.ungrantedAfterChange(ungrantedNames)}
-          </p>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button ref={confirmRef} size="sm" onClick={onConfirm}>
-            {copy.confirmChange}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onCancel}>
-            {copy.keep}
-          </Button>
         </div>
-      </div>
-    </Callout>
+      </Callout>
+    </GrantedSkillsProvider>
   );
 }

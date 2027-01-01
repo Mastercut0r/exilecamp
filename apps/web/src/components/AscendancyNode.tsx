@@ -15,8 +15,8 @@ import {
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { AscendancyNodeView } from "../state/ascendancy-view";
+import { GrantedSkillLine, GrantedSkillTrigger } from "./GrantedSkill";
 import { PassiveEnemyStates, PassiveNotableBadge } from "./PassiveNotable";
-import { InfoTrigger } from "./ui";
 
 const STATUS_STYLES: Readonly<
   Record<AscendancyNodeStatus, { readonly glyph: string; readonly className: string }>
@@ -69,27 +69,15 @@ function GrantedSkill({
   readonly skill: SkillDefinition | undefined;
   readonly locale: SupportedLocale;
 }) {
-  const name = skill ? getDisplayName(skill, locale) : granted.name;
   return (
     <p data-testid="ascendancy-granted-skill">
       {getAscendancyCopy(locale).grants}{" "}
       {skill ? (
-        <InfoTrigger
-          inline
-          tooltipContent={
-            <div className="space-y-1.5 text-xs leading-relaxed text-ink-primary">
-              <p className="font-display text-sm font-semibold text-accent-brass-bright">
-                {name}
-              </p>
-              {/* Descriptions are only available in English so far. */}
-              <p lang="en">{skill.description}</p>
-            </div>
-          }
-        >
-          {name}
-        </InfoTrigger>
+        <GrantedSkillTrigger skill={skill} locale={locale}>
+          {getDisplayName(skill, locale)}
+        </GrantedSkillTrigger>
       ) : (
-        <span lang="en">{name}</span>
+        <span lang="en">{granted.name}</span>
       )}
       . {describeGrantedSkill(granted, locale).join(" ")}
     </p>
@@ -141,7 +129,9 @@ export function AscendancyNode({
           key={index}
           className={drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined}
         >
-          {stat}
+          <GrantedSkillLine stat={stat} locale={locale}>
+            {stat}
+          </GrantedSkillLine>
         </li>
       ))}
     </ul>
