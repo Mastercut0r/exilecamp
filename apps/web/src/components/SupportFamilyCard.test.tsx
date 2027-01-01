@@ -318,7 +318,7 @@ describe("clear statements instead of doubts (#377)", () => {
       "Requires Shock on the target. In this plan, hits of Arc and Spark can cause it.",
     ]);
     expect(format("unmetTargetStateMechanic", { mechanic: "Pin" })).toEqual([
-      "Benötigt Festnageln am Ziel. Plane dafür einen Skill oder Support ein, der das verursacht.",
+      "Benötigt Festsetzen am Ziel. Plane dafür einen Skill oder Support ein, der das verursacht.",
       "Requires Pin on the target. Plan a skill or support that causes it.",
     ]);
   });

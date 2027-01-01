@@ -138,7 +138,7 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   Exposure: {
     role: "standaloneEffect",
-    label: { en: "Exposure", de: "Exposure" },
+    label: { en: "Exposure", de: "Anfälligkeit" },
     summary: {
       en: "Lowers affected enemies' Elemental Resistance, directly increasing your elemental damage.",
       de: "Senkt die Elementarresistenz betroffener Gegner und erhöht direkt deinen Elementarschaden.",
@@ -170,7 +170,8 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   Hinder: {
     role: "standaloneEffect",
-    label: { en: "Hinder", de: "Behinderung" },
+    label: { en: "Hinder", de: "Lähmen" },
+    searchAliases: ["Behinderung"],
     summary: {
       en: "Reduces affected enemies' Movement Speed automatically.",
       de: "Verringert die Bewegungsgeschwindigkeit betroffener Gegner automatisch.",
@@ -218,10 +219,11 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   Pin: {
     role: "standaloneEffect",
-    label: { en: "Pin", de: "Festnageln" },
+    label: { en: "Pin", de: "Festsetzen" },
+    searchAliases: ["Festnageln"],
     summary: {
       en: "Immobilizes enemies in place, preventing them from moving.",
-      de: "Nagelt Gegner an Ort und Stelle fest und verhindert jede Bewegung.",
+      de: "Setzt Gegner an Ort und Stelle fest und verhindert jede Bewegung.",
     },
   },
   Poison: {
@@ -349,7 +351,8 @@ export function getMechanicSearchTerms(mechanic: MechanicTag): readonly string[]
 /**
  * Whether a lower-case search word is the German name of one of the mechanics, or a word of it.
  * It never matches inside a word, otherwise "stun" finds "Rüstungsbruch". Unfinished words count
- * in German only, so that "behind" does not find "Behinderung" in the English app.
+ * in German only, so that "behind" does not find Hinder by its former
+ * German name in the English app.
  */
 export function matchesGermanMechanicName(
   mechanics: readonly MechanicTag[],

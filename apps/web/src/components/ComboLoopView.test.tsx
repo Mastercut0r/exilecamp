@@ -410,7 +410,7 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
       />,
     ).replace(/<[^>]+>/g, "");
     expect(text).toContain("1 offene Setup-Lücke");
-    expect(text).toContain("Fehlendes Setup: Elektrisieren, Einfrieren oder Festnageln");
+    expect(text).toContain("Fehlendes Setup: Elektrisieren, Einfrieren oder Festsetzen");
     expect(text).toContain("Einer dieser Effekte genügt.");
   });
 });

@@ -150,7 +150,7 @@ export const DE_MESSAGES: UiMessages = {
       spread: { open: "Noch offen", focused: "Fokussiert", balanced: "Ausgewogen", scattered: "Verstreut", overloaded: "Überladen", extreme: "Extrem überladen" },
       findings: {
         COMPLEMENTARY_STYLE: "Kein Skill im Katalog verbindet diesen Kampfstil direkt mit dem Archetyp. Ein separates Setup ist möglich, die Verbindung bleibt offen.",
-        INDIRECT_EXPOSURE: "Nur indirekt als Setup. Frost Bomb erzeugt Elemental Exposure für den Folgeangriff.",
+        INDIRECT_EXPOSURE: "Nur indirekt als Setup. Frost Bomb verursacht elementare Anfälligkeit für den Folgeangriff.",
         ARCHETYPE_COMBAT_STYLE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog nutzt diesen Kampfstil.",
         ARCHETYPE_DAMAGE_UNSUPPORTED: "Kein Skill dieses Archetyps im Katalog passt direkt zum Schadenstyp.",
         COMBAT_STYLE_DAMAGE_UNSUPPORTED: "Kein direkter Skill-Treffer für Kampfstil und Schadenstyp.",

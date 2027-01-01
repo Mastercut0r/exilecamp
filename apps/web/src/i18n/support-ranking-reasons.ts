@@ -19,7 +19,7 @@ const DE_SELF_BLOCK_CLAUSES: Readonly<Partial<Record<MechanicTag, string>>> = {
   Poison: "selbst nicht vergiften",
   Stun: "selbst nicht betäuben",
   ArmourBreak: "selbst keine Rüstung brechen",
-  Pin: "selbst nicht festnageln",
+  Pin: "selbst nicht festsetzen",
   Rage: "selbst keinen Rausch erzeugen",
 };
 
@@ -106,8 +106,8 @@ const SELF_TRIGGER_TEXTS: Readonly<
   },
   Pin: {
     de: {
-      must: "selbst festnageln",
-      how: "Das geht nur mit einem Effekt, der Festnageln aufbaut, z. B. durch einen Support.",
+      must: "selbst festsetzen",
+      how: "Das geht nur mit einem Effekt, der Festsetzen aufbaut, z. B. durch einen Support.",
     },
     en: {
       must: "pin the enemy itself",

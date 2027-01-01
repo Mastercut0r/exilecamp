@@ -147,7 +147,7 @@
       },
       "ruleOfThumb": {
         "en": "Ideal for Setup skills that feed a Payoff combo or add safety through Chill/Freeze/Pin.",
-        "de": "Ideal auf Setup-Skills, die eine Payoff-Kombo füttern oder über Chill/Freeze/Pin Sicherheit bringen."
+        "de": "Ideal auf Setup-Skills, die eine Payoff-Kombo füttern oder über Unterkühlung/Einfrieren/Festsetzen Sicherheit bringen."
       }
     },
     {
@@ -643,7 +643,7 @@
       },
       "ruleOfThumb": {
         "en": "Shines most against resistant rares and bosses; in PoE 2, Penetration lowers resistance down to 0% (Exposure/Curses can go lower).",
-        "de": "Besonders stark gegen resistente Rares und Bosse; Durchdringung senkt Resistenzen in PoE 2 bis 0 % (Exposure/Flüche gehen tiefer)."
+        "de": "Besonders stark gegen resistente Rares und Bosse; Durchdringung senkt Resistenzen in PoE 2 bis 0 % (Anfälligkeit/Flüche gehen tiefer)."
       }
     },
     {
