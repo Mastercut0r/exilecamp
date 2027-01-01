@@ -217,7 +217,7 @@ function inAccusative(damage: string): string {
 
 type Rule = (...parts: readonly string[]) => string | undefined;
 
-/** `#` stands for a number, `@` for a restriction. The first rule that matches decides. */
+/** `#` stands for a number, `@` for a restriction. The first rule that gives a text decides. */
 const RULES: readonly (readonly [RegExp, Rule])[] = Object.entries<Rule>({
   "([+-]?)#% (more|increased|less|reduced) (.+?)@": (sign, n, change, subject, limit) => {
     const text = scale(sign!, n!, change!, subject!);
