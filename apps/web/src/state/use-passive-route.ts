@@ -3,14 +3,14 @@ import {
   findPassivesOnTheWay,
   measureExtraPoints,
   planPassiveRoute,
-  suggestRouteHints,
+  suggestRouteHintsInSteps,
   type BuildPlan,
   type PassiveRoute,
   type PassiveRouteHint,
   type PassiveTreeIndex,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PassiveDiscovery } from "./passive-discovery";
 
 interface RouteCalculation {
@@ -25,6 +25,13 @@ interface HintResult {
   readonly route: PassiveRoute;
   readonly coverage: SurvivalCoverage;
   readonly hints: readonly PassiveRouteHint[];
+}
+
+/** Hints being calculated. Only valid for exactly this route and coverage. */
+interface HintJob {
+  readonly route: PassiveRoute;
+  readonly coverage: SurvivalCoverage;
+  readonly steps: ReturnType<typeof suggestRouteHintsInSteps>;
 }
 
 export interface PassiveRouteView {
@@ -61,6 +68,21 @@ const NO_NODE_IDS: readonly number[] = [];
 const NO_HINTS: readonly PassiveRouteHint[] = [];
 /** Otherwise a retry that fails at once would look and sound as if nothing had happened. */
 const RETRY_DELAY_MS = 400;
+
+/** Longest time the hints are calculated without a pause. Leaves the rest of a frame to the page. */
+const HINT_SLICE_MS = 10;
+
+/** Continues for one time slice. `undefined`: there is more to do. */
+function continueHints({
+  steps,
+}: HintJob): readonly PassiveRouteHint[] | undefined {
+  const end = performance.now() + HINT_SLICE_MS;
+  do {
+    const step = steps.next();
+    if (step.done) return step.value;
+  } while (performance.now() < end);
+  return undefined;
+}
 
 /** A failed calculation must not keep the others, or the page, waiting. */
 function attempt<T>(calculate: () => T): T | undefined {
@@ -128,6 +150,7 @@ export function usePassiveRoute(
   }, [key, current, hasFailed, isRetrying, tree, discovery]);
 
   const [hintResult, setHintResult] = useState<HintResult>();
+  const hintJobRef = useRef<HintJob>(undefined);
   const missing = current
     ? visibleNodeIds.filter((nodeId) => !current.extraPoints.has(nodeId))
     : [];
@@ -138,8 +161,14 @@ export function usePassiveRoute(
 
   // One task per run: cards on screen first, then the hints, then all other cards.
   useEffect(() => {
+    // Calculations for an earlier route or coverage are outdated and never continue.
+    if (!hintsPending) hintJobRef.current = undefined;
     if (!current || (missing.length === 0 && !hintsPending)) return;
-    const timer = window.setTimeout(() => {
+    let timer = window.setTimeout(runTask);
+    return () => window.clearTimeout(timer);
+
+    function runTask() {
+      if (!current) return;
       const { route } = current;
       const input = {
         tree,
@@ -153,9 +182,18 @@ export function usePassiveRoute(
       // Asked anew for every task, so the order follows the user while scrolling.
       const onScreen = isBatch ? missing[0] : findOnScreen(missing);
       if (onScreen === undefined && hintsPending) {
-        const hints =
-          attempt(() => suggestRouteHints({ ...input, coverage })) ?? NO_HINTS;
-        setHintResult({ route, coverage, hints });
+        let job = hintJobRef.current;
+        if (job?.route !== route || job.coverage !== coverage) {
+          const steps = suggestRouteHintsInSteps({ ...input, coverage });
+          job = { route, coverage, steps };
+          hintJobRef.current = job;
+        }
+        const { hints } = attempt(() => ({ hints: continueHints(job) })) ?? {
+          hints: NO_HINTS,
+        };
+        if (hints) setHintResult({ route, coverage, hints });
+        // Cards that came on screen meanwhile go first, the hints continue after them.
+        else timer = window.setTimeout(runTask);
         return;
       }
 
@@ -180,8 +218,7 @@ export function usePassiveRoute(
             }
           : latest,
       );
-    });
-    return () => window.clearTimeout(timer);
+    }
   }, [key, current, missingKey, hintsPending, tree, discovery, coverage, findOnScreen]);
 
   return {

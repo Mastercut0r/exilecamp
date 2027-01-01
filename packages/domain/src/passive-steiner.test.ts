@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_EXACT_TARGETS,
   createSteinerGraph,
-  solveSteinerTree,
+  finishSteps,
+  solveSteinerTree as solveInSteps,
+  type SteinerGraph,
 } from "./passive-steiner.js";
 
 /** Square grid with the root in a corner. */
@@ -20,6 +22,9 @@ function makeGrid(size: number) {
   }
   return createSteinerGraph(adjacency, 0);
 }
+
+const solveSteinerTree = (graph: SteinerGraph, targets: readonly number[]) =>
+  finishSteps(solveInSteps(graph, targets));
 
 describe("solveSteinerTree", () => {
   it("stays close to the optimum just beyond the exact range", () => {

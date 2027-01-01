@@ -30,6 +30,7 @@ import {
   measureExtraPoints,
   planPassiveRoute,
   suggestRouteHints,
+  suggestRouteHintsInSteps,
   type PassiveRoute,
 } from "./passive-route.js";
 import {
@@ -469,6 +470,52 @@ describe("planPassiveRoute – reference build", () => {
     expect(route.exact).toBe(false);
     expectValidTree(route, treeIndex);
   });
+
+  it.each([8, 9, 10, 12, 20])(
+    "calculates the hints for %i targets in short steps",
+    (count) => {
+      const marks = [...referenceAssessment.fits.values()]
+        .filter(({ status, nodeId }) => {
+          const node = treeIndex.getNodeById(nodeId)!;
+          return (
+            status === "fits" &&
+            !node.unlock &&
+            !node.anointOnly &&
+            node.neighbors.length > 0
+          );
+        })
+        .sort((a, b) => b.score - a.score || a.nodeId - b.nodeId)
+        .slice(0, count)
+        .map(({ nodeId }): PassiveMark => ({ nodeId, priority: "nice" }));
+      const buildPlan = withMarks(REFERENCE_WOLF_BUILD, marks);
+      const route = planReference(buildPlan);
+      expect(route.steps).toHaveLength(count);
+      const input = {
+        tree: treeIndex,
+        buildPlan,
+        ...referenceAssessment,
+        route,
+        coverage: evaluateSurvivalCoverage(
+          marks.map((mark) => mark.nodeId),
+          referenceAssessment.survival,
+          buildPlan.focusTags,
+        ),
+      };
+      // Other processes only slow a run down, so the fastest run of each step counts.
+      const fastest: number[] = [];
+      for (let run = 0; run < 3; run += 1) {
+        const steps = suggestRouteHintsInSteps(input);
+        for (let i = 0, done = false; !done; i += 1) {
+          const start = performance.now();
+          done = steps.next().done === true;
+          const duration = performance.now() - start;
+          fastest[i] = Math.min(fastest[i] ?? Infinity, duration);
+        }
+      }
+      expect(Math.max(...fastest)).toBeLessThan(40);
+    },
+    30_000,
+  );
 
   it("solves 8 targets on the real tree quickly", () => {
     const plan = withMarks(REFERENCE_WOLF_BUILD, markNames(EIGHT, EIGHT_MUST));
