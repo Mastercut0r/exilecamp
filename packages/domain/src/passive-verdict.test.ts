@@ -280,7 +280,6 @@ describe("generally useful passives (#271)", () => {
   it.each([
     // Flasks and Mana only trigger these effects.
     "Blood of Rage",
-    "Conjurer's Cocktail",
     "Archon of the Storm",
     // Nobody knows how many Charm slots are empty.
     "Magnum Opus",
@@ -295,6 +294,9 @@ describe("generally useful passives (#271)", () => {
     expect(contagion.byName("Marked Agility").verdict).toBe("noFit");
     expect(wolf.byName("Marked Agility").verdict).toBe("useful");
     expect(wolf.byName("Arcane Remnants").verdict).toBe("noFit");
+    // The infusion from the Mana Flask does nothing without a skill that consumes it.
+    expect(wolf.byName("Conjurer's Cocktail").verdict).toBe("noFit");
+    expect(withSkills("FrostBomb", "IceNova").byName("Conjurer's Cocktail").verdict).toBe("unknown");
     expect(wolf.byName("Efficient Inscriptions").verdict).toBe("noFit");
     expect(codes(wolf.byName("Pyromancer"))).not.toContain("verdict.improvesUtility");
   });
