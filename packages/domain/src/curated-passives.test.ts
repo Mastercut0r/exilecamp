@@ -224,6 +224,12 @@ describe("passives rated by hand (#323)", () => {
     }
   });
 
+  it("does not call an ascendancy notable useful for a general stat alone (#271)", () => {
+    // Ignites, Cooldowns and, next to them, Movement Speed.
+    const fit = rate("Master at Arms", "Weapon Mastery: Pinpoint", ["Ember Fusillade"]);
+    expect(fit.status).toBe("wouldFit");
+  });
+
   it("count for the comparison of ascendancies", () => {
     const { support, score } = assessAscendancy(
       { tree, buildPlan: makePlan(["Tempest Bell"]), catalog },

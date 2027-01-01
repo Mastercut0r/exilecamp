@@ -84,6 +84,12 @@ export function joinList(
   return new Intl.ListFormat(locale, { type }).format(items);
 }
 
+/** One name for it in the suggestions, in the search, and in the ascendancies. */
+export const GENERALLY_USEFUL: Readonly<Record<SupportedLocale, string>> = {
+  de: "Allgemein nützlich",
+  en: "Generally useful",
+};
+
 const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
   de: {
     title: "Notables für deinen Build",
@@ -122,8 +128,8 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       `Hilft ${count} von ${total} ${total === 1 ? "Skill" : "Skills"}`,
     forGoals: (goals) =>
       `Für ${goals.length === 1 ? "dein Ziel" : "deine Ziele"} ${joinList(goals, "de")}`,
-    generallyUseful: "Allgemein nützlich",
-    generallyUsefulTitle: (count) => `Allgemein nützlich (${count})`,
+    generallyUseful: GENERALLY_USEFUL.de,
+    generallyUsefulTitle: (count) => `${GENERALLY_USEFUL.de} (${count})`,
     markLabel: (name) => `${name} merken`,
     must: "Muss",
     nice: "Wäre schön",
@@ -149,6 +155,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     verdicts: {
       fits: "Passt gut",
       partial: "Passt teilweise",
+      useful: GENERALLY_USEFUL.de,
       wouldFit: "Würde passen, wenn …",
       unknown: "Nicht beurteilbar",
       noFit: "Passt nicht",
@@ -192,8 +199,8 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       `Helps ${count} of ${total} ${total === 1 ? "skill" : "skills"}`,
     forGoals: (goals) =>
       `For your ${joinList(goals, "en")} ${goals.length === 1 ? "goal" : "goals"}`,
-    generallyUseful: "Generally useful",
-    generallyUsefulTitle: (count) => `Generally useful (${count})`,
+    generallyUseful: GENERALLY_USEFUL.en,
+    generallyUsefulTitle: (count) => `${GENERALLY_USEFUL.en} (${count})`,
     markLabel: (name) => `Mark ${name}`,
     must: "Must have",
     nice: "Nice to have",
@@ -219,6 +226,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
     verdicts: {
       fits: "Good fit",
       partial: "Partial fit",
+      useful: GENERALLY_USEFUL.en,
       wouldFit: "Would fit if …",
       unknown: "Cannot be judged",
       noFit: "Does not fit",
@@ -536,6 +544,19 @@ const describePillars = (pillar: string, locale: SupportedLocale): string =>
     locale,
   );
 
+const describeAtTimes = (condition: string, locale: SupportedLocale): string =>
+  locale === "de"
+    ? `Wirkt nur bedingt: „${condition}“.`
+    : `Only works conditionally: “${condition}”.`;
+
+const describeUtilities = (utilities: string, locale: SupportedLocale): string =>
+  joinList(
+    utilities
+      .split(",")
+      .map((id) => UTILITY_LABELS[id as PassiveUtility]?.[locale] ?? id),
+    locale,
+  );
+
 /** Mechanics that sound wrong in the singular. */
 const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
   Corpse: { de: "Leichen", en: "Corpses" },
@@ -625,9 +646,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
   "survival.situational": describeSituation,
   "survival.missingCondition": describeMissingReason,
   "verdict.atTimes": ({ condition = "" }, { locale }) =>
-    locale === "de"
-      ? `Wirkt nur bedingt: „${condition}“.`
-      : `Only works conditionally: “${condition}”.`,
+    describeAtTimes(condition, locale),
   "verdict.notYourGoal": (_params, { locale }) =>
     locale === "de"
       ? "Das ist keines deiner Defensivziele."
@@ -667,17 +686,15 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     locale === "de"
       ? `Baut auf ${describeTopics(topics, locale)} auf. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
       : `Builds on ${describeTopics(topics, locale)}. That is part of your build, but the planner cannot tell yet whether and how much it helps.`,
-  "verdict.unratedUtility": ({ utilities = "" }, { locale }) => {
-    const labels = joinList(
-      utilities
-        .split(",")
-        .map((id) => UTILITY_LABELS[id as PassiveUtility]?.[locale] ?? id),
-      locale,
-    );
-    return locale === "de"
-      ? `Betrifft ${labels}. Das bewertet der Planer nicht.`
-      : `Affects ${labels}. The planner does not rate this.`;
+  "verdict.improvesUtility": ({ utilities = "", condition }, { locale }) => {
+    const labels = describeUtilities(utilities, locale);
+    const limit = condition ? ` ${describeAtTimes(condition, locale)}` : "";
+    return `${locale === "de" ? "Verbessert" : "Improves"} ${labels}.${limit}`;
   },
+  "verdict.unratedUtility": ({ utilities = "" }, { locale }) =>
+    locale === "de"
+      ? `Betrifft ${describeUtilities(utilities, locale)}. Das bewertet der Planer nicht.`
+      : `Affects ${describeUtilities(utilities, locale)}. The planner does not rate this.`,
   "verdict.openLines": ({ lines = "" }, { locale }) => {
     const texts = lines.split("\n");
     const rest = texts.length - MAX_QUOTED_LINES;

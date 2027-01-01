@@ -121,6 +121,10 @@ const UNRATED_REASONS: ReadonlySet<PassiveFitReason["code"]> = new Set<PassiveFi
   "verdict.usableTopics",
 ]);
 
+const isExplainedByEntry = ({ code }: PassiveFitReason, verdict: PassiveVerdictKind) =>
+  UNRATED_REASONS.has(code) ||
+  (code === "verdict.improvesUtility" && verdict !== "useful");
+
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 function getMissingReasons(missing: readonly TopicGroup[]): PassiveFitReason[] {
@@ -158,9 +162,12 @@ export function rateCuratedPassive(
 ): PassiveRating {
   const own = rateByEntry(entry, stats, automatic, build);
   const { verdict } = automatic;
+  // "useful" only knows general stats. What the entry says about the build goes before it.
   const isAnswered = ["fits", "partial", "wouldFit"].includes(verdict.verdict);
   if (!entry.keepsRating || (!isAnswered && entry.helps)) return own;
-  const reasons = verdict.reasons.filter(({ code }) => !UNRATED_REASONS.has(code));
+  const reasons = verdict.reasons.filter(
+    (reason) => !isExplainedByEntry(reason, verdict.verdict),
+  );
   return {
     ...automatic,
     ...(own.isGeneral ? { isGeneral: true } : {}),
@@ -177,7 +184,8 @@ export function rateCuratedPassive(
 
 /**
  * Replaces the automatic rating by what the entry says. The scale is the same: `fits` if it always
- * helps skills or serves a defensive goal, `partial` if it helps at times or in another way.
+ * helps skills or serves a defensive goal, `partial` if it helps at times or in another way, `useful`
+ * if it only helps in general.
  */
 function rateByEntry(
   { lines, requires = [], helps }: CuratedPassive,
@@ -228,7 +236,10 @@ function rateByEntry(
     const isSure =
       !helps?.atTimes &&
       (helpsSkills || givesSpirit || (helpsSurvival && survivalGoals.length > 0));
-    kind = isSure ? "fits" : "partial";
+    const isOnlyGeneral =
+      isGeneral && !(helpsSkills || helpsGoals || helpsSurvival || givesSpirit);
+    if (isSure) kind = "fits";
+    else kind = isOnlyGeneral && !helps?.atTimes ? "useful" : "partial";
   } else {
     kind = missing.length > 0 && traits.hasSkills ? "wouldFit" : "unknown";
   }

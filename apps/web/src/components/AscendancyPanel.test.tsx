@@ -268,7 +268,7 @@ describe("comparison of ascendancies (#321)", () => {
       expect(card.querySelector('[data-status="open"]')).toBeNull();
       expect(card.textContent).not.toMatch(/Wirkung offen|Planer|keines deiner Defensivziele/);
     }
-    expect(find("ascendancy-node-61983")!.textContent).toContain("Nützlich");
+    expect(find("ascendancy-node-61983")!.textContent).toContain("Allgemein nützlich");
     const sacredFlow = find("ascendancy-node-16204")!.textContent!;
     expect(sacredFlow).toMatch(/Schafft Spirit für \S/);
     expect(sacredFlow).toContain("Leere Charm-Plätze");

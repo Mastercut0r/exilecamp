@@ -44,13 +44,13 @@ import { skillMatchesFocusTag } from "./skill-discovery.js";
 
 /**
  * Like `PassiveVerdictKind`, with two differences:
- * - `useful`: helps all the time, but the build is not made for it, e.g. less damage taken.
+ * - `useful` also covers defence that is no goal of the build, e.g. less damage taken. It has to help
+ *   all the time.
  * - `open` instead of `unknown`: the planner cannot judge the notable. Only notables without an entry
  *   in `data/curated/passives.yaml` end up here, e.g. after a patch. That is no downside.
  */
 export type AscendancyNodeStatus =
   | Exclude<PassiveVerdictKind, "unknown">
-  | "useful"
   | "open";
 
 /**
@@ -372,6 +372,13 @@ const isUseful = ({ verdict, offense, survival, isGeneral }: PassiveRating) =>
     verdict.drawbackStatIndexes.length === 0 &&
     verdict.conflictsWithGoals.length === 0);
 
+/**
+ * A general stat next to the actual effect says little about an ascendancy notable, e.g. the Movement
+ * Speed of "Master at Arms". So it is no answer here, and the entry by hand decides.
+ */
+const withoutGeneralStats = (verdict: PassiveVerdict): PassiveVerdict =>
+  verdict.verdict === "useful" ? { ...verdict, verdict: "unknown" } : verdict;
+
 function getStatus(
   rating: PassiveRating,
   grantedSkills: readonly AscendancyGrantedSkill[],
@@ -439,7 +446,7 @@ export function assessAscendancyNodes(
   return options.map((option): AscendancyNodeFit => {
     const key = optionKey(option);
     const automatic = {
-      verdict: getVerdict(key)!,
+      verdict: withoutGeneralStats(getVerdict(key)!),
       offense: fits.get(key)!,
       survival: survival.get(key)!,
     };

@@ -462,6 +462,19 @@ describe("PassivePlanner search", () => {
     expect(find("passive-search-results")!.textContent).toContain("xyzzy");
   });
 
+  it.each([
+    ["de", "Allgemein nützlich", "Verbessert Mana."],
+    ["en", "Generally useful", "Improves Mana."],
+  ] as const)("only finds generally useful passives by name (#271, %s)", async (locale, label, reason) => {
+    const refocus = idOf("Refocus");
+    await render({ locale });
+    expect(find(`passive-card-${refocus}`)).toBeNull();
+    await search("refocus");
+    const card = find(`passive-card-${refocus}`)!;
+    expect(card.querySelector('[data-verdict="useful"]')!.textContent).toContain(label);
+    expect(card.textContent).toContain(reason);
+  });
+
   it("marks a hit with a bad verdict without moving it or losing the focus", async () => {
     await render();
     await search("st");

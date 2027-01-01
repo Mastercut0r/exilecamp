@@ -40,19 +40,23 @@ import {
 // ---------------------------------------------------------------------------
 
 /**
- * Best first. `unknown` comes before `noFit`: it may still help, while `noFit` is only given
- * when something the passive builds on is proven to be missing.
+ * Best first.
+ * - `useful`: helps nearly every build, e.g. with more Mana, but no skill and no goal in particular.
+ *   Only the search shows it, the suggestions do not (#271).
+ * - `unknown` comes before `noFit`: it may still help, while `noFit` is only given when something the
+ *   passive builds on is proven to be missing.
  */
 export const PASSIVE_VERDICTS = [
   "fits",
   "partial",
+  "useful",
   "wouldFit",
   "unknown",
   "noFit",
 ] as const;
 export type PassiveVerdictKind = (typeof PASSIVE_VERDICTS)[number];
 
-/** General stats that the planner recognizes but does not rate. */
+/** General stats that no skill and no defensive goal stands for. */
 export const PASSIVE_UTILITIES = [
   "mana",
   "movementSpeed",
@@ -87,15 +91,35 @@ export interface PassiveVerdictInput extends AssessPassivesInput {
   readonly survival: ReadonlyMap<number, SurvivalFit>;
 }
 
+/**
+ * Do nothing by themselves: Presence needs effects that apply within it, and Light Radius only shows
+ * more of the map.
+ */
+const UTILITIES_WITHOUT_BENEFIT: ReadonlySet<PassiveUtility> = new Set([
+  "presence",
+  "lightRadius",
+]);
+
+/**
+ * Benefits that PoB2 does not read, or not as a whole. Everything else comes from `known.utilities`.
+ * The line has to start with the benefit: "Gain 8 Rage when you use a Life Flask" does not improve
+ * Flasks, and "Skill Mana Costs Converted to Life Costs" is no gain of Mana.
+ */
 const UTILITY_RULES: readonly (readonly [RegExp, PassiveUtility])[] = [
-  [/\bflasks?\b/i, "flasks"],
-  [/\bcharms?\b/i, "charms"],
-  [/\bmana\b(?!\s+flask)/i, "mana"],
-  [/\bmovement\s+speed\b/i, "movementSpeed"],
-  [/\b(?:strength|dexterity|intelligence|attributes?)\b/i, "attributes"],
-  [/\bspirit\b/i, "spirit"],
-  [/\bpresence\s+area\b/i, "presence"],
-  [/\blight\s+radius\b/i, "lightRadius"],
+  [/^(?:recover|regenerate) \d+(?:\.\d+)?% of maximum mana\b/i, "mana"],
+  [/^\d+% increased mana cost efficiency\b/i, "mana"],
+  [/^\d+% chance for charms you use to not consume charges\b/i, "charms"],
+  [/^charms applied to you have \d+% increased effect\b/i, "charms"],
+];
+
+/** What a general stat is limited to, e.g. "Mana Cost Efficiency of Marks". */
+const UTILITY_LIMIT_RULES: readonly (readonly [RegExp, PassiveTopic])[] = [
+  [/\bof attacks\b/i, "skill.attack"],
+  [/\bmarks?\b/i, "mechanic.Mark"],
+  [/\bparried\b/i, "mechanic.Parried"],
+  // Only those that stay active reserve Spirit.
+  [/\bmeta skills\b/i, "skill.metaBuff"],
+  [/\bremnants?\b/i, "skill.remnant"],
 ];
 
 // ---------------------------------------------------------------------------
@@ -121,7 +145,19 @@ const isBlocking = ({ state }: PassiveCondition) =>
 
 interface AnalyzedLine extends PassiveSentence {
   readonly pillars: readonly SurvivalPillar[];
+  /** General stats that the line improves. */
   readonly utilities: readonly PassiveUtility[];
+}
+
+function readUtilities({
+  line,
+  text,
+}: Pick<PassiveSentence, "line" | "text">): PassiveUtility[] {
+  if (line.isDrawback || line.target !== "self") return [];
+  return unique([
+    ...UTILITY_RULES.filter(([re]) => re.test(text)).map(([, id]) => id),
+    ...(line.known?.utilities ?? []),
+  ]);
 }
 
 function analyzeLines(
@@ -134,18 +170,19 @@ function analyzeLines(
     parsePassiveStatLines(node.stats, context),
     build,
   ).map((sentence) => {
-    const { line, text } = sentence;
+    const { line, text, topicGroups } = sentence;
+    const utilities = readUtilities(sentence);
+    const limits =
+      utilities.length > 0
+        ? UTILITY_LIMIT_RULES.filter(([re]) => re.test(text)).map(([, topic]) => [topic])
+        : [];
+    const groups = line.isDrawback ? [] : [...topicGroups, ...limits];
     return {
       ...sentence,
-      ...(line.isDrawback ? { topicGroups: [], topics: [] } : {}),
+      topicGroups: groups,
+      topics: unique(groups.flat()),
       pillars: extractSurvivalPillarsFromLine(line),
-      utilities:
-        line.isDrawback || line.target !== "self"
-          ? []
-          : unique([
-              ...UTILITY_RULES.filter(([re]) => re.test(text)).map(([, id]) => id),
-              ...(line.known?.utilities ?? []),
-            ]),
+      utilities,
     };
   });
 }
@@ -225,6 +262,17 @@ function isUsable(entry: AnalyzedLine, build: BuildTraits): boolean {
   );
 }
 
+const isMissing = ({ state }: PassiveCondition) => state === "missing";
+
+/** Whether the line improves a general stat of this build, at least once nothing is missing. */
+const improvesUtility = (entry: AnalyzedLine, build: BuildTraits): boolean =>
+  entry.utilities.some((id) => !UTILITIES_WITHOUT_BENEFIT.has(id)) &&
+  !entry.unratedSubject &&
+  !entry.line.conditions.some(({ state }) => state === "open") &&
+  // "Movement Speed Penalty from using Fire Skills"
+  entry.line.scope.skillTypes.every((type) => build.traces.has(type.toLowerCase())) &&
+  getAbsentGroups(entry, build).length === 0;
+
 const unique = <T>(values: readonly T[]): T[] => [...new Set(values)];
 
 function assessNode(
@@ -291,19 +339,21 @@ function assessNode(
   const servesGoal = pillarsOf(permanent).some(isGoal);
   const servesGoalAtTimes = !servesGoal && pillarsOf(active).some(isGoal);
 
+  const quoteAtTimes = ({ line, text }: AnalyzedLine) =>
+    quoteCondition(
+      text,
+      line.conditions.filter(({ state }) => state === "situational"),
+    );
   const atTimes = (entry: AnalyzedLine): PassiveFitReason => ({
     code: "verdict.atTimes",
-    params: {
-      condition: quoteCondition(
-        entry.text,
-        entry.line.conditions.filter(({ state }) => state === "situational"),
-      ),
-    },
+    params: { condition: quoteAtTimes(entry) },
   });
 
   const reasons: PassiveFitReason[] = [];
   let verdict: PassiveVerdictKind;
   let usedTopics: readonly PassiveTopic[] = [];
+  /** Neither helps a skill or a goal, nor is anything missing that would make it help. */
+  let isUnrated = false;
 
   const offenseFits =
     offense.status === "fits" &&
@@ -389,8 +439,21 @@ function assessNode(
       if (lockedReason) reasons.push(lockedReason);
       reasons.push(...missing.reasons);
     } else {
+      isUnrated = true;
+      const utilityLines = lines.filter((entry) => improvesUtility(entry, build));
+      const metLines = utilityLines.filter(
+        ({ line }) => !line.conditions.some(isMissing),
+      );
+      const generalLines = metLines.length > 0 ? metLines : utilityLines;
+      // "Mana Regeneration Rate while Shapeshifted", but the build has no animal form.
+      const missingConditions =
+        metLines.length > 0
+          ? []
+          : (utilityLines[0]?.line.conditions.filter(isMissing) ?? []);
       const isUnknown =
-        offense.status === "unknown" && survival.status === "unknown";
+        generalLines.length === 0 &&
+        offense.status === "unknown" &&
+        survival.status === "unknown";
       // Without skills nothing can be missing from them.
       const topics =
         isUnknown || !build.hasSkills
@@ -408,16 +471,54 @@ function assessNode(
               .filter(
                 (entry) =>
                   entry.topics.length > 0 &&
+                  !generalLines.includes(entry) &&
                   getAbsentGroups(entry, build).length === 0,
               )
               .flatMap((entry) => entry.topics)
               .filter((topic) => canUseTopic(topic, build))),
       ]);
-      verdict = absent.length > 0 && usedTopics.length === 0 ? "noFit" : "unknown";
+      // Without skills, only what does not depend on them can be judged.
+      const isJudged =
+        build.hasSkills ||
+        lines.every(
+          ({ line, topics: needed }) =>
+            needed.length === 0 && line.domain !== "offensive",
+        );
+      if (absent.length > 0 && usedTopics.length === 0) verdict = "noFit";
+      else if (generalLines.length === 0 || !isJudged) verdict = "unknown";
+      else {
+        verdict =
+          lockedReason || missingConditions.length > 0 ? "wouldFit" : "useful";
+      }
+
+      const isUseful = verdict === "useful" || verdict === "wouldFit";
+      const permanentLines = generalLines.filter((entry) => !isSituational(entry));
+      const utilityReasons: PassiveFitReason[] = [];
+      if (generalLines[0]) {
+        const shown = permanentLines.length > 0 ? permanentLines : generalLines;
+        utilityReasons.push({
+          code: "verdict.improvesUtility",
+          params: {
+            utilities: unique(shown.flatMap(({ utilities }) => utilities))
+              .filter((id) => !UTILITIES_WITHOUT_BENEFIT.has(id))
+              .join(),
+            ...(permanentLines.length === 0 && isSituational(generalLines[0])
+              ? { condition: quoteAtTimes(generalLines[0]) }
+              : {}),
+          },
+        });
+        for (const { kind, value } of missingConditions) {
+          utilityReasons.push({
+            code: "passive.missingCondition",
+            params: { kind, ...(value !== undefined ? { value } : {}) },
+          });
+        }
+      }
+      if (isUseful) reasons.push(...utilityReasons);
 
       if (isUnknown) {
         reasons.push({ code: "verdict.unknown", params: {} });
-      } else if (!build.hasSkills) {
+      } else if (!build.hasSkills && !isUseful) {
         reasons.push({ code: "verdict.noSkills", params: {} });
       }
       if (usedTopics.length > 0) {
@@ -436,9 +537,10 @@ function assessNode(
           reasons.push({ code, params: { topics: ofGroup.join() } });
         }
       }
-      const utilities = isUnknown
-        ? []
-        : unique(lines.flatMap((entry) => entry.utilities));
+      if (!isUseful) reasons.push(...utilityReasons);
+      const utilities = unique(lines.flatMap((entry) => entry.utilities)).filter(
+        (id) => UTILITIES_WITHOUT_BENEFIT.has(id),
+      );
       if (utilities.length > 0) {
         reasons.push({
           code: "verdict.unratedUtility",
@@ -450,7 +552,6 @@ function assessNode(
   }
 
   // --- Lines the planner cannot judge ---
-  const isRejected = verdict === "noFit" || verdict === "unknown";
   const isOnlyUnknown = reasons.some(({ code }) => code === "verdict.unknown");
   if (!isOnlyUnknown) {
     const openLines = lines.filter(
@@ -468,9 +569,11 @@ function assessNode(
         pillars.length === 0 &&
         topics.length === 0 &&
         !statIndexes.some((index) => helpingStats.has(index)) &&
-        (line.domain === "unknown"
-          ? !isRejected || utilities.length === 0
-          : isRejected && build.hasSkills && utilities.length === 0),
+        // "per empty Charm slot": the planner knows the stat, but not whether it applies.
+        (utilities.length === 0 ||
+          line.conditions.some(({ state }) => state === "open")) &&
+        (line.domain === "unknown" ||
+          (isUnrated && (build.hasSkills || verdict === "useful"))),
     );
     if (openLines.length > 0) {
       reasons.push({
