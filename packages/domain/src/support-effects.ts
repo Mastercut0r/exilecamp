@@ -326,6 +326,11 @@ export function hasUnconditionalMeleeHitRageGeneration(
   return false;
 }
 
+/** True for a damage bonus that depends on the distance to the enemy. */
+export function isDistanceDamageStat(statId: string): boolean {
+  return CLOSE_RANGE_DAMAGE_STAT_RE.test(statId) || FAR_RANGE_DAMAGE_STAT_RE.test(statId);
+}
+
 /**
  * Returns `true` when the support variant grants a positive damage bonus at
  * close range (e.g. Close Combat). Long-range bonuses (Longshot), Pin buildup
