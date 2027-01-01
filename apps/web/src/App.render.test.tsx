@@ -55,6 +55,7 @@ describe("web UI render smoke checks", () => {
     expect(html).toContain("Sorceress");
     expect(html).toContain("Grinding Gear Games");
     expect(html).toContain("Source code: GPLv3");
+    expect(html).toContain("https://github.com/Mastercut0r/exilecamp");
   });
 
   it("renders BuildProfileCard with active focus tags and German localization", () => {

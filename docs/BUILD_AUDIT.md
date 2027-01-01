@@ -133,7 +133,7 @@ deshalb fließt kein Baum in den Coach ein. DoT hat nur einen engen Treffer.
 Reiner Kältewolf, absichtliche Widersprüche und fehlende Ziele lassen sich aus
 der Auswahl nicht zuverlässig ableiten. Die Hinweise sind keine Sollwerte.
 
-### Support-Ranking gegen echte Builds [#233](https://github.com/Mastercut0r/path-of-exile-2/issues/233)
+### Support-Ranking gegen echte Builds [#233](https://github.com/Mastercut0r/exilecamp/issues/233)
 
 Der Audit gibt unter `summary.ranking` aus, auf welchem Platz unserer Liste die
 Supports stehen, die in den 34 historischen Builds wirklich im Skill stecken.
@@ -230,7 +230,7 @@ einen Worktree auf dem alten Commit anlegen, `ranking.ts` und `audit.ts` aus
 `src/build-audit/` sowie `real.json` hineinkopieren und denselben Befehl ausführen.
 Seit #230 lehnt der Audit nur noch 125 statt 206 Support-Links ab.
 
-### Aszendenz-Vorschlag gegen echte Builds [#319](https://github.com/Mastercut0r/path-of-exile-2/issues/319)
+### Aszendenz-Vorschlag gegen echte Builds [#319](https://github.com/Mastercut0r/exilecamp/issues/319)
 
 ```sh
 pnpm builds:ascendancy packages/data-sync/reports/real
