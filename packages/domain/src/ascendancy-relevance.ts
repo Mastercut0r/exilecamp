@@ -185,8 +185,8 @@ export function createRelevanceRating(
       }
     };
     for (const { isUseful, formHint, enables, usesFromBuild } of grantedSkills) {
-      // In animal form it interrupts the other skills, or nobody knows whether it works at all.
-      if (!isUseful || formHint === "leavesForm" || formHint === "unverified") continue;
+      // Leaving the animal form for it interrupts the other skills.
+      if (!isUseful || formHint === "leavesForm") continue;
       addMechanics(enables, "consumes");
       addMechanics(usesFromBuild, "produces");
     }

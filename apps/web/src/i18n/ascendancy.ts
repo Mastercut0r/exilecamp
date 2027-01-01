@@ -279,21 +279,17 @@ export function listSlotSkillNames(
   });
 }
 
-/** Only `leavesFormOnCast` is a player report, see `EFFECT_STAYS_IN_FORM` in the domain. */
+/** The rules are game text, see `GrantedSkillFormHint` in the domain. */
 const FORM_HINTS: Readonly<
   Record<GrantedSkillFormHint, Readonly<Record<SupportedLocale, string>>>
 > = {
   leavesForm: {
-    de: "Zum Einsetzen verlässt du die Tiergestalt.",
-    en: "Using it returns you to human form.",
+    de: "Zum Einsetzen kehrst du kurz in die Menschengestalt zurück. Trägst du einen Talisman, brauchst du dafür ein zweites Waffenset ohne Talisman.",
+    en: "Using it briefly returns you to human form. If you wield a Talisman, you need a second weapon set without one.",
   },
   leavesFormOnCast: {
-    de: "Zum Einsetzen verlässt du die Tiergestalt. Danach wirkt er laut einem Spielerbericht auch in Tiergestalt weiter.",
-    en: "Using it returns you to human form. According to a player report, its effect then goes on while Shapeshifted.",
-  },
-  unverified: {
-    de: "Ob er in Tiergestalt funktioniert, ist nicht belegt.",
-    en: "Nobody has confirmed whether it works while Shapeshifted.",
+    de: "Zum Einsetzen kehrst du kurz in die Menschengestalt zurück. Trägst du einen Talisman, brauchst du dafür ein zweites Waffenset ohne Talisman. Danach wirkt er auch in Tiergestalt weiter.",
+    en: "Using it briefly returns you to human form. If you wield a Talisman, you need a second weapon set without one. Its effect then goes on while Shapeshifted.",
   },
 };
 
