@@ -23,9 +23,11 @@ declare module "virtual:poe2-tree" {
 }
 
 declare module "virtual:poe2-skills" {
-  import type { SkillDefinition } from "@poe2-planner/domain";
+  import type { DescribedSkill, SkillDefinition } from "@poe2-planner/domain";
 
   export const POE2_SKILLS: readonly SkillDefinition[];
+  /** Granted skills that are missing in `POE2_SKILLS`. */
+  export const POE2_DESCRIBED_SKILLS: readonly DescribedSkill[];
 }
 
 declare module "virtual:poe2-skill-levels" {

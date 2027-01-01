@@ -70,6 +70,7 @@ describe("passives.yaml (#323)", () => {
         scalingGlossary: curated.scalingGlossary,
         profileRules: { schemaVersion: 1, rules: {} },
         passives: parse(entries),
+        grantedSkills: { schemaVersion: 1, skills: [] },
       },
       validSkillIds: new Set(["Known"]),
       validSupportIds: new Set(),

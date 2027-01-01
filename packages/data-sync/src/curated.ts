@@ -16,6 +16,7 @@ import {
   SURVIVAL_PILLARS,
   curatedPassiveKey,
   type CuratedPassive,
+  type DescribedSkill,
   type GeneratedDatasetMeta,
   type GeneratedProfileRulesDataset,
   type GeneratedScalingGlossaryDataset,
@@ -410,6 +411,27 @@ export const CuratedPassivesFileSchema = z
     }
   });
 
+const CompleteTextSchema = LocalizedTextSchema.required();
+
+export const CuratedGrantedSkillsFileSchema = z
+  .object({
+    schemaVersion: z.literal(1),
+    skills: z.array(
+      z
+        .object({
+          name: CompleteTextSchema,
+          description: CompleteTextSchema,
+          source: z.string().url().startsWith("https://"),
+        })
+        .strict(),
+    ),
+  })
+  .strict()
+  .refine(({ skills }) => new Set(skills.map(({ name }) => name.en)).size === skills.length, {
+    message: "Duplicate skill name",
+  });
+
+export type CuratedGrantedSkillsFile = z.infer<typeof CuratedGrantedSkillsFileSchema>;
 export type CuratedPassivesFile = z.infer<typeof CuratedPassivesFileSchema>;
 export type CuratedSupportOverride = z.infer<typeof CuratedSupportOverrideSchema>;
 export type CuratedSupportsFile = z.infer<typeof CuratedSupportsFileSchema>;
@@ -436,6 +458,7 @@ export interface LoadedCuratedData {
   readonly scalingGlossary: CuratedScalingGlossaryFile;
   readonly profileRules: CuratedProfileRulesFile;
   readonly passives: CuratedPassivesFile;
+  readonly grantedSkills: CuratedGrantedSkillsFile;
 }
 
 export function parseCuratedSupportsYaml(yamlText: string): CuratedSupportsFile {
@@ -462,6 +485,37 @@ export function parseCuratedScalingGlossaryYaml(
 
 export function parseCuratedPassivesYaml(yamlText: string): CuratedPassivesFile {
   return CuratedPassivesFileSchema.parse(parseYaml(yamlText));
+}
+
+export function parseCuratedGrantedSkillsYaml(yamlText: string): CuratedGrantedSkillsFile {
+  return CuratedGrantedSkillsFileSchema.parse(parseYaml(yamlText));
+}
+
+/** Sorted, so that the order in the YAML file does not change the generated data. */
+export function buildDescribedSkills({ skills }: CuratedGrantedSkillsFile): DescribedSkill[] {
+  return skills
+    .map(({ name, description }) => ({
+      name: name.en,
+      localizedName: name,
+      localizedDescription: description,
+    }))
+    .sort((a, b) => (a.name < b.name ? -1 : 1));
+}
+
+/** Reports texts that are no longer needed, e.g. after a patch. */
+function findGrantedSkillErrors(
+  { skills }: CuratedGrantedSkillsFile,
+  nodes: readonly PassiveNode[],
+  describedNames: ReadonlySet<string>,
+): string[] {
+  const lines = new Set(
+    nodes.flatMap((node) => [node, ...(node.choices ?? [])]).flatMap(({ stats }) => stats),
+  );
+  return skills.flatMap(({ name: { en: name } }) => {
+    const where = `data/curated/granted-skills.yaml ("${name}")`;
+    if (!lines.has(`Grants Skill: ${name}`)) return [`No passive grants the skill in ${where}`];
+    return describedNames.has(name) ? [`PoB2 now describes the skill in ${where}`] : [];
+  });
 }
 
 /** Sorted, so that the order in the YAML file does not change the generated data. */
@@ -631,6 +685,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
   const scalingGlossaryPath = path.join(curatedDir, "scaling-glossary.yaml");
   const profileRulesPath = path.join(curatedDir, "profile-rules.yaml");
   const passivesPath = path.join(curatedDir, "passives.yaml");
+  const grantedSkillsPath = path.join(curatedDir, "granted-skills.yaml");
 
   const [
     supportsRaw,
@@ -639,6 +694,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
     scalingGlossaryRaw,
     profileRulesRaw,
     passivesRaw,
+    grantedSkillsRaw,
   ] = await Promise.all([
     readFile(supportsPath, "utf8"),
     readFile(combosPath, "utf8"),
@@ -646,6 +702,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
     readFile(scalingGlossaryPath, "utf8"),
     readFile(profileRulesPath, "utf8"),
     readFile(passivesPath, "utf8"),
+    readFile(grantedSkillsPath, "utf8"),
   ]);
 
   return {
@@ -655,6 +712,7 @@ export async function loadCuratedData(curatedDir: string): Promise<LoadedCurated
     scalingGlossary: parseCuratedScalingGlossaryYaml(scalingGlossaryRaw),
     profileRules: parseCuratedProfileRulesYaml(profileRulesRaw),
     passives: parseCuratedPassivesYaml(passivesRaw),
+    grantedSkills: parseCuratedGrantedSkillsYaml(grantedSkillsRaw),
   };
 }
 
@@ -667,6 +725,8 @@ export function validateCuratedReferences(params: {
   readonly validNotableVariantNames?: ReadonlySet<string>;
   readonly validAscendancyNames?: ReadonlySet<string>;
   readonly validKeywordIds?: ReadonlySet<string>;
+  /** Names of the skills that have a description in the PoB2 data. */
+  readonly describedSkillNames?: ReadonlySet<string>;
 }): void {
   const errors: string[] = [];
 
@@ -748,6 +808,11 @@ export function validateCuratedReferences(params: {
         params.passiveNodes,
         params.validKeywordIds,
         params.validSkillIds,
+      ),
+      ...findGrantedSkillErrors(
+        params.curated.grantedSkills,
+        params.passiveNodes,
+        params.describedSkillNames ?? new Set(),
       ),
     );
   }

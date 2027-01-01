@@ -30,7 +30,7 @@ import {
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
-import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_DESCRIBED_SKILLS, POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { BuildProfileCard } from "./components/BuildProfileCard";
 import { ComboLoopView } from "./components/ComboLoopView";
@@ -116,7 +116,7 @@ function AppContent() {
   }
 
   return (
-    <SkillNamesProvider skills={POE2_SKILLS}>
+    <SkillNamesProvider skills={POE2_SKILLS} describedSkills={POE2_DESCRIBED_SKILLS}>
       <PlannerApp />
     </SkillNamesProvider>
   );

@@ -797,9 +797,10 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       expect(keywords.get(id)?.description.de, id).toBeTruthy();
     }
 
-    const { skills } = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+    const { skills, describedSkills } =
+      await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
     const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
-    const index = buildSkillNameIndex(skills);
+    const index = buildSkillNameIndex(skills, describedSkills);
     const names = new Set(
       skills
         .flatMap((skill) => [skill, ...(skill.secondarySkills ?? [])])
@@ -811,7 +812,9 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       const variants = [node, ...(node.choices ?? []), ...Object.values(node.classVariants ?? {})];
       for (const line of variants.flatMap(({ stats }) => stats ?? [])) {
         for (const segment of segmentSkillNames(line, index)) {
-          if (segment.kind === "skill") continue;
+          if (segment.kind === "skill" || segment.kind === "describedSkill") continue;
+          // Granted skills that PoB2 does not know need a text in granted-skills.yaml (#385).
+          if (segment.kind === "unknownSkill") unexplained.push(line);
           const isExplained = (name: string) =>
             segmentInlineIngameKeywords(segment.text, "en", keywords).some(
               ({ kind, text }) => kind === "keyword" && text.startsWith(name),

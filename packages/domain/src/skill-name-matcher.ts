@@ -1,4 +1,4 @@
-import type { SkillDefinition } from "./data-types.js";
+import type { DescribedSkill, SkillDefinition } from "./data-types.js";
 import { INGAME_GLOSSARY_TERMS } from "./ingame-keyword-terms.js";
 
 /** What a skill name in English game text stands for. */
@@ -10,7 +10,7 @@ export interface NamedSkill {
 
 export interface SkillNameIndex {
   /** All primary names, also single words. */
-  readonly byName: ReadonlyMap<string, NamedSkill>;
+  readonly byName: ReadonlyMap<string, NamedSkill | DescribedSkill>;
   /** Names that are recognised anywhere in a text. */
   readonly pattern: RegExp | undefined;
 }
@@ -19,7 +19,8 @@ export type SkillNameSegment =
   | { readonly kind: "text"; readonly text: string }
   /** Name of a skill that is not known. Terms in it mean nothing ("Ruzhan's Reckoning"). */
   | { readonly kind: "unknownSkill"; readonly text: string }
-  | { readonly kind: "skill"; readonly text: string; readonly named: NamedSkill };
+  | { readonly kind: "skill"; readonly text: string; readonly named: NamedSkill }
+  | { readonly kind: "describedSkill"; readonly text: string; readonly described: DescribedSkill };
 
 const GRANT_LINE_START = "Grants Skill: ";
 const GLOSSARY_PHRASES = new Set(Object.values(INGAME_GLOSSARY_TERMS).flat());
@@ -30,8 +31,13 @@ const escapeRegExp = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\
  * Names with one word ("Detonate", "Wither") are ordinary words in most texts, so only longer names
  * are recognised there. The official glossary explains some of them itself ("Buried Blade").
  */
-export function buildSkillNameIndex(skills: readonly SkillDefinition[]): SkillNameIndex {
-  const byName = new Map<string, NamedSkill>();
+export function buildSkillNameIndex(
+  skills: readonly SkillDefinition[],
+  describedSkills: readonly DescribedSkill[] = [],
+): SkillNameIndex {
+  const byName = new Map<string, NamedSkill | DescribedSkill>(
+    describedSkills.map((described) => [described.name, described]),
+  );
   for (const skill of skills) {
     // Some skills have no explanation in the PoB2 data.
     if (!skill.description || byName.has(skill.name)) continue;
@@ -66,6 +72,12 @@ export function buildSkillNameIndex(skills: readonly SkillDefinition[]): SkillNa
   };
 }
 
+function toSegment(text: string, found: NamedSkill | DescribedSkill): SkillNameSegment {
+  return "skill" in found
+    ? { kind: "skill", text, named: found }
+    : { kind: "describedSkill", text, described: found };
+}
+
 /** Splits English game text at the skill names in it. `ownSkillId` is not linked to itself. */
 export function segmentSkillNames(
   text: string,
@@ -74,10 +86,10 @@ export function segmentSkillNames(
 ): readonly SkillNameSegment[] {
   if (text.startsWith(GRANT_LINE_START)) {
     const name = text.slice(GRANT_LINE_START.length);
-    const named = byName.get(name);
+    const found = byName.get(name);
     return [
       { kind: "text", text: GRANT_LINE_START },
-      named ? { kind: "skill", text: name, named } : { kind: "unknownSkill", text: name },
+      found ? toSegment(name, found) : { kind: "unknownSkill", text: name },
     ];
   }
 
@@ -85,12 +97,12 @@ export function segmentSkillNames(
   let cursor = 0;
   for (const match of pattern ? text.matchAll(pattern) : []) {
     // "Blood Boils" also names "Blood Boil".
-    const named = (byName.get(match[0]) ?? byName.get(match[0].slice(0, -1)))!;
-    if (named.skill.id === ownSkillId) continue;
+    const found = (byName.get(match[0]) ?? byName.get(match[0].slice(0, -1)))!;
+    if ("skill" in found && found.skill.id === ownSkillId) continue;
     if (match.index > cursor) {
       segments.push({ kind: "text", text: text.slice(cursor, match.index) });
     }
-    segments.push({ kind: "skill", text: match[0], named });
+    segments.push(toSegment(match[0], found));
     cursor = match.index + match[0].length;
   }
   if (cursor < text.length) segments.push({ kind: "text", text: text.slice(cursor) });

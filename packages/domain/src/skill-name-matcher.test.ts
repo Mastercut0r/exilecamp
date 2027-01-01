@@ -22,6 +22,12 @@ const index = buildSkillNameIndex([
   makeSkill("Escape Shot", ["Ice Fragments"]),
   makeSkill("Buried Blade"),
   makeSkill("Rapid Reposition", [], ""),
+], [
+  {
+    name: "Navira's Well",
+    localizedName: { en: "Navira's Well", de: "Naviras Brunnen" },
+    localizedDescription: { en: "Bolsters your Energy Shield." },
+  },
 ]);
 const linksIn = (text: string, ownSkillId?: string) => {
   const segments = segmentSkillNames(text, index, ownSkillId);
@@ -63,5 +69,12 @@ describe("segmentSkillNames", () => {
       kind: "unknownSkill",
       text: "Ruzhan's Reckoning",
     });
+  });
+
+  it("finds granted skills that are only described by hand (#385)", () => {
+    for (const text of ["Grants Skill: Navira's Well", "Navira's Well has more Cooldown Recovery"]) {
+      const found = segmentSkillNames(text, index).find(({ kind }) => kind === "describedSkill");
+      expect(found?.text).toBe("Navira's Well");
+    }
   });
 });

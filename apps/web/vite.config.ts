@@ -101,8 +101,8 @@ function poe2DataVirtualModulesPlugin(): Plugin {
       }
       if (id === RESOLVED_VIRTUAL_SKILLS_ID) {
         const raw = readFileSync(SKILLS_JSON_PATH, "utf8");
-        const parsed = JSON.parse(raw) as { skills: unknown };
-        return `export const POE2_SKILLS = ${JSON.stringify(parsed.skills)};\n`;
+        const parsed = JSON.parse(raw) as { skills: unknown; describedSkills?: unknown };
+        return `export const POE2_SKILLS = ${JSON.stringify(parsed.skills)}; export const POE2_DESCRIBED_SKILLS = ${JSON.stringify(parsed.describedSkills ?? [])};\n`;
       }
       if (id === RESOLVED_VIRTUAL_SKILL_LEVELS_ID) {
         const raw = JSON.stringify(JSON.parse(readFileSync(SKILL_LEVELS_JSON_PATH, "utf8")));

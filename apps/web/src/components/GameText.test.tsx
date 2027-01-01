@@ -2,7 +2,7 @@
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { POE2_SKILLS } from "virtual:poe2-skills";
+import { POE2_DESCRIBED_SKILLS, POE2_SKILLS } from "virtual:poe2-skills";
 import { getUiMessages } from "../i18n/messages";
 import { GameText, SkillNamesProvider } from "./GameText";
 import { SkillSocketBar } from "./SkillSocketBar";
@@ -22,7 +22,13 @@ afterEach(() => {
 });
 
 const render = (children: ReactNode) =>
-  act(() => root.render(<SkillNamesProvider skills={POE2_SKILLS}>{children}</SkillNamesProvider>));
+  act(() =>
+    root.render(
+      <SkillNamesProvider skills={POE2_SKILLS} describedSkills={POE2_DESCRIBED_SKILLS}>
+        {children}
+      </SkillNamesProvider>,
+    ),
+  );
 const find = (testId: string) =>
   document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
 const click = (testId: string) => act(() => find(testId)!.click());
@@ -53,6 +59,14 @@ describe("GameText (#387)", () => {
     );
     click("inline-keyword-trigger-Chain");
     expect(find("ingame-keyword-tooltip-Chain")).not.toBeNull();
+  });
+
+  it("explains a granted skill that is only described by hand (#385)", () => {
+    render(<GameText text="Grants Skill: Navira's Well" locale="de" />);
+    click("skill-name-trigger-Navira's Well");
+    const tooltip = find("skill-name-tooltip-Navira's Well")!.textContent;
+    expect(tooltip).toContain("Naviras Brunnen");
+    expect(tooltip).toContain("Befehligt Navira, Euren Energieschild zu stärken");
   });
 
   it("explains terms in the official German wording", () => {

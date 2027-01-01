@@ -74488,5 +74488,106 @@
         "de": "Schneller Nahkampf-Cleave, der Power Charges für verstärkte Treffer verbraucht."
       }
     }
+  ],
+  "describedSkills": [
+    {
+      "name": "Kelari's Deception",
+      "localizedName": {
+        "en": "Kelari's Deception",
+        "de": "Kelaris Täuschung"
+      },
+      "localizedDescription": {
+        "en": "Command Kelari to create a blast at the target location that deals Spell damage, and leave behind a clone that persists for a short duration. This skill can store multiple charges, and using it again while a clone from a previous use is still alive causes that clone to explode, dealing even more damage.",
+        "de": "Befehligt Kelari, eine Explosion am Zielort zu erzeugen, die Zauberschaden verursacht, und einen Klon zu hinterlassen, der für eine kurze Zeit bestehen bleibt. Diese Fertigkeit kann mehrere Nutzungen speichern, und diese Fertigkeit erneut zu verwenden, solange ein Klon der vorherigen Nutzung noch aktiv ist, lässt den Klon explodieren, um noch mehr Schaden zu verursachen."
+      }
+    },
+    {
+      "name": "Kelari's Judgement",
+      "localizedName": {
+        "en": "Kelari's Judgement",
+        "de": "Kelaris Urteil"
+      },
+      "localizedDescription": {
+        "en": "Channel and Command Kelari to Channel alongside you, creating blades that hang over the target location. The longer you Channel, the more blades Kelari will create. Upon release, his blades plunge into the ground and create shockwaves that deal Spell damage.",
+        "de": "Kanalisiert und befehligt Kelari, mit Euch gemeinsam zu kanalisieren, was Klingen erzeugt, die über dem Zielort schweben. Je länger Ihr kanalisiert, desto mehr Klingen werden von Kelari erzeugt. Beim Loslassen rammen sich seine Klingen in den Boden und erzeugen Schockwellen, die Zauberschaden verursachen."
+      }
+    },
+    {
+      "name": "Navira's Fracturing",
+      "localizedName": {
+        "en": "Navira's Fracturing",
+        "de": "Naviras Zerbrechen"
+      },
+      "localizedDescription": {
+        "en": "Command Navira to fracture all nearby areas of Chilled Ground that have enemies standing on them, doing high Spell damage with extreme Freeze potential.",
+        "de": "Befehligt Navira, alle Bereiche von unterkühlendem Boden im Umkreis, auf denen sich Gegner befinden, zu zerschmettern, was hohen Zauberschaden verursacht und extremes Potenzial zum Einfrieren hat."
+      }
+    },
+    {
+      "name": "Navira's Oasis",
+      "localizedName": {
+        "en": "Navira's Oasis",
+        "de": "Naviras Oase"
+      },
+      "localizedDescription": {
+        "en": "Command Navira to turn nearby Chilled Ground into Navira's Oasis, a mirage which grants you and Allies standing in it Flask charges and damage Recouped as Life and Mana. Plants in the area become Overgrown.",
+        "de": "Gebt Navira den Befehl, Bereiche von unterkühlendem Boden im Umkreis in „Naviras Oase“ zu verwandeln, ein Trugbild, das Euch und Euren Verbündeten, die darin stehen, Fläschchenfüllungen gewährt und erlittenen Schaden als Leben und Mana wiedergewinnen lässt. Pflanzen in diesem Bereich werden überwachsen."
+      }
+    },
+    {
+      "name": "Navira's Well",
+      "localizedName": {
+        "en": "Navira's Well",
+        "de": "Naviras Brunnen"
+      },
+      "localizedDescription": {
+        "en": "Command Navira to bolster your Energy Shield, causing it to begin Recharging immediately and granting you increased Energy Shield Recharge Rate for a duration.",
+        "de": "Befehligt Navira, Euren Energieschild zu stärken, sodass dieser sofort beginnt, sich wiederaufzuladen, und Euch eine erhöhte Energieschild-Wiederaufladungsrate für eine Dauer gewährt."
+      }
+    },
+    {
+      "name": "Queen's Procession",
+      "localizedName": {
+        "en": "Queen's Procession",
+        "de": "Prozession der Königin"
+      },
+      "localizedDescription": {
+        "en": "While active, Sprinting turns you into a locust swarm which deals Impaling Attack damage in an area around you. You take damage and gain Heavy Stun buildup if this Hits any targets, but damage you take from other sources while sprinting will not apply Heavy Stun or interrupt your sprinting.",
+        "de": "Während diese Fertigkeit aktiv ist, verwandelt Ihr Euch beim Sprinten in einen Heuschreckenschwarm, der in einem Bereich um Euch herum aufspießenden Angriffsschaden verursacht. Ihr erleidet Schaden und erhaltet schweren Betäubungsaufbau, wenn die Fertigkeit Ziele trifft, aber Schaden, den Ihr beim Sprinten aus anderen Quellen erleidet, wendet keine schwere Betäubung an und unterbricht Euer Sprinten nicht."
+      }
+    },
+    {
+      "name": "Ruzhan's Fury",
+      "localizedName": {
+        "en": "Ruzhan's Fury",
+        "de": "Ruzhans Wut"
+      },
+      "localizedDescription": {
+        "en": "Command Ruzhan to conjure two volleys of flaming embers and fire them forward. The embers explode on impact, dealing Spell damage.",
+        "de": "Befehligt Ruzhan, zwei Salven brennender Gluten zu erzeugen und diese nach vorne zu schleudern. Die Gluten explodieren bei Aufprall, was Zauberschaden verursacht."
+      }
+    },
+    {
+      "name": "Ruzhan's Gambit",
+      "localizedName": {
+        "en": "Ruzhan's Gambit",
+        "de": "Ruzhans Schachzug"
+      },
+      "localizedDescription": {
+        "en": "Command Ruzhan to hurl his greatsword, spreading hazardous runes on the ground where it lands. If an enemy steps on a rune, it erupts in a fiery tornado that deals Spell damage.",
+        "de": "Befehligt Ruzhan, sein Großschwert zu werfen, was bei seiner Landung gefährliche Runen auf dem Boden verbreitet. Wenn ein Gegner auf eine Rune tritt, bricht sie in einem feurigen Tornado aus, der Zauberschaden verursacht."
+      }
+    },
+    {
+      "name": "Ruzhan's Reckoning",
+      "localizedName": {
+        "en": "Ruzhan's Reckoning",
+        "de": "Ruzhans Vergeltung"
+      },
+      "localizedDescription": {
+        "en": "Command Ruzhan to teleport to the target location. Upon arrival, the Djinn deals Spell damage to enemies around him then slams his blazing sword into the ground, creating a wave of lava that also deals Spell damage.",
+        "de": "Befehligt Ruzhan, zum Zielort zu teleportieren. Sobald er ankommt, verursacht der Djinn Zauberschaden bei Gegnern um ihn herum und schlägt dann sein flammendes Schwert auf den Boden, was eine Welle aus Lava erzeugt und ebenfalls Zauberschaden verursacht."
+      }
+    }
   ]
 }
