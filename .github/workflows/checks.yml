@@ -31,7 +31,7 @@ jobs:
         uses: ./.github/actions/setup
 
       - name: Run tests (shard ${{ matrix.shard }}/3)
-        run: pnpm test -- --shard=${{ matrix.shard }}/3
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/3
 
   # Branch protection on main requires the exact status check name "Test".
   test:
