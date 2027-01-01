@@ -93,8 +93,8 @@ describe("createPassiveVerdicts", () => {
     // Only at times
     ["wolf", wolf, "Voracious", "partial", ["passive.supportsSkills", "verdict.atTimes"]],
     // Good defence, but not a goal
-    ["wolf", wolf, "Pure Energy", "partial", ["survival.supportsPillar", "verdict.notYourGoal"]],
-    ["bow", bow, "Pure Energy", "partial", ["survival.supportsPillar", "verdict.notYourGoal"]],
+    ["wolf", wolf, "Pure Energy", "useful", ["survival.supportsPillar"]],
+    ["bow", bow, "Pure Energy", "useful", ["survival.supportsPillar"]],
     // Something is missing
     ["wolf", wolf, "Quick Fingers", "wouldFit", ["passive.missingCondition"]],
     ["bow", bow, "Swift Claw", "wouldFit", ["passive.missingCondition"]],
@@ -208,7 +208,7 @@ describe("createPassiveVerdicts", () => {
   });
 
   it("asks for a defensive goal instead of denying one", () => {
-    const verdict = noGoals.byName("Pure Energy");
+    const verdict = noGoals.byName("High Alert");
     expect(verdict.verdict).toBe("partial");
     expect(codes(verdict)).toContain("verdict.noGoals");
     expect(codes(verdict)).not.toContain("verdict.notYourGoal");
@@ -323,7 +323,49 @@ describe("generally useful passives (#271)", () => {
     expect(codes(verdict)).toEqual(["verdict.unusedSkills", "verdict.improvesUtility"]);
   });
 
-  it("stays out of the suggestions", () => {
+  it("names lasting defence without a goal like the suggestions do (#393)", () => {
+    for (const buildPlan of [
+      REFERENCE_WOLF_BUILD,
+      REFERENCE_BOW_BUILD,
+      { ...REFERENCE_WOLF_BUILD, focusTags: [] },
+      { ...REFERENCE_WOLF_BUILD, skillSlots: [] },
+    ]) {
+      const input = { tree, buildPlan, catalog };
+      const offense = assessPassives(input).fits;
+      const { fits: survival, rankedNodeIds } = assessSurvival(input);
+      const getVerdict = createPassiveVerdicts({ ...input, fits: offense, survival });
+      let count = 0;
+      for (const id of rankedNodeIds) {
+        const { status, matchedGoals, conflictsWithGoals } = survival.get(id)!;
+        const { verdict, reasons, drawbackStatIndexes } = getVerdict(id)!;
+        const helpsSkills = ["fits", "situational"].includes(offense.get(id)!.status);
+        const isLasting =
+          status === "fits" &&
+          matchedGoals.length === 0 &&
+          !helpsSkills &&
+          drawbackStatIndexes.length + conflictsWithGoals.length === 0;
+        // The Archon notable is listed for its defence, but lacks what triggers it.
+        if (verdict === "wouldFit") continue;
+        expect(verdict === "useful", nameOf(id)).toBe(isLasting);
+        if (!isLasting) continue;
+        count += 1;
+        const given = reasons.map(({ code }) => code);
+        expect(given).toContain("survival.supportsPillar");
+        expect(given).not.toContain("verdict.notYourGoal");
+        expect(given).not.toContain("verdict.noGoals");
+      }
+      expect(count).toBeGreaterThan(40);
+    }
+  });
+
+  it("keeps the verdict if the defence also helps skills, costs something or only works at times", () => {
+    expect(wolf.byName("Distant Dreamer").verdict).toBe("fits");
+    expect(wolf.byName("Unyielding").verdict).toBe("partial");
+    expect(wolf.byName("Self Immolation").verdict).toBe("partial");
+    expect(wolf.byName("Steadfast Resolve").verdict).toBe("partial");
+  });
+
+  it("keeps other general stats out of the suggestions", () => {
     for (const [buildPlan, { getVerdict }] of [
       [REFERENCE_WOLF_BUILD, wolf],
       [REFERENCE_BOW_BUILD, bow],
@@ -331,7 +373,10 @@ describe("generally useful passives (#271)", () => {
       const input = { tree, buildPlan, catalog };
       const offense = assessPassives(input).fits;
       const survival = assessSurvival(input).fits;
-      const useful = mainNodes.filter(({ id }) => getVerdict(id)!.verdict === "useful");
+      const useful = mainNodes.filter(({ id }) => {
+        const { verdict, reasons } = getVerdict(id)!;
+        return verdict === "useful" && reasons[0]!.code === "verdict.improvesUtility";
+      });
       expect(useful.length).toBeGreaterThan(40);
       for (const { id, name } of useful) {
         for (const { status } of [offense.get(id)!, survival.get(id)!]) {
@@ -886,7 +931,7 @@ describe("skills a suggestion names (#258)", () => {
       // Entries by hand decide for both sides alone, so each verdict has one place (#272).
       const statuses = [status, survival.get(nodeId)!.status];
       const isOffered = statuses.some((own) => own === "fits" || own === "situational");
-      expect(isOffered, name).toBe(verdict === "fits" || verdict === "partial");
+      expect(isOffered, name).toBe(["fits", "partial", "useful"].includes(verdict));
       expect(!isOffered && statuses.includes("wouldFit"), name).toBe(verdict === "wouldFit");
     }
   });
@@ -1117,6 +1162,6 @@ describe("topics such as traps, Remnants, and Glory (#270)", () => {
 
   it("knows that unlucky damage of enemies protects the player", () => {
     expect(wolf.byName("Deceptive Coin").purpose.pillars).toEqual(["mitigation"]);
-    expect(wolf.byName("Deceptive Coin").verdict).toBe("partial");
+    expect(wolf.byName("Deceptive Coin").verdict).toBe("useful");
   });
 });
