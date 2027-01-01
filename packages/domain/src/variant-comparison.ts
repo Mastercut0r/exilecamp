@@ -32,7 +32,15 @@ import {
   readOwnBuffGainSources,
 } from "./damage-gain-sources.js";
 import type { PlannedPassiveBonuses } from "./passive-gain-sources.js";
-import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
+import {
+  buildTargetSkillProfile,
+  createSupportRankingReason,
+  toStandaloneSkill,
+  type SupportRankingReason,
+  type TargetSkillProfile,
+} from "./support-ranking.js";
+import { isOutOfBonusRange } from "./support-effects.js";
+import { evaluateSupportTargets } from "./meta-skill-sockets.js";
 import {
   getSupportedSkillEffects,
   validateSupportSetup,
@@ -91,6 +99,14 @@ export interface VariantSupportEffectRef {
   readonly statId?: string;
 }
 
+/** A damage bonus that is zero for this skill, with the reason the support card gives. */
+export interface MissedDamageBonus {
+  readonly supportId: string;
+  readonly supportName: string;
+  readonly label: string;
+  readonly reason: SupportRankingReason;
+}
+
 export interface DamageOrientationProfile {
   /** Explicitly marks this factor as a transparent heuristic, never an exact PoB DPS sim. */
   readonly isApproximation: true;
@@ -114,6 +130,8 @@ export interface DamageOrientationProfile {
   readonly breakdown: readonly FactorContribution[];
   /** Damage effects without a comparable number (e.g. `crit`, `penetration`, triggered or flat `addedDamage`, `increasedDamage`) listed qualitatively without invented weights. */
   readonly qualitativeNotes: readonly VariantSupportEffectRef[];
+  /** Bonuses for near or distant enemies that are zero where the skill hits. Not part of any factor. */
+  readonly missedBonuses: readonly MissedDamageBonus[];
   /** Extra damage the skill already has, if it noticeably lowers `hitMultiplier`. */
   readonly reducedBy?: readonly DamageGainSource[];
   /** Extra damage the skill already has, if it noticeably raises `hitMultiplier`. */
@@ -644,6 +662,35 @@ function resolveDamageTarget(
 }
 
 /**
+ * The skill that hits where this bonus for near or distant enemies is zero.
+ * `undefined` if any skill the support works on still gets the bonus.
+ */
+function findOutOfRangeTarget(
+  skill: SkillDefinition,
+  socketedSkills: readonly SkillDefinition[],
+  support: SupportDefinition,
+  otherSupports: readonly SupportDefinition[],
+  statId: string | undefined,
+): TargetSkillProfile | undefined {
+  const main = buildTargetSkillProfile(skill, "main");
+  const { attribution } = evaluateSupportTargets(skill, support, socketedSkills, otherSupports);
+  const targets = [
+    ...(attribution.supportsMainSkill
+      ? [main]
+      : (skill.secondarySkills ?? [])
+          .filter(({ effectId }) => attribution.supportedSecondaryEffectIds?.includes(effectId))
+          .map((entry) => buildTargetSkillProfile(toStandaloneSkill(skill, entry), "secondary"))),
+    ...socketedSkills
+      .filter(({ id }) => attribution.supportedSocketedSkillIds.includes(id))
+      .map((entry) => buildTargetSkillProfile(entry, "socketed")),
+  ];
+  // A secondary skill starts from where the main skill hits.
+  const isOut = ({ reach, targetKind }: TargetSkillProfile) =>
+    isOutOfBonusRange(statId, targetKind === "secondary" ? [reach, main.reach] : [reach]);
+  return targets.every(isOut) ? targets[0] : undefined;
+}
+
+/**
  * Evaluates a single `SupportVariant` (typically 2–5 supports) across all five
  * comparison dimensions:
  * 1. Relative Damage Orientation Factor (`isApproximation: true`, Hit × Speed + breakdown)
@@ -689,6 +736,9 @@ export function evaluateSupportVariant(
     : undefined;
 
   const { skill } = options;
+  const socketedSkills = (variant.socketedSkillIds ?? []).flatMap(
+    (id) => options.buildContext?.skillsById?.get(id) ?? [],
+  );
   const { profile: damageProfile, gainSources } = skill
     ? resolveDamageTarget(skill, options)
     : { profile: UNKNOWN_DAMAGE, gainSources: [] };
@@ -751,6 +801,7 @@ export function evaluateSupportVariant(
 
   const speedBreakdown: FactorContribution[] = [];
   const qualitativeDamageNotes: VariantSupportEffectRef[] = [];
+  const missedBonuses: MissedDamageBonus[] = [];
   const feelNotes: CuratedFeelNote[] = [];
   const comfortEffects: VariantSupportEffectRef[] = [];
 
@@ -850,6 +901,32 @@ export function evaluateSupportVariant(
 
         if (isCritMultiplierStat(effect.statId)) {
           qualitativeDamageNotes.push(makeEffectRef(support, effect, "crit"));
+          continue;
+        }
+
+        const missedTarget =
+          skill &&
+          findOutOfRangeTarget(
+            skill,
+            socketedSkills,
+            support,
+            resolvedSupports.filter((other) => other.id !== support.id),
+            effect.statId,
+          );
+        if (missedTarget) {
+          missedBonuses.push({
+            supportId: support.id,
+            supportName: support.name,
+            label: effect.label,
+            reason: createSupportRankingReason({
+              kind: "openCondition",
+              code: isOutOfBonusRange(effect.statId, ["near"])
+                ? "farRangeOnMeleeTarget"
+                : "closeRangeOnRangedTarget",
+              target: missedTarget.targetRef,
+              conditionScope: "range",
+            }),
+          });
           continue;
         }
 
@@ -1294,6 +1371,7 @@ export function evaluateSupportVariant(
       hasConditionalModifiers,
       breakdown: damageBreakdown,
       qualitativeNotes: qualitativeDamageNotes,
+      missedBonuses,
       ...changingSources,
     },
     speedFeel: {

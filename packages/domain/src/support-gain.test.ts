@@ -10,6 +10,7 @@ import type {
 } from "./data-types.js";
 import type { SkillFocus } from "./skill-categorization.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
+import { exploreCompatibleMetaSocketSkills } from "./meta-skill-sockets.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
 import { buildTargetSkillProfile, toStandaloneSkill } from "./support-ranking.js";
 import {
@@ -20,6 +21,8 @@ import {
 } from "./support-gain.js";
 import { collectBuildGainBuffs, readOwnBuffGainSources } from "./damage-gain-sources.js";
 import { evaluateSupportVariant } from "./variant-comparison.js";
+import { summarizeVariantEvaluationMechanics } from "./variant-mechanics-summary.js";
+import { normalizeVariantToRadarProfile } from "./variant-radar.js";
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
 const { supports } = rawSupports as unknown as GeneratedSupportsDataset;
@@ -780,5 +783,135 @@ describe("extra damage from buffs of other skills in the build (#286)", () => {
     );
     expect(hitPercentDelta).toBeCloseTo((25 * buff) / (1 + buff), 1);
     expect(breakdown).toHaveLength(1);
+  });
+});
+
+describe("bonuses for distance in the variant comparison (#394)", () => {
+  const byName = (name: string) => supports.find((support) => support.name === name)!;
+  const compare = (skillId: string, ...names: string[]) =>
+    evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: names.map((name) => byName(name).id) },
+      supports,
+      { skill: skill(skillId), skillLevels },
+    );
+
+  const skillsById = new Map(skills.map((entry) => [entry.id, entry]));
+  const compareSocketed = (skillId: string, socketedSkillIds: readonly string[], name: string) =>
+    evaluateSupportVariant(
+      { id: "v", name: "v", supportIds: [byName(name).id], socketedSkillIds },
+      supports,
+      {
+        skill: skill(skillId),
+        skillLevels,
+        buildContext: { plan: { skillSlots: [] }, currentSlotId: "slot", skillsById },
+      },
+    ).damage;
+
+  it("does not count them where the skill does not hit, and says why", () => {
+    for (const [skillId, name, code] of [
+      ["WolfShred", "Longshot I", "farRangeOnMeleeTarget"],
+      ["WolfShred", "Longshot II", "farRangeOnMeleeTarget"],
+      ["LightningArrow", "Close Combat I", "closeRangeOnRangedTarget"],
+      ["LightningArrow", "Close Combat II", "closeRangeOnRangedTarget"],
+    ] as const) {
+      const { damage } = compare(skillId, name);
+      expect(damage, `${skillId} ${name}`).toMatchObject({
+        combinedMultiplier: 1,
+        hitMultiplier: 1,
+        moreDamageMultiplier: 1,
+        hasConditionalModifiers: false,
+        breakdown: [],
+        qualitativeNotes: [],
+        missedBonuses: [
+          { supportName: name, reason: { code, target: { skillId, targetKind: "main" } } },
+        ],
+      });
+    }
+  });
+
+  it("keeps them where the skill hits", () => {
+    for (const [skillId, name, factor] of [
+      ["WolfShred", "Close Combat II", 1.3],
+      ["LightningArrow", "Longshot II", 1.35],
+      ["Earthshatter", "Longshot II", 1.35],
+      ["Earthshatter", "Close Combat II", 1.3],
+    ] as const) {
+      const { damage } = compare(skillId, name);
+      expect(damage.hitMultiplier, `${skillId} ${name}`).toBe(factor);
+      expect(damage.missedBonuses).toEqual([]);
+    }
+  });
+
+  it("leaves them out of summary and radar, next to other supports too", () => {
+    const evaluation = compare("WolfShred", "Longshot II", "Close Combat II");
+    expect(evaluation.damage.hitMultiplier).toBe(1.3);
+    const bucket = summarizeVariantEvaluationMechanics(evaluation).buckets.find(
+      ({ id }) => id === "hitDamage",
+    )!;
+    expect(bucket.valueDisplay).toBe("×1.30");
+    expect(bucket.contributors.map(({ supportName }) => supportName)).toEqual(["Close Combat II"]);
+    expect(
+      summarizeVariantEvaluationMechanics(compare("WolfShred", "Longshot II")).buckets.map(
+        ({ id }) => id,
+      ),
+    ).not.toContain("hitDamage");
+    expect(normalizeVariantToRadarProfile(compare("WolfShred", "Longshot II")).byKey.damage).toMatchObject({
+      contributorSupportIds: [],
+      raw: { combinedPercentDelta: 0, hasConditionalModifiers: false, qualitativeCount: 0 },
+    });
+  });
+
+  it("agrees with the support card for every skill", () => {
+    const distanceSupports = ["Longshot I", "Longshot II", "Close Combat I", "Close Combat II"].map(
+      byName,
+    );
+    const setups = skills.flatMap((entry) => [
+      { entry, socketed: [] },
+      ...exploreCompatibleMetaSocketSkills(entry, skills)
+        .skills.filter(({ skill: inner }) => inner.skillTypes.includes("Attack"))
+        .map(({ skill: inner }) => ({ entry, socketed: [inner] })),
+    ]);
+    let missed = 0;
+    let missedSocketed = 0;
+    for (const { entry, socketed } of setups) {
+      const variants = exploreCompatibleSupports(entry, "payoff", distanceSupports, {
+        skillLevels,
+        socketedActiveSkills: socketed,
+      }).groups.flatMap((group) => group.variants);
+      for (const { support, gain: cardGain, primaryRankingReason } of variants) {
+        const { missedBonuses } = compareSocketed(entry.id, socketed.map(({ id }) => id), support.name);
+        const label = `${entry.name} [${socketed.map(({ name }) => name).join()}]: ${support.name}`;
+        expect(missedBonuses.length > 0, label).toBe(cardGain.gainClass === "none");
+        if (missedBonuses.length === 0) continue;
+        missed += 1;
+        missedSocketed += socketed.length;
+        expect(missedBonuses[0]!.reason, label).toMatchObject({
+          code: primaryRankingReason!.code,
+          target: primaryRankingReason!.target,
+        });
+      }
+    }
+    expect(missed).toBeGreaterThan(100);
+    expect(missedSocketed).toBeGreaterThan(50);
+  });
+
+  it("looks at the skill in the sockets of a Meta skill", () => {
+    const damage = (socketedSkillId: string) =>
+      compareSocketed("AncestralWarriorTotem", [socketedSkillId], "Longshot II");
+    expect(damage("Boneshatter").missedBonuses[0]!.reason.target).toMatchObject({
+      skillId: "Boneshatter",
+      targetKind: "socketed",
+    });
+    expect(damage("Boneshatter").combinedMultiplier).toBe(1);
+    expect(damage("Earthshatter").missedBonuses).toEqual([]);
+    expect(damage("Earthshatter").combinedMultiplier).toBe(1.35);
+  });
+
+  it("looks at the secondary skill if the support only works on that one", () => {
+    // Fortifying Cry itself deals no damage, its Shockwave hits nearby.
+    const { damage } = compare("FortifyingCry", "Longshot II");
+    expect(damage.combinedMultiplier).toBe(1);
+    expect(damage.missedBonuses[0]!.reason.target.targetKind).toBe("secondary");
+    expect(compare("FortifyingCry", "Close Combat II").damage.hitMultiplier).toBe(1.3);
   });
 });
