@@ -21,6 +21,7 @@ import {
 import { findReplacingEntry, rateMainTreePassive, type CuratedBuild } from "./curated-passives.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
 import { collectBuildTraits } from "./passive-reach.js";
+import { finishSteps, type Steps } from "./passive-steiner.js";
 
 // ---------------------------------------------------------------------------
 // Public Contract (#211)
@@ -470,13 +471,18 @@ function balanceTopGoals(
 // Core Assessment (#211)
 // ---------------------------------------------------------------------------
 
+/** `assessSurvivalInSteps` in one go. */
+export function assessSurvival(input: AssessSurvivalInput): AssessSurvivalResult {
+  return finishSteps(assessSurvivalInSteps(input));
+}
+
 /**
  * Evaluates all main-tree Notables & Keystones for defensive / survival value
  * against the BuildPlan's selected defense focusTags and skill-derived conditions.
  */
-export function assessSurvival(
+export function* assessSurvivalInSteps(
   input: AssessSurvivalInput,
-): AssessSurvivalResult {
+): Steps<AssessSurvivalResult> {
   const { tree, buildPlan, catalog } = input;
   const { context, slots } = buildSlotProfiles(buildPlan, catalog, tree);
   const curatedBuild: CuratedBuild = {
@@ -490,9 +496,11 @@ export function assessSurvival(
   const fits = new Map<number, SurvivalFit>();
   const rankedEntries: RankedSurvivalEntry[] = [];
 
+  yield;
   for (const rawNode of tree.dataset.nodes) {
     if (rawNode.kind !== "notable" && rawNode.kind !== "keystone") continue;
     if (rawNode.ascendancyName) continue;
+    yield;
 
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
     const unlockCond = evaluateNodeUnlockCondition(node, context);

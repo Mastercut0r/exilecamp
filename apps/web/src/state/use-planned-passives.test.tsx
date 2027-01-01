@@ -26,19 +26,43 @@ const withClaw = setPassiveMark(REFERENCE_WOLF_BUILD, FROZEN_CLAW, "must");
 let host: HTMLElement;
 let root: Root;
 let result: PlannedPassiveBonuses | undefined;
+/** Results of all renders since the start of the test. */
+let results: (PlannedPassiveBonuses | undefined)[];
+let taskCount: number;
+let openTasks: number;
 
 function Harness({ build, isNeeded }: { readonly build: BuildPlan; readonly isNeeded: boolean }) {
   result = usePlannedPassives(build, catalog, isNeeded, loadTree);
+  results.push(result);
   return null;
 }
 async function render(build: BuildPlan, isNeeded = true) {
   await act(async () => root.render(<Harness build={build} isNeeded={isNeeded} />));
-  await act(() => new Promise((done) => setTimeout(done, 10)));
+  await act(async () => {
+    do await new Promise((done) => setTimeout(done, 1));
+    while (openTasks > 0);
+  });
 }
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   loadTree.mockClear();
+  results = [];
+  taskCount = 0;
+  openTasks = 0;
+  vi.stubGlobal("scheduler", {
+    postTask: (task: () => unknown, { signal }: { signal: AbortSignal }) => {
+      taskCount++;
+      openTasks++;
+      return new Promise<void>((resolve) =>
+        setTimeout(async () => {
+          if (!signal.aborted) await task();
+          openTasks--;
+          resolve();
+        }),
+      );
+    },
+  });
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -105,6 +129,39 @@ describe("usePlannedPassives (#287)", () => {
     expect(result?.gains).toEqual([]);
     await render(setPassiveMark(withClaw, FROZEN_CLAW, null));
     expect(result).toBeUndefined();
+  });
+
+  it("calculates in several tasks and keeps the last result meanwhile (#423)", async () => {
+    await render(withClaw);
+    expect(taskCount).toBeGreaterThan(2);
+    const first = result;
+    results = [];
+    await render(setPassiveMark(withClaw, idOf("Temporal Mastery"), "must"));
+    expect(result?.uptime).toHaveLength(1);
+    // Never a state without bonuses in between.
+    expect(new Set(results)).toEqual(new Set([first, result]));
+  });
+
+  it("never shows the result of another build (#423)", async () => {
+    const other = {
+      ...setPassiveMark(REFERENCE_WOLF_BUILD, idOf("Temporal Mastery"), "must"),
+      id: "other",
+    };
+    await render(withClaw);
+    results = [];
+    await render(other);
+    expect(results[0]).toBeUndefined();
+    expect(results.every((entry) => !entry || entry.gains.length === 0)).toBe(true);
+    expect(result?.uptime).toHaveLength(1);
+
+    // Switch while the calculation is still running.
+    await act(async () =>
+      root.render(<Harness build={setPassivePointLimit(other, 1)} isNeeded />),
+    );
+    results = [];
+    await render(withClaw);
+    expect(results.every((entry) => !entry || entry.uptime.length === 0)).toBe(true);
+    expect(result?.gains).toHaveLength(1);
   });
 
   it("rates without the tree when it cannot be loaded", async () => {
