@@ -2502,6 +2502,60 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
     expect(buildTargetSkillProfile(skill(id), "main").hasPhysicalHit).toBe(expected);
   });
 
+  it("recommends bonuses for distance only where the skill hits (#378)", () => {
+    const family = (skillId: string, gemFamily: string) =>
+      exploreCompatibleSupports(skill(skillId), "payoff", SUPPORTS_DATA.supports).groups.find(
+        (group) => group.gemFamily === gemFamily,
+      )!;
+    for (const [skillId, gemFamily, code] of [
+      // Its Ice Fragments fly far, but burst out of the enemy next to you.
+      ["WolfShred", "Longshot", "farRangeOnMeleeTarget"],
+      ["BearMaul", "Longshot", "farRangeOnMeleeTarget"],
+      ["Boneshatter", "Longshot", "farRangeOnMeleeTarget"],
+      ["WolfPounce", "Longshot", "farRangeOnMeleeTarget"],
+      ["LightningArrow", "Close Combat", "closeRangeOnRangedTarget"],
+      ["GlacialBolt", "Close Combat", "closeRangeOnRangedTarget"],
+    ] as const) {
+      const group = family(skillId, gemFamily);
+      expect(group.categories, skillId).not.toContain("recommended");
+      expect(group.categories, skillId).toContain("damage");
+      for (const { gain, primaryRankingReason } of group.variants) {
+        expect(gain.gainClass, skillId).toBe("none");
+        expect(primaryRankingReason?.code, skillId).toBe(code);
+      }
+    }
+    for (const [skillId, gemFamily] of [
+      ["WolfShred", "Close Combat"],
+      ["LightningArrow", "Longshot"],
+      // Near and far.
+      ["FallingThunder", "Longshot"],
+      ["FallingThunder", "Close Combat"],
+      ["Earthshatter", "Longshot"],
+      ["Earthshatter", "Close Combat"],
+      ["WhirlingBlades", "Close Combat"],
+    ] as const) {
+      const group = family(skillId, gemFamily);
+      expect(group.categories, `${skillId} ${gemFamily}`).toContain("recommended");
+      expect(group.variants.at(-1)!.gain.gainClass, `${skillId} ${gemFamily}`).toBe("high");
+    }
+  });
+
+  it("knows the melee attacks that also hit distant enemies (#378)", () => {
+    const names = SKILLS_DATA.skills.flatMap((entry) => {
+      const { isPurePrimaryMelee, isPrimaryAttack, reach } = buildTargetSkillProfile(entry, "main");
+      return isPurePrimaryMelee && isPrimaryAttack && reach === undefined ? [entry.name] : [];
+    });
+    expect(names.sort()).toEqual([
+      "Anchor Drop", "Blade Plunge", "Bonespear Field", "Conduit of the Stormy Seas",
+      "Cross Slash", "Earthrend", "Earthshatter", "Elemental Sundering",
+      "Fangs of Agnar", "Forge Hammer", "Forge of the Molten One", "Fury of the Mountain",
+      "Glacial Cascade", "Guillotine", "Hammer of the Gods", "Hollow Form",
+      "Impaling Blade", "Molten Forge", "Shield Wall", "Spearfield",
+      "Storm Wave", "Sunder", "Tempest of the Snowy Peaks", "Volcanic Fissure",
+      "Wave of Frost", "Wind Blast", "Wind Serpent's Fury", "Wing Blast",
+    ]);
+  });
+
   it("lets Armour Break II and III fill a missing Armour Break on weapon attacks (#379)", () => {
     const fills = (skillId: string, supportId: string) =>
       explore(skill(skillId), { missingMechanics: ["ArmourBreak"] })

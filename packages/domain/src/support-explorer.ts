@@ -3038,6 +3038,12 @@ function scoreSupportForTarget(
   // 6. Relative gain of the skill in the areas this role cares about (#231)
   const gemSkill =
     target.targetKind === "socketed" ? target.skill : ctx.mainTarget.skill;
+  // A secondary skill starts from where the main skill hits, e.g. Shred's Ice
+  // Fragments burst out of the enemy in front of the player.
+  const reaches = [
+    target.reach,
+    ...(target.targetKind === "secondary" ? [ctx.mainTarget.reach] : []),
+  ];
   const { gain, points } = evaluateSupportGain({
     support,
     signals,
@@ -3059,6 +3065,9 @@ function scoreSupportForTarget(
       hasBlockingConflict ||
       reasons.some(({ code }) => code === "unprovenSelfTriggerMechanic"),
     hasUnmetCondition: unmetExplicitTargetState > 0 || unmetImplicitTargetState > 0,
+    isOutOfBonusRange:
+      (signals.hasFarRangeDamage && reaches.includes("near")) ||
+      (signals.hasCloseRangeDamage && reaches.includes("far")),
   });
   score += points;
 

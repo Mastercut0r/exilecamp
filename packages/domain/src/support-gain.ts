@@ -20,6 +20,7 @@ import {
   type TargetSkillProfile,
 } from "./support-ranking.js";
 import { getKillExplosion } from "./kill-explosions.js";
+import { isDistanceDamageStat } from "./support-effects.js";
 import {
   isAilmentOrStunBuildupStat,
   isConditionalContribution,
@@ -452,6 +453,8 @@ export interface SupportGainContext {
   readonly hasUnprovenTrigger: boolean;
   /** The support needs a state or resource that nothing in the build provides. */
   readonly hasUnmetCondition: boolean;
+  /** The skill hits where the support's bonus for near or distant enemies is zero. */
+  readonly isOutOfBonusRange: boolean;
   /** Extra damage the skill already has without the support. */
   readonly gainSources: readonly DamageGainSource[];
   /** Increased damage that all attacks get from the tree, in percent. */
@@ -793,6 +796,10 @@ function estimateAreaGains(context: SupportGainContext): SupportAreaGain[] {
       !isAilmentOrStunBuildupStat(statId)
     ) {
       if (statId && SPELL_DAMAGE_STAT_RE.test(statId) && !target.isPrimarySpell) {
+        gains.push({ area: "damage", reason: "conditionalDamage", percent: 0 });
+        continue;
+      }
+      if (context.isOutOfBonusRange && statId && isDistanceDamageStat(statId)) {
         gains.push({ area: "damage", reason: "conditionalDamage", percent: 0 });
         continue;
       }
