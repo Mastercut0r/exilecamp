@@ -34,7 +34,10 @@ import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { SkillSocketBar } from "./SkillSocketBar";
-import { SocketMechanicsSummaryBar } from "./SocketMechanicsSummaryBar";
+import {
+  resolveSupportDisplayName,
+  SocketMechanicsSummaryBar,
+} from "./SocketMechanicsSummaryBar";
 import { VariantRadarChart } from "./VariantRadarChart";
 import {
   Button,
@@ -701,7 +704,7 @@ function VariantComparisonCard({
   const resolvedFeelNotes = evaluation.speedFeel.feelNotes
     .map((note) => ({
       supportId: note.supportId,
-      supportName: note.supportName,
+      supportName: resolveSupportDisplayName(note, supportsById, locale),
       text:
         resolveLocalizedText(note.feelSummary, locale) ??
         resolveLocalizedText(note.curatedNotes, locale),
@@ -969,7 +972,7 @@ function VariantComparisonCard({
                   <li key={conflict.supportId}>
                     •{" "}
                     <strong className="text-ink-primary">
-                      {conflict.supportName}
+                      {resolveSupportDisplayName(conflict, supportsById, locale)}
                     </strong>{" "}
                     → {targets}
                   </li>
@@ -1034,7 +1037,7 @@ function VariantComparisonCard({
                           >
                             <span className="min-w-0">
                               <strong className="text-ink-primary">
-                                {entry.supportName}:
+                                {resolveSupportDisplayName(entry, supportsById, locale)}:
                               </strong>{" "}
                               <ScalingGlossaryBadge
                                 glossaryKey={resolveFactorContributionGlossaryKey(
@@ -1054,7 +1057,7 @@ function VariantComparisonCard({
                               )}
                               {entry.isConditional && (
                                 <span className="ml-1 rounded-[var(--radius-chip)] bg-accent-brass/[0.15] px-1.5 text-[11px] text-accent-brass-bright">
-                                  cond.
+                                  {messages.socketSummary.conditionalBadge}
                                 </span>
                               )}
                             </span>
@@ -1084,7 +1087,7 @@ function VariantComparisonCard({
                             <div className="flex items-start justify-between gap-2">
                               <span className="min-w-0">
                                 <strong className="text-ink-primary">
-                                  {bonus.supportName}:
+                                  {resolveSupportDisplayName(bonus, supportsById, locale)}:
                                 </strong>{" "}
                                 <ScalingGlossaryBadge
                                   glossaryKey="moreDamage"
@@ -1128,7 +1131,7 @@ function VariantComparisonCard({
                               <li key={`${note.supportId}-${idx}`}>
                                 •{" "}
                                 <strong className="text-ink-primary">
-                                  {note.supportName}:
+                                  {resolveSupportDisplayName(note, supportsById, locale)}:
                                 </strong>{" "}
                                 <ScalingGlossaryBadge
                                   glossaryKey={resolveEffectGlossaryKey(note)}
@@ -1297,7 +1300,7 @@ function VariantComparisonCard({
                           <li key={`${drawback.supportId}-${idx}`}>
                             •{" "}
                             <span className="text-ink-secondary">
-                              {drawback.supportName}:
+                              {resolveSupportDisplayName(drawback, supportsById, locale)}:
                             </span>{" "}
                             <ScalingGlossaryBadge
                               glossaryKey={resolveDrawbackGlossaryKey(drawback)}

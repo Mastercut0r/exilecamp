@@ -57,8 +57,8 @@ function getBucketTriggerTone(bucket: MechanicSummaryBucket): InfoTriggerTone {
   return "neutral";
 }
 
-function resolveSupportDisplayName(
-  contributor: MechanicSummaryContributor,
+export function resolveSupportDisplayName(
+  contributor: Pick<MechanicSummaryContributor, "supportId" | "supportName">,
   supportsById: ReadonlyMap<string, SupportDefinition>,
   locale: SupportedLocale,
 ): string {

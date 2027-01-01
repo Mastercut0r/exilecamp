@@ -861,11 +861,10 @@ describe("SupportVariantComparisonPanel", () => {
         onUpdateSlotSupports={() => {}}
       />,
     );
-    const escapedLineageName = lineageSupport.name.replace(/'/g, "&#x27;");
     expect(lineageHtml).toContain('data-testid="variant-lineage-build-conflicts-var-a"');
     expect(lineageHtml).toContain("Bereits in anderem Slot aktiv:");
-    expect(lineageHtml).toContain(escapedLineageName);
-    expect(lineageHtml).not.toContain(`>${regularTier1.name}</strong> →`);
+    expect(lineageHtml).toContain(`>${lineageSupport.localizedName.de}</strong> →`);
+    expect(lineageHtml).not.toContain(`>${regularTier1.localizedName.de}</strong> →`);
   });
 
   it("shows a bonus for distance the skill cannot use as 0% with the reason (#394)", () => {
