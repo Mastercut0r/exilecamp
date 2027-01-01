@@ -3636,13 +3636,13 @@ passives:
     requires: [[mechanic.Rage]]
     fitsWhen:
       en: "You have a skill that spends Rage."
-      de: "Du hast einen Skill, der Rage verbraucht."
+      de: "Du hast einen Skill, der Rausch verbraucht."
     needs:
       en: "A skill that spends Rage. The regeneration only starts once you have spent some."
-      de: "Einen Skill, der Rage verbraucht. Erst dadurch regenerierst du neue."
+      de: "Einen Skill, der Rausch verbraucht. Erst dadurch regenerierst du neuen."
     drawback:
       en: "Rage no longer increases your Attack damage."
-      de: "Rage erhöht deinen Angriffsschaden nicht mehr."
+      de: "Rausch erhöht deinen Angriffsschaden nicht mehr."
     sources: ["keyword:Rage"]
   - nodeId: 39935
     name: Necromantic Talisman
