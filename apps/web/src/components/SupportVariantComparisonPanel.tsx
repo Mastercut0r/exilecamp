@@ -27,7 +27,7 @@ import {
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
-import { getChangedGainText } from "../i18n/support-gain";
+import { getChangedGainText, getCoveredText } from "../i18n/support-gain";
 import { getSupportLabel } from "../i18n/support-labels";
 import { formatSupportRankingReason } from "../i18n/support-ranking-reasons";
 import { SKILL_LEVEL_INDEX } from "../skill-level-index";
@@ -719,10 +719,14 @@ function VariantComparisonCard({
   const hasFeelOrComfort =
     resolvedFeelNotes.length > 0 ||
     evaluation.speedFeel.comfortEffects.length > 0;
+  const hasCovered = evaluation.coveredSupports.length > 0;
   const hasDrawbacks = evaluation.costsAndTradeoffs.drawbacks.length > 0;
   const hasInspectableDetails =
     evaluation.supportIds.length > 0 &&
-    (hasDamageDetails || hasFeelOrComfort || hasDrawbacks);
+    (hasDamageDetails ||
+      hasFeelOrComfort ||
+      hasDrawbacks ||
+      hasCovered);
 
   // Editing status ALWAYS owns the outer antique-brass accent frame (browser-tab metaphor)
   // while Macro-Active lives cleanly in the card header (hidden when only 1 variant exists).
@@ -1158,10 +1162,28 @@ function VariantComparisonCard({
                   </div>
                 )}
 
+                {hasCovered && (
+                  <ul
+                    data-testid={`variant-covered-supports-${evaluation.variantId}`}
+                    className={`space-y-1 text-ink-secondary ${
+                      hasDamageDetails ? "border-t border-border-hairline pt-2" : ""
+                    }`}
+                  >
+                    {evaluation.coveredSupports.map((covered) => (
+                      <li key={covered.supportId} className="leading-snug">
+                        <strong className="text-ink-primary">
+                          {resolveSupportDisplayName(covered, supportsById, locale)}:
+                        </strong>{" "}
+                        {getCoveredText(covered.coveredBy, locale)}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
                 {hasFeelOrComfort && (
                   <div
                     className={`space-y-1 ${
-                      hasDamageDetails
+                      hasDamageDetails || hasCovered
                         ? "border-t border-border-hairline pt-2"
                         : ""
                     }`}
@@ -1287,7 +1309,7 @@ function VariantComparisonCard({
                 {hasDrawbacks && (
                   <div
                     className={`space-y-1 ${
-                      hasDamageDetails || hasFeelOrComfort
+                      hasDamageDetails || hasCovered || hasFeelOrComfort
                         ? "border-t border-border-hairline pt-2"
                         : ""
                     }`}

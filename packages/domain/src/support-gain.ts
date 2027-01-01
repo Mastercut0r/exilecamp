@@ -116,6 +116,8 @@ export interface SupportGain {
   /** Area that matters most for the chosen role. Absent for `none`. */
   readonly primary?: SupportAreaGain;
   readonly areas: readonly SupportAreaGain[];
+  /** Skills of the build that already do most of what the support does, see `build-effects.ts`. */
+  readonly coveredBy?: readonly LocalizedText[];
 }
 
 type AreaWeights = Readonly<Record<SupportGainArea, number>>;
@@ -141,6 +143,12 @@ const DAMAGE_BUFF_WEIGHTS: AreaWeights = {
 const SECONDARY_SKILL_SHARE = 0.6;
 /** Middle between no and every extra hit finding a target. */
 const HALF = 0.5;
+/**
+ * What is left of an effect that another one covers. Both happen on the same kill, so the support
+ * adds damage, but reaches no enemy that is not already hit. That damage only counts for enemies
+ * that survive the other effect: between nothing and the full value.
+ */
+const COVERED_SHARE = HALF;
 /** Effects that depend on a condition do not apply all the time. */
 const CONDITIONAL_SHARE = 0.8;
 /** Low Life covers only the last 35% of a life bar. */
@@ -1114,9 +1122,11 @@ export function evaluateSupportGain(
   context: SupportGainContext & {
     /** The gem's main skill, which defines the purpose of its secondary skills. */
     readonly gemSkill: SkillDefinition;
+    /** Names of the effects from `findCoveringEffects`. */
+    readonly coveredBy?: readonly LocalizedText[];
   },
 ): { readonly gain: SupportGain; readonly points: number } {
-  const { role, gemSkill, target } = context;
+  const { role, gemSkill, target, coveredBy = [] } = context;
   const isPureDamageBuff =
     amplifiesOwnDamage(gemSkill) && !gemSkill.skillTypes.includes("Hit");
   const weights =
@@ -1155,7 +1165,11 @@ export function evaluateSupportGain(
       gainClass,
       primary: best.gain,
       areas: ranked.map(({ gain }) => gain),
+      ...(coveredBy.length > 0 ? { coveredBy } : {}),
     },
-    points: Math.round(best.points + Math.min(10, positive * 0.25) + negative),
+    points: Math.round(
+      (best.points + Math.min(10, positive * 0.25)) * (coveredBy.length > 0 ? COVERED_SHARE : 1) +
+        negative,
+    ),
   };
 }

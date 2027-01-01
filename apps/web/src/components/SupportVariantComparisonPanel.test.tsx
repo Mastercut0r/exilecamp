@@ -913,4 +913,43 @@ describe("SupportVariantComparisonPanel", () => {
     );
     expect(render("LightningArrow", "FarCombatSupportTwo", "de")).toBeUndefined();
   });
+  it("names the skill of the build that covers a support (#329)", () => {
+    const render = (locale: "de" | "en", otherSkillId: string) => {
+      const build = createEmptyBuildPlan({
+        id: "b-covered",
+        name: "Covered",
+        className: "Druid",
+        skillSlots: [
+          {
+            id: "slot-a",
+            role: "clear",
+            skillId: "WolfShred",
+            activeVariantId: "var-a",
+            variants: [{ id: "var-a", name: "Standard", supportIds: ["FrozenSpiteSupport"] }],
+          },
+          { id: "slot-b", role: "utility", skillId: otherSkillId, variants: [] },
+        ],
+      });
+      const html = renderToStaticMarkup(
+        <SupportExplorerWorkbench
+          build={build}
+          slot={build.skillSlots[0]!}
+          skill={TEST_SKILLS_BY_ID.get("WolfShred")!}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
+          locale={locale}
+          messages={getUiMessages(locale)}
+          onBackToMacroBoard={() => {}}
+          onSelectSlot={() => {}}
+          onUpdateSlotSupports={() => {}}
+        />,
+      );
+      const start = html.indexOf('data-testid="variant-covered-supports-var-a"');
+      return start < 0 ? undefined : html.slice(start, html.indexOf("</ul>", start));
+    };
+
+    expect(render("de", "HeraldOfIce")).toContain("Herold des Eises deckt das weitgehend ab.");
+    expect(render("en", "HeraldOfIce")).toContain("Herald of Ice already covers most of this.");
+    expect(render("de", "HeraldOfThunder")).toBeUndefined();
+  });
 });

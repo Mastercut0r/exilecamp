@@ -1,3 +1,8 @@
+import {
+  collectBuildEffects,
+  findCoveringEffects,
+  type BuildEffect,
+} from "./build-effects.js";
 import { getKillExplosion, type KillExplosion } from "./kill-explosions.js";
 import {
   DEFAULT_SUPPORT_SOCKETS,
@@ -634,6 +639,7 @@ interface ScoringContext {
   readonly planTargets: readonly TargetSkillProfile[];
   /** Extra damage that buffs of other slots grant. */
   readonly buildGainBuffs: readonly GainBuff[];
+  readonly buildEffects: readonly BuildEffect[];
   readonly passives: PlannedPassiveBonuses | undefined;
   readonly currentSlotId: string | undefined;
 }
@@ -906,6 +912,17 @@ function buildScoringContext(
     freezeBuildupSources,
     planTargets,
     buildGainBuffs: collectBuildGainBuffs(buildContext, skillLevels),
+    buildEffects: collectBuildEffects(
+      buildContext && {
+        ...buildContext,
+        currentSlot: {
+          id: buildContext.currentSlotId,
+          supportIds: resolvedSocketedSupports.map(({ id }) => id),
+          socketedSkillIds: socketedActiveSkills.map(({ id }) => id),
+        },
+      },
+      supportsById,
+    ),
     passives: buildContext?.passives,
     currentSlotId: buildContext?.currentSlotId,
   };
@@ -2296,6 +2313,7 @@ function scoreSupportForTarget(
   target: TargetSkillProfile,
   ctx: ScoringContext,
   otherSameSlotDependencies: ReadonlySet<MechanicTag>,
+  coveredBy: readonly LocalizedText[],
 ): SupportTargetScoreResult {
   let score = 0;
   const reasons: SupportRankingReason[] = [];
@@ -3015,6 +3033,7 @@ function scoreSupportForTarget(
     target,
     role: ctx.role,
     gemSkill,
+    coveredBy,
     gainSources: readGainSources(
       gemSkill,
       target,
@@ -3353,6 +3372,12 @@ function scoreSupportForContext(
     targetFilter,
   );
 
+  const coveredBy = findCoveringEffects(
+    support,
+    eligibleTargets.map(({ skill }) => skill),
+    ctx.buildEffects,
+  ).map(({ source }) => source.name);
+
   let bestResult: SupportTargetScoreResult | undefined;
   // Any socketed skill may lose the state, not only the one that ranks the support.
   const passiveConflicts: SupportRankingReason[] = [];
@@ -3372,6 +3397,7 @@ function scoreSupportForContext(
       baselineTarget,
       ctx,
       otherSameSlotDependencies,
+      coveredBy,
     );
     const isExtraOfMainSkill =
       bestResult !== undefined &&
@@ -3426,6 +3452,7 @@ function scoreSupportForContext(
         baselineTarget,
         ctx,
         otherSameSlotDependencies,
+        coveredBy,
       );
     })();
   const fallback = grantsSkillIndependentBonus(support)
