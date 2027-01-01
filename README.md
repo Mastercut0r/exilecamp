@@ -39,9 +39,11 @@ Run `pnpm sync-data` once to cache RePoE's German gem and passive tree exports, 
 
 ## License
 
-The source code in this repository (`apps/`, `packages/`, `data/curated/`) is licensed under the [MIT License](LICENSE).
+Copyright (c) 2026–2027 Mastercut0r.
 
-Game data, text, and visual assets (`data/generated/`, `apps/web/public/passive-icons/`, and official gem icons) are **not** covered by the MIT License and remain the intellectual property of Grinding Gear Games.
+The source code in this repository (`apps/`, `packages/`, `data/curated/`) is licensed under the [GNU General Public License v3.0 (GPLv3)](LICENSE).
+
+Game data, text, and visual assets (`data/generated/`, `apps/web/public/passive-icons/`, and official gem icons) are **not** covered by the GPLv3 license and remain the intellectual property of Grinding Gear Games.
 
 ## Attribution & Disclaimer
 

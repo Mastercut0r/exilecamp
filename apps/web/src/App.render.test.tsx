@@ -54,7 +54,7 @@ describe("web UI render smoke checks", () => {
     expect(html).toContain("Druid");
     expect(html).toContain("Sorceress");
     expect(html).toContain("Grinding Gear Games");
-    expect(html).toContain("Source code: MIT License");
+    expect(html).toContain("Source code: GPLv3");
   });
 
   it("renders BuildProfileCard with active focus tags and German localization", () => {

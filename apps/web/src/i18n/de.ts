@@ -960,7 +960,7 @@ export const DE_MESSAGES: UiMessages = {
   footer: {
     disclaimer:
       "Nicht verbunden mit, unterstützt, gesponsert oder genehmigt von Grinding Gear Games. Path of Exile 2 sowie alle zugehörigen Inhalte und Assets sind Eigentum von Grinding Gear Games.",
-    licenseLabel: "Quellcode: MIT-Lizenz",
+    licenseLabel: "Quellcode: GPLv3",
     githubLabel: "GitHub",
   },
 };
