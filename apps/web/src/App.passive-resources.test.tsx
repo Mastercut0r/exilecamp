@@ -18,7 +18,7 @@ let host: HTMLElement;
 let root: Root;
 
 async function start(skillIds: readonly string[], nodeIds: number[], tab: string) {
-  const build = createEmptyBuildPlan({
+  const plan = createEmptyBuildPlan({
     id: "b-406",
     name: "Rage",
     className: "Druid",
@@ -29,7 +29,7 @@ async function start(skillIds: readonly string[], nodeIds: number[], tab: string
       variants: [],
     })),
   });
-  build.meta.importedNodeIds.push(...nodeIds);
+  const build = { ...plan, meta: { ...plan.meta, importedNodeIds: nodeIds } };
   localStorage.setItem(
     BUILDS_STORAGE_KEY,
     JSON.stringify({ schemaVersion: 1, activeBuildId: build.id, builds: [build] }),
