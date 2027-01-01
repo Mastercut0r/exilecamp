@@ -136,11 +136,11 @@ export const DE_MESSAGES: UiMessages = {
       focus: "Offensiver Fokus",
       treeSource: "Im importierten Baum",
       trigger: {
-        melee: "Nahkampftreffer erzeugen Wut.",
-        ignite: "Du erhältst Wut, wenn dein Treffer ein Ziel entzündet.",
-        totem: "Du erhältst Wut, wenn du ein Totem beschwörst.",
-        bleed: "Du erhältst Wut, wenn du einen blutenden Gegner tötest.",
-        hit: "Du erhältst Wut, wenn dich ein Gegner trifft.",
+        melee: "Nahkampftreffer erzeugen Rausch.",
+        ignite: "Du erhältst Rausch, wenn dein Treffer ein Ziel entzündet.",
+        totem: "Du erhältst Rausch, wenn du ein Totem beschwörst.",
+        bleed: "Du erhältst Rausch, wenn du einen blutenden Gegner tötest.",
+        hit: "Du erhältst Rausch, wenn dich ein Gegner trifft.",
         stun: "Eine schwere Betäubung eines seltenen oder einzigartigen Gegners gewährt eine Ausdauer-Ladung.",
         infusion: "Der Verbrauch einer elementaren Infusion gewährt eine Kraft-Ladung.",
       },
@@ -493,10 +493,10 @@ export const DE_MESSAGES: UiMessages = {
       coldInfusionNova: (skill, value) =>
         `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile, auch mit Kälteinfusion.`,
       rageGain: (skill, gain, attackSpeed) =>
-        `${skill} gewährt pro Nahkampftreffer bis zu ${gain} Wut. Am Maximum gibt es keine weitere Wut.` +
-        (attackSpeed ? ` Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um ${attackSpeed} % erhöht.` : ""),
+        `${skill} gewährt pro Nahkampftreffer bis zu ${gain} Rausch. Am Maximum gibt es keinen weiteren Rausch.` +
+        (attackSpeed ? ` Nur unter dem Rauschmaximum ist die Angriffsgeschwindigkeit um ${attackSpeed} % erhöht.` : ""),
       rageSpend: (skill, damage, cost, skipChance) =>
-        `Mit ${cost - 1} Wut oder weniger kein Bonus. Ab ${cost} Wut verursacht ${skill} ${damage} % mehr Schaden und verbraucht ${cost} Wut pro Einsatz, nicht pro Treffer.` +
+        `Mit ${cost - 1} Rausch oder weniger kein Bonus. Ab ${cost} Rausch verursacht ${skill} ${damage} % mehr Schaden und verbraucht ${cost} Rausch pro Einsatz, nicht pro Treffer.` +
         (skipChance ? ` Mit ${skipChance} % Chance entfällt der Verbrauch und der Bonus bleibt.` : ""),
       bleedingTarget: (skill, value) =>
         `${skill} verursacht nur gegen blutende Ziele ${value} % mehr physischen Nahkampfschaden. Eine bestehende Blutung genügt. Mit Blutlust kann ${skill} selbst keine Blutung verursachen.`,

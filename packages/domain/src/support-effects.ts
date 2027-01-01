@@ -33,7 +33,7 @@ export const SUPPORT_DESIRED_EFFECT_METADATA: Readonly<
     id: "rageGeneration",
     label: {
       en: "Generate Rage",
-      de: "Wut erzeugen",
+      de: "Rausch erzeugen",
     },
   },
   closeRangeDamage: {

@@ -33,12 +33,15 @@ export interface MechanicTaxonomyEntry {
    * or combo purpose (`en` baseline, `de` localized).
    */
   readonly summary: LocalizedText;
+  /** Former names in the app. The search still finds the mechanic by them, they are never shown. */
+  readonly searchAliases: readonly string[];
 }
 
 interface RawMechanicTaxonomyInput {
   readonly role: MechanicRole;
   readonly label: LocalizedText;
   readonly summary: LocalizedText;
+  readonly searchAliases?: readonly string[];
 }
 
 const RAW_MECHANIC_TAXONOMY: Readonly<
@@ -238,10 +241,11 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   Rage: {
     role: "hybridResource",
-    label: { en: "Rage", de: "Wut" },
+    label: { en: "Rage", de: "Rausch" },
+    searchAliases: ["Wut"],
     summary: {
       en: "Passively increases your Attack damage per stack and can also be spent by Rage payoffs.",
-      de: "Erhöht passiv deinen Angriffsschaden pro Stapel und kann zusätzlich von Wut-Payoffs ausgegeben werden.",
+      de: "Erhöht passiv deinen Angriffsschaden pro Stapel und kann zusätzlich von Rausch-Payoffs ausgegeben werden.",
     },
   },
   Shock: {
@@ -275,6 +279,7 @@ function buildTaxonomyRecord(): Readonly<
       expectsConsumer: raw.role === "comboPayoff",
       label: raw.label,
       summary: raw.summary,
+      searchAliases: raw.searchAliases ?? [],
     };
   }
   return result;

@@ -31,7 +31,7 @@ const MECHANIC_LABELS: Readonly<Record<MechanicTag, LocalizedText>> = {
   Pin: { en: "Pin", de: "Festnageln" },
   Poison: { en: "Poison", de: "Gift" },
   PowerCharge: { en: "Power Charge", de: "Kraft-Ladung" },
-  Rage: { en: "Rage", de: "Wut" },
+  Rage: { en: "Rage", de: "Rausch" },
   Shock: { en: "Shock", de: "Schock" },
   Stun: { en: "Stun", de: "Betäubung" },
 };

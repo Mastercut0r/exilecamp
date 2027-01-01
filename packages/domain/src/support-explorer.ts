@@ -1283,6 +1283,9 @@ function collectVariantMechanicStrings(
         const deLabel = normalizeSearchText(entry.label.de);
         if (deLabel) values.add(deLabel);
       }
+      for (const alias of entry.searchAliases) {
+        values.add(normalizeSearchText(alias));
+      }
     }
   }
   return [...values];

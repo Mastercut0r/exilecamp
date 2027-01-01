@@ -31,7 +31,7 @@ supports:
       de: "Extremer Speed-Boost bei starkem Schadensmalus – ideal für Utility- oder Setup-Skills."
     curatedNotes:
       en: "Pairs well with Rage generators like Maul or fast Freeze/Armour Break openers where hit DPS is secondary."
-      de: "Stark auf Rage-Generatoren wie Maul oder schnellen Freeze-/Armour-Break-Openern, bei denen direkter Schaden zweitrangig ist."
+      de: "Stark auf Rausch-Generatoren wie Maul oder schnellen Freeze-/Armour-Break-Openern, bei denen direkter Schaden zweitrangig ist."
 
   AftershockChanceSupport:
     intents:

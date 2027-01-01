@@ -93,7 +93,7 @@ export const SKILL_FOCUS_META: readonly SkillFocusMeta[] = [
     shortLabel: { en: "Setup", de: "Setup" },
     description: {
       en: "Skills that apply ailments, armour break, rage, or charges.",
-      de: "Skills, die Ailments, Rüstungsbruch, Wut oder Ladungen erzeugen.",
+      de: "Skills, die Ailments, Rüstungsbruch, Rausch oder Ladungen erzeugen.",
     },
   },
   {

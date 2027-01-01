@@ -225,7 +225,7 @@ export function describeSkillMechanicConsumption(
             severity: "optional",
             usageSummary: {
               en: "Optionally spends Rage to prolong channelling — works without Rage.",
-              de: "Kann optional Wut verbrauchen, um das Kanalisieren zu verlängern – funktioniert auch ohne Wut.",
+              de: "Kann optional Rausch verbrauchen, um das Kanalisieren zu verlängern – funktioniert auch ohne Rausch.",
             },
           };
         }
@@ -233,7 +233,7 @@ export function describeSkillMechanicConsumption(
           severity: "optional",
           usageSummary: {
             en: "Optionally spends Rage for enhanced area or extra effects — works without Rage.",
-            de: "Kann optional Wut für verstärkte Fläche oder Zusatzeffekte ausgeben – funktioniert auch ohne Wut.",
+            de: "Kann optional Rausch für verstärkte Fläche oder Zusatzeffekte ausgeben – funktioniert auch ohne Rausch.",
           },
         };
       }
@@ -443,7 +443,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Spends Rage to empower the buff and extend its duration.",
-            de: "Verbraucht Wut, um den Buff zu verstärken und seine Dauer zu verlängern.",
+            de: "Verbraucht Rausch, um den Buff zu verstärken und seine Dauer zu verlängern.",
           },
         };
       }
@@ -452,7 +452,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Consumes Rage to convert it into Frenzy Charges.",
-            de: "Verbraucht Wut und wandelt sie in Raserei-Ladungen um.",
+            de: "Verbraucht Rausch und wandelt ihn in Raserei-Ladungen um.",
           },
         };
       }
@@ -460,7 +460,7 @@ export function describeSkillMechanicConsumption(
         severity: "core",
         usageSummary: {
           en: "Consumes Rage to power up this skill's payoff damage or extra effects.",
-          de: "Verbraucht Wut, um den Payoff-Schaden oder zusätzliche Effekte dieses Skills zu verstärken.",
+          de: "Verbraucht Rausch, um den Payoff-Schaden oder zusätzliche Effekte dieses Skills zu verstärken.",
         },
       };
     case "Mark":
@@ -580,7 +580,7 @@ export function describeSupportMechanicConsumption(
   if (mechanic === "Rage") {
     if (/bypass.*cooldown/i.test(desc)) {
       const costEn = rageCost !== undefined ? `${rageCost} Rage` : "Rage";
-      const costDe = rageCost !== undefined ? `${rageCost} Wut` : "Wut";
+      const costDe = rageCost !== undefined ? `${rageCost} Rausch` : "Rausch";
       return {
         severity: "core",
         usageSummary: {
@@ -591,12 +591,12 @@ export function describeSupportMechanicConsumption(
     }
     if (moreDamageValue !== undefined) {
       const costEn = rageCost !== undefined ? `${rageCost} Rage` : "Rage";
-      const costDe = rageCost !== undefined ? `${rageCost} Wut` : "Wut";
+      const costDe = rageCost !== undefined ? `${rageCost} Rausch` : "Rausch";
       return {
         severity: "core",
         usageSummary: {
           en: `Spends ${costEn} for +${moreDamageValue}% more Damage (no bonus without enough Rage).`,
-          de: `Verbraucht ${costDe} für +${moreDamageValue} % More Damage (ohne genug Wut kein Bonus).`,
+          de: `Verbraucht ${costDe} für +${moreDamageValue} % More Damage (ohne genug Rausch kein Bonus).`,
         },
       };
     }
@@ -605,7 +605,7 @@ export function describeSupportMechanicConsumption(
         severity: "core",
         usageSummary: {
           en: "Requires spending Rage elsewhere to build a buff that grants Rage on use.",
-          de: "Erfordert Wut-Verbrauch durch einen anderen Skill, um einen Buff für zusätzliche Wut aufzubauen.",
+          de: "Erfordert Rausch-Verbrauch durch einen anderen Skill, um einen Buff für zusätzlichen Rausch aufzubauen.",
         },
       };
     }
@@ -929,7 +929,7 @@ export function describeSupportMechanicProduction(
   if (/on spending rage/i.test(desc)) {
     return {
       en: `Grants ${targetEn} after spending Rage with another skill.`,
-      de: `Gewährt ${targetDeAcc}, nachdem ein anderer Skill Wut verbraucht hat.`,
+      de: `Gewährt ${targetDeAcc}, nachdem ein anderer Skill Rausch verbraucht hat.`,
     };
   }
   if (/shapeshift/i.test(desc)) {
