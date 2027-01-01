@@ -690,7 +690,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Boosts ${describeTopics(topics, locale)}. Your skills ${byCount(topics, "do not use it", "use neither", "use none of them")}.`,
   "verdict.unusedMechanics": ({ topics = "" }, { locale }) =>
     locale === "de"
-      ? `Baut auf ${describeTopics(topics, locale)} auf. Keiner deiner Skills ist darauf ausgelegt.`
+      ? `Setzt auf ${describeTopics(topics, locale)}. Keiner deiner Skills ist darauf ausgelegt.`
       : `Builds on ${describeTopics(topics, locale)}. None of your skills is built for it.`,
   "verdict.unusedSkills": ({ topics = "" }, { locale }) =>
     locale === "de"
@@ -698,7 +698,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Boosts ${describeTopics(topics, locale)}. Your build has ${byCount(topics, "none", "neither", "none of them")}.`,
   "verdict.usableTopics": ({ topics = "" }, { locale }) =>
     locale === "de"
-      ? `Baut auf ${describeTopics(topics, locale)} auf. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
+      ? `Setzt auf ${describeTopics(topics, locale)}. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
       : `Builds on ${describeTopics(topics, locale)}. That is part of your build, but the planner cannot tell yet whether and how much it helps.`,
   "verdict.unratedUtility": ({ utilities = "" }, { locale }) => {
     const labels = joinList(
