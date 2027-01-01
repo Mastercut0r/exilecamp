@@ -790,7 +790,7 @@ export function describeSupportMechanicProduction(
     if (mechanic === "Exposure") {
       return {
         en: "Inflicts Cold Exposure when Freezing enemies.",
-        de: "Verursacht Kälte-Exposure beim Einfrieren von Gegnern.",
+        de: "Verursacht Kälte-Anfälligkeit beim Einfrieren von Gegnern.",
       };
     }
     if (mechanic === "Chill") {
@@ -814,7 +814,7 @@ export function describeSupportMechanicProduction(
     if (mechanic === "Exposure") {
       return {
         en: "Inflicts Fire Exposure when Igniting enemies.",
-        de: "Verursacht Feuer-Exposure beim Entzünden von Gegnern.",
+        de: "Verursacht Feuer-Anfälligkeit beim Entzünden von Gegnern.",
       };
     }
     return {
@@ -826,7 +826,7 @@ export function describeSupportMechanicProduction(
     if (mechanic === "Exposure") {
       return {
         en: "Inflicts Lightning Exposure when Shocking enemies.",
-        de: "Verursacht Blitz-Exposure beim Schocken von Gegnern.",
+        de: "Verursacht Blitz-Anfälligkeit beim Schocken von Gegnern.",
       };
     }
     return {
@@ -843,7 +843,7 @@ export function describeSupportMechanicProduction(
   if (triggers.includes("Pin")) {
     return {
       en: `Applies ${targetEn} against Pinned targets.`,
-      de: `Erzeugt ${targetDeAcc} bei festgenagelten Zielen.`,
+      de: `Erzeugt ${targetDeAcc} bei festgesetzten Zielen.`,
     };
   }
   if (triggers.includes("Poison")) {

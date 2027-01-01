@@ -46,6 +46,13 @@ describe("names of mechanics in searches (#409)", () => {
       "energie-ladung",
       "kraft-ladung",
     ]);
+    expect(getMechanicSearchTerms("Pin")).toEqual(["pin", "pin", "festsetzen", "festnageln"]);
+    expect(getMechanicSearchTerms("Hinder")).toEqual([
+      "hinder",
+      "hinder",
+      "lähmen",
+      "behinderung",
+    ]);
   });
 
   it("matches German names from the start of a word", () => {

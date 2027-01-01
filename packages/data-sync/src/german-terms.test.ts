@@ -11,6 +11,8 @@ const WRONG_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[
   { term: "Widerstands-Ladung", pattern: /ausdauer-?(?:ladung|[ ,])/i },
   { term: "Energie-Ladung", pattern: /kraft-(?:ladung|[ ,])|kraftladung/i },
   { term: "Gefährte", pattern: /begleiter/i },
+  { term: "Festsetzen", pattern: /festnagel|festgenagel|\bnagel\w*\b.*\bfest\b/i },
+  { term: "Lähmen", pattern: /behinder/i },
 ];
 
 /** The same for German texts that keep the English name. */
@@ -21,6 +23,9 @@ const ENGLISH_TERMS: readonly { readonly term: string; readonly pattern: RegExp 
   { term: "Gefährte", pattern: /\bcompanions?\b/i },
   { term: "Götze", pattern: /\bidole?[ns]?\b/i },
   { term: "Wille", pattern: /\bspirits?\b/i },
+  { term: "Anfälligkeit", pattern: /\bexposures?\b/i },
+  { term: "Festsetzen", pattern: /\bpin(?:ned|ning|s)?\b/i },
+  { term: "Lähmen", pattern: /\bhinder(?:ed|ing|s)?\b/i },
 ];
 
 const STRING = String.raw`(["'\`])((?:\\.|(?!\1)[^\\])*)\1`;
@@ -70,7 +75,7 @@ function findLines(
   );
 }
 
-describe("German terms match the game (#380, #400, #424)", () => {
+describe("German terms match the game (#380, #400, #419, #424)", () => {
   const sourceFiles = [
     ...listSourceFiles("apps/web/src"),
     ...listSourceFiles("packages/domain/src"),

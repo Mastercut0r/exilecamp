@@ -106,7 +106,7 @@ describe("passive planner texts", () => {
       ],
     } as const;
     expect(describeEnemyState(several, ["X", "Y"], names, "de")).toBe(
-      "„Y“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Heulen (Einfrieren) sowie Falle (Festnageln).",
+      "„Y“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Heulen (Einfrieren) sowie Falle (Festsetzen).",
     );
     // The mechanic would only repeat the state.
     expect(

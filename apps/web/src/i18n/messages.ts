@@ -28,18 +28,18 @@ export function findingReason(
     de ? `Hauptstil ist ${primary}.` : `Primary style is ${primary}.`,
     reason,
     plan.frostBombOption && !plan.setupPlanned && (de
-      ? "Katalogoption · Frost Bomb kann Elemental Exposure auslösen."
+      ? "Katalogoption · Frost Bomb kann elementare Anfälligkeit verursachen."
       : "Catalog option for an Elemental Exposure setup is Frost Bomb."),
     plan.setupPlanned && !linked && (de
       ? "Frost Bomb ist eingeplant. Ein passender elementarer Angriff fehlt."
       : "Frost Bomb is planned. A matching elemental attack is missing."),
-    trigger && (de ? `Der aktive Exposure-Support erfordert ${trigger}.` : `The active Exposure support requires ${trigger}.`),
+    trigger && (de ? `Der aktive Support für Anfälligkeit erfordert ${trigger}.` : `The active Exposure support requires ${trigger}.`),
     plan.talisman ? (de
       ? "Für ein manuelles Setup in Menschengestalt auf ein passendes Waffenset ohne Talisman wechseln, dann zum Talisman zurück."
       : "For a manual human-form setup, switch to a compatible weapon set without a Talisman, then back to the Talisman.")
       : (de ? "Waffenanforderungen beider Skills prüfen." : "Check both skills’ weapon requirements."),
     plan.setupPlanned && (de
-      ? "Ungeprüft bleiben Ausrüstung, Gegnerstufe und Treffer während der Exposure nach einem Puls."
+      ? "Ungeprüft bleiben Ausrüstung, Gegnerstufe und Treffer während der Anfälligkeit nach einem Puls."
       : "Gear, enemy level and hitting during Exposure after a pulse remain unchecked."),
     !linked && !plan.setupPlanned && (de
       ? "Zwei Schadenspfade können zusätzliche Investitionen erfordern."
