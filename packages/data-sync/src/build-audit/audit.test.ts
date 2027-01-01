@@ -1,15 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { auditBuilds, compareAudits, highlights } from "./audit.js";
+import { runAuditCli } from "./audit-cli.js";
 import sample from "./fixtures/sample.json";
 import { sampleManifestSchema } from "./schema.js";
-
-// `--import tsx` is resolved from the working directory.
-const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 
 function fixture() {
   const manifest = sampleManifestSchema.parse(sample);
@@ -111,31 +107,36 @@ describe("offline build audit", () => {
     expect(() => compareAudits(auditBuilds(sample), {})).toThrow();
   });
 
-  it("fails safely for empty data, decoder errors and violated expectations", () => {
+  it("fails safely for empty data, decoder errors and violated expectations", async () => {
     const dir = mkdtempSync(join(tmpdir(), "audit-"));
     try {
       const input = join(dir, "input.json");
       const output = join(dir, "report.json");
       const checks = join(dir, "checks.json");
-      const cli = fileURLToPath(new URL("./audit-cli.ts", import.meta.url));
-      const run = (...args: string[]) => spawnSync(process.execPath,
-        ["--import", "tsx", cli, input, output, ...args], { cwd: packageDir, encoding: "utf8" });
+      const run = async (outPath: string, ...args: string[]) => {
+        let stdout = "";
+        let stderr = "";
+        const status = await runAuditCli([input, outPath, ...args], {
+          stdout: (chunk) => { stdout += chunk; },
+          stderr: (chunk) => { stderr += chunk; },
+        });
+        return { status, stdout, stderr };
+      };
       writeFileSync(input, JSON.stringify({ schemaVersion: 1, cases: [] }));
-      expect(run().status).toBe(1);
+      expect((await run(output)).status).toBe(1);
       writeFileSync(input, JSON.stringify(sample));
       writeFileSync(checks, JSON.stringify([{ caseId, active: 0 }]));
-      expect(run("--expect", checks).status).toBe(6);
+      expect((await run(output, "--expect", checks)).status).toBe(6);
       const { source, league, patch, snapshot } = sample.cases[0]!;
       writeFileSync(input, JSON.stringify({ schemaVersion: 1, cases: [
         { schemaVersion: 1, caseId, source, league, patch, snapshot, code: "invalid!" },
       ] }));
       const failed = join(dir, "failed.json");
-      const result = spawnSync(process.execPath, ["--import", "tsx", cli, input, failed], { cwd: packageDir, encoding: "utf8" });
+      const result = await run(failed);
       expect(result.status).toBe(5);
       expect(result.stdout + result.stderr + readFileSync(failed, "utf8")).not.toContain("invalid!");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    // Starting Node processes takes many times longer on a busy machine.
-  }, 60_000);
+  });
 });

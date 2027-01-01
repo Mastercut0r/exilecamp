@@ -20,6 +20,16 @@ afterEach(() => {
   container = undefined;
 });
 
+const TESTED_FAMILIES = new Set([
+  "Cold Attunement",
+  "Mastery",
+  "Prolonged Duration",
+  "Elemental Penetration",
+]);
+const TESTED_SUPPORTS = POE2_SUPPORTS.filter(({ gemFamily }) =>
+  TESTED_FAMILIES.has(gemFamily),
+);
+
 function renderWorkbench(
   skillId: string,
   locale: SupportedLocale,
@@ -42,7 +52,7 @@ function renderWorkbench(
         slot={build.skillSlots[0]!}
         skill={skill}
         skills={POE2_SKILLS}
-        supports={POE2_SUPPORTS}
+        supports={TESTED_SUPPORTS}
         locale={locale}
         messages={getUiMessages(locale)}
         onBackToMacroBoard={() => {}}

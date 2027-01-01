@@ -43,6 +43,16 @@ const BUILD: BuildPlan = {
 const tree = buildPassiveTreeIndex(POE2_TREE);
 const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
 const discovery = discoverPassives(tree, BUILD, catalog);
+const discoveryByTags = new Map([[BUILD.focusTags.join(","), discovery]]);
+function discoverForTags(focusTags: readonly string[]) {
+  const key = focusTags.join(",");
+  let cached = discoveryByTags.get(key);
+  if (!cached) {
+    cached = discoverPassives(tree, { ...BUILD, focusTags }, catalog);
+    discoveryByTags.set(key, cached);
+  }
+  return cached;
+}
 const armour = discovery.survivalNodeIds.filter((nodeId) => {
   const fit = discovery.survival.get(nodeId)!;
   return (
@@ -77,10 +87,7 @@ const noop = () => {};
 function RouteSection({ build }: { readonly build: BuildPlan }) {
   const { focusTags } = build;
   const marks = build.passivePlan!.marks;
-  const shown = useMemo(
-    () => discoverPassives(tree, { ...BUILD, focusTags }, catalog),
-    [focusTags],
-  );
+  const shown = useMemo(() => discoverForTags(focusTags), [focusTags]);
   const { coverage, gap } = useMemo(() => {
     const marked = marks.map((mark) => mark.nodeId);
     const result = evaluateSurvivalCoverage(

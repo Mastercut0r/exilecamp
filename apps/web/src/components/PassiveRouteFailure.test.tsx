@@ -15,7 +15,36 @@ import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import type { PassiveDiscovery } from "../state/passive-discovery";
 import { PassivePlanner } from "./PassivePlanner";
+
+vi.mock("./AscendancyPanel", () => ({ AscendancyPanel: () => null }));
+
+vi.mock("../state/passive-discovery", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../state/passive-discovery")>();
+  const cache = new Map<string, PassiveDiscovery>();
+  return {
+    ...original,
+    discoverPassives: vi.fn((...args: Parameters<typeof original.discoverPassives>) => {
+      const [, plan] = args;
+      const key = JSON.stringify([
+        plan.focusTags,
+        plan.skillSlots,
+        plan.profilePriorities,
+        plan.meta.className,
+        plan.meta.ascendancyName,
+        plan.meta.importedNodeIds,
+      ]);
+      let cached = cache.get(key);
+      if (!cached) {
+        cached = original.discoverPassives(...args);
+        cache.set(key, cached);
+      }
+      return cached;
+    }),
+  };
+});
 
 /** Whether the route calculation currently throws. */
 const calculation = vi.hoisted(() => ({ broken: false }));
@@ -84,10 +113,11 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
   );
 }
 
-const wait = (ms: number) =>
-  act(() => new Promise((done) => setTimeout(done, ms)));
 async function settle() {
-  for (let i = 0; i < 5; i += 1) await wait(5);
+  for (let step = 0; vi.getTimerCount() > 0; step += 1) {
+    if (step === 200) throw new Error("The calculation does not end.");
+    await act(async () => vi.runOnlyPendingTimers());
+  }
 }
 async function render(plan: BuildPlan, locale: SupportedLocale = "de") {
   build = plan;
@@ -104,16 +134,15 @@ async function retry() {
   button.focus();
   await act(async () => button.click());
 }
-/**
- * Longer than the delay of a retry (400 ms). This timer starts later as well, so it always fires
- * after the calculation, and `act` then renders the result. No time limit, however slow that is.
- */
+/** Advances past the 400 ms retry delay and drains any follow-up route timers. */
 async function waitForRetry() {
-  await wait(450);
+  await act(async () => vi.advanceTimersByTime(450));
+  await settle();
   expect(text("passive-route-error")).not.toContain("wird neu berechnet");
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // Missing in jsdom.
   Element.prototype.scrollIntoView = vi.fn();
@@ -132,6 +161,7 @@ afterEach(async () => {
   observer.disconnect();
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.mocked(console.error).mockRestore();
   vi.unstubAllGlobals();
 });

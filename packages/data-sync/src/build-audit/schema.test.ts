@@ -1,13 +1,10 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { runSchemaCli } from "./cli.js";
 import { normalizedCaseSchema, sampleManifestSchema, serializeManifest } from "./schema.js";
-
-// `--import tsx` is resolved from the working directory.
-const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 
 const fixture = fileURLToPath(new URL("./fixtures/sample.json", import.meta.url));
 const json = readFileSync(fixture, "utf8");
@@ -76,27 +73,31 @@ describe("offline build samples v1", () => {
 });
 
 describe("build sample CLI", () => {
-  function run(...args: string[]) {
-    const cli = fileURLToPath(new URL("./cli.ts", import.meta.url));
-    return spawnSync(process.execPath, ["--import", "tsx", cli, ...args], { cwd: packageDir, encoding: "utf8" });
+  async function run(...args: string[]) {
+    let stdout = "";
+    let stderr = "";
+    const status = await runSchemaCli(args, {
+      stdout: (chunk) => { stdout += chunk; },
+      stderr: (chunk) => { stderr += chunk; },
+    });
+    return { status, stdout, stderr };
   }
 
-  it("returns canonical JSON or a safe error without echoing paths or inputs", () => {
+  it("returns canonical JSON or a safe error without echoing paths or inputs", async () => {
     const dir = mkdtempSync(join(tmpdir(), "build-audit-"));
     const path = join(dir, "sentinel.json");
     try {
-      expect(run(fixture)).toMatchObject({ status: 0, stdout: json });
-      expect(run().status).toBe(2);
-      expect(run(path)).toMatchObject({ status: 3, stdout: "", stderr: "Cannot read manifest.\n" });
+      expect(await run(fixture)).toMatchObject({ status: 0, stdout: json });
+      expect((await run()).status).toBe(2);
+      expect(await run(path)).toMatchObject({ status: 3, stdout: "", stderr: "Cannot read manifest.\n" });
       for (const raw of ["sentinel", JSON.stringify({ ...manifest, sentinel: true })]) {
         writeFileSync(path, raw);
-        expect(run(path)).toMatchObject({
+        expect(await run(path)).toMatchObject({
           status: 4, stdout: "", stderr: "Invalid build sample manifest.\n",
         });
       }
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    // Starting Node processes takes many times longer on a busy machine.
-  }, 60_000);
+  });
 });

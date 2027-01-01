@@ -1,26 +1,46 @@
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { serializeManifest } from "./schema.js";
 
-async function main(args: string[]): Promise<number> {
+export interface CliIo {
+  readonly stdout: (chunk: string) => void;
+  readonly stderr: (chunk: string) => void;
+}
+
+const defaultIo: CliIo = {
+  stdout: (chunk) => process.stdout.write(chunk),
+  stderr: (chunk) => process.stderr.write(chunk),
+};
+
+export async function runSchemaCli(
+  args: readonly string[],
+  io: CliIo = defaultIo,
+): Promise<number> {
   if (args.length !== 1) {
-    console.error("Usage: tsx src/build-audit/cli.ts <manifest.json>");
+    io.stderr("Usage: tsx src/build-audit/cli.ts <manifest.json>\n");
     return 2;
   }
   let raw: string;
   try {
     raw = await readFile(args[0]!, "utf8");
   } catch {
-    console.error("Cannot read manifest.");
+    io.stderr("Cannot read manifest.\n");
     return 3;
   }
   try {
-    process.stdout.write(serializeManifest(JSON.parse(raw)));
+    io.stdout(serializeManifest(JSON.parse(raw)));
     return 0;
   } catch {
     // JSON and Zod diagnostics may contain sensitive input or field names.
-    console.error("Invalid build sample manifest.");
+    io.stderr("Invalid build sample manifest.\n");
     return 4;
   }
 }
 
-process.exitCode = await main(process.argv.slice(2));
+if (
+  process.argv[1] &&
+  resolve(process.argv[1]) === fileURLToPath(import.meta.url)
+) {
+  process.exitCode = await runSchemaCli(process.argv.slice(2));
+}

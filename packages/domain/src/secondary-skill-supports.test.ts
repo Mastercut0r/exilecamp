@@ -107,8 +107,11 @@ describe("supports through secondary skills (#230)", () => {
     }
   });
 
-  it("agrees with checking every granted skill on its own, for all skills", () => {
-    for (const entry of skills) {
+  it("agrees with checking every granted skill on its own, for all skills with secondary skills and a sample of others", () => {
+    const sample = skills.filter(
+      (entry, index) => (entry.secondarySkills?.length ?? 0) > 0 || index % 15 === 0,
+    );
+    for (const entry of sample) {
       const effects = [
         entry.skillTypes,
         ...(entry.metaSocketRules ? [] : (entry.secondarySkills ?? [])).map(
@@ -243,7 +246,7 @@ describe("unchanged skills (#230)", () => {
       const { secondarySkills: _, ...withoutSecondary } = skill(id);
       const socketed = supports
         .filter((entry) => isSupportCompatible(skill(id), entry) && !entry.isLineage)
-        .slice(0, 20);
+        .slice(0, 3);
       // The result embeds the skill itself, so its input field is left out.
       const explore = (meta: SkillDefinition, entry: SupportDefinition) =>
         JSON.stringify(

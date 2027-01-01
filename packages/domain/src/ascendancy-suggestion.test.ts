@@ -56,6 +56,9 @@ function expectSuggested(
 }
 
 const WOLF = makePlan(REFERENCE_WOLF_BUILD);
+const wolfAssessment = assess(WOLF);
+const { curatedPassives: _noCurated, ...automaticDataset } = dataset;
+const automaticTree = buildPassiveTreeIndex(automaticDataset);
 
 type Role = BuildPlan["skillSlots"][number]["role"];
 /** Only the skills count, no goals. "Sunder:setup" sets another role than "payoff". */
@@ -72,7 +75,7 @@ const BOW = planOf("Ranger", "LightningArrow", "TornadoShot", "IceShot", "Herald
 
 describe("assessAscendancies (#319)", () => {
   it("compares Oracle and Shaman for the reference build", () => {
-    const { ascendancies, suggestion } = assess(WOLF);
+    const { ascendancies, suggestion } = wolfAssessment;
     expect(ascendancies.map(({ ascendancyName }) => ascendancyName).sort()).toEqual([
       "Oracle",
       "Shaman",
@@ -91,7 +94,7 @@ describe("assessAscendancies (#319)", () => {
 
   it("does not rely on a granted skill that interrupts the animal form (#334)", () => {
     // "Moment of Vulnerability" would help to freeze, but only in human form.
-    const oracle = assess(WOLF).ascendancies.find((fit) => fit.ascendancyName === "Oracle")!;
+    const oracle = wolfAssessment.ascendancies.find((fit) => fit.ascendancyName === "Oracle")!;
     expect(oracle.support.grantedSkillIds).toContain("AscendancyMomentOfVulnerability");
     expect(oracle.isTargeted).toBe(false);
   });
@@ -185,11 +188,11 @@ describe("assessAscendancies (#319)", () => {
   it("makes no other suggestion once an ascendancy is chosen, but still compares", () => {
     const { ascendancies, suggestion } = assess(makePlan(WOLF, { ascendancyName: "Oracle" }));
     expect(suggestion).toEqual({ kind: "chosen", ascendancyName: "Oracle" });
-    expect(ascendancies).toEqual(assess(WOLF).ascendancies);
+    expect(ascendancies).toEqual(wolfAssessment.ascendancies);
   });
 
   it("ignores an ascendancy of another class", () => {
-    expect(assess(makePlan(WOLF, { ascendancyName: "Deadeye" }))).toEqual(assess(WOLF));
+    expect(assess(makePlan(WOLF, { ascendancyName: "Deadeye" }))).toEqual(wolfAssessment);
   });
 
   it("knows no ascendancies of an unknown class", () => {
@@ -201,9 +204,8 @@ describe("assessAscendancies (#319)", () => {
 
   it("does not hold open notables against an ascendancy", () => {
     // The entries by hand leave nothing open.
-    const { curatedPassives: _none, ...automatic } = dataset;
     const oracle = assessAscendancy(
-      { tree: buildPassiveTreeIndex(automatic), buildPlan: WOLF, catalog },
+      { tree: automaticTree, buildPlan: WOLF, catalog },
       "Oracle",
     );
     expect(oracle.hasManyOpenNodes).toBe(true);
@@ -260,10 +262,9 @@ describe("suggestion by skills (#334)", () => {
 
   it("does not count a granted spell only because the build casts spells", () => {
     // Without the entries by hand, nothing says that Time Snap or Temporal Rift help Spark.
-    const { curatedPassives: _none, ...automatic } = dataset;
     const { score } = assessAscendancy(
       {
-        tree: buildPassiveTreeIndex(automatic),
+        tree: automaticTree,
         buildPlan: planOf("Sorceress", "Spark"),
         catalog,
       },
