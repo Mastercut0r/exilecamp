@@ -123,3 +123,22 @@ describe("topics from the game text (#341)", () => {
     expect(canUseTopic("skill.detonatable", traits)).toBe(false);
   });
 });
+
+describe("infusions, fissures, and Remnants from the game text (#270)", () => {
+  // Fails if a patch adds or rewords skills. Read their descriptions before updating a list.
+  const withTrace = (trace: string) =>
+    catalog.skills.filter((skill) => getTraits(skill.id).traces.has(trace)).map(({ id }) => id);
+
+  it.each([
+    ["consumes cold infusion", ["ArohonguiBloodMoon", "Firestorm", "FrostDarts", "IceNova", "ShardOfWinter", "Spark"]],
+    ["consumes fire infusion", ["BallLightning", "CandlemakersIncinerate", "Comet", "Fireball", "Firestorm", "Incinerate"]],
+    ["consumes lightning infusion", ["Arc", "EmberFusillade", "Firestorm", "FlameWall", "FrostWall"]],
+    ["creates cold infusion", ["FrostBomb", "SiphonElements", "Snap"]],
+    ["creates fire infusion", ["LivingBombPlayer", "SiphonElements", "Snap"]],
+    ["creates lightning infusion", ["LightningWarp", "OrbOfStorms", "SiphonElements", "Snap"]],
+    ["molten fissure", ["BearFuryOfTheMountain", "ForgeHammer", "MoltenCrash", "VolcanicFissure"]],
+    ["scaling remnant", ["AscendancyLifeRemnants", "ManaRemnants", "RemnantsOfKalguur", "SanguineRevelry"]],
+  ])("%s", (trace, skills) => {
+    expect(withTrace(trace)).toEqual(skills);
+  });
+});

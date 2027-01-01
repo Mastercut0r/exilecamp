@@ -179,6 +179,7 @@ const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
   producedMechanics: new Map(),
   consumedMechanics: new Set(),
   hasEmpoweredAttack: false,
+  circumstanceTopics: new Set(),
 };
 
 /**

@@ -21,14 +21,26 @@ import {
 import type { SurvivalPillar } from "./passive-survival.js";
 import {
   analyzePassiveSentences,
+  canUseTopic,
   collectBuildTraits,
   getSentenceText,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
   isContinuation,
+  namesSkillTopic,
   reachesSlot,
+  type BuildTraits,
   type PassiveSentence,
+  type PassiveSkillTopic,
 } from "./passive-reach.js";
+import {
+  EXPLAINED_CLAUSE_RE,
+  findTopicNeeds,
+  TOPIC_CIRCUMSTANCES,
+  TRAPS_BY_STEALTH,
+  TRAPS_BY_STEALTH_RE,
+  type TopicNeed,
+} from "./passive-topic-benefits.js";
 import type { PassiveUtility } from "./passive-verdict.js";
 import { collectEmpoweredSlots, EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import { resolveSkillFocus, type SkillFocus } from "./skill-categorization.js";
@@ -222,7 +234,8 @@ export type OffensiveEffectKind =
   | "channelling"
   | "attackAndCastSpeed"
   | "skillLevel"
-  | "mechanic";
+  | "mechanic"
+  | "topic";
 
 export interface ParsedOffensiveEffect {
   readonly kind: OffensiveEffectKind;
@@ -236,6 +249,8 @@ export interface ParsedOffensiveEffect {
    * but it is not specific enough to belong to the combo of the mechanic.
    */
   readonly isGroupMember?: true;
+  /** For `topic`: a skill has to meet one of them. */
+  readonly topicNeeds?: readonly TopicNeed[];
 }
 
 export interface PassiveStatScope {
@@ -280,6 +295,8 @@ export interface BuildConditionContext {
   readonly hasCompanionSkill: boolean;
   /** Something in the build empowers one of its attacks. */
   readonly hasEmpoweredAttack: boolean;
+  /** Topics that say when some lines work, see `TOPIC_CIRCUMSTANCES`. */
+  readonly circumstanceTopics: ReadonlySet<PassiveSkillTopic>;
   /** With the skill slots that cause each mechanic, in the order of the build. */
   readonly producedMechanics: ReadonlyMap<MechanicTag, readonly string[]>;
   readonly consumedMechanics: ReadonlySet<MechanicTag>;
@@ -350,7 +367,7 @@ const COMPANION_SUBJECT_RE =
 const WHILE_HAVE_COMPANION_RE = /\bwhile\s+you\s+have\s+a\s+companion\b/i;
 
 const SELF_DEFENSIVE_ON_YOU_RE =
-  /\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\bdefend\s+with\s+\d+%\s+of\s+armour\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
+  /\bdamage\s+of\s+enemies\s+hitting\s+you\b|\bhits\s+against\s+you\b|\bon\s+you\b|\binflicted\s+on\s+you\b|\byou\s+take\b|\btake\s+[+-]?\d+.*?\bdamage\b|\bdamage\s+taken\b|\btaken\s+as\b|\barmour\s+break\s+taken\b|\bdefend\s+with\s+\d+%\s+of\s+armour\b|\b(?:stun|freeze|ailment|elemental\s+ailment|heavy\s+stun)\s+threshold\b|\bchance\s+to\s+avoid\b|\bimmune\s+to\b|\bcannot\s+be\s+(?:frozen|chilled|ignited|shocked|stunned|poisoned|bleeding|maimed|hindered|blinded|cursed|slowed)\b/i;
 
 const HITS_AGAINST_YOU_RE = /\bhits\s+against\s+you\b/i;
 
@@ -517,6 +534,10 @@ const DEFENSIVE_STAT_RE =
 
 const UTILITY_STAT_RE =
   /\b(?:strength|dexterity|intelligence|all\s+attributes|maximum\s+mana|mana\s+regeneration|mana\s+leech|mana\s+on\s+kill|mana\s+cost|cost\s+of\s+skills|flask|charm|movement\s+speed|light\s+radius|rarity\s+of\s+items|quantity\s+of\s+items|gold|presence\s+area|spirit|skill\s+gem|attribute\s+requirements|dodge\s+roll|weapon\s+swap|gem\s+quality|jewel|socket)\b/i;
+
+const CIRCUMSTANCE_TOPICS: readonly PassiveSkillTopic[] = [
+  ...new Set<PassiveSkillTopic>([...TOPIC_CIRCUMSTANCES.map(([, topic]) => topic), "stealth"]),
+];
 
 // ---------------------------------------------------------------------------
 // Build Context & Slot Resolution
@@ -894,6 +915,7 @@ export function buildSlotProfiles(
     });
   }
 
+  const traits = collectBuildTraits({ buildPlan, catalog });
   const context: BuildConditionContext = {
     statEffects: tree?.dataset.statEffects,
     className: buildPlan.meta.className,
@@ -909,6 +931,9 @@ export function buildSlotProfiles(
     hasMinionSkill,
     hasCompanionSkill,
     hasEmpoweredAttack: collectEmpoweredSlots(buildPlan, catalog).empowered.size > 0,
+    circumstanceTopics: new Set(
+      CIRCUMSTANCE_TOPICS.filter((topic) => canUseTopic(`skill.${topic}`, traits)),
+    ),
     producedMechanics: allProduced,
     consumedMechanics: allConsumed,
   };
@@ -1102,6 +1127,9 @@ function extractOffensiveEffects(
   if (/\bleeched\s+as\b|\bleech\s+recovers\s+based\s+on\b/i.test(lower)) return [];
 
   const effects: ParsedOffensiveEffect[] = [];
+
+  const topicNeeds = findTopicNeeds(lower);
+  if (topicNeeds.length > 0) effects.push({ kind: "topic", topicNeeds });
 
   // 1. Extra Damage ("Gain X% of [SourceType] Damage as Extra Cold/Fire/Lightning/Physical/Chaos/random Element")
   const extraMatch = lower.match(
@@ -1457,6 +1485,8 @@ interface StaticConditionTemplate {
   readonly kind: PassiveConditionKind;
   readonly value?: string;
   readonly fixedState?: PassiveConditionState;
+  /** Met at times if the build can use the topic. */
+  readonly topic?: PassiveSkillTopic;
 }
 
 interface StaticParsedStatLine {
@@ -1513,7 +1543,17 @@ function extractStaticConditionTemplates(
   target: PassiveStatTarget,
 ): StaticConditionTemplate[] {
   const templates: StaticConditionTemplate[] = [];
-  let remaining = lower;
+  let remaining = stripPattern(lower, EXPLAINED_CLAUSE_RE);
+
+  for (const [re, topic] of TOPIC_CIRCUMSTANCES) {
+    const clause = lower.match(re)?.[0];
+    if (!clause) continue;
+    templates.push({ kind: "state", value: clause, topic });
+    remaining = stripPattern(remaining, re);
+  }
+  if (TRAPS_BY_STEALTH_RE.test(lower)) {
+    templates.push({ kind: "state", value: TRAPS_BY_STEALTH, topic: "stealth" });
+  }
 
   if (target === "minion" || MINION_IN_PRESENCE_RE.test(lower)) {
     templates.push({ kind: "minion" });
@@ -1700,7 +1740,7 @@ function parseStatLineText(raw: string): StaticParsedStatLine {
       conditionTemplates,
       offensiveEffects: [],
     };
-  } else if (SPECIFIC_UNOWNED_SKILL_RE.test(lower)) {
+  } else if (SPECIFIC_UNOWNED_SKILL_RE.test(lower) && findTopicNeeds(lower).length === 0) {
     parsed = {
       lower,
       target,
@@ -1719,7 +1759,7 @@ function parseStatLineText(raw: string): StaticParsedStatLine {
       domain = "offensive";
     } else if (isSelfDefensive || DEFENSIVE_STAT_RE.test(lower)) {
       domain = "defensive";
-    } else if (UTILITY_STAT_RE.test(lower)) {
+    } else if (UTILITY_STAT_RE.test(lower) || namesSkillTopic(lower)) {
       domain = "utility";
     }
 
@@ -1803,8 +1843,9 @@ function applyReading(
   );
   for (const effect of text.offensiveEffects) {
     if (
-      effect.kind === "mechanic" &&
-      !offensiveEffects.some(({ mechanic }) => mechanic === effect.mechanic)
+      effect.kind === "topic" ||
+      (effect.kind === "mechanic" &&
+        !offensiveEffects.some(({ mechanic }) => mechanic === effect.mechanic))
     ) {
       offensiveEffects.push(effect);
     }
@@ -1932,6 +1973,12 @@ function resolveConditionTemplates(
         state = context.hasShieldSkill ? "met" : "open";
         break;
       case "state":
+        if (tpl.topic) {
+          // Other ways into Stealth are easy to get, e.g. from an ascendancy.
+          const otherwise = tpl.value === TRAPS_BY_STEALTH ? "open" : "missing";
+          state = context.circumstanceTopics.has(tpl.topic) ? "situational" : otherwise;
+          break;
+        }
         if (tpl.value === EMPOWERED_ATTACKS) {
           // Only the next few attacks are empowered.
           state = context.hasEmpoweredAttack ? "situational" : "missing";
@@ -2124,7 +2171,19 @@ function matchLineEffectToSlot(
   line: ParsedPassiveStatLine,
   effect: ParsedOffensiveEffect,
   slot: ResolvedSlotProfile,
+  build: BuildTraits,
 ): "direct" | "enables" | "payoff" | undefined {
+  if (effect.topicNeeds) {
+    // Also through socketed skills and supports, which the profile leaves out.
+    const parts = build.slots.get(slot.slot.id)?.parts ?? [];
+    return effect.topicNeeds.some(
+      ({ skill, build: source }) =>
+        (source === undefined || build.traces.has(source)) &&
+        parts.some((part) => skill.every((trace) => part.has(trace))),
+    )
+      ? "direct"
+      : undefined;
+  }
   const isForCreature = line.target === "minion" || line.target === "companion";
   const isForEmpowered = isAboutEmpoweredAttacks(line);
   let isDirect = false;
@@ -2236,6 +2295,9 @@ function matchEffectToSlot(
       if (slot.consumes.has(effect.mechanic)) return "payoff";
       return undefined;
     }
+    // Needs the whole slot, see `matchLineEffectToSlot`.
+    case "topic":
+      return undefined;
   }
 }
 
@@ -2444,6 +2506,8 @@ export function quoteCondition(
   // In "Skills used while Readied have 10% increased ..." the condition ends before the effect.
   if (clause) return clause.replace(/^(while\s+Readied)\s.*$/i, "$1");
   const value = conditions.find((c) => c.value !== undefined)?.value ?? "";
+  // Only the heading above the line says so.
+  if (value === TRAPS_BY_STEALTH) return value;
   const start = text.toLowerCase().indexOf(value.toLowerCase());
   return start < 0 || value === ""
     ? text
@@ -2593,7 +2657,7 @@ export function assessPassives(
       for (const slotProfile of slots) {
         let bestRole: "direct" | "enables" | "payoff" | undefined;
         for (const effect of line.offensiveEffects) {
-          const role = matchLineEffectToSlot(line, effect, slotProfile);
+          const role = matchLineEffectToSlot(line, effect, slotProfile, traits);
           if (!role || !reaches(line, slotProfile)) continue;
 
           if (

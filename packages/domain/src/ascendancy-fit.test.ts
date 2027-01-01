@@ -73,8 +73,8 @@ describe("assessAscendancyNodes (#319)", () => {
     }
     // Totems do not help the build, but one line is not understood.
     expect(oracle("Unnamed Heartwood")).toMatchObject({ status: "open", openStatIndexes: [1] });
-    // The rest of the notable is still rated.
-    expect(oracle("The Lesser Harm")).toMatchObject({ status: "useful", openStatIndexes: [1] });
+    // "Damage of Enemies Hitting you is Unlucky" protects every build.
+    expect(oracle("The Lesser Harm")).toMatchObject({ status: "useful", openStatIndexes: [] });
   });
 
   it("calls what helps all the time useful, unless it costs something", () => {

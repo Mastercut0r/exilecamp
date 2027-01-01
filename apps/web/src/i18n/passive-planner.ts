@@ -265,15 +265,25 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   allies: { de: "Verbündete", en: "allies" },
   area: { de: "Flächenwirkung", en: "area effects" },
   attack: { de: "Angriffe", en: "Attacks" },
+  aura: { de: "Auren", en: "Auras" },
   ballista: { de: "Ballisten", en: "Ballistas" },
   banner: { de: "Banner", en: "Banners" },
+  buriedBlade: {
+    de: "Skills, die vergrabene Klingen erzeugen",
+    en: "skills that create Buried Blades",
+  },
   channelling: { de: "kanalisierte Skills", en: "Channelling skills" },
+  coldInfusion: {
+    de: "Skills, die Kälteinfusionen verbrauchen",
+    en: "skills that consume Cold Infusions",
+  },
   combo: { de: "Kombo-Skills", en: "Combo skills" },
   command: { de: "Befehls-Skills", en: "Command skills" },
   companion: { de: "Begleiter", en: "Companions" },
   cooldown: { de: "Skills mit Abklingzeit", en: "skills with a cooldown" },
   damageOverTime: { de: "Schaden über Zeit", en: "Damage over Time" },
   damagingSpell: { de: "Zauber mit Schaden", en: "damaging Spells" },
+  darkness: { de: "Skills, die Dunkelheit nutzen", en: "skills that use Darkness" },
   detonatable: {
     de: "Skills, die sich zünden lassen",
     en: "skills that can be detonated",
@@ -281,11 +291,27 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   detonator: { de: "Detonatoren", en: "Detonators" },
   duration: { de: "Skills mit Wirkungsdauer", en: "skills with a duration" },
   empoweredAttack: { de: "ermächtigte Angriffe", en: "Empowered Attacks" },
+  energy: { de: "Skills, die Energie erzeugen", en: "skills that generate Energy" },
+  fireInfusion: {
+    de: "Skills, die Feuerinfusionen verbrauchen",
+    en: "skills that consume Fire Infusions",
+  },
+  fissure: { de: "Skills, die Spalten erzeugen", en: "skills that create Fissures" },
   fragment: { de: "Fragmente", en: "Fragments" },
+  glory: { de: "Skills, die Ruhm verbrauchen", en: "skills that require Glory" },
   grenade: { de: "Granaten", en: "Grenades" },
   hazard: { de: "Gefahrenbereiche", en: "Hazards" },
   herald: { de: "Herolde", en: "Heralds" },
   impale: { de: "Skills, die aufspießen", en: "skills that Impale" },
+  infusion: {
+    de: "Skills, die Elementarinfusionen verbrauchen",
+    en: "skills that consume Elemental Infusions",
+  },
+  invocation: { de: "Beschwörungsfertigkeiten", en: "Invocation Skills" },
+  lightningInfusion: {
+    de: "Skills, die Blitzinfusionen verbrauchen",
+    en: "skills that consume Lightning Infusions",
+  },
   limitedElemental: {
     de: "Elementar-Skills mit einem Maximum",
     en: "Elemental Skills with a Limit",
@@ -296,7 +322,12 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
     en: "persistent Meta Skills such as Cast on Critical",
   },
   minion: { de: "Kreaturen", en: "Minions" },
+  moltenFissure: {
+    de: "Skills, die geschmolzene Spalten erzeugen",
+    en: "skills that create Molten Fissures",
+  },
   offering: { de: "Opfergaben", en: "Offerings" },
+  orb: { de: "Sphären-Fertigkeiten", en: "Orb Skills" },
   plant: { de: "Pflanzen-Skills", en: "Plant skills" },
   projectile: { de: "Projektile", en: "Projectiles" },
   ranged: { de: "Fernkampf", en: "ranged attacks" },
@@ -306,11 +337,13 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
     en: "Repeatable or Cascadable Spells",
   },
   sandDisk: { de: "Sandscheiben", en: "Sand Disks" },
+  shade: { de: "Skills, die Schatten erzeugen", en: "skills that create Shades" },
   slam: { de: "Slams", en: "Slams" },
   spell: { de: "Zauber", en: "Spells" },
   stealth: { de: "Verstohlenheit", en: "Stealth" },
   strike: { de: "Strikes", en: "Strikes" },
   totem: { de: "Totems", en: "Totems" },
+  trap: { de: "Fallen", en: "Traps" },
   warcry: { de: "Kriegsschreie", en: "Warcries" },
 };
 
@@ -676,7 +709,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Boosts ${describeTopics(topics, locale)}. Your skills ${byCount(topics, "do not use it", "use neither", "use none of them")}.`,
   "verdict.unusedMechanics": ({ topics = "" }, { locale }) =>
     locale === "de"
-      ? `Baut auf ${describeTopics(topics, locale)} auf. Keiner deiner Skills ist darauf ausgelegt.`
+      ? `Setzt auf ${describeTopics(topics, locale)}. Keiner deiner Skills ist darauf ausgelegt.`
       : `Builds on ${describeTopics(topics, locale)}. None of your skills is built for it.`,
   "verdict.unusedSkills": ({ topics = "" }, { locale }) =>
     locale === "de"
@@ -684,7 +717,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Boosts ${describeTopics(topics, locale)}. Your build has ${byCount(topics, "none", "neither", "none of them")}.`,
   "verdict.usableTopics": ({ topics = "" }, { locale }) =>
     locale === "de"
-      ? `Baut auf ${describeTopics(topics, locale)} auf. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
+      ? `Setzt auf ${describeTopics(topics, locale)}. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
       : `Builds on ${describeTopics(topics, locale)}. That is part of your build, but the planner cannot tell yet whether and how much it helps.`,
   "verdict.improvesUtility": ({ utilities = "", condition }, { locale }) => {
     const labels = describeUtilities(utilities, locale);
