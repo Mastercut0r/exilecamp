@@ -243,7 +243,6 @@ function formatEffectCondition(
         skill,
         condition.breaksArmourFromPhysicalDamage,
         condition.targetHasPhysicalHit,
-        condition.targetNonPhysicalDamageTypes,
         condition.state,
       );
     case "heraldConvertedAttackPart":

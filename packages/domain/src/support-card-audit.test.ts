@@ -53,7 +53,7 @@ describe("full-catalog support card audit (#189)", () => {
 
   it("prevents generic placeholders, raw technical effect placeholders, and duplicate stat labels from reaching card display", () => {
     const report = getReport();
-    // 0 generic "Uncertain effect" / "Ungeklärte Wirkung" reasons reach card display
+    // 0 generic "Works under a condition" / "Wirkt unter Bedingung" reasons reach card display
     expect(report.notices.genericRankingReasonsDisplayedIds).toEqual([]);
     // 0 technical placeholder labels reach structured card badges
     expect(report.fallbacks.technicalPlaceholdersDisplayedIds).toEqual([]);

@@ -62,6 +62,7 @@ import {
   addDamageTypeFromStatRestriction,
   analyzeSupportRankingSignals,
   assessTargetOwnMechanicCapability,
+  hitCanInflict,
   secondaryHitCanInflict,
   buildTargetSkillProfile,
   createSupportRankingReason,
@@ -369,7 +370,6 @@ export type EffectCondition = {
       readonly kind: "fullArmourBreakEnduranceCharge";
       readonly breaksArmourFromPhysicalDamage: boolean;
       readonly targetHasPhysicalHit: boolean;
-      readonly targetNonPhysicalDamageTypes: readonly DamageElementTag[];
       readonly state: "proven" | "uncertain" | "blocked";
     }
   | {
@@ -631,11 +631,18 @@ interface ScoringContext {
    * active support variants (plus other active skills socketed in the same Meta slot).
    */
   readonly freezeBuildupSources: readonly SupportRankingReasonSourceRef[];
+  /** All skills of the plan, to find the ones whose hits cause an ailment. */
+  readonly planTargets: readonly TargetSkillProfile[];
   /** Extra damage that buffs of other slots grant. */
   readonly buildGainBuffs: readonly GainBuff[];
   readonly passives: PlannedPassiveBonuses | undefined;
   readonly currentSlotId: string | undefined;
 }
+
+const toSourceRef = ({ targetRef }: TargetSkillProfile): SupportRankingReasonSourceRef => ({
+  skillId: targetRef.skillId,
+  skillName: targetRef.skillName,
+});
 
 function buildScoringContext(
   skill: SkillDefinition,
@@ -784,6 +791,9 @@ function buildScoringContext(
     }
   };
   const freezeBuildupSources: SupportRankingReasonSourceRef[] = [];
+  const planTargets = [mainTarget, ...secondaryTargets.values(), ...socketedTargets];
+  const canBuildUpFreeze = (profile: TargetSkillProfile) =>
+    profile.freezeBuildup === "possible" || hitCanInflict(profile, "Freeze");
   const seenFreezeSourceIds = new Set<string>();
   const addFreezeBuildupSource = (candidate: SkillDefinition) => {
     if (seenFreezeSourceIds.has(candidate.id)) return;
@@ -850,7 +860,8 @@ function buildScoringContext(
         "main",
         mainSupportsForOther,
       );
-      if (otherProfile.freezeBuildup === "possible") {
+      planTargets.push(otherProfile);
+      if (canBuildUpFreeze(otherProfile)) {
         addFreezeBuildupSource(otherSkill);
       }
       for (const otherSocketed of otherSocketedSkills) {
@@ -859,14 +870,15 @@ function buildScoringContext(
           "socketed",
           socketedSupportsForOther.get(otherSocketed.id) ?? [],
         );
-        if (socketedProfile.freezeBuildup === "possible") {
+        planTargets.push(socketedProfile);
+        if (canBuildUpFreeze(socketedProfile)) {
           addFreezeBuildupSource(otherSocketed);
         }
       }
     }
   }
   for (const socketedTarget of socketedTargets) {
-    if (socketedTarget.freezeBuildup === "possible") {
+    if (canBuildUpFreeze(socketedTarget)) {
       addFreezeBuildupSource(socketedTarget.skill);
     }
   }
@@ -893,6 +905,7 @@ function buildScoringContext(
     buildActiveProducers,
     externalBuildProducers,
     freezeBuildupSources,
+    planTargets,
     buildGainBuffs: collectBuildGainBuffs(buildContext, skillLevels),
     passives: buildContext?.passives,
     currentSlotId: buildContext?.currentSlotId,
@@ -1639,9 +1652,6 @@ function getEnduranceTriggerCondition(
     const breaksArmourFromPhysicalDamage =
       support.addsProduces.includes("ArmourBreak") &&
       support.effects.some((effect) => effect.kind === "armourBreak");
-    const targetNonPhysicalDamageTypes = [...target.primaryDamageTypes].filter(
-      (dmgType) => dmgType !== "physical",
-    );
     const state =
       target.blockedMechanics.has("ArmourBreak") ||
       signals.blockedMechanics.has("ArmourBreak")
@@ -1655,7 +1665,6 @@ function getEnduranceTriggerCondition(
       value: fullBreakValue,
       breaksArmourFromPhysicalDamage,
       targetHasPhysicalHit: target.hasPhysicalHit,
-      targetNonPhysicalDamageTypes,
       state,
     };
   }
@@ -2131,12 +2140,6 @@ function getLowLifeHitDamageCondition(
   };
 }
 
-/** The hit's damage type can cause the ailment, although the data does not name it. */
-function canHitCauseByDefault(target: TargetSkillProfile, mechanic: MechanicTag): boolean {
-  const capability = assessTargetOwnMechanicCapability(target, mechanic);
-  return capability.status === "uncertain" && capability.reason === "unprovenHitElement";
-}
-
 /** Applies to all skills in the slot, because each of them can kill on its own. */
 function getKillExplosionCondition(
   support: SupportDefinition,
@@ -2577,6 +2580,9 @@ function scoreSupportForTarget(
           target: target.targetRef,
           mechanic,
           conditionScope: hasProfileGoal ? "profileGoal" : "selfTrigger",
+          ...(hitCanInflict(target, mechanic) && !signals.blockedMechanics.has(mechanic)
+            ? { preparationSources: [toSourceRef(target)] }
+            : {}),
         }),
       );
     }
@@ -2619,6 +2625,14 @@ function scoreSupportForTarget(
     }
   }
 
+  /** Skills of the plan whose hits can cause the ailment, unless this support prevents it. */
+  const getHitSources = (mechanic: MechanicTag) => {
+    const sources = ctx.planTargets
+      .filter((source) => source.skill.id !== target.skill.id || !signals.blockedMechanics.has(mechanic))
+      .filter((source) => hitCanInflict(source, mechanic))
+      .map((source) => toSourceRef(source));
+    return [...new Map(sources.map((source) => [source.skillId, source])).values()];
+  };
   let unmetExplicitTargetState = 0;
   let unmetImplicitTargetState = 0;
   for (const mechanic of signals.targetStateMechanics) {
@@ -2645,7 +2659,7 @@ function scoreSupportForTarget(
           conditionScope: "targetState",
         }),
       );
-    } else if (killExplosion && canHitCauseByDefault(target, mechanic)) {
+    } else if (killExplosion && hitCanInflict(target, mechanic)) {
       // E.g. any cold hit can freeze. The card names the state, so this is no gap.
       continue;
     } else if (ctx.focusMechanics.has(mechanic)) {
@@ -2657,6 +2671,7 @@ function scoreSupportForTarget(
           code: "targetStateProfileGoalOnly",
           target: target.targetRef,
           mechanic,
+          preparationSources: getHitSources(mechanic),
           conditionScope: "profileGoal",
         }),
       );
@@ -2672,6 +2687,7 @@ function scoreSupportForTarget(
           code: "unmetTargetStateMechanic",
           target: target.targetRef,
           mechanic,
+          preparationSources: getHitSources(mechanic),
           conditionScope: "targetState",
         }),
       );
