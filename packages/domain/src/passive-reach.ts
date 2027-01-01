@@ -907,3 +907,30 @@ export function reachesSlot(
       group.some((topic) => canUseTopic(topic, traitsFor(topic))),
   );
 }
+
+// ---------------------------------------------------------------------------
+// What a line strengthens
+// ---------------------------------------------------------------------------
+
+/** When a line works, or against whom. What it names there is not what it strengthens. */
+const DEPENDS_ON_RE =
+  /\b(?:while|if|when|whenever|after|for\s+(?:each|every)|per|every|against|that\s+have)\b[^,]*/gi;
+/** "Lightning Damage ... Contributes to Electrocution Buildup" does not raise the damage. */
+const NO_BOOST_RE = /\bcontributes?\s+to\b/i;
+
+/**
+ * The damage types and mechanics among `topics` that the line strengthens. Only those it calls by
+ * name, so nothing that merely belongs to a group such as "Ailments" or "Immobilisation".
+ */
+export function filterBoosts(
+  topics: readonly PassiveTopic[],
+  text: string,
+): PassiveTopic[] {
+  if (NO_BOOST_RE.test(text)) return [];
+  const subject = text.replace(DEPENDS_ON_RE, "");
+  return topics.filter((topic) => {
+    const [group, name = ""] = topic.split(".");
+    // The beginning is enough: "Freeze", "Freezing", "Ignites", "Endurance" of "EnduranceCharge".
+    return group !== "skill" && new RegExp(`\\b${name.slice(0, 4)}`, "i").test(subject);
+  });
+}

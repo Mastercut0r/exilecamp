@@ -754,7 +754,7 @@ describe("skills a suggestion names (#258)", () => {
       });
       const verdict = byName("Adaptive Skin");
       expect(verdict.verdict).toBe("partial");
-      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [] });
+      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [], boosts: [] });
       expect(paramsOf(verdict, "verdict.atTimes")).toEqual({
         condition: "you have been Hit with Recently",
       });
@@ -777,7 +777,7 @@ describe("skills a suggestion names (#258)", () => {
       expect(survival.rankedNodeIds).not.toContain(nodeId);
       const verdict = byName("Crystalline Resistance");
       expect(verdict.verdict).toBe("wouldFit");
-      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [] });
+      expect(verdict.purpose).toEqual({ slotIds: [], pillars: ["resistance"], topics: [], boosts: [] });
       expect(paramsOf(verdict, "verdict.dependsOn")).toEqual({
         condition: "if you have at least 5 Red, Green and Blue Support Gems Socketed",
       });

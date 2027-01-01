@@ -40,6 +40,7 @@ export * from "./curated-passives.js";
 export * from "./passive-stat-effects.js";
 export * from "./passive-survival.js";
 export * from "./passive-verdict.js";
+export * from "./passive-alternatives.js";
 export * from "./passive-route.js";
 export * from "./ascendancy-points.js";
 export * from "./ascendancy-fit.js";

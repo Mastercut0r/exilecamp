@@ -3,6 +3,8 @@ import type { LocalizedText } from "./i18n.js";
 import type { PassiveFit, PassiveFitReason, ResolvedSlotProfile } from "./passive-fit.js";
 import {
   canUseAny,
+  canUseTopic,
+  filterBoosts,
   type BuildTraits,
   type TopicGroup,
 } from "./passive-reach.js";
@@ -223,6 +225,8 @@ function rateByEntry(
     const own = traits.slots.get(slot.id);
     return own !== undefined && canUseAny(skillTopics, own);
   });
+  // `skills` says whom it helps. That is only what it strengthens if its text says so, too.
+  const boosts = unique(stats.flatMap((stat) => filterBoosts(skillTopics, stat)));
   const pillars = helps?.pillars ?? [];
   const spiritUsers = helps?.spirit
     ? build.slots.filter(({ skill }) => reservesSpirit(skill, helps.spirit!))
@@ -319,6 +323,13 @@ function rateByEntry(
         slotIds: reached.map(({ slot }) => slot.id),
         pillars,
         topics: unique([...requires.flat(), ...skillTopics]),
+        boosts,
+      },
+      // An entry that only works at times never "fits", so everything here is certain enough.
+      gains: {
+        slotIds: helpsSkills ? reached.map(({ slot }) => slot.id) : [],
+        pillars: helpsSurvival ? pillars : [],
+        topics: helpsSkills ? boosts.filter((topic) => canUseTopic(topic, traits)) : [],
       },
       enemyStates: [],
       conflictsWithGoals: facts.conflictsWithGoals,
@@ -417,6 +428,7 @@ export function rateMainTreePassive(
       ...verdict,
       verdict: "wouldFit",
       reasons: lockedReason ? [lockedReason] : [],
+      gains: { slotIds: [], pillars: [], topics: [] },
     },
     offense: {
       ...offense,
