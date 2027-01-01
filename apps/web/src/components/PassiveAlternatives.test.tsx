@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
-  measureExtraPoints,
+  measureExtraPointsInSteps,
   setPassiveMark,
   type BuildPlan,
   type SupportedLocale,
@@ -24,10 +24,11 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
     suggestRouteHintsInSteps: vi.fn(function* () {
       return [];
     }),
-    measureExtraPoints: vi.fn(
-      ({ nodeIds }: Parameters<typeof measureExtraPoints>[0]) =>
-        new Map(nodeIds.map((nodeId) => [nodeId, points.get(nodeId) ?? 7])),
-    ),
+    measureExtraPointsInSteps: vi.fn(function* ({
+      nodeIds,
+    }: Parameters<typeof measureExtraPointsInSteps>[0]) {
+      return new Map(nodeIds.map((nodeId) => [nodeId, points.get(nodeId) ?? 7]));
+    }),
   };
 });
 
@@ -215,7 +216,7 @@ describe("alternatives in the search", () => {
     expect(shownIds()).toHaveLength(2);
     // Only the hit and its candidates were measured, not the whole tree.
     const measured = vi
-      .mocked(measureExtraPoints)
+      .mocked(measureExtraPointsInSteps)
       .mock.calls.flatMap(([{ nodeIds }]) => nodeIds);
     expect(measured).toEqual(expect.arrayContaining([WEAK, ...shownIds()]));
     expect(measured.length).toBeLessThanOrEqual(4);
