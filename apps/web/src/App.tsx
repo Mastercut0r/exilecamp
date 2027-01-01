@@ -509,8 +509,8 @@ function PlannerApp() {
             <div className="relative isolate space-y-3 py-4 lg:py-6">
               <img
                 alt=""
-                src={`${import.meta.env.BASE_URL}camp.svg`}
-                className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[45%] object-contain object-right lg:block"
+                src={`${import.meta.env.BASE_URL}camp.webp`}
+                className="absolute top-1/2 right-0 -z-10 hidden w-[45%] -translate-y-1/2 [mask-image:radial-gradient(ellipse_50%_50%,black_72%,transparent)] lg:block"
               />
               <StatusBadge variant="highlight">
                 {messages.startscreen.badge}
