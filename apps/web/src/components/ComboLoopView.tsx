@@ -1,7 +1,9 @@
 import {
   resolveLocalizedText,
   type ComboDependencySeverity,
+  type ComboConsumerReference,
   type ComboLink,
+  type ComboPassiveLink,
   type LocalizedText,
   type MacroComboAnalysis,
   type MechanicTag,
@@ -15,6 +17,7 @@ import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import {
   FOCUS_ACCENT_DOT,
+  FlowPassiveNode,
   FlowSkillNode,
   getSupportSourceNames,
   resolveSlotDisplay,
@@ -49,12 +52,35 @@ export interface ComboLoopViewProps {
 interface ComboFlowGroup {
   readonly mechanic: MechanicTag;
   readonly producers: readonly FlowParticipant[];
+  /** Set instead of `producers` if only an allocated passive supplies the mechanic. */
+  readonly passiveLink?: ComboPassiveLink;
   readonly consumers: readonly FlowParticipant[];
   readonly isPureSelfLoop: boolean;
 }
 
+/** One consumer per slot, even if its skill and a support need the mechanic for different reasons. */
+function mergeConsumersBySlot(
+  links: readonly ComboPassiveLink[],
+): readonly ComboConsumerReference[] {
+  const bySlot = new Map<string, ComboConsumerReference>();
+  for (const consumer of links.flatMap(({ consumers }) => consumers)) {
+    const known = bySlot.get(consumer.slotId);
+    bySlot.set(
+      consumer.slotId,
+      known
+        ? {
+            ...(known.severity === "core" ? known : consumer),
+            sources: [...known.sources, ...consumer.sources],
+          }
+        : consumer,
+    );
+  }
+  return [...bySlot.values()];
+}
+
 function buildComboFlowGroups(
   links: readonly ComboLink[],
+  passiveLinks: readonly ComboPassiveLink[],
   resolvedSlotsById: ReadonlyMap<string, ResolvedBuildSlotMechanics>,
   skillsById: ReadonlyMap<string, SkillDefinition>,
   supportsById: ReadonlyMap<string, SupportDefinition>,
@@ -181,7 +207,39 @@ function buildComboFlowGroups(
     });
   }
 
-  return groups;
+  for (const passiveLink of passiveLinks) {
+    const { mechanic } = passiveLink;
+    if (groups.some((group) => group.mechanic === mechanic)) continue;
+    groups.push({
+      mechanic,
+      producers: [],
+      passiveLink,
+      consumers: mergeConsumersBySlot(
+        passiveLinks.filter((link) => link.mechanic === mechanic),
+      ).map(({ slotId, sources, usageSummary, severity }) => {
+        const { skill, skillName, focus, focusLabel } = resolveSlotDisplay(
+          slotId,
+          resolvedSlotsById,
+          skillsById,
+          locale,
+        );
+        return {
+          slotId,
+          skill,
+          skillName,
+          focus,
+          focusLabel,
+          supportNames: getSupportSourceNames(sources, supportsById, skillsById, locale),
+          isSelfLoop: false,
+          usageSummary,
+          severity,
+        };
+      }),
+      isPureSelfLoop: false,
+    });
+  }
+
+  return groups.sort((a, b) => a.mechanic.localeCompare(b.mechanic, "en"));
 }
 
 /** All effects that close a gap, e.g. "Freeze, Ignite, or Shock" with a badge for each. */
@@ -286,12 +344,20 @@ export function ComboLoopView({
     () =>
       buildComboFlowGroups(
         analysis.links,
+        analysis.passiveLinks,
         resolvedSlotsById,
         skillsById,
         supportsById,
         locale,
       ),
-    [analysis.links, resolvedSlotsById, skillsById, supportsById, locale],
+    [
+      analysis.links,
+      analysis.passiveLinks,
+      resolvedSlotsById,
+      skillsById,
+      supportsById,
+      locale,
+    ],
   );
 
   if (analysis.slots.length === 0) {
@@ -473,6 +539,9 @@ export function ComboLoopView({
             {flowGroups.map((group) => {
               const mechanicLabel = getMechanicLabel(group.mechanic, locale);
               const gradientId = `combo-flow-grad-${group.mechanic}`;
+              const sourceIds = group.passiveLink
+                ? [`passive-${group.passiveLink.passive.id}`]
+                : group.producers.map(({ slotId }) => slotId);
 
               return (
                 <SurfaceCard
@@ -497,6 +566,13 @@ export function ComboLoopView({
                       <span className="font-display text-[10px] font-semibold tracking-[0.07em] text-ink-muted uppercase md:hidden">
                         {copy.flowProducerColumn}
                       </span>
+                      {group.passiveLink && (
+                        <FlowPassiveNode
+                          link={group.passiveLink}
+                          locale={locale}
+                          messages={messages}
+                        />
+                      )}
                       {group.producers.map((producer) => (
                         <FlowSkillNode
                           key={`producer-${group.mechanic}-${producer.slotId}`}
@@ -534,15 +610,12 @@ export function ComboLoopView({
                           </linearGradient>
                         </defs>
 
-                        {/* Producer curves converging into the central mechanic hub */}
-                        {group.producers.map((producer, index) => {
-                          const py = getFlowAnchorY(
-                            index,
-                            group.producers.length,
-                          );
+                        {/* Source curves converging into the central mechanic hub */}
+                        {sourceIds.map((sourceId, index) => {
+                          const py = getFlowAnchorY(index, sourceIds.length);
                           const pathD = `M 0 ${py} C 58 ${py}, 66 50, 118 50`;
                           return (
-                            <g key={`in-${group.mechanic}-${producer.slotId}`}>
+                            <g key={`in-${group.mechanic}-${sourceId}`}>
                               <path
                                 d={pathD}
                                 fill="none"

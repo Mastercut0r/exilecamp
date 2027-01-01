@@ -19,6 +19,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { getUiMessages, type UiMessages } from "../i18n/messages";
+import { getSupportLabel } from "../i18n/support-labels";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
 import { SkillExplanation } from "./GameText";
 import {
@@ -322,7 +323,7 @@ export function FilledSupportSocket({
                   >
                     {effect.statId === "marks_avoid_consumption_when_first_activated"
                       ? getUiMessages(locale).supportExplorer.eternalMarkCoreEffectLabel
-                      : effect.label}
+                      : getSupportLabel(effect.label, locale)}
                   </li>
                 ))}
               </ul>

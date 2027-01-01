@@ -1,6 +1,7 @@
 ﻿import {
   evaluateBoardMechanics,
   evaluateBuildProfileGoalEvidence,
+  getDisplayName,
   getFocusTagLabel,
   resolveLocalizedText,
   type BoardMechanicFinding,
@@ -146,7 +147,7 @@ export function BoardAssessment({
   }
   function source(s: ProfileGoalSource) {
     if (s.kind === "passive")
-      return [overview.treeSource, s.name, overview.trigger[s.condition]].join(
+      return [overview.treeSource, getDisplayName(s, locale), overview.trigger[s.condition]].join(
         " · ",
       );
     return (
@@ -222,7 +223,7 @@ export function BoardAssessment({
                 ? [
                     mechanic(f.mechanic),
                     overview.treeSource,
-                    f.passive.name,
+                    getDisplayName(f.passive, locale),
                     overview.trigger[f.passive.trigger],
                   ].join(" · ")
                 : (f.kind === "open"

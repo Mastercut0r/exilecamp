@@ -1109,8 +1109,8 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         expect(host.textContent).toContain(de
           ? "Beim Abschuss von Feuerball entstehen 2 zusätzliche Projektile. Nur wenn die Explosion eine Feuerinfusion verbraucht, entsteht ein Ring mit 12 Feuerblitzen. Drei Feuerbälle garantieren keine 36 Blitze."
           : "Fireball launches 2 additional projectiles. A ring of 12 firebolts forms only if the explosion consumes a Fire Infusion. Three fireballs do not guarantee 36 firebolts.");
-        expect(host.textContent).toContain(`-${loss}% less Damage`);
-        expect(host.textContent).toContain("-20% less Speed");
+        expect(host.textContent).toContain(de ? `${loss} % weniger Schaden` : `-${loss}% less Damage`);
+        expect(host.textContent).toContain(de ? "20 % weniger Geschwindigkeit" : "-20% less Speed");
       }
       show(1, locale);
       stage("MultishotSupportTwo");
@@ -1861,16 +1861,20 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     for (const locale of ["de", "en"] as const) {
       const de = locale === "de";
 
+      const ailmentDrawback = de
+        ? "Kann keine elementaren Beeinträchtigungen verursachen"
+        : "Cannot Inflict Elemental Ailments";
+
       // Herald of Ice + Cold + Freeze -> no Freeze conflict, damage fit + general ailment drawback remain visible
       const hoiCard = mountScenario(hoi, ["Cold", "Freeze"], locale);
       expect(hoiCard.querySelector('[data-ranking-reason-kind="provenConflict"]')).toBeNull();
       expect(hoiCard.querySelector('[data-ranking-reason-code="directPrimaryDamageMatch"]')).not.toBeNull();
-      expect(hoiCard.textContent).toContain("Cannot Inflict Elemental Ailments");
+      expect(hoiCard.textContent).toContain(ailmentDrawback);
 
       // Shred + Cold + Freeze -> no Freeze conflict, drawback stays visible
       const shredCard = mountScenario(shred, ["Cold", "Freeze"], locale);
       expect(shredCard.querySelector('[data-ranking-reason-kind="provenConflict"]')).toBeNull();
-      expect(shredCard.textContent).toContain("Cannot Inflict Elemental Ailments");
+      expect(shredCard.textContent).toContain(ailmentDrawback);
 
       // Lunar Assault: Cold only -> Local trade-off; Cold + Freeze -> Conflict (scoped to Lunar Assault)
       const lunarTradeoff = mountScenario(lunar, ["Cold"], locale);

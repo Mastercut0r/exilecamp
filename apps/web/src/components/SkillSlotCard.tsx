@@ -1,6 +1,7 @@
 import {
   evaluateSupportVariant,
   getActiveSupportVariant,
+  getDisplayName,
   getKeySkillTags,
   getSkillFocusLabel,
   getVariantSocketedSkillIds,
@@ -13,6 +14,7 @@ import {
   type BuildSkillSlot,
   type ComboLink,
   type ComboMechanicSource,
+  type ComboPassiveLink,
   type MechanicTag,
   type PlannedPassiveBonuses,
   type RadarAxisKey,
@@ -42,6 +44,8 @@ export interface SlotComboSummary {
   readonly resolved: ResolvedBuildSlotMechanics;
   readonly outgoingLinks: readonly ComboLink[];
   readonly incomingLinks: readonly ComboLink[];
+  /** Needs of the slot that an allocated passive covers. */
+  readonly passiveLinks: readonly ComboPassiveLink[];
   readonly missingMechanics: ReadonlySet<MechanicTag>;
 }
 
@@ -474,8 +478,8 @@ export function SkillSlotCard({
                 const matchingLinks = (comboSummary?.incomingLinks ?? []).filter(
                   (link) => link.mechanic === entry.mechanic,
                 );
-                const producers = uniqueStrings(
-                  matchingLinks.map((link) =>
+                const producers = uniqueStrings([
+                  ...matchingLinks.map((link) =>
                     link.isSelfLink
                       ? comboCopy.slotSelfTarget
                       : resolveSkillDisplayName(
@@ -484,7 +488,10 @@ export function SkillSlotCard({
                           locale,
                         ),
                   ),
-                );
+                  ...(comboSummary?.passiveLinks ?? [])
+                    .filter((link) => link.mechanic === entry.mechanic)
+                    .map((link) => getDisplayName(link.passive, locale)),
+                ]);
                 const supportSources = resolveSupportSourceNames(
                   entry.sources,
                   supportsById,
