@@ -9,7 +9,7 @@ import {
   type SkillDefinition,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { describeAnyWeapon, describeTopics, joinList } from "./passive-planner";
+import { GENERALLY_USEFUL, describeAnyWeapon, describeTopics, joinList } from "./passive-planner";
 
 const MAX_POINTS = 8;
 
@@ -106,7 +106,7 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     backToPlan: "Zurück zum Punkteplan",
     statuses: {
       fits: "Passt",
-      useful: "Nützlich",
+      useful: GENERALLY_USEFUL.de,
       partial: "Passt teilweise",
       wouldFit: "Würde passen, wenn …",
       open: "Wirkung offen",
@@ -198,7 +198,7 @@ const COPY: Readonly<Record<SupportedLocale, AscendancyCopy>> = {
     backToPlan: "Back to the point plan",
     statuses: {
       fits: "Fits",
-      useful: "Useful",
+      useful: GENERALLY_USEFUL.en,
       partial: "Partly fits",
       wouldFit: "Would fit if …",
       open: "Effect not rated",

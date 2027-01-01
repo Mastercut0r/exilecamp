@@ -251,6 +251,8 @@ const VERDICT_CLASSES: Readonly<
 > = {
   fits: { glyph: "✓", className: "text-accent-jade" },
   partial: { glyph: "◐", className: "text-accent-brass-bright" },
+  // As for the nodes of an ascendancy, see `STATUS_STYLES`.
+  useful: { glyph: "＋", className: "text-accent-jade" },
   wouldFit: { glyph: "○", className: "text-[#9bd0f0]" },
   unknown: { glyph: "?", className: "text-ink-secondary" },
   noFit: { glyph: "✕", className: "text-[#f09b95]" },

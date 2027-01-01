@@ -102,8 +102,8 @@ describe("createPassiveVerdicts", () => {
     // Not understood
     ["wolf", wolf, "Tribal Fury", "unknown", ["verdict.unknown"]],
     ["bow", bow, "Tribal Fury", "unknown", ["verdict.unknown"]],
-    // Understood through PoB2 (#269), but not rated
-    ["wolf", wolf, "Wellspring", "unknown", ["verdict.unratedUtility"]],
+    // Helps any build (#271)
+    ["wolf", wolf, "Wellspring", "useful", ["verdict.improvesUtility", "verdict.openLines"]],
   ] as const)("%s: judges %s as %s", (_build, { byName }, name, kind, expected) => {
     const verdict = byName(name);
     expect(verdict.verdict).toBe(kind);
@@ -210,6 +210,138 @@ describe("createPassiveVerdicts", () => {
   it("tells what a passive is for, even if it does not fit", () => {
     expect(bow.byName("Growing Swarm").purpose.topics).toEqual(["skill.minion"]);
     expect(bow.byName("Pure Energy").purpose.pillars).toEqual(["energyShield"]);
+  });
+});
+
+describe("generally useful passives (#271)", () => {
+  it.each([
+    ["Refocus", "mana"],
+    ["Beef", "attributes"],
+    ["Cautious Concoctions", "flasks"],
+    ["Hunter's Talisman", "charms"],
+    ["Step Like Mist", "movementSpeed,mana,attributes"],
+  ])("%s: names what it improves and no skill", (name, utilities) => {
+    for (const { byName } of [wolf, bow, noSkills, noGoals]) {
+      const verdict = byName(name);
+      expect(verdict.verdict).toBe("useful");
+      expect(verdict.reasons).toEqual([
+        { code: "verdict.improvesUtility", params: { utilities } },
+      ]);
+      expect(verdict.purpose.slotIds).toEqual([]);
+    }
+  });
+
+  it("ranks behind what fits the build and before what nobody can judge", () => {
+    expect(PASSIVE_VERDICTS).toEqual([
+      "fits",
+      "partial",
+      "useful",
+      "wouldFit",
+      "unknown",
+      "noFit",
+    ]);
+  });
+
+  it("names when a passive only helps at times", () => {
+    expect(wolf.byName("Marathon Runner").reasons).toEqual([
+      {
+        code: "verdict.improvesUtility",
+        params: { utilities: "movementSpeed", condition: "while Sprinting" },
+      },
+    ]);
+  });
+
+  it("never calls a downside useful", () => {
+    for (const { getVerdict } of [wolf, bow, noSkills, noGoals]) {
+      for (const { id, name, stats } of mainNodes) {
+        const { verdict, drawbackStatIndexes } = getVerdict(id)!;
+        if (verdict !== "useful") continue;
+        expect(drawbackStatIndexes.length, name).toBeLessThan(stats.length);
+      }
+    }
+    // More Mana for a higher cost: the cost is named.
+    const rawMana = wolf.byName("Raw Mana");
+    expect(rawMana.verdict).toBe("useful");
+    expect(rawMana.drawbackStatIndexes).toEqual([1]);
+    // Losing all Mana is no gain of Mana, and neither is paying with Life.
+    for (const name of ["Blood Magic", "Eldritch Battery", "Tukohama's Brew"]) {
+      expect(wolf.byName(name).verdict, name).toBe("unknown");
+    }
+  });
+
+  it("still names a line that is open", () => {
+    const verdict = wolf.byName("Aspiring Genius");
+    expect(verdict.verdict).toBe("useful");
+    expect(paramsOf(verdict, "verdict.openLines")).toEqual({
+      lines: "10% chance to Gain Arcane Surge when you deal a Critical Hit",
+    });
+  });
+
+  it.each([
+    // Flasks and Mana only trigger these effects.
+    "Blood of Rage",
+    "Conjurer's Cocktail",
+    "Archon of the Storm",
+    // Nobody knows how many Charm slots are empty.
+    "Magnum Opus",
+    // Presence does nothing by itself.
+    "One For All",
+  ])("does not claim a benefit: %s", (name) => {
+    expect(wolf.byName(name).verdict).toBe("unknown");
+  });
+
+  it("only counts stats that the build can use", () => {
+    // Pounce marks enemies.
+    expect(contagion.byName("Marked Agility").verdict).toBe("noFit");
+    expect(wolf.byName("Marked Agility").verdict).toBe("useful");
+    expect(wolf.byName("Arcane Remnants").verdict).toBe("noFit");
+    expect(wolf.byName("Efficient Inscriptions").verdict).toBe("noFit");
+    expect(codes(wolf.byName("Pyromancer"))).not.toContain("verdict.improvesUtility");
+  });
+
+  it("asks for what is missing", () => {
+    const needsOracle = { code: "passive.missingCondition", params: { kind: "ascendancy", value: "Oracle" } };
+    expect(wolf.byName("Lunar Boon").verdict).toBe("wouldFit");
+    expect(wolf.byName("Lunar Boon").reasons).toContainEqual(needsOracle);
+    expect(bow.byName("Lunar Boon").verdict).toBe("wouldFit");
+    expect(bow.byName("Lunar Boon").reasons).toContainEqual({
+      code: "passive.missingCondition",
+      params: { kind: "form", value: "Shapeshift" },
+    });
+  });
+
+  it("keeps what the build lacks as the verdict", () => {
+    const verdict = bow.byName("Sturdy Ally");
+    expect(verdict.verdict).toBe("noFit");
+    expect(codes(verdict)).toEqual(["verdict.unusedSkills", "verdict.improvesUtility"]);
+  });
+
+  it("stays out of the suggestions", () => {
+    for (const [buildPlan, { getVerdict }] of [
+      [REFERENCE_WOLF_BUILD, wolf],
+      [REFERENCE_BOW_BUILD, bow],
+    ] as const) {
+      const input = { tree, buildPlan, catalog };
+      const offense = assessPassives(input).fits;
+      const survival = assessSurvival(input).fits;
+      const useful = mainNodes.filter(({ id }) => getVerdict(id)!.verdict === "useful");
+      expect(useful.length).toBeGreaterThan(40);
+      for (const { id, name } of useful) {
+        for (const { status } of [offense.get(id)!, survival.get(id)!]) {
+          expect(["noFit", "unknown"], name).toContain(status);
+        }
+      }
+    }
+  });
+
+  it("gives the search a fixed order", () => {
+    const names = wolf.search("ma").map(nameOf);
+    expect(wolf.search("ma").map(nameOf)).toEqual(names);
+    const ranks = wolf
+      .search("ma")
+      .filter((id) => nameOf(id).toLowerCase().startsWith("ma"))
+      .map((id) => [PASSIVE_VERDICTS.indexOf(wolf.getVerdict(id)!.verdict), id] as const);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a[0] - b[0] || a[1] - b[1]));
   });
 });
 

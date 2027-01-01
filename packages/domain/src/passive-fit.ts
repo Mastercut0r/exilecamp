@@ -122,6 +122,7 @@ export const PASSIVE_REASON_CODES = [
   "verdict.unusedMechanics",
   "verdict.unusedSkills",
   "verdict.usableTopics",
+  "verdict.improvesUtility",
   "verdict.unratedUtility",
   "verdict.openLines",
   "verdict.unknown",
