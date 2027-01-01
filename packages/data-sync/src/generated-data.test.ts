@@ -7,6 +7,7 @@ import {
   INGAME_GLOSSARY_TERMS,
   segmentInlineIngameKeywords,
   segmentSkillNames,
+  stripStatTextMarks,
   FOCUS_TAG_CATALOG,
   GEM_ICON_BASE_URL,
   lookupMechanicKeyword,
@@ -1099,4 +1100,41 @@ it("stores what PoB2 reads from the lines of notables, keystones and ascendancy 
   for (const effects of Object.values(statEffects)) {
     expect(effects.length).toBeGreaterThan(0);
   }
+});
+
+it("has the German text for nearly all lines of the tree (#207)", async () => {
+  const { germanStatTexts = {}, nodes } =
+    await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+  const { entries: keywords } = await readGeneratedJson<GeneratedKeywordsDataset>("keywords.json");
+  const lines = new Set(
+    nodes
+      .filter((node) => !node.decorative)
+      .flatMap((node) => [
+        node,
+        ...Object.values(node.classVariants ?? {}),
+        ...(node.choices ?? []),
+      ])
+      .flatMap(({ stats }) => stats ?? [])
+      // The app puts the German name of the skill into these.
+      .filter((line) => !line.startsWith("Grants Skill: ")),
+  );
+  const isTranslated = (line: string) => germanStatTexts[line] !== undefined;
+  // Something in the source has changed if there are many more.
+  expect([...lines].filter((line) => !isTranslated(line)).length).toBeLessThan(40);
+  expect(lines.size).toBeGreaterThan(2800);
+
+  const entries = Object.entries(germanStatTexts);
+  expect(entries.map(([line]) => line)).toEqual(Object.keys(germanStatTexts).sort());
+  const keywordIds = new Set(keywords.map(({ id }) => id));
+  const numbersIn = (text: string) =>
+    (text.replace(/\b(?:eight|acht)\b/g, "8").match(/\d+(?:\.\d+)?/g) ?? []).sort();
+  for (const [line, german] of entries) {
+    for (const [, id] of german.matchAll(/\[([^|\]]+)\|[^\]]+\]/g)) {
+      expect(keywordIds.has(id!), id).toBe(true);
+    }
+    const plain = stripStatTextMarks(german);
+    expect(plain).not.toMatch(/[[\]{}|]/);
+    expect(numbersIn(plain), line).toEqual(numbersIn(line));
+  }
+  expect(germanStatTexts["while Surrounded"]).toMatch(/^während /);
 });

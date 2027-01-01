@@ -35,6 +35,8 @@ import {
 // Public Contract (#205)
 // ---------------------------------------------------------------------------
 
+export type { Steps };
+
 export interface PassiveRouteStep {
   readonly nodeId: number;
   readonly priority: PassiveMarkPriority;
@@ -263,22 +265,32 @@ function findUnreachableReason(
  */
 export const EXTRA_POINTS_BATCH_LIMIT = MAX_EXACT_TARGETS;
 
+export interface MeasureExtraPointsInput extends PlanPassiveRouteInput {
+  /** Result of `planPassiveRoute` for the same input. */
+  readonly route: PassiveRoute;
+  readonly nodeIds: readonly number[];
+}
+
+/** `measureExtraPointsInSteps` in one go. May take several hundred milliseconds. */
+export function measureExtraPoints(
+  input: MeasureExtraPointsInput,
+): ReadonlyMap<number, number> {
+  return finishSteps(measureExtraPointsInSteps(input));
+}
+
 /**
  * Points the recalculated route needs on top of the current one when each of `nodeIds` is added
  * on its own. Nodes that cannot be reached by the tree path are missing from the result.
  */
-export function measureExtraPoints(
-  input: PlanPassiveRouteInput & {
-    /** Result of `planPassiveRoute` for the same input. */
-    readonly route: PassiveRoute;
-    readonly nodeIds: readonly number[];
-  },
-): ReadonlyMap<number, number> {
+export function* measureExtraPointsInSteps(
+  input: MeasureExtraPointsInput,
+): Steps<ReadonlyMap<number, number>> {
   const { route, nodeIds } = input;
   const { graph, bfs, indexById } = buildRouteGraph(
     input,
     buildFitQualities(input),
   );
+  yield;
   const extraPoints = new Map<number, number>();
   const onRoute = new Set(route.nodeIds);
   const candidates: number[] = [];
@@ -289,14 +301,12 @@ export function measureExtraPoints(
       candidates.push(nodeId);
     }
   }
-  const totals = finishSteps(
-    solveWithEachAdded(
-      graph,
-      route.steps
-        .map((step) => indexById.get(step.nodeId)!)
-        .sort((a, b) => a - b),
-      candidates.map((nodeId) => indexById.get(nodeId)!),
-    ),
+  const totals = yield* solveWithEachAdded(
+    graph,
+    route.steps
+      .map((step) => indexById.get(step.nodeId)!)
+      .sort((a, b) => a - b),
+    candidates.map((nodeId) => indexById.get(nodeId)!),
   );
   candidates.forEach((nodeId, i) => {
     // An approximated route can even get shorter with one more target.
@@ -388,14 +398,22 @@ function orderSteps(
   return steps;
 }
 
+/** `planPassiveRouteInSteps` in one go. May take more than a hundred milliseconds. */
+export function planPassiveRoute(input: PlanPassiveRouteInput): PassiveRoute {
+  return finishSteps(planPassiveRouteInSteps(input));
+}
+
 /**
  * Connects all marked passives with as few new points as possible and recommends an order.
  * The result is derived from the plan and independent of the order of its marks.
  */
-export function planPassiveRoute(input: PlanPassiveRouteInput): PassiveRoute {
+export function* planPassiveRouteInSteps(
+  input: PlanPassiveRouteInput,
+): Steps<PassiveRoute> {
   const { buildPlan, survival, tree } = input;
   const qualities = buildFitQualities(input);
   const { graph, bfs, nodeIds, indexById } = buildRouteGraph(input, qualities);
+  yield;
   const imported = new Set(buildPlan.meta.importedNodeIds);
   const marks = [...(buildPlan.passivePlan?.marks ?? [])].sort(
     (a, b) => a.nodeId - b.nodeId,
@@ -421,11 +439,9 @@ export function planPassiveRoute(input: PlanPassiveRouteInput): PassiveRoute {
     }
   }
 
-  const solution = finishSteps(
-    solveSteinerTree(
-      graph,
-      targetMarks.map((mark) => indexById.get(mark.nodeId)!),
-    ),
+  const solution = yield* solveSteinerTree(
+    graph,
+    targetMarks.map((mark) => indexById.get(mark.nodeId)!),
   );
 
   const parentById = new Map<number, number>();

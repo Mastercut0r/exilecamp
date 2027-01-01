@@ -7,6 +7,7 @@ import {
   type ResolvedBuildSlotMechanics,
 } from "./combo-graph.js";
 import type { MechanicTag } from "./data-types.js";
+import type { LocalizedText } from "./i18n.js";
 import { mechanicRole } from "./profile-focus.js";
 import {
   getFocusTagDefinition,
@@ -18,7 +19,11 @@ import {
   type BuildProfilePlausibilityInput,
   type ProfilePlausibilityCatalogIndex,
 } from "./profile-plausibility.js";
-import { findPassiveSource, type ResourcePlan } from "./profile-resources.js";
+import {
+  collectPassiveTriggers,
+  findPassiveSource,
+  type PassiveResourceSource,
+} from "./profile-resources.js";
 
 export type ProfileGoalEvidenceInput = Pick<
   BuildProfilePlausibilityInput,
@@ -48,7 +53,8 @@ export type ProfileGoalSource =
       readonly kind: "passive";
       readonly nodeId: number;
       readonly name: string;
-      readonly condition: NonNullable<ResourcePlan["passive"]>["trigger"];
+      readonly localizedName?: LocalizedText;
+      readonly condition: PassiveResourceSource["trigger"];
     };
 
 export interface ProfileGoalEvidence {
@@ -169,19 +175,7 @@ export function evaluateBuildProfileGoalEvidence({
     : [];
 
   // A passive trigger may fit an actual skill even without a separate goal for it.
-  const triggers = new Set(selected);
-  for (const slot of slots) {
-    for (const { mechanic } of slot.produces) triggers.add(mechanic);
-    for (const tag of ["Melee", "Totem"]) {
-      const ids = index.skillIdsByFocusTag.get(tag);
-      if (
-        ids?.includes(slot.skillId) ||
-        slot.activeSocketedSkills.some((s) => ids?.includes(s.id))
-      ) {
-        triggers.add(tag);
-      }
-    }
-  }
+  const triggers = new Set([...selected, ...collectPassiveTriggers(slots)]);
 
   const goals = [...selected].map((tagId): ProfileGoalEvidence => {
     const primary =
@@ -215,6 +209,7 @@ export function evaluateBuildProfileGoalEvidence({
               kind: "passive",
               nodeId: passive.id,
               name: passive.name,
+              ...(passive.localizedName ? { localizedName: passive.localizedName } : {}),
               condition: passive.trigger,
             });
           }

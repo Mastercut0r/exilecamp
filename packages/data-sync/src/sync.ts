@@ -20,6 +20,7 @@ import {
 import { classifySkillMechanics, classifySupport } from "./auto-tagger.js";
 import {
   GENERIC_STAT_TRANSLATION_SCOPES,
+  PASSIVE_STAT_TRANSLATION_SCOPES,
   getPob2SourceFiles,
   getRepoeSourceFiles,
   type SyncConfig,
@@ -64,6 +65,7 @@ import {
   resolveGrantedSkills,
   type AscendancyDataGaps,
 } from "./ascendancy-report.js";
+import { buildGermanStatTexts } from "./parse-passive-texts.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import {
   cleanSupportDescriptionText,
@@ -895,6 +897,14 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     grantedSkills: resolveGrantedSkills(
       parsedTree.nodes,
       skillsDataset.skills,
+    ),
+    germanStatTexts: buildGermanStatTexts(
+      parsedTree.nodes,
+      loadedRepoe.get("data/stat_value_handlers.json")!,
+      PASSIVE_STAT_TRANSLATION_SCOPES.map((scope) => ({
+        enJson: loadedRepoe.get(`data/stat_translations/${scope}.json`)!,
+        deJson: loadedRepoe.get(`data/German/stat_translations/${scope}.json`)!,
+      })),
     ),
     curatedPassives: buildCuratedPassives(curated.passives),
   };

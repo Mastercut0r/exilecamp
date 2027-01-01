@@ -10,7 +10,7 @@ import { getAscendancyCopy } from "../i18n/ascendancy";
 import { getUiMessages } from "../i18n/messages";
 import { DAMAGE_GAIN_COPY } from "../i18n/passive-planner";
 import { resolvePassiveIconUrl } from "../passive-icons";
-import { GameText } from "./GameText";
+import { PassiveStatText } from "./GameText";
 import { InfoTooltip, type TooltipSelection } from "./InfoTooltip";
 import { Callout, InfoTrigger, StatusBadge } from "./ui";
 import { useImageLoadState } from "./useImageLoadState";
@@ -236,14 +236,11 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
               {isDrawback && (
                 <span className="font-semibold">{copy.drawbackLabel}: </span>
               )}
-              {/* Stats are only available in English so far (#207). */}
-              <span lang="en">
-                <GameText
-                  text={stat}
-                  locale={locale}
-                  tone={isDrawback ? "crimson" : "brass"}
-                />
-              </span>
+              <PassiveStatText
+                stat={stat}
+                locale={locale}
+                tone={isDrawback ? "crimson" : "brass"}
+              />
             </li>
           );
         })}

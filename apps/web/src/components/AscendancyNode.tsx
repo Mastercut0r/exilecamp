@@ -5,7 +5,7 @@ import {
   type PassiveNode,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
 import { describeGrantedSkill, getAscendancyCopy } from "../i18n/ascendancy";
 import {
   describeEnemyState,
@@ -13,8 +13,9 @@ import {
   getPassivePlannerCopy,
   type ReasonContext,
 } from "../i18n/passive-planner";
+import { quoteStatText } from "../i18n/stat-texts";
 import type { AscendancyNodeView } from "../state/ascendancy-view";
-import { GameText, GrantedSkillName } from "./GameText";
+import { GermanStatTextsContext, GrantedSkillName, PassiveStatText } from "./GameText";
 import {
   LabelledText,
   PassiveEnemyStates,
@@ -96,12 +97,14 @@ export function AscendancyNode({
   actions,
 }: AscendancyNodeProps) {
   const copy = getAscendancyCopy(locale);
+  const germanStatTexts = useContext(GermanStatTextsContext);
   const { fit, node, choiceNode, points, pathNotables, pathDrawbacks } = view;
   const { status, verdict, grantedSkills, curated } = fit;
   const slotIds = new Set(verdict.purpose.slotIds);
   const context: ReasonContext = {
     locale,
     skillNameBySlotId,
+    germanStatTexts,
     skillNames: [
       ...new Set(
         [...skillNameBySlotId].filter(([id]) => slotIds.has(id)).map(([, name]) => name),
@@ -110,21 +113,21 @@ export function AscendancyNode({
   };
   const reason = describeReasons(view, context);
   const enemyStates = verdict.enemyStates.map((state) =>
-    describeEnemyState(state, node.stats, skillNameBySlotId, locale),
+    describeEnemyState(state, node.stats, skillNameBySlotId, locale, germanStatTexts),
   );
   const conflicts = verdict.conflictsWithGoals.map((goal) =>
     describeReason({ code: "survival.conflictsWithGoal", params: { goal } }, context),
   );
   const { drawbackStatIndexes } = verdict;
   const originalText = (
-    <ul lang="en" className="space-y-0.5 text-xs leading-relaxed text-ink-secondary">
+    <ul className="space-y-0.5 text-xs leading-relaxed text-ink-secondary">
       {node.stats.map((stat, index) => (
         <li
           key={index}
           className={drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined}
         >
-          <GameText
-            text={stat}
+          <PassiveStatText
+            stat={stat}
             locale={locale}
             tone={drawbackStatIndexes.includes(index) ? "crimson" : "brass"}
           />
@@ -186,7 +189,9 @@ export function AscendancyNode({
         drawbackStatIndexes.length > 0 && (
           <p className="text-xs text-[#f09b95]">
             {getPassivePlannerCopy(locale).drawback(
-              drawbackStatIndexes.map((index) => node.stats[index]!),
+              drawbackStatIndexes.map((index) =>
+                quoteStatText(node.stats[index]!, locale, germanStatTexts),
+              ),
             )}
           </p>
         )
@@ -194,7 +199,9 @@ export function AscendancyNode({
       {pathDrawbacks.length > 0 && (
         <LabelledText
           label={copy.pathDrawback}
-          text={pathDrawbacks.map((stat) => (locale === "de" ? `„${stat}“` : `“${stat}”`)).join(", ")}
+          text={pathDrawbacks
+            .map((stat) => quoteStatText(stat, locale, germanStatTexts))
+            .join(", ")}
           isDrawback
         />
       )}

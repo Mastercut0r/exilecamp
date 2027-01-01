@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
-  measureExtraPoints,
-  planPassiveRoute,
+  measureExtraPointsInSteps,
+  planPassiveRouteInSteps,
   setPassiveMark,
   suggestRouteHintsInSteps,
   type BuildPlan,
@@ -24,7 +24,9 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
   return {
     ...original,
-    planPassiveRoute: vi.fn((input: Parameters<typeof planPassiveRoute>[0]) => {
+    planPassiveRouteInSteps: vi.fn(function* (
+      input: Parameters<typeof planPassiveRouteInSteps>[0],
+    ) {
       if (calculation.broken) throw new Error("broken");
       return original.planPassiveRoute(input);
     }),
@@ -34,10 +36,11 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
         return [];
       },
     ),
-    measureExtraPoints: vi.fn(
-      ({ nodeIds }: Parameters<typeof measureExtraPoints>[0]) =>
-        new Map(nodeIds.map((nodeId) => [nodeId, 7])),
-    ),
+    measureExtraPointsInSteps: vi.fn(function* ({
+      nodeIds,
+    }: Parameters<typeof measureExtraPointsInSteps>[0]) {
+      return new Map(nodeIds.map((nodeId) => [nodeId, 7]));
+    }),
   };
 });
 
@@ -157,7 +160,7 @@ describe("failed route calculation", () => {
       expect(error.getAttribute("role")).toBe("alert");
       expect(error.textContent).toContain(title);
       expect(text("passive-route-retry")).toBe(action);
-      expect(planPassiveRoute).toHaveBeenCalledOnce();
+      expect(planPassiveRouteInSteps).toHaveBeenCalledOnce();
     },
   );
 
@@ -191,7 +194,7 @@ describe("failed route calculation", () => {
     await click(`passive-remove-${CLAW}`);
     await settle();
     expect(build.passivePlan!.marks.map(({ nodeId }) => nodeId)).toEqual([WOLF]);
-    expect(planPassiveRoute).toHaveBeenCalledTimes(2);
+    expect(planPassiveRouteInSteps).toHaveBeenCalledTimes(2);
     expect(find("passive-route-error")).not.toBeNull();
 
     calculation.broken = false;
@@ -212,7 +215,7 @@ describe("failed route calculation", () => {
     await settle();
     expect(text("passive-route-error")).toContain("konnte nicht berechnet");
     expect(document.activeElement).toBe(find("passive-route-retry"));
-    expect(planPassiveRoute).toHaveBeenCalledTimes(2);
+    expect(planPassiveRouteInSteps).toHaveBeenCalledTimes(2);
   });
 
   it("shows the route and moves the focus to its heading when the new attempt works", async () => {
@@ -224,7 +227,7 @@ describe("failed route calculation", () => {
     expect(find("passive-route-error")).toBeNull();
     expect(find("passive-route-plan")).not.toBeNull();
     expect(document.activeElement!.textContent).toBe("Deine Route");
-    expect(planPassiveRoute).toHaveBeenCalledTimes(2);
+    expect(planPassiveRouteInSteps).toHaveBeenCalledTimes(2);
   });
 
   it("does not take the focus after a recovery the user did not ask for", async () => {

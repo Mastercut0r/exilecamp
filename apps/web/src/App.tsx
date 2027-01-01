@@ -228,6 +228,8 @@ function PlannerApp() {
             {
               skills: POE2_SKILLS,
               supports: POE2_SUPPORTS,
+              // Part of the start bundle, so the header never waits for the tree.
+              passives: catalog.passives,
             },
             {
               maxSkillSuggestions: 6,
@@ -235,7 +237,7 @@ function PlannerApp() {
             },
           )
         : null,
-    [activeBuild],
+    [activeBuild, catalog],
   );
 
   const activeSupportLabSkillName = activeWorkbenchSkill
@@ -671,6 +673,7 @@ function PlannerApp() {
                   skill={activeWorkbenchSkill}
                   skills={POE2_SKILLS}
                   supports={POE2_SUPPORTS}
+                  resourcePassives={catalog.passives}
                   locale={locale}
                   messages={messages}
                   onBackToMacroBoard={() => selectWorkspaceTab("macro")}

@@ -24,6 +24,7 @@ import {
   SUPPORT_EXPLORER_CATEGORIES,
   type BuildPlan,
   type BuildSkillSlot,
+  type ComboCatalog,
   type LineageFilterMode,
   type PlannedPassiveBonuses,
   type SkillDefinition,
@@ -66,6 +67,8 @@ interface SupportExplorerWorkbenchProps {
   readonly skill: SkillDefinition;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
+  /** Passives that can generate resources, see `ComboCatalog.passives`. */
+  readonly resourcePassives?: ComboCatalog["passives"];
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly initialEditingVariantId?: string;
@@ -201,6 +204,7 @@ export function SupportExplorerWorkbench({
   skill,
   skills,
   supports,
+  resourcePassives,
   locale,
   messages,
   initialEditingVariantId,
@@ -333,8 +337,8 @@ export function SupportExplorerWorkbench({
   );
 
   const comboAnalysis = useMemo(
-    () => analyzeMacroCombos(build, { skills, supports }),
-    [build, skills, supports],
+    () => analyzeMacroCombos(build, { skills, supports, passives: resourcePassives }),
+    [build, skills, supports, resourcePassives],
   );
   const { missingMechanics } = comboAnalysis;
 

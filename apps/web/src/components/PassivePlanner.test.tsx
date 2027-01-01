@@ -393,7 +393,7 @@ describe("PassivePlanner search", () => {
 
     await search("Spirit of the Bear");
     expect(texts()).toEqual([
-      "◐ „50% increased Damage against Immobilised Enemies while Shapeshifted“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Arktisches Geheul (Einfrieren).",
+      "◐ „50% erhöhter Schaden gegen immobilisierte Gegner, während Ihr verwandelt seid“ wirkt nur bei immobilisierten Gegnern. Dafür sorgen Mondangriff und Arktisches Geheul (Einfrieren).",
     ]);
   });
 
@@ -405,7 +405,7 @@ describe("PassivePlanner search", () => {
       const tooltip = document.querySelector(
         `[data-testid="passive-notable-tooltip-${bear}"]`,
       )!;
-      expect(tooltip.textContent).toContain("Stun buildup");
+      expect(tooltip.textContent).toContain("Betäubungsaufbau");
       const text = tooltip.querySelector(
         '[data-testid="passive-damage-gains"]',
       )?.textContent;

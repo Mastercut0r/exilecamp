@@ -16,6 +16,7 @@ import {
   type SupportedLocale,
 } from "@poe2-planner/domain";
 import {
+  Fragment,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -36,7 +37,7 @@ import {
 import { useAscendancyChange } from "../state/use-ascendancy-change";
 import { AscendancyChangeNotice } from "./AscendancyChangeNotice";
 import { AscendancyNode, isSupporting, NotableMention } from "./AscendancyNode";
-import { GameText } from "./GameText";
+import { PassiveStatText } from "./GameText";
 import { PassiveNotableBadge } from "./PassiveNotable";
 import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { Button, Callout, SectionPanel, StatusBadge, SurfaceCard } from "./ui";
@@ -510,8 +511,13 @@ function PointPlan({
                     <li key={nodeId} className="min-w-0 text-xs text-ink-secondary">
                       <PassiveNotableBadge info={{ node }} locale={locale} size="sm" />
                       {!node.ascendancyNotable && (
-                        <p lang="en" className="mt-0.5">
-                          <GameText text={node.stats.join(", ")} locale={locale} />
+                        <p className="mt-0.5">
+                          {node.stats.map((stat, index) => (
+                            <Fragment key={index}>
+                              {index > 0 && ", "}
+                              <PassiveStatText stat={stat} locale={locale} />
+                            </Fragment>
+                          ))}
                         </p>
                       )}
                       {plan.openChoiceNodeIds.includes(nodeId) && (

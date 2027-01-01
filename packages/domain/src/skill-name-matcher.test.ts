@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { SecondarySkillDefinition, SkillDefinition } from "./data-types.js";
-import { buildSkillNameIndex, segmentSkillNames } from "./skill-name-matcher.js";
+import {
+  buildSkillNameIndex,
+  segmentGermanStatText,
+  segmentSkillNames,
+  stripStatTextMarks,
+} from "./skill-name-matcher.js";
 
 const makeSkill = (
   name: string,
@@ -76,5 +81,36 @@ describe("segmentSkillNames", () => {
       const found = segmentSkillNames(text, index).find(({ kind }) => kind === "describedSkill");
       expect(found?.text).toBe("Navira's Well");
     }
+  });
+});
+
+describe("segmentGermanStatText (#207)", () => {
+  const herald = {
+    ...makeSkill("Herald of Ash"),
+    localizedName: { en: "Herald of Ash", de: "Herold der Asche" },
+  } as SkillDefinition;
+  const ashIndex = buildSkillNameIndex([herald]);
+  const segment = (german: string, english: string) => {
+    const segments = segmentGermanStatText(german, english, ashIndex);
+    expect(segments.map(({ text }) => text).join("")).toBe(stripStatTextMarks(german));
+    return segments.map(({ kind, text }) => [kind, text]);
+  };
+
+  it("splits at the marked terms", () => {
+    expect(segment("Erhaltet [Rage|Rausch], wenn Ihr trefft", "Gain Rage on Hit")).toEqual([
+      ["text", "Erhaltet "],
+      ["term", "Rausch"],
+      ["text", ", wenn Ihr trefft"],
+    ]);
+  });
+
+  it("finds the skills of the English line, also inflected and with a marked term in the name", () => {
+    const english = "Herald of Ash has 30% increased Effect";
+    expect(segment("30% erhöhter Effekt des [Herald|Herolds] der Asche", english)).toEqual([
+      ["text", "30% erhöhter Effekt des "],
+      ["skill", "Herolds der Asche"],
+    ]);
+    expect(segment("Herold der Asche", "Something else")).toEqual([["text", "Herold der Asche"]]);
+    expect(segment("Anderer Name", english)).toEqual([["text", "Anderer Name"]]);
   });
 });

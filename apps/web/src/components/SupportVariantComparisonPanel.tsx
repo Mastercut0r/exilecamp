@@ -28,6 +28,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { getChangedGainText } from "../i18n/support-gain";
+import { getSupportLabel } from "../i18n/support-labels";
 import { formatSupportRankingReason } from "../i18n/support-ranking-reasons";
 import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
@@ -935,7 +936,7 @@ function VariantComparisonCard({
                 key={`${cd.supportId}-${idx}`}
                 className="rounded-[var(--radius-chip)] bg-accent-brass/[0.12] px-1.5 py-0.5 text-xs font-medium text-accent-brass-bright"
               >
-                {copy.dimCostsCooldownPrefix} {cd.label}
+                {copy.dimCostsCooldownPrefix} {getSupportLabel(cd.label, locale)}
               </span>
             ))}
           </div>
@@ -1048,7 +1049,7 @@ function VariantComparisonCard({
                                 locale={locale}
                                 messages={messages}
                               >
-                                {entry.label}
+                                {getSupportLabel(entry.label, locale)}
                               </ScalingGlossaryBadge>
                               {entry.damageShare !== undefined && (
                                 <span className="ml-1 text-ink-muted">
@@ -1140,7 +1141,7 @@ function VariantComparisonCard({
                                   locale={locale}
                                   messages={messages}
                                 >
-                                  {note.label}
+                                  {getSupportLabel(note.label, locale)}
                                 </ScalingGlossaryBadge>
                               </li>
                             ),
@@ -1217,7 +1218,7 @@ function VariantComparisonCard({
                                 ? messages.supportExplorer.lunarDurationExample.durationEffectLabel(
                                     effect.value,
                                   )
-                                : effect.label;
+                                : getSupportLabel(effect.label, locale);
 
                             const badge = (
                               <ScalingGlossaryBadge
@@ -1309,7 +1310,7 @@ function VariantComparisonCard({
                               locale={locale}
                               messages={messages}
                             >
-                              {drawback.label}
+                              {getSupportLabel(drawback.label, locale)}
                             </ScalingGlossaryBadge>
                           </li>
                         ),

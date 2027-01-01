@@ -24,6 +24,7 @@ import { Fragment, useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { getSupportGainLabel, getSupportGainText } from "../i18n/support-gain";
+import { getSupportLabel } from "../i18n/support-labels";
 import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
@@ -778,7 +779,7 @@ export function SupportFamilyCard({
                           ? copy.lunarDurationExample.durationEffectLabel(
                               effect.value,
                             )
-                          : effect.label;
+                          : getSupportLabel(effect.label, locale);
                     return (
                       <Fragment key={`${effect.kind}-${effect.statId ?? index}`}>
                         <ScalingGlossaryBadge
@@ -904,7 +905,7 @@ export function SupportFamilyCard({
                   locale={locale}
                   messages={messages}
                 >
-                  {drawback.label}
+                  {getSupportLabel(drawback.label, locale)}
                 </ScalingGlossaryBadge>
               ))}
             </div>

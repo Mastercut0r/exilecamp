@@ -47,6 +47,7 @@ import {
 } from "../state/use-passive-alternatives";
 import { usePassiveRoute } from "../state/use-passive-route";
 import { AscendancyPanel } from "./AscendancyPanel";
+import { GermanStatTextsContext } from "./GameText";
 import {
   PassiveDiscoveryCard,
   type PassiveCardSection,
@@ -104,7 +105,11 @@ export function PassivePlanner({
   const copy = getPassivePlannerCopy(props.locale);
 
   if (state.status === "ready") {
-    return <PassiveDiscoveryPanel {...props} tree={state.tree} />;
+    return (
+      <GermanStatTextsContext.Provider value={state.tree.dataset.germanStatTexts}>
+        <PassiveDiscoveryPanel {...props} tree={state.tree} />
+      </GermanStatTextsContext.Provider>
+    );
   }
   return (
     <SectionPanel title={copy.title}>

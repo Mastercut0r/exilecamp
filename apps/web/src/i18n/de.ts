@@ -376,7 +376,8 @@ export const DE_MESSAGES: UiMessages = {
     dimDamageQualitativeHeading: "Qualitative Skalierung (ungewichtet)",
     dimDamageShare: (percent) => `wirkt auf ${percent} % des Schadens`,
     dimControlClosesGapBadge: "Schließt Lücke",
-    dimCostsCooldownPrefix: "Cooldown:",
+    // "5 s Abklingzeit/Intervall" says it already.
+    dimCostsCooldownPrefix: "",
     dimCostsBuildConflictHeading: "Bereits in anderem Slot aktiv:",
     dimCostsBuildConflictExact: "exakt doppelt",
     dimCostsBuildConflictFamily: "gleiche Familie",

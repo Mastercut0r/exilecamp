@@ -190,6 +190,7 @@ describe("IngameKeywordTooltip & app view integration", () => {
           resolved: setupResolved!,
           outgoingLinks: [],
           incomingLinks: [],
+          passiveLinks: [],
           missingMechanics: new Set(),
         }}
         locale="de"

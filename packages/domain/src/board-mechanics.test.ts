@@ -19,6 +19,8 @@ const catalog = createProfilePlausibilityCatalogIndex({
   passives: [
     { id: 1, name: "Rage", stats: ["Gain 1 Rage on Melee Hit"] },
     { id: 2, name: "Limit", stats: ["+10 to Maximum Rage"] },
+    { id: 3, name: "Infusion", stats: ["Gain a Power Charge when you consume an Elemental Infusion"] },
+    { id: 4, name: "Ignite", stats: ["Gain 1 Rage when your Hit Ignites a target"] },
   ],
 });
 function slot(
@@ -205,6 +207,33 @@ describe("board mechanics", () => {
       });
       expect(coreGaps.length).toBeGreaterThan(0);
       expect(open).toHaveLength(coreGaps.length);
+    }
+  });
+
+  it("covers a need with an allocated passive exactly where the combo loop does (#406)", () => {
+    const blessing = slot("WolfLunarBlessing", "utility");
+    const assault = slot("LunarAssault");
+    const charged = slot("TriggeredMoonbeamFromPowerCharge");
+    for (const { slots, ids, passiveId } of [
+      { slots: [blessing, assault], ids: [1], passiveId: 1 },
+      { slots: [blessing, assault], ids: [], passiveId: undefined },
+      // Allocated, but the build does not set off the trigger.
+      { slots: [blessing], ids: [1], passiveId: undefined },
+      { slots: [blessing, assault], ids: [4], passiveId: undefined },
+      { slots: [charged, assault], ids: [3], passiveId: undefined },
+      { slots: [charged, slot("Comet")], ids: [3], passiveId: 3 },
+    ]) {
+      const { buildPlan, ...rest } = input(slots, [], ids);
+      const { findings } = evaluateBoardMechanics({ buildPlan, ...rest });
+      const combos = analyzeMacroCombos(buildPlan, {
+        skills: [...catalog.skillsById.values()],
+        supports: [...catalog.supportsById.values()],
+        passives: catalog.passives,
+      });
+      expect(findings.filter(({ kind }) => kind === "open")).toHaveLength(combos.coreGaps.length);
+      const covered = findings.flatMap((f) => (f.code === "passiveTrigger" ? [f.passive.id] : []));
+      expect(combos.passiveLinks.map(({ passive }) => passive.id)).toEqual(covered);
+      expect(covered).toEqual(passiveId === undefined ? [] : [passiveId]);
     }
   });
 

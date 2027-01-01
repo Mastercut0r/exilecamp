@@ -10,6 +10,7 @@ import { useEffect, useRef } from "react";
 import { getAscendancyCopy, listSlotSkillNames } from "../i18n/ascendancy";
 import { resolveAscendancyNode } from "../state/ascendancy-view";
 import type { PendingAscendancyChange } from "../state/use-ascendancy-change";
+import { GermanStatTextsContext } from "./GameText";
 import { PassiveNotableBadge } from "./PassiveNotable";
 import { Button, Callout } from "./ui";
 
@@ -37,19 +38,21 @@ export function AscendancyChangeNotice({
   useEffect(() => confirmRef.current?.focus(), [change]);
 
   const renderNodes = (nodeIds: readonly number[], ascendancyName: string) => (
-    <ul className="mt-1 flex flex-wrap gap-1.5">
-      {nodeIds.map((nodeId) => {
-        const { choiceId } = picks.find((pick) => pick.nodeId === nodeId) ?? {};
-        const node = tree && resolveAscendancyNode(tree, ascendancyName, nodeId, choiceId);
-        return (
-          node && (
-            <li key={nodeId}>
-              <PassiveNotableBadge info={{ node }} locale={locale} size="sm" />
-            </li>
-          )
-        );
-      })}
-    </ul>
+    <GermanStatTextsContext.Provider value={tree?.dataset.germanStatTexts}>
+      <ul className="mt-1 flex flex-wrap gap-1.5">
+        {nodeIds.map((nodeId) => {
+          const { choiceId } = picks.find((pick) => pick.nodeId === nodeId) ?? {};
+          const node = tree && resolveAscendancyNode(tree, ascendancyName, nodeId, choiceId);
+          return (
+            node && (
+              <li key={nodeId}>
+                <PassiveNotableBadge info={{ node }} locale={locale} size="sm" />
+              </li>
+            )
+          );
+        })}
+      </ul>
+    </GermanStatTextsContext.Provider>
   );
 
   const findUngranted = (plan: BuildPlan) =>

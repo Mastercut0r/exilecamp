@@ -83,9 +83,10 @@ function poe2DataVirtualModulesPlugin(): Plugin {
         const parsed = JSON.parse(raw) as import("@poe2-planner/domain").GeneratedTreeDataset;
         const passives = parsed.nodes
           .filter(isProfileResourcePassive)
-          .map(({ id, name, stats, ascendancyName }) => ({
+          .map(({ id, name, localizedName, stats, ascendancyName }) => ({
             id,
             name,
+            localizedName,
             stats,
             ascendancyName,
           }));

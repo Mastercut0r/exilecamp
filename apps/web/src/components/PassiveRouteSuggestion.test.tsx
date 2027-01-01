@@ -2,8 +2,8 @@
 import {
   buildPassiveTreeIndex,
   evaluateSurvivalCoverage,
-  measureExtraPoints,
-  planPassiveRoute,
+  measureExtraPointsInSteps,
+  planPassiveRouteInSteps,
   setPassiveMark,
   suggestRouteHintsInSteps,
   type BuildPlan,
@@ -24,9 +24,14 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
   return {
     ...original,
-    planPassiveRoute: vi.fn(original.planPassiveRoute),
+    // In a single step, so that waiting for it takes the same number of tasks everywhere.
+    planPassiveRouteInSteps: vi.fn(function* (
+      input: Parameters<typeof planPassiveRouteInSteps>[0],
+    ) {
+      return original.planPassiveRoute(input);
+    }),
     suggestRouteHintsInSteps: vi.fn(original.suggestRouteHintsInSteps),
-    measureExtraPoints: vi.fn(original.measureExtraPoints),
+    measureExtraPointsInSteps: vi.fn(original.measureExtraPointsInSteps),
   };
 });
 
@@ -159,7 +164,7 @@ beforeEach(() => {
   seen = [];
   texts = [];
   hints = [];
-  vi.mocked(measureExtraPoints).mockImplementation(({ nodeIds }) => {
+  vi.mocked(measureExtraPointsInSteps).mockImplementation(function* ({ nodeIds }) {
     order.push("points");
     return new Map(
       nodeIds.map((nodeId) => [nodeId, nodeId === CHEAPEST ? 3 : 9]),
@@ -279,7 +284,7 @@ describe("last suggestion while calculating", () => {
     await settle();
     seen = [];
     texts = [];
-    vi.mocked(planPassiveRoute).mockImplementationOnce(() => {
+    vi.mocked(planPassiveRouteInSteps).mockImplementationOnce(function* () {
       throw new Error("broken");
     });
     await show(withMarks(offense.slice(0, 3)));
@@ -350,10 +355,77 @@ describe("hints calculated in several steps", () => {
   });
 });
 
+describe("route and points calculated in several steps", () => {
+  // Every step takes longer than a time slice, so each one runs in a task of its own.
+  const pause = () => {
+    const end = performance.now() + 12;
+    while (performance.now() < end);
+  };
+  const plan = withMarks(offense.slice(0, 2));
+  const waitFor = async (entry: string) => {
+    for (let i = 0; !order.includes(entry); i += 1) {
+      if (i === 200) throw new Error("The calculation does not start.");
+      await act(() => new Promise((done) => setTimeout(done, 1)));
+    }
+  };
+
+  it("an outdated route never continues or shows up", async () => {
+    const { planPassiveRoute: calculate } = await vi.importActual<
+      typeof import("@poe2-planner/domain")
+    >("@poe2-planner/domain");
+    const plannedFor: number[] = [];
+    vi.mocked(planPassiveRouteInSteps).mockImplementation(function* (input) {
+      const { length } = input.buildPlan.passivePlan!.marks;
+      for (let i = 1; i <= 6; i += 1) {
+        pause();
+        order.push(`route ${length} step ${i}`);
+        yield;
+      }
+      plannedFor.push(length);
+      return calculate(input);
+    });
+    await show(plan);
+    await waitFor("route 2 step 2");
+    await show(withMarks(offense.slice(0, 3)));
+    order = [];
+    await settle();
+    expect(plannedFor).toEqual([3]);
+    expect(order.slice(0, 2)).toEqual(["route 3 step 1", "route 3 step 2"]);
+    expect(order.some((entry) => entry.startsWith("route 2"))).toBe(false);
+  });
+
+  it("outdated points never continue or show up", async () => {
+    vi.mocked(measureExtraPointsInSteps).mockImplementation(function* ({
+      nodeIds,
+      route,
+    }) {
+      const count = route.steps.length;
+      for (let i = 1; i <= 6; i += 1) {
+        pause();
+        order.push(`points ${count} step ${i}`);
+        yield;
+      }
+      order.push(`points ${count}`);
+      return new Map(nodeIds.map((nodeId) => [nodeId, count]));
+    });
+    await show(plan);
+    await waitFor("points 2 step 2");
+    await show(withMarks(offense.slice(0, 3)));
+    order = [];
+    await settle();
+    expect(order.some((entry) => entry.startsWith("points 2"))).toBe(false);
+    expect(order.filter((entry) => entry === "points 3")).toHaveLength(1);
+    expect(texts.join()).not.toContain("+2 Punkte");
+    expect(readText()).toContain("+3 Punkte");
+  });
+});
+
 describe("calculation without a usable result", () => {
   const plan = withMarks(offense.slice(0, 2));
   it("says so when nothing can be suggested", async () => {
-    vi.mocked(measureExtraPoints).mockImplementation(() => new Map());
+    vi.mocked(measureExtraPointsInSteps).mockImplementation(function* () {
+      return new Map();
+    });
     await show(plan);
     await settle();
     expect(texts.filter(Boolean)).toEqual([
@@ -367,22 +439,20 @@ describe("calculation without a usable result", () => {
     { name: "route", expected: FIRST },
   ])("still ends with a suggestion when the $name fail", async ({ name, expected }) => {
     const report = vi.spyOn(console, "error").mockImplementation(() => {});
-    const fail = () => {
+    // Fails while calculating, like the real ones, not when it is set up.
+    const fail = function* (): Generator<void, never> {
       throw new Error("broken");
     };
     if (name === "hints") {
-      // Fails while calculating, like the real one, not when it is set up.
-      vi.mocked(suggestRouteHintsInSteps).mockImplementation(function* () {
-        return fail();
-      });
+      vi.mocked(suggestRouteHintsInSteps).mockImplementation(fail);
     }
-    if (name === "points") vi.mocked(measureExtraPoints).mockImplementation(fail);
+    if (name === "points") vi.mocked(measureExtraPointsInSteps).mockImplementation(fail);
     if (name === "route") {
       // Without any route there is no balance section, so only a later one can fail here.
       hints = [hintFor(HINTED)];
       await show(plan);
       await settle();
-      vi.mocked(planPassiveRoute).mockImplementationOnce(fail);
+      vi.mocked(planPassiveRouteInSteps).mockImplementationOnce(fail);
     }
     await show(withMarks(offense.slice(0, 3)));
     await settle();
