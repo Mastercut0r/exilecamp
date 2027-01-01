@@ -73,7 +73,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
       onMark={(nodeId, priority) =>
         update(setPassiveMark(build, nodeId, priority))
       }
-      onUpdateBuild={() => {}}
+      onUpdateBuild={(change) => update(change(build))}
       onPointLimit={(limit) => update(setPassivePointLimit(build, limit))}
       onGoToProfile={onGoToProfile}
       onAdoptSkill={() => {}}
@@ -130,6 +130,41 @@ describe("PassiveRoutePanel", () => {
     expect(text("passive-route-empty")).toContain("Noch nichts gemerkt");
     expect(find("passive-route-plan")).toBeNull();
     expect(find("passive-route-balance")).toBeNull();
+  });
+
+  it("resets marks and limit only after confirmation", async () => {
+    // jsdom has no layout, so it cannot scroll.
+    HTMLElement.prototype.scrollIntoView ??= () => {};
+    await render(REFERENCE_WOLF_BUILD);
+    expect(find("passive-reset")).toBeNull();
+
+    const marked = setPassivePointLimit(withMarks(MUST, NICE), 24);
+    await render(marked);
+    await click(find("passive-reset")!);
+    expect(text("passive-reset-question")).toContain(
+      "Alle 8 gemerkten Notables und dein Punktelimit entfernen?",
+    );
+    expect(document.activeElement).toBe(find("passive-reset-cancel"));
+
+    await click(find("passive-reset-cancel")!);
+    expect(build).toBe(marked);
+    expect(document.activeElement).toBe(find("passive-reset"));
+
+    await click(find("passive-reset")!);
+    await act(async () =>
+      find("passive-reset-cancel")!.dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
+      ),
+    );
+    expect(build).toBe(marked);
+    expect(find("passive-reset-question")).toBeNull();
+
+    await click(find("passive-reset")!);
+    await click(find("passive-reset-confirm")!);
+    expect(build.passivePlan).toBeUndefined();
+    expect(find("passive-route-empty")).not.toBeNull();
+    expect(find("passive-reset")).toBeNull();
+    expect(document.activeElement?.hasAttribute("data-focus-heading")).toBe(true);
   });
 
   it("matches the reference case with a limit of 24 points", async () => {

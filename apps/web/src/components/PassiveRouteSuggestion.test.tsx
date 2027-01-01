@@ -106,6 +106,7 @@ function RouteSection({ build }: { readonly build: BuildPlan }) {
       locale="de"
       onMark={noop}
       onPointLimit={noop}
+      onReset={noop}
       onGoToProfile={noop}
     />
   );

@@ -67,6 +67,10 @@ export interface PassiveRouteCopy {
   readonly mark: string;
   readonly remove: string;
   readonly removeLabel: (name: string) => string;
+  readonly reset: string;
+  readonly resetPrompt: (count: number, hasLimit: boolean) => string;
+  readonly resetConfirm: string;
+  readonly cancel: string;
   readonly mapTitle: string;
   readonly mapLabel: string;
   readonly mapPrompt: string;
@@ -165,6 +169,11 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     mark: "Merken",
     remove: "Entfernen",
     removeLabel: (name) => `${name} entfernen`,
+    reset: "Route zurücksetzen",
+    resetPrompt: (count, hasLimit) =>
+      `${count === 1 ? "Das gemerkte Notable" : `Alle ${count} gemerkten Notables`}${hasLimit ? " und dein Punktelimit" : ""} entfernen?`,
+    resetConfirm: "Ja, zurücksetzen",
+    cancel: "Abbrechen",
     mapTitle: "Lage im echten Baum",
     mapLabel: "Karte deiner Route",
     mapPrompt: "Klicke auf ein Notable, um es hier zu sehen.",
@@ -250,6 +259,11 @@ const COPY: Readonly<Record<SupportedLocale, PassiveRouteCopy>> = {
     mark: "Mark",
     remove: "Remove",
     removeLabel: (name) => `Remove ${name}`,
+    reset: "Reset route",
+    resetPrompt: (count, hasLimit) =>
+      `Remove ${count === 1 ? "the marked notable" : `all ${count} marked notables`}${hasLimit ? " and your point limit" : ""}?`,
+    resetConfirm: "Yes, reset",
+    cancel: "Cancel",
     mapTitle: "Position in the real tree",
     mapLabel: "Map of your route",
     mapPrompt: "Click a notable to find it here.",
