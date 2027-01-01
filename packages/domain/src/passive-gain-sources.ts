@@ -182,8 +182,8 @@ const NO_BUILD: Omit<BuildConditionContext, "statEffects"> = {
 };
 
 /**
- * Whether marking or allocating this notable can change `PlannedPassiveBonuses` for any class. Needs no build, so
- * the app can tell from the plan alone whether it has to load the tree.
+ * Whether marking or allocating this notable can change `PlannedPassiveBonuses` for any class. Needs
+ * no build, so the app can tell from the plan alone whether it has to load the tree.
  */
 export function isSupportRelevantNotable(
   node: PassiveNode,
