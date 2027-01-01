@@ -867,4 +867,51 @@ describe("SupportVariantComparisonPanel", () => {
     expect(lineageHtml).toContain(escapedLineageName);
     expect(lineageHtml).not.toContain(`>${regularTier1.name}</strong> →`);
   });
+
+  it("shows a bonus for distance the skill cannot use as 0% with the reason (#394)", () => {
+    const render = (skillId: string, supportId: string, locale: "de" | "en") => {
+      const build = createEmptyBuildPlan({
+        id: "b-distance",
+        name: "Distance",
+        className: "Druid",
+        skillSlots: [
+          {
+            id: "slot-a",
+            role: "payoff",
+            skillId,
+            activeVariantId: "var-a",
+            variants: [{ id: "var-a", name: "Standard", supportIds: [supportId] }],
+          },
+        ],
+      });
+      const html = renderToStaticMarkup(
+        <SupportExplorerWorkbench
+          build={build}
+          slot={build.skillSlots[0]!}
+          skill={TEST_SKILLS_BY_ID.get(skillId)!}
+          skills={POE2_SKILLS}
+          supports={POE2_SUPPORTS}
+          locale={locale}
+          messages={getUiMessages(locale)}
+          onBackToMacroBoard={() => {}}
+          onSelectSlot={() => {}}
+          onUpdateSlotSupports={() => {}}
+        />,
+      );
+      const start = html.indexOf('data-testid="variant-missed-bonuses-var-a"');
+      return start < 0 ? undefined : html.slice(start, html.indexOf("</ul>", start));
+    };
+
+    const longshot = render("WolfShred", "FarCombatSupportTwo", "de");
+    expect(longshot).toContain(">0%<");
+    expect(longshot).toContain("Kein Bonus bis 3,5 m Abstand, der volle ab 7 m.");
+    expect(render("WolfShred", "FarCombatSupportTwo", "en")).toContain("No bonus within 3.5 metres");
+    expect(render("LightningArrow", "CloseCombatSupportTwo", "de")).toContain(
+      "Voller Bonus bis 1 m Abstand, ab 3,5 m keiner mehr.",
+    );
+    expect(render("LightningArrow", "CloseCombatSupportTwo", "en")).toContain(
+      "Full bonus within 1 metre",
+    );
+    expect(render("LightningArrow", "FarCombatSupportTwo", "de")).toBeUndefined();
+  });
 });

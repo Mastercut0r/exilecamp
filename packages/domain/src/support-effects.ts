@@ -326,9 +326,20 @@ export function hasUnconditionalMeleeHitRageGeneration(
   return false;
 }
 
-/** True for a damage bonus that depends on the distance to the enemy. */
-export function isDistanceDamageStat(statId: string): boolean {
-  return CLOSE_RANGE_DAMAGE_STAT_RE.test(statId) || FAR_RANGE_DAMAGE_STAT_RE.test(statId);
+/**
+ * True for a damage bonus that is zero at the distance a skill hits from, e.g.
+ * Longshot for a skill that only hits nearby. Takes `reach` of every skill
+ * involved, see `TargetSkillProfile`.
+ */
+export function isOutOfBonusRange(
+  statId: string | undefined,
+  reaches: readonly ("near" | "far" | undefined)[],
+): boolean {
+  if (!statId) return false;
+  return (
+    (FAR_RANGE_DAMAGE_STAT_RE.test(statId) && reaches.includes("near")) ||
+    (CLOSE_RANGE_DAMAGE_STAT_RE.test(statId) && reaches.includes("far"))
+  );
 }
 
 /**
