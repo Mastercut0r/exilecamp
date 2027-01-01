@@ -129,7 +129,8 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   EnduranceCharge: {
     role: "comboPayoff",
-    label: { en: "Endurance Charge", de: "Ausdauer-Ladung" },
+    label: { en: "Endurance Charge", de: "Widerstands-Ladung" },
+    searchAliases: ["Ausdauer-Ladung"],
     summary: {
       en: "Consumable Charge resource used by totems, payoff skills, or optional Warcry cooldown bypasses.",
       de: "Verbrauchbare Ladungs-Ressource für Totems, Payoff-Skills oder optionale Warcry-Cooldown-Bypässe.",
@@ -233,7 +234,8 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
   },
   PowerCharge: {
     role: "comboPayoff",
-    label: { en: "Power Charge", de: "Kraft-Ladung" },
+    label: { en: "Power Charge", de: "Energie-Ladung" },
+    searchAliases: ["Kraft-Ladung"],
     summary: {
       en: "Consumable Charge resource spent by payoff skills and totems for extra damage, projectiles, or buffs.",
       de: "Verbrauchbare Ladungs-Ressource, die Payoff-Skills und Totems für Bonusschaden, Projektile oder Buffs ausgeben.",

@@ -325,7 +325,7 @@ describe("clear statements instead of doubts (#377)", () => {
 
   it("does not look for your own charges on the enemy", () => {
     expect(format("unmetTargetStateMechanic", { mechanic: "EnduranceCharge" })).toEqual([
-      "Benötigt eine Ausdauer-Ladung. Plane dafür einen Skill oder Support ein, der sie erzeugt.",
+      "Benötigt eine Widerstands-Ladung. Plane dafür einen Skill oder Support ein, der sie erzeugt.",
       "Requires an Endurance Charge. Plan a skill or support that generates it.",
     ]);
     expect(format("unmetTargetStateMechanic", { mechanic: "Rage" })).toEqual([
