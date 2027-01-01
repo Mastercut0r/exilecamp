@@ -2,8 +2,9 @@
 import {
   buildPassiveTreeIndex,
   planPassiveRoute,
+  planPassiveRouteInSteps,
   suggestRouteHintsInSteps,
-  measureExtraPoints,
+  measureExtraPointsInSteps,
   setPassiveMark,
   setPassivePointLimit,
   type BuildPlan,
@@ -23,14 +24,22 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
   return {
     ...original,
-    planPassiveRoute: vi.fn(original.planPassiveRoute),
-    // In a single step, so a fixed number of timers is enough to wait for it.
+    // In a single step each, so a fixed number of timers is enough to wait for them.
+    planPassiveRouteInSteps: vi.fn(function* (
+      input: Parameters<typeof planPassiveRouteInSteps>[0],
+    ) {
+      return original.planPassiveRoute(input);
+    }),
     suggestRouteHintsInSteps: vi.fn(function* (
       input: Parameters<typeof suggestRouteHintsInSteps>[0],
     ) {
       return original.suggestRouteHints(input);
     }),
-    measureExtraPoints: vi.fn(original.measureExtraPoints),
+    measureExtraPointsInSteps: vi.fn(function* (
+      input: Parameters<typeof measureExtraPointsInSteps>[0],
+    ) {
+      return original.measureExtraPoints(input);
+    }),
   };
 });
 
@@ -331,7 +340,7 @@ describe("PassiveRoutePanel", () => {
 
   it("changes the limit without recalculating the route or its hints", async () => {
     await render(withMarks(MUST));
-    vi.mocked(planPassiveRoute).mockClear();
+    vi.mocked(planPassiveRouteInSteps).mockClear();
     vi.mocked(suggestRouteHintsInSteps).mockClear();
     const slider = () => find("passive-limit-slider") as HTMLInputElement;
     const input = () => find("passive-limit-input") as HTMLInputElement;
@@ -353,7 +362,7 @@ describe("PassiveRoutePanel", () => {
     await click(find("passive-limit-clear")!);
     expect(build.passivePlan?.pointLimit).toBeUndefined();
     expect(text("passive-route-progress")).toContain("alle 4");
-    expect(planPassiveRoute).not.toHaveBeenCalled();
+    expect(planPassiveRouteInSteps).not.toHaveBeenCalled();
     expect(suggestRouteHintsInSteps).not.toHaveBeenCalled();
   });
 
@@ -417,7 +426,9 @@ describe("PassiveRoutePanel", () => {
 describe("order of calculations beyond the exact range", () => {
   it("measures cards on screen first, then the hints, then all other cards", async () => {
     const order: string[] = [];
-    vi.mocked(measureExtraPoints).mockImplementation(({ nodeIds }) => {
+    vi.mocked(measureExtraPointsInSteps).mockImplementation(function* ({
+      nodeIds,
+    }) {
       order.push(...nodeIds.map(String));
       return new Map(nodeIds.map((nodeId) => [nodeId, 1]));
     });
@@ -454,7 +465,7 @@ describe("order of calculations beyond the exact range", () => {
       expect(new Set(order).size).toBe(order.length);
     } finally {
       rect.mockRestore();
-      vi.mocked(measureExtraPoints).mockReset();
+      vi.mocked(measureExtraPointsInSteps).mockReset();
       vi.mocked(suggestRouteHintsInSteps).mockReset();
     }
   }, 30_000);

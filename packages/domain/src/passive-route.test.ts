@@ -30,6 +30,9 @@ import {
   measureExtraPoints,
   planPassiveRoute,
   suggestRouteHints,
+  measureExtraPointsInSteps,
+  planPassiveRouteInSteps,
+  EXTRA_POINTS_BATCH_LIMIT,
   suggestRouteHintsInSteps,
   type PassiveRoute,
 } from "./passive-route.js";
@@ -472,7 +475,7 @@ describe("planPassiveRoute – reference build", () => {
   });
 
   it.each([8, 9, 10, 12, 20])(
-    "calculates the hints for %i targets in short steps",
+    "calculates route, extra points and hints for %i targets in short steps",
     (count) => {
       const marks = [...referenceAssessment.fits.values()]
         .filter(({ status, nodeId }) => {
@@ -501,18 +504,29 @@ describe("planPassiveRoute – reference build", () => {
           buildPlan.focusTags,
         ),
       };
-      // Other processes only slow a run down, so the fastest run of each step counts.
-      const fastest: number[] = [];
-      for (let run = 0; run < 3; run += 1) {
-        const steps = suggestRouteHintsInSteps(input);
-        for (let i = 0, done = false; !done; i += 1) {
-          const start = performance.now();
-          done = steps.next().done === true;
-          const duration = performance.now() - start;
-          fastest[i] = Math.min(fastest[i] ?? Infinity, duration);
+      const nodeIds =
+        count < EXTRA_POINTS_BATCH_LIMIT
+          ? [...referenceAssessment.fits.keys()]
+          : [...referenceAssessment.fits.keys()].slice(0, 2);
+      const calculations = {
+        route: () => planPassiveRouteInSteps(input),
+        points: () => measureExtraPointsInSteps({ ...input, nodeIds }),
+        hints: () => suggestRouteHintsInSteps(input),
+      };
+      for (const [name, calculate] of Object.entries(calculations)) {
+        // Other processes only slow a run down, so the fastest run of each step counts.
+        const fastest: number[] = [];
+        for (let run = 0; run < 3; run += 1) {
+          const steps = calculate();
+          for (let i = 0, done = false; !done; i += 1) {
+            const start = performance.now();
+            done = steps.next().done === true;
+            const duration = performance.now() - start;
+            fastest[i] = Math.min(fastest[i] ?? Infinity, duration);
+          }
         }
+        expect(Math.max(...fastest), name).toBeLessThan(40);
       }
-      expect(Math.max(...fastest)).toBeLessThan(40);
     },
     30_000,
   );

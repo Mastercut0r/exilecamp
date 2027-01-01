@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
-  measureExtraPoints,
-  planPassiveRoute,
+  measureExtraPointsInSteps,
+  planPassiveRouteInSteps,
   setPassiveMark,
   suggestRouteHintsInSteps,
   type BuildPlan,
@@ -26,7 +26,9 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
   return {
     ...original,
-    planPassiveRoute: vi.fn((input: Parameters<typeof planPassiveRoute>[0]) => {
+    planPassiveRouteInSteps: vi.fn(function* (
+      input: Parameters<typeof planPassiveRouteInSteps>[0],
+    ) {
       if (calculation.broken) throw new Error("broken");
       return original.planPassiveRoute(input);
     }),
@@ -40,10 +42,11 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
           buildPlan.passivePlan!.marks.some((mark) => mark.nodeId === nodeId),
       );
     }),
-    measureExtraPoints: vi.fn(
-      ({ nodeIds }: Parameters<typeof measureExtraPoints>[0]) =>
-        new Map(nodeIds.map((nodeId) => [nodeId, 7])),
-    ),
+    measureExtraPointsInSteps: vi.fn(function* ({
+      nodeIds,
+    }: Parameters<typeof measureExtraPointsInSteps>[0]) {
+      return new Map(nodeIds.map((nodeId) => [nodeId, 7]));
+    }),
   };
 });
 

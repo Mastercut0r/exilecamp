@@ -1,17 +1,20 @@
 import {
   EXTRA_POINTS_BATCH_LIMIT,
   findPassivesOnTheWay,
-  measureExtraPoints,
-  planPassiveRoute,
+  measureExtraPointsInSteps,
+  planPassiveRouteInSteps,
   suggestRouteHintsInSteps,
   type BuildPlan,
   type PassiveRoute,
   type PassiveRouteHint,
   type PassiveTreeIndex,
+  type PlanPassiveRouteInput,
+  type Steps,
   type SurvivalCoverage,
 } from "@poe2-planner/domain";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PassiveDiscovery } from "./passive-discovery";
+import { scheduleTask } from "./schedule-task";
 
 interface RouteCalculation {
   readonly key: string;
@@ -31,7 +34,15 @@ interface HintResult {
 interface HintJob {
   readonly route: PassiveRoute;
   readonly coverage: SurvivalCoverage;
-  readonly steps: ReturnType<typeof suggestRouteHintsInSteps>;
+  readonly steps: Steps<readonly PassiveRouteHint[]>;
+}
+
+/** Extra points being calculated. Only valid for exactly this route and discovery. */
+interface PointsJob {
+  readonly route: PassiveRoute;
+  readonly discovery: PassiveDiscovery;
+  readonly nodeIds: readonly number[];
+  readonly steps: Steps<ReadonlyMap<number, number>>;
 }
 
 export interface PassiveRouteView {
@@ -69,29 +80,39 @@ const NO_HINTS: readonly PassiveRouteHint[] = [];
 /** Otherwise a retry that fails at once would look and sound as if nothing had happened. */
 const RETRY_DELAY_MS = 400;
 
-/** Longest time the hints are calculated without a pause. Leaves the rest of a frame to the page. */
-const HINT_SLICE_MS = 10;
+/** Longest time anything is calculated without a pause. Leaves the rest of a frame to the page. */
+const SLICE_MS = 10;
 
-/** Continues for one time slice. `undefined`: there is more to do. */
-function continueHints({
-  steps,
-}: HintJob): readonly PassiveRouteHint[] | undefined {
-  const end = performance.now() + HINT_SLICE_MS;
-  do {
-    const step = steps.next();
-    if (step.done) return step.value;
-  } while (performance.now() < end);
-  return undefined;
-}
-
-/** A failed calculation must not keep the others, or the page, waiting. */
-function attempt<T>(calculate: () => T): T | undefined {
+/**
+ * Continues for one time slice. `undefined`: there is more to do. A failed calculation ends without
+ * a `value`, it must not keep the others, or the page, waiting.
+ */
+function runSlice<T>(steps: Steps<T>): { readonly value?: T } | undefined {
+  const end = performance.now() + SLICE_MS;
   try {
-    return calculate();
+    do {
+      const step = steps.next();
+      if (step.done) return { value: step.value };
+    } while (performance.now() < end);
+    return undefined;
   } catch (error) {
     console.error(error);
-    return undefined;
+    return {};
   }
+}
+
+function* calculateRoute(
+  key: string,
+  input: PlanPassiveRouteInput,
+): Steps<RouteCalculation> {
+  const route = yield* planPassiveRouteInSteps(input);
+  yield;
+  return {
+    key,
+    route,
+    onTheWayNodeIds: findPassivesOnTheWay({ ...input, route }),
+    extraPoints: new Map(),
+  };
 }
 
 /**
@@ -126,31 +147,31 @@ export function usePassiveRoute(
 
   useEffect(() => {
     if (current || hasFailed) return;
-    const timer = window.setTimeout(() => {
-      const input = {
-        tree,
-        buildPlan: build,
-        fits: discovery.fits,
-        survival: discovery.survival,
-      };
-      const next = attempt((): RouteCalculation => {
-        const route = planPassiveRoute(input);
-        return {
-          key,
-          route,
-          onTheWayNodeIds: findPassivesOnTheWay({ ...input, route }),
-          extraPoints: new Map(),
-        };
-      });
-      setCalculation(next);
-      setFailure(next ? undefined : { key, discovery, isRetrying: false });
-    }, isRetrying ? RETRY_DELAY_MS : 0);
-    return () => window.clearTimeout(timer);
+    const steps = calculateRoute(key, {
+      tree,
+      buildPlan: build,
+      fits: discovery.fits,
+      survival: discovery.survival,
+    });
+    const runTask = () => {
+      const result = runSlice(steps);
+      if (!result) {
+        cancel = scheduleTask(runTask);
+        return;
+      }
+      setCalculation(result.value);
+      setFailure(
+        result.value ? undefined : { key, discovery, isRetrying: false },
+      );
+    };
+    let cancel = scheduleTask(runTask, isRetrying ? RETRY_DELAY_MS : 0);
+    return () => cancel();
     // `key` covers everything in `build` that affects the route.
   }, [key, current, hasFailed, isRetrying, tree, discovery]);
 
   const [hintResult, setHintResult] = useState<HintResult>();
   const hintJobRef = useRef<HintJob>(undefined);
+  const pointsJobRef = useRef<PointsJob>(undefined);
   const missing = current
     ? visibleNodeIds.filter((nodeId) => !current.extraPoints.has(nodeId))
     : [];
@@ -159,13 +180,21 @@ export function usePassiveRoute(
     current !== undefined &&
     (hintResult?.route !== current.route || hintResult.coverage !== coverage);
 
-  // One task per run: cards on screen first, then the hints, then all other cards.
+  // Short tasks: cards on screen first, then the hints, then all other cards.
   useEffect(() => {
     // Calculations for an earlier route or coverage are outdated and never continue.
     if (!hintsPending) hintJobRef.current = undefined;
+    const pointsJob = pointsJobRef.current;
+    if (
+      pointsJob?.route !== current?.route ||
+      pointsJob?.discovery !== discovery ||
+      !missing.some((nodeId) => pointsJob.nodeIds.includes(nodeId))
+    ) {
+      pointsJobRef.current = undefined;
+    }
     if (!current || (missing.length === 0 && !hintsPending)) return;
-    let timer = window.setTimeout(runTask);
-    return () => window.clearTimeout(timer);
+    let cancel = scheduleTask(runTask);
+    return () => cancel();
 
     function runTask() {
       if (!current) return;
@@ -177,30 +206,43 @@ export function usePassiveRoute(
         survival: discovery.survival,
         route,
       };
-      // Below the limit, all nodes cost the same as one: later "Show more" is then instant.
-      const isBatch = route.steps.length < EXTRA_POINTS_BATCH_LIMIT;
-      // Asked anew for every task, so the order follows the user while scrolling.
-      const onScreen = isBatch ? missing[0] : findOnScreen(missing);
-      if (onScreen === undefined && hintsPending) {
-        let job = hintJobRef.current;
-        if (job?.route !== route || job.coverage !== coverage) {
-          const steps = suggestRouteHintsInSteps({ ...input, coverage });
-          job = { route, coverage, steps };
-          hintJobRef.current = job;
+      let points = pointsJobRef.current;
+      if (!points) {
+        // Below the limit, all nodes cost the same as one: later "Show more" is then instant.
+        const isBatch = route.steps.length < EXTRA_POINTS_BATCH_LIMIT;
+        // Asked anew for every card, so the order follows the user while scrolling.
+        const onScreen = isBatch ? missing[0] : findOnScreen(missing);
+        if (onScreen === undefined && hintsPending) {
+          let hints = hintJobRef.current;
+          if (hints?.route !== route || hints.coverage !== coverage) {
+            const steps = suggestRouteHintsInSteps({ ...input, coverage });
+            hints = { route, coverage, steps };
+            hintJobRef.current = hints;
+          }
+          const result = runSlice(hints.steps);
+          if (result) {
+            setHintResult({ route, coverage, hints: result.value ?? NO_HINTS });
+          }
+          // Cards that came on screen meanwhile go first, the hints continue after them.
+          else cancel = scheduleTask(runTask);
+          return;
         }
-        const { hints } = attempt(() => ({ hints: continueHints(job) })) ?? {
-          hints: NO_HINTS,
-        };
-        if (hints) setHintResult({ route, coverage, hints });
-        // Cards that came on screen meanwhile go first, the hints continue after them.
-        else timer = window.setTimeout(runTask);
-        return;
+        const nodeIds = isBatch
+          ? [...discovery.fits.keys()]
+          : [onScreen ?? missing[0]!];
+        const steps = measureExtraPointsInSteps({ ...input, nodeIds });
+        points = { route, discovery, nodeIds, steps };
+        pointsJobRef.current = points;
       }
 
-      const nodeIds = isBatch
-        ? [...discovery.fits.keys()]
-        : [onScreen ?? missing[0]!];
-      const measured = attempt(() => measureExtraPoints({ ...input, nodeIds }));
+      const result = runSlice(points.steps);
+      if (!result) {
+        cancel = scheduleTask(runTask);
+        return;
+      }
+      pointsJobRef.current = undefined;
+      const { nodeIds } = points;
+      const measured = result.value;
       setCalculation((latest) =>
         latest?.key === key
           ? {
