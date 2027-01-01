@@ -87,7 +87,16 @@ export const GENERIC_STAT_TRANSLATION_SCOPES = [
   "stat_descriptions",
 ] as const;
 
+/** Files with the texts of passives in both languages. The first one that knows a line counts. */
+export const PASSIVE_STAT_TRANSLATION_SCOPES = [
+  "passive_skill_stat_descriptions",
+  "stat_descriptions",
+] as const;
+
 export function getRepoeSourceFiles(): readonly string[] {
+  const scopes = [
+    ...new Set([...GENERIC_STAT_TRANSLATION_SCOPES, ...PASSIVE_STAT_TRANSLATION_SCOPES]),
+  ];
   return [
     "data/skill_gems.json",
     "data/base_items.json",
@@ -97,11 +106,7 @@ export function getRepoeSourceFiles(): readonly string[] {
     "data/German/skill_gems.json",
     "data/German/skills.json",
     "data/German/passive_skill_trees/Default.json",
-    ...GENERIC_STAT_TRANSLATION_SCOPES.map(
-      (scope) => `data/stat_translations/${scope}.json`,
-    ),
-    ...GENERIC_STAT_TRANSLATION_SCOPES.map(
-      (scope) => `data/German/stat_translations/${scope}.json`,
-    ),
+    ...scopes.map((scope) => `data/stat_translations/${scope}.json`),
+    ...scopes.map((scope) => `data/German/stat_translations/${scope}.json`),
   ] as const;
 }

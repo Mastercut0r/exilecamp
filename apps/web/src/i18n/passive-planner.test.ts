@@ -204,8 +204,12 @@ describe("passive planner texts", () => {
       for (const reason of reasons) {
         seen.add(reason.code);
         for (const locale of LOCALES) {
-          const text = describeReason(reason, { locale, skillNames: ["Skill"] });
-          // Quoted effect conditions stay English until #207.
+          const text = describeReason(reason, {
+            locale,
+            skillNames: ["Skill"],
+            germanStatTexts: POE2_TREE.germanStatTexts,
+          });
+          // Some quoted conditions have no German counterpart.
           const own = text.replace(/[„“].*[“”]/g, "");
           expect(own, reason.code).not.toMatch(/undefined|[a-z][A-Z]/);
           // Weapons and forms carry an article only when they are translated.

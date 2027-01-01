@@ -4,7 +4,12 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POE2_DESCRIBED_SKILLS, POE2_SKILLS } from "virtual:poe2-skills";
 import { getUiMessages } from "../i18n/messages";
-import { GameText, SkillNamesProvider } from "./GameText";
+import {
+  GameText,
+  GermanStatTextsContext,
+  PassiveStatText,
+  SkillNamesProvider,
+} from "./GameText";
 import { SkillSocketBar } from "./SkillSocketBar";
 
 let host: HTMLElement;
@@ -92,5 +97,45 @@ describe("GameText (#387)", () => {
     click("inline-keyword-trigger-Glory");
     expect(find("skill-socket-tooltip")).not.toBeNull();
     expect(find("ingame-keyword-tooltip-Glory")!.textContent).toContain("Ruhm");
+  });
+});
+
+describe("PassiveStatText (#207)", () => {
+  const ENGLISH = "40% increased Cold Damage while affected by Herald of Ice";
+  const renderStat = (stat: string, locale: "de" | "en" = "de") =>
+    render(
+      <GermanStatTextsContext.Provider
+        value={{
+          [ENGLISH]: "40% erhöhter Kälteschaden unter dem Einfluss des [Herald|Herolds] des Eises",
+          "Gain Rage": "Erhaltet [Rage|Rausch]",
+        }}
+      >
+        <PassiveStatText stat={stat} locale={locale} />
+      </GermanStatTextsContext.Provider>,
+    );
+
+  it("shows the German line with its terms and skills explained", () => {
+    renderStat("Gain Rage");
+    expect(host.textContent).toBe("Erhaltet Rausch");
+    expect(host.querySelector("[lang=en]")).toBeNull();
+    click("inline-keyword-trigger-Rage");
+    expect(find("ingame-keyword-tooltip-Rage")!.textContent).toContain("Rausch");
+
+    renderStat(ENGLISH);
+    expect(find("skill-name-trigger-HeraldOfIce")!.textContent).toBe("Herolds des Eises");
+  });
+
+  it("marks lines without a German counterpart as English, and shows English otherwise", () => {
+    renderStat("Gain Nothing");
+    expect(host.querySelector("[lang=en]")!.textContent).toBe("Gain Nothing");
+    renderStat("Gain Rage", "en");
+    expect(host.textContent).toBe("Gain Rage");
+  });
+
+  it("translates the line of a granted skill", () => {
+    renderStat("Grants Skill: Apocalypse");
+    expect(host.textContent).toBe("Gewährt Fertigkeit: Apokalypse");
+    renderStat("Grants Skill: Apocalypse", "en");
+    expect(host.textContent).toBe("Grants Skill: Apocalypse");
   });
 });

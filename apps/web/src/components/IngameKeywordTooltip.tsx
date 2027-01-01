@@ -284,6 +284,39 @@ export interface IngameKeywordTextProps {
   readonly tone?: InfoTriggerTone;
 }
 
+/** One term inside a text, with its explanation. Plain text if the glossary does not know it. */
+export function IngameKeywordTerm({
+  keywordId,
+  locale,
+  messages,
+  preferredPlacement = "top",
+  tone = "brass",
+  children,
+}: Omit<IngameKeywordTextProps, "text" | "textLocale"> & {
+  readonly keywordId: string;
+  readonly children: ReactNode;
+}) {
+  const entry = lookupIngameKeywordById(keywordId, INGAME_KEYWORD_INDEX, locale);
+  if (!entry) return children;
+  return (
+    <InfoTrigger
+      inline
+      tone={tone}
+      tooltipInteractive
+      dataTestId={`inline-keyword-trigger-${entry.id}`}
+      tooltipTestId={`ingame-keyword-tooltip-${entry.id}`}
+      tooltipClassName="w-80"
+      tooltipPlacement={preferredPlacement}
+      aria-label={`${messages.keywordTooltip.explainAriaPrefix}: ${entry.term}`}
+      tooltipContent={
+        <IngameKeywordTooltipCard rootKeyword={entry} locale={locale} messages={messages} />
+      }
+    >
+      {children}
+    </InfoTrigger>
+  );
+}
+
 /**
  * Renders localized prose (support descriptions, dynamic effect conditions,
  * curated notes) with recognized PoE 2 combat states and mechanics wrapped in
@@ -319,36 +352,17 @@ export function IngameKeywordText({
           return <Fragment key={index}>{segment.text}</Fragment>;
         }
 
-        const entry = lookupIngameKeywordById(
-          segment.keywordId,
-          INGAME_KEYWORD_INDEX,
-          locale,
-        );
-        if (!entry) {
-          return <Fragment key={index}>{segment.text}</Fragment>;
-        }
-
         return (
-          <InfoTrigger
+          <IngameKeywordTerm
             key={`${segment.keywordId}-${index}`}
-            inline
+            keywordId={segment.keywordId}
+            locale={locale}
+            messages={messages}
+            preferredPlacement={preferredPlacement}
             tone={tone}
-            tooltipInteractive
-            dataTestId={`inline-keyword-trigger-${entry.id}`}
-            tooltipTestId={`ingame-keyword-tooltip-${entry.id}`}
-            tooltipClassName="w-80"
-            tooltipPlacement={preferredPlacement}
-            aria-label={`${messages.keywordTooltip.explainAriaPrefix}: ${entry.term}`}
-            tooltipContent={
-              <IngameKeywordTooltipCard
-                rootKeyword={entry}
-                locale={locale}
-                messages={messages}
-              />
-            }
           >
             {segment.text}
-          </InfoTrigger>
+          </IngameKeywordTerm>
         );
       })}
     </>

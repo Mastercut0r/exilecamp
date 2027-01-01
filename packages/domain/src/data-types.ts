@@ -514,6 +514,13 @@ export interface GeneratedTreeDataset {
    * catalog entry are missing.
    */
   readonly grantedSkills?: Readonly<Record<string, string>>;
+  /**
+   * English stat line of a node, class variant, or option -> the German text of the game. Explained
+   * terms stand as `[Id|label]`. Also has the conditions that the planner quotes, e.g. "while
+   * Surrounded". Lines without a certain counterpart are missing. Only for display, all ratings
+   * read the English lines.
+   */
+  readonly germanStatTexts?: Readonly<Record<string, string>>;
   /** From `data/curated/passives.yaml`, sorted by node ID and name. */
   readonly curatedPassives?: readonly CuratedPassive[];
 }

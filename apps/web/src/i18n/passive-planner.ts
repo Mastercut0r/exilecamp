@@ -18,6 +18,7 @@ import {
   type SurvivalPillar,
 } from "@poe2-planner/domain";
 import { getMechanicLabel } from "./mechanics";
+import { quoteStatText, type GermanStatTexts } from "./stat-texts";
 
 export interface PassivePlannerCopy {
   readonly title: string;
@@ -74,7 +75,8 @@ export interface PassivePlannerCopy {
   readonly searchEmpty: (query: string) => string;
   readonly searchNoSkills: string;
   readonly verdicts: Readonly<Record<PassiveVerdictKind, string>>;
-  readonly drawback: (stats: readonly string[]) => string;
+  /** `quotes` come from `quoteStatText`. */
+  readonly drawback: (quotes: readonly string[]) => string;
   /** `purpose` comes from `describeAlternativePurpose`. */
   readonly alternativesTitle: (purpose: string, count: number) => string;
   readonly alternativesPending: string;
@@ -165,7 +167,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       unknown: "Nicht beurteilbar",
       noFit: "Passt nicht",
     },
-    drawback: (stats) => `Nachteil: ${stats.map((stat) => `„${stat}“`).join(", ")}`,
+    drawback: (quotes) => `Nachteil: ${quotes.join(", ")}`,
     alternativesTitle: (purpose, count) =>
       `Für ${purpose} ${count === 1 ? "passt" : "passen"} besser:`,
     alternativesPending: "Passendere Alternativen werden verglichen …",
@@ -240,7 +242,7 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       unknown: "Cannot be judged",
       noFit: "Does not fit",
     },
-    drawback: (stats) => `Drawback: ${stats.map((stat) => `“${stat}”`).join(", ")}`,
+    drawback: (quotes) => `Drawback: ${quotes.join(", ")}`,
     alternativesTitle: (purpose, count) =>
       `Better ${count === 1 ? "match" : "matches"} for ${purpose}:`,
     alternativesPending: "Comparing better matches …",
@@ -484,7 +486,7 @@ function isMechanicTag(value: string): value is MechanicTag {
 function describeMissing(
   kind: string,
   value: string | undefined,
-  locale: SupportedLocale,
+  { locale, germanStatTexts }: ReasonContext,
 ): string {
   const de = locale === "de";
   const need = (what: string) =>
@@ -537,8 +539,8 @@ function describeMissing(
       }
       return value
         ? de
-          ? `Hängt ab von: „${value}“.`
-          : `Depends on: “${value}”.`
+          ? `Hängt ab von: ${quoteStatText(value, locale, germanStatTexts)}.`
+          : `Depends on: ${quoteStatText(value, locale, germanStatTexts)}.`
         : de
           ? "Hängt von einer offenen Bedingung ab."
           : "Depends on an open condition.";
@@ -550,6 +552,8 @@ export interface ReasonContext {
   /** Localized names of the skills this node helps. */
   readonly skillNames: readonly string[];
   readonly skillNameBySlotId?: ReadonlyMap<string, string>;
+  /** Quotes stay English without it. */
+  readonly germanStatTexts?: GermanStatTexts;
 }
 
 type ReasonText = (
@@ -570,18 +574,18 @@ function describeSkills({ locale, skillNames }: ReasonContext): string {
   );
 }
 
-const describeSituation: ReasonText = ({ condition = "" }, { locale }) =>
-  locale === "de"
-    ? `nur zeitweise aktiv („${condition}“)`
-    : `only active at times (“${condition}”)`;
+const describeSituation: ReasonText = ({ condition = "" }, { locale, germanStatTexts }) => {
+  const quote = quoteStatText(condition, locale, germanStatTexts);
+  return locale === "de" ? `nur zeitweise aktiv (${quote})` : `only active at times (${quote})`;
+};
 
 const describeGoal: ReasonText = ({ goal = "" }, { locale }) =>
   locale === "de"
     ? `Passt zu deinem Ziel ${getFocusTagLabel(goal, locale)}.`
     : `Matches your ${getFocusTagLabel(goal, locale)} goal.`;
 
-const describeMissingReason: ReasonText = ({ kind = "", value }, { locale }) =>
-  describeMissing(kind, value, locale);
+const describeMissingReason: ReasonText = ({ kind = "", value }, context) =>
+  describeMissing(kind, value, context);
 
 const describePillars = (pillar: string, locale: SupportedLocale): string =>
   joinList(
@@ -591,10 +595,11 @@ const describePillars = (pillar: string, locale: SupportedLocale): string =>
     locale,
   );
 
-const describeAtTimes = (condition: string, locale: SupportedLocale): string =>
-  locale === "de"
-    ? `Wirkt nur bedingt: „${condition}“.`
-    : `Only works conditionally: “${condition}”.`;
+const describeAtTimes = (
+  condition: string,
+  { locale, germanStatTexts }: ReasonContext,
+): string =>
+  `${locale === "de" ? "Wirkt nur bedingt" : "Only works conditionally"}: ${quoteStatText(condition, locale, germanStatTexts)}.`;
 
 const describeUtilities = (utilities: string, locale: SupportedLocale): string =>
   joinList(
@@ -686,13 +691,14 @@ export const PASSIVE_REASON_TEXTS: Readonly<
   "passive.situational": describeSituation,
   "passive.alsoAtTimes": (
     { slotIds = "", condition = "" },
-    { locale, skillNameBySlotId },
+    { locale, skillNameBySlotId, germanStatTexts },
   ) => {
+    const quote = quoteStatText(condition, locale, germanStatTexts);
     const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
     const skills = describeSkills({ locale, skillNames: [...new Set(names)] });
     return locale === "de"
-      ? `Stärkt zeitweise auch ${skills} („${condition}“).`
-      : `At times also boosts ${skills} (“${condition}”).`;
+      ? `Stärkt zeitweise auch ${skills} (${quote}).`
+      : `At times also boosts ${skills} (${quote}).`;
   },
   "passive.spiritFor": ({ slotIds = "" }, { locale, skillNameBySlotId }) => {
     const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
@@ -714,8 +720,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
       : `Lowers your ${getFocusTagLabel(goal, locale)}`,
   "survival.situational": describeSituation,
   "survival.missingCondition": describeMissingReason,
-  "verdict.atTimes": ({ condition = "" }, { locale }) =>
-    describeAtTimes(condition, locale),
+  "verdict.atTimes": ({ condition = "" }, context) => describeAtTimes(condition, context),
   "verdict.notYourGoal": (_params, { locale }) =>
     locale === "de"
       ? "Das ist keines deiner Defensivziele."
@@ -733,11 +738,12 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     locale === "de"
       ? `Setzt ${describeTopics(topics, locale, "disjunction")} voraus. Keiner deiner Skills ist darauf ausgelegt.`
       : `Requires ${describeTopics(topics, locale, "disjunction")}. None of your skills is built for it.`,
-  "verdict.dependsOn": ({ condition = "" }, { locale }) => {
+  "verdict.dependsOn": ({ condition = "" }, { locale, germanStatTexts }) => {
+    const quote = quoteStatText(condition, locale, germanStatTexts);
     const isScaling = /^(?:per|for each)\b/i.test(condition);
     return locale === "de"
-      ? `Hängt ab von: „${condition}“. ${isScaling ? "Wie stark das bei dir wirkt" : "Ob das bei dir zutrifft"}, weiß der Planer nicht.`
-      : `Depends on: “${condition}”. The planner cannot tell ${isScaling ? "how much this gives you" : "whether this applies to you"}.`;
+      ? `Hängt ab von: ${quote}. ${isScaling ? "Wie stark das bei dir wirkt" : "Ob das bei dir zutrifft"}, weiß der Planer nicht.`
+      : `Depends on: ${quote}. The planner cannot tell ${isScaling ? "how much this gives you" : "whether this applies to you"}.`;
   },
   "verdict.unusedDamage": ({ topics = "" }, { locale }) =>
     locale === "de"
@@ -755,24 +761,26 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     locale === "de"
       ? `Setzt auf ${describeTopics(topics, locale)}. Das kommt in deinem Build vor, aber ob und wie viel es bringt, kann der Planer noch nicht beurteilen.`
       : `Builds on ${describeTopics(topics, locale)}. That is part of your build, but the planner cannot tell yet whether and how much it helps.`,
-  "verdict.improvesUtility": ({ utilities = "", condition }, { locale }) => {
+  "verdict.improvesUtility": ({ utilities = "", condition }, context) => {
+    const { locale } = context;
     const labels = describeUtilities(utilities, locale);
-    const limit = condition ? ` ${describeAtTimes(condition, locale)}` : "";
+    const limit = condition ? ` ${describeAtTimes(condition, context)}` : "";
     return `${locale === "de" ? "Verbessert" : "Improves"} ${labels}.${limit}`;
   },
   "verdict.unratedUtility": ({ utilities = "" }, { locale }) =>
     locale === "de"
       ? `Betrifft ${describeUtilities(utilities, locale)}. Das bewertet der Planer nicht.`
       : `Affects ${describeUtilities(utilities, locale)}. The planner does not rate this.`,
-  "verdict.openLines": ({ lines = "" }, { locale }) => {
+  "verdict.openLines": ({ lines = "" }, { locale, germanStatTexts }) => {
     const texts = lines.split("\n");
     const rest = texts.length - MAX_QUOTED_LINES;
+    const quotes = texts
+      .slice(0, MAX_QUOTED_LINES)
+      .map((text) => quoteStatText(text, locale, germanStatTexts));
     if (locale === "de") {
-      const quotes = texts.slice(0, MAX_QUOTED_LINES).map((text) => `„${text}“`);
       if (rest > 0) quotes.push(`${rest} weitere`);
       return `Offen: ${joinList(quotes, locale)} bewertet der Planer noch nicht.`;
     }
-    const quotes = texts.slice(0, MAX_QUOTED_LINES).map((text) => `“${text}”`);
     if (rest > 0) quotes.push(`${rest} more`);
     return `Open: the planner does not rate ${joinList(quotes, locale)} yet.`;
   },
@@ -802,12 +810,13 @@ export function describeEnemyState(
   stats: readonly string[],
   skillNameBySlotId: ReadonlyMap<string, string>,
   locale: SupportedLocale,
+  germanStatTexts?: GermanStatTexts,
 ): string {
   const de = locale === "de";
   const enemies = getEnemyStateLabel(value, locale);
   const isWholePassive = statIndexes.length === stats.length;
   const quotes = statIndexes.map((index) =>
-    de ? `„${stats[index]}“` : `“${stats[index]}”`,
+    quoteStatText(stats[index]!, locale, germanStatTexts),
   );
   const plural = quotes.length > 1;
   const effect = isWholePassive
@@ -860,6 +869,7 @@ export const DAMAGE_GAIN_COPY: Readonly<
 function describeGainCases(
   cases: PassiveDamageGain["cases"],
   locale: SupportedLocale,
+  germanStatTexts: GermanStatTexts | undefined,
 ): string {
   const de = locale === "de";
   const either = (parts: readonly string[]) => joinList(parts, locale, "disjunction");
@@ -872,7 +882,7 @@ function describeGainCases(
       locale,
     ),
     quotes: joinList(
-      clauses.map((clause) => (de ? `„${clause}“` : `“${clause}”`)),
+      clauses.map((clause) => quoteStatText(clause, locale, germanStatTexts)),
       locale,
     ),
   }));
@@ -901,6 +911,7 @@ export function describeDamageGain(
   /** The passive is part of the route, so only the other nodes were counted. */
   isOnRoute: boolean,
   locale: SupportedLocale,
+  germanStatTexts?: GermanStatTexts,
 ): string {
   const de = locale === "de";
   const format = (value: number) => (de ? `${value} %` : `${value}%`);
@@ -916,7 +927,7 @@ export function describeDamageGain(
   const effect = de
     ? `${isEach ? "jeweils " : ""}höchstens rund ${gain} mehr Schaden`
     : `at most about ${gain} more damage${isEach ? " each" : ""}`;
-  const condition = describeGainCases(cases, locale);
+  const condition = describeGainCases(cases, locale, germanStatTexts);
 
   const amount = format(Math.abs(fromRoute));
   let basis: string;
