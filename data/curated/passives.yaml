@@ -221,10 +221,10 @@ passives:
     helps: { pillars: [mitigation], atTimes: true }
     fitsWhen:
       en: "You keep a lot of Rage and can recover the Life you lose later."
-      de: "Du hältst viel Rage und kannst das später verlorene Leben zurückgewinnen."
+      de: "Du hältst viel Rausch und kannst das später verlorene Leben zurückgewinnen."
     drawback:
       en: "You lose the Life anyway, over 4 seconds. Rage gives you less damage."
-      de: "Das Leben verlierst du trotzdem, verteilt auf 4 Sekunden. Rage gibt dir weniger Schaden."
+      de: "Das Leben verlierst du trotzdem, verteilt auf 4 Sekunden. Rausch gibt dir weniger Schaden."
   - nodeId: 57008
     name: Bait and Switch
     lines:
@@ -2104,7 +2104,7 @@ passives:
       de: "Seltene oder einzigartige Monster in der Nähe oder Skills, die Ruhm verbrauchen."
     drawback:
       en: "You cannot gain Rage or Darkness while you have Valour."
-      de: "Solange du Tapferkeit hast, erhältst du weder Rage noch Dunkelheit."
+      de: "Solange du Tapferkeit hast, erhältst du weder Rausch noch Dunkelheit."
     sources: ["skill:HonourboundBlade", "https://poe2db.tw/us/Valour"]
   - nodeId: 52006
     name: Esteemed Mentor
@@ -2254,7 +2254,7 @@ passives:
       de: "Einen Skill, der dich in Verstohlenheit bringt, z. B. „In die Schatten“ aus dieser Aszendenz. Für den Schutz vor physischen Treffern brauchst du Skills, die Überreste der Dunkelheit erzeugen."
     drawback:
       en: "Darkness and Rage displace each other."
-      de: "Dunkelheit und Rage verdrängen sich gegenseitig."
+      de: "Dunkelheit und Rausch verdrängen sich gegenseitig."
     sources: ["keyword:Darkness", "https://poe2db.tw/us/Shadowcloak"]
   - nodeId: 1053
     name: Prospero's Blade

@@ -328,6 +328,10 @@ describe("clear statements instead of doubts (#377)", () => {
       "Benötigt eine Ausdauer-Ladung. Plane dafür einen Skill oder Support ein, der sie erzeugt.",
       "Requires an Endurance Charge. Plan a skill or support that generates it.",
     ]);
+    expect(format("unmetTargetStateMechanic", { mechanic: "Rage" })).toEqual([
+      "Benötigt Rausch. Plane dafür einen Skill oder Support ein, der ihn erzeugt.",
+      "Requires Rage. Plan a skill or support that generates it.",
+    ]);
   });
 
   it("states the distances of Longshot and Close Combat", () => {
@@ -1851,7 +1855,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     const deMount = mountCard(rageGroup, "de");
     expect(
       deMount.container.querySelector('[data-testid="support-effect-condition"]')?.textContent,
-    ).toContain("Kreuzschlitzer gewährt pro Nahkampftreffer bis zu 3 Wut");
+    ).toContain("Kreuzschlitzer gewährt pro Nahkampftreffer bis zu 3 Rausch");
     expect(
       deMount.container.querySelector('[data-testid="support-ranking-reason"]')?.textContent,
     ).toContain("Kreuzschlitzer hat eine Abklingzeit");
@@ -1867,7 +1871,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     ).toContain("Angriffsgeschwindigkeit um 10 % erhöht");
     expect(
       deMount.container.querySelector('[data-testid="support-ranking-reason"]')?.textContent,
-    ).toContain("solange die Wut unter dem Maximum liegt");
+    ).toContain("solange der Rausch unter dem Maximum liegt");
 
     // English (EN): cooldownLimitedAttackSpeed & cooldownLimitedRageGeneration
     expect(

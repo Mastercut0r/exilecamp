@@ -480,7 +480,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(getEffectChip("speed")?.textContent).toContain("Tempo");
     expect(getEffectChip("speed")?.textContent).toContain("6");
     expect(getEffectChip("rageGeneration")?.textContent).toContain(
-      "Wut erzeugen",
+      "Rausch erzeugen",
     );
     expect(getEffectChip("rageGeneration")?.textContent).toContain("3");
     expect(getEffectChip("closeRangeDamage")?.textContent).toContain(
@@ -856,12 +856,12 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIDe?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+    ).toBe("Erzeugt Rausch bei Nahkampftreffern.");
     expect(
       rageIDe?.querySelector('[data-testid="support-ranking-stage-note"]')
         ?.textContent,
     ).toContain("Familienrang über Stufe III");
-    expect(rageIDe?.textContent).not.toContain("Wut unter dem Maximum");
+    expect(rageIDe?.textContent).not.toContain("Rausch unter dem Maximum");
 
     // Switching Rage I -> III updates the reason live to the open speed condition
     clickButton(
@@ -878,7 +878,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIIIDe?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange der Rausch unter dem Maximum liegt.");
     expect(
       rageIIIDe?.querySelector('[data-testid="support-ranking-stage-note"]'),
     ).toBeNull();
@@ -893,7 +893,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       findCardByHeading("Rausch I")?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+    ).toBe("Erzeugt Rausch bei Nahkampftreffern.");
 
     // Ice Bite via search (even with Lunar Assault in the build) explains why Shred cannot freeze
     setInputValue(getSupportSearchInput(), "Ice Bite");
@@ -1208,17 +1208,17 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     for (const [index, name] of ["Zerfetzen", "Mondangriff"].entries()) {
       show(index, "de");
       stage("RageSupport");
-      expect(host.textContent).toContain(`${name} gewährt pro Nahkampftreffer bis zu 3 Wut`);
+      expect(host.textContent).toContain(`${name} gewährt pro Nahkampftreffer bis zu 3 Rausch`);
       stage("RageSupportTwo");
-      expect(host.textContent).toContain("bis zu 5 Wut. Am Maximum gibt es keine weitere Wut.");
-      expect(host.textContent).not.toContain("Nur unter dem Wutmaximum");
+      expect(host.textContent).toContain("bis zu 5 Rausch. Am Maximum gibt es keinen weiteren Rausch.");
+      expect(host.textContent).not.toContain("Nur unter dem Rauschmaximum");
       stage("RageSupportThree");
-      expect(host.textContent).toContain("Nur unter dem Wutmaximum ist die Angriffsgeschwindigkeit um 10 % erhöht");
+      expect(host.textContent).toContain("Nur unter dem Rauschmaximum ist die Angriffsgeschwindigkeit um 10 % erhöht");
       expect(build.skillSlots[index]!.variants[0]!.supportIds).toEqual(["RageSupport"]);
       stage("RageforgedSupport");
-      expect(host.textContent).toContain(`Mit 9 Wut oder weniger kein Bonus. Ab 10 Wut verursacht ${name} 35 % mehr Schaden und verbraucht 10 Wut pro Einsatz, nicht pro Treffer.`);
+      expect(host.textContent).toContain(`Mit 9 Rausch oder weniger kein Bonus. Ab 10 Rausch verursacht ${name} 35 % mehr Schaden und verbraucht 10 Rausch pro Einsatz, nicht pro Treffer.`);
       expect(host.textContent).not.toContain("Mit 30 % Chance");
-      expect(host.textContent).not.toContain("Wut am Ziel");
+      expect(host.textContent).not.toContain("Rausch am Ziel");
       stage("RageforgedSupportTwo");
       expect(host.textContent).toContain("Mit 30 % Chance entfällt der Verbrauch und der Bonus bleibt.");
     }
@@ -1595,7 +1595,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIInitial?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+    ).toBe("Erzeugt Rausch bei Nahkampftreffern.");
 
     clickButton(
       host.querySelector<HTMLButtonElement>(
@@ -1616,7 +1616,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rageIIIFiltered?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange der Rausch unter dem Maximum liegt.");
 
     // Clear Tempo filter before variant switch
     clickButton(
@@ -1628,7 +1628,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       findCardByHeading("Rausch I")?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Erzeugt Wut bei Nahkampftreffern.");
+    ).toBe("Erzeugt Rausch bei Nahkampftreffern.");
 
     // 2. Variant switch (Variant 1 with Rage I -> Variant 2 with Rage III) updates card & reason
     const variantTwoCard = host.querySelector<HTMLElement>(
@@ -1645,7 +1645,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       rageIIIFromVariantTwo?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.");
+    ).toBe("Zusätzliches Tempo wirkt nur, solange der Rausch unter dem Maximum liegt.");
 
     // 3. Focus switch (payoff -> setup) keeps live ranking reasons updated
     const updatedFocusBuild = updateSkillSlotRole(build, "slot-shred", "setup");
