@@ -21,6 +21,7 @@ import {
   getSupportVariantStageLabel,
   type SupportExplorerQueryOptions,
 } from "./support-explorer.js";
+import { buildTargetSkillProfile } from "./support-ranking.js";
 
 const CURRENT_DIR = dirname(fileURLToPath(import.meta.url));
 const SKILLS_DATA: GeneratedSkillsDataset = JSON.parse(
@@ -2465,6 +2466,54 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
       kind: "fullArmourBreakEnduranceCharge",
       state: "blocked",
     });
+  });
+
+  it.each([
+    // Weapon damage without a damage type, or next to one the skill gains or inflicts.
+    ["BearMaul", true],
+    ["Boneshatter", true],
+    ["Earthquake", true],
+    ["DetonatingArrow", true],
+    ["ViperStrike", true],
+    // Only one of several parts converts all of it.
+    ["MoltenCrash", true],
+    ["Snipe", true],
+    // The shot of the ammunition converts 60%, the strike of Lunar Assault 80%.
+    ["GlacialBolt", true],
+    ["LunarAssault", true],
+    // Own base damage of the shield.
+    ["ShieldThrowParryDash", true],
+    // Own base damage without a physical part.
+    ["AscendancyExplosiveConcoction", false],
+    ["ConductiveRunes", false],
+    ["HeraldOfIce", false],
+    ["HeraldOfThunder", false],
+    ["FlashGrenade", false],
+    ["OilGrenade", false],
+    // All of it is converted.
+    ["RollingMagma", false],
+    ["LightningRod", false],
+    ["ElementalSundering", false],
+    // The attack itself deals no damage.
+    ["HollowForm", false],
+    // No attack.
+    ["WolfArcticHowl", false],
+  ])("knows whether %s hits with physical damage (#379)", (id, expected) => {
+    expect(buildTargetSkillProfile(skill(id), "main").hasPhysicalHit).toBe(expected);
+  });
+
+  it("lets Armour Break II and III fill a missing Armour Break on weapon attacks (#379)", () => {
+    const fills = (skillId: string, supportId: string) =>
+      explore(skill(skillId), { missingMechanics: ["ArmourBreak"] })
+        .variant(supportId)
+        .rankingReasons.some(({ code }) => code === "fillsMissingComboMechanic");
+    for (const supportId of ["ArmourBreakSupportTwo", "ArmourBreakSupportThree"]) {
+      expect(fills("BearMaul", supportId)).toBe(true);
+      expect(fills("Boneshatter", supportId)).toBe(true);
+      expect(fills("LightningRod", supportId)).toBe(false);
+    }
+    // The first stage adds no break of its own.
+    expect(fills("BearMaul", "ArmourBreakSupport")).toBe(false);
   });
 
   it("only attaches grounded Freeze Buildup preparation sources to Cold Exposure on Arctic Howl", () => {

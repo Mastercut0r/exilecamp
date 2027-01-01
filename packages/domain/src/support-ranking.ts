@@ -577,6 +577,14 @@ const DAMAGE_SKILL_TYPE_TO_TAG: Readonly<Record<string, DamageElementTag>> = {
 const INHERENT_GAIN_STAT_RE =
   /^active_skill_base_(all|physical|fire|cold|lightning|chaos)_damage_%_to_gain_as_(physical|fire|cold|lightning|chaos)$/;
 
+/** Crossbow ammunition only loads the shot, which carries the damage values. */
+function getDamagingEffect(skill: SkillDefinition): SkillDefinition | SecondarySkillDefinition {
+  const shot = skill.skillTypes.includes("CrossbowAmmoSkill")
+    ? skill.secondarySkills?.[0]
+    : undefined;
+  return shot ?? skill;
+}
+
 /**
  * Splits the skill's damage by type from its own conversion and "gain as"
  * values. `undefined` without a conversion, or if it does not explain every
@@ -585,11 +593,7 @@ const INHERENT_GAIN_STAT_RE =
 function readConvertedDamageShares(
   skill: SkillDefinition,
 ): ReadonlyMap<DamageElementTag, number> | undefined {
-  // Crossbow ammunition only loads the shot, which carries the damage values.
-  const shot = skill.skillTypes.includes("CrossbowAmmoSkill")
-    ? skill.secondarySkills?.[0]
-    : undefined;
-  const { constantStats, skillTypes } = shot ?? skill;
+  const { constantStats, skillTypes } = getDamagingEffect(skill);
   const conversion = readSkillConversions({ ...skill, constantStats }).find(
     ({ from }) => from === "Physical",
   );
@@ -619,6 +623,39 @@ function readConvertedDamageShares(
 
   const total = [...amounts.values()].reduce((sum, amount) => sum + amount, 0);
   return new Map([...amounts].map(([type, amount]) => [type, amount / total]));
+}
+
+const OWN_WEAPON_DAMAGE_STAT_RE =
+  /^(?:main|off)_hand_weapon_minimum_(physical|fire|cold|lightning|chaos)_damage$/;
+
+/**
+ * True if an attack without a "physical" tag still hits with the physical
+ * damage of the weapon, e.g. Maul or the strike of Viper Strike. Attacks only
+ * name a damage type if they convert to it, gain it or inflict its ailment.
+ */
+function hitsWithPhysicalWeaponDamage(skill: SkillDefinition): boolean {
+  const { stats, constantStats, skillTypes, skillParts } = getDamagingEffect(skill);
+
+  // Such base damage replaces that of the weapon, e.g. for Explosive Concoction.
+  const ownDamageTypes = stats.flatMap(
+    (id) => OWN_WEAPON_DAMAGE_STAT_RE.exec(id)?.[1] ?? [],
+  );
+  if (ownDamageTypes.length > 0) return ownDamageTypes.includes("physical");
+  if (skillTypes.includes("NonWeaponAttack")) return false;
+  // Grenades and traps only count with a known conversion that leaves some of it (#379).
+  if (skill.tags.includes("grenade") || skill.tags.includes("trap")) return false;
+
+  if (!skillParts?.length) {
+    const conversion = readSkillConversions({ ...skill, constantStats }).find(
+      ({ from }) => from === "Physical",
+    );
+    return !stats.includes("base_deal_no_damage") && conversion?.remainingPercent !== 0;
+  }
+  return skillParts.some(
+    ({ dealsHitDamage, physicalConversion = [] }) =>
+      dealsHitDamage &&
+      physicalConversion.reduce((sum, { percent }) => sum + percent, 0) < 100,
+  );
 }
 
 /** Shares for skills without conversion values: every named type counts the same. */
@@ -787,9 +824,12 @@ export function buildTargetSkillProfile(
   const physicalConversion = readSkillConversions(skill).find(
     (conversion) => conversion.from === "Physical",
   );
-  const hasPhysicalHit = isPrimaryHit && (physicalConversion
-    ? physicalConversion.remainingPercent > 0
-    : primaryDamageTypes.has("physical"));
+  const hasPhysicalHit =
+    isPrimaryHit &&
+    (physicalConversion
+      ? physicalConversion.remainingPercent > 0
+      : primaryDamageTypes.has("physical") ||
+        (isPrimaryAttack && hitsWithPhysicalWeaponDamage(skill)));
   const convertedShares = readConvertedDamageShares(skill);
 
   const socketedBlockedMechanics = new Set<MechanicTag>();
