@@ -373,8 +373,8 @@ describe("SkillSocketBar", () => {
       'data-testid="support-socket-remove-hint"',
     );
     expect(removableTooltipDe).toContain("Kernwirkung");
-    expect(removableTooltipDe).toContain("+30% added Cold Damage");
-    expect(removableTooltipDe).toContain("+50% Duration");
+    expect(removableTooltipDe).toContain("+30 % zusätzlicher Kälteschaden");
+    expect(removableTooltipDe).toContain("+50 % Dauer");
     expect(removableTooltipDe).toContain("Klicken zum Entfernen");
 
     // Read-only FilledSupportSocket has no onClick handler, no overlay, and no remove tooltip hint

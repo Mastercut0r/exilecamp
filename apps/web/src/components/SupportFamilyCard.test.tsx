@@ -1244,7 +1244,11 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       expect(
         efEl.querySelector('[data-testid="support-effect-condition"]')?.textContent,
       ).toContain(locale === "de" ? "25 % mehr Elementarschaden" : "25% more Elemental damage");
-      expect(efEl.textContent).toContain("Cannot Inflict Elemental Ailments");
+      expect(efEl.textContent).toContain(
+        locale === "de"
+          ? "Kann keine elementaren Beeinträchtigungen verursachen"
+          : "Cannot Inflict Elemental Ailments",
+      );
 
       unmountCard();
 
