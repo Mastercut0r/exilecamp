@@ -21,6 +21,8 @@ const catalog = createProfilePlausibilityCatalogIndex({
     { id: 2, name: "Limit", stats: ["+10 to Maximum Rage"] },
     { id: 3, name: "Infusion", stats: ["Gain a Power Charge when you consume an Elemental Infusion"] },
     { id: 4, name: "Ignite", stats: ["Gain 1 Rage when your Hit Ignites a target"] },
+    { id: 5, name: "Flask", stats: ["Gain 8 Rage when you use a Life Flask"] },
+    { id: 6, name: "Axe", stats: ["Gain 1 Rage on Melee Axe Hit"] },
   ],
 });
 function slot(
@@ -220,6 +222,9 @@ describe("board mechanics", () => {
       // Allocated, but the build does not set off the trigger.
       { slots: [blessing], ids: [1], passiveId: undefined },
       { slots: [blessing, assault], ids: [4], passiveId: undefined },
+      { slots: [blessing, assault], ids: [5], passiveId: 5 },
+      // No skill of the build proves an axe.
+      { slots: [blessing, assault], ids: [6], passiveId: undefined },
       { slots: [charged, assault], ids: [3], passiveId: undefined },
       { slots: [charged, slot("Comet")], ids: [3], passiveId: 3 },
     ]) {
