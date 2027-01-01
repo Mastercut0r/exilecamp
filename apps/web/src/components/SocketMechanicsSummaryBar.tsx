@@ -13,6 +13,7 @@ import {
   type VariantMechanicsSummary,
 } from "@poe2-planner/domain";
 import type { UiMessages } from "../i18n/messages";
+import { getSupportLabel } from "../i18n/support-labels";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
 import { ScalingGlossaryBadge } from "./ScalingGlossaryTooltip";
 import { InfoTrigger, type InfoTriggerTone } from "./ui";
@@ -155,7 +156,7 @@ function BucketContributorsBreakdown({
                 </strong>
                 {!hasSeparateNumericBadge && (
                   <span className="text-ink-secondary">
-                    : {contributor.label}
+                    : {getSupportLabel(contributor.label, locale)}
                   </span>
                 )}
                 {contributor.damageShare !== undefined && (
