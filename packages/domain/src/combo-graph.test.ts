@@ -9,8 +9,8 @@ import {
   describeSupportMechanicProduction,
   formatWeaponRequirementSummary,
   rankCompatibleSlotsForSupportFamily,
-  suggestProducerSkillsForMechanic,
-  suggestProducerSupportFamiliesForMechanic,
+  suggestProducerSkillsForMechanics,
+  suggestProducerSupportFamiliesForMechanics,
   type ComboCatalog,
 } from "./combo-graph.js";
 import type {
@@ -115,7 +115,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     expect(result.activeSynergies).toEqual([]);
     expect(result.activeSynergyCount).toBe(0);
     expect(result.activeLinkCount).toBe(0);
-    expect(result.missingMechanics).toEqual([]);
+    expect(result.gaps).toEqual([]);
     expect(result.coreGaps).toEqual([]);
     expect(result.optionalSynergies).toEqual([]);
     expect(result.unconsumedMechanics).toEqual([]);
@@ -153,7 +153,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       supports: [],
     });
 
-    expect(result.missingMechanics).toEqual([]);
+    expect(result.gaps).toEqual([]);
     expect(result.coreGaps).toEqual([]);
     expect(result.optionalSynergies).toEqual([]);
     expect(result.activeSynergies).toEqual(["Freeze"]);
@@ -259,12 +259,12 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       catalog,
     );
     expect(plainAnalysis.links).toEqual([]);
-    expect(plainAnalysis.missingMechanics.map((m) => m.mechanic)).toEqual([
+    expect(plainAnalysis.gaps.map((m) => m.id)).toEqual([
       "ArmourBreak",
       "Freeze",
     ]);
-    const freezeGap = plainAnalysis.missingMechanics.find(
-      (m) => m.mechanic === "Freeze",
+    const freezeGap = plainAnalysis.gaps.find(
+      (m) => m.id === "Freeze",
     );
     expect(freezeGap?.severity).toBe("core");
     expect(freezeGap?.consumers).toHaveLength(1);
@@ -301,7 +301,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       consumerSeverity: "core",
       isSelfLink: false,
     });
-    expect(activeAnalysis.missingMechanics.map((m) => m.mechanic)).toEqual([
+    expect(activeAnalysis.gaps.map((m) => m.id)).toEqual([
       "Freeze",
     ]);
   });
@@ -348,7 +348,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       supports: [bitingSupport],
     });
 
-    expect(analysis.missingMechanics).toEqual([]);
+    expect(analysis.gaps).toEqual([]);
     expect(analysis.unconsumedMechanics).toEqual([]);
     expect(analysis.links).toHaveLength(2);
     // Cross-slot link comes before self-link deterministically
@@ -392,8 +392,8 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       produces: ["Freeze"],
     });
 
-    const suggestions = suggestProducerSkillsForMechanic(
-      "Freeze",
+    const suggestions = suggestProducerSkillsForMechanics(
+      ["Freeze"],
       [bowFreezer, coldSpell, wolfFreezer],
       { focusTags: ["Shapeshift", "Cold"] },
     );
@@ -496,8 +496,8 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     };
 
     const fullAnalysis = analyzeMacroCombos(plan, catalog);
-    expect(fullAnalysis.missingMechanics).toHaveLength(1);
-    const shockSuggestions = fullAnalysis.missingMechanics[0]?.suggestions.supports;
+    expect(fullAnalysis.gaps).toHaveLength(1);
+    const shockSuggestions = fullAnalysis.gaps[0]?.suggestions.supports;
     // attackShockSup conflicts with gemFamily ShockGen on slot-atk and fails requireSkillTypes on slot-spell.
     // meleeOnlyIncompatible fails Warcry on both slots.
     // Regular support ranks ahead of Lineage support.
@@ -510,7 +510,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     // Excluding lineage supports:
     const nonLineage = analyzeMacroCombos(plan, catalog, {
       supportFilter: { lineage: "exclude" },
-    }).missingMechanics[0]?.suggestions;
+    }).gaps[0]?.suggestions;
     expect(nonLineage?.supports.map((s) => s.support.id)).toEqual([
       "ArcaneShockSup",
     ]);
@@ -518,7 +518,7 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
     // Disabling requireCompatibleSlot surfaces incompatible supports with empty compatibleSlotIds
     const allSupports = analyzeMacroCombos(plan, catalog, {
       requireCompatibleSlot: false,
-    }).missingMechanics[0]?.suggestions;
+    }).gaps[0]?.suggestions;
     const warcrySuggestion = allSupports?.supports.find(
       (s) => s.support.id === "WarcryShockSup",
     );
@@ -601,8 +601,8 @@ describe("analyzeMacroCombos (synthetic unit tests)", () => {
       supports: [sameFamilyNonRage, alreadyUsedSup, unusedSup],
     });
 
-    const gap = analysis.missingMechanics[0];
-    expect(gap?.mechanic).toBe("Rage");
+    const gap = analysis.gaps[0];
+    expect(gap?.id).toBe("Rage");
     // Even with empty focusTags, TalismanGen beats Alpha Mace Gen via weapon overlap tie-breaker
     expect(gap?.suggestions.skills.map((s) => s.skill.id)).toEqual([
       "TalismanGen",
@@ -672,7 +672,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     const complete = analyzeMacroCombos(completeBearPlan, realCatalog);
     expect(complete.unresolvedSlotIds).toEqual([]);
-    expect(complete.missingMechanics).toEqual([]);
+    expect(complete.gaps).toEqual([]);
     expect(complete.coreGaps).toEqual([]);
     expect(complete.optionalSynergies).toEqual([]);
     expect(complete.activeSynergies).toEqual(["Rage"]);
@@ -704,10 +704,10 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     const incomplete = analyzeMacroCombos(incompleteBearPlan, realCatalog);
     expect(incomplete.links).toEqual([]);
-    expect(incomplete.missingMechanics).toHaveLength(1);
+    expect(incomplete.gaps).toHaveLength(1);
 
-    const rageGap = incomplete.missingMechanics[0];
-    expect(rageGap?.mechanic).toBe("Rage");
+    const rageGap = incomplete.gaps[0];
+    expect(rageGap?.id).toBe("Rage");
     expect(rageGap?.consumerSlotIds).toEqual(["slot-payoff"]);
 
     // Top skill suggestions match both Shapeshift & Bear focusTags
@@ -760,7 +760,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       ],
     });
     const selfSupplied = analyzeMacroCombos(selfSuppliedPlan, realCatalog);
-    expect(selfSupplied.missingMechanics).toEqual([]);
+    expect(selfSupplied.gaps).toEqual([]);
     expect(selfSupplied.links).toHaveLength(1);
     expect(selfSupplied.links[0]).toMatchObject({
       mechanic: "Rage",
@@ -787,8 +787,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     });
 
     const missing = analyzeMacroCombos(missingFreezePlan, realCatalog);
-    expect(missing.missingMechanics.map((m) => m.mechanic)).toEqual(["Freeze"]);
-    const freezeGap = missing.missingMechanics[0];
+    expect(missing.gaps.map((m) => m.id)).toEqual(["Freeze"]);
+    const freezeGap = missing.gaps[0];
     const topFiveSkills =
       freezeGap?.suggestions.skills.slice(0, 5).map((s) => s.skill.id) ?? [];
     expect(topFiveSkills).toContain("LunarAssault");
@@ -815,7 +815,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     });
 
     const full = analyzeMacroCombos(fullWolfPlan, realCatalog);
-    expect(full.missingMechanics).toEqual([]);
+    expect(full.gaps).toEqual([]);
     expect(full.activeSynergies).toEqual(["Freeze"]);
     expect(full.activeSynergyCount).toBe(1);
     expect(full.activeLinkCount).toBe(2);
@@ -872,8 +872,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       isSelfLink: false,
     });
     // WyvernDevour consumes Corpse, which is not yet produced by a skill in the build
-    expect(wyvern.missingMechanics.map((m) => m.mechanic)).toEqual(["Corpse"]);
-    expect(wyvern.coreGaps.map((m) => m.mechanic)).toEqual(["Corpse"]);
+    expect(wyvern.gaps.map((m) => m.id)).toEqual(["Corpse"]);
+    expect(wyvern.coreGaps.map((m) => m.id)).toEqual(["Corpse"]);
     expect(wyvern.optionalSynergies).toEqual([]);
 
     const coldSpellPlan = createEmptyBuildPlan({
@@ -887,7 +887,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       ],
     });
     const coldSpell = analyzeMacroCombos(coldSpellPlan, realCatalog);
-    expect(coldSpell.missingMechanics).toEqual([]);
+    expect(coldSpell.gaps).toEqual([]);
     expect(coldSpell.links.map((l) => l.mechanic)).toEqual(["Infusion"]);
     expect(coldSpell.unconsumedMechanics.map((u) => u.mechanic)).toEqual([
       "Exposure",
@@ -1027,16 +1027,15 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     // 2) Arctic Howl + EnduranceCharge is an optional synergy, NOT a core setup gap
     expect(analysis.coreGaps).toEqual([]);
-    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+    expect(analysis.optionalSynergies.map((g) => g.id)).toEqual([
       "EnduranceCharge",
     ]);
-    expect(analysis.missingMechanics.map((g) => g.mechanic)).toEqual([
+    expect(analysis.gaps.map((g) => g.id)).toEqual([
       "EnduranceCharge",
     ]);
 
     const enduranceOpt = analysis.optionalSynergies[0];
     expect(enduranceOpt?.severity).toBe("optional");
-    expect(enduranceOpt?.role).toBe("comboPayoff");
     expect(enduranceOpt?.consumers).toHaveLength(1);
     expect(enduranceOpt?.consumers[0]?.skillId).toBe("WolfArcticHowl");
     expect(enduranceOpt?.consumers[0]?.severity).toBe("optional");
@@ -1118,7 +1117,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       ],
     });
     const mixedAnalysis = analyzeMacroCombos(mixedPlan, realCatalog);
-    expect(mixedAnalysis.coreGaps.map((g) => g.mechanic)).toEqual([
+    expect(mixedAnalysis.coreGaps.map((g) => g.id)).toEqual([
       "EnduranceCharge",
     ]);
     expect(mixedAnalysis.optionalSynergies).toEqual([]);
@@ -1147,14 +1146,106 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       );
     const open = missing("CombatFrenzy");
     // Without any of them the skill does nothing, so this is no optional bonus.
-    expect(open.coreGaps.map(({ mechanic }) => mechanic)).toEqual([
-      "Electrocute",
-      "Freeze",
-      "Pin",
-    ]);
+    expect(open.coreGaps).toHaveLength(1);
     const served = missing("CombatFrenzy", "WaveOfFrost");
-    expect(served.missingMechanics).toEqual([]);
+    expect(served.gaps).toEqual([]);
     expect(served.activeSynergies).toEqual(["Freeze"]);
+  });
+
+  describe("equally good effects (#374)", () => {
+    const analyze = (
+      skillSlots: readonly (string | readonly [skillId: string, supportId: string])[],
+      options: Parameters<typeof analyzeMacroCombos>[2] = {},
+    ) =>
+      analyzeMacroCombos(
+        {
+          focusTags: [],
+          skillSlots: skillSlots.map((entry) => {
+            const [skillId, supportId] = typeof entry === "string" ? [entry] : entry;
+            return {
+              id: `slot-${skillId}`,
+              role: "setup",
+              skillId,
+              variants: supportId ? [{ id: "v", name: "", supportIds: [supportId] }] : [],
+            };
+          }),
+        },
+        realCatalog,
+        options,
+      );
+    const names = ({ coreGaps }: ReturnType<typeof analyze>) =>
+      coreGaps.map(({ mechanics }) => mechanics);
+
+    it("are one gap, and every one of them closes it", () => {
+      const open = analyze(["CombatFrenzy"]);
+      expect(open.gaps).toMatchObject([
+        {
+          id: "Electrocute-Freeze-Pin",
+          mechanics: ["Electrocute", "Freeze", "Pin"],
+          severity: "core",
+          consumerSlotIds: ["slot-CombatFrenzy"],
+          consumers: [
+            {
+              sources: [{ kind: "skill", skillId: "CombatFrenzy" }],
+              usageSummary: {
+                en: "Reacts to Electrocute, Freeze, or Pin on enemies. One of these effects is enough.",
+              },
+            },
+          ],
+        },
+      ]);
+      expect(open.missingMechanics).toEqual(["Electrocute", "Freeze", "Pin"]);
+    });
+
+    it("are one gap for two skills with the same choice", () => {
+      const open = analyze(["SiphonElements", "ElementalInvocation"]);
+      expect(names(open)).toEqual([["Freeze", "Ignite", "Shock"]]);
+      expect(open.coreGaps[0]?.consumerSlotIds).toEqual([
+        "slot-SiphonElements",
+        "slot-ElementalInvocation",
+      ]);
+    });
+
+    it("keep an own gap for a skill or support that insists on one of them", () => {
+      expect(names(analyze(["CombatFrenzy", "HeraldOfIce"]))).toEqual([
+        ["Electrocute", "Freeze", "Pin"],
+        ["Freeze"],
+      ]);
+      const withSupport = analyze([["CombatFrenzy", "BitingFrostSupport"]]);
+      expect(names(withSupport)).toEqual([["Electrocute", "Freeze", "Pin"], ["Freeze"]]);
+      // The skill itself can do without Freeze, so only the support is named there.
+      expect(withSupport.coreGaps[1]?.consumers[0]?.sources).toEqual([
+        { kind: "support", supportId: "BitingFrostSupport" },
+      ]);
+    });
+
+    it("all get a suggestion, even with a tight limit", () => {
+      const limits = { maxSkillSuggestions: 6, maxSupportSuggestions: 5 };
+      for (const skillId of ["CombatFrenzy", "SiphonElements", "StarbornOnslaught"]) {
+        const findGap = (options = {}) =>
+          analyze([skillId, "FuriousSlam"], options).gaps.find(
+            ({ mechanics }) => mechanics.length > 1,
+          )!;
+        const gap = findGap(limits);
+        const unlimited = findGap();
+        expect(gap.suggestions.skills.length).toBeLessThanOrEqual(6);
+        expect(gap.suggestions.supportFamilies.length).toBeLessThanOrEqual(5);
+        for (const mechanic of gap.mechanics) {
+          for (const list of ["compatibleSkills", "weaponSwapSkills"] as const) {
+            const offers = (entries: typeof gap.suggestions.skills) =>
+              entries.some(({ skill }) => skill.produces.includes(mechanic));
+            expect(offers(gap.suggestions[list])).toBe(offers(unlimited.suggestions[list]));
+          }
+          const supported = (families: typeof gap.suggestions.supportFamilies) =>
+            families.some(({ variants }) =>
+              variants.some(({ support }) => support.addsProduces.includes(mechanic)),
+            );
+          expect(supported(gap.suggestions.supportFamilies)).toBe(
+            supported(unlimited.suggestions.supportFamilies),
+          );
+        }
+      }
+    });
   });
 
   it("does not claim that a skill consumes what it only reacts to (#372)", () => {
@@ -1165,7 +1256,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       );
     expect(describeFor("CombatFrenzy", "Freeze").alternatives).toEqual(["Electrocute", "Pin"]);
     expect(describeFor("AscendancyMomentOfVulnerability", "Freeze").usageSummary.en).toBe(
-      "Exploits enemies Primed for Freeze, among other effects. One of them is enough.",
+      "Exploits enemies Primed for Electrocute, Freeze, or Stun. One of these effects is enough.",
     );
     expect(describeFor("ShockAndAwe", "Shock")).toMatchObject({
       severity: "core",
@@ -1187,7 +1278,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     const analysis = analyzeMacroCombos(plan, realCatalog);
     expect(analysis.coreGaps).toEqual([]);
-    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+    expect(analysis.optionalSynergies.map((g) => g.id)).toEqual([
       "FrenzyCharge",
       "Infusion",
       "Rage",
@@ -1320,7 +1411,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       supports: [],
     });
     expect(analysis.coreGaps).toEqual([]);
-    expect(analysis.optionalSynergies.map((g) => g.mechanic)).toEqual([
+    expect(analysis.optionalSynergies.map((g) => g.id)).toEqual([
       "Infusion",
     ]);
     expect(analysis.optionalSynergies[0]?.consumers[0]).toMatchObject({
@@ -1425,7 +1516,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       maxSupportSuggestions: 5,
     });
     const enduranceGap = analysis.optionalSynergies.find(
-      (gap) => gap.mechanic === "EnduranceCharge",
+      (gap) => gap.id === "EnduranceCharge",
     );
     expect(enduranceGap).toBeDefined();
 
@@ -1452,8 +1543,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
 
     // 2) Generic weapon rules: Ancestral Cry (Any Melee Martial Weapon or Unarmed) is compatible
     //    with Talisman, whereas Temper Weapon (Any non-Talisman Melee Martial Weapon) requires a swap.
-    const empowerSuggestionsForTalisman = suggestProducerSkillsForMechanic(
-      "Empower",
+    const empowerSuggestionsForTalisman = suggestProducerSkillsForMechanics(
+      ["Empower"],
       realCatalog.skills,
       { preferredWeaponRequirements: new Set(["Talisman"]) },
     );
@@ -1469,8 +1560,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     expect(temperWeapon?.weaponCompatibility).toBe("swap");
 
     // 3) Bow build rejects Any Melee Martial Weapon skills but accepts Any Martial Weapon
-    const bowEmpower = suggestProducerSkillsForMechanic(
-      "Empower",
+    const bowEmpower = suggestProducerSkillsForMechanics(
+      ["Empower"],
       realCatalog.skills,
       { preferredWeaponRequirements: new Set(["Bow"]) },
     );
@@ -1491,7 +1582,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     });
     const spellAnalysis = analyzeMacroCombos(spellBuild, realCatalog);
     const infusionGap = spellAnalysis.optionalSynergies.find(
-      (g) => g.mechanic === "Infusion",
+      (g) => g.id === "Infusion",
     );
     expect(infusionGap).toBeDefined();
     expect(infusionGap?.suggestions.compatibleSkills.length).toBeGreaterThan(0);
@@ -1566,7 +1657,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
       maxSupportSuggestions: 5,
     });
     const enduranceGap = analysis.optionalSynergies.find(
-      (gap) => gap.mechanic === "EnduranceCharge",
+      (gap) => gap.id === "EnduranceCharge",
     );
     expect(enduranceGap).toBeDefined();
 
@@ -1714,8 +1805,8 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     }).slots;
 
     // 1) Limit = 2 returns 2 distinct families (NOT truncated to 2 stages of FamA!)
-    const limited = suggestProducerSupportFamiliesForMechanic(
-      "Exposure",
+    const limited = suggestProducerSupportFamiliesForMechanics(
+      ["Exposure"],
       [famA1, famA2, famA3, famB, famC],
       resolved,
       { limit: 2 },

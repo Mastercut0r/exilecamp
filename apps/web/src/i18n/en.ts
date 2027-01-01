@@ -719,7 +719,7 @@ export const EN_MESSAGES: UiMessages = {
     suggestedSkillsHeading: "Add Setup Skill (1-click)",
     addSetupSkillTitlePrefix: "Add to Setup / Generator:",
     matchesProfileShort: "Profile",
-    noSkillSuggestions: "No additional setup skills available for this mechanic.",
+    noSkillSuggestions: "No additional setup skills available for this.",
     noWeaponCompatibleSkills: "No matching skill for your current weapon.",
     showWeaponSwapToggle: "Show weapon-swap skills",
     weaponSwapHeading: "Requires weapon swap",
@@ -735,7 +735,7 @@ export const EN_MESSAGES: UiMessages = {
     lineageBadge: "Lineage",
     tierPrefix: "T",
     noSupportSuggestions:
-      "No RPN-compatible support adds this mechanic to your current skills.",
+      "No RPN-compatible support adds this to your current skills.",
     activeEffectsHeading: "Active Buffs, Debuffs & Control",
     activeEffectsSubtitle:
       "Your build applies these effects automatically — no extra consumer needed.",

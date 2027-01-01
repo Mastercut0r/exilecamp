@@ -184,6 +184,40 @@ function buildComboFlowGroups(
   return groups;
 }
 
+/** All effects that close a gap, e.g. "Freeze, Ignite, or Shock" with a badge for each. */
+function GapMechanics({
+  mechanics,
+  tone,
+  className,
+  locale,
+  messages,
+}: {
+  readonly mechanics: readonly MechanicTag[];
+  readonly tone: "brass" | "neutral";
+  readonly className: string;
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+}) {
+  return new Intl.ListFormat(locale, { type: "disjunction" })
+    .formatToParts(mechanics)
+    .map(({ type, value }, index) => {
+      if (type === "literal") return value;
+      const mechanic = value as MechanicTag;
+      return (
+        <IngameKeywordBadge
+          key={index}
+          mechanic={mechanic}
+          tone={tone}
+          locale={locale}
+          messages={messages}
+          className={className}
+        >
+          {getMechanicLabel(mechanic, locale)}
+        </IngameKeywordBadge>
+      );
+    });
+}
+
 function getFlowAnchorY(index: number, count: number): number {
   if (count <= 1) return 50;
   return Number((((index + 0.5) / count) * 100).toFixed(2));
@@ -213,23 +247,23 @@ export function ComboLoopView({
     Readonly<Record<string, boolean>>
   >({});
 
-  const isOptionalSynergyExpanded = (mechanic: MechanicTag): boolean =>
-    expandedOptionalSynergies[mechanic] ?? initialExpandOptionalSynergies;
+  const isOptionalSynergyExpanded = (gapId: string): boolean =>
+    expandedOptionalSynergies[gapId] ?? initialExpandOptionalSynergies;
 
-  const toggleOptionalSynergy = (mechanic: MechanicTag) => {
+  const toggleOptionalSynergy = (gapId: string) => {
     setExpandedOptionalSynergies((prev) => ({
       ...prev,
-      [mechanic]: !(prev[mechanic] ?? initialExpandOptionalSynergies),
+      [gapId]: !(prev[gapId] ?? initialExpandOptionalSynergies),
     }));
   };
 
-  const isWeaponSwapVisible = (mechanic: MechanicTag): boolean =>
-    weaponSwapToggles[mechanic] ?? initialShowWeaponSwap;
+  const isWeaponSwapVisible = (gapId: string): boolean =>
+    weaponSwapToggles[gapId] ?? initialShowWeaponSwap;
 
-  const toggleWeaponSwapForMechanic = (mechanic: MechanicTag) => {
+  const toggleWeaponSwapForGap = (gapId: string) => {
     setWeaponSwapToggles((prev) => ({
       ...prev,
-      [mechanic]: !(prev[mechanic] ?? initialShowWeaponSwap),
+      [gapId]: !(prev[gapId] ?? initialShowWeaponSwap),
     }));
   };
 
@@ -705,34 +739,31 @@ export function ComboLoopView({
 
           <div className="space-y-3">
             {analysis.coreGaps.map((gap) => {
-              const mechanicLabel = getMechanicLabel(gap.mechanic, locale);
 
               return (
                 <SurfaceCard
-                  key={gap.mechanic}
+                  key={gap.id}
                   as="article"
                   padding="md"
-                  data-testid={`combo-gap-card-${gap.mechanic}`}
+                  data-testid={`combo-gap-card-${gap.id}`}
                   className="border-l-2 border-l-accent-brass"
                 >
                   {/* Gap header: missing mechanic + consumer "Why?" rows */}
                   <div className="space-y-2.5 border-b border-border-hairline pb-3">
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-baseline gap-2">
                       <span
                         aria-hidden="true"
-                        className="inline-block h-1.5 w-1.5 rounded-full bg-accent-brass-bright shadow-[0_0_6px_rgba(227,200,136,0.75)]"
+                        className="h-1.5 w-1.5 shrink-0 -translate-y-0.5 rounded-full bg-accent-brass-bright shadow-[0_0_6px_rgba(227,200,136,0.75)]"
                       />
                       <span className="text-sm font-semibold text-ink-primary">
                         {copy.missingSetupPrefix}{" "}
-                        <IngameKeywordBadge
-                          mechanic={gap.mechanic}
+                        <GapMechanics
+                          mechanics={gap.mechanics}
                           tone="brass"
+                          className="font-mono"
                           locale={locale}
                           messages={messages}
-                          className="font-mono"
-                        >
-                          {mechanicLabel}
-                        </IngameKeywordBadge>
+                        />
                       </span>
                     </div>
 
@@ -762,7 +793,7 @@ export function ComboLoopView({
 
                           return (
                             <li
-                              key={`${gap.mechanic}-${consumer.slotId}`}
+                              key={`${gap.id}-${consumer.slotId}`}
                               className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1"
                             >
                               <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.06] px-2 py-0.5 text-xs font-medium text-ink-primary">
@@ -779,7 +810,7 @@ export function ComboLoopView({
                                 )}
                               </span>
                               <span
-                                data-testid={`combo-gap-consumer-reason-${gap.mechanic}-${consumer.slotId}`}
+                                data-testid={`combo-gap-consumer-reason-${gap.id}-${consumer.slotId}`}
                                 className="text-xs leading-snug text-ink-secondary"
                               >
                                 {usageText}
@@ -798,9 +829,9 @@ export function ComboLoopView({
                     skillsById={skillsById}
                     locale={locale}
                     messages={messages}
-                    isWeaponSwapVisible={isWeaponSwapVisible(gap.mechanic)}
+                    isWeaponSwapVisible={isWeaponSwapVisible(gap.id)}
                     onToggleWeaponSwap={() =>
-                      toggleWeaponSwapForMechanic(gap.mechanic)
+                      toggleWeaponSwapForGap(gap.id)
                     }
                     isOtherSlotsExpanded={isOtherSlotsExpanded}
                     onToggleOtherSlots={toggleOtherSlotsForFamily}
@@ -847,30 +878,29 @@ export function ComboLoopView({
 
           <div className="space-y-2.5">
             {analysis.optionalSynergies.map((gap) => {
-              const mechanicLabel = getMechanicLabel(gap.mechanic, locale);
-              const isExpanded = isOptionalSynergyExpanded(gap.mechanic);
+              const isExpanded = isOptionalSynergyExpanded(gap.id);
 
               return (
                 <SurfaceCard
-                  key={gap.mechanic}
+                  key={gap.id}
                   as="article"
                   padding="md"
-                  data-testid={`combo-optional-card-${gap.mechanic}`}
+                  data-testid={`combo-optional-card-${gap.id}`}
                   className="border-l-2 border-l-border-brass-dim/85 bg-surface-panel/90"
                 >
                   {/* Calm compact summary row — always visible */}
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 flex-1 space-y-2">
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                        <IngameKeywordBadge
-                          mechanic={gap.mechanic}
-                          tone="neutral"
-                          locale={locale}
-                          messages={messages}
-                          className="font-mono font-medium"
-                        >
-                          {mechanicLabel}
-                        </IngameKeywordBadge>
+                        <span>
+                          <GapMechanics
+                            mechanics={gap.mechanics}
+                            tone="neutral"
+                            className="font-mono font-medium"
+                            locale={locale}
+                            messages={messages}
+                          />
+                        </span>
                         <StatusBadge
                           variant="meta"
                           items={[
@@ -902,7 +932,7 @@ export function ComboLoopView({
 
                           return (
                             <li
-                              key={`opt-${gap.mechanic}-${consumer.slotId}`}
+                              key={`opt-${gap.id}-${consumer.slotId}`}
                               className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5"
                             >
                               <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-chip)] bg-[#ece4d4]/[0.05] px-2 py-0.5 text-xs font-medium text-ink-primary">
@@ -919,7 +949,7 @@ export function ComboLoopView({
                                 )}
                               </span>
                               <span
-                                data-testid={`combo-optional-consumer-reason-${gap.mechanic}-${consumer.slotId}`}
+                                data-testid={`combo-optional-consumer-reason-${gap.id}-${consumer.slotId}`}
                                 className="text-xs leading-snug text-ink-secondary"
                               >
                                 {usageText}
@@ -934,8 +964,8 @@ export function ComboLoopView({
                       variant="ghost"
                       size="sm"
                       aria-expanded={isExpanded}
-                      data-testid={`combo-optional-toggle-${gap.mechanic}`}
-                      onClick={() => toggleOptionalSynergy(gap.mechanic)}
+                      data-testid={`combo-optional-toggle-${gap.id}`}
+                      onClick={() => toggleOptionalSynergy(gap.id)}
                       className="shrink-0 text-xs text-ink-secondary hover:text-ink-primary"
                     >
                       {isExpanded
@@ -947,7 +977,7 @@ export function ComboLoopView({
                   {/* Expanded #72 suggestions */}
                   {isExpanded && (
                     <div
-                      data-testid={`combo-optional-details-${gap.mechanic}`}
+                      data-testid={`combo-optional-details-${gap.id}`}
                       className="mt-3.5 border-t border-border-hairline"
                     >
                       <ComboGapSuggestionsGrid
@@ -956,9 +986,9 @@ export function ComboLoopView({
                         skillsById={skillsById}
                         locale={locale}
                         messages={messages}
-                        isWeaponSwapVisible={isWeaponSwapVisible(gap.mechanic)}
+                        isWeaponSwapVisible={isWeaponSwapVisible(gap.id)}
                         onToggleWeaponSwap={() =>
-                          toggleWeaponSwapForMechanic(gap.mechanic)
+                          toggleWeaponSwapForGap(gap.id)
                         }
                         isOtherSlotsExpanded={isOtherSlotsExpanded}
                         onToggleOtherSlots={toggleOtherSlotsForFamily}

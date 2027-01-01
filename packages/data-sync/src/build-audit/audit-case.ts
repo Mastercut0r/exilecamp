@@ -115,7 +115,7 @@ export function auditCase(row: Conversion, json?: string) {
       triggerSockets: slots.reduce((n, s) => n + (s.variants[0]?.socketedSkillIds?.length ?? 0), 0),
       combos: combos?.links.map(({ producerSlotId, consumerSlotId, mechanic }) =>
         ({ producerSlotId, consumerSlotId, mechanic })) ?? [],
-      gaps: combos?.coreGaps.map(g => g.mechanic) ?? [],
+      gaps: combos?.coreGaps.map(g => g.id) ?? [],
     },
     omissions: groups.flatMap(g => g.omitted.filter(o => !o.reasons.includes("disabled"))
       .map(o => ({ groupId: g.groupId, socket: o.socket, reasons: o.reasons }))),

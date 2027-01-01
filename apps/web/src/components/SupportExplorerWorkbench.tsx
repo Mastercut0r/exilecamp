@@ -336,10 +336,7 @@ export function SupportExplorerWorkbench({
     () => analyzeMacroCombos(build, { skills, supports }),
     [build, skills, supports],
   );
-  const missingMechanics = useMemo(
-    () => comboAnalysis.missingMechanics.map((gap) => gap.mechanic),
-    [comboAnalysis.missingMechanics],
-  );
+  const { missingMechanics } = comboAnalysis;
 
   const effectiveFocus = resolveSkillFocus(slot.role, skill);
   const defaultFocus = useMemo(() => inferDefaultSkillFocus(skill), [skill]);

@@ -753,7 +753,7 @@ export const DE_MESSAGES: UiMessages = {
     suggestedSkillsHeading: "Setup-Skill hinzufügen (1-Klick)",
     addSetupSkillTitlePrefix: "Zu Setup / Generator hinzufügen:",
     matchesProfileShort: "Profil",
-    noSkillSuggestions: "Keine weiteren Setup-Skills für diese Mechanik verfügbar.",
+    noSkillSuggestions: "Keine weiteren Setup-Skills dafür verfügbar.",
     noWeaponCompatibleSkills: "Kein passender Skill für deine aktuelle Waffe.",
     showWeaponSwapToggle: "Auch Waffenwechsel-Skills anzeigen",
     weaponSwapHeading: "Erfordert Waffenwechsel",
@@ -769,7 +769,7 @@ export const DE_MESSAGES: UiMessages = {
     lineageBadge: "Lineage",
     tierPrefix: "T",
     noSupportSuggestions:
-      "Kein RPN-kompatibler Support fügt diese Mechanik deinen aktuellen Skills hinzu.",
+      "Kein RPN-kompatibler Support ergänzt das bei deinen aktuellen Skills.",
     activeEffectsHeading: "Aktive Buffs, Debuffs & Kontrolle",
     activeEffectsSubtitle:
       "Diese Effekte wendet dein Build bereits automatisch an – kein zusätzlicher Consumer nötig.",

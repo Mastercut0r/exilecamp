@@ -254,18 +254,27 @@ export function describeSkillMechanicConsumption(
   // 4) Reacts to an effect without consuming it
   const input = findEffectInputs(desc).get(mechanic);
   if (input && input.alternatives.length > 0) {
+    const labels = [mechanic, ...input.alternatives]
+      .sort((a, b) => a.localeCompare(b, "en"))
+      .map((tag) => getMechanicTaxonomy(tag).label);
+    const listEn = new Intl.ListFormat("en", { type: "disjunction" }).format(
+      labels.map(({ en }) => en),
+    );
+    const listDe = new Intl.ListFormat("de", { type: "disjunction" }).format(
+      labels.map(({ en, de }) => de ?? en),
+    );
     return {
       severity: "core",
       alternatives: input.alternatives,
       usageSummary:
         input.kind === "primed"
           ? {
-              en: `Exploits enemies Primed for ${labelEn}, among other effects. One of them is enough.`,
-              de: `Nutzt unter anderem für ${labelDe} vorbereitete Gegner (Primed for ${labelEn}). Einer dieser Effekte genügt.`,
+              en: `Exploits enemies Primed for ${listEn}. One of these effects is enough.`,
+              de: `Nutzt für ${listDe} vorbereitete Gegner (Primed for ${listEn}). Einer dieser Effekte genügt.`,
             }
           : {
-              en: `Reacts to ${labelEn} on enemies, among other effects. One of them is enough.`,
-              de: `Reagiert unter anderem auf ${labelDe} bei Gegnern. Einer dieser Effekte genügt.`,
+              en: `Reacts to ${listEn} on enemies. One of these effects is enough.`,
+              de: `Reagiert auf ${listDe} bei Gegnern. Einer dieser Effekte genügt.`,
             },
     };
   }
@@ -631,37 +640,27 @@ export function describeSupportMechanicConsumption(
   };
 }
 
-export function resolveSlotConsumerExplanation(
+/** Why one source in a slot (skill, socketed skill or support) uses `mechanic`. */
+export function describeSourceMechanicConsumption(
   slot: ResolvedBuildSlotMechanics,
   mechanic: MechanicTag,
-  sources: readonly ComboMechanicSource[],
+  source: ComboMechanicSource,
 ): ComboConsumerExplanation {
-  const explanations: ComboConsumerExplanation[] = [];
-
-  for (const source of sources) {
-    if (source.kind === "skill") {
-      explanations.push(describeSkillMechanicConsumption(slot.skill, mechanic));
-    } else if (source.kind === "socketedSkill") {
-      const socketed = slot.activeSocketedSkills.find(
-        (candidate) => candidate.id === source.skillId,
-      );
-      if (socketed) {
-        explanations.push(describeSkillMechanicConsumption(socketed, mechanic));
-      }
-    } else {
-      const support = slot.activeSupports.find(
-        (candidate) => candidate.id === source.supportId,
-      );
-      if (support) {
-        explanations.push(describeSupportMechanicConsumption(support, mechanic));
-      }
-    }
+  if (source.kind === "support") {
+    const support = slot.activeSupports.find(({ id }) => id === source.supportId);
+    if (support) return describeSupportMechanicConsumption(support, mechanic);
   }
+  const socketed =
+    source.kind === "socketedSkill"
+      ? slot.activeSocketedSkills.find(({ id }) => id === source.skillId)
+      : undefined;
+  return describeSkillMechanicConsumption(socketed ?? slot.skill, mechanic);
+}
 
-  if (explanations.length === 0) {
-    return describeSkillMechanicConsumption(slot.skill, mechanic);
-  }
-
+/** One severity and text for several uses in the same slot. A core need outweighs optional ones. */
+export function mergeConsumerExplanations(
+  explanations: readonly ComboConsumerExplanation[],
+): Omit<ComboConsumerExplanation, "alternatives"> {
   const severity: ComboDependencySeverity = explanations.some(
     (item) => item.severity === "core",
   )
@@ -669,31 +668,17 @@ export function resolveSlotConsumerExplanation(
     : "optional";
 
   const prioritized = explanations.filter((item) => item.severity === severity);
-  const enParts: string[] = [];
-  const deParts: string[] = [];
-  for (const item of prioritized) {
-    if (!enParts.includes(item.usageSummary.en)) {
-      enParts.push(item.usageSummary.en);
-    }
-    const deText = item.usageSummary.de ?? item.usageSummary.en;
-    if (!deParts.includes(deText)) {
-      deParts.push(deText);
-    }
-  }
-
-  // Every source has to do without the mechanic, e.g. a support may still need it.
-  const [first, ...others] = explanations.map(({ alternatives }) => alternatives ?? []);
-  const alternatives = first!.filter((mechanic) =>
-    others.every((list) => list.includes(mechanic)),
+  const enParts = new Set(prioritized.map(({ usageSummary }) => usageSummary.en));
+  const deParts = new Set(
+    prioritized.map(({ usageSummary }) => usageSummary.de ?? usageSummary.en),
   );
 
   return {
     severity,
     usageSummary: {
-      en: enParts.join(" · "),
-      de: deParts.join(" · "),
+      en: [...enParts].join(" · "),
+      de: [...deParts].join(" · "),
     },
-    ...(alternatives.length > 0 ? { alternatives } : {}),
   };
 }
 

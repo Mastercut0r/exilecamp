@@ -75,8 +75,6 @@ export interface ComboConsumerReference extends ComboSlotReference {
   readonly severity: ComboDependencySeverity;
   /** Short localized explanation of why/how this slot consumes the mechanic. */
   readonly usageSummary: LocalizedText;
-  /** See `ComboConsumerExplanation.alternatives`. */
-  readonly alternatives?: readonly MechanicTag[];
 }
 
 export const SKILL_WEAPON_COMPATIBILITIES = [
@@ -196,18 +194,15 @@ export interface ComboGapSuggestions {
   readonly supportFamilies: readonly SuggestedProducerSupportFamily[];
 }
 
-export interface MissingComboMechanic {
-  readonly mechanic: MechanicTag;
-  /**
-   * Overall severity for this missing mechanic across all consuming slots:
-   * `"core"` if at least one consumer has a core dependency, otherwise `"optional"`.
-   */
+/** One need of the build that nothing covers yet. One producer closes it. */
+export interface ComboGap {
+  /** Stable key made of `mechanics`, e.g. `"Rage"` or `"Electrocute-Freeze-Pin"`. */
+  readonly id: string;
+  /** Sorted effects that serve the consumers equally well. Any one of them closes the gap (#374). */
+  readonly mechanics: readonly MechanicTag[];
+  /** `"core"` if at least one consumer has a core dependency, otherwise `"optional"`. */
   readonly severity: ComboDependencySeverity;
-  /** Taxonomy role of this mechanic (`comboPayoff`, `hybridResource`, or `standaloneEffect`). */
-  readonly role: MechanicRole;
-  /** Short localized summary of what this mechanic does. */
-  readonly mechanicSummary: LocalizedText;
-  /** Slot IDs in the build that consume this mechanic without an active producer. */
+  /** Slot IDs in the build that need one of `mechanics` without an active producer. */
   readonly consumerSlotIds: readonly string[];
   /** Detailed consumer references per slot (including skill vs. support source, severity, and why-summary). */
   readonly consumers: readonly ComboConsumerReference[];
@@ -237,16 +232,17 @@ export interface MacroComboAnalysis {
   readonly activeSynergyCount: number;
   /** Number of individual Producer x Consumer link pairs (`links.length`). */
   readonly activeLinkCount: number;
+  /** All uncovered needs (`coreGaps` and `optionalSynergies`). Their number is the number of gaps. */
+  readonly gaps: readonly ComboGap[];
+  /** True setup gaps where at least one consumer has a `core` dependency. */
+  readonly coreGaps: readonly ComboGap[];
+  /** Optional bonus synergies where every consumer uses the effect only optionally. */
+  readonly optionalSynergies: readonly ComboGap[];
   /**
-   * All consumed mechanics without a producer in the build (both `core` and `optional`,
-   * kept intact for backwards compatibility). Prefer `coreGaps` / `optionalSynergies`
-   * when distinguishing real setup gaps from optional bonuses.
+   * Sorted effects that would close any of `gaps`. Equally good effects all count,
+   * so use this to rate producers and never to count gaps.
    */
-  readonly missingMechanics: readonly MissingComboMechanic[];
-  /** True setup gaps where at least one consumer has a `core` dependency on the missing mechanic. */
-  readonly coreGaps: readonly MissingComboMechanic[];
-  /** Optional bonus synergies where every consumer only uses the missing mechanic optionally. */
-  readonly optionalSynergies: readonly MissingComboMechanic[];
+  readonly missingMechanics: readonly MechanicTag[];
   /**
    * All produced mechanics without a consumer in the build (both standalone/hybrid
    * active effects and unused combo resources, kept intact for backwards compatibility).
@@ -288,9 +284,9 @@ export interface SuggestProducerSupportsOptions {
 }
 
 export interface ComboSuggestionOptions {
-  /** Maximum number of producer skill suggestions per missing mechanic. */
+  /** Maximum number of producer skill suggestions per gap. */
   readonly maxSkillSuggestions?: number;
-  /** Maximum number of producer support suggestions per missing mechanic. */
+  /** Maximum number of producer support suggestions per gap. */
   readonly maxSupportSuggestions?: number;
   /** Optional Lineage / Tier filter forwarded to support suggestions. */
   readonly supportFilter?: SupportFilterOptions;

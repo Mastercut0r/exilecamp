@@ -14,7 +14,7 @@
 } from "@poe2-planner/domain";
 import { useMemo, type ReactNode } from "react";
 import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
-import { getMechanicLabel } from "../i18n/mechanics";
+import { formatMechanicChoice, getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { BoardCoach } from "./BoardCoach";
 import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
@@ -217,20 +217,26 @@ export function BoardAssessment({
       case "missingSource":
         return (
           <>
-            {participant(f.consumer.slotId, f.consumer.sources)}{" "}
-            {f.code === "passiveTrigger"
-              ? [
-                  mechanic(f.mechanic),
-                  overview.treeSource,
-                  f.passive.name,
-                  overview.trigger[f.passive.trigger],
-                ].join(" · ")
-              : (f.kind === "open"
-                  ? messages.comboOverview.slotMissingPrefix
-                  : m.optional) +
-                ": " +
-                mechanic(f.mechanic)}
-            <p>{resolveLocalizedText(f.consumer.usageSummary, locale)}</p>
+            <strong>
+              {f.code === "passiveTrigger"
+                ? [
+                    mechanic(f.mechanic),
+                    overview.treeSource,
+                    f.passive.name,
+                    overview.trigger[f.passive.trigger],
+                  ].join(" · ")
+                : (f.kind === "open"
+                    ? messages.comboOverview.slotMissingPrefix
+                    : m.optional) +
+                  ": " +
+                  formatMechanicChoice(f.mechanics, locale)}
+            </strong>
+            {f.consumers.map((consumer) => (
+              <div key={consumer.slotId}>
+                {participant(consumer.slotId, consumer.sources)}
+                <p>{resolveLocalizedText(consumer.usageSummary, locale)}</p>
+              </div>
+            ))}
             {f.code === "missingSource" && (
               <>
                 <p>{m.checkSource}</p>
