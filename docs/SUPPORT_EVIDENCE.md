@@ -1,6 +1,6 @@
 # Support Lab · Wer muss einfrieren?
 
-**Empfehlung für [#158](https://github.com/Mastercut0r/path-of-exile-2/issues/158) — eine Bedingung direkt am Kartenwert erklären.** Ice Bite verlangt, dass der unterstützte Skill selbst einfriert. Biting Frost verbraucht eine bereits vorhandene Einfrierung. Im [moderierten PO-Durchlauf](SUPPORT_COMPREHENSION.md) blieb der +25-%-Buff sogar nach einem Wechsel des Zielzustands vermeintlich immer aktiv. Erst die Gegenüberstellung klärte den Unterschied. Deshalb für den [MVP](https://github.com/Mastercut0r/path-of-exile-2/issues/160) zuerst einen kurzen Satz je Karte erproben. Ob er allein genügt, ist offen.
+**Empfehlung für [#158](https://github.com/Mastercut0r/exilecamp/issues/158) — eine Bedingung direkt am Kartenwert erklären.** Ice Bite verlangt, dass der unterstützte Skill selbst einfriert. Biting Frost verbraucht eine bereits vorhandene Einfrierung. Im [moderierten PO-Durchlauf](SUPPORT_COMPREHENSION.md) blieb der +25-%-Buff sogar nach einem Wechsel des Zielzustands vermeintlich immer aktiv. Erst die Gegenüberstellung klärte den Unterschied. Deshalb für den [MVP](https://github.com/Mastercut0r/exilecamp/issues/160) zuerst einen kurzen Satz je Karte erproben. Ob er allein genügt, ist offen.
 
 ## Was sollte ich vor dem Sockeln vorhersagen können?
 
@@ -17,7 +17,7 @@ Jeweils **eine** Alternative am selben Skill, ohne laufenden Buff. Gefragt ist, 
 
 ## Reichweite im Katalog
 
-[Projektstand 996a2cb](https://github.com/Mastercut0r/path-of-exile-2/tree/996a2cba2851e79262ff6bbeb0175a684a27d13e), Schema 1, Baum `1_0`. Die eingecheckten [Skills](../data/generated/skills.json) und [Supports](../data/generated/supports.json) enthalten 587 bzw. 657 Einträge. Von 385.659 Kombinationen sind **92.239** am leeren Hauptskill kompatibel (587 Skill-IDs, 655 Support-IDs). Das stimmt hier mit [#154](https://github.com/Mastercut0r/path-of-exile-2/blob/2f03ce512d5c97f1da867a0653af686b5ec7c3ad/docs/SUPPORT_EFFECTS.md) überein. Bei einem neuen Stand neu zählen.
+[Projektstand 996a2cb](https://github.com/Mastercut0r/exilecamp/tree/996a2cba2851e79262ff6bbeb0175a684a27d13e), Schema 1, Baum `1_0`. Die eingecheckten [Skills](../data/generated/skills.json) und [Supports](../data/generated/supports.json) enthalten 587 bzw. 657 Einträge. Von 385.659 Kombinationen sind **92.239** am leeren Hauptskill kompatibel (587 Skill-IDs, 655 Support-IDs). Das stimmt hier mit [#154](https://github.com/Mastercut0r/exilecamp/blob/2f03ce512d5c97f1da867a0653af686b5ec7c3ad/docs/SUPPORT_EFFECTS.md) überein. Bei einem neuen Stand neu zählen.
 
 Ein Paar zählt je Skill-ID und Support-ID. I und II zählen separat, unabhängig vom Freischalt-Tier. Keine weiteren Supports, Meta-Ziele, Filter oder Familiengruppierung. Jede Zeile zählt Skill-IDs nur einmal.
 
@@ -42,7 +42,7 @@ Die Katalogmetadaten nennen den beweglichen PoB2-Branch `dev`. Für die Stichpro
 - **Gegenfall zur Familienwahl.** Auch Sevira’s Malice gehört zu Biting Frost, verbraucht Freeze aber für Corrupted Blood. Die 40 % folgen weder aus dem Familiennamen noch aus dem Verbrauch allein. Lineage-Einträge bleiben in der Gesamtsuche, außerhalb des Stufenvergleichs.
 - **Fachlich offen.** Kein Nachweis für Verfügbarkeit, Trefferreihenfolge oder Buffdauer im eigenen Build. Die Spielmessung für Mondsegen × Verlängerte Dauer I steht separat im Abschnitt unten; Stufe II ist noch nicht direkt gemessen. Daraus folgt kein Spielwert.
 
-## Mondsegen × Verlängerte Dauer [#200](https://github.com/Mastercut0r/path-of-exile-2/issues/200) · [#202](https://github.com/Mastercut0r/path-of-exile-2/issues/202)
+## Mondsegen × Verlängerte Dauer [#200](https://github.com/Mastercut0r/exilecamp/issues/200) · [#202](https://github.com/Mastercut0r/exilecamp/issues/202)
 
 Im Katalog besitzt Mondsegen (`WolfLunarBlessing`) eine Basisdauer von `5,00 s` (`base_skill_effect_duration = 5000`) plus `0,2 s` je verbrauchtem Rausch (`skill_lunar_blessing_extend_buff_by_X_ms_per_rage = 200`). Verlängerte Dauer I (`ProlongedDurationSupport`) und II (`ProlongedDurationSupportTwo`) liefern `+30 %` bzw. `+35 %` über `support_more_duration_skill_effect_duration_+%_final`.
 
@@ -56,7 +56,7 @@ Für den PO-Spieltest wurden ganze Sekunden der beobachteten Buffdauer gemeldet:
 - **Einordnung:** Bei 48 Rausch sprechen die gemessenen `16 s` klar für das Basisdauer-Modell (`16,10 s`) und gegen eine Skalierung des Rauschanteils (`18,98 s`). Bei 0 Rausch unterscheiden sich die beiden Modelle rechnerisch nicht (`6,50 s`). Die alternative Rechnung auf die Gesamtdauer verbleibt ausschließlich hier in der Dokumentation und wird nicht in der Spieleransicht gezeigt.
 - **Grenzen der Evidenz:** Für Verlängerte Dauer II (`+35 %`, rechnerisch `+1,75 s` auf die Basis bzw. `16,35 s` bei 48 Rausch; `19,71 s` bei alternativer Skalierung der Gesamtdauer) liegt noch keine separate Spielmessung vor. Patchstand und Messgenauigkeit (Anzeige/Rundung in ganzen Sekunden im Spiel) wurden nicht dokumentiert. Dauerboni aus dem Baum zählen seit #288 mit, solche aus Ausrüstung oder zusätzlichen Supports nicht.
 
-## Mondsegen × +1 Stufe [#229](https://github.com/Mastercut0r/path-of-exile-2/issues/229)
+## Mondsegen × +1 Stufe [#229](https://github.com/Mastercut0r/exilecamp/issues/229)
 
 Kältebeherrschung hebt Mondsegen um eine Stufe. Von 20 auf 21 ändern sich laut PoB2 der Buff (59 → 60 % Schaden als Kälte), der Mondstrahl (235 → 251 %) und seine Zusatzstrahlen (5 → 6). Der Zusatzstrahl kommt nur auf einzelnen Stufen dazu.
 
@@ -80,7 +80,7 @@ Den vorhandenen [Rankinggrund aus #148](../packages/domain/src/support-ranking.t
 
 Für beide Skills genügt dieselbe Regel ohne Namensabfrage. Bei unklarer Reichweite nur die belegte Voraussetzung nennen. Fehlt auch die Zuordnung zum Effekt, bleibt der bisherige Grund ohne Zusatz, Zahl oder Sperre. Keine zweite Stat-Auswertung in React. Beim Wechsel von Ziel, Variante oder Stufe neu zuordnen. Kein Eingriff in Ranking oder Belegung. Die Gegenfrage „Was ändert sich, wenn ein anderer Skill vorher einfriert?“ mit Mondangriff als Transfer im eigenen Labor prüfen. Diese Abnahme steht aus.
 
-## Welche Skillteile ändern sich? [#165](https://github.com/Mastercut0r/path-of-exile-2/issues/165)
+## Welche Skillteile ändern sich? [#165](https://github.com/Mastercut0r/exilecamp/issues/165)
 
 Die lokalen Dateien stimmen per Git-Blob-ID mit [act_int.lua][parts] und [sup_dex.lua][multi] aus PoB2 `b5948e2` überein. Vor dem Import enthielt der Katalog die Supportwerte als `effects`, `drawbacks` und `constantStats`. Bei Skills stammen die flachen Stats nur aus dem ersten Set. Die übersetzten Gruppen in `coreEffects` lassen wiederholte Zeilen aus. So war bei Feuerball zwar „+12“ sichtbar, die feste Anzahl aber nicht strukturiert zugeordnet.
 
@@ -165,7 +165,7 @@ for (const [key,[n,s,t]] of rows) console.log(key,n,s.size,t.size)
 [charge]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/other.lua#L38865-L39121
 [darts]: https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/b5948e2ac3163693d5680280f2b21b8484d77600/src/Data/Skills/act_int.lua#L9720-L10014
 
-## Supports über Zweit-Skills [#230](https://github.com/Mastercut0r/path-of-exile-2/issues/230)
+## Supports über Zweit-Skills [#230](https://github.com/Mastercut0r/exilecamp/issues/230)
 
 Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill der Gemme unterstützt. Bei Mondsegen kommen dadurch 162 Supports ohne Lineage hinzu, darunter Kälte-Einstimmung. Sie wirken nur auf den Mondstrahl.
 
@@ -174,7 +174,7 @@ Ein Support passt, wenn er den Hauptskill oder einen Zweit-Skill der Gemme unter
 - **Im Spiel bestätigt (zweiter Skill):** Der Tooltip von Kältebeherrschung führt Zerfetzen als unterstützbar auf, mit „Eisfragmente“ als passendem Teil (PO, 30.12.2026). Alle zehn dort gelisteten Skills stimmen mit unserer Regel überein, auch Solarsphäre, Kreuzschlitzer und Überwältigende Präsenz als nicht unterstützbar.
 - **Offen:** Bei Sprung listet der Tooltip auch die Zweit-Skills „Mal des Raubtiers“ und „Wolf beschwören“ einzeln, hier beide als nicht unterstützbar. Das Spiel prüft sie also vermutlich auch bei Meta-Skills. Unsere Regel lässt sie dort bewusst außen vor.
 
-## Ranking nach Gewinn am Skill [#231](https://github.com/Mastercut0r/path-of-exile-2/issues/231)
+## Ranking nach Gewinn am Skill [#231](https://github.com/Mastercut0r/exilecamp/issues/231)
 
 Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schaden, Wirkungsdauer, Tempo, Fläche, Kontrolle, Kosten, Überleben). Der Fokus gewichtet nur diese Bereiche, keine einzelnen Supports. Umsetzung in [support-gain.ts](../packages/domain/src/support-gain.ts). Auslöser, Konflikte und Build-Tags aus `support-ranking.ts` kommen wie bisher dazu.
 
@@ -209,7 +209,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 
 **Offen:** Die Gewichte je Fokus sind an den Referenzfällen in `support-ranking-reference.test.ts` ausgerichtet. Die Spielsituation (kurzer Kampf oder Dauerkampf) fehlt noch (#232). Der [Abgleich mit echten Builds](BUILD_AUDIT.md#support-ranking-gegen-echte-builds-233) zeigt, welche Wirkungen das Ranking noch übersieht.
 
-### Schadensbuffs durch schwere Betäubung [#311](https://github.com/Mastercut0r/path-of-exile-2/issues/311) · [#277](https://github.com/Mastercut0r/path-of-exile-2/issues/277)
+### Schadensbuffs durch schwere Betäubung [#311](https://github.com/Mastercut0r/exilecamp/issues/311) · [#277](https://github.com/Mastercut0r/exilecamp/issues/277)
 
 Überwältigende Wut und Practical Magic geben ihren Bonus erst, wenn eine unterstützte Fertigkeit einen Gegner schwer betäubt.
 
@@ -218,7 +218,7 @@ Das Ranking schätzt je Support den relativen Gewinn in sieben Bereichen (Schade
 - **Ranking:** Wie oft ein Skill schwer betäubt, steht nicht in den Daten. Der Bonus gilt nur bei Skills als belegt, die vorbereitete Gegner („Primed for Stun“) schwer betäuben (`crushing_blow`), sonst als nicht bezifferbar. Mehr Zauberschaden zählt nur bei Zaubern.
 - **Betäuben ohne Aufbau:** Knochenbrechen und Wing Blast haben neben `crushing_blow` auch `cannot_heavy_stun`, bauen also selbst keine Betäubung auf. Ihre Beschreibungen sagen beide, dass vorbereitete Gegner trotzdem schwer betäubt werden.
 
-### Explosionen beim Tod von Gegnern [#328](https://github.com/Mastercut0r/path-of-exile-2/issues/328)
+### Explosionen beim Tod von Gegnern [#328](https://github.com/Mastercut0r/exilecamp/issues/328)
 
 Fünf Supports lassen Gegner explodieren, die in einem bestimmten Zustand sterben. Umsetzung in [kill-explosions.ts](../packages/domain/src/kill-explosions.ts).
 
@@ -232,9 +232,9 @@ Fünf Supports lassen Gegner explodieren, die in einem bestimmten Zustand sterbe
 
 - **Ranking:** Die Explosion hilft gegen Gruppen und zählt deshalb als Fläche. Den Skill selbst verstärkt sie nicht. Schadensart und Zustand geben darum keine Punkte dafür, dass sie zum Skill passen. Ein gewähltes Zustandsziel wie Einfrieren zählt weiter.
 - **Zustand:** Er muss aus dem Build kommen. Kann die Schadensart des Skills ihn grundsätzlich auslösen (Kälte und Einfrieren), kostet die fehlende Angabe bei „der Skill tötet“ keine Punkte.
-- **Noch nicht enthalten:** Überschneidungen mit anderen Skills wie Herold des Eises ([#329](https://github.com/Mastercut0r/path-of-exile-2/issues/329)).
+- **Noch nicht enthalten:** Überschneidungen mit anderen Skills wie Herold des Eises ([#329](https://github.com/Mastercut0r/exilecamp/issues/329)).
 
-### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/path-of-exile-2/issues/275)
+### Zusätzliche Treffer [#275](https://github.com/Mastercut0r/exilecamp/issues/275)
 
 Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides zählt zusammen. Die Frage ist, ob ein zusätzlicher Treffer **dasselbe Ziel** trifft oder nur **weitere Ziele** erreicht.
 
@@ -267,7 +267,7 @@ Manche Supports geben zusätzliche Treffer und senken dafür den Schaden. Beides
 - **Nachteil in Zahlen, aber kein vergleichbarer Nutzen:** Multitrap (jede Falle verbraucht einen eigenen Einsatz), Skitterbots (Fallen laufen selbst), Splinter Totem I/II (nur noch ein Totem, das sich teilt), Fortress I/II (Wand im Kreis und länger). Ein Test meldet jeden weiteren Support dieser Art.
 - **Keine Wirkung gelesen, aber auch kein Abzug:** Weitere 92 Familien, etwa Auslöser (Blade Eruption, Volcanic Eruption), Zustände (Blind, Pin), Ladungen (Charge Profusion) und dauerhafte Buffs (Mysticism). Sie zählen über ihre Kategorie als „nicht bezifferbar“. Allgemeine Boni stehen dabei hinten, siehe [Dauerhafte Buffs](#dauerhafte-buffs-276).
 
-### Dauerhafte Buffs [#276](https://github.com/Mastercut0r/path-of-exile-2/issues/276)
+### Dauerhafte Buffs [#276](https://github.com/Mastercut0r/exilecamp/issues/276)
 
 Manche Supports verbessern den Buff selbst, andere nutzen ihn nur als Träger für einen eigenen Bonus (z. B. Mysticism).
 
@@ -277,7 +277,7 @@ Manche Supports verbessern den Buff selbst, andere nutzen ihn nur als Träger f�
 - **Empfohlen:** Dauerhafte Buffs zeigen dort mindestens die fünf besten Familien mit positiver Punktzahl. Sonst bliebe die Liste oft leer, denn manche Buffs haben nur allgemeine Supports.
 - **Abklingzeit:** Trägt ein Skill `cooldown_recovery_modifiers_also_apply_to_repeat_interval` (z. B. Ghost Dance), verkürzt Abklingzeiterholung den Abstand seiner Wirkung und zählt voll. Zusätzliche Einsätze (Second Wind) bringen dort nichts, nur die langsamere Erholung bleibt.
 
-### Überreste [#303](https://github.com/Mastercut0r/path-of-exile-2/issues/303)
+### Überreste [#303](https://github.com/Mastercut0r/exilecamp/issues/303)
 
 Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt in jeder Rolle gleich viel, auch hier sind die Gewichte gesetzt und nicht gemessen.
 
@@ -292,9 +292,9 @@ Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt i
 - **Ohne Zahl auf der Karte:** Wie viel ein Überrest zum Skill beiträgt, geht aus den Daten nicht hervor.
 - **Reichweite ohne Nutzen:** Frost Bomb, Living Bomb und Orb of Storms tragen `infusions_have_infinite_pickup_range`. Mehr Reichweite bringt dort nichts.
 - **Verzögerung:** Remnant Resonance und Remnant Potency III wirken 5 bzw. 3 s später. Die Karte nennt das als Nachteil, der Rang berücksichtigt es nicht.
-- **Buff ohne Zahl** ([#309](https://github.com/Mastercut0r/path-of-exile-2/issues/309)): Laut Stichwort `KhatalsRejuvenation` im Spiel gibt jeder Stapel 5 % erhöhte Abklingzeiterholung, bis zu 8 Stapel für je 10 s. Die Stats des Supports enthalten diese Werte nicht. Wie viele Stapel aktiv sind, hängt davon ab, wie oft du Überreste einsammelst. Die Karte nennt deshalb nur den Buff.
+- **Buff ohne Zahl** ([#309](https://github.com/Mastercut0r/exilecamp/issues/309)): Laut Stichwort `KhatalsRejuvenation` im Spiel gibt jeder Stapel 5 % erhöhte Abklingzeiterholung, bis zu 8 Stapel für je 10 s. Die Stats des Supports enthalten diese Werte nicht. Wie viele Stapel aktiv sind, hängt davon ab, wie oft du Überreste einsammelst. Die Karte nennt deshalb nur den Buff.
 
-### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/path-of-exile-2/issues/253)
+### Umgewandelter Schaden [#253](https://github.com/Mastercut0r/exilecamp/issues/253)
 
 **Beleg aus dem Spiel:** Das Stichwort „Schadensumwandlung“ (`Conversion` in [keywords.json](../data/generated/keywords.json)) sagt, dass umgewandelter Schaden mit Modifikatoren der neuen Art skaliert und nicht mehr mit denen der alten. „Schadenserhalt als extra X“ (`Gain`) skaliert ebenfalls nur mit der neuen Art. Umwandlung und Erhalt durch den Skill kommen vor allen anderen Quellen. PoB2 rechnet genauso (`calcConvertedDamage` und `calcDamage` in `CalcOffence.lua`, Stand `1c42e59`).
 
@@ -310,14 +310,14 @@ Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt i
 - **Grenze der Daten:** Gelesen werden nur die Werte des ersten Skillteils. Die Minigranaten von Cluster Grenade wandeln 40 % statt 20 % um, das fehlt hier.
 - **Nicht enthalten:** Umwandlung durch Ausrüstung, Baum oder andere Supports.
 
-**Varianten-Vergleich [#255](https://github.com/Mastercut0r/path-of-exile-2/issues/255):** Der Treffer-Multiplikator nutzt dieselbe Berechnung (`computeDamageFactor`). Die Aufschlüsselung nennt zu jedem Bonus den Wert des Supports und den Anteil am Schaden, auf den er wirkt. Dieser Anteil bezieht den zusätzlichen Schaden der Supports ein: Bei Cluster Grenade × Brutality II treffen die 50 % weniger Elementarschaden 15 % statt 20 % des Schadens.
+**Varianten-Vergleich [#255](https://github.com/Mastercut0r/exilecamp/issues/255):** Der Treffer-Multiplikator nutzt dieselbe Berechnung (`computeDamageFactor`). Die Aufschlüsselung nennt zu jedem Bonus den Wert des Supports und den Anteil am Schaden, auf den er wirkt. Dieser Anteil bezieht den zusätzlichen Schaden der Supports ein: Bei Cluster Grenade × Brutality II treffen die 50 % weniger Elementarschaden 15 % statt 20 % des Schadens.
 
 - **Dauerhafter Zusatzschaden** in Prozent (z. B. Brutality, Cold Attunement, Extraction) zählt mit. Sonst stünde bei Cluster Grenade × Brutality II ein Verlust statt +20 %.
 - **Zusatzschaden mit Auslöser, je Stapel oder als fester Wert** bleibt ein Hinweis ohne Zahl.
 - **Boni, die nur einem Zweit-Skill helfen,** bleiben ebenfalls ein Hinweis, z. B. Elemental Focus für die Eissplitter von Shred.
 - **Unterschied zu den Karten:** Bedingte Boni zählen im Vergleich voll und sind markiert, die Karten rechnen mit 80 %.
 
-### Eigener Gain-Buff [#285](https://github.com/Mastercut0r/path-of-exile-2/issues/285)
+### Eigener Gain-Buff [#285](https://github.com/Mastercut0r/exilecamp/issues/285)
 
 „Schadenserhalt als extra X“ (Gain) aus mehreren Quellen addiert sich. „Mehr Schaden“ (more) multipliziert dagegen alles, auch den erhaltenen Schaden. Ein weiterer Gain-Bonus ist deshalb umso weniger wert, je mehr davon schon da ist.
 
@@ -335,7 +335,7 @@ Supports für Überreste (Remnants) zählen in einem eigenen Bereich. Er wiegt i
 - **Ziel Einfrieren oder Unterkühlen:** Kältetreffer können beides von sich aus (Stichwörter `Freeze` und `Chill`). Für Zweit-Skills nennen die Daten das nicht. Ist eines davon als Ziel gewählt, bekommt ein Support, der es am Zweit-Skill verhindert, denselben Abzug wie bei einem Hauptskill. Ein Bedarf anderer Skills allein reicht dafür nicht.
 - **Noch nicht enthalten:** Gain aus der Ausrüstung.
 
-### Gain-Buffs anderer Skills im Build [#286](https://github.com/Mastercut0r/path-of-exile-2/issues/286)
+### Gain-Buffs anderer Skills im Build [#286](https://github.com/Mastercut0r/exilecamp/issues/286)
 
 Buffs aus anderen Skill-Slots zählen genauso als vorhandener Gain, aber nur anteilig: Wert × Laufzeit ÷ Abklingzeit, höchstens der volle Wert.
 
@@ -357,7 +357,7 @@ Buffs aus anderen Skill-Slots zählen genauso als vorhandener Gain, aber nur ant
 - **Hinweis auf der Karte:** Er erscheint, wenn die vorhandenen Quellen den Schadensgewinn um mindestens einen Prozentpunkt senken oder erhöhen. Das gilt auch für den eigenen Buff.
 - **Varianten-Vergleich:** Er nutzt dieselben Quellen. Bei reinen Buffs wie Mondsegen rechnet er mit dem ausgelösten Skill, weil der Buff selbst keinen Treffer macht.
 
-### Gain und erhöhter Schaden aus dem Skillbaum [#287](https://github.com/Mastercut0r/path-of-exile-2/issues/287)
+### Gain und erhöhter Schaden aus dem Skillbaum [#287](https://github.com/Mastercut0r/exilecamp/issues/287)
 
 Auch Gain aus dem geplanten Skillbaum zählt als vorhandener Gain, und zwar voll, weil er immer gilt. Umsetzung in [passive-gain-sources.ts](../packages/domain/src/passive-gain-sources.ts).
 
@@ -377,11 +377,11 @@ Der Gain allein ergäbe 0,25 / 1,89 = +13,2 %. Kälte-Einstimmung halbiert aber 
 - **Totems und Kreaturen:** Totem-Skills profitieren laut Stichwort `Totem` in [keywords.json](../data/generated/keywords.json) von den Werten des Spielers, der Baum zählt für sie. Kreaturen und Gefährten haben eigene Werte, dort zählt er nicht.
 - **Erhöhter Schaden:** Die Pauschale von 40 % entspricht 150 % erhöhtem Schaden aus allen Quellen: 100 / (100 + 150). Ausrüstung und kleine Knoten kennt der Planer nicht, die Summe der Notables ist deshalb nur eine Untergrenze. Sie ersetzt die Pauschale erst, wenn sie allein über 150 % liegt. Darunter ist die Pauschale die bessere Schätzung.
 - **Was in diese Summe eingeht:** „Erhöht“ mit vergleichbarer Zahl geben derzeit nur Direstrike I und II. Sie wirken als Buff auf alle Angriffe. Deshalb zählen nur Boni, die jeder Angriff ohne Bedingung bekommt. Boni für eine Schadensart, Waffe oder Skillart bleiben außen vor. Upwelling erhöht den Schaden von Kreaturen und behält die Pauschale.
-- **Noch nicht enthalten:** Keystones, kleine Knoten des Hauptbaums und Ausrüstung. Die Aszendenz zählt seit [#322](https://github.com/Mastercut0r/path-of-exile-2/issues/322) mit.
+- **Noch nicht enthalten:** Keystones, kleine Knoten des Hauptbaums und Ausrüstung. Die Aszendenz zählt seit [#322](https://github.com/Mastercut0r/exilecamp/issues/322) mit.
 
-### Abklingzeit, Dauer und Konflikte aus dem Skillbaum [#288](https://github.com/Mastercut0r/path-of-exile-2/issues/288)
+### Abklingzeit, Dauer und Konflikte aus dem Skillbaum [#288](https://github.com/Mastercut0r/exilecamp/issues/288)
 
-Es zählen dieselben Notables wie bei [#287](https://github.com/Mastercut0r/path-of-exile-2/issues/287).
+Es zählen dieselben Notables wie bei [#287](https://github.com/Mastercut0r/exilecamp/issues/287).
 
 **Laufzeit von Schaden-Buffs:** Laufzeit = (Basisdauer × (1 + Dauer aus dem Baum) + Rauschanteil) × (1 + Abklingzeit aus dem Baum) ÷ Abklingzeit, höchstens 100 %. Sie gilt für den Buff selbst und für seinen Gain bei anderen Skills.
 
@@ -398,12 +398,12 @@ Es zählen dieselben Notables wie bei [#287](https://github.com/Mastercut0r/path
 
 **Konflikte:** Verhindert ein Support einen Zustand, den ein Notable stärkt („increased Freeze Buildup“) oder voraussetzt („against Frozen Enemies“, „Enemy you've Frozen“), nennt die Karte das Notable.
 
-- **Eigene Auslösung:** Der Hinweis setzt voraus, dass der unterstützte Skill den Zustand sonst auslösen kann ([#184](https://github.com/Mastercut0r/path-of-exile-2/issues/184)). Bei Herold des Eises und Zerfetzen erscheint er deshalb nicht. Eine andere Quelle im Build hebt den Verlust nicht auf.
+- **Eigene Auslösung:** Der Hinweis setzt voraus, dass der unterstützte Skill den Zustand sonst auslösen kann ([#184](https://github.com/Mastercut0r/exilecamp/issues/184)). Bei Herold des Eises und Zerfetzen erscheint er deshalb nicht. Eine andere Quelle im Build hebt den Verlust nicht auf.
 - **Belegte Fälle** gelten als Konflikt und senken die Punktzahl wie ein gewähltes Ziel. Bei Zweit-Skills wie dem Mondstrahl nennen die Daten Einfrieren nicht ausdrücklich. Dort steht der Hinweis als offene Frage und kostet keine Punkte.
 - **Gruppen:** Stärkt ein Notable mehrere Zustände gemeinsam („Ailments“, „Immobilisation“), erscheint der Hinweis nur, wenn der Support alle davon verhindert.
 - **Reichweite:** Ein Bonus auf eigene Zustände zählt nur für Skills, die er erreicht, z. B. nicht „with Quarterstaves“ bei Skills in Tiergestalt.
 
-### Geplante Aszendenzknoten [#322](https://github.com/Mastercut0r/path-of-exile-2/issues/322)
+### Geplante Aszendenzknoten [#322](https://github.com/Mastercut0r/exilecamp/issues/322)
 
 Geplante Aszendenzknoten zählen nach denselben Regeln wie die Notables aus #287 und #288: Gain, erhöhter Schaden, Abklingzeit, Dauer und Konflikte. Die Karte nennt den Knoten beim Namen.
 

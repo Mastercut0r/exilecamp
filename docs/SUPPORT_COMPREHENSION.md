@@ -1,6 +1,6 @@
-# Support Lab · Verständnistest zu [#156](https://github.com/Mastercut0r/path-of-exile-2/issues/156)
+# Support Lab · Verständnistest zu [#156](https://github.com/Mastercut0r/exilecamp/issues/156)
 
-**PO-Entscheidung für den Eigengebrauch.** Nach einem moderierten Durchlauf mit Kenntnis des [Entwurfs aus #154](https://github.com/Mastercut0r/path-of-exile-2/blob/2f03ce512d5c97f1da867a0653af686b5ec7c3ad/docs/SUPPORT_EFFECTS.md) soll ein kleiner MVP im eigenen Spielbetrieb erprobt werden. Zuerst prüft [#157](https://github.com/Mastercut0r/path-of-exile-2/issues/157) die Datenbasis. Für eine belegte Wirkung soll [#158](https://github.com/Mastercut0r/path-of-exile-2/issues/158) die kleinste hilfreiche Erklärung auf der Karte erproben. Weitere Testpersonen sind dafür keine Voraussetzung. Die Entscheidung über die allgemeine Verständlichkeit und den Bedarf an interaktiven Experimenten bleibt offen.
+**PO-Entscheidung für den Eigengebrauch.** Nach einem moderierten Durchlauf mit Kenntnis des [Entwurfs aus #154](https://github.com/Mastercut0r/exilecamp/blob/2f03ce512d5c97f1da867a0653af686b5ec7c3ad/docs/SUPPORT_EFFECTS.md) soll ein kleiner MVP im eigenen Spielbetrieb erprobt werden. Zuerst prüft [#157](https://github.com/Mastercut0r/exilecamp/issues/157) die Datenbasis. Für eine belegte Wirkung soll [#158](https://github.com/Mastercut0r/exilecamp/issues/158) die kleinste hilfreiche Erklärung auf der Karte erproben. Weitere Testpersonen sind dafür keine Voraussetzung. Die Entscheidung über die allgemeine Verständlichkeit und den Bedarf an interaktiven Experimenten bleibt offen.
 
 ## PO-Durchlauf (n = 1)
 

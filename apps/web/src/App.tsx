@@ -822,7 +822,7 @@ function PlannerApp() {
           <p className="leading-relaxed">{messages.footer.disclaimer}</p>
           <div className="flex shrink-0 items-center gap-3 font-mono">
             <a
-              href="https://github.com/Mastercut0r/path-of-exile-2/blob/main/LICENSE"
+              href="https://github.com/Mastercut0r/exilecamp/blob/main/LICENSE"
               target="_blank"
               rel="noreferrer"
               className="transition-colors hover:text-accent-brass-bright"
@@ -831,7 +831,7 @@ function PlannerApp() {
             </a>
             <span aria-hidden="true">·</span>
             <a
-              href="https://github.com/Mastercut0r/path-of-exile-2"
+              href="https://github.com/Mastercut0r/exilecamp"
               target="_blank"
               rel="noreferrer"
               className="transition-colors hover:text-accent-brass-bright"
