@@ -90,8 +90,8 @@ describe("assessAscendancies (#319)", () => {
     expect(shaman.support.slotIds).toContain("slot-shred");
   });
 
-  it("does not rely on a granted skill that may not work in animal form (#334)", () => {
-    // "Moment of Vulnerability" would help to freeze, but is unverified for shapeshifters.
+  it("does not rely on a granted skill that interrupts the animal form (#334)", () => {
+    // "Moment of Vulnerability" would help to freeze, but only in human form.
     const oracle = assess(WOLF).ascendancies.find((fit) => fit.ascendancyName === "Oracle")!;
     expect(oracle.support.grantedSkillIds).toContain("AscendancyMomentOfVulnerability");
     expect(oracle.isTargeted).toBe(false);

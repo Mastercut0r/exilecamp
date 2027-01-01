@@ -50,11 +50,12 @@ export type AscendancyNodeStatus =
 
 /**
  * Whether a skill fits animal forms. Only set if the build shapeshifts and the skill is cast by hand.
+ * The game text settles it (`Shapeshift` and `Talismans` in `keywords.json`): Any skill that is not
+ * compatible with the form returns to human form, and cannot be used with a Talisman at all.
  * - `leavesForm`: Casting it returns to human form.
  * - `leavesFormOnCast`: The same, but its effect then goes on in animal form.
- * - `unverified`: Nobody has confirmed what happens.
  */
-export type GrantedSkillFormHint = "leavesForm" | "leavesFormOnCast" | "unverified";
+export type GrantedSkillFormHint = "leavesForm" | "leavesFormOnCast";
 
 /** A skill that a notable grants. */
 export interface AscendancyGrantedSkill {
@@ -193,12 +194,10 @@ function getRatingTree(dataset: GeneratedTreeDataset, ascendancyName: string) {
 const GRANTS_SKILL_RE = /^Grants Skill: (.+)$/;
 
 /**
- * The buff of Apocalypse keeps triggering its skills in animal form. Source: a player report on
- * Reddit (#316), not confirmed by the developers.
+ * The buff of Apocalypse keeps triggering its skills in animal form: "Triggered Skills and Persistent
+ * Skills will continue to function" (`Talismans` in `keywords.json`). Players report the same (#316).
  */
 const EFFECT_STAYS_IN_FORM: ReadonlySet<string> = new Set(["Apocalypse"]);
-/** The data says nothing certain about "Moment of Vulnerability" (#319). */
-const FORM_UNVERIFIED: ReadonlySet<string> = new Set(["AscendancyMomentOfVulnerability"]);
 
 /** Skill types of skills that are not cast by hand, or that may be used in animal form. */
 const KEEPS_FORM_TYPES = [
@@ -211,7 +210,6 @@ const KEEPS_FORM_TYPES = [
 
 function getFormHint({ id, skillTypes }: SkillDefinition): GrantedSkillFormHint | undefined {
   if (KEEPS_FORM_TYPES.some((type) => skillTypes.includes(type))) return undefined;
-  if (FORM_UNVERIFIED.has(id)) return "unverified";
   return EFFECT_STAYS_IN_FORM.has(id) ? "leavesFormOnCast" : "leavesForm";
 }
 

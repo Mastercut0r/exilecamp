@@ -87,7 +87,7 @@ describe("assessAscendancyNodes (#319)", () => {
       { skillId: "Apocalypse", matchedGoals: ["Cold"], formHint: "leavesFormOnCast" },
     ]);
     expect(rate("Oracle")("Converging Paths").grantedSkills).toMatchObject([
-      { name: "Moment of Vulnerability", formHint: "unverified" },
+      { name: "Moment of Vulnerability", formHint: "leavesForm" },
     ]);
   });
 
