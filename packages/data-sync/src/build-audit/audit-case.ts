@@ -99,7 +99,8 @@ export function auditCase(row: Conversion, json?: string) {
   const enabledGroups = observed.groups.filter(g => g.enabled);
   const slots = plan?.skillSlots ?? [];
   const spirit = calculateBuildSpiritSummary({ skillSlots: slots }, index.skillsById);
-  const combos = plan && analyzeMacroCombos(plan, catalog, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
+  const verifiedPlan = plan && { ...plan, meta: treeStatus === "used" ? plan.meta : undefined };
+  const combos = verifiedPlan && analyzeMacroCombos(verifiedPlan, { ...catalog, passives: index.passives }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
   const categories = slots.map(s => getBuildSlotBoardCategory(s, index.skillsById));
   return {
     caseId, mapping: status, patch: patch === "unknown" ? "unknown" : patch === catalogPatch ? "match" : "different",
@@ -107,7 +108,7 @@ export function auditCase(row: Conversion, json?: string) {
     unresolved: derived.unresolved.map(g => g.reason),
     sockets: observed.groups.reduce((n, g) => n + g.gems.length, 0),
     profile: plan ? coach({ focusTags: plan.focusTags, skillSlots: [] }) : null,
-    board: plan ? coach({ ...plan, meta: treeStatus === "used" ? plan.meta : undefined }) : null,
+    board: verifiedPlan ? coach(verifiedPlan) : null,
     macro: {
       groups: enabledGroups.length, active: categories.filter(c => c === "active").length,
       spirit: spirit.slots.length, reserved: spirit.totalReservedSpirit,

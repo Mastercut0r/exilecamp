@@ -1,9 +1,11 @@
 import {
+  getDisplayName,
   getSkillFocusLabel,
   resolveLocalizedText,
   resolveSkillFocus,
   type ComboDependencySeverity,
   type ComboMechanicSource,
+  type ComboPassiveLink,
   type LocalizedText,
   type MechanicTag,
   type ResolvedBuildSlotMechanics,
@@ -109,6 +111,33 @@ export function resolveSlotDisplay(
     focusLabel,
     fullLabel: `${skillName} (${focusLabel})`,
   };
+}
+
+/** An allocated passive as the source. Flat, because there is nothing to click. */
+export function FlowPassiveNode({
+  link: { mechanic, passive },
+  locale,
+  messages,
+}: {
+  readonly link: ComboPassiveLink;
+  readonly locale: SupportedLocale;
+  readonly messages: UiMessages;
+}) {
+  const copy = messages.profile.overview;
+  return (
+    <div
+      data-testid={`combo-flow-passive-${mechanic}-${passive.id}`}
+      className="space-y-1 py-1 md:pr-3"
+    >
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+        <span className="text-sm font-semibold text-ink-primary">
+          {getDisplayName(passive, locale)}
+        </span>
+        <span className="text-[11px] text-ink-muted">{copy.treeSource}</span>
+      </p>
+      <p className="text-xs leading-snug text-ink-secondary">{copy.trigger[passive.trigger]}</p>
+    </div>
+  );
 }
 
 export interface FlowSkillNodeProps {

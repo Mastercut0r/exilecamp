@@ -5,6 +5,7 @@ import {
 import skillData from "../../../../data/generated/skills.json";
 import supportData from "../../../../data/generated/supports.json";
 import levelData from "../../../../data/generated/skill-levels.json";
+import tree from "../../../../data/generated/tree.json";
 
 const skills = skillData.skills as SkillDefinition[];
 const supports = supportData.supports as SupportDefinition[];
@@ -24,7 +25,7 @@ function rankSlot(plan: BuildPlan, slotId: string) {
   if (!slot || !skill || !variant?.supportIds.length) return [];
   const empty = { ...plan, skillSlots: plan.skillSlots.map(s =>
     s === slot ? { ...slot, variants: [{ ...variant, supportIds: [] }] } : s) };
-  const combos = analyzeMacroCombos(empty, { skills, supports }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
+  const combos = analyzeMacroCombos(empty, { skills, supports, passives: tree.nodes }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
   const { groups } = exploreCompatibleSupports(skill, slot.role, supports, {
     socketedActiveSkills: (variant.socketedSkillIds ?? []).flatMap(id => skillsById.get(id) ?? []),
     missingMechanics: combos.missingMechanics,

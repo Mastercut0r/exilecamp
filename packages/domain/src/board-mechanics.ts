@@ -13,7 +13,7 @@ import {
   type ProfilePlausibilityCatalogIndex,
   type ProfilePlausibilityFinding,
 } from "./profile-plausibility.js";
-import { findPassiveSource, type ResourcePlan } from "./profile-resources.js";
+import type { PassiveResourceSource } from "./profile-resources.js";
 import { isSpiritBoardSkill } from "./skill-categorization.js";
 
 type Slot = ResolvedBuildSlotMechanics;
@@ -52,7 +52,7 @@ export type BoardMechanicFinding =
       readonly code: "passiveTrigger";
       readonly mechanic: MechanicTag;
       readonly consumers: readonly ComboConsumerReference[];
-      readonly passive: NonNullable<ResourcePlan["passive"]>;
+      readonly passive: PassiveResourceSource;
     }
   | {
       readonly kind: "conditional";
@@ -214,6 +214,7 @@ export function evaluateBoardMechanics(
     {
       skills: [...index.skillsById.values()],
       supports: [...index.supportsById.values()],
+      passives: index.passives,
     },
     { maxSkillSuggestions: 0, maxSupportSuggestions: 0 },
   );
@@ -253,8 +254,6 @@ export function evaluateBoardMechanics(
     findings,
   );
 
-  // Passive trigger prerequisites come from actual skills/producers, never wished-for tags.
-  const triggers = new Set<string>();
   for (const slot of combos.slots) {
     if (slot.activeSocketedSkills.length) {
       findings.push({
@@ -264,35 +263,23 @@ export function evaluateBoardMechanics(
         socketedSkillIds: slot.activeSocketedSkills.map((skill) => skill.id),
       });
     }
-    for (const { mechanic } of slot.produces) triggers.add(mechanic);
-    for (const skill of [slot.skill, ...slot.activeSocketedSkills]) {
-      for (const tag of ["Melee", "Totem"]) {
-        if (tag === "Melee" && !skill.skillTypes.includes("Hit")) continue;
-        if (index.skillIdsByFocusTag.get(tag)?.includes(skill.id))
-          triggers.add(tag);
-      }
-    }
   }
-  const allocated = new Set(buildPlan.meta?.importedNodeIds);
-  // One finding per gap, so that the board counts like the combo loop (#374).
-  for (const { mechanics, severity, consumers } of combos.gaps) {
-    const covered = mechanics.flatMap((mechanic) => {
-      const passive = allocated.size
-        ? findPassiveSource(index.passives, new Set([mechanic]), triggers, allocated)
-        : undefined;
-      return passive?.allocated ? [{ mechanic, passive }] : [];
-    })[0];
-    findings.push(
-      covered
-        ? { kind: "conditional", code: "passiveTrigger", ...covered, consumers }
-        : {
-            kind: severity === "core" ? "open" : "conditional",
-            code: "missingSource",
-            mechanics,
-            consumers,
-          },
-    );
-  }
+  // One finding per need, so that the board counts like the combo loop (#374, #406).
+  for (const { mechanic, passive, consumers } of combos.passiveLinks)
+    findings.push({
+      kind: "conditional",
+      code: "passiveTrigger",
+      mechanic,
+      passive,
+      consumers,
+    });
+  for (const { mechanics, severity, consumers } of combos.gaps)
+    findings.push({
+      kind: severity === "core" ? "open" : "conditional",
+      code: "missingSource",
+      mechanics,
+      consumers,
+    });
 
   return {
     assessedSlotIds: combos.slots.map((slot) => slot.slotId),
