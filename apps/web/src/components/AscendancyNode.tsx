@@ -15,7 +15,7 @@ import {
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { AscendancyNodeView } from "../state/ascendancy-view";
-import { GrantedSkillLine, GrantedSkillTrigger } from "./GrantedSkill";
+import { GameText, SkillNameTrigger } from "./GameText";
 import { PassiveEnemyStates, PassiveNotableBadge } from "./PassiveNotable";
 
 const STATUS_STYLES: Readonly<
@@ -73,9 +73,9 @@ function GrantedSkill({
     <p data-testid="ascendancy-granted-skill">
       {getAscendancyCopy(locale).grants}{" "}
       {skill ? (
-        <GrantedSkillTrigger skill={skill} locale={locale}>
+        <SkillNameTrigger named={{ skill }} locale={locale}>
           {getDisplayName(skill, locale)}
-        </GrantedSkillTrigger>
+        </SkillNameTrigger>
       ) : (
         <span lang="en">{granted.name}</span>
       )}
@@ -129,9 +129,11 @@ export function AscendancyNode({
           key={index}
           className={drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined}
         >
-          <GrantedSkillLine stat={stat} locale={locale}>
-            {stat}
-          </GrantedSkillLine>
+          <GameText
+            text={stat}
+            locale={locale}
+            tone={drawbackStatIndexes.includes(index) ? "crimson" : "brass"}
+          />
         </li>
       ))}
     </ul>

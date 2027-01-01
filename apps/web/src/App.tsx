@@ -41,6 +41,7 @@ import {
 import { CreateBuildModal } from "./components/CreateBuildModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppErrorView } from "./components/ErrorView";
+import { SkillNamesProvider } from "./components/GameText";
 import { HeaderBar } from "./components/HeaderBar";
 import {
   ImportExportModal,
@@ -114,7 +115,11 @@ function AppContent() {
     );
   }
 
-  return <PlannerApp />;
+  return (
+    <SkillNamesProvider skills={POE2_SKILLS}>
+      <PlannerApp />
+    </SkillNamesProvider>
+  );
 }
 
 function PlannerApp() {

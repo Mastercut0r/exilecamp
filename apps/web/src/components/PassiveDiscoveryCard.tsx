@@ -22,6 +22,7 @@ import {
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { PassiveDiscovery } from "../state/passive-discovery";
+import { GameText } from "./GameText";
 import {
   PassiveEnemyStates,
   PassiveNotableBadge,
@@ -351,7 +352,11 @@ function PassiveDiscoveryCardComponent({
               drawbackStatIndexes.includes(index) ? "text-[#f09b95]" : undefined
             }
           >
-            {stat}
+            <GameText
+              text={stat}
+              locale={locale}
+              tone={drawbackStatIndexes.includes(index) ? "crimson" : "brass"}
+            />
           </li>
         ))}
       </ul>

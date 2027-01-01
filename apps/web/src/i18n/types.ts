@@ -644,6 +644,8 @@ export interface UiMessages {
     readonly activeSkillBadge: string;
     readonly coreEffectsHeading: string;
     readonly coreEffectsLevelRange: string;
+    /** Before the name of the skill that a further skill belongs to. */
+    readonly partOfSkillPrefix: string;
     readonly qualityEffectsHeading: string;
     readonly moreCoreEffectsSuffix: string;
     readonly emptySocketLabel: string;

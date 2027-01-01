@@ -20,8 +20,10 @@ import {
 import { createPortal } from "react-dom";
 import { getUiMessages, type UiMessages } from "../i18n/messages";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
+import { SkillExplanation } from "./GameText";
 import {
   computeTooltipViewportPosition,
+  InfoTooltip,
   type ComputedTooltipPosition,
 } from "./InfoTooltip";
 import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
@@ -546,7 +548,6 @@ export function SkillSocketBar({
 }: SkillSocketBarProps) {
   const patternId = useId();
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
-  const skillTriggerRef = useRef<HTMLDivElement | null>(null);
   const [highlightedIndex, setHighlightedIndex] = useState<number | null>(null);
   const hasExternalHighlight = highlightedSupportIds !== undefined;
 
@@ -653,26 +654,41 @@ export function SkillSocketBar({
 
         {/* Left: Active Skill Socket with ornate antique-brass collar */}
         <div
-          ref={skillTriggerRef}
+          data-socket-color={skillProfile.color}
           className="relative z-10 shrink-0"
-          onMouseEnter={() => setActiveTooltip("skill")}
-          onMouseLeave={() =>
-            setActiveTooltip((prev) => (prev === "skill" ? null : prev))
-          }
         >
-          <button
-            type="button"
-            data-testid="skill-socket-node"
-            data-socket-color={skillProfile.color}
-            aria-label={`${copy.activeSkillBadge}: ${skillDisplayName} (${skillColorLabel})`}
-            aria-describedby={
-              activeTooltip === "skill" ? `${patternId}-tip-skill` : undefined
-            }
-            onFocus={() => setActiveTooltip("skill")}
-            onBlur={() =>
-              setActiveTooltip((prev) => (prev === "skill" ? null : prev))
-            }
+          <InfoTooltip
+            interactive
+            dataTestId="skill-socket-node"
+            tooltipTestId="skill-socket-tooltip"
+            ariaLabel={`${copy.activeSkillBadge}: ${skillDisplayName} (${skillColorLabel})`}
+            tooltipClassName="w-80 max-h-[calc(100dvh-24px)] overflow-y-auto"
             className={`group relative flex items-center justify-center rounded-full border-2 border-accent-brass-bright/85 bg-surface-inset shadow-[0_0_14px_rgba(197,166,100,0.3),inset_0_0_6px_rgba(0,0,0,0.9)] transition hover:scale-105 hover:border-border-brass-bright ${skillSizeClass}`}
+            content={
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
+                    {skillDisplayName}
+                  </span>
+                  <span
+                    className={`rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-medium ${skillTheme.badgeClass}`}
+                  >
+                    {skillColorLabel}
+                  </span>
+                </div>
+                {skill && (
+                  <>
+                    <div className="mt-1">
+                      <StatusBadge
+                        variant="meta"
+                        items={[copy.activeSkillBadge, skill.gemType]}
+                      />
+                    </div>
+                    <SkillExplanation skill={skill} locale={locale} />
+                  </>
+                )}
+              </>
+            }
           >
             {/* Subtle 4-point ornate brass collar pips like PoE 2 active skill socket */}
             <svg
@@ -692,45 +708,7 @@ export function SkillSocketBar({
               color={skillProfile.color}
               monogram={skillMonogram}
             />
-          </button>
-
-          {activeTooltip === "skill" && (
-            <SkillTooltipPortal
-              id={`${patternId}-tip-skill`}
-              triggerRef={skillTriggerRef}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-display text-sm font-semibold tracking-[0.02em] text-accent-brass-bright">
-                  {skillDisplayName}
-                </span>
-                <span
-                  className={`rounded-[var(--radius-chip)] px-1.5 py-0.5 text-[11px] font-medium ${skillTheme.badgeClass}`}
-                >
-                  {skillColorLabel}
-                </span>
-              </div>
-              {skill && (
-                <>
-                  <div className="mt-1">
-                    <StatusBadge
-                      variant="meta"
-                      items={[copy.activeSkillBadge, skill.gemType]}
-                    />
-                  </div>
-                  {skill.description.length > 0 && (
-                    <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                      {skill.description}
-                    </p>
-                  )}
-                  <SkillCoreEffectsSection
-                    skill={skill}
-                    locale={locale}
-                    copy={copy}
-                  />
-                </>
-              )}
-            </SkillTooltipPortal>
-          )}
+          </InfoTooltip>
         </div>
 
         {/* Right: Sculpted inner trough holding fixed-position circular support sockets */}

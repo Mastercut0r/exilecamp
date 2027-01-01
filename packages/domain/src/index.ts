@@ -54,6 +54,8 @@ export * from "./passive-route-layout.js";
 export * from "./scaling-glossary.js";
 export * from "./ingame-keywords.js";
 export * from "./ingame-keyword-matcher.js";
+export * from "./ingame-keyword-terms.js";
+export * from "./skill-name-matcher.js";
 export * from "./variant-mechanics-summary.js";
 export * from "./profile-focus.js";
 export * from "./profile-goal-evidence.js";

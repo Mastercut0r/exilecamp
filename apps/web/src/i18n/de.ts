@@ -851,6 +851,7 @@ export const DE_MESSAGES: UiMessages = {
     activeSkillBadge: "Aktiver Skill",
     coreEffectsHeading: "Kernwirkung",
     coreEffectsLevelRange: "St. 1–20",
+    partOfSkillPrefix: "Gehört zu",
     qualityEffectsHeading: "Qualitätsbonus (20 %)",
     moreCoreEffectsSuffix: "weitere Effekte",
     emptySocketLabel: "Leerer Support-Socket",
