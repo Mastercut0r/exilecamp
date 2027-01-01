@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import type { SecondarySkillDefinition, SkillDefinition } from "./data-types.js";
+import { buildSkillNameIndex, segmentSkillNames } from "./skill-name-matcher.js";
+
+const makeSkill = (
+  name: string,
+  parts: readonly string[] = [],
+  description = `${name} does something.`,
+) =>
+  ({
+    id: name.replace(/\W/g, ""),
+    name,
+    description,
+    secondarySkills: parts.map((part) => ({ name: part }) as Partial<SecondarySkillDefinition> as SecondarySkillDefinition),
+  }) as Partial<SkillDefinition> as SkillDefinition;
+
+const index = buildSkillNameIndex([
+  makeSkill("Herald of Ice"),
+  makeSkill("Apocalypse"),
+  makeSkill("Conduit of the Stormy Seas", ["Brinerot Arc"]),
+  makeSkill("Freezing Trap", ["Ice Fragments"]),
+  makeSkill("Escape Shot", ["Ice Fragments"]),
+  makeSkill("Buried Blade"),
+  makeSkill("Rapid Reposition", [], ""),
+]);
+const linksIn = (text: string, ownSkillId?: string) => {
+  const segments = segmentSkillNames(text, index, ownSkillId);
+  expect(segments.map((segment) => segment.text).join("")).toBe(text);
+  return segments.flatMap((segment) =>
+    segment.kind === "skill"
+      ? [[segment.text, segment.named.skill.id, segment.named.partName]]
+      : [],
+  );
+};
+
+describe("segmentSkillNames", () => {
+  it("finds names inside a sentence, but single words only after “Grants Skill:”", () => {
+    expect(linksIn("40% increased Cold Damage while affected by Herald of Ice")).toEqual([
+      ["Herald of Ice", "HeraldofIce", undefined],
+    ]);
+    expect(linksIn("Grants Skill: Apocalypse")).toEqual([
+      ["Apocalypse", "Apocalypse", undefined],
+    ]);
+    expect(linksIn("The Apocalypse is near")).toEqual([]);
+    expect(linksIn("Herald of Iceland")).toEqual([]);
+    expect(linksIn("Triggers two Brinerot Arcs")).toEqual([
+      ["Brinerot Arcs", "ConduitoftheStormySeas", "Brinerot Arc"],
+    ]);
+  });
+
+  it("names the skill that a further skill belongs to, if there is only one", () => {
+    expect(linksIn("Brinerot Arc Chains an additional time")).toEqual([
+      ["Brinerot Arc", "ConduitoftheStormySeas", "Brinerot Arc"],
+    ]);
+    expect(linksIn("Creates Ice Fragments")).toEqual([]);
+  });
+
+  it("leaves out the described skill, glossary terms, and skills without an explanation", () => {
+    expect(linksIn("Conduit of the Stormy Seas triggers Brinerot Arc", "ConduitoftheStormySeas")).toEqual([]);
+    expect(linksIn("+3 to Buried Blade Limit")).toEqual([]);
+    expect(linksIn("Grants Skill: Rapid Reposition")).toEqual([]);
+    expect(segmentSkillNames("Grants Skill: Ruzhan's Reckoning", index).at(-1)).toEqual({
+      kind: "unknownSkill",
+      text: "Ruzhan's Reckoning",
+    });
+  });
+});

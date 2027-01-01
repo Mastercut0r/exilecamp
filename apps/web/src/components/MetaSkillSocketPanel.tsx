@@ -9,7 +9,7 @@ import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
-import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
+import { SkillExplanation } from "./GameText";
 import {
   Button,
   Callout,
@@ -260,6 +260,7 @@ export function MetaSkillSocketPanel({
                         dataTestId={`meta-skill-desc-trigger-${skill.id}`}
                         tooltipTestId={`meta-skill-desc-tooltip-${skill.id}`}
                         aria-label={`${copy.metaSkillDescriptionAriaPrefix} ${displayName}`}
+                        tooltipInteractive
                         tooltipClassName="w-80 max-w-[90vw]"
                         tooltipContent={
                           <div className="space-y-2 text-left">
@@ -282,16 +283,7 @@ export function MetaSkillSocketPanel({
                                 {skill.tagString}
                               </div>
                             )}
-                            {skill.description && (
-                              <p className="text-xs leading-relaxed text-ink-secondary">
-                                {skill.description}
-                              </p>
-                            )}
-                            <SkillCoreEffectsSection
-                              skill={skill}
-                              locale={locale}
-                              copy={messages.socketBar}
-                            />
+                            <SkillExplanation skill={skill} locale={locale} />
                             {curatedNote && (
                               <p className="border-t border-border-hairline pt-1.5 text-xs leading-relaxed text-accent-jade">
                                 {curatedNote}

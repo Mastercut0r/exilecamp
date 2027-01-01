@@ -31,6 +31,39 @@
       }
     },
     {
+      "id": "Adaptation",
+      "term": {
+        "en": "Adaptation",
+        "de": "Anpassung"
+      },
+      "description": {
+        "en": "Adaptations are gained by taking [ElementalDamage|Elemental Damage] from [Hit|Hits] and cause you to take less damage of that [ElementalDamage|Type] from subsequent [Hit|Hits].\n\nUnless otherwise specified, you can have 3 Adaptations at a time, and Adaptations do not have a duration.",
+        "de": "Anpassungen erhaltet Ihr, nachdem Ihr [ElementalDamage|Elementarschaden] von [Hit|Treffern] erlitten habt, und lässt Euch weniger Schaden von folgenden [Hit|Treffern] des [ElementalDamage|Typen], an den Ihr Euch angepasst habt, erleiden.\n\nSofern nicht anders angegeben, könnt Ihr gleichzeitig von 3 Anpassungen profitieren, und Anpassungen haben keine Dauer."
+      }
+    },
+    {
+      "id": "Affinity",
+      "term": {
+        "en": "Affinity",
+        "de": "Resonanz"
+      },
+      "description": {
+        "en": "Affinity is a buff granted by the Trinity skill. There are three types of Affinity: Fire, Cold and Lightning. You can have a maximum of 100 of each type of Affinity.\n\nYou lose 10 Affinity per second of specific types if you haven't gained Affinity of that type in the past 8 seconds.",
+        "de": "Affinität ist eine Stärkung, die durch die Fertigkeit Dreieinigkeit gewährt wird. Es gibt drei Arten von Affinität: Feuer, Kälte und Blitz. Von jedem Affinitätstyp kann man maximal 100 haben.\n\nIhr verliert pro Sekunde 10 Affinität bestimmter Typen, wenn ihr in den letzten 8 Sekunden keine Affinität dieses Typs erhalten habt."
+      }
+    },
+    {
+      "id": "Aftershock",
+      "term": {
+        "en": "Aftershocks",
+        "de": "Nachbeben"
+      },
+      "description": {
+        "en": "Aftershocks are bursts of area damage that occur after the initial impact of the skill causing them. If not otherwise specified, the Aftershock will deal the same damage as the initial impact, in the same area. Only Attack damage can cause Aftershocks.",
+        "de": "Nachbeben sind Impulse von Flächenschaden, die nach der ersten Wirkung der Fertigkeit auftreten, die sie verursacht. Wenn nicht anders angegeben, verursacht das Nachbeben den gleichen Schaden wie die erste Wirkung, und zwar in demselben Bereich. Nur Angriffsschaden kann Nachbeben auslösen."
+      }
+    },
+    {
       "id": "Aggravate",
       "term": {
         "en": "Aggravated Bleeding",
@@ -50,6 +83,17 @@
       "description": {
         "en": "Ailments are a family of common [Debuff|Debuffs] associated with specific damage types. The list of Ailments is: [Bleeding], [Ignite], [Chill], [Freeze], [Shock], [Electrocute], and [Poison].",
         "de": "Beeinträchtigungen sind eine Familie von geläufigen [Debuff|Schwächungen], die mit bestimmten Schadenstypen assoziiert sind. Zu den Beeinträchtigungen gehören: [Bleeding|Bluten], [Ignite|Entzünden], [Chill|Unterkühlen], [Freeze|Einfrieren], [Shock|Schock], [Electrocute|Elektrisierung] und [Poison|Gift]."
+      }
+    },
+    {
+      "id": "AilmentSpread",
+      "term": {
+        "en": "Spreading Ailments",
+        "de": "Beeinträchtigungen übertragen"
+      },
+      "description": {
+        "en": "Spreading an ailment inflicts a new, matching ailment on another target, from the same source. The new ailment can potentially spread further, but never back to the same target twice.\n\nAilments can never spread to, or from, the entity that originally inflicted them, unless they are Spread by a Ground Surface.\n\n[NecroticPoison|Necrotic Poison] can never spread.",
+        "de": "Die Übertragung einer Beeinträchtigung verursacht eine neue, identische Beeinträchtigung bei einem anderen Ziel, die von derselben Quelle stammt. Die neue Beeinträchigung kann sich möglicherweise weiter übertragen, aber niemals zweimal auf dasselbe Ziel.\n\nBeeinträchtigungen können sich nicht von oder zu dem Wesen ausbreiten, das sie ursprünglich verursacht hat, es sei denn, sie werden durch eine Bodenfläche übertragen.\n\n[NecroticPoison|Nekrotisches Gift] kann niemals übertragen werden."
       }
     },
     {
@@ -108,6 +152,17 @@
       }
     },
     {
+      "id": "AncientBlooms",
+      "term": {
+        "en": "Ancient Blooms",
+        "de": "Uralte Blüten"
+      },
+      "description": {
+        "en": "Ancient Blooms are [Remnant|Remnants] that grant the following bonuses when collected:\nVivid Blooms grant 5 Charges to all of your [Charm|Charms]\nPrimal Blooms grant 5 Charges to all of your Mana [Flask|Flasks]\nWild Blooms grant 5 Charges to all of your Life [Flask|Flasks]",
+        "de": "Uralte Blüten sind [Remnant|Überreste], die beim Einsammeln folgende Boni gewähren:\nLebhafte Blüten gewähren all Euren [Charm|Phiolen] 5 Füllungen\nUrzeitliche Blüten gewähren all Euren Mana[Flask|fläschchen] 5 Füllungen\nWilde Blüten gewähren all Euren Lebens[Flask|fläschchen] 5 Füllungen"
+      }
+    },
+    {
       "id": "AoESkill",
       "term": {
         "en": "Area of Effect Skills",
@@ -116,6 +171,28 @@
       "description": {
         "en": "This Skill has an effect that applies to every target in its area, rather than picking specific targets.\n\nAreas of Effect that originate from a target hit by a Skill will add that target's size to their radius.",
         "de": "Diese Fertigkeit hat einen Effekt, der auf alle Ziele in ihrem Bereich angewendet wird, anstatt bestimmte Ziele auszuwählen.\n\nWirkungsbereiche, die von einem Ziel ausgehen, das durch eine Fertigkeit getroffen wurde, fügen die Größe dieses Ziels zu ihrem Radius hinzu."
+      }
+    },
+    {
+      "id": "ArcaneSurge",
+      "term": {
+        "en": "Arcane Surge",
+        "de": "Arkane Woge"
+      },
+      "description": {
+        "en": "Arcane Surge grants 15% increased Cast Speed and 20% more Mana Regeneration Rate.\n\nIt lasts for 8 seconds by default.",
+        "de": "Arkane Woge gewährt 15% mehr Zaubergeschwindigkeit und 20% mehr Mana-Regenerationsrate.\n\nSie hält standardmäßig 8 Sekunden an."
+      }
+    },
+    {
+      "id": "Archon",
+      "term": {
+        "en": "Archon Buff",
+        "de": "Archonstärkung"
+      },
+      "description": {
+        "en": "Archons are a type of [Buff] that significantly augment your prowess with a certain type of Skills, such as [ElementalArchon|Elemental Spells] or [NatureArchon|Plant Skills].\n\nBy default, each Archon Buff lasts 10 seconds.\n\nYou cannot gain any Archon Buff while you already have one, or during a recovery period after you lose one, which lasts 20 seconds by default.",
+        "de": "Archons sind ein Typ von [Buff|Stärkung], die Euer Können mit einem bestimmten Typ von Fertigkeiten verstärken, beispielsweise [ElementalArchon|Elementarzauber] oder [NatureArchon|Pflanzen-Fertigkeiten].\n\nStandardmäßig hält jede Archon-Stärkung 10 Sekunden lang an.\n\nIhr könnt keine Archon-Stärkung erhalten, wenn Ihr schon eine habt, oder während der Abklingzeitperiode nachdem Ihr sie verliert, die standardmäßig 20 Sekunden lang dauert."
       }
     },
     {
@@ -141,6 +218,17 @@
       }
     },
     {
+      "id": "AssassinCoin",
+      "term": {
+        "en": "Prospero's Coin",
+        "de": "Prosperos Münze"
+      },
+      "description": {
+        "en": "Prospero's Coins can be socketed into the Assassin's Ascendancy Passive Tree to grant bonuses, and can only be obtained or [Equipped] if you have the Prospero's Blade node allocated.",
+        "de": "Prosperos Münzen können im Fertigkeitenbaum der Aszendenzklasse des Assassinen eingesetzt werden, um Boni zu gewähren, und können nur erhalten oder [Equipped|ausgerüstet] werden, wenn Ihr die Passive „Prosperos Klinge“ zugewiesen habt."
+      }
+    },
+    {
       "id": "Attack",
       "term": {
         "en": "Attacks",
@@ -160,6 +248,17 @@
       "description": {
         "en": "[Strength], [Dexterity], and [Intelligence] are the 3 primary attributes. The most important use of Attributes is to meet requirements to use Equipment and Gems.\n\nEach Attribute provides a different inherent bonus.",
         "de": "[Strength|Stärke], [Dexterity|Geschick] und [Intelligence|Intelligenz] sind die 3 Primärattribute. Der wichtigste Zweck von Attributen besteht darin, die Anforderungen für die Verwendung von Ausrüstung und Gemmen zu erfüllen.\n\nJedes Attribut bietet einen anderen inhärenten Bonus."
+      }
+    },
+    {
+      "id": "Augment",
+      "term": {
+        "en": "Augment",
+        "de": "Augmentation"
+      },
+      "description": {
+        "en": "Augments are items which can be placed into Augment sockets, usually on [Equipment] items. Once socketed, they can be replaced by other Augments, but cannot be removed by normal means.\n\nThe types of [Equipment] which an Augment can be placed into and the corresponding benefit provided are listed on the item.",
+        "de": "Augmentationen sind Gegenstände, die in Augmentations-Fassungen platziert werden können, in der Regel auf [Equipment|Ausrüstungs]gegenständen. Einmal eingefasst, können sie durch andere Augmentationen ersetzt, aber nicht auf normale Weise entfernt werden.\n\nDie Arten von [Equipment|Ausrüstung], in die eine Augmentation platziert werden kann, sowie die dadurch erhaltenen, korrespondierenden Boni, werden auf dem Gegenstand genannt."
       }
     },
     {
@@ -185,6 +284,17 @@
       }
     },
     {
+      "id": "AzmeriSpirit",
+      "term": {
+        "en": "Azmeri Spirit",
+        "de": "Azmeri-Geist"
+      },
+      "description": {
+        "en": "Azmeri Spirits are the spirits of various Azmeri Animal Guardians.\n\nAzmeri Spirits appear as wisps that flee as you approach them. [Rarity|Normal or Magic] Monsters the Spirit comes into contact with become [SpiritTouched|Spirit-Influenced], while [Rarity|Rare or Unique] monsters will be [SpiritPossessed|Possessed].\n\nSpirit-Influenced or Possessed monsters are stronger and more rewarding. Possession's bonuses are more effective for each monster the Spirit has Influenced.",
+        "de": "Azmeri-Geister sind die Geister der verschiedenen Azmeri-Tierwächter.\n\nAzmeri-Geister erscheinen als Irrlichter, die fliehen, wenn Ihr Euch ihnen nähert. [Rarity|Normale oder magische] Monster, mit denen der Geist in Kontakt kommt, werden [SpiritTouched|geistberührt], während [Rarity|seltene oder einzigartige] Monster [SpiritPossessed|besessen] werden.\n\nGeistberührte oder besessene Monster sind stärker und lohnender. Die Boni durch das Besessensein sind effektiver für jedes Monster, das der Geist berührt hat."
+      }
+    },
+    {
       "id": "Banner",
       "term": {
         "en": "Banner Skills",
@@ -204,6 +314,17 @@
       "description": {
         "en": "[Shapeshift|Shapeshifting] into a Bear grants access to devastating [Slam|Slams] and [Fire] [Attack|Attacks] fuelled by smouldering [Rage].\n\nWhile in Bear form, you gain:\n• +10 to [Armour] per level\n• 30% of [Armour] also applies to [ElementalDamage|Elemental Damage]\n• an [Charges|Endurance Charge] for every 15 [Rage] you spend",
         "de": "Das [Shapeshift|Verwandeln] in einen Bären gewährt Euch Zugriff auf mächtige [Slam|Hiebe] und [Fire|Feuer][Attack|angriffe], die angetrieben sind von schwelendem [Rage|Rausch].\n\nWährend Ihr Euch in der Bärengestalt befindet, erhaltet Ihr:\n• +10 zu [Armour|Rüstung] pro Stufe\n• 30% der [Armour|Rüstung] werden auch auf [ElementalDamage|Elementarschaden] angewendet\n• eine [Charges|Widerstands-Ladung] für jede 15 [Rage|Rausch], die Ihr verbraucht"
+      }
+    },
+    {
+      "id": "BeidatBuff",
+      "term": {
+        "en": "Tribute of Beidat",
+        "de": "Beidats Tribut"
+      },
+      "description": {
+        "en": "Tribute of Beidat is a stacking [Buff] that grants:\nAll [Spell] Damage can [Pinned|Pin]\n[Spell|Spells] remove a stack when Cast to [Gain] 2% of Damage as Extra [Physical] Damage against [Pinned] Enemies per stack",
+        "de": "Beidats Tribut ist eine stapelbare [Buff|Stärkung], die folgende Eigenschaften gewährt:\nSämtlicher [Spell|Zauber]schaden kann [Pinned|festsetzen]\n[Spell|Zauber] entfernen beim Wirken einen Stapel, um gegen [Pinned|festgesetzte] Gegner pro Stapel 2% des Schadens als extra [Physical|physischen] Schaden zu [Gain|verursachen]"
       }
     },
     {
@@ -240,6 +361,72 @@
       }
     },
     {
+      "id": "BloodFever",
+      "term": {
+        "en": "Blood Fever",
+        "de": "Blutfieber"
+      },
+      "description": {
+        "en": "Blood Fever is a [Debuff] that causes the target to gain [CorruptedBlood|Corrupted Blood]. By default they gain [CorruptedBlood|Corrupted Blood] equal to 2% of their maximum Life per second.\n\nIt also prevents Damage over time from removing [CorruptedBlood|Corrupted Blood] from the target.",
+        "de": "Blutfieber ist eine [Debuff|Schwächung], die beim Ziel [CorruptedBlood|Verderbtes Blut] verursacht. Standardmäßig wird [CorruptedBlood|Verderbtes Blut] in Höhe von 2% seines maximalen Lebens verursacht.\n\nAußerdem verhindert sie, dass Schaden über Zeit [CorruptedBlood|Verderbtes Blut] vom Ziel entfernt."
+      }
+    },
+    {
+      "id": "BloodGladiator",
+      "term": {
+        "en": "Champion of Theopolis",
+        "de": "Champion von Theopolis"
+      },
+      "description": {
+        "en": "Champion of Theopolis is a [Buff] that causes [Bleeding] you inflict to deal Damage 10% faster and increases your [Armour] by 30%.",
+        "de": "Champion von Theopolis ist eine [Buff|Stärkung]. Sie lässt [Bleeding|Bluten], das Ihr verursacht, den Schaden 10% schneller verursachen und erhöht Eure [Armour|Rüstung] um 30%."
+      }
+    },
+    {
+      "id": "BloodGround",
+      "term": {
+        "en": "Blood Ground",
+        "de": "Blutiger Boden"
+      },
+      "description": {
+        "en": "Blood Ground deals [Physical] damage over time to enemies standing in it, and lasts 4 seconds by default.",
+        "de": "Blutiger Boden verursacht bei Gegnern, die darauf stehen, [Physical|physischen] Schaden über Zeit und hält standardmäßig 4 Sekunden an."
+      }
+    },
+    {
+      "id": "BloodHarvest",
+      "term": {
+        "en": "Blood Harvest",
+        "de": "Bluternte"
+      },
+      "description": {
+        "en": "Blood Harvest is a [Buff] that makes you [BloodSoaked|Blood-Soaked] and [VampiricBoost|Vampirically Boosts] your [Strike] skills for as long as it lasts.",
+        "de": "Bluternte ist eine [Buff|Stärkung], die Euch [BloodSoaked|blutgetränkt] macht und Eure [Strike|Schlag]-Fertigkeiten [VampiricBoost|vampirisch verstärkt], solange sie anhält."
+      }
+    },
+    {
+      "id": "BloodLoss",
+      "term": {
+        "en": "Blood Loss",
+        "de": "Blutverlust"
+      },
+      "description": {
+        "en": "All [Physical] damage over time taken by a target (including [Bleeding]) is accumulated as Blood Loss.\n\nA target can never have more Blood Loss than the amount of Life it's missing.",
+        "de": "Sämtlicher [Physical|physischer] Schaden, den ein Ziel über einen bestimmten Zeitraum erleidet (einschließlich [Bleeding|Bluten]), wird als Blutverlust kumuliert.\n\nEin Ziel kann niemals mehr Blutverlust erleiden, als ihm an Leben fehlt."
+      }
+    },
+    {
+      "id": "BloodSoaked",
+      "term": {
+        "en": "Blood-Soaked",
+        "de": "Blutgetränkt"
+      },
+      "description": {
+        "en": "If you are not in [ReadyStance|Blood Stance], Skills that have extra effects when used in [ReadyStance|Blood Stance] will Consume Blood-Soaked to behave as if you were.",
+        "de": "Wenn Ihr nicht in der [ReadyStance|Bluthaltung] seid, können Fertigkeiten, die bei Benutzung in der [ReadyStance|Bluthaltung] extra Effekte haben, blutgetränkt verbrauchen, um sich so zu verhalten, als ob Ihr in der Bluthaltung wärt."
+      }
+    },
+    {
       "id": "BoneSkill",
       "term": {
         "en": "Bone Skills",
@@ -270,6 +457,17 @@
       "description": {
         "en": "Bows are [Two-Handed] ranged weapons that require [Dexterity] to equip. Equipping a Bow allows you to also equip a [Quiver] in the off hand slot.\n\nBows can [Attack] from long range and with high mobility using a variety of skills, but generally deal less damage than other two-handed weapon types.",
         "de": "Bögen sind [Two-Handed|Zweihand]-Fernkampfwaffen, die [Dexterity|Geschick] zum Ausrüsten erfordern. Wenn Ihr einen Bogen ausrüstet, könnt Ihr auch einen [Quiver|Köcher] in der Nebenhand Hand ausrüsten.\n\nBogen[Attack|angriffe] können mit einer Vielzahl von Fertigkeiten aus großer Entfernung und mit hoher Mobilität verwendet werden, richten aber im Allgemeinen weniger Schaden an als andere Zweihandwaffentypen."
+      }
+    },
+    {
+      "id": "BrokenStance",
+      "term": {
+        "en": "Broken Stance",
+        "de": "Gebrochene Haltung"
+      },
+      "description": {
+        "en": "Broken Stance is a [Debuff] inflicted by [Hit|Hits], which stores 20% of the [Premitigation|Pre-mitigation] [Physical] [Hit|Hit damage] of the [Hit] that inflicts it as its [BuffMagnitude|Magnitude].\n\nThe inflicter's subsequent [Hit|Hits] against the target will gain additional unscaleable added [Physical] [Hit|Damage] equal to that magnitude.\n\nBroken Stance has the same duration as the [Daze] [Debuff] applied to the enemy, and the duration is refreshed when applied.\n\nEnemies with Broken Stance cannot be [Daze|Dazed] again.",
+        "de": "Gebrochene Haltung ist eine durch [Hit|Treffer] verursachte [Debuff|Schwächung], die 20% des [Physical|physischen] [Hit|Trefferschadens] [Premitigation|vor der Schadensminderung] des [Hit|Treffers], der ihn verursacht, als [BuffMagnitude|Magnitude] speichert.\n\nDie nachfolgenden [Hit|Treffer] des Verursachers gegen das Ziel verursachen zusätzlichen, nicht skalierbaren [Physical|physischen] [Hit|Schaden] in Höhe der Magnitude.\n\nGebrochene Haltung hat dieselbe Dauer wie die [Daze|Benommenheits]-[Debuff|Schwächung], die auf den Gegner angewendet wurde, und die Dauer wird bei Anwendung verlängert.\n\nGegner mit gebrochener Haltung können nicht noch einmal [Daze|benommen gemacht] werden."
       }
     },
     {
@@ -314,6 +512,39 @@
       "description": {
         "en": "The Magnitudes of a [Buff] or [Debuff] are the values of the stats it applies to the target. A [Buff] or [Debuff] with higher magnitudes is more powerful.\n\nModifiers to the Magnitude of [Buff|Buffs] or [Debuff|Debuffs] come from whoever applies it and are multiplicative with modifiers to the [BuffEffect|Effect] the [Buff] or [Debuff] has on the target.",
         "de": "Die Magnituden einer [Buff|Stärkung] oder [Debuff|Schwächung] sind die Werte des Modifikators, die sie auf das Ziel anwenden. Eine [Buff|Stärkung] oder [Debuff|Schwächung] mit höheren Magnituden ist mächtiger.\n\nModifikatoren für Magnituden von [Buff|Stärkungen] oder [Debuff|Schwächungen] kommen von demjenigen, der sie anwendet, und sind multiplikativ mit Modifikatoren zum [BuffEffect|Effekt], den der [Buff|Stärkung] oder [Debuff|Schwächung] auf das Ziel hat."
+      }
+    },
+    {
+      "id": "BuriedBlade",
+      "term": {
+        "en": "Buried Blade",
+        "de": "Vergrabene Klinge"
+      },
+      "description": {
+        "en": "Buried Blade is a [Trigger|Triggered] skill which is [Trigger|Triggered] certain skills and effects, such as Earthrend.\n\nIt makes a blade emerge from the ground, damaging nearby enemies and persisting for a duration. These Blades can be charged by [Chain|Chaining] [Lightning] beams, causing them to fire their own [Chain] [Lightning] at nearby targets.",
+        "de": "Vergrabene Klinge ist eine [Trigger|ausgelöste] Fertigkeit, die durch bestimmte Fertigkeiten und Effekte wie beispielsweise 'Erdklingen' [Trigger|ausgelöst] wird.\n\nEs lässt diese Klinge aus dem Boden herausragen, verursacht bei Gegnern im Umkreis Schaden und bleibt für eine bestimmte Dauer bestehen. Diese Klingen können durch [Chaining|verkettende] [Lightning|Blitz]strahlen aufgeladen werden, wodurch sie ihre eigenen [Chaining|verkettenden] [Lightning|Blitze] auf Ziele im Umkreis abfeuern."
+      }
+    },
+    {
+      "id": "Burning",
+      "term": {
+        "en": "Burning",
+        "de": "Brennend"
+      },
+      "description": {
+        "en": "Enemies taking [Fire] damage over time are Burning. Usually this occurs because the enemy is [Ignite|Ignited].",
+        "de": "Gegner, die [Fire|Feuer]schaden über Zeit erleiden, sind brennend. Dies tritt in der Regel auf, wenn ein Gegner [Ignite|entzündet] ist."
+      }
+    },
+    {
+      "id": "CasterWeapon",
+      "term": {
+        "en": "Caster Weapons",
+        "de": "Zaubererwaffen"
+      },
+      "description": {
+        "en": "Caster Weapons are Sceptres, Staves and Wands.",
+        "de": "Zaubererwaffen sind Zepter, Stäbe und Zauberstäbe."
       }
     },
     {
@@ -372,6 +603,39 @@
       }
     },
     {
+      "id": "Charm",
+      "term": {
+        "en": "Charms",
+        "de": "Phiolen"
+      },
+      "description": {
+        "en": "Charms are protective trinkets that are used automatically to grant a defensive effect when a specific condition is met. Similar to [Flask|Flasks], Charms require charges to be used. Charm charges can be regained by killing monsters, granting charges equal to half of the monster's [Power]. [Checkpoint|Checkpoints] and [Wells] completely recharge Charms when activated.\n\nThe maximum number of Charm slots is capped at 3.",
+        "de": "Phiolen sind schützende Gegenstände, die ihr ausrüsten könnt und die automatisch einen defensiven Effekt auslösen, wenn eine bestimmte Bedingung erfüllt wird. Ähnlich wie bei [Flask|Fläschchen] benötigen Phiolen Füllungen, um ausgelöst zu werden. Füllungen für Phiolen können durch das Töten von Monstern wiedergewonnen werden und gewähren Füllungen, die der Hälfte des [Power|Stärkegrads] des Monsters entsprechen. [Checkpoint|Kontrollpunkte] und [Wells|Brunnen] füllen Phiolen vollständig auf, wenn sie aktiviert werden.\n\nDie maximale Anzahl von Phiolen-Plätzen ist auf 3 begrenzt."
+      }
+    },
+    {
+      "id": "ChayulasTeachings",
+      "term": {
+        "en": "Flame Training",
+        "de": "Flammentraining"
+      },
+      "description": {
+        "en": "Flame Training causes [Attack|Attacks] to [Gain|Gain] 4% of Damage as Extra [Chaos|Chaos] Damage, and stacks up to 5 times.",
+        "de": "Flammentraining bewirkt, dass [Attack|Angriffe] 4% des Schadens als extra [Chaos|Chaos]schaden [Gain|verursachen] und ist bis zu 5 Mal stapelbar."
+      }
+    },
+    {
+      "id": "Checkpoint",
+      "term": {
+        "en": "Checkpoints",
+        "de": "Kontrollpunkte"
+      },
+      "description": {
+        "en": "Checkpoints are a form of saving your progress through Wraeclast and will often appear before Boss fights and at points of interest. Reaching a Checkpoint will refill your Life, Mana, [Flask|Flasks] and [Charm|Charms].\n\nOn death, you can choose to revive either in Town or at the last Checkpoint you reached. For this purpose, [Waypoint|Waypoints] also function as Checkpoints.\n\nYou can also teleport between Checkpoints within an area, or from a Checkpoint to the Waypoint.",
+        "de": "Kontrollpunkte sind eine Möglichkeit zum Speichern Eures Fortschritts in Wraeclast und erscheinen oft vor Bosskämpfen und an interessanten Punkten. Wenn Ihr einen Kontrollpunkt erreicht, werden Euer Leben, Mana, [Flask|Fläschchen] und [Charm|Phiolen] aufgefüllt.\n\nWenn Ihr sterbt, könnt Ihr wählen, ob Ihr in der Stadt oder an dem zuletzt erreichten Kontrollpunkt wiederbelebt werdet. Zu diesem Zweck fungieren [Waypoint|Wegpunkte] auch als Kontrollpunkte.\n\nIhr könnt Euch auch zwischen den Kontrollpunkten innerhalb eines Gebiets oder von einem Kontrollpunkt zu einem Wegpunkt teleportieren."
+      }
+    },
+    {
       "id": "Chill",
       "term": {
         "en": "Chill",
@@ -380,6 +644,28 @@
       "description": {
         "en": "Chill is an [Ailments|Ailment] that [Slow|Slows] the afflicted target, and lasts 2 seconds on players or 8 seconds on non-players by default. Chill [BuffMagnitude|Magnitude] depends on the Chilling damage dealt relative to the target's [AilmentThreshold|Elemental Ailment Threshold], with a minimum of 30% and a default maximum of 50%.\n\n[Cold] damage from [Hit|Hits] can Chill by default, and does not require a chance to inflict Chill. However, Chills smaller than 30% will be ignored, so small [Hit|Hits] can fail to Chill.",
         "de": "Unterkühlen ist eine [Ailments|Beeinträchtigung], die das betroffene Ziel [Slow|verlangsamt] und bei Spielern standardmäßig 2 Sekunden und bei Nichtspielern 8 Sekunden anhält. Die [BuffMagnitude|Magnitude] von Unterkühlen hängt vom Unterkühlungsschaden ab, der beim Ziel im Verhältnis zu dessen [AilmentThreshold|Schwelle für elementare Beeinträchtigungen] verursacht wird, mit einem Minimum von 30% und einem standardmäßigen Maximum von 50%.\n\n[Cold|Kälte]schaden von [Hit|Treffern] kann standardmäßig unterkühlen und erfordert keine Chance, um Unterkühlen zu verursachen. Jedoch werden Unterkühlungen kleiner als 30% ignoriert, weshalb kleine [Hit|Treffer] womöglich nicht unterkühlen können."
+      }
+    },
+    {
+      "id": "ChilledGround",
+      "term": {
+        "en": "Chilled Ground",
+        "de": "Unterkühlender Boden"
+      },
+      "description": {
+        "en": "Chilled Ground [Chill|Chills] those standing in it, and lasts 6 seconds by default.",
+        "de": "Unterkühlender Boden [Chill|unterkühlt] diejenigen, die darin stehen und hält standardmäßig 6 Sekunden an."
+      }
+    },
+    {
+      "id": "Chronobuff",
+      "term": {
+        "en": "Sands of Time",
+        "de": "Sand der Zeit"
+      },
+      "description": {
+        "en": "Sands of Time grants 60% increased Skill Speed, scaling down to 1% over 10 seconds, at which point it will then scale back up to 60%. It also grants 1% increased Area of Effect, scaling up to 60% over 10 seconds, at which point it will then scale back down to 1%.",
+        "de": "Sand der Zeit gewährt 60% beschleunigte Fertigkeitengeschwindigkeit, die über 10 Sekunden auf 1% herunterfällt, an welchem Punkt sie wieder bis zu 60% emporsteigt. Auch gewährt er 1% vergrößerten Wirkungsbereich, der über 10 Sekunden eine Vergrößerung von 60% erreicht, an welchem Punkt er wieder auf 1% zurückfällt."
       }
     },
     {
@@ -438,6 +724,17 @@
       }
     },
     {
+      "id": "Concentration",
+      "term": {
+        "en": "Concentration",
+        "de": "Konzentration"
+      },
+      "description": {
+        "en": "Enemies have less [CooldownRecovery|Cooldown Recovery Rate] the lower their Concentration, scaling down to 50% less [CooldownRecovery|Cooldown Recovery Rate] when Concentration is 0%.",
+        "de": "Gegner haben weniger [CooldownRecovery|Abklingzeit-Rate], je niedriger ihre Konzentration ist, bis zu 50% weniger [CooldownRecovery|Abklingzeit-Rate], wenn die Konzentration 0% beträgt."
+      }
+    },
+    {
       "id": "Conditional",
       "term": {
         "en": "Conditional Usage",
@@ -446,6 +743,28 @@
       "description": {
         "en": "Conditional Skills cannot be used at any time, and instead can only be used when their usage condition is met. Examples of common usage conditions include a [Glory] or [Combo] requirement.",
         "de": "Fertigkeiten mit Bedingung können nicht jederzeit eingesetzt werden, sondern nur, wenn ihre Bedingung erfüllt ist. Beispiele von oft vorkommenden Bedingungen sind Fertigkeiten mit [Glory|Ruhm]- oder [Combo|Kombo]-Anforderungen."
+      }
+    },
+    {
+      "id": "Conduit",
+      "term": {
+        "en": "Conduit",
+        "de": "Leitung"
+      },
+      "description": {
+        "en": "If you would gain a [Charges|Charge], [Allies] in your [Presence] gain that [Charges|Charge] instead.",
+        "de": "Wenn Ihr eine Widerstands-, Raserei- oder Energie-[Charges|Ladung] erhalten würdet, erhalten stattdessen [Allies|Verbündete] in Eurer [Presence|Präsenz] diese [Charges|Ladung]."
+      }
+    },
+    {
+      "id": "ConsecratedGround",
+      "term": {
+        "en": "Consecrated Ground",
+        "de": "Geweihter Boden"
+      },
+      "description": {
+        "en": "You and [Allies|Allies] standing on your Consecrated Ground Regenerate 5% of their maximum Life per second, and [Curse|Curses] have 50% reduced effect on them.",
+        "de": "Ihr und [Allies|Verbündete], die auf Eurem geweihten Boden stehen, regenerieren 5% ihres maximalen Lebens pro Sekunde, und [Curse|Flüche] haben 50% verringerte Wirkung."
       }
     },
     {
@@ -482,6 +801,17 @@
       }
     },
     {
+      "id": "CooldownRecovery",
+      "term": {
+        "en": "Cooldown Recovery Rate",
+        "de": "Abklingzeit-Rate"
+      },
+      "description": {
+        "en": "Cooldown Recovery Rate modifies the speed at which your Skill cooldowns are restored. For example, with 100% increased Cooldown Recovery Rate your Skill cooldowns will effectively be halved.\n\nCooldown Recovery Rate does not affect anything other than Skill cooldowns.",
+        "de": "Die Abklingzeit-Rate modifiziert die Geschwindigkeit, mit der die Abklingzeiten Eurer Fertigkeiten wiederhergestellt werden. Bei einer um 100% erhöhten Abklingzeit-Rate werden die Abklingzeiten Eurer Fertigkeiten effektiv halbiert.\n\nDie Abklingzeit-Rate wirkt sich ausschließlich auf die Abklingzeit von Fertigkeiten aus."
+      }
+    },
+    {
       "id": "Corpse",
       "term": {
         "en": "Corpses",
@@ -490,6 +820,17 @@
       "description": {
         "en": "Corpses are left behind by slain Enemies and can be used or consumed by a number of different Skills or effects, though Corpses of [Rarity|Unique] monsters cannot be destroyed or consumed. Generally, slain [Allies|Allies] do not leave usable Corpses.",
         "de": "Leichen von getöteten Gegnern bleiben liegen und können von einer Reihe verschiedener Fertigkeiten oder Effekte genutzt oder verbraucht werden, wobei die Leichen von [Rarity|einzigartigen] Monstern hiervon ausgenommen sind. Im Normalfall hinterlassen getötete [Allies|Verbündete] keine nutzbaren Leichen."
+      }
+    },
+    {
+      "id": "CorruptedBlood",
+      "term": {
+        "en": "Corrupted Blood",
+        "de": "Verderbtes Blut"
+      },
+      "description": {
+        "en": "Corrupted Blood is a [Debuff] that causes additional [LifeLoss|Life Loss] when taking damage. By default, a player or monster can only have Corrupted Blood inflicted on them up to to half their maximum Life.\n\nLosing Life due to taking damage removes an equal amount of Corrupted Blood to double the amount of Life lost. If the damage causes more [LifeLoss|Life Loss] than the amount of Corrupted Blood that can be removed, the excess is not doubled.\n\nExcess Life Recovery will harmlessly remove Corrupted Blood.\n\n[Hit|Hits] that inflict Corrupted Blood cannot also remove Corrupted Blood with their damage.",
+        "de": "Verderbtes Blut ist eine [Debuff|Schwächung], die zusätzlichen [LifeLoss|Lebensverlust] verursacht, wenn man Schaden erleidet. Standardmäßig können Spieler oder Monster maximales verderbtes Blut in Höhe der Hälfte ihres maximalen Lebens haben.\n\nVerliert man Leben durch Schaden, wird dieselbe Menge von verderbtem Blut entfernt, um den Betrag des verlorenen Lebens zu verdoppeln. Wenn der Schaden zu mehr [LifeLoss|Lebensverlust] führt, als verderbtes Blut entfernt werden kann, dann wird dieser Überschuss nicht verdoppelt.\n\nÜberschüssige Lebenswiederherstellung entfernt verderbtes Blut gefahrlos.\n\n[Hit|Treffer], die verderbtes Blut anwenden, können verderbtes Blut mit ihrem Schaden nicht auch entfernen."
       }
     },
     {
@@ -545,6 +886,17 @@
       "description": {
         "en": "Crossbows are [Two-Handed] ranged weapons that require [Strength] and [Dexterity] to equip. Crossbow basic [Attack|Attacks] can be modified with [Ammunition|Ammunition Skills].\n\nMultiple [Projectile|Projectiles] fired from a single Crossbow skill can all hit the same target, and single-[Projectile] skills fire additional [Projectile|Projectiles] in sequence rather than in a spread.",
         "de": "Armbrüste sind [Two-Handed|Zweihand]-Fernkampfwaffen, die zum Ausrüsten [Strength|Stärke] und [Dexterity|Geschick] erfordern. Basis[Attack|angriffe] von Armbrüsten können mit [Ammunition|Munitionsfertigkeiten] modifiziert werden.\n\nMehrere [Projectile|Projektile], die von einer einzigen Armbrust-Fertigkeit abgefeuert werden, können alle dasselbe Ziel treffen, und einzelne [Projectile|Projektil]fertigkeiten feuern zusätzliche [Projectile|Projektile] nacheinander und nicht verstreut ab."
+      }
+    },
+    {
+      "id": "CrushingBlow",
+      "term": {
+        "en": "Crushing Blows",
+        "de": "Zermalmende Schläge"
+      },
+      "description": {
+        "en": "Crushing Blows cause a [HeavyStun|Heavy Stun] on enemies that are [PrimedStun|Primed for Stun].",
+        "de": "Zermalmende Schläge verursachen [HeavyStun|schwere Betäubung] bei Gegnern, die [PrimedStun|für Betäubung vorbereitet] sind."
       }
     },
     {
@@ -625,6 +977,17 @@
       }
     },
     {
+      "id": "Debilitate",
+      "term": {
+        "en": "Debilitate",
+        "de": "Erschöpft"
+      },
+      "description": {
+        "en": "Debilitate is a [Debuff] that inflicts 20% reduced movement speed and 10% reduced damage dealt. Unless specified, Debilitate lasts 1 second.",
+        "de": "Erschöpft ist eine [Debuff|Schwächung], die 20% verringerte Bewegungsgeschwindigkeit und 10% verringerten verursachten Schaden anwendet. Falls nicht anders angegeben, hält Erschöpft 1 Sekunde an."
+      }
+    },
+    {
       "id": "Debuff",
       "term": {
         "en": "Debuffs",
@@ -636,6 +999,28 @@
       }
     },
     {
+      "id": "Decay",
+      "term": {
+        "en": "Decay",
+        "de": "Verfall"
+      },
+      "description": {
+        "en": "Decay is a [Debuff] that is applied to enemies by a number of [Chaos] skills.\n\nDecay does not inherently affect the target, but several skills which inflict damage over time can remove Decay from the target to deal higher damage until all the Decay is depleted.\n\nDecay is displayed as purple cracks on an enemy, and being fully Decayed indicates that you can use a Decay removing skill for at least 3 seconds.",
+        "de": "Verfall ist eine [Debuff|Schwächung], die auf Gegner durch eine Reihe von [Chaos|Chaos]fertigkeiten angewendet wird.\n\nVerfall wirkt sich nicht direkt auf das Ziel aus, aber einige Fertigkeiten, die Schaden über Zeit verursachen, können den Verfall vom Ziel entfernen, um höheren Schaden zu verursachen, bis der gesamte Verfall aufgebraucht ist.\n\nDer Verfall wird als violette Risse auf einem Gegner angezeigt. Ist der Verfall vollständig fortgeschritten, kann man mindestens 3 Sekunden lang eine Fertigkeit einsetzen, die den Verfall entfernt."
+      }
+    },
+    {
+      "id": "DecimatingStrike",
+      "term": {
+        "en": "Decimating Strike",
+        "de": "Dezimierender Schlag"
+      },
+      "description": {
+        "en": "Having Decimating Strikes makes [OpeningBlow|Opening Blows] remove between 5% and 30% of Life, in addition to the damage of the [Hit].",
+        "de": "Dezimierende Schläge bewirken, dass [OpeningBlow|Eröffnungsschläge] zwischen 5% und 30% des Lebens entfernen, zusätzlich zum Schaden des [Hit|Treffers]."
+      }
+    },
+    {
       "id": "Defiler",
       "term": {
         "en": "Defiler",
@@ -644,6 +1029,17 @@
       "description": {
         "en": "Defiler is a [Buff] that causes the bones of corpses to orbit you. Having any amount of Defiler grants 10% more [Physical] [Spell] damage.\n\nYou can accumulate a maximum of 10 Defiler, but gaining more does not affect the [BuffMagnitude|Magnitude], it just allows effects which expend the buff to do so more times.",
         "de": "Schänder ist eine [Buff|Stärkung], die bewirkt, dass die Knochen von Leichen Euch umkreisen. Jegliche Menge von Schänder gewährt 10% mehr [Physical|physischen] [Spell|Zauber]schaden.\n\nIhr könnt maximal 10 Stapel von Schänder ansammeln, doch das Sammeln weiterer Stapel hat keinen Einfluss auf die [BuffMagnitude|Magnitude]. Sie ermöglichen lediglich, dass Effekte, die die Stärkung verbrauchen, diese öfter auslösen können."
+      }
+    },
+    {
+      "id": "Deflect",
+      "term": {
+        "en": "Deflect",
+        "de": "Abwenden"
+      },
+      "description": {
+        "en": "Deflection Rating provides a chance to Deflect damage from [Hit|Hits], preventing 40% of the damage from those Hits. Exact chance to Deflect also depends on the attacker's [Accuracy].",
+        "de": "Der Abwendungswert gewährt eine Chance, Schaden von [Hit|Treffern] abzuwenden und verhindert 40% des Schadens von diesen Treffern. Die genaue Chance auf Abwenden hängt auch von der [Accuracy|Genauigkeit] des Angreifers ab."
       }
     },
     {
@@ -677,6 +1073,50 @@
       "description": {
         "en": "Dexterity is an [Attributes|Attribute] required to use most equipment that grants [Evasion|Evasion Rating], as well as various ranged-aligned Weapons and Skills.\n\nDexterity provides an inherent bonus of +6 to [Accuracy|Accuracy Rating] per 1 Dexterity.\n\nDexterity does not grant damage to Skills or any other benefits except where specifically stated.",
         "de": "Geschick ist ein [Attributes|Attribut], das benötigt wird, um die meisten Ausrüstungsgegenstände zu benutzen, die [Evasion|Ausweichwert] gewähren, sowie verschiedene auf Reichweite ausgerichtete Waffen und Fertigkeiten zu benutzen.\n\nGeschick gewährt einen inhärenten Bonus von +6 auf [Accuracy|Treffgenauigkeit] pro 1 Geschick.\n\nGeschick gewährt Fertigkeiten keinen Schaden oder andere Vorteile, es sei denn, es wird explizit erwähnt."
+      }
+    },
+    {
+      "id": "Dismember",
+      "term": {
+        "en": "Dismember",
+        "de": "Zerstückeln"
+      },
+      "description": {
+        "en": "Some [Hit|Hits] will Dismember Monsters they kill. This destroys their [Corpse].\n\nMonsters killed by [WindBlades|Wind Blades] are always Dismembered.",
+        "de": "Einige [Hits|Treffer] werden Monster, die sie töten, zerstückeln. Dies zerstört ihre [Corpse|Leiche].\n\nMonster, die durch [WindBlades|Windklingen] getötet werden, werden immer zerstückelt."
+      }
+    },
+    {
+      "id": "DivineFragment",
+      "term": {
+        "en": "Fragment of Divinity",
+        "de": "Göttliche Fragmente"
+      },
+      "description": {
+        "en": "Fragments of Divinity are [Consume|Consumed] by certain Skills to grant additional effects. Divine Fragments last 10 seconds.",
+        "de": "Göttliche Fragmente werden von bestimmten Fertigkeiten [Consume|verbraucht], um zusätzliche Effekte zu gewähren. Göttliche Fragmente halten 10 Sekunden an."
+      }
+    },
+    {
+      "id": "Divinity",
+      "term": {
+        "en": "Divinity",
+        "de": "Göttlichkeit"
+      },
+      "description": {
+        "en": "Divinity can be spent for skills, similar to Mana.\n\nDivinity inherently Regenerates at a rate of 8% per second.",
+        "de": "Göttlichkeit kann für Fertigkeiten verbraucht werden, ähnlich zu Mana.\n\nGöttlichkeit regeneriert sich von selbst mit einer Rate von 8% pro Sekunde."
+      }
+    },
+    {
+      "id": "Drenched",
+      "term": {
+        "en": "Drenched",
+        "de": "Durchnässt"
+      },
+      "description": {
+        "en": "Drenched is a [Debuff] that makes hits against the affected target have 50% more chance to [Shock] and 25% more [Freeze] buildup.",
+        "de": "Durchnässt ist eine [Debuff|Schwächung], die bewirkt, dass Treffer gegen das betroffene Ziel 50% mehr Chance auf [Shock|Schock] und 25% mehr [Freeze|Einfrierungs]aufbau haben."
       }
     },
     {
@@ -735,6 +1175,17 @@
       }
     },
     {
+      "id": "ElementalArchon",
+      "term": {
+        "en": "Elemental Archon",
+        "de": "Elementararchon"
+      },
+      "description": {
+        "en": "Elemental Archon is a type of [Archon] [Buff]. It grants:\n• 25% more [ElementalDamage|Elemental Damage] with [Spell|Spells]\n• Cannot deal [ElementalDamage|Non-Elemental] Damage with [Spell|Spells]\n• [Hit|Hits] with [Spell|Spells] cause 100% more [Freeze] Buildup\n• [Spell|Spells] have 100% more [Flammability] [BuffMagnitude|Magnitude]\n• [Hit|Hits] with [Spell|Spells] have 100% more [Shock] chance\n\nUsing a non-instant [Attack] causes Elemental Archon to be removed immediately.",
+        "de": "Elementararchon ist ein Typ von [Archon|Archon]-[Buff|Stärkung]. Er gewährt:\n• 25% mehr [ElementalDamage|Elementarschaden] mit [Spell|Zaubern]\n• Kann keinen Schaden mit [Spell|Zaubern] verursachen (ElementalDamage|Elementar]schaden ausgenommen)\n• [Hit|Treffer] mit [Spell|Zaubern] verursachen 100% mehr [Freeze|Einfrierungs]aufbau\n• [Spell|Zauber] haben 100% mehr [BuffMagnitude|Magnitude] von [Flammability|Entflammbarkeit]\n• [Hit|Treffer] mit [Spell|Zaubern] haben 100% mehr Chance auf [Shock|Schocken]\n\nDas Benutzen eines nicht sofort gewirkten [Attack|Angriffs] entfernt die Stärkung Elementararchon mit sofortiger Wirkung."
+      }
+    },
+    {
       "id": "ElementalDamage",
       "term": {
         "en": "Elemental Damage Types",
@@ -743,6 +1194,17 @@
       "description": {
         "en": "The three Elemental damage types are [Fire|Fire], [Cold|Cold], and [Lightning|Lightning].",
         "de": "Die drei Elementarschadenstypen sind [Fire|Feuer], [Cold|Kälte] und [Lightning|Blitz]."
+      }
+    },
+    {
+      "id": "ElementalGround",
+      "term": {
+        "en": "Elemental Ground Surfaces",
+        "de": "Elementare Bodenflächen"
+      },
+      "description": {
+        "en": "Elemental Ground Surfaces include [ShockedGround|Shocked Ground], [ChilledGround|Chilled Ground], and [IgnitedGround|Ignited Ground].",
+        "de": "Zu den elementaren Bodenflächen gehören [ShockedGround|schockender Boden], [ChilledGround|unterkühlender Boden] und [IgnitedGround|entzündeter Boden]."
       }
     },
     {
@@ -790,6 +1252,39 @@
       }
     },
     {
+      "id": "EnergyShieldLeech",
+      "term": {
+        "en": "Energy Shield Leech",
+        "de": "Energieschildraub"
+      },
+      "description": {
+        "en": "When you deal damage with a [Hit], [EnergyShield|Energy Shield] Leech causes you to recover an amount of [EnergyShield|Energy Shield] to a percentage of the damage dealt, over a period of one second.\n\nHits that deal more than 40,000 total damage are treated as though they only dealt 40,000 damage for this calculation. If this damage is of multiple [DamageTypes|Damage Types], the ratios between them will stay the same.\n\nMonsters have Leech Resistance that increases with monster level, reducing how much you recover from Leech from [Hit|Hits] against them.\n\nYou can only recover from a single instance of [EnergyShield|Energy Shield] Leech at a time, and all [EnergyShield|Energy Shield] Leech is removed when [EnergyShield|Energy Shield] is filled.\n\nModifiers specific to Life Leech will not apply to Energy Shield Leech.",
+        "de": "Wenn Ihr mit einem [Hit|Treffer] Schaden verursacht, stellt Ihr durch [EnergyShield|Energieschild]-Raub einen Teil Eures [EnergyShield|Energieschilds] wieder her, welcher einem Prozentsatz des von Euch verursachten Schadens entspricht, über die Zeitspanne einer Sekunde.\n\nTreffer, die mehr als insgesamt 40.000 Schaden verursachen, werden für diese Rechnung gewertet, als hätten sie nur 40.000 Schaden verursacht. Wenn dieser Schaden aus verschiedenen [DamageTypes|Schadenstypen] besteht, bleiben die Anteile zwischen ihnen gleich.\n\nMonster haben einen Raub-Widerstand, der sich mit der Stufe des Monsters erhöht und die Wiederherstellung durch Raub durch [Hit|Treffer] gegen sie verringert.\n\nIhr könnt zeitgleich nur von einer Instanz von [EnergyShield|Energieschild]-Raub profitieren und [EnergyShield|Energieschild]-Raub wird entfernt, wenn Euer [EnergyShield|Energieschild] gefüllt ist.\n\nModifikatoren, die spezifisch für Lebensraub sind, gelten nicht für Energieschild-Raub."
+      }
+    },
+    {
+      "id": "Equipment",
+      "term": {
+        "en": "Equipment",
+        "de": "Ausrüstung"
+      },
+      "description": {
+        "en": "Equipment are items that can be [Equipped]",
+        "de": "Ausrüstung sind Gegenstände, die [Equipped|ausgerüstet] werden können."
+      }
+    },
+    {
+      "id": "Equipped",
+      "term": {
+        "en": "Equipped",
+        "de": "Ausgerüstet"
+      },
+      "description": {
+        "en": "Weapon, [EquipArmour|Armour], Belt, and [Jewellery] Items are Equipped to the character in the Inventory Panel. Flasks, Charms, Skill Gems, and Jewels are never considered to be Equipped.",
+        "de": "Waffen-, [EquipArmour|Rüstungs-], Gürtel- und [Jewellery|Schmuck]-Gegenstände werden dem Charakter in der Inventarübersicht angelegt. Fläschchen, Phiolen, Fertigkeitengemmen und Juwelen gelten nie als ausgerüstet."
+      }
+    },
+    {
       "id": "ESRecharge",
       "term": {
         "en": "Energy Shield Recharge",
@@ -798,6 +1293,17 @@
       "description": {
         "en": "Lost [EnergyShield|Energy Shield] will start Recharging at a rate of 12.5% per second after a base delay of 4 seconds. Further loss of [EnergyShield|Energy Shield] resets this delay, interrupting Recharge.",
         "de": "Verlorener [EnergyShield|Energieschild] wird nach einer Basisverzögerung von 4 Sekunden mit einer Rate von 12,5% pro Sekunde wieder aufgeladen. Ein weiterer Verlust von [EnergyShield|Energieschild] setzt diese Verzögerung zurück und unterbricht die Wiederaufladung."
+      }
+    },
+    {
+      "id": "ESRechargeRate",
+      "term": {
+        "en": "Energy Shield Recharge Rate",
+        "de": "Energieschild-Wiederaufladungsrate"
+      },
+      "description": {
+        "en": "Affects how quickly [EnergyShield|Energy Shield] is recovered by [ESRecharge|Recharge] once it starts Recharging.",
+        "de": "Beeinflusst, wie schnell das [EnergyShield|Energieschild] durch [ESRecharge|Aufladen] wiederhergestellt wird, sobald es mit dem Aufladen beginnt."
       }
     },
     {
@@ -812,6 +1318,17 @@
       }
     },
     {
+      "id": "Executioner",
+      "term": {
+        "en": "Executioner",
+        "de": "Henker"
+      },
+      "description": {
+        "en": "The Executioner [Buff] grants 100% increased [CullingStrike|Culling Strike] Threshold and 100% increased Damage with [Hit|Hits] against Enemies that are on [LowLife|Low Life]\n\nIt lasts for 20 seconds by default.",
+        "de": "Die Henker-[Buff|Stärkung] gewährt 100% erhöhte Schwelle für [CullingStrike|Todesstoß] und 100% erhöhten Schaden mit [Hit|Treffern] gegen Gegner mit [LowLife|niedrigem Leben]\n\nSie hält standardmäßig 20 Sekunden an."
+      }
+    },
+    {
       "id": "Exposure",
       "term": {
         "en": "Exposure",
@@ -820,6 +1337,17 @@
       "description": {
         "en": "Exposure is a type of [Debuff] that lowers the affected enemy's [Total] [Resistances|Elemental Resistances]. By default it lowers [Resistances] by -30% and lasts for 4 seconds, though some sources of exposure can override these values. Like most sources of lowering [Resistances], this can cause the enemy's [Resistances|Resistance] to become negative.\n\nHigher [Rarity] enemies are less affected by Exposure:\n\n15% less Exposure effect on Magic monsters\n30% less Exposure effect on Rare monsters\n50% less Exposure effect on Unique monsters",
         "de": "Anfälligkeit ist ein Typ von [Debuff|Schwächung], die die [Total|gesamten] [Resistances|Widerstände] des betroffenen Gegners verringert. Standardmäßig verringert sie [Resistances|Widerstände] um -30% und hält 4 Sekunden lang an, wobei einige Quellen der Anfälligkeit diese Werte überschreiben können. Wie die meisten Quellen zur Verringerung von [Resistances|Widerständen] kann dies dazu führen, dass die [Resistances|Widerstände] des Gegners negativ werden.\n\nGegner mit höherer [Rarity|Seltenheit] sind von Anfälligkeit weniger betroffen:\n\n15% weniger Wirkung von Anfälligkeit auf magische Monster\n30% weniger Wirkung von Anfälligkeit auf seltene Monster\n50% weniger Wirkung von Anfälligkeit auf einzigartige Monster"
+      }
+    },
+    {
+      "id": "FaerieFire",
+      "term": {
+        "en": "Faerie Fire",
+        "de": "Feenfeuer"
+      },
+      "description": {
+        "en": "Each Faerie Fire [Debuff] causes [Hit|Hits] against the affected target to [Gain] 2% of damage as [Gain|Extra] Damage of a random [ElementalDamage|Element]. The [Debuff] lasts 8 seconds, and up to 10 can be applied to each target.",
+        "de": "Jede [Debuff|Schwächung] von Feenfeuer [Gain|verursacht] bei [Hit|Treffern] gegen das betroffene Ziel 2% des Schadens als [Gain|extra] Schaden eines zufälligen [ElementalDamage|Elements]. Die [Debuff|Schwächung] hält 8 Sekunden an und bis zu 10 können jeweils auf ein Ziel angewendet werden."
       }
     },
     {
@@ -842,6 +1370,17 @@
       "description": {
         "en": "[Poison] has 2% more [BuffEffect|Effect] on targets per Festering Wound they have. Targets can have up to 20 Festering Wounds, each of which lasts for 8 seconds by default.",
         "de": "[Poison|Gift] hat 2% mehr [BuffEffect|Wirkung] auf Zielen pro Eiternder Wunde, die sie haben. Ziele können bis zu 20 Eiternde Wunden haben, von denen jede standardmäßig 8 Sekunden lang anhält."
+      }
+    },
+    {
+      "id": "FinalStrike",
+      "term": {
+        "en": "Final Strike",
+        "de": "Finaler Schlag"
+      },
+      "description": {
+        "en": "Skills that meet this requirement use the term \"Final Strike\" to refer to the last strike of their sequence.",
+        "de": "Fertigkeiten, die diese Anforderung erfüllen, verwenden den Begriff \"Finaler Schlag\", um den letzten Treffer ihrer Kombination zu bezeichnen."
       }
     },
     {
@@ -878,6 +1417,28 @@
       }
     },
     {
+      "id": "Flask",
+      "term": {
+        "en": "Flasks",
+        "de": "Fläschchen"
+      },
+      "description": {
+        "en": "Flasks can be used to recover your Life or Mana. Flasks are not consumable, but require charges to use. Flask charges can be regained by killing enemies.\n\n[Rarity|Normal] enemies grant Flask charges equal to half their [Power]\n[Rarity|Magic] enemies grant Flask charges equal to their [Power]\n[Rarity|Rare] and [Rarity|Unique] enemies grant Flask charges equal to twice their [Power]\n\n[Checkpoint|Checkpoints] and [Wells] completely refill Flasks when activated. Flasks can only hold charges while in a Flask slot.",
+        "de": "Fläschchen können benutzt werden, um Leben oder Mana wiederherzustellen. Fläschchen sind nicht verbrauchbar, jedoch benötigen sie zur Verwendung Füllungen. Fläschchenfüllungen erhält man durch das Töten von Monstern.\n\n[Rarity|Normale] Gegner gewähren Fläschchenfüllungen in Höhe der Hälfte ihres [Power|Stärkegrads].\n[Rarity|Magische] Gegner gewähren Fläschchenfüllungen in Höhe ihres [Power|Stärkegrads].\n[Rarity|Seltene] und [Rarity|einzigartige] Gegner gewähren Fläschchenfüllungen in Höhe ihres doppelten [Power|Stärkegrads].\n\nBeim Aktivieren von [Checkpoint|Kontrollpunkten] und [Wells|Brunnen] werden Fläschchen vollständig wiederaufgefüllt. Fläschchen können nur Füllungen enthalten, während sie sich in einem Fläschchen-Platz befinden."
+      }
+    },
+    {
+      "id": "ForgedInFlame",
+      "term": {
+        "en": "Forged in Flame",
+        "de": "Flammengeschmiedet"
+      },
+      "description": {
+        "en": "Gain Forge in Flame by [Strike|Striking] your Molten Forge.\n\nEach time you use a [Slam] Skill, expend 1 Forged in Flame to [Gain] 25% of damage as Extra [Fire] Damage for that [Slam].\n\nMaximum of 10 stacks.",
+        "de": "Ihr erhaltet Flammengeschmiedet, indem Ihr Euren Glühenden Amboss mit einem [Strike|Schlag] trefft.\n\nJedes Mal, wenn Ihr eine [Slam|Hieb]-Fertigkeit benutzt, verbraucht Ihr 1 Stapel Flammengeschmiedet, um mit diesem [Slam|Hieb] 25% des Schadens als extra [Fire|Feuer]schaden zu verursachen.\n\nDie maximale Stapelgröße beträgt 10."
+      }
+    },
+    {
       "id": "Fork",
       "term": {
         "en": "Fork",
@@ -908,6 +1469,17 @@
       "description": {
         "en": "Freeze is an [Ailments|Ailment] that causes targets to be unable to move or act. By default, Freeze lasts 4 seconds on non-players and 2 seconds on players.\n\n[Cold] damage from [Hit|Hits] [Contributes] to Freeze Buildup on enemies until they become [Frozen].\n\nBy default, Freeze can be [Consume|Consumed] 1 additional time from [Rarity|Rare] enemies before being removed, or 2 additional times from [Rarity|Unique] enemies.",
         "de": "Einfrieren ist eine [Ailments|Beeinträchtigung], die Ziele bewegungs- und handlungsunfähig macht. Standardmäßig hält Einfrieren bei Spielern 2 Sekunden und bei Nichtspielern 4 Sekunden an.\n\n[Cold|Kälte]schaden von [Hit|Treffern] wird auf den Einfrierungsaufbau bei Gegnern [Contributes|angerechnet], bis sie [Frozen|eingefroren] werden.\n\nStandardmäßig kann Einfrieren bei [Rarity|seltenen] Gegnern ein zusätzliches Mal und bei [Rarity|einzigartigen] Gegnern zwei zusätzliche Male [Consume|verbraucht] werden, bevor es entfernt wird."
+      }
+    },
+    {
+      "id": "FreezeThreshold",
+      "term": {
+        "en": "Freeze Threshold",
+        "de": "Einfrierschwelle"
+      },
+      "description": {
+        "en": "Freeze Threshold determines how much [Freeze] buildup is needed to [Freeze] a target.",
+        "de": "Die Einfrierschwelle bestimmt, wie viel [Freeze|Einfrieren] aufgebaut werden muss, um ein Ziel [Freeze|einzufrieren]."
       }
     },
     {
@@ -944,6 +1516,17 @@
       }
     },
     {
+      "id": "Gigantic",
+      "term": {
+        "en": "Gigantic",
+        "de": "Gigantisch"
+      },
+      "description": {
+        "en": "Gigantic [Minion|Minions] have 20% more Maximum Life, 20% more Damage and 20% increased size.",
+        "de": "Gigantische [Minion|Kreaturen] haben 20% mehr maximales Leben, verursachen 20% mehr Schaden und sind 20% größer."
+      }
+    },
+    {
       "id": "Glory",
       "term": {
         "en": "Glory",
@@ -977,6 +1560,17 @@
       }
     },
     {
+      "id": "Haunted",
+      "term": {
+        "en": "Haunted",
+        "de": "Geplagt"
+      },
+      "description": {
+        "en": "Haunted is a [Debuff] that reduces enemy [Stealth] detection range by 20%, and [DamagingAilments|Damaging Ailments] inflicted on Haunted enemies deal 10% more damage over time.",
+        "de": "Geplagt ist eine [Debuff|Schwächung], die den Erfassungsbereich von [Stealth|Verstohlenheit] bei Gegnern um 20% verringert, und [DamagingAilments|schädigende Beeinträchtigungen], die von geplagten Gegnern erlitten werden, verursachen 10% mehr Schaden über Zeit."
+      }
+    },
+    {
       "id": "Hazard",
       "term": {
         "en": "Hazards",
@@ -985,6 +1579,17 @@
       "description": {
         "en": "Hazards are objects created in the world (usually by player Skills) which damage or otherwise hinder enemies that get too close, destroying the Hazard in the process.",
         "de": "Gefahren sind Objekte, die in der Welt erzeugt werden (in der Regel durch Spielerfertigkeiten) und die bei Gegnern, die ihnen zu nahe kommen, Schaden verursachen oder diese anderweitig beeinträchtigen und danach zerstört werden."
+      }
+    },
+    {
+      "id": "Heat",
+      "term": {
+        "en": "Heat",
+        "de": "Hitze"
+      },
+      "description": {
+        "en": "Some [Crossbow] Skills can spend Heat to gain benefits.",
+        "de": "Einige [Crossbow|Armbrust]-Fertigkeiten können Hitze verbrauchen, um Boni zu erhalten."
       }
     },
     {
@@ -1032,6 +1637,17 @@
       }
     },
     {
+      "id": "HighMana",
+      "term": {
+        "en": "High Mana",
+        "de": "Hohes Mana"
+      },
+      "description": {
+        "en": "You are on High Mana if you have 65% of your Maximum Mana or more.",
+        "de": "Ihr seid bei hohem Mana, wenn Ihr über 65% oder mehr Eures maximalen Manas verfügt."
+      }
+    },
+    {
       "id": "Hinder",
       "term": {
         "en": "Hinder",
@@ -1062,6 +1678,28 @@
       "description": {
         "en": "Holyflame Boost is a [Boosted|Boost] which can [Empowered|Empower] [Strike] skills.\n\nHolyflame Boosted [Strike|Strikes]:\n• Convert 100% of their [Physical] damage to [Fire] damage.\n• Create [ConsecratedGround|Consecrated Ground] in a radius of 2.5 metres around targets, lasting 4 seconds.\n• Cause targets [Ignite|Ignited] by them to take 20% increased damage.",
         "de": "Durch Heilige Flamme verstärkt ist eine [Boosted|Verstärkung], die [Strike|Schlag]-Fertigkeiten [Empowered|ermächtigen] kann.\n\nDurch Heilige Flamme [Boosted|verstärkte] [Strike|Schläge]:\n• wandeln 100% ihres [Physical|physischen] Schadens in [Fire|Feuer]schaden um.\n• erzeugen um Ziele herum [ConsecratedGround|geweihten Boden] in einem Radius von 2,5 Metern, der 4 Sekunden anhält.\n• lässt Ziele, die durch sie [Ignite|entzündet] wurden, 20% erhöhten Schaden erleiden."
+      }
+    },
+    {
+      "id": "IceCrystals",
+      "term": {
+        "en": "Ice Crystals",
+        "de": "Eiskristalle"
+      },
+      "description": {
+        "en": "Ice Crystals are solid blocks of ice which can be damaged. When destroyed, Ice Crystals will deal [Cold|Cold] damage in an area. Ice Crystals will block the movement of smaller monsters, while larger monsters will destroy Ice Crystals in their path.\n\nSkills which [Consume] [Freeze] will instantly shatter Ice Crystals, causing them to deal more damage in a larger area.",
+        "de": "Eiskristalle sind feste Eisblöcke, die beschädigt werden können. Wenn sie zerstört werden, verursachen Eiskristalle [Cold|Kälte]schaden in einem Bereich. Eiskristalle blockieren die Bewegung kleinerer Monster, während größere Monster die Eiskristalle in ihrem Weg zerstören.\n\nFertigkeiten, die [Freeze|Einfrieren] [Consume|verbrauchen], lassen Eiskristalle sofort zerschmettern, wodurch sie mehr Schaden in einem größeren Bereich verursachen."
+      }
+    },
+    {
+      "id": "Idol",
+      "term": {
+        "en": "Idol",
+        "de": "Götze"
+      },
+      "description": {
+        "en": "Idols are a type of [Augment|Augment] fashioned by the Azmeri.",
+        "de": "Götzen sind von den Azmeri hergestellte Objekte und sind eine Art von [Augment|Augmentationen]."
       }
     },
     {
@@ -1109,6 +1747,28 @@
       }
     },
     {
+      "id": "InevitableCriticalHits",
+      "term": {
+        "en": "Inevitable Critical Hits",
+        "de": "Unausweichliche kritische Treffer"
+      },
+      "description": {
+        "en": "[Hit|Hits] which could potentially be a [Critical|Critical Hit] but do not roll a [Critical|Critical Hit] will re-roll [Critical|Critical Hit] chance until they succeed.\n\nHits have 50% less [CriticalDamageBonus|Critical Damage Bonus] for each time [Critical|Critical Hit] chance was re-rolled.",
+        "de": "[Hit|Treffer], die potenziell ein [Critical|kritischer Treffer] sein könnten, aber keinen [Critical|kritischen Treffer] auswürfeln, werden ihre [Critical|kritische Treffer]chance neu auswürfeln, bis sie erfolgreich sind.\n\nTreffer haben 50% weniger [CriticalDamageBonus|Bonus für kritische Treffer] für jedes Mal, wenn eine [Critical|kritische Treffer]chance neu ausgewürfelt wurde."
+      }
+    },
+    {
+      "id": "InflictWeakness",
+      "term": {
+        "en": "Inflicting Weakness",
+        "de": "Schwäche verursachen"
+      },
+      "description": {
+        "en": "Certain mechanics can Inflict [Weakness|Weaknesses]. Each monster can have up to 6 Inflicted Weaknesses at a time. While enemies are [Bleeding], all their Inflicted Weaknesses grow at a rate of 2% of the enemy's maximum Life per second.",
+        "de": "Bestimmte Mechaniken können [InflictWeakness|Schwächen] verursachen. Bei einem Monster können gleichzeitig bis zu 6 Schwächen verursacht werden. Während Gegner [Bleeding|bluten], wachsen die bei ihnen verursachten Schwächen pro Sekunde, mit einer Rate von 1% des gegnerischen maximalen Lebens."
+      }
+    },
+    {
       "id": "Intelligence",
       "term": {
         "en": "Intelligence",
@@ -1153,6 +1813,39 @@
       }
     },
     {
+      "id": "ItemArmour",
+      "term": {
+        "en": "Item Armour",
+        "de": "Gegenstand-Rüstung"
+      },
+      "description": {
+        "en": "Stats that refer to an item's [Armour] use the exact value listed on the item. This means that [Quality] and local modifiers on the item are taken into account, but stats from other sources that change the amount of [Armour] actually granted to your character are not considered.",
+        "de": "Werte, die auf die [Armour|Rüstung] eines Gegenstands verweisen, benutzen den exakten Wert, der auf dem Gegenstand angegeben ist. Das bedeutet, dass [Quality|Qualität] und lokale Modifikatoren auf dem Gegenstand angewendet werden. Werte von anderen Quellen, die die Menge der [Armour|Rüstung] verändern, die der Charakter erhält, werden jedoch nicht berücksichtigt."
+      }
+    },
+    {
+      "id": "ItemEnergyShield",
+      "term": {
+        "en": "Item Energy Shield",
+        "de": "Gegenstand-Energieschild"
+      },
+      "description": {
+        "en": "Stats that refer to an item's [EnergyShield|Energy Shield] use the exact value listed on the item. This means that [Quality] and local modifiers on the item are taken into account, but stats from other sources that change the amount of [EnergyShield|Energy Shield] actually granted to your character are not considered.",
+        "de": "Werte, die auf den [EnergyShield|Energieschild] eines Gegenstands verweisen, benutzen den exakten Wert, der auf dem Gegenstand angegeben ist. Das bedeutet, dass [Quality|Qualität] und lokale Modifikatoren auf dem Gegenstand angewendet werden. Werte von anderen Quellen, die die Menge des [EnergyShield|Energieschilds] verändern, die der Charakter erhält, werden jedoch nicht berücksichtigt."
+      }
+    },
+    {
+      "id": "ItemEvasion",
+      "term": {
+        "en": "Item Evasion",
+        "de": "Gegenstand-Ausweichwert"
+      },
+      "description": {
+        "en": "Stats that refer to an item's [Evasion] use the exact value listed on the item. This means that [Quality] and local modifiers on the item are taken into account, but stats from other sources that change the amount of [Evasion] actually granted to your character are not considered.",
+        "de": "Werte, die auf den [Evasion|Ausweichwert] eines Gegenstands verweisen, benutzen den exakten Wert, der auf dem Gegenstand angegeben ist. Das bedeutet, dass [Quality|Qualität] und lokale Modifikatoren auf dem Gegenstand angewendet werden. Werte von anderen Quellen, die die Menge des [Evasion|Ausweichwerts] verändern, die der Charakter erhält, werden jedoch nicht berücksichtigt."
+      }
+    },
+    {
       "id": "ItemRarity",
       "term": {
         "en": "Item Rarity",
@@ -1161,6 +1854,50 @@
       "description": {
         "en": "Items can be Normal (grey), Magic (blue), Rare (yellow) or Unique (brown). Item Classes which do not have these rarities, such as Currency, have individual rarity for each item.\nMagic items can have up to 2 Modifiers — 1 Prefix and 1 Suffix.\nRare items can have up to 6 Modifiers — 3 Prefixes and 3 Suffixes.\nMore powerful and dangerous enemies are more likely to drop rarer Items.",
         "de": "Gegenstände können Normal (grau), Magisch (blau), Selten (gelb) oder Einzigartig (braun) sein. Gegenstandsklassen, die diese Seltenheiten nicht haben, wie z. B. Währung, haben eine individuelle Seltenheit für jeden Gegenstand.\nMagische Gegenstände können bis zu 2 Modifikatoren haben – 1 Präfix und 1 Suffix.\nSeltene Gegenstände können bis zu 6 Modifikatoren haben – 3 Präfixe und 3 Suffixe.\nStärkere und gefährlichere Gegner lassen eher seltenere Gegenstände fallen."
+      }
+    },
+    {
+      "id": "Jade",
+      "term": {
+        "en": "Jade",
+        "de": "Jade"
+      },
+      "description": {
+        "en": "Jade is a stacking [Buff] which grants 1% additional Physical Damage Reduction per stack. Maximum of 10 Jade stacks.",
+        "de": "Jade ist eine stapelbare [Buff|Stärkung], die pro Stapel 1% zusätzliche physische Schadensminderung gewährt. Es können maximal 10 Jade-Stapel aufgebaut werden."
+      }
+    },
+    {
+      "id": "JaggedGround",
+      "term": {
+        "en": "Jagged Ground",
+        "de": "Zerklüfteter Boden"
+      },
+      "description": {
+        "en": "Jagged Ground [Slow|Slows] the movement speed of enemies in its area by 40%.\n\nJagged Ground has a base duration of 4 seconds, unless specified otherwise.",
+        "de": "Zerklüfteter Boden [Slow|verlangsamt] die Bewegungsgeschwindigkeit von Gegnern in seinem Gebiet um 40%.\n\nZerklüfteter Boden hat, sofern nicht anders angegeben, eine Basisdauer von 4 Sekunden."
+      }
+    },
+    {
+      "id": "KillingBlow",
+      "term": {
+        "en": "Killing Blow",
+        "de": "Tödlicher Schlag"
+      },
+      "description": {
+        "en": "A Killing Blow is any [Hit|Hit] which successfully reduces a target to zero Life, killing them. Damage over time cannot cause Killing Blows.",
+        "de": "Ein Tödlicher Schlag ist ein beliebiger [Hit|Treffer], der ein Ziel erfolgreich auf null Leben reduziert und es damit tötet. Schaden über Zeit kann keine tödlichen Schläge verursachen."
+      }
+    },
+    {
+      "id": "Killstreak",
+      "term": {
+        "en": "Killstreak",
+        "de": "Amok"
+      },
+      "description": {
+        "en": "Killstreak causes you to become stronger the more monsters you kill within an area, unlocking bonuses at the milestones below.\n\nMilestone rewards are permanent within each area. If you go 8 seconds without killing an enemy, your Killstreak resets to the highest milestone you've achieved.\n\nMilestones:\n• 25: 15% More [Evasion] and [EnergyShield|Energy Shield]\n• 60: Gain 20 [ReapersTouch|Reapers Touch] (once per area)\n• 100: Gain 5 life on [OpeningBlow|Opening Blow]\n• 150: Enemies in your [Presence] are [Haunted]\n• 250: 8% increased [SkillSpeed|Skill Speed]\n• 400: [Intimidate] enemies in your [Presence] on kill\n• 600: Gain 5% increased [Critical|Critical Hit] chance per second up to 40%, resetting when you [Critical|Critically Hit]\n• 800: 50% increased [OpeningBlow|Opening Blow] Threshold\n• 1000: [CullingStrike|Culling Strike] against [Rarity|Unique] Enemies, with 100% increased [CullingStrike|Culling Strike] Threshold",
+        "de": "Durch Amok werdet Ihr umso stärker, je mehr Monster Ihr in einem Gebiet tötet, wodurch Ihr die unten aufgeführten Meilenstein-Boni freischaltet.\n\nMeilenstein-Belohnungen sind innerhalb jedes Gebiets dauerhaft. Wenn Ihr 8 Sekunden lang keinen Gegner tötet, wird Eure Amok-Serie auf den höchsten Meilenstein zurückgesetzt, den Ihr erreicht habt.\n\nMeilensteine:\n• 25: 15% mehr [Evasion|Ausweichen] und [Energieschild|Energieschild]\n• 60: Erhaltet 20 [ReapersTouch|Berührung des Todes] (einmal pro Gebiet)\n• 100: Erhaltet 5 Leben bei [OpeningBlow|Eröffnungsschlag]\n• 150: 30% erhöhter Schaden\n• 200: Gegner in Eurer [Presence|Präsenz] sind für 4 Sekunden [Haunted|geplagt]\n• 250: 8% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit]\n• 350: [Intimidate|Schüchtert] bei Tötung Gegner in Eurer [Presence|Präsenz] ein\n• 450: 10% erhöhte Bewegungsgeschwindigkeit\n• 600: Erhaltet pro Sekunde 5% erhöhte [Critical|kritische Treffer]chance bis zu 40%, die sich zurücksetzt, wenn Ihr einen [Critical|kritischen Treffer] landet\n• 800: 50% erhöhte Schwelle für [OpeningBlow|Erstschlag]\n• 1000: [CullingStrike|Todesstoß] gegen [Rarity|einzigartige] Gegner, mit 100% erhöhter Schwelle für [CullingStrike|Todesstoß]"
       }
     },
     {
@@ -1175,6 +1912,50 @@
       }
     },
     {
+      "id": "Leech",
+      "term": {
+        "en": "Leech",
+        "de": "Raub"
+      },
+      "description": {
+        "en": "Leech recovers an amount of [LifeLeech|Life], [ManaLeech|Mana], [EnergyShieldLeech|Energy Shield], or [RageLeech|Rage] over one second, usually as a result of [Hit|Hitting] an enemy and based on the damage of the [Hit].\n\nOnly one instance of Leech for each resource can provide recovery at a time.",
+        "de": "Raub kann [LifeLeech|Leben], [ManaLeech|Mana], [EnergyShieldLeech|Energieschild] oder [RageLeech|Rausch] über die Zeitspanne einer Sekunde wiederherstellen, in der Regel als Folge eines [Hit|Treffers] eines Gegners und basierend auf dem Schaden des [Hit|Treffers].\n\nZeitgleich kann man nur von einer Instanz eines Raubs jeder Ressource profitieren."
+      }
+    },
+    {
+      "id": "LichSkeletalBuff",
+      "term": {
+        "en": "Umbral Souls",
+        "de": "Dunkelseelen"
+      },
+      "description": {
+        "en": "Umbral Souls grant varying [Buff|Buffs] depending on the kind of Skeletal [Minion] being replaced, as follows -\n\nUmbral Souls from:\n• Skeletal Warriors grant 10% increased [Block] chance.\n• Skeletal Snipers grant +25% [Surpassing] chance to [Pierce|Pierce] a target.\n• Skeletal Clerics grant 15% increased maximum Energy Shield.\n• Skeletal Arsonists grant 20% increased [Ignite|Ignite] [BuffMagnitude|Magnitude].\n• Skeletal Storm Mages grant 20% increased Mana Regeneration Rate.\n• Skeletal Frost Mages grant 10% of Damage [Gain|Gained] as Extra [Cold] Damage.\n• Skeletal Brutes grant 25% increased [Immobilised|Immobilisation] buildup.\n• Skeletal Reavers grant 20% increased [Impale] [BuffMagnitude|Magnitude].",
+        "de": "Dunkelseelen gewähren abhängig von der Art der Skelett[Minion|kreatur], die ersetzt wird, verschiedene [Buff|Stärkungen] und sind wie folgt:\n\nDunkelseelen von:\n• Skelettkriegern gewähren 10% erhöhte [Block|Block]chance.\n• Skelett-Scharfschützen gewähren 25% [Surpassing|übertreffende] Chance auf [Pierce|Durchbohren].\n• Skelettkleriker gewähren 15% erhöhten maximalen Energieschild.\n• Skelett-Brandstifter gewähren 20% erhöhte [BuffMagnitude|Magnitude] von [Ignite|Entzünden].\n• Skelett-Sturmmagier gewähren 20% erhöhte Manaregenerations-Rate.\n• Skelett-Frostmagier [Gain|verursachen] 10% des Schadens als extra [Cold|Kälte]schaden.\n• Skelettschläger gewähren 25% erhöhten [Immobilised|Immobilisierungs]aufbau.\n• Skelettschnitter gewähren 20% erhöhte [BuffMagnitude|Magnitude] von [Impale|Aufspießen]."
+      }
+    },
+    {
+      "id": "LifeLeech",
+      "term": {
+        "en": "Life Leech",
+        "de": "Lebensraub"
+      },
+      "description": {
+        "en": "When you deal damage with a [Hit], Life Leech causes you to recover an amount of Life to a percentage of the damage dealt, over a period of one second.\n\nHits that deal more than 40,000 total damage are treated as though they only dealt 40,000 damage for this calculation. If this damage is of multiple [DamageTypes|Damage Types], the ratios between them will stay the same.\n\nMonsters have Leech Resistance that increases with monster level, reducing how much you recover from Leech from [Hit|Hits] against them.\n\nYou can only recover from a single instance of Life Leech at a time, and all Life Leech is removed when Life is filled.",
+        "de": "Wenn Ihr mit einem [Hit|Treffer] Schaden verursacht, stellt Ihr durch Lebensraub Leben wieder her, welches einem Prozentsatz des von Euch verursachten Schadens entspricht, über die Zeitspanne einer Sekunde.\n\nTreffer, die mehr als insgesamt 40.000 Schaden verursachen, werden für diese Rechnung gewertet, als hätten sie nur 40.000 Schaden verursacht. Wenn dieser Schaden aus verschiedenen [DamageTypes|Schadenstypen] besteht, bleiben die Anteile zwischen ihnen gleich.\n\nMonster haben einen Raub-Widerstand, der sich mit der Stufe des Monsters erhöht und die Wiederherstellung durch Raub durch [Hit|Treffer] gegen sie verringert.\n\nIhr könnt zeitgleich nur von einer Instanz von Lebensraub profitieren und Lebensraub wird entfernt, wenn Euer Leben gefüllt ist."
+      }
+    },
+    {
+      "id": "LifeLoss",
+      "term": {
+        "en": "Life Loss",
+        "de": "Lebensverlust"
+      },
+      "description": {
+        "en": "While taking damage can cause you to lose life, effects which directly cause you to lose life are not damage, and can't be mitigated or absorbed by [EnergyShield|Energy Shield]. Life Loss can still kill you.\n\nEffects which occur when you lose life will occur when you lose life for any reason, whether that is from taking damage or not.",
+        "de": "Zwar kann erlittener von Schaden dazu führen, dass man Lebenspunkte verliert, doch Effekte, die direkt zum Verlust von Leben führen, gelten nicht als Schaden und können daher nicht durch [EnergyShield|Energieschild] gemindert oder absorbiert werden. Der Lebensverlust kann Euch dennoch töten.\n\nEffekte, die beim Verlust von Leben eintreten, werden immer dann ausgelöst, wenn Ihr aus irgendeinem Grund Leben verliert – unabhängig davon, ob dies durch erlittenen Schaden geschieht oder nicht."
+      }
+    },
+    {
       "id": "Lightning",
       "term": {
         "en": "Lightning Damage",
@@ -1183,6 +1964,17 @@
       "description": {
         "en": "Lightning damage is one of the five [DamageTypes|Damage Types]. It is reduced by [Resistances|Lightning Resistance]. Lightning hits have a chance to [Shock] based on how much Lightning damage is dealt.",
         "de": "Blitzschaden ist einer der fünf [DamageTypes|Schadenstypen]. Er wird durch [Resistances|Blitzwiderstand] verringert. Blitztreffer haben eine Chance auf [Shock|Schock], je nachdem, wie viel Blitzschaden sie verursachen."
+      }
+    },
+    {
+      "id": "LightRadius",
+      "term": {
+        "en": "Light Radius",
+        "de": "Lichtradius"
+      },
+      "description": {
+        "en": "Your Light Radius determines the distance from your character which will be illuminated in dark areas, and the radius within which terrain and points of interest are revealed on the map.",
+        "de": "Euer Lichtradius bestimmt die Entfernung von Eurem Charakter, die in dunklen Gebieten beleuchtet wird, und den Radius, in dem Gelände und interessante Punkte auf der Karte sichtbar werden."
       }
     },
     {
@@ -1230,6 +2022,17 @@
       }
     },
     {
+      "id": "LowEnergyShield",
+      "term": {
+        "en": "Low Energy Shield",
+        "de": "Niedriger Energieschild"
+      },
+      "description": {
+        "en": "You are on Low Energy Shield if you have 35% of your Maximum Energy Shield or less.",
+        "de": "Ihr seid bei niedrigem Energieschild, wenn Ihr über 35% oder weniger Eures maximalen Energieschilds verfügt."
+      }
+    },
+    {
       "id": "LowLife",
       "term": {
         "en": "Low Life",
@@ -1238,6 +2041,28 @@
       "description": {
         "en": "A player or monster is on Low Life if it has 35% of its Maximum Life or less.",
         "de": "Ein Spieler oder Monster ist bei niedrigem Leben, wenn er bzw. es über 35% oder weniger seines maximalen Lebens verfügt."
+      }
+    },
+    {
+      "id": "LowMana",
+      "term": {
+        "en": "Low Mana",
+        "de": "Niedriges Mana"
+      },
+      "description": {
+        "en": "You are on Low Mana if you have 35% of your Maximum Mana or less.",
+        "de": "Ihr seid bei niedrigem Mana, wenn Ihr über 35% oder weniger Eures maximalen Manas verfügt."
+      }
+    },
+    {
+      "id": "Lucky",
+      "term": {
+        "en": "Lucky",
+        "de": "Günstig"
+      },
+      "description": {
+        "en": "Lucky things are rolled twice and the better result used.",
+        "de": "Günstig bedeutet, dass ein Ergebnis zweimal gewürfelt und das beste Ergebnis beibehalten wird."
       }
     },
     {
@@ -1274,6 +2099,17 @@
       }
     },
     {
+      "id": "ManaLeech",
+      "term": {
+        "en": "Mana Leech",
+        "de": "Manaraub"
+      },
+      "description": {
+        "en": "When you deal damage with a [Hit], Mana Leech causes you to recover an amount of Mana to a percentage of the damage dealt, over a period of one second.\n\nHits that deal more than 40,000 total damage are treated as though they only dealt 40,000 damage for this calculation. If this damage is of multiple [DamageTypes|Damage Types], the ratios between them will stay the same.\n\nMonsters have Leech Resistance that increases with monster level, reducing how much you recover from Leech from [Hit|Hits] against them.\n\nYou can only recover from a single instance of Mana Leech at a time, and all Mana Leech is removed when Mana is filled.",
+        "de": "Wenn Ihr mit einem [Hit|Treffer] Schaden verursacht, stellt Ihr durch Manaraub Mana wieder her, welches einem Prozentsatz des von Euch verursachten Schadens entspricht, über die Zeitspanne einer Sekunde.\n\nTreffer, die mehr als insgesamt 40.000 Schaden verursachen, werden für diese Rechnung gewertet, als hätten sie nur 40.000 Schaden verursacht. Wenn dieser Schaden aus verschiedenen [DamageTypes|Schadenstypen] besteht, bleiben die Anteile zwischen ihnen gleich.\n\nMonster haben einen Raub-Widerstand, der sich mit der Stufe des Monsters erhöht und die Wiederherstellung durch Raub durch [Hit|Treffer] gegen sie verringert.\n\nIhr könnt zeitgleich nur von einer Instanz von Manaraub profitieren und Manaraub wird entfernt, wenn Euer Mana gefüllt ist."
+      }
+    },
+    {
       "id": "Mark",
       "term": {
         "en": "Mark",
@@ -1307,6 +2143,17 @@
       }
     },
     {
+      "id": "MasterGladiator",
+      "term": {
+        "en": "Master of the Arena",
+        "de": "Meister der Arena"
+      },
+      "description": {
+        "en": "Master of the Arena is a [Buff] gained by having both [SandGladiator|Champion of Sarn] and [BloodGladiator|Champion of Theopolis], removing both.\n\nWhile you are a Master of the Arena; [Bleeding] you inflict deals Damage 15% faster, [SkillSpeed|Skill Speed] is increased by 15% and your [Armour] and [Evasion|Evasion Rating] is increased by 30%.\n\nYou cannot gain [SandGladiator|Champion of Sarn] or [BloodGladiator|Champion of Theopolis] while this [Buff] is active.",
+        "de": "Meister der Arena ist eine [Buff|Stärkung], die man erhält, wenn man sowohl [SandGladiator|Champion von Sarn] als auch [BloodGladiator|Champion von Theopolis] hat, und entfernt diese.\n\nWährend Ihr ein Meister der Arena seid, verursacht [Bleeding|Bluten], das Ihr verursacht, den Schaden 15% schneller, Eure [SkillSpeed|Fertigkeitengeschwindigkeit] ist um 15% erhöht und Eure [Armour|Rüstung] und Euer [Evasion|Ausweichwert] sind um 30% erhöht.\n\nIhr könnt weder [SandGladiator|Champion von Sarn] noch [BloodGladiator|Champion von Theopolis] erhalten, solange diese [Buff|Stärkung] aktiv ist."
+      }
+    },
+    {
       "id": "MaximumResistances",
       "term": {
         "en": "Maximum Resistances",
@@ -1326,6 +2173,17 @@
       "description": {
         "en": "Melee [Attack|Attacks] are those that directly hit with a melee [Strike] or a [Slam], dealing Melee damage. Melee attacks usually scale from Weapon or Unarmed damage.\n\nAny [Projectile|Projectiles] these attacks create do not count as Melee damage.",
         "de": "Nahkampf[Attack|angriffe] sind solche, die direkt mit einem Nahkampf[Strike|schlag] oder einem [Slam|Hieb] treffen und Nahkampfschaden verursachen. Nahkampfangriffe skalieren in der Regel mit Waffenschaden oder mit unbewaffnetem Schaden.\n\nAlle [Projectile|Projektile], die diese Angriffe erzeugen, zählen nicht als Nahkampfschaden."
+      }
+    },
+    {
+      "id": "MeleeSplash",
+      "term": {
+        "en": "Splash Damage",
+        "de": "Streuschaden"
+      },
+      "description": {
+        "en": "[Strike] Skills can be made to deal Splash damage when hitting an enemy, causing an additional [Hit] to other enemies around the one hit by the [Strike].\n\nThe base radius of Splash damage is 1.5 metres.",
+        "de": "[Strike|Schlag]-Fertigkeiten können Streuschaden verursachen, wenn ein Gegner getroffen wird, was zusätzliche [Hit|Treffer] gegen andere nahegelegene Gegner im Umkreis des Gegners, der von dem [Strike|Schlag] getroffen wurde, ermöglicht.\n\nDer standardmäßige Radius von Streuschaden beträgt 1.5 Meter."
       }
     },
     {
@@ -1362,6 +2220,17 @@
       }
     },
     {
+      "id": "MoltenFissure",
+      "term": {
+        "en": "Molten Fissures",
+        "de": "Geschmolzene Spalten"
+      },
+      "description": {
+        "en": "Molten Fissures are long-lasting fissures created by some [Slam|Slams] that can themselves be [Slam|Slammed] to create [Aftershock|Aftershocks].\n\nHitting a Molten Fissure with a [Slam] other than another Molten Fissure causes an [Aftershock] to propagate along its length, dealing the Fissure's damage again to enemies standing on it. This [Aftershock] will also spread to other intersecting Molten Fissures. Each Molten Fissure can [Aftershock] no more than once every 0.5 seconds.",
+        "de": "Geschmolzene Spalten sind langanhaltende Spalten, die durch manche [Slam|Hiebe] erzeugt werden, die selbst nochmals von einem [Slam|Hieb] getroffen werden können, um [Aftershock|Nachbeben] zu erzeugen.\n\nWird eine geschmolzene Spalte mit einem [Slam|Hieb] getroffen, der kein weiterer [Slam|Hieb] auf eine geschmolzene Spalte ist, breitet sich entlang ihrer Länge ein [Aftershock|Nachbeben] aus, was Gegnern, die darauf stehen, nochmals den Schaden durch die Spalte erleiden lässt. Dieses [Aftershock|Nachbeben] beitet sich ebenfalls auf geschmolzene Spalten aus, die miteinander überlappen. Jede geschmolzene Spalte kann ein [Aftershock|Nachbeben] nicht öfter als einmal pro 0,5 Sekunden auslösen."
+      }
+    },
+    {
       "id": "MonsterCategory",
       "term": {
         "en": "Monster Category",
@@ -1384,6 +2253,61 @@
       }
     },
     {
+      "id": "MountainsTeachings",
+      "term": {
+        "en": "Mountain's Teachings",
+        "de": "Lehren des Berges"
+      },
+      "description": {
+        "en": "While you have any amount of Mountain's Teachings:\n• [Attack|Attacks] you use yourself and [Attack|Attacks] granted by this Ascendancy Class deal 15% more damage\n• Enemy [Hit|Hits] you take that would deal damage less than or equal to 30% of your maximum Life (after mitigation such as [Armour] and [Resistances], but before other modifiers to damage taken) deal 40% less damage\n• You have 50% more [StunThreshold|Stun Threshold]\n\nAll Mountain's Teachings are lost if you go 20 seconds without gaining any.",
+        "de": "Während Ihr eine beliebige Anzahl von Lehren des Berges habt:\n• [Attack|Angriffe], die Ihr selbst benutzt und [Attack|Angriffe], die durch diese Aszendenzklasse gewährt werden, verursachen 15% mehr Schaden\n• [Hit|Treffer] von Gegnern, die Ihr erleidet und die Schaden verursachen, der 30% Eures maximalen Lebens oder weniger beträgt (nach Schadensminderung durch [Armour|Rüstung] und [Resistances|Widerstände], aber vor anderen Modifikatoren zu erlittenem Schaden) verursachen 40% weniger Schaden\n• Ihr habt 50% mehr [StunThreshold|Betäubungsschwelle]\n\nAlle Lehren des Berges gehen verloren, wenn Ihr 20 Sekunden lang keine weiteren erhaltet."
+      }
+    },
+    {
+      "id": "NatureArchon",
+      "term": {
+        "en": "Nature's Archon",
+        "de": "Naturarchon"
+      },
+      "description": {
+        "en": "Nature's Archon is a type of [Archon] [Buff]. It grants:\n• 25% more Damage with [Plant] Skills\n• [Plant|Plants] have a 100% chance to immediately [Plant|Overgrow]\n• 200% more Skill Effect Duration of [Plant] Skills\n• [Plant] Skills have +2 to [Limit]",
+        "de": "Naturarchon ist ein Typ von [Archon|Archon]-[Buff|Stärkung]. Er gewährt:\n• 25% mehr Schaden mit [Plant|Pflanzen]-Fertigkeiten\n• [Plant|Pflanzen] haben 100% Chance, sofort zu [Plant|überwachsen]\n• 200% mehr Fertigkeitseffektdauer von [Plant|Pflanzen]-Fertigkeiten\n• [Plant|Pflanzen]-Fertigkeiten haben +2 zum [Limit|Maximum]"
+      }
+    },
+    {
+      "id": "NecroticPoison",
+      "term": {
+        "en": "Necrotic Poison",
+        "de": "Nekrotisches Gift"
+      },
+      "description": {
+        "en": "Necrotic Poison behaves identically to regular [Poison], except that Necrotic Poison does not count towards the maximum number of [Poison|Poisons] that can affect a target. This means that any number of Necrotic Poisons can affect a target at the same time, in addition to regular Poisons. Necrotic Poison also cannot be [AilmentSpread|Spread].\n\nA target can only be affected by a single Necrotic Poison from gas clouds at a time.",
+        "de": "Nekrotisches Gift verhält sich identisch zu regulärem [Poison|Gift], mit dem Unterschied, dass nekrotisches Gift nicht auf die maximale Anzahl von [Poison|Giften] angerechnet wird, die gleichzeitig auf ein Ziel angewendet werden können. Das bedeutet, dass auf ein Ziel – zusätzlich zum normalen Gift – eine beliebige Anzahl von nekrotischen Giften gleichzeitig angewendet werden kann. Nekrotisches Gift kann auch nicht [AilmentSpread|übertragen] werden.\n\nEin Ziel kann gleichzeitig nur von einem einzigen nekrotischen Gift von Gaswolken betroffen sein."
+      }
+    },
+    {
+      "id": "Neurotoxin",
+      "term": {
+        "en": "Neurotoxin",
+        "de": "Nervengift"
+      },
+      "description": {
+        "en": "Certain effects allow [Chaos] damage from [Hit|Hits] to inflict Neurotoxin. Neurotoxin accumulates until it reaches 100%, then [Immobilised|Immobilises] the target for 5 seconds, preventing them from moving or acting. Players instead have their movement speed [Slow|Slowed] by 70% and cannot act for 3 seconds. In all cases, the target also takes 20% increased [Chaos] damage for the duration.\n\nThe base [BuffMagnitude|Magnitude] of Neurotoxin is 1% for every 5% of the target's [AilmentThreshold|Ailment Threshold] dealt as [Chaos] damage. Neurotoxin from multiple [Hit|Hits] stacks, but all accumulated Neurotoxin on a target is lost if they do not gain any for 8 seconds.\n\nA target that accumulates 100% Neurotoxin while already [Immobilised] will maintain 100% Neurotoxin until they gain more while no longer [Immobilised].\n\nTargets are immune to Neurotoxin for 12 seconds after its effects end.",
+        "de": "Bestimmte Effekte ermöglichen es, durch [Hit|Treffer] mit [Chaos|Chaos]schaden Nervengift zu verursachen. Nervengift wird aufgebaut, bis es 100% erreicht, wonach es das Ziel für 5 Sekunden [Immobilised|immobilisiert], wodurch es sich weder bewegen noch Aktionen durchführen kann. Bei Spielern wird stattdessen die Bewegungsgeschwindigkeit um 70% für 3 Sekunden [Slow|verlangsamt].\n\nIn allen Fallen erleidet das Ziel für die Dauer 20% erhöhten [Chaos|Chaos]schaden.\n\nDie Basis[BuffMagnitude|magnitude] von Nervengift beträgt 1% pro 5% der [AilmentThreshold|Schwelle für Beeinträchtigungen] des Ziels, die als [Chaos|Chaos]schaden verursacht wurde. Nervengift von mehreren [Hit|Treffern] stapeln sich, allerdings geht das gesamte auf einem Ziel angesammelte Nerverngift verloren, wenn dieses 8 Sekunden lang keinen neuen Stapel erhält.\n\nEin Ziel, dass 100% Nervengift anhäuft, während es bereits [Immobilised|immobilisiert] ist, wird 100% Nervengift beibehalten. Sobald das Ziel nicht mehr [Immobilised|immobilisiert] ist, kann es mehr erhalten.\n\nZiele sind nach Ablauf des Effekts 12 Sekunden lang immun gegen das Nervengift."
+      }
+    },
+    {
+      "id": "NonDamagingAilments",
+      "term": {
+        "en": "Non-Damaging Ailments",
+        "de": "Nicht schädigende Beeinträchtigungen"
+      },
+      "description": {
+        "en": "[Ailments] that do not deal damage are [Chill], [Freeze], [Shock], and [Electrocute].",
+        "de": "[Ailments|Beeinträchtigungen], die keinen Schaden verursachen, sind [Chill|Unterkühlen], [Freeze|Einfrieren], [Shock|Schock] und [Electrocute|Elektrisieren]."
+      }
+    },
+    {
       "id": "Nova",
       "term": {
         "en": "Nova Skills",
@@ -1392,6 +2316,17 @@
       "description": {
         "en": "Nova Skills take effect in a circular area around their user.",
         "de": "Nova- Fertigkeiten wirken in einem kreisförmigen Bereich um ihren Anwender herum."
+      }
+    },
+    {
+      "id": "Offering",
+      "term": {
+        "en": "Offering Skills",
+        "de": "Opfer-Fertigkeiten"
+      },
+      "description": {
+        "en": "Offering Skills target an active Skeleton [Minion] to create an Offering Spike. Offering Spikes grant various [Buff|Buffs] to you or your [Minion|Minions], and can even directly damage Enemies. Offering Skills are themselves damageable [Minion|Minions] and their [Buff|Buffs] are lost if they die.",
+        "de": "Opfer-Fertigkeiten zielen auf eine aktive Skelett-[Minion|Kreatur], um einen Opferstachel zu erzeugen. Opferstachel gewähren Euch oder Euren [Minion|Kreaturen] verschiedene [Buff|Stärkungen] und können sogar bei Gegnern direkten Schaden verursachen. Opfer-Fertigkeiten sind selbst [Minion|Kreaturen], die Schaden erleiden können und ihre [Buff|Stärkungen] gehen verloren, wenn sie sterben."
       }
     },
     {
@@ -1406,6 +2341,17 @@
       }
     },
     {
+      "id": "OilGround",
+      "term": {
+        "en": "Oil Ground",
+        "de": "Öliger Boden"
+      },
+      "description": {
+        "en": "Enemies standing in Oil Ground have their movement speed [Slow|Slowed] and are inflicted with [Exposure].\n\n[Ignite|Ignited] enemies, [IgnitedGround|Ignited Ground], or [Detonator] Skills that touch the Oil cause it to catch fire, [Ignite|Igniting] enemies instead of [Slow|Slowing] them, but still inflicting the [Exposure].",
+        "de": "Gegner, die auf Öligem Boden stehen, haben eine [Slow|verlangsamte] Bewegungsgeschwindigkeit und erleiden eine [Exposure|Anfälligkeit].\n\n[Ignite|Entzündete] Gegner, [IgnitedGround|entzündeter Boden] oder [Detonator|Detonations]-Fertigkeiten, die das Öl berühren, lassen es Feuer fangen, [Ignite|entzünden] Gegner statt sie zu [Slow|verlangsamen], aber verursachen dennoch die [Exposure|Anfälligkeit]."
+      }
+    },
+    {
       "id": "One-Handed",
       "term": {
         "en": "One-Handed",
@@ -1417,6 +2363,39 @@
       }
     },
     {
+      "id": "Onslaught",
+      "term": {
+        "en": "Onslaught",
+        "de": "Ansturm"
+      },
+      "description": {
+        "en": "Onslaught grants 20% increased [SkillSpeed|Skill Speed] and 10% increased movement speed.\nUnless specified, Onslaught lasts 4 seconds.",
+        "de": "Ansturm gewährt 20% erhöhtes [SkillSpeed|Fertigkeitengeschwindigkeit] und 10% erhöhte Bewegungsgeschwindigkeit. Ansturm hält 4 Sekunden an, sofern nicht anders angegeben."
+      }
+    },
+    {
+      "id": "OpeningBlow",
+      "term": {
+        "en": "Opening Blows",
+        "de": "Eröffnungsschläge"
+      },
+      "description": {
+        "en": "A [Hit|Hit] is considered an Opening Blow if the enemy hit is above a certain life threshold (before the damage of the [Hit] is applied). For Normal Enemies this threshold is at 65% or higher, Magic enemies at 80%, Rare at 90% and Unique at 95%.",
+        "de": "Ein [Hit|Treffer] zählt als Eröffnungsschlag, wenn sich der getroffene Gegner über einer bestimmten Lebensschwelle befindet (bevor der Schaden des [Hit|Treffers] angewendet wird). Bei normalen Gegnern beträgt diese Schwelle 65% oder höher, bei magischen Gegnern 80% und bei einzigartigen Gegnern 95%."
+      }
+    },
+    {
+      "id": "OraclePaths",
+      "term": {
+        "en": "Paths Not Taken",
+        "de": "Nicht gewählte Pfade"
+      },
+      "description": {
+        "en": "You see what is and what might have been. Reveal a suite of Oracle-only passive tree nodes after Ascending as an Oracle.\n\nOn taking The Unseen Path Ascendancy Notable, gain the ability to allocate these nodes.",
+        "de": "Ihr seht das, was ist und was hätte sein können. Enthüllt eine Auswahl an Knotenpunkten des Fertigkeitenbaums ausschließlich für das Orakel, nachdem Ihr Eure Aszendenz zu einem Orakel vollzogen habt.\n\nWenn Ihr die Aszendenzpassive 'Der ungesehene Weg' wählt, erhaltet die Fähigkeit, diese Knotenpunkte zu vergeben."
+      }
+    },
+    {
       "id": "Orb",
       "term": {
         "en": "Orb Skills",
@@ -1425,6 +2404,39 @@
       "description": {
         "en": "Orb Skills create lasting effects at a location which damage enemies in an area around them.",
         "de": "Sphären-Fertigkeiten erzeugen an einem Ort dauerhafte Effekte, die an Gegnern in einem Bereich um sich herum Schaden verursachen."
+      }
+    },
+    {
+      "id": "Ordnance",
+      "term": {
+        "en": "Ordnance",
+        "de": "Nachschub"
+      },
+      "description": {
+        "en": "Ordnance can be used to bypass the cooldown of [Grenade] and [Trap] Skills.\n\nMaximum of 3 Ordnance.",
+        "de": "Nachschub kann verwendet werden, um die Abklingzeit von [Grenade|Granaten]- und [Trap|Fallen]-Fertigkeiten zu umgehen.\n\nMaximal 3 Nachschübe."
+      }
+    },
+    {
+      "id": "Overflow",
+      "term": {
+        "en": "Overflow",
+        "de": "Überfüllen"
+      },
+      "description": {
+        "en": "Recovery which Overflows its maximum can be recovered up to 1.5 times that maximum.",
+        "de": "Wiederherstellung, die über ihr Maximum hinaus überfüllt, kann bis zum 1,5-fachen dieses Maximums wiederherstellen."
+      }
+    },
+    {
+      "id": "Overkill",
+      "term": {
+        "en": "Overkill",
+        "de": "Überzähliger Schaden"
+      },
+      "description": {
+        "en": "Overkill damage is any damage from a [Hit] in excess of the enemy's remaining Life when it is killed.",
+        "de": "Überzähliger Schaden ist jeder Schaden eines [Hit|Treffers], der das Leben des Gegners übersteigt."
       }
     },
     {
@@ -1472,6 +2484,17 @@
       }
     },
     {
+      "id": "PerfectTiming",
+      "term": {
+        "en": "Perfect Timing",
+        "de": "Idealer Zeitpunkt"
+      },
+      "description": {
+        "en": "Certain [Channelling] skills have extra effects and benefits if released within a certain timing window while using the skill.\nCertain support gems and items can modify the duration of that timing window.",
+        "de": "Bestimmte [Channelling|Kanalisierungs]-Fertigkeiten haben zusätzliche Effekte und Vorteile, wenn sie innerhalb eines bestimmten Zeitfensters entfesselt werden, während die Fertigkeit verwendet wird.\nBestimmte Unterstützungsgemmen und Gegenstände können die Dauer dieses Zeitfensters verändern."
+      }
+    },
+    {
       "id": "Persistent",
       "term": {
         "en": "Persistent Skills",
@@ -1480,6 +2503,17 @@
       "description": {
         "en": "Persistent Skills are toggled in the Skills Panel instead of being used normally and often need to [Reservation|Reserve] [Spirit] in order to be activated.",
         "de": "Dauerhafte Fertigkeiten werden in der Fertigkeitenübersicht ein- und ausgeschaltet, anstatt normal verwendet zu werden. Oft [Reservation|reservieren] sie [Spirit|Wille], damit sie aktiviert werden."
+      }
+    },
+    {
+      "id": "PhasedForm",
+      "term": {
+        "en": "Phased Form",
+        "de": "Phasenform"
+      },
+      "description": {
+        "en": "Phased Form is a notable Ascendancy Passive Skill granted by Chronomancer granting the following stats:\n\nTake 30% less Damage.\n4 seconds after being Damaged by an Enemy Hit, take Damage equal to 30% of that Hit's Damage.",
+        "de": "Phasenform ist eine bedeutende Aszendenzfertigkeit der Chronomantin, die folgende Werte gewährt:\n\nErhaltet 30% weniger Schaden.\n4 Sekunden nachdem von einem gegnerischen Treffer Schaden erlitten wurde, erhaltet Ihr Schaden in Höhe von 30% des Schadens dieses Treffers."
       }
     },
     {
@@ -1527,6 +2561,17 @@
       }
     },
     {
+      "id": "PlayerPossessed",
+      "term": {
+        "en": "Possessed",
+        "de": "Besessen"
+      },
+      "description": {
+        "en": "Players possessed by Spirits of the Azmeri gain powerful buffs depending on what Spirit Animal has possessed them. Spiritual beasts will occasionally be summoned to aid the player. Players can only be possessed by one Spirit at a time.\n\nEach Spirit Animal has a different special [Buff]:\n[SpiritOfTheOwlPossessedPlayer|Spirit Of The Owl]\n[SpiritOfTheSerpentPossessedPlayer|Spirit Of The Serpent]\n[SpiritOfThePrimatePossessedPlayer|Spirit Of The Primate]\n[SpiritOfTheBearPossessedPlayer|Spirit Of The Bear]\n[SpiritOfTheBoarPossessedPlayer|Spirit Of The Boar]\n[SpiritOfTheOxPossessedPlayer|Spirit Of The Ox]\n[SpiritOfTheWolfPossessedPlayer|Spirit Of The Wolf]\n[SpiritOfTheStagPossessedPlayer|Spirit Of The Stag]\n[SpiritOfTheCatPossessedPlayer|Spirit Of The Cat]",
+        "de": "Spieler, die von Geistern der Azmeri besessen sind, erhalten mächtige Stärkungen, je nachdem, welches Geisttier von ihnen Besitz ergriffen hat. Gelegentlich werden Geisttiere beschworen, um den Spieler zu unterstützen. Ein Spieler kann immer nur von einem Geist besessen sein.\n\nJedes Geisttier hat eine andere besondere [Buff|Stärkung]:\n[SpiritOfTheOwlPossessedPlayer|Geist der Eule]\n[SpiritOfTheSerpentPossessedPlayer|Geist der Schlange]\n[SpiritOfThePrimatePossessedPlayer|Geist des Primaten]\n[SpiritOfTheBearPossessedPlayer|Geist des Bären]\n[SpiritOfTheBoarPossessedPlayer|Geist des Ebers]\n[SpiritOfTheOxPossessedPlayer|Geist des Ochsen]\n[SpiritOfTheWolfPossessedPlayer|Geist des Wolfes]\n[SpiritOfTheStagPossessedPlayer|Geist des Hirsches]\n[SpiritOfTheCatPossessedPlayer|Geist der Katze]"
+      }
+    },
+    {
       "id": "Poison",
       "term": {
         "en": "Poison",
@@ -1571,6 +2616,28 @@
       }
     },
     {
+      "id": "PrimedFreeze",
+      "term": {
+        "en": "Primed for Freeze",
+        "de": "Für Einfrierung vorbereitet"
+      },
+      "description": {
+        "en": "Normal enemies are Primed for [Freeze] when they have at least 40% Freeze buildup. Magic enemies are instead Primed at 50% buildup, Rare at 60%, and Unique at 70%.",
+        "de": "Normale Gegner sind für die [Freeze|Einfrierung] vorbereitet, wenn auf ihnen mindestens 40% Einfrierung aufgebaut wurde. Magische Gegner werden stattdessen bei 50% Aufbau, seltene bei 60% und einzigartige bei 70% vorbereitet."
+      }
+    },
+    {
+      "id": "PrimedStun",
+      "term": {
+        "en": "Primed for Stun",
+        "de": "Für Betäubung vorbereitet"
+      },
+      "description": {
+        "en": "Normal enemies are Primed for [Stun] when they have at least 40% Heavy Stun buildup. Magic enemies are instead Primed at 50% buildup, Rare at 60%, and Unique at 70%.",
+        "de": "Normale Gegner sind für die [Stun|Betäubung] vorbereitet, wenn auf ihnen mindestens 40% schwere Betäubung aufgebaut wurde. Magische Gegner werden stattdessen bei 50% Aufbau, seltene bei 60% und einzigartige bei 70% vorbereitet."
+      }
+    },
+    {
       "id": "Projectile",
       "term": {
         "en": "Projectile",
@@ -1579,6 +2646,28 @@
       "description": {
         "en": "A Projectile is a moving [Attack] or [Spell] that usually impacts with targets when it hits them.\n\nWhen a group of multiple Projectiles is fired from the same source at the same time, only one Projectile in the group can hit each target unless otherwise specified.",
         "de": "Ein Projektil ist ein sich bewegender [Attack|Angriff] oder [Spell|Zauber], der normalerweise beim Aufprall ein Ziel trifft.\n\nWenn eine Gruppe von mehreren Projektilen gleichzeitig aus derselben Quelle abgefeuert wird, kann nur ein Projektil der Gruppe jedes Ziel treffen, sofern nicht anders angegeben."
+      }
+    },
+    {
+      "id": "PuppetMaster",
+      "term": {
+        "en": "Puppet Master",
+        "de": "Strippenzieher"
+      },
+      "description": {
+        "en": "Puppet Master is a stacking [Buff] which grants:\n10% increased Skill Speed with Command Skills\n10% reduced Movement Speed Penalty with Command Skills\nMinions deal 10% increased damage with Command Skills\nMinions have 2% increased Movement Speed\nMinions have 3% increased Skill Speed\n\nEach stack has an independent duration of 8 seconds. Maximum 5 stacks.",
+        "de": "Strippenzieher ist eine stapelbare [Buff|Stärkung], die Folgendes gewährt:\n10% erhöhte Fertigkeitengeschwindigkeit mit Befehlsfertigkeiten\n10% verringerter Malus auf die Bewegungsgeschwindigkeit mit Befehlsfertigkeiten\nKreaturen verursachen 10% erhöhten Schaden mit Befehlsfertigkeiten\nKreaturen haben 2% erhöhte Bewegungsgeschwindigkeit\nKreaturen haben 3% erhöhte Fertigkeitengeschwindigkeit\n\nJeder Stapel verfügt über eine unabhängige Dauer von 8 Sekunden. Maximal 5 Stapel."
+      }
+    },
+    {
+      "id": "Quality",
+      "term": {
+        "en": "Quality",
+        "de": "Qualität"
+      },
+      "description": {
+        "en": "Quality grants small bonuses to an item depending on the type of item, up to a default maximum of 20%.\n\n[MartialWeapon|Martial Weapons] gain 1% more [Physical] damage per Quality.\nArmours gain 1% more [Armour], [Evasion], [EnergyShield|Energy Shield] and [Ward|Runic Ward] per Quality.\nRings and Amulets have a number of possible quality types that provide bonuses to specific modifiers on the item.\n[Flask|Flasks] gain 1% more Life and Mana recovery per Quality.\n[Charm|Charms] gain 1% increased duration per Quality.\nSkill Gems or equipment that grant Skills grant a specific bonus to their Skill based on their Quality.",
+        "de": "Qualität gewährt einem Gegenstand kleine Boni, die vom Typ des Gegenstands abhängen, bis zu einem Standardmaximum von 20%.\n\n[MartialWeapon|Kampfwaffen] erhalten pro Qualität 1% mehr [Physical|physischen] Schaden.\nRüstungen erhalten pro Qualität 1% mehr [Armour|Rüstung], [Evasion|Ausweichwert], [EnergyShield|Energieschild] und [Ward|Runenschutz].\nRinge und Amulette haben eine Reihe von möglichen Qualitätstypen, die Boni auf bestimmte Modifikatoren des Gegenstands gewähren.\n[Flask|Fläschchen] erhalten pro Qualität 1% mehr Lebens- und Manawiederherstellung.\n[Charm|Phiolen] erhalten 1% erhöhte Dauer pro Qualität.\nFertigkeitengemmen oder Ausrüstung, die Fertigkeiten gewährt, erhalten basierend auf ihrer Qualität jeweils einen spezifischen Bonus."
       }
     },
     {
@@ -1604,6 +2693,17 @@
       }
     },
     {
+      "id": "RageLeech",
+      "term": {
+        "en": "Rage Leech",
+        "de": "Rauschraub"
+      },
+      "description": {
+        "en": "When you deal damage with a [Hit], [Rage] Leech causes you to recover an amount of [Rage] to a percentage of the damage dealt, over a period of one second.\n\nHits that deal more than 40,000 total damage are treated as though they only dealt 40,000 damage for this calculation. If this damage is of multiple [DamageTypes|Damage Types], the ratios between them will stay the same.\n\nMonsters have Leech Resistance that increases with monster level, reducing how much you recover from Leech from [Hit|Hits] against them.\n\nYou can only recover from a single instance of [Rage] Leech at a time, and all [Rage] Leech is removed when [Rage] is filled.",
+        "de": "Wenn Ihr mit einem [Hit|Treffer] Schaden verursacht, stellt Ihr durch [Rage|Rausch]raub [Rage|Rausch] wieder her, welcher einem Prozentsatz des von Euch verursachten Schadens entspricht, über die Zeitspanne einer Sekunde.\n\nTreffer, die mehr als insgesamt 40.000 Schaden verursachen, werden für diese Rechnung gewertet, als hätten sie nur 40.000 Schaden verursacht. Wenn dieser Schaden aus verschiedenen [DamageTypes|Schadenstypen] besteht, bleiben die Anteile zwischen ihnen gleich.\n\nMonster haben einen Raub-Widerstand, der sich mit der Stufe des Monsters erhöht und die Wiederherstellung durch Raub durch [Hit|Treffer] gegen sie verringert.\n\nIhr könnt zeitgleich nur von einer Instanz von [Rage|Rausch]raub profitieren und [Rage|Rausch]raub wird entfernt, wenn Euer [Rage|Rausch] gefüllt ist."
+      }
+    },
+    {
       "id": "Rarity",
       "term": {
         "en": "Rarity",
@@ -1615,6 +2715,50 @@
       }
     },
     {
+      "id": "Ravenous",
+      "term": {
+        "en": "Ravenous",
+        "de": "Gefräßig"
+      },
+      "description": {
+        "en": "Ravenous is a [Debuff] that causes [Hit|Hits] against the target to have 100% more amount of [LifeLeech|Life Leeched].",
+        "de": "Gefräßig ist eine [Debuff|Schwächung], durch die [Hit|Treffer] gegen das Ziel 100% mehr Menge von [LifeLeech|geraubtem Leben] gewähren."
+      }
+    },
+    {
+      "id": "ReadyStance",
+      "term": {
+        "en": "Ready Stance",
+        "de": "Bereitschaftshaltung"
+      },
+      "description": {
+        "en": "Some [Sword] Skills can be held down to enter a [Channelling|Channelled] Ready Stance after the Skill ends. Many [Sword] Skills have more powerful effects if used while in Ready Stance. Skills may also be able to place you in Blood or Sand Stance, from which specific Skills gain additional benefits. These stances otherwise function identically to, and count as, Ready Stance.\n\nA Skill which could benefit from Blood or Sand Stance will only benefit from a single stance unless [DualWield|Dual Wielding]. If multiple stances could be chosen when not [DualWield|Dual Wielding], [WeaponSets|Weapon Set] 1 will prioritise Blood, and [WeaponSets|Weapon Set] 2 will prioritise Sand.\n\nUsing a Skill normally breaks you out of Ready Stance, but [Warcry|Warcries] and [Mark|Marks] maintain Ready Stance when used.\n\nReady Stance can be [Channelling|Channelled] indefinitely, but you move more slowly while doing so.",
+        "de": "Einige [Sword|Schwert]-Fertigkeiten können gedrückt gehalten werden, um eine [Channelling|kanalisierte] Bereitschaftshaltung einzunehmen, sobald die Fertigkeit endet. Viele [Sword|Schwert]-Fertigkeiten haben mächtige Effekte, wenn sie in der Bereitschaftshaltung benutzt werden. Manche Fertigkeiten können Euch auch in die Blut- oder Sandhaltung versetzen, in der bestimmte Fertigkeiten zusätzliche Vorteile erhalten. Diese Haltungen funktionieren ansonsten identisch wie in der Bereitschaftshaltung und gelten auch als solche.\n\nEine Fertigkeit, die von der [Blood|Blut]- oder [Sand|Sand]-Haltung profitieren könnte, profitiert nur von einer einzigen Haltung, sofern keine [DualWield|beidhändig] geführten Waffen aktiv sind. Wenn mehrere Haltungen ausgewählt werden könnten, wenn keine [DualWield|beidhändig] geführten Waffen aktiv sind, priorisiert [WeaponSets|Waffenset] 1 die [Blood|Blut]-Haltung und [WeaponSets|Waffenset] 2 die [Sand|Sand]-Haltung.\n\nDas Benutzen einer Fertigkeit unterbricht normalerweise die Bereitschaftshaltung, jedoch halten [Warcry|Kriegsschreie] und [Mark|Male] die Bereitschaftshaltung aufrecht.\n\nDie Bereitschaftshaltung kann unendlich [Channelling|kanalisiert] werden, aber der Charakter bewegt sich währenddessen sehr langsam."
+      }
+    },
+    {
+      "id": "ReapersTouch",
+      "term": {
+        "en": "Reaper's Touch",
+        "de": "Berührung des Todes"
+      },
+      "description": {
+        "en": "You can have up to 100 Reaper's Touch.\n\nYou lose 1 Reaper's Touch if able when [Hit|Hitting] a [MonsterRarity|Normal] or [MonsterRarity|Magic] target to give that [Hit] [CullingStrike|Culling Strike] and infinite [CullingStrike|Culling Strike] threshold.\n\nAll Reaper's Touch is lost if you go 10 seconds without gaining any.",
+        "de": "Ihr könnt maximal 100 Berührung des Todes haben.\n\nIhr verliert wenn möglich 1 Berührung des Todes, wenn Ihr ein [MonsterRarity|normales] oder [MonsterRarity|magisches] Ziel [Hit|trefft], wodurch dieser [Hit|Treffer] [CullingStrike|Todesstoß] sowie eine unbegrenzte Schwelle für [CullingStrike|Todesstoß] erhält.\n\nSämtliche Berührung des Todes geht verloren, wenn Ihr 15 Sekunden lang keine weitere erhaltet."
+      }
+    },
+    {
+      "id": "Rearm",
+      "term": {
+        "en": "Rearming Hazards",
+        "de": "Wieder scharfgestellte Gefahren"
+      },
+      "description": {
+        "en": "[Hazard|Hazards] can be made to Rearm after enemies set them off, allowing them to be set off again before they are destroyed.",
+        "de": "[Hazard|Gefahren] können wieder scharfgestellt werden, nachdem sie von Gegnern ausgelöst wurden. Hierdurch können sie ein zweites Mal ausgelöst werden, bevor sie zerstört werden."
+      }
+    },
+    {
       "id": "Recently",
       "term": {
         "en": "Recently",
@@ -1623,6 +2767,28 @@
       "description": {
         "en": "Recently refers to the past 4 seconds.",
         "de": "Kürzlich bezieht sich auf die letzten 4 Sekunden."
+      }
+    },
+    {
+      "id": "Reckoning",
+      "term": {
+        "en": "Reckoning",
+        "de": "Rache"
+      },
+      "description": {
+        "en": "Reckoning is a [Buff] that grants your [Strike|Strikes] [MeleeSplash|Splash Damage] with 20% more area of effect per stack.\n\nLose all stacks of Reckoning when you use a [Strike] Skill.\n\nMaximum 10 stacks of Reckoning.",
+        "de": "Rache ist eine [Buff|Stärkung], die Euren [Strike|Schlägen] [MeleeSplash|Streuschaden] mit 20% mehr Wirkungsbereich pro Stapel gewährt.\n\nVerliert alle Stapel von Rache, wenn Ihr eine [Strike|Schlag]-Fertigkeit benutzt.\n\nMaximal 10 Stapel von Rache."
+      }
+    },
+    {
+      "id": "Recoup",
+      "term": {
+        "en": "Recoup",
+        "de": "Wiedergewinnung"
+      },
+      "description": {
+        "en": "When you take damage from a [Hit], Recoup causes you to recover an amount of the stated resource equal to a percentage of the damage you took over 8 seconds.",
+        "de": "Wenn Ihr durch einen [Hit|Treffer] Schaden erleidet, stellt Ihr durch Wiedergewinnung eine Menge der angegebenen Ressource, die einem Prozentsatz des erlittenen Schadens entspricht, innerhalb von 8 Sekunden wieder her."
       }
     },
     {
@@ -1670,6 +2836,28 @@
       }
     },
     {
+      "id": "Return",
+      "term": {
+        "en": "Returning",
+        "de": "Zurückkehrend"
+      },
+      "description": {
+        "en": "[Projectile|Projectiles] which Return will Return to the entity which originated them after reaching the end of their travel, or on hitting a final target.",
+        "de": "[Projectile|Projektile], die zurückkehren, kehren nach dem Erreichen ihres Endpunkts oder nach dem Auftreffen auf ein finales Ziel zu der Entität zurück, von der sie stammen."
+      }
+    },
+    {
+      "id": "RevealWeakness",
+      "term": {
+        "en": "Revealing Weaknesses",
+        "de": "Schwächen offenlegen"
+      },
+      "description": {
+        "en": "Certain mechanics can Reveal pre-existing [Weakness|Weaknesses], which occupy a total of 45% of the enemy's maximum Life (but in random segments).",
+        "de": "Bestimmte Mechaniken können bereits vorhandene [Weakness|Schwächen] offenlegen, die insgesamt 45% des maximalen Lebens des Gegners ausmachen (jedoch in zufälligen Segmenten)."
+      }
+    },
+    {
       "id": "Reviving",
       "term": {
         "en": "Reviving Minions",
@@ -1678,6 +2866,61 @@
       "description": {
         "en": "Reviving [Minion|Minions] automatically revive when killed, after a short delay.\n\nEach [Minion] that dies adds up to 8 seconds to the Reviving [Minion] timer, proportionately scaled based on how many minions have died since the timer started.\n\nFor example, the 1st [Minion] death starts the timer at 8 seconds, the 2nd [Minion] death adds 4 seconds (8/2), the 3rd [Minion] death adds 2.67 seconds (8/3), and so on, with each addition to the timer capped at the maximum 8 seconds.\n\nReviving [Minion|Minions] will rapidly heal if they have not taken damage for 8 seconds.",
         "de": "Wiederbelebende [Minion|Kreaturen] werden nach einer kurzen Verzögerung automatisch wiederbelebt, wenn sie getötet werden.\n\nJede wiederbelebende [Minion|Kreatur], die stirbt, verlängert den Wiederbelebungs-Timer um 8 Sekunden; diese Zeit wird jedoch um die Anzahl der wiederbelebenden [Minion|Kreaturen] verkürzt, die seit Beginn des Timers gestorben sind.\n\nZum Beispiel startet der erste [Minion|Kreaturen]tod den Timer bei 8 Sekunden, der zweite [Minion|Kreaturen]tod fügt 4 Sekunden hinzu (8/2) und der dritte [Minion|Kreaturen]tod fügt 2.67 Sekunden hinzu (8/3) usw., wobei jede hinzugefügte Zeit zum Timer auf maximal 8 Sekunden gedeckelt ist.\n\nWiederbelebende [Minion|Kreaturen] heilen sich schnell wieder, wenn sie 8 Sekunden lang keinen Schaden erlitten haben."
+      }
+    },
+    {
+      "id": "RivenArmour",
+      "term": {
+        "en": "Riven Armour",
+        "de": "Beschädigte Rüstung"
+      },
+      "description": {
+        "en": "Riven Armour is a [Debuff] inflicted by [Hit|Hits], which stores 5% of the [Premitigation|Pre-mitigation] [Physical] [Hit|Hit damage] of the Hit that inflicts it as its [BuffMagnitude|Magnitude].\n\nThe inflicter's subsequent [Attack] [Hit|Hits] against the target will gain additional unscaleable added [Physical] [Hit|Damage] equal to that magnitude.\n\nRiven Armour has the same duration as [ArmourBreak|Fully Broken Armour], and the duration is refreshed when applied.\n\nEnemies with Riven Armour cannot get their [ArmourBreak|Armour Broken] further.",
+        "de": "Beschädigte Rüstung ist eine [Debuff|Schwächung], die durch [Hit|Treffer] ausgelöst wird, die 5% des [Physical|physischen] [Hit|Trefferschadens] [Premitigation|vor der Schadensminderung] von dem Treffer, der ihn verursacht, als [BuffMagnitude|Magnitude] speichert.\n\nDie nachfolgenden [Attack|Angriffs][Hit|treffer] des Verursachers gegen das Ziel verursachen zusätzlichen, nicht skalierbaren [Physical|physischen] [Hit|Schaden] in Höhe der Magnitude.\n\nBeschädigte Rüstung hat dieselbe Dauer wie [ArmourBreak|vollständig zerbrochene Rüstung], und die Dauer wird bei Anwendung verlängert.\n\nGegner mit beschädigter Rüstung können keinen weiteren [ArmourBreak|Rüstungsbruch] erleiden."
+      }
+    },
+    {
+      "id": "Sacrifice",
+      "term": {
+        "en": "Sacrifice",
+        "de": "Opfern"
+      },
+      "description": {
+        "en": "Sacrificing is loss of a resource (commonly Life, Mana or [EnergyShield|Energy Shield]) that does not count as taking damage. You cannot Sacrifice a resource you do not have. Sacrificing Life cannot reduce you below 1 Life, but Sacrifices you cause on others (such as Sacrificing [Minion] Life) can lead to their death.",
+        "de": "Das Opfern ist der Verlust einer Ressource (in der Regel Leben, Mana oder [EnergyShield|Energieschild]), welches nicht als erlittener Schaden zählt.\nIhr könnt keine Ressource opfern, die Ihr nicht besitzt. Das Opfern von Leben kann Euer eigenes Leben nicht unter 1 senken, aber Opfer, die ihr an anderen verursacht (z. B. das Opfern von [Minion|Kreaturen]leben), können zu deren Tod führen."
+      }
+    },
+    {
+      "id": "SacrificialFlame",
+      "term": {
+        "en": "Sacrificial Flame",
+        "de": "Opferflamme"
+      },
+      "description": {
+        "en": "Maximum 3 Sacrificial Flame. Sacrificial Flame expires if you do not gain any for 12 seconds.",
+        "de": "Maximal 3 Opferflammen. Opferflammen klingen ab, wenn Ihr 12 Sekunden lang keine erhaltet."
+      }
+    },
+    {
+      "id": "SandGladiator",
+      "term": {
+        "en": "Champion of Sarn",
+        "de": "Champion von Sarn"
+      },
+      "description": {
+        "en": "Champion of Sarn is a [Buff] that causes your [SkillSpeed|Skill Speed] to be increased by 10% and increases your [Evasion|Evasion Rating] by 30%.",
+        "de": "Champion von Sarn ist eine [Buff|Stärkung]. Sie erhöht Eure [SkillSpeed|Fertigkeitengeschwindigkeit] um 10% und Euren [Evasion|Ausweichwert] um 30%."
+      }
+    },
+    {
+      "id": "Satiated",
+      "term": {
+        "en": "Satiated",
+        "de": "Sättigung"
+      },
+      "description": {
+        "en": "Satiated is a [Buff] that stacks up to 10 times, lasts 8 seconds and grants:\n[Gain] 2% of Damage as Extra [Physical] Damage\n1% increased maximum Life",
+        "de": "Sättigung ist eine [Buff|Stärkung], die bis zu 10 Mal stapelbar ist, 8 Sekunden lang anhält und Folgendes gewährt:\n[Gain|Verursacht] 2% des Schadens als extra [Physical|physischen] Schaden\n1% erhöhtes maximales Leben"
       }
     },
     {
@@ -1700,6 +2943,17 @@
       "description": {
         "en": "Shades are spectral clones of you. Enemies cannot distinguish between you and your Shades, and will target a Shade as if it were you.\n\nShades cannot move and will not act on their own, but [Ambushing] with a [Melee] [Attack] will cause your Shades to [Echo] that [Attack] if they are in range of a target.\n\nShades have a default duration of 6 seconds (unless killed faster), affected by modifiers to Skill Effect Duration. You have a default Shade [Limit] of 3.\n\nUnlike most lingering effects of Skills, Shades are not tied to the [WeaponSets|Weapon Set] that is active when they are created. They can weapon swap, and their Skills and [Limit] update based on your current active [WeaponSets|Weapon Set].",
         "de": "Schatten sind spektrale Klone von Euch. Gegner können zwischen Euch und Euren Schatten nicht unterscheiden und nehmen einen Schatten ins Visier, als ob er Ihr wärt.\n\nSchatten können sich nicht bewegen und handeln nicht von selbst. Wenn Ihr jedoch einen [Melee|Nahkampf][Attack|angriff] aus dem [Ambushing|Hinterhalt] ausführt, [Echo|echoen] Eure Schatten diesen [Attack|Angriff], wenn sie sich in Reichweite eines Ziels befinden.\n\nSchatten haben standardmäßig eine Dauer von 6 Sekunden (sofern sie nicht früher getötet werden) und werden von Modifikatoren der Fertigkeitseffektdauer beeinflusst. Euer standardmäßiges [Limit|Maximum] an Schatten beträgt 3.\n\nAnders als die meisten anhaltenden Effekte von Fertigkeiten, sind Schatten nicht an das [WeaponSets|Waffenset] gebunden, das aktiv ist, wenn sie erzeugt werden. Man kann einen Waffenwechsel vollziehen, und die Fertigkeiten der Schatten und ihr [Limit|Maximum] werden basierend auf Eurem aktuell aktiven [WeaponSets|Waffenset] aktualisiert."
+      }
+    },
+    {
+      "id": "Shadowcloak",
+      "term": {
+        "en": "Shadowcloak",
+        "de": "Schattenumhang"
+      },
+      "description": {
+        "en": "Shadowcloak is a stacking [Buff] with infinite duration.\n\nEach stack of Shadowcloak causes you to take -1 [Premitigation|Pre-mitigation] [Physical] Damage from [Hit|Hits]. You lose stacks equal to the amount of damage that was Mitigated.",
+        "de": "Schattenumhang ist eine stapelbare [Buff|Stärkung] mit unbegrenzter Dauer.\n\nJeder Stapel von Schattenumhang gewährt Euch [Premitigation|vor der Minderung] -1 [Physical|physischen] Schaden von [Hit|Treffern]. Ihr verliert so viele Stapel, wie der geminderte Schaden beträgt."
       }
     },
     {
@@ -1736,6 +2990,28 @@
       }
     },
     {
+      "id": "ShockedGround",
+      "term": {
+        "en": "Shocked Ground",
+        "de": "Schockender Boden"
+      },
+      "description": {
+        "en": "Shocked Ground [Shock|Shocks] those standing in it, and lasts 6 seconds by default.",
+        "de": "Schockender Boden [Shock|schockt] diejenigen, die darauf stehen und hält standardmäßig 6 Sekunden an."
+      }
+    },
+    {
+      "id": "SkillSpeed",
+      "term": {
+        "en": "Skill Speed",
+        "de": "Fertigkeitengeschwindigkeit"
+      },
+      "description": {
+        "en": "Affects the speed at which all Skills are used. Increases and reductions to Skill Speed stack additively with increases and reductions to [Attack] Speed, [Spell|Cast] Speed, [Warcry] Speed, and similar stats.",
+        "de": "Beeinflusst die Geschwindigkeit, mit der alle Fertigkeiten eingesetzt werden. Erhöhungen und Verringerungen der Fertigkeitengeschwindigkeit stapeln sich additiv mit Erhöhungen und Verringerungen der [Attack|Angriffs]-, [Spell|Zauber]-, [Warcry|Kriegsschrei]-Geschwindigkeit und ähnlichen Werten."
+      }
+    },
+    {
       "id": "Slam",
       "term": {
         "en": "Slams",
@@ -1758,6 +3034,17 @@
       }
     },
     {
+      "id": "SoaringGround",
+      "term": {
+        "en": "Soaring Ground",
+        "de": "Erhebender Boden"
+      },
+      "description": {
+        "en": "Soaring Ground grants 30% increased [Evasion] Rating, 40% increased damage while on Full Life, and [Onslaught] to you or [Allies] standing on it. These effects Linger for 1 second.\n\nSoaring Ground has a 6 second base duration unless otherwise specified.",
+        "de": "Erhebender Boden gewährt Euch oder [Allies|Verbündeten], die darauf stehen, 30% erhöhten [Evasion|Ausweichwert], 40% erhöhten Schaden bei vollem Leben und and [Onslaught|Ansturm]. Diese Effekte verbleiben für 1 Sekunde.\n\nErhebender Boden hat eine Basisdauer von 6 Sekunden, sofern nicht anders angegeben."
+      }
+    },
+    {
       "id": "Spear",
       "term": {
         "en": "Spears",
@@ -1766,6 +3053,17 @@
       "description": {
         "en": "Spears are [One-Handed] [Melee] weapons that require [Strength] and [Dexterity] to equip. Spears cannot be [DualWield|Dual Wielded].\n\nSpear combat is often a mix of both ranged and [Melee], as many spear skills enable you to throw your spear.",
         "de": "Speere sind [One-Handed|Einhand]-[Melee|Nahkampf]waffen, die [Strength|Stärke] und [Dexterity|Geschick] zum Ausrüsten erfordern. Speere können nicht [DualWield|beidhändig] geführt werden.\n\nDas Kämpfen mit einem Speer besteht oft aus einer Kombination aus Fernkampf und [Melee|Nahkampf], da viele Speer-Fertigkeiten es Euch erlauben, den Speer zu werfen."
+      }
+    },
+    {
+      "id": "SpectralImpale",
+      "term": {
+        "en": "Spectral Impale",
+        "de": "Spektrales Aufspießen"
+      },
+      "description": {
+        "en": "Spectral Impales behave identically to [Impale], except that when Extracted they add unscalable [Chaos] damage instead of [Physical] damage, and cause an explosion that deals unscalable [Chaos] damage equal to 60% of the stored damage to the target and all other targets within 1.5 metres.",
+        "de": "Spektrales Aufspießen verhält sich identisch zu [Impale|Aufspießen], jedoch verursacht es nicht skalierbaren [Chaos|Chaos]schaden anstelle von [Physical|physischem] Schaden, wenn es extrahiert wird, und entfesselt zudem eine Explosion, die beim Ziel und anderen Zielen innerhalb von 1.5 Metern nicht skalierbaren [Chaos|Chaos]schaden entsprechend 60% verursacht, der dem gespeicherten Schaden entspricht."
       }
     },
     {
@@ -1788,6 +3086,138 @@
       "description": {
         "en": "Spirit is a reserve of power used to activate and maintain skills with permanent effects. Spirit-powered skills are managed within the Skills Panel.\n\n[WeaponSets|Weapon Sets] can have differing amounts of available Spirit, due to weapons with Spirit (such as [Sceptre|Sceptres]), [WeaponSetPassiveSkillPoints|Weapon Set Passive Skills], or [Persistent] Skills that are active in specific [WeaponSets|Weapon Sets].",
         "de": "Wille ist eine Machtreserve, die zur Aktivierung und Aufrechterhaltung von Fertigkeiten mit permanenten Effekten verwendet wird. Mit Wille versorgte Fertigkeiten werden über die Fertigkeitenübersicht verwaltet.\n\n[WeaponSets|Waffensets] können unterschiedliche Mengen an verfügbarem Wille haben, aufgrund von Waffen mit Wille (wie [Sceptre|Zeptern]), [WeaponSetPassiveSkillPoints|Waffenset-Fertigkeitspunkten] oder [Persistent|dauerhaften] Fertigkeiten, die in bestimmten [WeaponSets|Waffensets] aktiv sind."
+      }
+    },
+    {
+      "id": "SpiritOfTheBearPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Bear",
+        "de": "Geist des Bären"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Bear have 30% Increased Life Regeneration Rate, 60% increased [StunThreshold|Stun Threshold], 60% increased [Stun|Stun] Buildup and 8% reduced damage taken.\nPlayers will also periodically summon a spiritual Bear that uses slam attacks dealing extra [Stun] Damage.",
+        "de": "Spieler, die vom Geist des Bären besessen sind, haben 30% erhöhte Lebensregenerations-Rate, 60% erhöhte [StunThreshold|Betäubungsschwelle], 60% erhöhten [Stun|Betäubungs]aufbau und 8% verringerten erlittenen Schaden.\nSpieler beschwören außerdem in regelmäßigen Abständen einen geisterhaften Bären, der Hieb-Angriffe benutzt und extra [Stun|Betäubungs]schaden verursacht."
+      }
+    },
+    {
+      "id": "SpiritOfTheBoarPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Boar",
+        "de": "Geist des Ebers"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Boar [Gain] 20% of Damage as Extra [Physical] Damage, 50% increased [BuffMagnitude|Magnitude] of [Bleeding] you inflict and have 8% reduced damage taken.\nPlayers will also periodically summon spiritual Boars that explode, dealing [Physical] Damage and [Aggravate|Aggravates] [Bleeding].",
+        "de": "Spieler, die vom Geist des Ebers besessen sind, [Gain|verursachen] 20% des Schadens als extra [Physical|physischen] Schaden, haben 50% erhöhte [BuffMagnitude|Magnitude] von [Bleeding|Bluten], das Ihr verursacht und 8% verringerten erlittener Schaden.\nSpieler beschwören außerdem in regelmäßigen Abständen geisterhafte Eber, die explodieren und [Physical|physischen] Schaden und [Aggravate|verschlimmertes][Bleeding|Bluten] verursachen."
+      }
+    },
+    {
+      "id": "SpiritOfTheCatPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Cat",
+        "de": "Geist der Katze"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Cat have 60% increased [Evasion] Rating, 30% increased [Critical|Critical Hit chance], 10% increased [SkillSpeed|Skill Speed] and 5% increased Movement Speed.\nPlayers will also periodically summon a ravaging flurry of spiritual Cats.",
+        "de": "Spieler, die vom Geist der Katze besessen sind, haben 60% erhöhten [Evasion|Ausweich]wert, 30% erhöhte [Critical|kritische Trefferchance], 10% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit] und 5% erhöhte Bewegungsgeschwindigkeit.\nSpieler beschwören außerdem in regelmäßigen Abständen einen verheerenden Schwarm geisterhafter Katzen."
+      }
+    },
+    {
+      "id": "SpiritOfTheOwlPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Owl",
+        "de": "Geist der Eule"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Owl have 25% increased [ESRechargeRate|Energy Shield Recharge Rate], 30% increased Damage and [Gain] 20% of Damage as Extra [Cold] Damage.\nPlayers will also periodically summon a spiritual Owl that conjures a [Cold] tornado.",
+        "de": "Spieler, die vom Geist der Eule besessen sind, haben 25% erhöhte [ESRechargeRate|Energieschild-Wiederaufladungsrate], 30% erhöhten Schaden und [Gain|verursachen] 20% des Schadens als extra [Cold|Kälte]schaden.\nSpieler beschwören außerdem in regelmäßigen Abständen eine geisterhafte Eule, die einen [Cold|Kälte]-Tornado heraufbeschwört."
+      }
+    },
+    {
+      "id": "SpiritOfTheOxPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Ox",
+        "de": "Geist des Ochsen"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Ox have 50% reduced [Slow|Slowing] Potency of [Debuff|Debuffs] on them, 60% increased [AilmentThreshold|Elemental Ailment Threshold] and [Armour] and 8% reduced damage taken.\nPlayers will also periodically summon a spiritual stampede of Oxen that tramples over enemies.",
+        "de": "Spieler, die vom Geist des Ochsen besessen sind, haben 50% verringerte [Slow|Verlangsamungs]potenz von [Debuff|Schwächungen] auf sie, 60% erhöhte [AilmentThreshold|Schwelle für Beeinträchtigungen] und [Armour|Rüstung] und 8% verringerten erlittenen Schaden.\nSpieler beschwören außerdem in regelmäßigen Abständen eine geisterhafte Stampede von Ochsen, die Gegner niedertrampelt."
+      }
+    },
+    {
+      "id": "SpiritOfThePrimatePossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Primate",
+        "de": "Geist des Primaten"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Primate have +23% to [Chaos] [Resistances|Resistance], +3% to Maximum [Chaos] [Resistances|Resistance] and 30% increased Minion Damage.\nPlayers will also periodically summon a group of spiritual Primates.",
+        "de": "Spieler, die vom Geist des Primaten besessen sind, haben +23% zu [Chaos|Chaos][Resistances|widerstand], +3% zu maximalem [Chaos|Chaos][Resistances|widerstand] und 30% erhöhten Kreaturenschaden.\nSpieler beschwören außerdem in regelmäßigen Abständen eine Gruppe von geisterhaften Primaten."
+      }
+    },
+    {
+      "id": "SpiritOfTheSerpentPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Serpent",
+        "de": "Geist der Schlange"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Serpent have 20% of Damage as Extra [Chaos] Damage, 50% increased [BuffMagnitude|Magnitude] of [Poison] you inflict and 30% increased Damage.\nPlayers will also be accompanied by Spiritual Snakes that periodically strike enemies with [Poison|Poisoning] [Chaos] Damage.",
+        "de": "Spieler, die vom Geist der Schlange besessen sind, verursachen 20% des Schadens als extra [Chaos|Chaos]schaden, haben 50% erhöhte [BuffMagnitude|Magnitude] von [Poison|Gift], das Ihr anwendet und 30% erhöhten Schaden.\nSpieler werden außerdem von geisterhaften Schlangen begleitet, die Gegner in regelmäßigen Abständen mit [Poison|vergiftendem] [Chaos|Chaos]schaden angreifen."
+      }
+    },
+    {
+      "id": "SpiritOfTheStagPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Stag",
+        "de": "Geist des Hirsches"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Stag have +3% to all Maximum [ElementalDamage|Elemental] [Resistances], 10% increased [SkillSpeed|Skill Speed], 5% increased Movement Speed and [Gain] 20% of Damage as Extra [Lightning] Damage.\nPlayers will also periodically summon a spiritual Stag that calls down [Lightning] bolts.",
+        "de": "Spieler, die vom Geist des Hirsches besessen sind, haben +3% zu allen maximalen [ElementalDamage|Elementar][Resistances|widerständen], 10% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit], 5% erhöhte Bewegungsgeschwindigkeit und [Gain|verursachen] 20% des Schadens als extra [Lightning|Blitz]schaden.\nSpieler beschwören außerdem in regelmäßigen Abständen einen geisterhaften Hirsch, der [Lightning|Blitz]schläge herabruft."
+      }
+    },
+    {
+      "id": "SpiritOfTheWolfPossessedPlayer",
+      "term": {
+        "en": "Spirit Of The Wolf",
+        "de": "Geist des Wolfes"
+      },
+      "description": {
+        "en": "Players possessed by the Spirit Of The Wolf have 10% increased [SkillSpeed|Skill Speed], 5% increased Movement Speed and [ArmourBreak|Break Armour] equal to 3% of [Hit|Hit Damage] dealt.\nPlayers will also periodically summon a spiritual Wolf which uses a [Maim|Maiming] dash attack.",
+        "de": "Spieler, die vom Geist des Wolfes besessen sind, haben 10% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit], 5% erhöhte Bewegungsgeschwindigkeit und [ArmourBreak|zerbrechen Rüstung] in Höhe von 3% des verursachten [Hit|Trefferschadens].\nSpieler beschwören außerdem in regelmäßigen Abständen einen geisterhaften Wolf, der einen [Maim|verstümmelnden] Spurt-Angriff einsetzt."
+      }
+    },
+    {
+      "id": "SpiritPossessed",
+      "term": {
+        "en": "Possessed",
+        "de": "Besessen"
+      },
+      "description": {
+        "en": "A Possessed monster is a [Rarity|Rare or Unique] monster that has had an [AzmeriSpirit|Azmeri Spirit] enter and empower them. The possessed monster is empowered by the Spirit and gains bonuses depending on the type of Spirit that possessed them. Occasionally the possessed monster will summon spiritual animals depending on the type of Animal Spirit they represent.\nPossessed monsters are more rewarding depending on how many [SpiritTouched|Spirit-Influenced] monsters were defeated leading up to possession.",
+        "de": "Ein besessenes Monster ist ein [Rarity|seltenes oder einzigartiges] Monster, vo dem ein [AzmeriSpirit|Azmeri-Geist] Besitz ergriffen und ihm Macht verliehen hat. Das besessene Monster wird von dem Geist verstärkt und erhält Boni, die von der Art des Geistes abhängen, der es besessen hat. Gelegentlich beschwört das besessene Monster geisterhafte Tiere, je nachdem, welche Art von Tiergeist von ihm Besitz ergriffen hat.\nBesessene Monster sind lohnender, je nachdem wie viele [SpiritTouched|Geistberührte] Monster vor der Besitzergreifung besiegt wurden."
+      }
+    },
+    {
+      "id": "SpiritTouched",
+      "term": {
+        "en": "Spirit-Influenced",
+        "de": "Geistberührt"
+      },
+      "description": {
+        "en": "A Spirit-Influenced monster is a [Rarity|Normal or Magic] monster that has been passed through by an [AzmeriSpirit|Azmeri Spirit]. These monsters are empowered by the Spirit and gain bonuses depending on the type of Spirit that passed through them.\nDefeating Spirit-Influenced monsters makes the resulting [SpiritPossessed|Possessed] monster more rewarding.",
+        "de": "Ein Geistberührtes Monster ist ein [Rarity|normales oder magisches] Monster, das von einem [AzmeriSpirit|Azmeri-Geist] berührt wurde. Diese Monster werden durch den Geist verstärkt und erhalten Boni, die von der Art des Geistes abhängen, der sie berührt hat.\nDas Besiegen von Geistberührten Monstern macht die daraus resultierenden [SpiritPossessed|besessenen] Monster noch lohnender."
+      }
+    },
+    {
+      "id": "SpiritWalkerBearAura",
+      "term": {
+        "en": "Embrace of the Wild",
+        "de": "Kraft der Natur"
+      },
+      "description": {
+        "en": "Protects the Bear Spirit's [Allies] while they are in its [Presence], granting them 2% of maximum Life regenerated per second and causing 8% of the damage they would take to be taken by the Bear Spirit instead.",
+        "de": "Beschützt die [Allies|Verbündeten] des Bärengeistes, während sie sich in seiner [Presence|Präsenz] befinden, gewährt ihnen eine Lebensregeneration von 2% des maximalen Lebens pro Sekunde, und 8% des Schadens, den sie erhalten würden, erhält stattdessen der Bärengeist."
       }
     },
     {
@@ -1821,6 +3251,17 @@
       "description": {
         "en": "Stealth calls upon the power of the underworld to shroud your movements. While you are in Stealth, enemies will not be aware of you. Enemies that are currently fighting you will immediately lose track of you, though most [Rarity|Unique] Monsters will lash out wildly in an attempt to find you.\n\nWhile you are in Stealth, enemy Detection Ranges will be visible. When you enter an enemy's Detection Range, a cone extends from the enemy towards you. If it touches you before you leave their Detection Range, the enemy will detect you and break your Stealth. If you are [Sprint|Sprinting], the enemy will detect you immediately. Larger enemies have larger Detection Ranges and [Rarity|Unique] Monsters have extremely large Detection Ranges. [Blind|Blinding] an enemy dramatically reduces its Detection Range.\n\nDealing or taking [Hit] damage or using a Skill also breaks Stealth, including if your [Minion|Minions] or [Totem|Totems] [Hit] an enemy. [Trap|Traps] and [Mark|Marks] are exceptions which do not break Stealth, and [Trap|Traps] will not be [Trigger|Triggered] by enemies while you are in Stealth.\n\nWhenever you enter Stealth, all enemies in the vicinity gain [HighAlert|High Alert] for 8 seconds.\n\nSkill Cooldowns do not recover while in Stealth, though [Trap|Traps] regain one cooldown use upon entering Stealth. You have no [Presence] while in Stealth.",
         "de": "Durch Verstohlenheit macht Ihr Euch die Macht der Unterwelt zu eigen, um Eure Bewegungen zu verschleiern. Während Ihr verstohlen seid, können Gegner Euch nicht wahrnehmen. Gegner, gegen die Ihr gerade kämpft, verlieren Euch sofort aus den Augen, wobei die meisten [Rarity|einzigartigen] Monster wild um sich schlagen, um Euch aufzuspüren.\n\nWährend Ihr verstohlen seid, sind die Erfassungsbereiche von Gegnern sichtbar. Wenn Ihr den Erfassungsbereich eines Gegners betretet, breitet sich von diesem ein Kegel in Eure Richtung aus. Wenn Euch der Kegel berührt, bevor Ihr den Erfassungsbereich des Gegners verlasst, wird Euch der Gegner entdecken und Eure Verstohlenheit unterbrechen. Wenn Ihr [Sprint|sprintet], wird Euch der Gegner sofort entdecken. Größere Gegner haben einen größeren Erfassungsbereich und [Rarity|einzigartige] Monster haben einen extrem großen Erfassungsbereich. Das [Blind|Blenden] eines Gegners reduziert dessen Erfassungsbereich drastisch.\n\nWenn Ihr [Hit|Treffer]schaden erleidet, verursacht oder eine Fertigkeit einsetzt, unterbricht dies Eure Verstohlenheit – ebenso, wenn Eure [Minion|Kreaturen] oder [Totem|Totems] einen Gegner [Hit|treffen]. [Trap|Fallen] und [Mark|Male] bilden eine Ausnahme und unterbrechen Eure Verstohlenheit nicht, und [Trap|Fallen] werden nicht von Gegnern [Trigger|ausgelöst], solange Ihr verstohlen seid.\n\nImmer dann, wenn Ihr die Verstohlenheit annehmt, erhalten alle Gegner in der Nähe für 8 Sekunden [HighAlert|hohe Alarmbereitschaft].\n\nAbklingzeiten von Fertigkeiten erholen sich während der Verstohlenheit nicht, wobei [Trap|Fallen] eine Abklingzeit-Nutzung wiederherstellen, sobald Ihr Verstohlenheit annehmt. Während Ihr verstohlen seid, habt Ihr keine [Presence|Präsenz]."
+      }
+    },
+    {
+      "id": "StolenSight",
+      "term": {
+        "en": "Stolen Sight",
+        "de": "Gestohlenes Augenlicht"
+      },
+      "description": {
+        "en": "Vision is a valuable tool of the master thief. The Stolen Sight [Buff] grants:\n• 20% more [Accuracy|Accuracy] Rating\n• 20% more [Evasion|Evasion] Rating\n• 30% increased [Critical|Critical Hit] Chance\n\nModifiers to [BuffMagnitude|Magnitude] of [Blind] you inflict also apply to Stolen Sight.",
+        "de": "Das Sehvermögen ist ein wichtiges Werkzeug eines Meisterdiebs. Die [Buff|Stärkung] des Gestohlenen Augenlichts gewährt:\n• 20% mehr [Accuracy|Treff]genauigkeit\n• 20% mehr [Evasion|Ausweich]wert\n• 30% erhöhte [Critical|kritische Treffer]chance\n\nErhöhungen und Verringerung der [Blind|Blend]wirkung gelten auch für die Wirkung des Gestohlenen Augenlichts."
       }
     },
     {
@@ -1868,6 +3309,17 @@
       }
     },
     {
+      "id": "StunRecovery",
+      "term": {
+        "en": "Stun Recovery",
+        "de": "Betäubungserholung"
+      },
+      "description": {
+        "en": "Increasing your Stun Recovery causes you to recover more quickly from being [Stun|Stunned].",
+        "de": "Durch die Erhöhung Eurer Betäubungserholung erholt Ihr Euch schneller von einer [Stun|Betäubung]."
+      }
+    },
+    {
       "id": "StunThreshold",
       "term": {
         "en": "Player Stun Threshold",
@@ -1876,6 +3328,28 @@
       "description": {
         "en": "Your base Stun Threshold is equal to your maximum Life. A [Hit] that deals damage equal to or greater than your Stun Threshold is guaranteed to [Stun] you, and the chance scales down linearly for lower damage [Hit|Hits]. A [Stun] chance of less than 10% is treated as 0%.",
         "de": "Eure Basis-Betäubungsschwelle ist so hoch wie Euer maximales Leben. Ein [Hit|Treffer], der Schaden in Höhe Eurer Betäubungsschwelle oder höher verursacht, [Stun|betäubt] Euch garantiert, und die Chance skaliert für [Hit|Treffer] mit weniger Schaden linear herunter. Eine Chance auf [Stun|Betäuben] von weniger als 10% zählt als 0%."
+      }
+    },
+    {
+      "id": "SulphiteIntoxication",
+      "term": {
+        "en": "Sulphite Intoxication",
+        "de": "Sulfit-Rausch"
+      },
+      "description": {
+        "en": "Sulphite Intoxication is a [Buff] which grants:\n• 10% increased movement speed\n• +20% to all [ElementalDamage|Elemental] [Resistances]\n• [Gain] 30% of Damage as Extra [Lightning] Damage\n\nBy default it lasts for 6 seconds.",
+        "de": "Sulfit-Rausch ist eine [Buff|Stärkung], die Folgendes gewährt:\n• 10% erhöhte Bewegungsgeschwindigkeit\n• +20% auf alle [ElementalDamage|Elementar][Resistances|widerstände]\n• [Gain|Verursacht] 30% des Schadens als zusätzlichen [Lightning|Blitz]schaden\n\nSie hält standardmäßig 6 Sekunden an."
+      }
+    },
+    {
+      "id": "SunderedArmour",
+      "term": {
+        "en": "Sundered Armour",
+        "de": "Verwüstete Rüstung"
+      },
+      "description": {
+        "en": "Sundered Armour is a [Debuff] that can be applied to enemies with [ArmourBreak|Fully Broken Armour] that increases the [Physical] damage they take from [Hit|Hits] by an additional 25%. This effect stacks with the target's normal [ArmourBreak|Fully Broken Armour].\n\nSundered Armour has the same duration as [ArmourBreak|Fully Broken Armour], and the duration is refreshed when applied.\n\nUnless otherwise specified, modifiers to [ArmourBreak|Fully Broken Armour] also apply to Sundered Armour. Enemies with Sundered Armour cannot get their [ArmourBreak|Armour Broken] further.",
+        "de": "Verwüstete Rüstung ist eine [Debuff|Schwächung], die auf Gegner mit [ArmourBreak|vollständig zerbrochener Rüstung] angewendet werden kann, die den von [Hit|Treffern] erlittenen [Physical|physischen] Schaden um zusätzliche 25% erhöht. Dieser Effekt kann mit der [ArmourBreak|vollständig zerbrochenen Rüstung] des Ziels gestapelt werden.\n\nVerwüstete Rüstung hat dieselbe Dauer wie [ArmourBreak|vollständig zerbrochene Rüstung], und die Dauer wird bei Anwendung verlängert.\n\nSofern nicht anders angegeben, werden Modifikatoren für [ArmourBreak|vollständig zerbrochene Rüstung] auch auf verwüstete Rüstung angewendet. Gegner mit verwüsteter Rüstung können keinen weiteren [ArmourBreak|Rüstungsbruch] erleiden."
       }
     },
     {
@@ -1898,6 +3372,17 @@
       "description": {
         "en": "Every [SupportGem|Support Gem] falls into one or more Categories. [SupportGem|Support Gems] from the same Category cannot be socketed into the same skill simultaneously, but can be used across multiple skills.",
         "de": "Jede [SupportGem|Unterstützungsgemme] ist einer oder mehreren Kategorien zugeordnet. [SupportGem|Unterstützungsgemmen] derselben Kategorie können nicht gleichzeitig dieselbe Fertigkeit unterstützen, aber können verschiedene Fertigkeiten unterstützen."
+      }
+    },
+    {
+      "id": "Surpassing",
+      "term": {
+        "en": "Surpassing Chance",
+        "de": "Chance kann 100% übertreffen"
+      },
+      "description": {
+        "en": "By default, chance-based stats cap at 100% chance for the result to occur. However, some chances can surpass 100%. In this case, the event for which you have a chance to effect will occur once for each 100% chance for that event you have, and then have a normal percentage chance for it to occur again based on the remaining value.\n\nFor example, a Surpassing 215% chance for an event to occur will cause the event to occur twice (once for each 100% chance) and have a 15% chance for it to occur a third time.",
+        "de": "Standardmäßig sind zufallsbasierte Werte auf eine Chance von 100 % begrenzt, mit der das Ergebnis eintritt. Jedoch können einige Chancen 100 % übertreffen. In diesem Fall tritt das Ereignis, auf das ihr eine Chance habt, einmal pro 100 % Chance für dieses Ereignis ein, und hat dann eine normale prozentuale Chance, basierend auf dem verbleibenden Wert, erneut einzutreten.\n\nWenn beispielsweise die Chance für das Eintreten eines Ereignisses 215 % übertrifft, tritt das Ereignis zweimal ein (einmal pro 100 % Chance) und hat eine Chance von 15 %, ein drittes Mal einzutreten."
       }
     },
     {
@@ -1934,6 +3419,28 @@
       }
     },
     {
+      "id": "TacticianTotemBuff",
+      "term": {
+        "en": "Embankment Auras",
+        "de": "Ausbesserungs-Auren"
+      },
+      "description": {
+        "en": "[Totem|Totems] you place which grant Embankment Auras give a different Aura [Buff] to Players in range depending on the kind of [Totem], as follows:\n\nArtillery Ballista grants 20% increased [SkillSpeed|Skill Speed].\n\nSiege Ballista grants 25% more Damage against [Immobilised] Enemies.\n\nMortar Cannon grants 25% of Damage [Gain|Gained] as extra [Fire].\n\nShockwave Totem grants 30% increased Area of Effect.\n\nAncestral Warrior Totem grants 40% increased [Glory] Generation.\n\nDark Effigy grants 40% increased Damage over Time.\n\nSpell Totem grants 50% increased [Critical|Critical Hit Chance].",
+        "de": "[Totem|Totems], die Ihr platziert und die Ausbesserungs-Auren gewähren, gewähren Spielern in ihrer Reichweite eine andere [Buff|Stärkung], abhängig von der Art des [Totem|Totems], die wie folgt lauten:\n\nArtillerieballiste gewährt 20% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit].\n\nBelagerungsballiste gewährt 25% mehr Schaden gegen [Immobilised|immobilisierte] Gegner.\n\nMörserkanone gewährt 25% des [Gain|verursachten] Schadens als extra [Fire|Feuer]schaden.\n\nSchockwellen-Totem gewähren 30% vergrößerten Wirkungsbereich.\n\nAhnenkrieger-Totem gewährt 40% erhöhte [Glory|Ruhm]erzeugung.\n\nDunkles Abbild gewährt 40% erhöhten Schaden über Zeit.\n\nZaubertotem gewährt 50% erhöhte [Critical|kritische Trefferchance]."
+      }
+    },
+    {
+      "id": "Tailwind",
+      "term": {
+        "en": "Tailwind",
+        "de": "Rückenwind"
+      },
+      "description": {
+        "en": "Tailwind is a stacking [Buff] which grants 1% increased movement speed, 2% increased [SkillSpeed|Skill Speed], 10% increased [Evasion] Rating and prevents 1% of Damage from [Deflect|Deflected] [Hit|Hits] per stack. Maximum 10 stacks.\n\nLose all Tailwind stacks when [Hit].",
+        "de": "Rückenwind ist eine stapelbare [Buff|Stärkung], die pro Stapel 1% erhöhte Bewegungsgeschwindigkeit, 2% erhöhte [SkillSpeed|Fertigkeitengeschwindigkeit], 10% erhöhten [Evasion|Ausweichwert] gewährt und verhindert 1% des Schadens von [Deflect|abgewendeten] [Hit|Treffern]. Maximal 10 Stapel.\n\nIhr verliert bei erlittenem [Hit|Treffer] sämtlichen Rückenwind."
+      }
+    },
+    {
       "id": "Talisman",
       "term": {
         "en": "Talismans",
@@ -1956,6 +3463,28 @@
       }
     },
     {
+      "id": "TemporaryMinion",
+      "term": {
+        "en": "Temporary Minion",
+        "de": "Temporäre Kreatur"
+      },
+      "description": {
+        "en": "A Temporary [Minion] is a [Minion] that does not revive after it dies.",
+        "de": "Eine Temporäre [Minion|Kreatur] ist eine [Minion|Kreatur], die nicht wiederbelebt wird, nachdem sie gestorben ist."
+      }
+    },
+    {
+      "id": "ThaumaturgicalDynamism",
+      "term": {
+        "en": "Thaumaturgical Dynamism",
+        "de": "Thaumaturgische Dynamik"
+      },
+      "description": {
+        "en": "While Thaumaturgical Dynamism is active, you passively generate a [Charges|Power, Frenzy or Endurance Charge] once every five seconds.\n\nThe kind of [Charges|Charge] you generate is determined by the Attribute Requirements of the Skills you have socketed in your Skill Gem sockets. The higher the total [Strength] Requirement total of your socketed Skill Gems, the more likely you will be to generate an [Charges|Endurance Charge]. Higher total [Dexterity] Requirement corresponds to a higher chance for [Charges|Frenzy Charges], and [Intelligence] to [Charges|Power Charges].",
+        "de": "Während Thaumaturgische Dynamik aktiv ist, generiert Ihr einmal alle fünf Sekunden passiv eine [Charges|Energie-, Raserei- oder Widerstands-Ladung].\n\nDer Typ der [Charges|Ladung], den Ihr generiert, wird von den Attributanforderungen Eurer eingefassten Fertigkeitengemmen bestimmt. Je höher die gesamte [Strength|Stärke]anforderung Eurer eingefassten Fertigkeitengemmen, desto wahrscheinlicher ist es, dass Ihr eine [Charges|Widerstands-Ladung] generiert. Eine höhere [Dexterity|Geschick]anforderung gewährt eine höhere Chance auf [Charges|Raserei-Ladungen] und [Intelligence|Intelligenz] auf [Charges|Energie-Ladungen]."
+      }
+    },
+    {
       "id": "Thorns",
       "term": {
         "en": "Thorns",
@@ -1975,6 +3504,17 @@
       "description": {
         "en": "Retaliating specifically refers only to the inherent ability to deal [Thorns] damage to enemies when they [Hit] you.\n\nSome effects may cause you to deal [Thorns] damage in other ways, but those are not Retaliation, and effects which specifically care about when you Retaliate will ignore them.",
         "de": "Vergelten bezieht sich nur auf die inhärente Möglichkeit, bei Gegnern [Thorns|Dornen]schaden zu verursachen, wenn sie Euch [Hit|treffen].\n\nEinige Effekte können dazu führen, dass Ihr auf andere Weise [Thorns|Dornen]schaden verursacht, aber diese sind keine Vergeltung, und Effekte, die sich speziell darum kümmern, wann Ihr vergeltet, werden sie ignorieren."
+      }
+    },
+    {
+      "id": "ThornyGround",
+      "term": {
+        "en": "Thorny Ground",
+        "de": "Dorniger Boden"
+      },
+      "description": {
+        "en": "Thorny Ground deals Spell damage to enemies upon being created, then continues to damage enemies that move over the Ground, no more than twice per second.",
+        "de": "Dorniger Boden verursacht Zauberschaden bei Gegnern, wenn er erzeugt wird, und verursacht weiterhin Schaden an Gegnern, die sich darüber hinweg bewegen, nicht mehr als zweimal pro Sekunde."
       }
     },
     {
@@ -2066,6 +3606,39 @@
       }
     },
     {
+      "id": "Unaffected",
+      "term": {
+        "en": "Unaffected",
+        "de": "Unbeeinflusst"
+      },
+      "description": {
+        "en": "[Debuff|Debuffs] you are Unaffected by can still be placed on you, but will not actually apply their effect.",
+        "de": "[Debuff|Schwächungen], die Euch nicht beeinflussen, können trotzdem auf Euch angewendet werden, auch wenn sie keine Wirkung haben."
+      }
+    },
+    {
+      "id": "Unarmed",
+      "term": {
+        "en": "Unarmed",
+        "de": "Unbewaffnet"
+      },
+      "description": {
+        "en": "You are considered Unarmed while you have no equipped [MartialWeapon|Martial] or [CasterWeapon|Caster Weapon].",
+        "de": "Ihr werdet als Unbewaffnet betrachtet, solange ihr keine [MartialWeapon|Kampf]- oder [CasterWeapon|Zauberer]waffe ausgerüstet habt."
+      }
+    },
+    {
+      "id": "UnboundFury",
+      "term": {
+        "en": "Unbound Fury",
+        "de": "Unbändiger Zorn"
+      },
+      "description": {
+        "en": "[Chill|Chilling], [Shock|Shocking], or [Ignite|Igniting] Enemies grants 1 Unbound Fury. [Freeze|Freezing] or [Electrocute|Electrocuting] Enemies grants 6 Unbound Fury.",
+        "de": "Das [Chill|Unterkühlen], [Shock|Schocken] oder [Ignite|Entzünden] von Gegnern gewährt 1 Unbändigen Zorn. Das [Freeze|Einfrieren] oder [Electrocute|Elektrisieren] von Gegnern gewährt 6 Unbändigen Zorn."
+      }
+    },
+    {
       "id": "Undead",
       "term": {
         "en": "Undead",
@@ -2074,6 +3647,17 @@
       "description": {
         "en": "Undead are one of the [MonsterCategory|Monster Categories].\n\nUndead minions are a subcategory of occult [Minion|Minions] with the undead [MonsterCategory|Monster Category].",
         "de": "Untot ist eine der [MonsterCategory|Monsterkategorien].\n\nUntote Kreaturen sind eine Unterkategorie von okkulten [Minion|Kreaturen] mit der [MonsterCategory|Monsterkategorie] „Untot“."
+      }
+    },
+    {
+      "id": "UndeadArchon",
+      "term": {
+        "en": "Archon of Undeath",
+        "de": "Untoter Archon"
+      },
+      "description": {
+        "en": "Archon of Undeath is a type of [Archon] [Buff]. It grants:\n• 25% more [Undead] [Minion] Damage\n• 100% increased [CooldownRecovery|Cooldown Recovery Rate] for [Undead] [Minion] [Command] Skills\n• [TemporaryMinion|Temporary Minion Skills] have 100% more [Limit] of [Minion|Minions] summoned\n\nWhen you gain Archon of Undeath all of your Persistent [Undead] [Minion|Minions] are revived.",
+        "de": "Untoter Archon ist ein Typ von [Archon|Archon]-[Buff|Stärkung]. Er gewährt:\n• 25% mehr Schaden mit [Undead|untoten] [Minion|Kreaturen]\n• 100% beschleunigte [CooldownRecovery|Abklingzeit-Rate] für [Command|Befehls]-Fertigkeiten [Undead|untoter] [Minion|Kreaturen]\n• [TemporaryMinion|Temporäre Kreaturenfertigkeiten] haben ein 100% erhöhtes [Limit|Maximum] von beschworenen [Minion|Kreaturen]\n\nWenn Ihr Untoter Archon erhaltet, werden alle Eure dauerhaften [Undead|untoten] [Minion|Kreaturen] wiederbelebt."
       }
     },
     {
@@ -2088,6 +3672,39 @@
       }
     },
     {
+      "id": "Unlucky",
+      "term": {
+        "en": "Unlucky",
+        "de": "Ungünstig"
+      },
+      "description": {
+        "en": "Unlucky things are rolled twice and the worse result used.",
+        "de": "Ungünstig bedeutet, dass ein Ergebnis zweimal gewürfelt und das schlechtere Ergebnis beibehalten wird."
+      }
+    },
+    {
+      "id": "UnravellingBuff",
+      "term": {
+        "en": "Unravelling",
+        "de": "Entwirren"
+      },
+      "description": {
+        "en": "While affected by Unravelling, your [Chaos] Damage randomly either also contributes to [Freeze] buildup, [Flammability] and [Ignite] [BuffMagnitude|Magnitudes], or [Shock] chance - changing which it contributes to every two seconds.",
+        "de": "Während Ihr von Entwirren betroffen seid, trägt Euer [Chaos|Chaos]schaden zufällig entweder zum [Freeze|Einfrierungs]aufbau, zur [Flammability|Entflammbarkeit] und zu den [Ignite|Entzündungs][BuffMagnitude|magnituden], oder Chance auf [Shock|Schocken] bei – und verändert zu was es beiträgt alle 2 Sekunden."
+      }
+    },
+    {
+      "id": "Valour",
+      "term": {
+        "en": "Valour",
+        "de": "Heldenmut"
+      },
+      "description": {
+        "en": "Valour grants 1% more [Armour] and [Evasion] per 1 Valour. By default, you have 40 maximum Valour.\n\nWhile you have Valour, you may not gain [Rage] or [Darkness]. Any Valour gained while you have [Rage] instead removes an equal amount of [Rage], and the same is true for [Darkness].\n\nAll Valour is lost if you have not gained or consumed Valour in the last 20 seconds.",
+        "de": "Heldenmut gewährt 1% mehr [Armour|Rüstung] und [Evasion|Ausweichwert] pro 1 Heldenmut. Standardmäßig beträgt Euer maximaler Heldenmut 40.\n\nWährend Ihr Heldenmut habt, könnt Ihr weder [Rage|Rausch] noch [Darkness|Dunkelheit] erhalten. Heldenmut, den Ihr erhaltet, während Ihr [Rage|Rausch] habt, entfernt stattdessen die gleiche Menge an [Rage|Rausch] und das gilt ebenso für [Darkness|Dunkelheit].\n\nSämtlicher Heldenmut geht verloren, wenn Ihr in den letzten 20 Sekunden keinen Heldenmut erhalten oder verbraucht habt."
+      }
+    },
+    {
       "id": "VampiricBoost",
       "term": {
         "en": "Vampirically Boosted",
@@ -2099,6 +3716,28 @@
       }
     },
     {
+      "id": "VerisiumInfusion",
+      "term": {
+        "en": "Verisium Infusion",
+        "de": "Verisiuminfusion"
+      },
+      "description": {
+        "en": "A Verisium Infusion can be used instead of any of the [ElementalInfusion|Elemental Infusions]. Skills will prioritise using non-Verisium Infusions. Verisium Infusions last for 20 seconds or until Consumed by another Skill.\n\nYour maximum number of Verisium Infusions is equal to the maximum number of any single type of [ElementalInfusion|Elemental Infusion] you can have (3 by default).",
+        "de": "Eine Verisiuminfusion kann statt einer der [ElementalInfusion|Elementarinfusionen] benutzt werden. Fertigkeiten priorisieren es, keine Verisiuminfusionen zu benutzen. Verisiuminfusionen halten 20 Sekunden lang oder bis sie von einer anderen Fertigkeit vebraucht wurden.\n\nDie maximale Anzahl Eurer Verisium-Infusionen entspricht der maximalen Anzahl eines einzelnen Typs von [ElementalInfusion|Elementarinfusion], die Ihr haben könnt (standardmäßig 3)."
+      }
+    },
+    {
+      "id": "Volatility",
+      "term": {
+        "en": "Volatility",
+        "de": "Instabilität"
+      },
+      "description": {
+        "en": "Volatility explodes after 4 seconds, dealing 100 [Physical] Damage to you per Volatility. For 10 seconds after explosion, you will gain Volatile Power, [Gain|Gaining] 1% of Damage as [Chaos] for each Volatility which exploded. The explosion timer will reset on gaining another stack of Volatility.\n\nVolatility can be gained once every 0.1 seconds, and the default maximum for Volatility stacks on you at once is 200.",
+        "de": "Instabilität detoniert nach 4 Sekunden und verursacht bei Euch pro Instabilität 100 [Physical|physischen] Schaden. 10 Sekunden lang nach der Detonation erhaltet Ihr Instabile Macht und [Gain|verursacht] für jede detonierte Instabilität 1% des Schadens als [Chaos|Chaos]schaden. Der Detonationstimer wird zurückgesetzt, wenn Ihr einen weiteren Stapel Instabilität erhaltet.\n\nInstabilität kann einmal alle 0.1 Sekunden erhalten werden, und Instabilität hat standardmäßig ein Maximum von 200 Instabilität-Stapeln."
+      }
+    },
+    {
       "id": "Warcry",
       "term": {
         "en": "Warcries",
@@ -2107,6 +3746,28 @@
       "description": {
         "en": "Warcries are skills which count enemy [Power] within their area and [Empowered|Empower] your subsequent Melee [Attack|Attacks], sometimes depending on the total [Power] of enemies counted.",
         "de": "Kriegsschreie sind Fertigkeiten, die den gegnerischen [Power|Stärkegrad] in ihrem Bereich zählen und Eure nachfolgenden Nahkampf[Attack|angriffe] [Empowered|ermächtigen], manchmal abhängig von dem Gesamt[Power|stärkegrad] der gezählten Gegner."
+      }
+    },
+    {
+      "id": "Ward",
+      "term": {
+        "en": "Runic Ward",
+        "de": "Runenschutz"
+      },
+      "description": {
+        "en": "Runic Ward is a last line of protection, absorbing fatal damage instead of your Life. If you take damage that would cause your Life to reach 0 while you have Runic Ward, you will drop to 1 Life and your Runic Ward will take the remaining damage. You will still die if you do not have enough Runic Ward to absorb the remaining damage. Runic Ward does not protect against Life loss that is not caused by taking damage.\n\nRunic Ward constantly regenerates at a default rate of 5% per second.\n\nMonsters can also have Runic Ward. While a monster has Runic Ward, it cannot be [CullingStrike|Culled].",
+        "de": "Runenschutz ist ein letzter Schutzmechanismus gegen den Tod, der, anstelle Eures Lebens, gefährlichen Schaden für Euch absorbiert. Wenn Ihr Schaden erleidet, der Euer Leben auf 0 reduzieren würde, während Ihr Runenschutz habt, fällt Euer Leben auf 1 und Euer Runenschutz absorbiert den restlichen Schaden. Wenn Ihr nicht über ausreichend Runenschutz verfügt, um den restlichen Schaden zu absorbieren, sterbt Ihr dennoch. Runenschutz schützt nicht vor Lebensverlust, der nicht durch erlittenen Schaden verursacht wurde.\n\nRunenschutz wird konstant mit einer Standard-Rate von 5% pro Sekunde regeneriert.\n\nMonster können ebenfalls Runenschutz haben. Während ein Monster Runenschutz hat, kann diesem nicht der [CullingStrike|Todesstoß] versetzt werden."
+      }
+    },
+    {
+      "id": "Weakness",
+      "term": {
+        "en": "Weaknesses",
+        "de": "Schwächen"
+      },
+      "description": {
+        "en": "Weaknesses can be [RevealWeakness|Revealed] or [InflictWeakness|Inflicted], and are highlighted on enemy Life bars. While the enemy's current Life is within a highlighted segment of any Weakness, they are considered to have an Open Weakness. Enemies with an Open Weakness you can see take 20% more damage from you. Overlapping Weaknesses do not confer additional benefits.",
+        "de": "Schwächen können [RevealWeakness|offengelegt] oder [InflictWeakness|verursacht] werden, und werden auf dem Lebensbalken von Gegnern hervorgehoben. Während sich das aktuelle Leben eines Gegners in einem hervorgehobenen Bereich einer beliebigen Schwäche befindet, hat dieser Gegner eine offengelegte Schwäche. Gegner mit einer offengelegten Schwäche, die Ihr sehen könnt, erleiden von Euch 20% mehr Schaden. Überlappende Schwächen gewähren keine zusätzlichen Vorteile."
       }
     },
     {
@@ -2132,6 +3793,17 @@
       }
     },
     {
+      "id": "Wells",
+      "term": {
+        "en": "Wells",
+        "de": "Brunnen"
+      },
+      "description": {
+        "en": "Wells are present in every Town, and will refill your [Flask|Flasks] as well as restoring your Life and Mana when used.",
+        "de": "Brunnen gibt es in jeder Stadt, und sie füllen eure [Flask|Fläschchen] auf und stellen Euer Leben und Mana wieder her, wenn ihr sie benutzt."
+      }
+    },
+    {
       "id": "Werewolf",
       "term": {
         "en": "Werewolf Form",
@@ -2140,6 +3812,17 @@
       "description": {
         "en": "[Shapeshift] into a Werewolf to draw power from the [Cold] light of the moon, leading your pack with rabid [Attack|Attacks].\n\nWhile in Werewolf form, you drop to all fours after moving for a short time, gaining 30% increased movement speed when not [Sprint|Sprinting].",
         "de": "[Shapeshift|Verwandelt] Euch in einen Werwolf, um die Macht des [Cold|kalten] Lichts des Mondes zu beziehen und Euer Rudel mit wilden [Attack|Angriffen] anzuleiten.\n\nWährend Ihr Euch in der Werwolf-Gestalt befindet, geht Ihr auf alle Viere, nachdem Ihr Euch für eine kurze Zeit bewegt habt, und ehaltet 30% erhöhte Bewegungsgeschwindigkeit, wenn Ihr nicht [Sprint|sprintet]."
+      }
+    },
+    {
+      "id": "Whirlwind",
+      "term": {
+        "en": "Whirlwinds",
+        "de": "Wirbelwinde"
+      },
+      "description": {
+        "en": "Whirlwinds [Blind] and [Slow] the movement speed of enemies within them. If their creator crosses the edge of the Whirlwind it collapses, damaging and [Knockback|Knocking Back] enemies caught inside. The collapse deals [Melee] damage.\n\nTrying to create a Whirlwind that would overlap with an existing Whirlwind instead moves the existing Whirlwind and grants it a stage, making it larger and more damaging.\n\nA Whirlwind that overlaps an [ElementalGround|Elemental Ground Surface] takes on that element, gaining damage as the corresponding type and applying the Ground Surface's debuff to enemies inside the Whirlwind for 8 seconds. A Whirlwind can take on all [ElementalDamage|Element Types] at once.",
+        "de": "Wirbelwinde [Blind|blenden] und [Slow|verlangsamen] die Bewegungsgeschwindigkeit von Gegnern in ihrem Inneren. Wenn ihr Erschaffer den Rand des Wirbelwinds überquert, fällt er zusammen, verursacht bei den darin gefangenen Gegnern Schaden und [Knockback|stößt sie zurück]. Der Zerfall verursacht [Melee|Nahkampf]schaden.\n\nDer Versuch, einen Wirbelwind zu erschaffen, der sich mit einem bestehenden Wirbelwind überschneidet, verschiebt stattdessen den bestehenden Wirbelwind und verleiht ihm eine Phase, wodurch er größer wird und mehr Schaden verursacht.\n\nEin Wirbelwind, der eine [ElementalGround|elementare Bodenfläche] überlappt, nimmt deren Element auf, verursacht Schaden des entsprechenden Typs und wendet die Schwächung der Bodenfläche für 8 Sekunden auf Gegner im Inneren des Wirbelwinds an. Ein Wirbelwind kann alle [ElementalDamage|Typen von Elementen] gleichzeitig aufnehmen."
       }
     },
     {
@@ -2154,6 +3837,17 @@
       }
     },
     {
+      "id": "WindBlades",
+      "term": {
+        "en": "Wind Blades",
+        "de": "Windklingen"
+      },
+      "description": {
+        "en": "Wind Blades are a [Debuff] inflicted by [Hit|Hits], which stores 20% of the [Premitigation|Pre-mitigation] [Physical] [Hit|Hit damage] of the [Hit] that inflicts it.\n\nA maximum of 10 Wind Blades can be on a target at once.\n\nWind Blades on a target activate after a default 2 second delay, which is reset if any new Wind Blades are added. When activating, they deal unscalable [Hit] damage to the target equal to the stored damage, and are then removed. Targets killed by this damage are [Dismember|Dismembered].",
+        "de": "Windklingen ist eine durch [Hit|Treffer] verursachte [Debuff|Schwächung], die 20% des [Physical|physischen] [Hit|Trefferschadens] [Premitigation|vor der Schadensminderung] des [Hit|Treffers], der sie verursacht, speichert.\n\nEin Ziel kann gleichzeitig von maximal 10 Windklingen betroffen sein.\n\nWindklingen werden bei einem Ziel standardmäßig nach einer Verzögerung von 2 Sekunden aktiviert, die zurückgesetzt wird, sobald neue Windklingen hinzugefügt werden. Bei ihrer Aktivierung verursachen sie beim Ziel einen nicht skalierbaren [Hit|Treffer], der dem gespeicherten Schaden entspricht, und werden dann entfernt. Ziele, die durch diesen Schaden getötet werden, werden [Dismember|zerstückelt]."
+      }
+    },
+    {
       "id": "Withered",
       "term": {
         "en": "Withered",
@@ -2162,6 +3856,17 @@
       "description": {
         "en": "Withered applies 5% increased Damage Over Time Taken, and can be inflicted up to 10 times.",
         "de": "Verkümmert wendet 5% erhöhten erlittenen Schaden über Zeit an und kann bis zu 10 Mal angewendet werden."
+      }
+    },
+    {
+      "id": "WitheringGround",
+      "term": {
+        "en": "Withering Ground",
+        "de": "Verkümmernder Boden"
+      },
+      "description": {
+        "en": "Withering Ground applies [Withered] every second to enemies standing in it.",
+        "de": "Verkümmernder Boden wendet jede Sekunde, in der ein Gegner auf ihm steht, [Withered|Verkümmern] an."
       }
     },
     {

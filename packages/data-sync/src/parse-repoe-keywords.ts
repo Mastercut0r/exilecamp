@@ -1,5 +1,6 @@
 import {
   extractIngameKeywordReferences,
+  INGAME_GLOSSARY_TERMS,
   INGAME_KEYWORD_SEED_IDS,
   resolveKeywordReferenceAlias,
   type GeneratedDatasetMeta,
@@ -61,15 +62,18 @@ export function parseRepoeKeywords(
       >)
     : undefined;
 
-  const seedIds = options.seedIds ?? INGAME_KEYWORD_SEED_IDS;
   const maxDepth = options.maxReferenceDepth ?? 2;
 
   const collected = new Map<string, IngameKeywordEntry>();
   const queue: Array<{ readonly id: string; readonly depth: number }> =
-    seedIds.map((id) => ({
+    (options.seedIds ?? INGAME_KEYWORD_SEED_IDS).map((id) => ({
       id: resolveKeywordReferenceAlias(id),
       depth: 0,
     }));
+  if (!options.seedIds) {
+    // One level less than for the seeds keeps the client bundle small.
+    for (const id of Object.keys(INGAME_GLOSSARY_TERMS)) queue.push({ id, depth: 1 });
+  }
 
   while (queue.length > 0) {
     const next = queue.shift()!;

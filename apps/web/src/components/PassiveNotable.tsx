@@ -8,9 +8,8 @@ import type { ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
 import { DAMAGE_GAIN_COPY } from "../i18n/passive-planner";
 import { resolvePassiveIconUrl } from "../passive-icons";
-import { GrantedSkillLine } from "./GrantedSkill";
+import { GameText } from "./GameText";
 import { InfoTooltip, type TooltipSelection } from "./InfoTooltip";
-import { IngameKeywordText } from "./IngameKeywordTooltip";
 import { Callout, InfoTrigger, StatusBadge } from "./ui";
 import { useImageLoadState } from "./useImageLoadState";
 
@@ -147,8 +146,7 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
     damageGains = [],
     drawbackStatIndexes = [],
   } = info;
-  const messages = getUiMessages(locale);
-  const copy = messages.passiveNotable;
+  const copy = getUiMessages(locale).passiveNotable;
   const displayName = getDisplayName(node, locale);
   const conditionLabel =
     condition &&
@@ -191,15 +189,11 @@ export function PassiveNotableCard({ info, locale }: PassiveNotableCardProps) {
               )}
               {/* Stats are only available in English so far (#207). */}
               <span lang="en">
-                <GrantedSkillLine stat={stat} locale={locale}>
-                  <IngameKeywordText
-                    text={stat}
-                    locale={locale}
-                    textLocale="en"
-                    messages={messages}
-                    tone={isDrawback ? "crimson" : "brass"}
-                  />
-                </GrantedSkillLine>
+                <GameText
+                  text={stat}
+                  locale={locale}
+                  tone={isDrawback ? "crimson" : "brass"}
+                />
               </span>
             </li>
           );

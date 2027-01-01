@@ -21,6 +21,7 @@ import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures
 import { getUiMessages } from "../i18n/messages";
 import { AscendancyPanel } from "./AscendancyPanel";
 import { BuildProfileCard } from "./BuildProfileCard";
+import { SkillNamesProvider } from "./GameText";
 
 vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
@@ -112,7 +113,12 @@ beforeEach(() => {
   Element.prototype.scrollIntoView ??= () => {};
   window.scrollTo = (() => {}) as typeof window.scrollTo;
   host = document.body.appendChild(document.createElement("div"));
-  root = createRoot(host);
+  const reactRoot = createRoot(host);
+  root = {
+    render: (children) =>
+      reactRoot.render(<SkillNamesProvider skills={POE2_SKILLS}>{children}</SkillNamesProvider>),
+    unmount: () => reactRoot.unmount(),
+  };
 });
 afterEach(async () => {
   await act(async () => root.unmount());
@@ -210,7 +216,7 @@ describe("comparison of ascendancies (#321)", () => {
   it("explains a granted skill wherever its stat line stands (#382)", async () => {
     await renderPanel(withoutAscendancy);
     const node = find(`ascendancy-node-${idOf("Bringer of the Apocalypse", "Shaman")}`)!;
-    const tooltips = () => document.querySelectorAll("[data-testid='granted-skill-tooltip-Apocalypse']");
+    const tooltips = () => document.querySelectorAll("[data-testid='skill-name-tooltip-Apocalypse']");
     const expectExplained = async (trigger: HTMLElement) => {
       await click(trigger);
       expect(tooltips()).toHaveLength(1);
@@ -223,7 +229,7 @@ describe("comparison of ascendancies (#321)", () => {
       expect(tooltips()).toHaveLength(0);
     };
     const triggerIn = (scope: ParentNode) =>
-      scope.querySelector<HTMLElement>("[data-testid='granted-skill-trigger-Apocalypse']")!;
+      scope.querySelector<HTMLElement>("[data-testid='skill-name-trigger-Apocalypse']")!;
 
     const line = [...node.querySelectorAll("li")].find(
       ({ textContent }) => textContent === "Grants Skill: Apocalypse",
@@ -520,7 +526,7 @@ describe("change of class or ascendancy in the profile (#321)", () => {
     // The notice explains granted skills as well.
     await click(find(`passive-notable-trigger-${PATHS}`)!);
     expect(
-      document.querySelector("[data-testid^='granted-skill-trigger-']")!.textContent,
+      document.querySelector("[data-testid^='skill-name-trigger-']")!.textContent,
     ).toBe("Moment of Vulnerability");
     await click(buttonWith("Nicht wechseln"));
     expect(document.activeElement).toBe(field);

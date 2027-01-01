@@ -1,4 +1,5 @@
 import type { SupportedLocale } from "./i18n.js";
+import { INGAME_GLOSSARY_TERMS } from "./ingame-keyword-terms.js";
 import {
   resolveKeywordReferenceAlias,
   type IngameKeywordCollection,
@@ -520,6 +521,8 @@ export const INLINE_INGAME_KEYWORD_RULES: readonly InlineKeywordRule[] = [
 
 interface CompiledLocaleMatcher {
   readonly regex: RegExp;
+  /** Phrases are in lower case unless `isCaseSensitive`. */
+  readonly isCaseSensitive: boolean;
   readonly keywordIdByPhrase: ReadonlyMap<string, string>;
 }
 
@@ -549,22 +552,41 @@ function buildLocaleMatcher(locale: SupportedLocale): CompiledLocaleMatcher {
     }
   }
 
-  // Sort longest phrase first so regex alternation prefers the longest match
-  // at any starting position (e.g. "Heavy Stun" before "Stun").
-  allPhrases.sort((a, b) => b.length - a.length || a.localeCompare(b, locale));
-
-  const pattern = allPhrases.map(escapeRegExp).join("|");
   return {
-    regex: new RegExp(pattern, "giu"),
+    regex: buildPhraseRegex(allPhrases, "giu"),
+    isCaseSensitive: false,
     keywordIdByPhrase,
   };
 }
 
-const MATCHER_BY_LOCALE: Readonly<Record<SupportedLocale, CompiledLocaleMatcher>> =
-  {
-    en: buildLocaleMatcher("en"),
-    de: buildLocaleMatcher("de"),
+function buildPhraseRegex(phrases: readonly string[], flags: string): RegExp {
+  // Sort longest phrase first so regex alternation prefers the longest match
+  // at any starting position (e.g. "Heavy Stun" before "Stun").
+  const sorted = [...phrases].sort(
+    (a, b) => b.length - a.length || a.localeCompare(b, "en"),
+  );
+  return new RegExp(sorted.map(escapeRegExp).join("|"), flags);
+}
+
+function buildGlossaryMatcher(): CompiledLocaleMatcher {
+  const keywordIdByPhrase = new Map(
+    Object.entries(INGAME_GLOSSARY_TERMS).flatMap(([keywordId, phrases]) =>
+      phrases.map((phrase) => [phrase, keywordId] as const),
+    ),
+  );
+  return {
+    regex: buildPhraseRegex([...keywordIdByPhrase.keys()], "gu"),
+    isCaseSensitive: true,
+    keywordIdByPhrase,
   };
+}
+
+const MATCHERS_BY_LOCALE: Readonly<
+  Record<SupportedLocale, readonly CompiledLocaleMatcher[]>
+> = {
+  en: [buildLocaleMatcher("en"), buildGlossaryMatcher()],
+  de: [buildLocaleMatcher("de")],
+};
 
 function hasKeywordEntry(
   keywordId: string,
@@ -585,26 +607,12 @@ interface CandidateMatch {
   readonly keywordId: string;
 }
 
-/**
- * Deterministically segments localized prose into plain-text and recognized
- * PoE 2 ingame keyword segments.
- *
- * Guarantees:
- * - Word-boundary safe across Unicode letters/digits (umlauts & `ß` included)
- * - Longest match wins with zero overlaps
- * - Only emits matches whose `keywordId` exists in `keywords`
- * - Preserves original casing and punctuation (`segments.map(s => s.text).join("") === text`)
- */
-export function segmentInlineIngameKeywords(
+function findCandidates(
   text: string,
   locale: SupportedLocale,
+  matcher: CompiledLocaleMatcher,
   keywords: IngameKeywordCollection,
-): readonly InlineIngameKeywordSegment[] {
-  if (!text) {
-    return [];
-  }
-
-  const matcher = MATCHER_BY_LOCALE[locale];
+): readonly CandidateMatch[] {
   const regex = new RegExp(matcher.regex.source, matcher.regex.flags);
   const candidates: CandidateMatch[] = [];
   let match: RegExpExecArray | null;
@@ -627,7 +635,9 @@ export function segmentInlineIngameKeywords(
       continue;
     }
 
-    const normalized = matchedText.toLocaleLowerCase(locale);
+    const normalized = matcher.isCaseSensitive
+      ? matchedText
+      : matchedText.toLocaleLowerCase(locale);
     const keywordId = matcher.keywordIdByPhrase.get(normalized);
     if (!keywordId || !hasKeywordEntry(keywordId, keywords)) {
       continue;
@@ -636,6 +646,31 @@ export function segmentInlineIngameKeywords(
     candidates.push({ start, end, keywordId });
   }
 
+  return candidates;
+}
+
+/**
+ * Deterministically segments localized prose into plain-text and recognized
+ * PoE 2 ingame keyword segments.
+ *
+ * Guarantees:
+ * - Word-boundary safe across Unicode letters/digits (umlauts & `ß` included)
+ * - Longest match wins with zero overlaps
+ * - Only emits matches whose `keywordId` exists in `keywords`
+ * - Preserves original casing and punctuation (`segments.map(s => s.text).join("") === text`)
+ */
+export function segmentInlineIngameKeywords(
+  text: string,
+  locale: SupportedLocale,
+  keywords: IngameKeywordCollection,
+): readonly InlineIngameKeywordSegment[] {
+  if (!text) {
+    return [];
+  }
+
+  const candidates = MATCHERS_BY_LOCALE[locale].flatMap((matcher) =>
+    findCandidates(text, locale, matcher, keywords),
+  );
   if (candidates.length === 0) {
     return [{ kind: "text", text }];
   }

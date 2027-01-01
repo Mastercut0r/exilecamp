@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { IngameKeywordEntry } from "./data-types.js";
 import { buildIngameKeywordIndex } from "./ingame-keywords.js";
+import { INGAME_GLOSSARY_TERMS } from "./ingame-keyword-terms.js";
 import {
   INLINE_INGAME_KEYWORD_RULES,
   segmentInlineIngameKeywords,
@@ -150,6 +151,33 @@ describe("segmentInlineIngameKeywords", () => {
     expect(segments.filter((s) => s.kind === "keyword")).toEqual([
       { kind: "keyword", text: "Low Life", keywordId: "LowLife" },
     ]);
+  });
+
+  it("detects glossary terms only as the game spells them (#387)", () => {
+    const index = makeKeywordIndex([
+      ...INLINE_INGAME_KEYWORD_RULES.map((rule) => rule.keywordId),
+      ...Object.keys(INGAME_GLOSSARY_TERMS),
+    ]);
+    const keywordsOf = (text: string, locale: "en" | "de" = "en") =>
+      segmentInlineIngameKeywords(text, locale, index).flatMap((segment) =>
+        segment.kind === "keyword" ? [segment.keywordId] : [],
+      );
+    expect(keywordsOf("Gain Onslaught for 4 seconds on Killing Blow")).toEqual([
+      "Onslaught",
+      "KillingBlow",
+    ]);
+    expect(keywordsOf("15% increased Energy Shield Recharge Rate")).toEqual(["ESRechargeRate"]);
+    expect(keywordsOf("10% increased Magnitude of Non-Damaging Ailments")).toEqual([
+      "NonDamagingAilments",
+    ]);
+    // The longer term wins over the combat state inside it.
+    expect(keywordsOf("per Necrotic Poison on target")).toEqual(["NecroticPoison"]);
+    expect(keywordsOf("Regenerates on Shocked Ground, Stun Threshold")).toEqual([
+      "ShockedGround",
+      "StunThreshold",
+    ]);
+    expect(keywordsOf("a lucky hit in the heat, stun threshold")).toEqual(["Stun"]);
+    expect(keywordsOf("Lucky", "de")).toEqual([]);
   });
 
   it("returns empty array for empty text and single text segment when nothing matches", () => {

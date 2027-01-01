@@ -3,6 +3,10 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildIngameKeywordIndex,
+  buildSkillNameIndex,
+  INGAME_GLOSSARY_TERMS,
+  segmentInlineIngameKeywords,
+  segmentSkillNames,
   FOCUS_TAG_CATALOG,
   GEM_ICON_BASE_URL,
   lookupMechanicKeyword,
@@ -663,7 +667,7 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(keywords.meta.schemaVersion).toBe(1);
     expect(keywords.sourceRepo).toBe("repoe-fork/poe2");
     expect(keywords.entries.length).toBeGreaterThanOrEqual(100);
-    expect(keywords.entries.length).toBeLessThan(260);
+    expect(keywords.entries.length).toBeLessThan(400);
 
     const ids = keywords.entries.map((entry) => entry.id);
     expect(ids).toEqual([...ids].sort((a, b) => a.localeCompare(b, "en")));
@@ -732,7 +736,6 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       "MapBoss",
       "ContainsDelirium",
       "Delirious",
-      "AzmeriSpirit",
     ]) {
       expect(index.has(excluded)).toBe(false);
     }
@@ -784,6 +787,48 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
     expect(translatedKeywords.length / keywords.entries.length).toBeGreaterThanOrEqual(
       0.95,
     );
+  });
+
+  it("explains every glossary term and every skill name in stat lines (#387)", async () => {
+    const keywords = buildIngameKeywordIndex(
+      (await readGeneratedJson<GeneratedKeywordsDataset>("keywords.json")).entries,
+    );
+    for (const id of Object.keys(INGAME_GLOSSARY_TERMS)) {
+      expect(keywords.get(id)?.description.de, id).toBeTruthy();
+    }
+
+    const { skills } = await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+    const tree = await readGeneratedJson<GeneratedTreeDataset>("tree.json");
+    const index = buildSkillNameIndex(skills);
+    const names = new Set(
+      skills
+        .flatMap((skill) => [skill, ...(skill.secondarySkills ?? [])])
+        .map(({ name }) => name)
+        .filter((name) => name.includes(" ")),
+    );
+    const unexplained: string[] = [];
+    for (const node of tree.nodes) {
+      const variants = [node, ...(node.choices ?? []), ...Object.values(node.classVariants ?? {})];
+      for (const line of variants.flatMap(({ stats }) => stats ?? [])) {
+        for (const segment of segmentSkillNames(line, index)) {
+          if (segment.kind === "skill") continue;
+          const isExplained = (name: string) =>
+            segmentInlineIngameKeywords(segment.text, "en", keywords).some(
+              ({ kind, text }) => kind === "keyword" && text.startsWith(name),
+            );
+          for (const name of names) {
+            if (segment.text.includes(name) && !isExplained(name)) unexplained.push(line);
+          }
+        }
+      }
+    }
+    expect(unexplained).toEqual([]);
+
+    // The line and the name must lead to the same skill.
+    for (const [line, id] of Object.entries(tree.grantedSkills ?? {})) {
+      const last = segmentSkillNames(line, index).at(-1);
+      expect(last?.kind === "skill" && last.named.skill.id, line).toBe(id);
+    }
   });
 
   it("contains a fully symmetrized passive skill tree with accurate coordinates, decorative nodes, unlock constraints, and class variants (#203)", async () => {

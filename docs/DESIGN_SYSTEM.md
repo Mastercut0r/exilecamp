@@ -130,6 +130,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Einheitliche Hülle für `ScalingGlossaryBadge` und `IngameKeywordBadge`.
 - Flacher, **rahmenloser** `3px`-Chip (`bg-[#ece4d4]/[0.05]` bzw. semantische Soft-Tönung) + gepunktete Unterstreichung (`border-b border-dotted`) + `cursor-help`.
 - `leading` setzt ein dekoratives Icon vor den Text, ohne es zu unterstreichen. Notables erscheinen immer als `PassiveNotableBadge` (Icon + Name + Tooltip), nie nur als Name. Keystones tragen einen doppelten Messing-Rahmen.
+- Stat-Zeilen und Skill-Beschreibungen zeigt `GameText`. Genannte Skills und Spielbegriffe bekommen dort denselben `InfoTrigger`, auch innerhalb eines Tooltips.
 - Popover nutzt `--color-surface-elevated` (`#201b14`), Messing-Rahmen (`#7a643d`) und innere dunkle Fuge (`inset 0 0 0 1px #0d0b08`).
 
 ### 5.6 `Callout`
