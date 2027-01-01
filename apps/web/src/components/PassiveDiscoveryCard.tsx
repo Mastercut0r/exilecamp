@@ -13,8 +13,9 @@ import {
   type PassiveVerdictKind,
   type SurvivalFit,
 } from "@poe2-planner/domain";
-import { memo } from "react";
+import { memo, type MouseEvent } from "react";
 import {
+  describeAlternativePurpose,
   describeDamageGain,
   describeEnemyState,
   describeMetCondition,
@@ -23,6 +24,7 @@ import {
   type ReasonContext,
 } from "../i18n/passive-planner";
 import type { PassiveDiscovery } from "../state/passive-discovery";
+import type { PassiveAlternativesView } from "../state/use-passive-alternatives";
 import { GameText } from "./GameText";
 import {
   PassiveEnemyStates,
@@ -30,7 +32,7 @@ import {
   PassiveNoteText,
   type PassiveNotableInfo,
 } from "./PassiveNotable";
-import { Callout, SegmentedControl, SurfaceCard } from "./ui";
+import { Button, Callout, SegmentedControl, SurfaceCard } from "./ui";
 
 export type PassiveCardSection = "offense" | "survival" | "wouldFit" | "search";
 
@@ -264,7 +266,103 @@ const VERDICT_CLASSES: Readonly<
   noFit: { glyph: "✕", className: "text-[#f09b95]" },
 };
 
+interface AlternativesProps {
+  readonly view: PassiveAlternativesView;
+  readonly cardInput: CardViewInput;
+  readonly getVerdict: (nodeId: number) => PassiveVerdict | undefined;
+  readonly onMark: (nodeId: number, priority: PassiveMarkPriority | null) => void;
+}
+
+/** Passives that serve the same purpose as this search hit, but suit the build better. */
+function PassiveAlternatives({
+  view: { status, count, entries },
+  cardInput,
+  getVerdict,
+  onMark,
+}: AlternativesProps) {
+  const { locale, nodeId: hitNodeId, skillNameBySlotId } = cardInput;
+  const copy = getPassivePlannerCopy(locale);
+  const groups: { title: string; entries: (typeof entries)[number][] }[] = [];
+  for (const entry of entries) {
+    const title = describeAlternativePurpose(
+      entry.purpose,
+      skillNameBySlotId,
+      locale,
+    );
+    const group = groups.find((other) => other.title === title);
+    if (group) group.entries.push(entry);
+    else groups.push({ title, entries: [entry] });
+  }
+  const mark = (event: MouseEvent<HTMLElement>, nodeId: number) => {
+    // The button goes away with the click, so the focus moves to the card it belongs to.
+    event.currentTarget
+      .closest<HTMLElement>("li[data-node-id]")
+      ?.focus({ preventScroll: true });
+    onMark(nodeId, "nice");
+  };
+
+  return (
+    <Callout
+      tone="jade"
+      dataTestId={`passive-alternatives-${hitNodeId}`}
+      // As tall as the result, so the rest of the card stays in place.
+      className={
+        status === "pending" ? (count > 1 ? "min-h-[6.25rem]" : "min-h-[4.25rem]") : ""
+      }
+    >
+      {status === "pending" && <p>{copy.alternativesPending}</p>}
+      <div className="space-y-2">
+        {groups.map((group) => (
+          <div key={group.title} className="space-y-1">
+            <p className="font-semibold text-ink-primary">
+              {copy.alternativesTitle(group.title, group.entries.length)}
+            </p>
+            <ul className="space-y-1">
+              {group.entries.map(({ nodeId, points }) => {
+                const { info } = buildPassiveCardView({
+                  ...cardInput,
+                  nodeId,
+                  section: "search",
+                  verdict: getVerdict(nodeId),
+                });
+                return (
+                  <li
+                    key={nodeId}
+                    data-alternative={nodeId}
+                    className="flex items-center justify-between gap-x-3"
+                  >
+                    <div className="min-w-0">
+                      <PassiveNotableBadge inline info={info} locale={locale} />
+                      {points !== undefined && (
+                        <span className="whitespace-nowrap">
+                          {" "}
+                          ({copy.points(points)})
+                        </span>
+                      )}
+                    </div>
+                    <Button
+                      size="sm"
+                      data-testid={`passive-alternative-mark-${nodeId}`}
+                      aria-label={copy.markLabel(getDisplayName(info.node, locale))}
+                      onClick={(event) => mark(event, nodeId)}
+                    >
+                      {copy.mark}
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </Callout>
+  );
+}
+
 export interface PassiveDiscoveryCardProps extends CardViewInput {
+  /** Better matches for a search hit with a weak verdict. */
+  readonly alternatives?: PassiveAlternativesView;
+  readonly getVerdict: (nodeId: number) => PassiveVerdict | undefined;
   readonly priority: PassiveMarkPriority | null;
   /** `null`: no tree path. `undefined`: not known, see `isMeasured`. */
   readonly extraPoints: number | null | undefined;
@@ -280,6 +378,8 @@ function PassiveDiscoveryCardComponent({
   isMeasured,
   isOwned,
   onMark,
+  alternatives,
+  getVerdict,
   ...viewInput
 }: PassiveDiscoveryCardProps) {
   const { nodeId, locale, verdict } = viewInput;
@@ -349,6 +449,15 @@ function PassiveDiscoveryCardComponent({
 
       {headline && (
         <p className="text-[13px] leading-snug text-ink-primary">{headline}</p>
+      )}
+
+      {alternatives && (
+        <PassiveAlternatives
+          view={alternatives}
+          cardInput={viewInput}
+          getVerdict={getVerdict}
+          onMark={onMark}
+        />
       )}
 
       {/* Stats are only available in English so far (#207). */}

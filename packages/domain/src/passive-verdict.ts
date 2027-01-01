@@ -27,6 +27,7 @@ import {
   canUseAny,
   canUseTopic,
   collectBuildTraits,
+  filterBoosts,
   getConditionTopics,
   isMechanicTag,
   type BuildTraits,
@@ -77,6 +78,13 @@ export const PASSIVE_UTILITIES = [
 ] as const;
 export type PassiveUtility = (typeof PASSIVE_UTILITIES)[number];
 
+/** What a passive improves. Topics are only damage types and mechanics. */
+export interface PassiveGains {
+  readonly slotIds: readonly string[];
+  readonly pillars: readonly SurvivalPillar[];
+  readonly topics: readonly PassiveTopic[];
+}
+
 export interface PassiveVerdict {
   readonly nodeId: number;
   readonly verdict: PassiveVerdictKind;
@@ -90,7 +98,17 @@ export interface PassiveVerdict {
     readonly slotIds: readonly string[];
     readonly pillars: readonly SurvivalPillar[];
     readonly topics: readonly PassiveTopic[];
+    /**
+     * Only the damage types and mechanics that it strengthens, without those that a line depends on:
+     * "Damage against Frozen Enemies" does not improve Freeze.
+     */
+    readonly boosts: readonly PassiveTopic[];
   };
+  /**
+   * The part of its purpose that this build really gets. With the verdict `fits` only what always
+   * works, so it is never better than the verdict says.
+   */
+  readonly gains: PassiveGains;
   /** States of the enemy that the helpful lines depend on. Empty if nothing helps. */
   readonly enemyStates: readonly PassiveEnemyState[];
   readonly conflictsWithGoals: readonly string[];
@@ -585,6 +603,10 @@ function assessNode(
     reasons.push({ code: "verdict.unknown", params: {} });
   }
 
+  const isSure = (entry: AnalyzedLine) => verdict !== "fits" || !isSituational(entry);
+  const gainingLines = activeOffense.filter(isSure);
+  const gainingStats = new Set(gainingLines.flatMap(({ statIndexes }) => statIndexes));
+
   return {
     nodeId: node.id,
     verdict,
@@ -593,6 +615,18 @@ function assessNode(
       slotIds: unique(offense.benefits.map((benefit) => benefit.slotId)),
       pillars: pillarsOf(survivalLines),
       topics: unique(lines.flatMap((entry) => entry.topics)),
+      boosts: unique(lines.flatMap(({ topics, text }) => filterBoosts(topics, text))),
+    },
+    gains: {
+      slotIds: unique(
+        offense.benefits
+          .filter(({ statIndex }) => gainingStats.has(statIndex))
+          .map(({ slotId }) => slotId),
+      ),
+      pillars: pillarsOf(active.filter(isSure)),
+      topics: unique(
+        gainingLines.flatMap(({ topics, text }) => filterBoosts(topics, text)),
+      ).filter((topic) => canUseTopic(topic, build)),
     },
     enemyStates: collectEnemyStates(
       lines

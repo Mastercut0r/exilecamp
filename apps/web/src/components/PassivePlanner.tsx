@@ -41,6 +41,10 @@ import {
   groupSurvivalByGoal,
 } from "../state/passive-discovery";
 import { usePassiveTree } from "../state/passive-tree-loader";
+import {
+  usePassiveAlternativeCandidates,
+  usePassiveAlternatives,
+} from "../state/use-passive-alternatives";
 import { usePassiveRoute } from "../state/use-passive-route";
 import { AscendancyPanel } from "./AscendancyPanel";
 import {
@@ -316,10 +320,19 @@ function PassiveDiscoveryPanel({
     ),
     ...(wouldFitOpen ? takeVisible(WOULD_FIT_GROUP, view.wouldFitNodeIds) : []),
   ];
+  const visibleHits = takeVisible(SEARCH_GROUP, hits);
+  const alternativeCandidates = usePassiveAlternativeCandidates(
+    tree,
+    build,
+    discovery,
+    getVerdict,
+    visibleHits,
+  );
   const visibleNodeIds = [
     // First among the cards off screen, because the suggestion waits for them.
     ...(gap?.candidateNodeIds ?? []),
-    ...(isSearching ? takeVisible(SEARCH_GROUP, hits) : suggestedNodeIds()),
+    ...(isSearching ? visibleHits : suggestedNodeIds()),
+    ...[...alternativeCandidates.values()].flat().map(({ nodeId }) => nodeId),
   ];
   const routeView = usePassiveRoute(
     tree,
@@ -328,6 +341,12 @@ function PassiveDiscoveryPanel({
     coverage,
     visibleNodeIds,
     findOnScreen,
+  );
+
+  const alternatives = usePassiveAlternatives(
+    alternativeCandidates,
+    discovery,
+    routeView,
   );
 
   // Keeps memoized cards from re-rendering when only the callback changes.
@@ -380,6 +399,10 @@ function PassiveDiscoveryPanel({
                 nodeId={nodeId}
                 section={section}
                 verdict={section === "search" ? getVerdict(nodeId) : undefined}
+                alternatives={
+                  section === "search" ? alternatives.get(nodeId) : undefined
+                }
+                getVerdict={getVerdict}
                 tree={tree}
                 className={meta.className}
                 discovery={discovery}

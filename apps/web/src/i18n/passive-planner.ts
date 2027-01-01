@@ -13,6 +13,7 @@ import {
   type PassiveSkillTopic,
   type PassiveUtility,
   type PassiveVerdictKind,
+  type SharedPassivePurpose,
   type SupportedLocale,
   type SurvivalPillar,
 } from "@poe2-planner/domain";
@@ -74,6 +75,10 @@ export interface PassivePlannerCopy {
   readonly searchNoSkills: string;
   readonly verdicts: Readonly<Record<PassiveVerdictKind, string>>;
   readonly drawback: (stats: readonly string[]) => string;
+  /** `purpose` comes from `describeAlternativePurpose`. */
+  readonly alternativesTitle: (purpose: string, count: number) => string;
+  readonly alternativesPending: string;
+  readonly mark: string;
 }
 
 export function joinList(
@@ -161,6 +166,10 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       noFit: "Passt nicht",
     },
     drawback: (stats) => `Nachteil: ${stats.map((stat) => `„${stat}“`).join(", ")}`,
+    alternativesTitle: (purpose, count) =>
+      `Für ${purpose} ${count === 1 ? "passt" : "passen"} besser:`,
+    alternativesPending: "Passendere Alternativen werden verglichen …",
+    mark: "Merken",
   },
   en: {
     title: "Notables for your build",
@@ -232,6 +241,10 @@ const COPY: Readonly<Record<SupportedLocale, PassivePlannerCopy>> = {
       noFit: "Does not fit",
     },
     drawback: (stats) => `Drawback: ${stats.map((stat) => `“${stat}”`).join(", ")}`,
+    alternativesTitle: (purpose, count) =>
+      `Better ${count === 1 ? "match" : "matches"} for ${purpose}:`,
+    alternativesPending: "Comparing better matches …",
+    mark: "Mark",
   },
 };
 
@@ -618,6 +631,28 @@ export function describeTopics(
     return SKILL_TOPIC_LABELS[id as PassiveSkillTopic]?.[locale] ?? id;
   });
   return joinList(labels, locale, type);
+}
+
+const MAX_NAMED_SKILLS = 2;
+
+/** Completes "Better match for ...". */
+export function describeAlternativePurpose(
+  purpose: SharedPassivePurpose,
+  skillNameBySlotId: ReadonlyMap<string, string>,
+  locale: SupportedLocale,
+): string {
+  if (purpose.kind === "pillar") {
+    const pillar = describePillars(purpose.pillar, locale);
+    return locale === "de" ? `mehr ${pillar}` : `more ${pillar}`;
+  }
+  if (purpose.kind === "topic") return describeTopics(purpose.topic, locale);
+  const names = [
+    ...new Set(purpose.slotIds.flatMap((id) => skillNameBySlotId.get(id) ?? [])),
+  ];
+  if (names.length <= MAX_NAMED_SKILLS) return joinList(names, locale);
+  return locale === "de"
+    ? `${names.length} deiner Skills`
+    : `${names.length} of your skills`;
 }
 
 /** Picks the wording for one, two, or more topics. */
