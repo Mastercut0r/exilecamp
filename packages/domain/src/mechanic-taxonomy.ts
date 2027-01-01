@@ -357,10 +357,47 @@ export function matchesGermanMechanicName(
   locale: SupportedLocale,
 ): boolean {
   return mechanics.some((mechanic) =>
-    getGermanMechanicNames(mechanic).some((name) =>
-      [name, ...name.split("-")].some((word) =>
-        locale === "de" ? word.startsWith(searchWord) : word === searchWord,
-      ),
+    matchesGermanName(getGermanMechanicNames(mechanic), searchWord, locale),
+  );
+}
+
+/** German names of skill tags that are no mechanics, in lower case. */
+const TAG_SEARCH_NAMES: ReadonlyMap<
+  string,
+  Pick<MechanicTaxonomyEntry, "searchAliases"> & { readonly name: string }
+> = new Map([
+  [
+    "companion",
+    {
+      name: "gefährten",
+      searchAliases: ["begleiter"],
+    },
+  ],
+]);
+
+/** The same as `matchesGermanMechanicName` for the tags of a skill. */
+export function matchesGermanTagName(
+  tags: readonly string[],
+  searchWord: string,
+  locale: SupportedLocale,
+): boolean {
+  return tags.some((tag) => {
+    const names = TAG_SEARCH_NAMES.get(tag);
+    return (
+      names !== undefined &&
+      matchesGermanName([names.name, ...names.searchAliases], searchWord, locale)
+    );
+  });
+}
+
+function matchesGermanName(
+  names: readonly string[],
+  searchWord: string,
+  locale: SupportedLocale,
+): boolean {
+  return names.some((name) =>
+    [name, ...name.split("-")].some((word) =>
+      locale === "de" ? word.startsWith(searchWord) : word === searchWord,
     ),
   );
 }

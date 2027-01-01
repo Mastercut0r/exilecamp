@@ -759,6 +759,18 @@ describe("search by the names of mechanics (#409)", () => {
     }
   });
 
+  it("finds Companion skills by their German name and the former one (#424)", () => {
+    const companions = allSkills
+      .filter(({ tags }) => tags.includes("companion"))
+      .map(({ id }) => id);
+    expect(companions.length).toBeGreaterThan(5);
+    for (const name of ["Companion", "Gefährte", "Gefährten", "Begleiter"]) {
+      const found = search(name, "de");
+      expect(companions.filter((id) => !found.has(id))).toEqual([]);
+    }
+    expect([...search("Begleiter", "de")].sort()).toEqual([...companions].sort());
+  });
+
   it("finds the same skills by English words as by plain text", () => {
     for (const word of ["stun", "rage", "charge", "behind", "wide", "end", "ignite"]) {
       const plain = allSkills.filter((skill) =>

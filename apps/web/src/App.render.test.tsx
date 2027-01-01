@@ -180,10 +180,10 @@ describe("web UI render smoke checks", () => {
 
     expect(emptyHtmlDe).toContain("Makro-Board");
     expect(emptyHtmlDe).toContain("+ Skill hinzufügen");
-    expect(emptyHtmlDe).toContain("+ Spirit-Skill");
+    expect(emptyHtmlDe).toContain("+ Wille-Skill");
     expect(emptyHtmlDe).toContain("Aktive Skills");
-    expect(emptyHtmlDe).toContain("Spirit &amp; Dauerhafte Buffs");
-    expect(emptyHtmlDe).toContain("0 Spirit reserviert");
+    expect(emptyHtmlDe).toContain("Wille &amp; Dauerhafte Buffs");
+    expect(emptyHtmlDe).toContain("0 Wille reserviert");
     expect(emptyHtmlDe).toContain('data-testid="macro-section-active"');
     expect(emptyHtmlDe).toContain('data-testid="macro-section-spirit"');
     expect(emptyHtmlDe).not.toContain("Standard-5-Rollen anlegen");
@@ -279,8 +279,8 @@ describe("web UI render smoke checks", () => {
     expect(spiritSectionHtml).toContain(
       'data-variant="spirit" data-testid="macro-spirit-budget-badge"',
     );
-    expect(spiritSectionHtml).toContain("60 Spirit reserviert");
-    expect(spiritSectionHtml.match(/30 Spirit/g)).toHaveLength(2);
+    expect(spiritSectionHtml).toContain("60 Wille reserviert");
+    expect(spiritSectionHtml.match(/30 Wille/g)).toHaveLength(2);
 
     // Compact 2-3 column responsive grid (no forced md:col-span-2)
     expect(populatedHtmlDe).toContain("md:grid-cols-2 xl:grid-cols-3");
@@ -631,10 +631,10 @@ describe("web UI render smoke checks", () => {
     const heraldDeName =
       resolveLocalizedText(heraldOfIce.localizedName, "de") ?? heraldOfIce.name;
 
-    expect(spiritPickerHtml).toContain("Spirit-Skill hinzufügen");
+    expect(spiritPickerHtml).toContain("Wille-Skill hinzufügen");
     expect(spiritPickerHtml).toContain(heraldDeName);
     expect(spiritPickerHtml).toContain("Überwältigende Präsenz");
-    expect(spiritPickerHtml).toContain("30 Spirit");
+    expect(spiritPickerHtml).toContain("30 Wille");
     expect(spiritPickerHtml).toContain('data-variant="spirit"');
     expect(spiritPickerHtml).toContain("← Alle Archetypen");
   });
@@ -794,7 +794,7 @@ describe("web UI render smoke checks", () => {
     );
     expect(expandedDe).toContain("Weniger anzeigen ▴");
     expect(expandedDe).toContain("Weitere kompatible Skills:");
-    expect(expandedDe).toContain("· Spirit");
+    expect(expandedDe).toContain("· Wille");
 
     const expandedEn = renderToStaticMarkup(
       <ComboLoopView

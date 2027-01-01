@@ -416,7 +416,7 @@ function buildSlotRecommendationReason(params: {
     if (isSpirit) {
       return {
         en: `Produces ${trigEn} · Spirit${fullSuffixEn}`,
-        de: `Liefert ${trigDe} · Spirit${fullSuffixDe}`,
+        de: `Liefert ${trigDe} · Wille${fullSuffixDe}`,
       };
     }
     const focusLabel =
@@ -436,7 +436,7 @@ function buildSlotRecommendationReason(params: {
   if (isSpirit) {
     return {
       en: `Spirit buff${fullSuffixEn}`,
-      de: `Spirit-Buff${fullSuffixDe}`,
+      de: `Wille-Buff${fullSuffixDe}`,
     };
   }
 

@@ -703,7 +703,7 @@ passives:
       atTimes: true
     fitsWhen:
       en: "You want a Companion that fights along and Intimidates enemies, so all your skills hurt them more."
-      de: "Du willst einen Begleiter, der mitkämpft und Gegner einschüchtert, sodass alle deine Skills ihnen mehr schaden."
+      de: "Du willst einen Gefährten, der mitkämpft und Gegner einschüchtert, sodass alle deine Skills ihnen mehr schaden."
     drawback:
       en: "The skill has a reservation."
       de: "Der Skill reserviert einen Teil deiner Ressourcen."
@@ -732,7 +732,7 @@ passives:
       de: "Du kämpfst mit einem gezähmten Tier und willst ein einzigartiges."
     needs:
       en: "The skill Tame Beast and a captured Unique Beast. Other Companions gain nothing."
-      de: "Den Skill „Bestie zähmen“ und ein gefangenes einzigartiges Tier. Andere Begleiter haben nichts davon."
+      de: "Den Skill „Bestie zähmen“ und ein gefangenes einzigartiges Tier. Andere Gefährten haben nichts davon."
     drawback:
       en: "The spirit changes at random every 20 seconds."
       de: "Der Geist wechselt alle 20 Sekunden zufällig."
@@ -742,7 +742,7 @@ passives:
     keepsRating: true
     fitsWhen:
       en: "You have Companions that attack, and a strong main hand weapon yourself."
-      de: "Du hast Begleiter, die angreifen, und selbst eine starke Waffe in der Haupthand."
+      de: "Du hast Gefährten, die angreifen, und selbst eine starke Waffe in der Haupthand."
   - nodeId: 56489
     name: Idolatry
     lines:
@@ -752,7 +752,7 @@ passives:
     helps: { skills: [skill.companion], spirit: all, atTimes: true }
     fitsWhen:
       en: "You socket many Idols. Each one strengthens your Companions and frees up Spirit."
-      de: "Du setzt viele Idole ein. Jedes stärkt deine Begleiter und schafft Spirit."
+      de: "Du setzt viele Götzen ein. Jeder stärkt deine Gefährten und schafft Willen."
     drawback:
       en: "Every other Augment, e.g. a Rune, lowers your Elemental Resistances by 4%."
       de: "Jeder andere Einsatz, z. B. eine Rune, senkt deine Elementarwiderstände um 4%."
@@ -1197,7 +1197,7 @@ passives:
     helps: { skills: [skill.allies], atTimes: true }
     fitsWhen:
       en: "You have Minions, Companions or other Allies that attack near you, and a strong weapon yourself."
-      de: "Du hast Kreaturen, Begleiter oder andere Verbündete, die in deiner Nähe angreifen, und selbst eine starke Waffe."
+      de: "Du hast Kreaturen, Gefährten oder andere Verbündete, die in deiner Nähe angreifen, und selbst eine starke Waffe."
     needs:
       en: "Allies that use Attacks. Their Spells gain nothing."
       de: "Verbündete, die Angriffe nutzen. Ihre Zauber haben nichts davon."
@@ -1267,10 +1267,10 @@ passives:
     lines: ["Can instead consume 20% of maximum Mana to trigger Charms with insufficient charges"]
     fitsWhen:
       en: "You have useful Charms and Mana to spare."
-      de: "Du hast nützliche Charms und Mana übrig."
+      de: "Du hast nützliche Phiolen und Mana übrig."
     needs:
       en: "20% of your maximum Mana for each Charm without enough charges."
-      de: "20 % deines maximalen Manas für jeden Charm ohne genug Ladungen."
+      de: "20 % deines maximalen Manas für jede Phiole ohne genug Ladungen."
     drawback:
       en: "Your skills may lack that Mana."
       de: "Dieses Mana kann deinen Skills fehlen."
@@ -1325,10 +1325,10 @@ passives:
     helps: { general: true }
     fitsWhen:
       en: "You have a useful Charm for another slot."
-      de: "Du hast einen nützlichen Charm für einen weiteren Platz."
+      de: "Du hast eine nützliche Phiole für einen weiteren Platz."
     needs:
       en: "You can have 3 Charm slots at most."
-      de: "Mehr als 3 Charm-Plätze kannst du nicht haben."
+      de: "Mehr als 3 Phiolen-Plätze kannst du nicht haben."
     sources: ["https://poe2db.tw/us/Keywords"]
   - nodeId: 7068
     name: Mystic Attunement
@@ -1374,7 +1374,7 @@ passives:
     helps: { goals: [Companion, Minion] }
     fitsWhen:
       en: "You want a Companion that casts Spells you choose. It deals more damage with each different Spell."
-      de: "Du willst einen Begleiter, der Zauber deiner Wahl wirkt. Mit jedem verschiedenen Zauber macht er mehr Schaden."
+      de: "Du willst einen Gefährten, der Zauber deiner Wahl wirkt. Mit jedem verschiedenen Zauber macht er mehr Schaden."
     needs:
       en: "Spell gems for its sockets."
       de: "Zaubergemmen für seine Sockel."
@@ -1472,7 +1472,7 @@ passives:
     helps: { spirit: all, atTimes: true }
     fitsWhen:
       en: "You have a lot of maximum Life and want more persistent skills than your Spirit allows."
-      de: "Du hast viel maximales Leben und willst mehr dauerhafte Skills, als dein Spirit zulässt."
+      de: "Du hast viel maximales Leben und willst mehr dauerhafte Skills, als dein verfügbarer Wille zulässt."
     drawback:
       en: "A third of your Life is reserved and no longer protects you."
       de: "Ein Drittel deines Lebens ist reserviert und schützt dich nicht mehr."
@@ -1624,7 +1624,7 @@ passives:
     helps: { goals: [Companion, Minion] }
     fitsWhen:
       en: "You want a Companion that fights with Quarterstaff Skills you choose."
-      de: "Du willst einen Begleiter, der mit Kampfstab-Skills deiner Wahl kämpft."
+      de: "Du willst einen Gefährten, der mit Kampfstab-Skills deiner Wahl kämpft."
     needs:
       en: "Quarterstaff Skills for its sockets. Different ones raise its damage."
       de: "Kampfstab-Skills für seine Sockel. Verschiedene erhöhen seinen Schaden."
@@ -2112,7 +2112,7 @@ passives:
     helps: { goals: [Companion, Minion] }
     fitsWhen:
       en: "You want a Companion with equipment and melee skills of its own."
-      de: "Du willst einen Begleiter mit eigener Ausrüstung und eigenen Nahkampf-Skills."
+      de: "Du willst einen Gefährten mit eigener Ausrüstung und eigenen Nahkampf-Skills."
     needs:
       en: "A melee weapon and gems for the Squire. Different skills raise its damage."
       de: "Eine Nahkampfwaffe und Gems für den Knappen. Verschiedene Skills erhöhen seinen Schaden."
@@ -2532,7 +2532,7 @@ passives:
     helps: { goals: [Companion, Minion] }
     fitsWhen:
       en: "You want an immortal Companion that fights with a copy of your weapon."
-      de: "Du willst einen unsterblichen Begleiter, der mit einer Kopie deiner Waffe kämpft."
+      de: "Du willst einen unsterblichen Gefährten, der mit einer Kopie deiner Waffe kämpft."
     needs:
       en: "A strong melee weapon. Strength raises its damage, Dexterity its Attack Speed."
       de: "Eine starke Nahkampfwaffe. Stärke erhöht seinen Schaden, Geschick sein Angriffstempo."
@@ -2582,7 +2582,7 @@ passives:
     helps: { spirit: all }
     fitsWhen:
       en: "You want more persistent skills, e.g. Auras, Heralds or Companions."
-      de: "Du willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Begleiter."
+      de: "Du willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Gefährten."
     sources: ["keyword:Spirit"]
   - nodeId: 49340
     name: Support Straps
@@ -2850,13 +2850,13 @@ passives:
     helps: { spirit: all, atTimes: true }
     fitsWhen:
       en: "Your body armour has a lot of Evasion or Energy Shield. It then gives you Spirit for persistent skills."
-      de: "Deine Körperrüstung hat viel Ausweichen oder Energieschild. Daraus wird Spirit für dauerhafte Skills."
+      de: "Deine Körperrüstung hat viel Ausweichen oder Energieschild. Daraus wird Wille für dauerhafte Skills."
     needs:
       en: "Body armour that gives more Spirit than you lose on your other equipment."
-      de: "Eine Körperrüstung, die mehr Spirit bringt, als du an der übrigen Ausrüstung verlierst."
+      de: "Eine Körperrüstung, die mehr Willen bringt, als du an der übrigen Ausrüstung verlierst."
     drawback:
       en: "Your equipment gives no Spirit any more, e.g. a Sceptre."
-      de: "Deine Ausrüstung gibt keinen Spirit mehr, z. B. ein Zepter."
+      de: "Deine Ausrüstung gibt keinen Willen mehr, z. B. ein Zepter."
     sources: ["keyword:Spirit"]
   - nodeId: 23587
     name: "I am the Blizzard..."
@@ -2875,7 +2875,7 @@ passives:
     helps: { skills: [skill.metaBuff] }
     fitsWhen:
       en: "You use persistent Meta Skills such as Cast on Critical. They trigger more often and reserve less Spirit."
-      de: "Du nutzt dauerhafte Meta-Skills wie „Zaubern bei kritischem Treffer“. Sie lösen öfter aus und reservieren weniger Spirit."
+      de: "Du nutzt dauerhafte Meta-Skills wie „Zaubern bei kritischem Treffer“. Sie lösen öfter aus und reservieren weniger Willen."
     sources: ["keyword:Energy", "keyword:Meta"]
   - nodeId: 63713
     name: "Sunder my Enemies..."
@@ -3255,13 +3255,13 @@ passives:
     helps: { spirit: all }
     fitsWhen:
       en: "You can do without Charms and want more persistent skills, e.g. Auras, Heralds or Companions."
-      de: "Du kannst auf Charms verzichten und willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Begleiter."
+      de: "Du kannst auf Phiolen verzichten und willst mehr dauerhafte Skills, z. B. Auren, Herolde oder Gefährten."
     needs:
       en: "Empty Charm slots. You can have 3 at most."
-      de: "Leere Charm-Plätze. Mehr als 3 kannst du nicht haben."
+      de: "Leere Phiolen-Plätze. Mehr als 3 kannst du nicht haben."
     drawback:
       en: "A slot only counts while it is empty, so you lose the protection of a Charm."
-      de: "Ein Platz zählt nur, solange er leer ist. Dir fehlt dann der Schutz durch einen Charm."
+      de: "Ein Platz zählt nur, solange er leer ist. Dir fehlt dann der Schutz durch eine Phiole."
     sources: ["keyword:Spirit", "https://poe2db.tw/us/Keywords"]
   - nodeId: 35762
     name: Furious Wellspring
@@ -3286,10 +3286,10 @@ passives:
     helps: { general: true }
     fitsWhen:
       en: "You socket Runes or Idols into your equipment. Their second, Bonded modifier only works with this notable."
-      de: "Du setzt Runen oder Idole in deine Ausrüstung ein. Ihr zweiter, gebundener Modifikator wirkt nur mit diesem Knoten."
+      de: "Du setzt Runen oder Götzen in deine Ausrüstung ein. Ihr zweiter, gebundener Modifikator wirkt nur mit diesem Knoten."
     needs:
       en: "Runes or Idols whose Bonded modifier suits you, e.g. more maximum Life. The item shows it."
-      de: "Runen oder Idole, deren gebundener Modifikator zu dir passt, z. B. mehr maximales Leben. Er steht auf dem Gegenstand."
+      de: "Runen oder Götzen, deren gebundener Modifikator zu dir passt, z. B. mehr maximales Leben. Er steht auf dem Gegenstand."
     sources: ["https://poe2db.tw/us/Wisdom_of_the_Maji"]
   - nodeId: 56933
     name: Druidic Champion
@@ -3451,10 +3451,10 @@ passives:
       - "Nightguard Reservation lasts for 5 seconds"
     fitsWhen:
       en: "You use nothing that reserves Spirit, and want a buffer that takes damage instead of your Life and Energy Shield."
-      de: "Du nutzt nichts, das Spirit reserviert, und willst einen Puffer, der Schaden statt Leben und Energieschild abfängt."
+      de: "Du nutzt nichts, das Willen reserviert, und willst einen Puffer, der Schaden statt Leben und Energieschild abfängt."
     drawback:
       en: "You have no Spirit. Heralds, persistent Minions and other skills that reserve it no longer work."
-      de: "Du hast keinen Spirit mehr. Herolde, dauerhafte Kreaturen und andere Skills, die ihn reservieren, fallen weg."
+      de: "Du hast keinen Willen mehr. Herolde, dauerhafte Kreaturen und andere Skills, die ihn reservieren, fallen weg."
     sources: ["keyword:Spirit"]
   - nodeId: 16498
     name: Indomitable Will
@@ -3500,10 +3500,10 @@ passives:
       - "30% more Recovery from Flasks"
     fitsWhen:
       en: "You use Flasks often and can do without Charms."
-      de: "Du nutzt oft Flasks und kommst ohne Charms aus."
+      de: "Du nutzt oft Flasks und kommst ohne Phiolen aus."
     drawback:
       en: "You lose the protection of all your Charms."
-      de: "Du verlierst den Schutz aller deiner Charms."
+      de: "Du verlierst den Schutz aller deiner Phiolen."
     sources: ["keyword:Charm"]
   - nodeId: 25520
     name: Resonance
@@ -3552,7 +3552,7 @@ passives:
     helps: { skills: [skill.companion], atTimes: true }
     fitsWhen:
       en: "Your Companion often comes close to dying."
-      de: "Dein Begleiter stirbt oft fast."
+      de: "Dein Gefährte stirbt oft fast."
     drawback:
       en: "Uses up charges of your Life Flasks that you may need yourself."
       de: "Verbraucht Ladungen deiner Lebensflasks, die du vielleicht selbst brauchst."
@@ -3653,7 +3653,7 @@ passives:
       de: "Deine Kreaturen machen den meisten Schaden und dein Amulett hat Boni, die ihnen nützen."
     drawback:
       en: "You get nothing from your Amulet yourself, e.g. no Attributes or Spirit."
-      de: "Du selbst hast nichts mehr von deinem Amulett, z. B. keine Attribute und keinen Spirit."
+      de: "Du selbst hast nichts mehr von deinem Amulett, z. B. keine Attribute und keinen Willen."
   - nodeId: 41861
     name: Trusted Kinship
     lines:
@@ -3663,10 +3663,10 @@ passives:
     helps: { skills: [skill.companion] }
     fitsWhen:
       en: "You want to fight with two different Companions."
-      de: "Du willst mit zwei verschiedenen Begleitern kämpfen."
+      de: "Du willst mit zwei verschiedenen Gefährten kämpfen."
     needs:
       en: "Enough Spirit for both."
-      de: "Genug Spirit für beide."
+      de: "Genug Willen für beide."
     drawback:
       en: "All other skills that stay active reserve more."
       de: "Alle anderen dauerhaften Skills reservieren mehr."
@@ -3706,13 +3706,13 @@ passives:
     helps: { skills: [skill.totem], atTimes: true }
     fitsWhen:
       en: "Your Totems deal most of your damage and you have a lot of free Spirit."
-      de: "Deine Totems machen den meisten Schaden und du hast viel freien Spirit."
+      de: "Deine Totems machen den meisten Schaden und du hast viel Willen übrig."
     needs:
       en: "75 Spirit for each Totem."
-      de: "75 Spirit je Totem."
+      de: "75 Wille je Totem."
     drawback:
       en: "This Spirit is then missing for Heralds, Minions and other skills that stay active."
-      de: "Dieser Spirit fehlt dann für Herolde, Kreaturen und andere dauerhafte Skills."
+      de: "Dieser Wille fehlt dann für Herolde, Kreaturen und andere dauerhafte Skills."
   - nodeId: 45918
     name: Mind Over Matter
     lines:
@@ -3890,7 +3890,7 @@ passives:
       de: "Du kämpfst mit einem Talisman und besitzt ein Zepter, das deinen Kreaturen oder Verbündeten hilft."
     drawback:
       en: "You have half as much Spirit, and persistent skills other than Minions reserve more."
-      de: "Du hast nur halb so viel Spirit, und dauerhafte Skills außer Kreaturen reservieren mehr."
+      de: "Du hast nur halb so viel Willen, und dauerhafte Skills außer Kreaturen reservieren mehr."
     sources: ["keyword:Sceptre"]
   - nodeId: 64601
     name: Hollow Palm Technique
@@ -3992,10 +3992,10 @@ passives:
     helps: { skills: [skill.companion], pillars: [mitigation] }
     fitsWhen:
       en: "You fight with a Companion that can take damage."
-      de: "Du kämpfst mit einem Begleiter, der Schaden erleiden kann."
+      de: "Du kämpfst mit einem Gefährten, der Schaden erleiden kann."
     drawback:
       en: "Your Companion takes a part of your damage."
-      de: "Dein Begleiter bekommt einen Teil deines Schadens ab."
+      de: "Dein Gefährte bekommt einen Teil deines Schadens ab."
   - nodeId: 7782
     name: Touch of the Grave
     lines: ["Physical Spell Critical Hits build Pin"]
@@ -4055,10 +4055,10 @@ passives:
     requires: [[skill.companion]]
     fitsWhen:
       en: "You take bonuses to Companion damage and also deal damage yourself."
-      de: "Du nimmst Boni für den Schaden deines Begleiters und machst auch selbst Schaden."
+      de: "Du nimmst Boni für den Schaden deines Gefährten und machst auch selbst Schaden."
     needs:
       en: "Bonuses to Companion damage. Without them it does nothing."
-      de: "Boni für Begleiterschaden. Ohne sie bringt es nichts."
+      de: "Boni für Gefährtenschaden. Ohne sie bringt es nichts."
   - nodeId: 17600
     name: Brother in Arms
     lines:
@@ -4066,7 +4066,7 @@ passives:
     requires: [[skill.companion]]
     fitsWhen:
       en: "Your Hits leech Life and your Companion needs healing."
-      de: "Deine Treffer rauben Leben und dein Begleiter braucht Heilung."
+      de: "Deine Treffer rauben Leben und dein Gefährte braucht Heilung."
     needs:
       en: "Life Leech."
       de: "Lebensraub."
@@ -4197,7 +4197,7 @@ passives:
     helps: { skills: [mechanic.Stun], atTimes: true }
     fitsWhen:
       en: "You often fight Beasts with your Companion close by."
-      de: "Du kämpfst oft gegen Bestien und dein Begleiter ist in deiner Nähe."
+      de: "Du kämpfst oft gegen Bestien und dein Gefährte ist in deiner Nähe."
     drawback:
       en: "Culling Strike only works against Beasts here."
       de: "Der Todesstoß wirkt hier nur gegen Bestien."
@@ -4211,10 +4211,10 @@ passives:
     helps: { pillars: [armour, evasion, energyShield, mitigation], atTimes: true }
     fitsWhen:
       en: "You fight with a Companion that stays close to you."
-      de: "Du kämpfst mit einem Begleiter, der in deiner Nähe bleibt."
+      de: "Du kämpfst mit einem Gefährten, der in deiner Nähe bleibt."
     drawback:
       en: "Your Companion takes a part of your damage."
-      de: "Dein Begleiter bekommt einen Teil deines Schadens ab."
+      de: "Dein Gefährte bekommt einen Teil deines Schadens ab."
   - nodeId: 35046
     name: Mystic Avalanche
     lines:
@@ -4289,10 +4289,10 @@ passives:
     lines: ["Charms applied to you have 100% increased Effect per empty Charm slot"]
     fitsWhen:
       en: "You use only one or two Charms and leave the other slots empty."
-      de: "Du nutzt nur ein oder zwei Charms und lässt die übrigen Plätze leer."
+      de: "Du nutzt nur ein oder zwei Phiolen und lässt die übrigen Plätze leer."
     drawback:
       en: "Each Charm you leave out no longer protects you."
-      de: "Jeder Charm, den du weglässt, schützt dich nicht mehr."
+      de: "Jede Phiole, die du weglässt, schützt dich nicht mehr."
     sources: ["keyword:Charm"]
   - nodeId: 41033
     name: Utmost Offering
@@ -4316,7 +4316,7 @@ passives:
       de: "Du nutzt wenige, aber starke Kreaturen."
     drawback:
       en: "Your Minions reserve more Spirit, so you may have to do without one."
-      de: "Deine Kreaturen reservieren mehr Spirit, du musst also vielleicht auf eine verzichten."
+      de: "Deine Kreaturen reservieren mehr Willen, du musst also vielleicht auf eine verzichten."
     sources: ["keyword:Gigantic"]
   - nodeId: 50908
     name: Strength of the Deep
@@ -4417,7 +4417,7 @@ passives:
     helps: { skills: [skill.companion], atTimes: true }
     fitsWhen:
       en: "You use Life Flasks regularly and your Companion needs healing."
-      de: "Du nutzt regelmäßig Lebensflasks und dein Begleiter braucht Heilung."
+      de: "Du nutzt regelmäßig Lebensflasks und dein Gefährte braucht Heilung."
   - nodeId: 62455
     name: Bannerman
     lines: ["Banner Buffs linger on you for 2 seconds after you leave the Area"]

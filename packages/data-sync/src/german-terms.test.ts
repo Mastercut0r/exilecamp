@@ -10,13 +10,40 @@ const WRONG_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[
   { term: "Rausch", pattern: /wut/i },
   { term: "Widerstands-Ladung", pattern: /ausdauer-?(?:ladung|[ ,])/i },
   { term: "Energie-Ladung", pattern: /kraft-(?:ladung|[ ,])|kraftladung/i },
+  { term: "Gefährte", pattern: /begleiter/i },
 ];
 
 /** The same for German texts that keep the English name. */
 const ENGLISH_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[] = [
   { term: "Rausch", pattern: /\brage\b/i },
   { term: "Ladung", pattern: /\b(?:power|frenzy|endurance)[- ,]/i },
+  { term: "Phiole", pattern: /\bcharms?\b/i },
+  { term: "Gefährte", pattern: /\bcompanions?\b/i },
+  { term: "Götze", pattern: /\bidole?[ns]?\b/i },
+  { term: "Wille", pattern: /\bspirits?\b/i },
 ];
+
+const STRING = String.raw`(["'\`])((?:\\.|(?!\1)[^\\])*)\1`;
+const TEXT_RE = new RegExp(STRING, "g");
+/** `de: "…"` and the German side of `de ? "…" : "…"`, also on the next line. */
+const GERMAN_TEXT_RE = new RegExp(String.raw`(?:\bde:|\bde"?\s*\?)\s*${STRING}`, "g");
+
+/** The German texts of a file with their lines. `i18n/de.ts` holds nothing else. */
+function listGermanTexts(file: string): readonly { readonly line: number; readonly text: string }[] {
+  const content = readFileSync(file, "utf8");
+  if (file.endsWith(join("i18n", "de.ts"))) {
+    return content.split("\n").flatMap((line, index) =>
+      [...line.replace(/\$\{[^}]*\}/g, "").matchAll(TEXT_RE)].map((match) => ({
+        line: index + 1,
+        text: match[2]!,
+      })),
+    );
+  }
+  return [...content.matchAll(GERMAN_TEXT_RE)].map((match) => ({
+    line: content.slice(0, match.index).split("\n").length,
+    text: match[2]!,
+  }));
+}
 
 function listSourceFiles(directory: string): readonly string[] {
   return readdirSync(join(REPO_ROOT, directory), { recursive: true, encoding: "utf8" })
@@ -43,7 +70,7 @@ function findLines(
   );
 }
 
-describe("German terms match the game (#380, #400)", () => {
+describe("German terms match the game (#380, #400, #424)", () => {
   const sourceFiles = [
     ...listSourceFiles("apps/web/src"),
     ...listSourceFiles("packages/domain/src"),
@@ -65,10 +92,11 @@ describe("German terms match the game (#380, #400)", () => {
   });
 
   it.each(ENGLISH_TERMS)("says $term instead of $pattern in German texts", ({ pattern }) => {
-    const found = findLines([...sourceFiles, ...curatedFiles], (line) => {
-      const german = /\bde:\s*(["'`])(.*?)\1/.exec(line)?.[2];
-      return german !== undefined && pattern.test(german);
-    });
+    const found = [...sourceFiles, ...curatedFiles].flatMap((file) =>
+      listGermanTexts(file)
+        .filter(({ text }) => pattern.test(text))
+        .map(({ line, text }) => `${relative(REPO_ROOT, file)}:${line} ${text.trim()}`),
+    );
     expect(found).toEqual([]);
   });
 });

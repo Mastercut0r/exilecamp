@@ -273,8 +273,8 @@ describe("comparison of ascendancies (#321)", () => {
     }
     expect(find("ascendancy-node-61983")!.textContent).toContain("Allgemein nützlich");
     const sacredFlow = find("ascendancy-node-16204")!.textContent!;
-    expect(sacredFlow).toMatch(/Schafft Spirit für \S/);
-    expect(sacredFlow).toContain("Leere Charm-Plätze");
+    expect(sacredFlow).toMatch(/Schafft Willen für \S/);
+    expect(sacredFlow).toContain("Leere Phiolen-Plätze");
   });
 
   it("explains an option that grants an item instead of stat lines (#341)", async () => {

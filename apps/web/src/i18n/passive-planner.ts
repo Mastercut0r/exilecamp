@@ -294,7 +294,7 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
   },
   combo: { de: "Kombo-Skills", en: "Combo skills" },
   command: { de: "Befehls-Skills", en: "Command skills" },
-  companion: { de: "Begleiter", en: "Companions" },
+  companion: { de: "Gefährten", en: "Companions" },
   cooldown: { de: "Skills mit Abklingzeit", en: "skills with a cooldown" },
   damageOverTime: { de: "Schaden über Zeit", en: "Damage over Time" },
   damagingSpell: { de: "Zauber mit Schaden", en: "damaging Spells" },
@@ -372,13 +372,14 @@ const DAMAGE_LABELS_DE: Readonly<Record<string, string>> = {
   Chaos: "Chaosschaden",
 };
 
+/** As they appear after "Verbessert" / "Improves" and "Betrifft" / "Affects". */
 const UTILITY_LABELS: Readonly<Record<PassiveUtility, Localized>> = {
   mana: { de: "Mana", en: "Mana" },
   movementSpeed: { de: "Bewegungstempo", en: "Movement Speed" },
   attributes: { de: "Attribute", en: "attributes" },
   flasks: { de: "Flasks", en: "Flasks" },
-  charms: { de: "Charms", en: "Charms" },
-  spirit: { de: "Spirit", en: "Spirit" },
+  charms: { de: "Phiolen", en: "Charms" },
+  spirit: { de: "Willen", en: "Spirit" },
   presence: { de: "deine Präsenz", en: "your Presence" },
   lightRadius: { de: "Lichtradius", en: "Light Radius" },
 };
@@ -507,7 +508,7 @@ function describeMissing(
       return need(de ? "Kreaturen im Build" : "Minions in your build");
     case "companion":
       return need(
-        de ? "einen Begleiter im Build" : "a Companion in your build",
+        de ? "einen Gefährten im Build" : "a Companion in your build",
       );
     case "ascendancy":
       if (value) {
@@ -704,7 +705,7 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
     const skills = describeSkills({ locale, skillNames: [...new Set(names)] });
     return locale === "de"
-      ? `Schafft Spirit für ${skills || "deine dauerhaften Skills"}.`
+      ? `Schafft Willen für ${skills || "deine dauerhaften Skills"}.`
       : `Frees up Spirit for ${skills || "your persistent skills"}.`;
   },
   "passive.missingCondition": describeMissingReason,
