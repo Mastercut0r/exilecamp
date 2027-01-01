@@ -28,6 +28,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { getChangedGainText } from "../i18n/support-gain";
+import { formatSupportRankingReason } from "../i18n/support-ranking-reasons";
 import { SKILL_LEVEL_INDEX } from "../skill-level-index";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import { LunarDurationExampleTrigger } from "./LunarDurationExampleTrigger";
@@ -695,6 +696,7 @@ function VariantComparisonCard({
 
   const hasDamageDetails =
     evaluation.damage.breakdown.length > 0 ||
+    evaluation.damage.missedBonuses.length > 0 ||
     evaluation.damage.qualitativeNotes.length > 0;
   const resolvedFeelNotes = evaluation.speedFeel.feelNotes
     .map((note) => ({
@@ -1067,6 +1069,40 @@ function VariantComparisonCard({
                                 {formatSignedPercent(entry.percentDelta)}
                               </span>
                             )}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+
+                    {evaluation.damage.missedBonuses.length > 0 && (
+                      <ul
+                        data-testid={`variant-missed-bonuses-${evaluation.variantId}`}
+                        className="space-y-1"
+                      >
+                        {evaluation.damage.missedBonuses.map((bonus) => (
+                          <li key={bonus.supportId} className="text-ink-secondary">
+                            <div className="flex items-start justify-between gap-2">
+                              <span className="min-w-0">
+                                <strong className="text-ink-primary">
+                                  {bonus.supportName}:
+                                </strong>{" "}
+                                <ScalingGlossaryBadge
+                                  glossaryKey="moreDamage"
+                                  inline
+                                  tone="neutral"
+                                  locale={locale}
+                                  messages={messages}
+                                >
+                                  {bonus.label}
+                                </ScalingGlossaryBadge>
+                              </span>
+                              <span className="shrink-0 font-mono font-semibold text-ink-muted">
+                                {formatSignedPercent(0)}
+                              </span>
+                            </div>
+                            <p className="leading-snug">
+                              {formatSupportRankingReason(bonus.reason, locale)}
+                            </p>
                           </li>
                         ))}
                       </ul>

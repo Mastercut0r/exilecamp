@@ -3065,9 +3065,7 @@ function scoreSupportForTarget(
       hasBlockingConflict ||
       reasons.some(({ code }) => code === "unprovenSelfTriggerMechanic"),
     hasUnmetCondition: unmetExplicitTargetState > 0 || unmetImplicitTargetState > 0,
-    isOutOfBonusRange:
-      (signals.hasFarRangeDamage && reaches.includes("near")) ||
-      (signals.hasCloseRangeDamage && reaches.includes("far")),
+    reaches,
   });
   score += points;
 
