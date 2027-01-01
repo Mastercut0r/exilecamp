@@ -1127,7 +1127,7 @@ it("has the German text for nearly all lines of the tree (#207)", async () => {
   expect(entries.map(([line]) => line)).toEqual(Object.keys(germanStatTexts).sort());
   const keywordIds = new Set(keywords.map(({ id }) => id));
   const numbersIn = (text: string) =>
-    (text.replace(/\beight\b/g, "8").match(/\d+(?:\.\d+)?/g) ?? []).sort();
+    (text.replace(/\b(?:eight|acht)\b/g, "8").match(/\d+(?:\.\d+)?/g) ?? []).sort();
   for (const [line, german] of entries) {
     for (const [, id] of german.matchAll(/\[([^|\]]+)\|[^\]]+\]/g)) {
       expect(keywordIds.has(id!), id).toBe(true);

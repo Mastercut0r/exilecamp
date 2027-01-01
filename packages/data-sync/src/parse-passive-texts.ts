@@ -130,7 +130,7 @@ function buildTemplateIndex(
 }
 
 const readNumbers = (text: string) =>
-  (text.replace(/\beight\b/g, "8").match(/\d+(?:\.\d+)?/g) ?? []).sort().join();
+  (text.replace(/\b(?:eight|acht)\b/g, "8").match(/\d+(?:\.\d+)?/g) ?? []).sort().join();
 
 /** German text for exactly this English one. `undefined` if there is none or more than one. */
 function translate(text: string, sources: readonly TemplateIndex[]): string | undefined {
