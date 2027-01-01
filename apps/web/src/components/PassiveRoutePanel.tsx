@@ -394,6 +394,7 @@ export function PassiveRoutePanel({
                   markedIds,
                   coverage,
                   gap,
+                  hasImportedTree: importedNodeIds.length > 0,
                   getInfo,
                   locale,
                   onMark,
@@ -575,6 +576,7 @@ function MarkedNodeGroup({
 function BalanceAndHints({
   coverage,
   gap,
+  hasImportedTree,
   routeView,
   markedIds,
   getInfo,
@@ -585,6 +587,7 @@ function BalanceAndHints({
 }: NodeActionProps & {
   readonly coverage: SurvivalCoverage;
   readonly gap: SurvivalGap | undefined;
+  readonly hasImportedTree: boolean;
   readonly routeView: PassiveRouteView;
   readonly markedIds: ReadonlySet<number>;
   readonly onGoToProfile: () => void;
@@ -630,15 +633,19 @@ function BalanceAndHints({
           {copy.balanceTitle}
         </h3>
         <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm font-medium text-ink-primary">
-          <span>{copy.offense(coverage.offenseCount)}</span>
-          <span>{copy.survival(coverage.survivalCount)}</span>
+          <span>{copy.offense(coverage.offenseCount, hasImportedTree)}</span>
+          <span>{copy.survival(coverage.survivalCount, hasImportedTree)}</span>
         </p>
         {coverage.goals.length > 0 ? (
           <ul className="flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink-secondary">
-            {coverage.goals.map(({ goal, level }) => (
-              <li key={goal} data-level={level}>
-                {getFocusTagLabel(goal, locale)}:{" "}
-                <SurvivalLevelLabel level={level} locale={locale} />
+            {coverage.goals.map((entry) => (
+              <li key={entry.goal} data-level={entry.level}>
+                {getFocusTagLabel(entry.goal, locale)}:{" "}
+                <SurvivalLevelLabel
+                  coverage={entry}
+                  hasImportedTree={hasImportedTree}
+                  locale={locale}
+                />
               </li>
             ))}
           </ul>
@@ -654,7 +661,7 @@ function BalanceAndHints({
           <Callout tone="brass" dataTestId="passive-route-gap">
             <p>
               {gap.goal !== undefined
-                ? copy.gapGoal(getFocusTagLabel(gap.goal, locale))
+                ? copy.gapGoal(getFocusTagLabel(gap.goal, locale), hasImportedTree)
                 : copy.gapShare(coverage.survivalCount, markedIds.size)}
             </p>
             {/* Fixed height, so the result never moves the page: on small screens three lines

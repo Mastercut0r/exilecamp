@@ -126,6 +126,27 @@ describe("planned notables (#287)", () => {
     ).toEqual([]);
   });
 
+  it("counts allocated notables without a mark and only once with one (#366)", () => {
+    const withMark = planWith([FROZEN_CLAW], { isOwned: true });
+    const { passivePlan: _none, ...withoutMark } = withMark;
+    const expected = collect([FROZEN_CLAW]);
+    expect(expected.gains).toHaveLength(1);
+    for (const plan of [
+      withMark,
+      withoutMark,
+      planWith([FROZEN_CLAW], { isOwned: true, priority: "nice" }),
+    ]) {
+      expect(collectPlannedNotableIds(tree, plan, catalog)).toEqual([FROZEN_CLAW]);
+      expect(collectPlannedPassiveBonuses(tree, plan, catalog)).toEqual(expected);
+    }
+
+    const both = {
+      ...planWith([MOLTEN_CLAW]),
+      meta: { ...withMark.meta, importedNodeIds: [FROZEN_CLAW] },
+    };
+    expect(collectPlannedNotableIds(tree, both, catalog)).toEqual([FROZEN_CLAW, MOLTEN_CLAW]);
+  });
+
   it("leaves out nice-to-have marks", () => {
     expect(collect(CLAWS_AND_OWL, { priority: "nice" })).toEqual(NOTHING);
   });

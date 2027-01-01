@@ -69,9 +69,13 @@ export interface SurvivalFit {
 export interface SurvivalCoverage {
   readonly goals: readonly {
     readonly goal: string;
+    /** Covering passives that are only marked. */
     readonly markedNodeIds: readonly number[];
+    /** Covering passives the character already has, marked or not. */
+    readonly allocatedNodeIds: readonly number[];
     readonly level: "open" | "thin" | "covered";
   }[];
+  /** This and the following only describe the marked passives. */
   readonly offenseCount: number;
   readonly survivalCount: number;
   readonly needsMoreSurvival: boolean;
@@ -79,7 +83,7 @@ export interface SurvivalCoverage {
 
 /** Anpassbare UX-Heuristik, keine Spielregel. */
 export const SURVIVAL_GUIDE = {
-  coveredFrom: 2, // ab 2 gemerkten Notables gilt ein Ziel als abgedeckt
+  coveredFrom: 2, // ab 2 geskillten oder gemerkten Notables gilt ein Ziel als abgedeckt
   minShareOfMarked: 1 / 3, // Anteil Überleben an der Merkliste
   shareCheckFrom: 3, // Prüfung erst ab 3 gemerkten Notables
 } as const;
@@ -737,19 +741,25 @@ export function assessSurvival(
 // ---------------------------------------------------------------------------
 
 /**
- * Evaluates how well the marked notables cover each selected defensive profile goal
- * and whether the overall survival share is below `SURVIVAL_GUIDE.minShareOfMarked`.
+ * Evaluates how well the allocated and marked notables cover each selected defensive profile
+ * goal and whether the survival share of the marked ones is below `SURVIVAL_GUIDE.minShareOfMarked`.
  *
  * When `offenseFits` (#204) is supplied, notables that support both offense and survival
  * are counted in both `offenseCount` and `survivalCount`, while `minShareOfMarked`
  * continues to divide `survivalCount` by the total number of distinct marked notables.
+ *
+ * `allocatedNodeIds` can be all nodes of an imported tree, of which only notables and keystones
+ * count. They only matter for the goals: most finished characters are below `minShareOfMarked`.
  */
 export function evaluateSurvivalCoverage(
   markedNodeIds: readonly number[],
   survival: ReadonlyMap<number, SurvivalFit>,
   focusTags: readonly string[],
   offenseFits?: ReadonlyMap<number, PassiveFit>,
+  allocatedNodeIds: readonly number[] = [],
 ): SurvivalCoverage {
+  // `survival` rates every notable and keystone of the main tree, but no small nodes.
+  const allocated = new Set(allocatedNodeIds.filter((nodeId) => survival.has(nodeId)));
   const uniqueMarked = [...new Set(markedNodeIds)];
   const selectedGoals = getSelectedSurvivalGoals(focusTags);
 
@@ -777,7 +787,7 @@ export function evaluateSurvivalCoverage(
   }
 
   const goals = selectedGoals.map((goal) => {
-    const coveringIds = uniqueMarked
+    const coveringIds = [...new Set([...allocated, ...uniqueMarked])]
       .filter((nodeId) => {
         const fit = survival.get(nodeId);
         if (!fit) return false;
@@ -796,7 +806,8 @@ export function evaluateSurvivalCoverage(
 
     return {
       goal,
-      markedNodeIds: coveringIds,
+      markedNodeIds: coveringIds.filter((nodeId) => !allocated.has(nodeId)),
+      allocatedNodeIds: coveringIds.filter((nodeId) => allocated.has(nodeId)),
       level,
     };
   });

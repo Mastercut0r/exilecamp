@@ -171,6 +171,34 @@ describe("PassivePlanner", () => {
   });
 
   it.each([
+    ["de", "noch dünn (1 geskillt)", "gut abgedeckt (1 geskillt, 1 gemerkt)", "Überleben: 1 gemerkt"],
+    ["en", "still thin (1 allocated)", "well covered (1 allocated, 1 marked)", "Survival: 1 marked"],
+  ] as const)(
+    "tells allocated and marked notables of a goal apart (%s, #366)",
+    async (locale, allocated, both, marked) => {
+      const { meta } = REFERENCE_WOLF_BUILD;
+      build = {
+        ...REFERENCE_WOLF_BUILD,
+        meta: { ...meta, importedNodeIds: [idOf("Devoted Protector")] },
+      };
+      await render({ locale });
+      const armour = () => find("passive-group-survival-Armour")!.textContent;
+      expect(armour()).toContain(allocated);
+
+      build = setPassiveMark(build, idOf("Insulating Hide"), "must");
+      await render({ locale });
+      expect(armour()).toContain(both);
+      expect(find("passive-route-balance")!.textContent).toContain(both);
+      expect(find("passive-route-balance")!.textContent).toContain(marked);
+
+      build = { ...build, meta: { ...meta, importedNodeIds: [] } };
+      await render({ locale });
+      expect(armour()).toContain(allocated.split(" (")[0]);
+      expect(armour()).not.toContain(" (1 ");
+    },
+  );
+
+  it.each([
     ["de", "Defensivziel aus deinem Build-Profil", "Allgemein nützlich"],
     ["en", "Defensive goal from your build profile", "Generally useful"],
   ] as const)(

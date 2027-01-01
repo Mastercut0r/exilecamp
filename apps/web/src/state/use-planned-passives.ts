@@ -19,6 +19,7 @@ export function hasPlannedSupportPassive(build: BuildPlan | null): boolean {
   const { passivePlan, ascendancyPlan, meta } = build;
   return (
     (meta.ascendancyName !== undefined && ascendancyPlan !== undefined) ||
+    meta.importedNodeIds.some((nodeId) => SUPPORT_NOTABLE_IDS.has(nodeId)) ||
     (passivePlan?.marks.some(
       ({ nodeId, priority }) => priority === "must" && SUPPORT_NOTABLE_IDS.has(nodeId),
     ) ??
