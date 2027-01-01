@@ -2,7 +2,7 @@
 import {
   buildPassiveTreeIndex,
   planPassiveRoute,
-  suggestRouteHints,
+  suggestRouteHintsInSteps,
   measureExtraPoints,
   setPassiveMark,
   setPassivePointLimit,
@@ -24,7 +24,12 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   return {
     ...original,
     planPassiveRoute: vi.fn(original.planPassiveRoute),
-    suggestRouteHints: vi.fn(original.suggestRouteHints),
+    // In a single step, so a fixed number of timers is enough to wait for it.
+    suggestRouteHintsInSteps: vi.fn(function* (
+      input: Parameters<typeof suggestRouteHintsInSteps>[0],
+    ) {
+      return original.suggestRouteHints(input);
+    }),
     measureExtraPoints: vi.fn(original.measureExtraPoints),
   };
 });
@@ -327,7 +332,7 @@ describe("PassiveRoutePanel", () => {
   it("changes the limit without recalculating the route or its hints", async () => {
     await render(withMarks(MUST));
     vi.mocked(planPassiveRoute).mockClear();
-    vi.mocked(suggestRouteHints).mockClear();
+    vi.mocked(suggestRouteHintsInSteps).mockClear();
     const slider = () => find("passive-limit-slider") as HTMLInputElement;
     const input = () => find("passive-limit-input") as HTMLInputElement;
     expect(slider().getAttribute("aria-valuetext")).toBe("Ohne Limit");
@@ -349,7 +354,7 @@ describe("PassiveRoutePanel", () => {
     expect(build.passivePlan?.pointLimit).toBeUndefined();
     expect(text("passive-route-progress")).toContain("alle 4");
     expect(planPassiveRoute).not.toHaveBeenCalled();
-    expect(suggestRouteHints).not.toHaveBeenCalled();
+    expect(suggestRouteHintsInSteps).not.toHaveBeenCalled();
   });
 
   it("lists every mark without a path with its reason and removes it", async () => {
@@ -416,7 +421,7 @@ describe("order of calculations beyond the exact range", () => {
       order.push(...nodeIds.map(String));
       return new Map(nodeIds.map((nodeId) => [nodeId, 1]));
     });
-    vi.mocked(suggestRouteHints).mockImplementation(() => {
+    vi.mocked(suggestRouteHintsInSteps).mockImplementation(function* () {
       order.push("hints");
       return [];
     });
@@ -450,7 +455,7 @@ describe("order of calculations beyond the exact range", () => {
     } finally {
       rect.mockRestore();
       vi.mocked(measureExtraPoints).mockReset();
-      vi.mocked(suggestRouteHints).mockReset();
+      vi.mocked(suggestRouteHintsInSteps).mockReset();
     }
   }, 30_000);
 });

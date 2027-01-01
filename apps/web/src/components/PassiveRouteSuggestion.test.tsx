@@ -5,7 +5,7 @@ import {
   measureExtraPoints,
   planPassiveRoute,
   setPassiveMark,
-  suggestRouteHints,
+  suggestRouteHintsInSteps,
   type BuildPlan,
   type PassiveRouteHint,
 } from "@poe2-planner/domain";
@@ -25,7 +25,7 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
   return {
     ...original,
     planPassiveRoute: vi.fn(original.planPassiveRoute),
-    suggestRouteHints: vi.fn(original.suggestRouteHints),
+    suggestRouteHintsInSteps: vi.fn(original.suggestRouteHintsInSteps),
     measureExtraPoints: vi.fn(original.measureExtraPoints),
   };
 });
@@ -165,7 +165,7 @@ beforeEach(() => {
       nodeIds.map((nodeId) => [nodeId, nodeId === CHEAPEST ? 3 : 9]),
     );
   });
-  vi.mocked(suggestRouteHints).mockImplementation(() => {
+  vi.mocked(suggestRouteHintsInSteps).mockImplementation(function* () {
     order.push("hints");
     return hints;
   });
@@ -292,6 +292,64 @@ describe("last suggestion while calculating", () => {
   });
 });
 
+describe("hints calculated in several steps", () => {
+  // Every step takes longer than a time slice, so each one runs in a task of its own.
+  const slowly = (steps: number, result: readonly PassiveRouteHint[]) =>
+    function* () {
+      for (let i = 1; i <= steps; i += 1) {
+        const end = performance.now() + 12;
+        while (performance.now() < end);
+        order.push(`step ${i}`);
+        yield;
+      }
+      order.push("hints");
+      return result;
+    };
+  const plan = withMarks(offense.slice(0, 10));
+
+  it("keep the last hints until the new ones are complete", async () => {
+    hints = [hintFor(HINTED)];
+    await show(plan);
+    await settle();
+    seen = [];
+    order = [];
+    vi.mocked(suggestRouteHintsInSteps).mockImplementation(
+      slowly(3, [hintFor(FIRST)]),
+    );
+    await show(withMarks([offense[10]!], plan));
+    for (let i = 0; !order.includes("step 2"); i += 1) {
+      if (i === 200) throw new Error("The calculation does not start.");
+      await act(() => new Promise((done) => setTimeout(done, 1)));
+    }
+    if (!order.includes("hints")) expect(readSuggestion()).toBe(String(HINTED));
+    await settle();
+    expect(order.slice(0, 4)).toEqual(["step 1", "step 2", "step 3", "hints"]);
+    expect(seen).toEqual([String(HINTED), String(FIRST)]);
+  });
+
+  it("never continue or show up once they are outdated", async () => {
+    await show(plan);
+    await settle();
+    seen = [];
+    order = [];
+    vi.mocked(suggestRouteHintsInSteps)
+      .mockImplementationOnce(slowly(50, [hintFor(FIRST)]))
+      .mockImplementationOnce(slowly(2, [hintFor(HINTED)]));
+    await show(withMarks([offense[10]!], plan));
+    for (let i = 0; !order.includes("step 3"); i += 1) {
+      if (i === 200) throw new Error("The calculation does not start.");
+      await act(() => new Promise((done) => setTimeout(done, 1)));
+    }
+    order = [];
+    await show(withMarks([offense[11]!], plan));
+    await settle();
+    expect(order.slice(0, 3)).toEqual(["step 1", "step 2", "hints"]);
+    expect(order.filter((entry) => entry === "hints")).toHaveLength(1);
+    expect(seen).not.toContain(String(FIRST));
+    expect(readSuggestion()).toBe(String(HINTED));
+  });
+});
+
 describe("calculation without a usable result", () => {
   const plan = withMarks(offense.slice(0, 2));
   it("says so when nothing can be suggested", async () => {
@@ -312,7 +370,12 @@ describe("calculation without a usable result", () => {
     const fail = () => {
       throw new Error("broken");
     };
-    if (name === "hints") vi.mocked(suggestRouteHints).mockImplementation(fail);
+    if (name === "hints") {
+      // Fails while calculating, like the real one, not when it is set up.
+      vi.mocked(suggestRouteHintsInSteps).mockImplementation(function* () {
+        return fail();
+      });
+    }
     if (name === "points") vi.mocked(measureExtraPoints).mockImplementation(fail);
     if (name === "route") {
       // Without any route there is no balance section, so only a later one can fail here.

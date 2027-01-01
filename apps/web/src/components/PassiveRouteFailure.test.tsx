@@ -4,7 +4,7 @@ import {
   measureExtraPoints,
   planPassiveRoute,
   setPassiveMark,
-  suggestRouteHints,
+  suggestRouteHintsInSteps,
   type BuildPlan,
   type SupportedLocale,
 } from "@poe2-planner/domain";
@@ -29,7 +29,11 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
       return original.planPassiveRoute(input);
     }),
     // The real ones are slow and do not matter here.
-    suggestRouteHints: vi.fn((): ReturnType<typeof suggestRouteHints> => []),
+    suggestRouteHintsInSteps: vi.fn(
+      function* (): ReturnType<typeof suggestRouteHintsInSteps> {
+        return [];
+      },
+    ),
     measureExtraPoints: vi.fn(
       ({ nodeIds }: Parameters<typeof measureExtraPoints>[0]) =>
         new Map(nodeIds.map((nodeId) => [nodeId, 7])),

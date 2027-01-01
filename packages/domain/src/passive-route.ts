@@ -15,11 +15,13 @@ import {
   MAX_NODE_QUALITY,
   buildSpanningParents,
   createSteinerGraph,
+  finishSteps,
   measureDistancesFromTree,
   solveSteinerTree,
   solveWithEachAdded,
   solveWithEachRemoved,
   type SteinerGraph,
+  type Steps,
 } from "./passive-steiner.js";
 import {
   SURVIVAL_GUIDE,
@@ -287,12 +289,14 @@ export function measureExtraPoints(
       candidates.push(nodeId);
     }
   }
-  const totals = solveWithEachAdded(
-    graph,
-    route.steps
-      .map((step) => indexById.get(step.nodeId)!)
-      .sort((a, b) => a - b),
-    candidates.map((nodeId) => indexById.get(nodeId)!),
+  const totals = finishSteps(
+    solveWithEachAdded(
+      graph,
+      route.steps
+        .map((step) => indexById.get(step.nodeId)!)
+        .sort((a, b) => a - b),
+      candidates.map((nodeId) => indexById.get(nodeId)!),
+    ),
   );
   candidates.forEach((nodeId, i) => {
     // An approximated route can even get shorter with one more target.
@@ -417,9 +421,11 @@ export function planPassiveRoute(input: PlanPassiveRouteInput): PassiveRoute {
     }
   }
 
-  const solution = solveSteinerTree(
-    graph,
-    targetMarks.map((mark) => indexById.get(mark.nodeId)!),
+  const solution = finishSteps(
+    solveSteinerTree(
+      graph,
+      targetMarks.map((mark) => indexById.get(mark.nodeId)!),
+    ),
   );
 
   const parentById = new Map<number, number>();
@@ -542,18 +548,26 @@ function countOwnBranch(nodeId: number, route: PassiveRoute): number {
   return collectMissingPath(nodeId, route.parentById, taken).length;
 }
 
+/** `suggestRouteHintsInSteps` in one go. May take several hundred milliseconds. */
+export function suggestRouteHints(
+  input: SuggestRouteHintsInput,
+): readonly PassiveRouteHint[] {
+  return finishSteps(suggestRouteHintsInSteps(input));
+}
+
 /**
  * Suggests up to five small improvements. Extra and saved points always come from a
  * recalculated route. The kinds alternate, so a short list still shows each of them.
  */
-export function suggestRouteHints(
+export function* suggestRouteHintsInSteps(
   input: SuggestRouteHintsInput,
-): readonly PassiveRouteHint[] {
+): Steps<readonly PassiveRouteHint[]> {
   const { buildPlan, route, survival, coverage } = input;
   if (route.steps.length === 0) return [];
 
   const qualities = buildFitQualities(input);
   const { graph, nodeIds, indexById } = buildRouteGraph(input, qualities);
+  yield;
   const targets = route.steps
     .map((step) => indexById.get(step.nodeId)!)
     .sort((a, b) => a - b);
@@ -591,7 +605,7 @@ export function suggestRouteHints(
   if (targets.length >= MAX_EXACT_TARGETS) {
     // One more target can shift an approximated route. Only promise what stays free.
     free = free.slice(0, MAX_RECOMPUTED.onTheWay);
-    const totals = solveWithEachAdded(
+    const totals = yield* solveWithEachAdded(
       graph,
       targets,
       free.map(({ nodeId }) => indexById.get(nodeId)!),
@@ -627,7 +641,7 @@ export function suggestRouteHints(
       )
       .slice(0, MAX_RECOMPUTED.cheapAddition);
   }
-  const totalsWithAdded = solveWithEachAdded(
+  const totalsWithAdded = yield* solveWithEachAdded(
     graph,
     targets,
     candidates.map((entry) => entry.index),
@@ -684,7 +698,7 @@ export function suggestRouteHints(
       .sort((a, b) => branchPoints.get(b)! - branchPoints.get(a)! || a - b)
       .slice(0, MAX_RECOMPUTED.saving);
   }
-  const totalsWithRemoved = solveWithEachRemoved(graph, targets, removable);
+  const totalsWithRemoved = yield* solveWithEachRemoved(graph, targets, removable);
   const savings = removable
     .map((index, i) => ({
       nodeId: nodeIds[index]!,

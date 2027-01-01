@@ -4,7 +4,7 @@ import {
   measureExtraPoints,
   planPassiveRoute,
   setPassiveMark,
-  suggestRouteHints,
+  suggestRouteHintsInSteps,
   type BuildPlan,
   type PassiveRouteHint,
 } from "@poe2-planner/domain";
@@ -31,13 +31,15 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
       return original.planPassiveRoute(input);
     }),
     // Like the real ones, never a hint for a notable that is already marked, or not yet.
-    suggestRouteHints: vi.fn(({ buildPlan }: Parameters<typeof suggestRouteHints>[0]) =>
-      (calculation.hints as readonly PassiveRouteHint[]).filter(
+    suggestRouteHintsInSteps: vi.fn(function* ({
+      buildPlan,
+    }: Parameters<typeof suggestRouteHintsInSteps>[0]) {
+      return (calculation.hints as readonly PassiveRouteHint[]).filter(
         ({ kind, nodeId }) =>
           (kind === "saving") ===
           buildPlan.passivePlan!.marks.some((mark) => mark.nodeId === nodeId),
-      ),
-    ),
+      );
+    }),
     measureExtraPoints: vi.fn(
       ({ nodeIds }: Parameters<typeof measureExtraPoints>[0]) =>
         new Map(nodeIds.map((nodeId) => [nodeId, 7])),

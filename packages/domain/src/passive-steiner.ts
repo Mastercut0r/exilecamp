@@ -18,6 +18,20 @@ export const MAX_NODE_QUALITY = 1000;
 const QUALITY_UNIT = 2 ** 21;
 const POINT_UNIT = 2 ** 40;
 
+/**
+ * A calculation that pauses after every small piece of work, a few milliseconds at most. The
+ * caller decides when to go on, so a long calculation does not have to block a page.
+ */
+export type Steps<T> = Generator<void, T, void>;
+
+/** Runs all steps without a pause. */
+export function finishSteps<T>(steps: Steps<T>): T {
+  for (;;) {
+    const step = steps.next();
+    if (step.done) return step.value;
+  }
+}
+
 export interface SteinerGraph {
   readonly nodeCount: number;
   /** Index of the contracted super root. */
@@ -123,10 +137,10 @@ interface SubsetTable {
 }
 
 /** Dreyfus-Wagner over all subsets of `terminals`. */
-function buildSubsetTable(
+function* buildSubsetTable(
   graph: SteinerGraph,
   terminals: readonly number[],
-): SubsetTable {
+): Steps<SubsetTable> {
   const { nodeCount, weights } = graph;
   const costs: Float64Array[] = [new Float64Array(0)];
   const previous: Int32Array[] = [new Int32Array(0)];
@@ -159,16 +173,17 @@ function buildSubsetTable(
     propagate(graph, cost, prev);
     costs.push(cost);
     previous.push(prev);
+    yield;
   }
 
   return { costs, previous };
 }
 
-function solveExact(
+function* solveExact(
   graph: SteinerGraph,
   targets: readonly number[],
-): readonly number[] {
-  const table = buildSubsetTable(graph, targets);
+): Steps<readonly number[]> {
+  const table = yield* buildSubsetTable(graph, targets);
   const nodes = new Set<number>();
   const pending: [mask: number, node: number][] = [
     [(1 << targets.length) - 1, graph.root],
@@ -389,10 +404,10 @@ function countSteps(graph: SteinerGraph, from: number): Int32Array {
  * Finds junctions that are no targets themselves but shorten the overall network (iterated
  * 1-Steiner): as long as it helps, the node with the largest saving becomes an extra hub.
  */
-function findJunctions(
+function* findJunctions(
   graph: SteinerGraph,
   targets: readonly number[],
-): readonly number[] {
+): Steps<readonly number[]> {
   // The root is always part of the tree, so points equal the steps between connected hubs.
   const hubs = [graph.root, ...targets];
   const distances = hubs.map((hub) => countSteps(graph, hub));
@@ -434,13 +449,14 @@ function findJunctions(
     junctions.push(best);
     hubs.push(best);
     distances.push(countSteps(graph, best));
+    yield;
   }
 }
 
-function solveHeuristic(
+function* solveHeuristic(
   graph: SteinerGraph,
   targets: readonly number[],
-): readonly number[] {
+): Steps<readonly number[]> {
   const targetSet = new Set(targets);
   const fromRoot = searchFromTree(graph, new Set());
   const byDistance = [...targets].sort(
@@ -453,18 +469,21 @@ function solveHeuristic(
     [...byDistance].reverse(),
   ];
 
-  const starts: Set<number>[] = startOrders.map((order) => {
+  const starts: Set<number>[] = [];
+  for (const order of startOrders) {
     const tree = new Set<number>();
     for (const target of order) attachCheapest(graph, tree, new Set([target]));
-    return tree;
-  });
+    starts.push(tree);
+    yield;
+  }
   // Additional starts: always continue with whichever point is closest to the current tree,
   // once with the targets alone and once including shared junctions.
-  for (const junctions of [[], findJunctions(graph, targets)]) {
+  for (const junctions of [[], yield* findJunctions(graph, targets)]) {
     const tree = new Set<number>();
     const open = new Set([...targets, ...junctions]);
     while (open.size > 0) open.delete(attachCheapest(graph, tree, open));
     starts.push(tree);
+    yield;
   }
 
   // Different starts soon meet in the same trees, where reconnecting a target always gives the
@@ -510,6 +529,7 @@ function solveHeuristic(
           known = getKnown(tree);
           improved = true;
         }
+        yield;
       }
     }
     if (treeCost < bestCost) {
@@ -524,60 +544,64 @@ function solveHeuristic(
  * Connects all `targets` with the root. Targets must be distinct, reachable non-root nodes in
  * ascending order, which makes the result independent of the order in which they were marked.
  */
-export function solveSteinerTree(
+export function* solveSteinerTree(
   graph: SteinerGraph,
   targets: readonly number[],
-): SteinerSolution {
+): Steps<SteinerSolution> {
   if (targets.length === 0) return { nodes: [], exact: true };
   return targets.length <= MAX_EXACT_TARGETS
-    ? { nodes: solveExact(graph, targets), exact: true }
-    : { nodes: solveHeuristic(graph, targets), exact: false };
+    ? { nodes: yield* solveExact(graph, targets), exact: true }
+    : { nodes: yield* solveHeuristic(graph, targets), exact: false };
 }
 
 /** Points of the recomputed route after adding each of `candidates` on its own. */
-export function solveWithEachAdded(
+export function* solveWithEachAdded(
   graph: SteinerGraph,
   targets: readonly number[],
   candidates: readonly number[],
-): readonly number[] {
+): Steps<readonly number[]> {
   if (candidates.length === 0) return [];
   if (targets.length < MAX_EXACT_TARGETS) {
     // With the root as a terminal, the full subset answers every candidate at once.
-    const table = buildSubsetTable(graph, [...targets, graph.root]);
+    const table = yield* buildSubsetTable(graph, [...targets, graph.root]);
     const full = table.costs[table.costs.length - 1]!;
     return candidates.map((candidate) => toPoints(full[candidate]!));
   }
-  return candidates.map(
-    (candidate) =>
-      solveSteinerTree(
-        graph,
-        [...targets, candidate].sort((a, b) => a - b),
-      ).nodes.length,
-  );
+  const totals: number[] = [];
+  for (const candidate of candidates) {
+    const solution = yield* solveSteinerTree(
+      graph,
+      [...targets, candidate].sort((a, b) => a - b),
+    );
+    totals.push(solution.nodes.length);
+  }
+  return totals;
 }
 
 /** Points of the recomputed route after removing each of `removed` on its own. */
-export function solveWithEachRemoved(
+export function* solveWithEachRemoved(
   graph: SteinerGraph,
   targets: readonly number[],
   removed: readonly number[],
-): readonly number[] {
+): Steps<readonly number[]> {
   if (removed.length === 0) return [];
   if (targets.length > 1 && targets.length <= MAX_EXACT_TARGETS + 1) {
     // Every remaining subset has an exact entry in the same table.
-    const { costs } = buildSubsetTable(graph, targets);
+    const { costs } = yield* buildSubsetTable(graph, targets);
     const full = costs.length - 1;
     return removed.map((target) =>
       toPoints(costs[full ^ (1 << targets.indexOf(target))]![graph.root]!),
     );
   }
-  return removed.map(
-    (target) =>
-      solveSteinerTree(
-        graph,
-        targets.filter((other) => other !== target),
-      ).nodes.length,
-  );
+  const totals: number[] = [];
+  for (const target of removed) {
+    const solution = yield* solveSteinerTree(
+      graph,
+      targets.filter((other) => other !== target),
+    );
+    totals.push(solution.nodes.length);
+  }
+  return totals;
 }
 
 /** Points needed to extend the existing tree to every node, without rerouting it. */
