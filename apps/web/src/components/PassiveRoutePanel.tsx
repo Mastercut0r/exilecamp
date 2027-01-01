@@ -64,6 +64,8 @@ export interface PassiveRoutePanelProps {
     priority: PassiveMarkPriority | null,
   ) => void;
   readonly onPointLimit: (limit: number | null) => void;
+  /** Removes all marks and the point limit. */
+  readonly onReset: () => void;
   readonly onGoToProfile: () => void;
 }
 
@@ -80,6 +82,7 @@ export function PassiveRoutePanel({
   locale,
   onMark,
   onPointLimit,
+  onReset,
   onGoToProfile,
 }: PassiveRoutePanelProps) {
   const copy = getPassiveRouteCopy(locale);
@@ -181,6 +184,16 @@ export function PassiveRoutePanel({
             ]}
           />
         </span>
+      }
+      headerAction={
+        marks.length > 0 ? (
+          <ResetRoute
+            markCount={marks.length}
+            hasLimit={pointLimit !== undefined}
+            locale={locale}
+            onReset={onReset}
+          />
+        ) : undefined
       }
     >
       {marks.length === 0 ? (
@@ -408,6 +421,71 @@ export function PassiveRoutePanel({
         </div>
       )}
     </SectionPanel>
+  );
+}
+
+/** Asks before it removes everything. The focus follows from button to question and back. */
+function ResetRoute({
+  markCount,
+  hasLimit,
+  locale,
+  onReset,
+}: {
+  readonly markCount: number;
+  readonly hasLimit: boolean;
+  readonly locale: SupportedLocale;
+  readonly onReset: () => void;
+}) {
+  const copy = getPassiveRouteCopy(locale);
+  const [state, setState] = useState<"idle" | "asking" | "cancelled">("idle");
+
+  if (state !== "asking") {
+    return (
+      <Button
+        variant="danger"
+        size="sm"
+        data-testid="passive-reset"
+        autoFocus={state === "cancelled"}
+        onClick={() => setState("asking")}
+      >
+        {copy.reset}
+      </Button>
+    );
+  }
+  return (
+    <div
+      role="group"
+      aria-labelledby="passive-reset-prompt"
+      data-testid="passive-reset-question"
+      className="flex flex-wrap items-center gap-2 rounded-[var(--radius-control)] border border-accent-crimson-rim/65 bg-[#2e0f0f]/80 px-2.5 py-1"
+      onKeyDown={(event) => {
+        if (event.key === "Escape") setState("cancelled");
+      }}
+    >
+      <span
+        id="passive-reset-prompt"
+        className="text-xs font-medium text-[#f8d8d4]"
+      >
+        {copy.resetPrompt(markCount, hasLimit)}
+      </span>
+      <Button
+        variant="danger"
+        size="sm"
+        data-testid="passive-reset-confirm"
+        onClick={onReset}
+      >
+        {copy.resetConfirm}
+      </Button>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-testid="passive-reset-cancel"
+        autoFocus
+        onClick={() => setState("cancelled")}
+      >
+        {copy.cancel}
+      </Button>
+    </div>
   );
 }
 

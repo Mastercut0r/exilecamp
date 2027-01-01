@@ -97,7 +97,11 @@ export {
   setAscendancyPick,
 } from "./build-plan-ascendancy.js";
 
-export { setPassiveMark, setPassivePointLimit } from "./build-plan-passives.js";
+export {
+  resetPassivePlan,
+  setPassiveMark,
+  setPassivePointLimit,
+} from "./build-plan-passives.js";
 
 export {
   createSlotVariant,

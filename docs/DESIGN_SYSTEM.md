@@ -146,6 +146,7 @@ Varianten: `primary` | `secondary` | `danger` | `ghost` · Größen: `sm` (`28�
 - Ziele, deren Marker sich auf der Karte überdecken würden, teilen sich einen Marker. Er zeigt jeden Punkt mit seinem Zustand, der Tooltip alle Notables. Marker sind mindestens 24 × 24 px groß.
 - Die Karte steht rechts neben „Route als Liste“ und bleibt beim Scrollen sichtbar, auf schmalen Bildschirmen nur mit aktiver Markierung. Ein Klick auf ein Notable im Panel zeigt es dort mit Icon, Frost-Ring und Pfeil an der exakten Position. Die übrigen Marker treten zurück. Ein erneuter Klick auf dasselbe Notable hebt die Markierung auf und schließt den Tooltip.
 - Verschwindet das fokussierte Element, setzt `useFocusFallback` den Fokus auf den nächsten Eintrag, sonst auf die Überschrift des Bereichs. Neue Bereiche und Einträge tragen dafür `data-focus-region` und `data-focus-item`.
+- „Route zurücksetzen“ (`danger`, nur mit gemerkten Notables) fragt an derselben Stelle nach. Der Fokus liegt dann auf „Abbrechen“, `Escape` bricht ab.
 - `RangeSlider` steht immer zusammen mit einem Zahlenfeld.
 - Vorschlag und Hinweise wechseln gemeinsam und erst mit dem fertigen Ergebnis. Solange sie berechnet werden, ist ihr Platz schon reserviert.
 - Schlägt die Berechnung fehl, ersetzt ein `Callout` (`crimson`, `role="alert"`) mit „Erneut versuchen“ die Route. Eine veraltete Route oder veraltete Punkte werden nie gezeigt.

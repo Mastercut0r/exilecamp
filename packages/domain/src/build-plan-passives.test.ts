@@ -6,6 +6,7 @@ import {
   createSlotVariant,
   parseBuildPlanJson,
   removeSkillSlot,
+  resetPassivePlan,
   serializeBuildPlanJson,
   setPassiveMark,
   setPassivePointLimit,
@@ -53,6 +54,24 @@ describe("setPassiveMark & setPassivePointLimit", () => {
     expect(setPassivePointLimit(MARKED, Number.NaN)).toBe(MARKED);
     expect(setPassivePointLimit(MARKED, 0).passivePlan?.pointLimit).toBe(1);
     expect(setPassivePointLimit(MARKED, 999).passivePlan?.pointLimit).toBe(200);
+  });
+});
+
+describe("resetPassivePlan", () => {
+  it("removes marks and limit but keeps imported and ascendancy nodes", () => {
+    const plan: BuildPlan = {
+      ...MARKED,
+      meta: { ...MARKED.meta, importedNodeIds: [1, 2] },
+      ascendancyPlan: { picks: [{ nodeId: 5 }] },
+    };
+    const { passivePlan: _removed, ...rest } = plan;
+    expect(resetPassivePlan(plan)).toEqual(rest);
+    expect("passivePlan" in resetPassivePlan(plan)).toBe(false);
+    expect(plan.passivePlan?.marks).toHaveLength(2);
+  });
+
+  it("returns the original plan when there is nothing to remove", () => {
+    expect(resetPassivePlan(REFERENCE_WOLF_BUILD)).toBe(REFERENCE_WOLF_BUILD);
   });
 });
 

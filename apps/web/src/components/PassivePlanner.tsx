@@ -5,6 +5,7 @@ import {
   getDisplayName,
   getFocusTagLabel,
   normalizePassiveQuery,
+  resetPassivePlan,
   searchPassivesByName,
   type BuildPlan,
   type PassiveGroup,
@@ -69,7 +70,7 @@ export interface PassivePlannerProps {
   ) => void;
   /** `null` removes the limit. */
   readonly onPointLimit: (limit: number | null) => void;
-  /** Changes the ascendancy or its point plan. */
+  /** Changes the ascendancy or its point plan, or resets the route. */
   readonly onUpdateBuild: (update: (build: BuildPlan) => BuildPlan) => void;
   /** Takes a skill that a planned ascendancy node grants to the Macro Board. */
   readonly onAdoptSkill: (skill: SkillDefinition) => void;
@@ -578,6 +579,7 @@ function PassiveDiscoveryPanel({
         locale={locale}
         onMark={handleMark}
         onPointLimit={onPointLimit}
+        onReset={() => onUpdateBuild(resetPassivePlan)}
         onGoToProfile={onGoToProfile}
       />
       <div role="search" className="space-y-1.5">

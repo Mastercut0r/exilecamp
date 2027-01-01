@@ -76,3 +76,8 @@ export function setPassivePointLimit(
   if (plan.passivePlan?.pointLimit === nextLimit) return plan;
   return withPassivePlan(plan, plan.passivePlan?.marks ?? [], nextLimit);
 }
+
+/** Removes all marks and the point limit. Imported and ascendancy nodes stay. */
+export function resetPassivePlan(plan: BuildPlan): BuildPlan {
+  return plan.passivePlan ? withPassivePlan(plan, [], undefined) : plan;
+}
