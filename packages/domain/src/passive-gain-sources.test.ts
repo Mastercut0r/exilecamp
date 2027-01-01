@@ -26,6 +26,7 @@ const dataset = rawTree as unknown as GeneratedTreeDataset;
 const tree = buildPassiveTreeIndex(dataset);
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
 const { supports } = rawSupports as unknown as GeneratedSupportsDataset;
+const supportsByName = new Map(supports.map((entry) => [entry.name, entry]));
 const catalog = { skills, supports };
 const skillLevels = buildSkillLevelIndex(
   rawSkillLevels as unknown as GeneratedSkillLevelsDataset,
@@ -71,7 +72,7 @@ function findGain(
   return exploreCompatibleSupports(
     skills.find(({ id }) => id === skillId)!,
     "payoff",
-    supports,
+    [supportsByName.get(supportName)!],
     {
       lineage: "include",
       skillLevels,
@@ -171,9 +172,9 @@ describe("planned notables (#287)", () => {
     expect(conditional.length).toBeGreaterThan(20);
     // Both also have a line of their own without a condition.
     const plain = idsWith(/^Gain \d+% of (?:\w+ )?damage as extra \w+ damage$/i);
-    for (const id of conditional.filter((entry) => !plain.includes(entry))) {
-      expect(collect([id], { isOwned: true }).gains).toEqual([]);
-    }
+    const conditionalOnly = conditional.filter((entry) => !plain.includes(entry));
+    expect(conditionalOnly.length).toBeGreaterThan(20);
+    expect(collect(conditionalOnly, { isOwned: true }).gains).toEqual([]);
   });
 
   it("knows without a build which notables matter", () => {

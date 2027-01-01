@@ -13,7 +13,36 @@ import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import type { PassiveDiscovery } from "../state/passive-discovery";
 import { PassivePlanner } from "./PassivePlanner";
+
+vi.mock("./AscendancyPanel", () => ({ AscendancyPanel: () => null }));
+
+vi.mock("../state/passive-discovery", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../state/passive-discovery")>();
+  const cache = new Map<string, PassiveDiscovery>();
+  return {
+    ...original,
+    discoverPassives: vi.fn((...args: Parameters<typeof original.discoverPassives>) => {
+      const [, plan] = args;
+      const key = JSON.stringify([
+        plan.focusTags,
+        plan.skillSlots,
+        plan.profilePriorities,
+        plan.meta.className,
+        plan.meta.ascendancyName,
+        plan.meta.importedNodeIds,
+      ]);
+      let cached = cache.get(key);
+      if (!cached) {
+        cached = original.discoverPassives(...args);
+        cache.set(key, cached);
+      }
+      return cached;
+    }),
+  };
+});
 
 const points = vi.hoisted(() => new Map<number, number>());
 

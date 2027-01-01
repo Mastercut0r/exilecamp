@@ -181,6 +181,7 @@ describe("passive planner texts", () => {
   it("never shows internal ids for the reasons of real builds", () => {
     const tree = buildPassiveTreeIndex(POE2_TREE);
     const seen = new Set<string>();
+    const checkedReasons = new Set<string>();
     const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
     for (const build of [
       REFERENCE_WOLF_BUILD,
@@ -203,6 +204,9 @@ describe("passive planner texts", () => {
       ].flatMap((fit) => fit.reasons);
       for (const reason of reasons) {
         seen.add(reason.code);
+        const key = `${reason.code}|${JSON.stringify(reason.params)}`;
+        if (checkedReasons.has(key)) continue;
+        checkedReasons.add(key);
         for (const locale of LOCALES) {
           const text = describeReason(reason, {
             locale,

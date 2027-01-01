@@ -1,24 +1,64 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
+  evaluateSurvivalCoverage,
+  getDisplayName,
   planPassiveRoute,
   planPassiveRouteInSteps,
+  resetPassivePlan,
   suggestRouteHintsInSteps,
   measureExtraPointsInSteps,
   setPassiveMark,
   setPassivePointLimit,
   type BuildPlan,
+  type PassiveMark,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { act } from "react";
+import { act, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
+import {
+  discoverPassives,
+  findSurvivalGap,
+  type PassiveDiscovery,
+} from "../state/passive-discovery";
+import { usePassiveRoute } from "../state/use-passive-route";
+import { GermanStatTextsContext } from "./GameText";
 import { PassivePlanner } from "./PassivePlanner";
 import { buildMapSection, groupMapMarkers } from "./PassiveRouteMap";
+import { PassiveRoutePanel } from "./PassiveRoutePanel";
+
+vi.mock("./AscendancyPanel", () => ({ AscendancyPanel: () => null }));
+
+vi.mock("../state/passive-discovery", async (importOriginal) => {
+  const original =
+    await importOriginal<typeof import("../state/passive-discovery")>();
+  const cache = new Map<string, PassiveDiscovery>();
+  return {
+    ...original,
+    discoverPassives: vi.fn((...args: Parameters<typeof original.discoverPassives>) => {
+      const [, plan] = args;
+      const key = JSON.stringify([
+        plan.focusTags,
+        plan.skillSlots,
+        plan.profilePriorities,
+        plan.meta.className,
+        plan.meta.ascendancyName,
+        plan.meta.importedNodeIds,
+      ]);
+      let cached = cache.get(key);
+      if (!cached) {
+        cached = original.discoverPassives(...args);
+        cache.set(key, cached);
+      }
+      return cached;
+    }),
+  };
+});
 
 vi.mock("@poe2-planner/domain", async (importOriginal) => {
   const original = await importOriginal<typeof import("@poe2-planner/domain")>();
@@ -45,6 +85,18 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
 
 const tree = buildPassiveTreeIndex(POE2_TREE);
 const loadTree = () => Promise.resolve(tree);
+const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+const NO_MARKS: readonly PassiveMark[] = [];
+const nothingOnScreen = () => undefined;
+const skillNamesFor = (plan: BuildPlan, locale: SupportedLocale) => {
+  const skillsById = new Map(POE2_SKILLS.map((skill) => [skill.id, skill]));
+  return new Map(
+    plan.skillSlots.flatMap((slot) => {
+      const skill = slot.skillId ? skillsById.get(slot.skillId) : undefined;
+      return skill ? [[slot.id, getDisplayName(skill, locale)] as const] : [];
+    }),
+  );
+};
 const idOf = (name: string) =>
   POE2_TREE.nodes.find((node) => node.name === name && !node.ascendancyName)!
     .id;
@@ -73,10 +125,82 @@ let root: Root;
 let build: BuildPlan;
 const onGoToProfile = vi.fn();
 
-function Harness({ locale }: { readonly locale: SupportedLocale }) {
+function RouteHarness({ locale }: { readonly locale: SupportedLocale }) {
   const update = (next: BuildPlan) => {
     build = next;
-    root.render(<Harness locale={locale} />);
+    root.render(<RouteHarness locale={locale} />);
+  };
+  const discovery = useMemo(
+    () => discoverPassives(tree, build, catalog),
+    [
+      build.focusTags,
+      build.skillSlots,
+      build.profilePriorities,
+      build.meta.className,
+      build.meta.ascendancyName,
+      build.meta.importedNodeIds,
+    ],
+  );
+  const skillNameBySlotId = useMemo(
+    () => skillNamesFor(build, locale),
+    [build.skillSlots, locale],
+  );
+  const marks = build.passivePlan?.marks ?? NO_MARKS;
+  const { coverage, gap } = useMemo(() => {
+    const marked = marks.map((mark) => mark.nodeId);
+    const result = evaluateSurvivalCoverage(
+      marked,
+      discovery.survival,
+      build.focusTags,
+      discovery.fits,
+      build.meta.importedNodeIds,
+    );
+    return {
+      coverage: result,
+      gap:
+        marks.length > 0
+          ? findSurvivalGap(result, discovery, tree, [
+              ...marked,
+              ...build.meta.importedNodeIds,
+            ])
+          : undefined,
+    };
+  }, [marks, discovery, build.focusTags, build.meta.importedNodeIds]);
+  const routeView = usePassiveRoute(
+    tree,
+    build,
+    discovery,
+    coverage,
+    gap?.candidateNodeIds ?? [],
+    nothingOnScreen,
+  );
+  return (
+    <GermanStatTextsContext.Provider value={tree.dataset.germanStatTexts}>
+      <PassiveRoutePanel
+        build={build}
+        tree={tree}
+        discovery={discovery}
+        coverage={coverage}
+        gap={gap}
+        routeView={routeView}
+        damageGains={undefined}
+        skillNameBySlotId={skillNameBySlotId}
+        locale={locale}
+        onMark={(nodeId, priority) =>
+          update(setPassiveMark(build, nodeId, priority))
+        }
+        onPointLimit={(limit) => update(setPassivePointLimit(build, limit))}
+        onReset={() => update(resetPassivePlan(build))}
+        onGoToProfile={onGoToProfile}
+      />
+    </GermanStatTextsContext.Provider>
+  );
+}
+
+function PlannerHarness({ locale }: { readonly locale: SupportedLocale }) {
+  const update = (next: BuildPlan) => {
+    build = next;
+    root.render(<PlannerHarness locale={locale} />);
   };
   return (
     <PassivePlanner
@@ -98,13 +222,19 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
 }
 
 async function settle() {
-  for (let i = 0; i < 5; i += 1) {
-    await act(() => new Promise((done) => setTimeout(done, 5)));
+  for (let step = 0; vi.getTimerCount() > 0; step += 1) {
+    if (step === 200) throw new Error("The calculation does not end.");
+    await act(async () => vi.runOnlyPendingTimers());
   }
 }
 async function render(plan: BuildPlan, locale: SupportedLocale = "de") {
   build = plan;
-  await act(async () => root.render(<Harness locale={locale} />));
+  await act(async () => root.render(<RouteHarness locale={locale} />));
+  await settle();
+}
+async function renderPlanner(plan: BuildPlan, locale: SupportedLocale = "de") {
+  build = plan;
+  await act(async () => root.render(<PlannerHarness locale={locale} />));
   await settle();
 }
 const find = (testId: string) =>
@@ -127,6 +257,7 @@ async function enter(testId: string, value: string) {
 }
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   host = document.body.appendChild(document.createElement("div"));
@@ -135,6 +266,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -446,7 +578,7 @@ describe("order of calculations beyond the exact range", () => {
         return new DOMRect(0, top, 100, 100);
       });
     try {
-      await render(
+      await renderPlanner(
         withMarks(MUST, [...NICE, "Primal Rage", "Sharpened Claw"]),
       );
       // Until no task adds anything anymore.

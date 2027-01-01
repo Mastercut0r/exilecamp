@@ -10,8 +10,13 @@ const catalog: ComboCatalog = {
   supports: (rawSupportsData as unknown as GeneratedSupportsDataset).supports,
 };
 
+const traitsCache = new Map<string, ReturnType<typeof collectBuildTraits>>();
+
 function getTraits(skillId: string, supportIds: readonly string[] = [], socketed?: string) {
-  return collectBuildTraits({
+  const key = `${skillId}|${supportIds.join(",")}|${socketed ?? ""}`;
+  const cached = traitsCache.get(key);
+  if (cached) return cached;
+  const traits = collectBuildTraits({
     catalog,
     buildPlan: {
       skillSlots: [
@@ -32,6 +37,8 @@ function getTraits(skillId: string, supportIds: readonly string[] = [], socketed
       ],
     } as unknown as Parameters<typeof collectBuildTraits>[0]["buildPlan"],
   });
+  traitsCache.set(key, traits);
+  return traits;
 }
 
 /** No topic of its own, so only the support can bring one. */

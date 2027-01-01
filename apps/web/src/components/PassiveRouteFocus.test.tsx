@@ -1,21 +1,26 @@
 // @vitest-environment jsdom
 import {
   buildPassiveTreeIndex,
+  evaluateSurvivalCoverage,
   measureExtraPointsInSteps,
   planPassiveRouteInSteps,
+  resetPassivePlan,
   setPassiveMark,
   suggestRouteHintsInSteps,
   type BuildPlan,
+  type PassiveMark,
   type PassiveRouteHint,
 } from "@poe2-planner/domain";
-import { act } from "react";
+import { act, useMemo } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
-import { PassivePlanner } from "./PassivePlanner";
+import { discoverPassives, findSurvivalGap } from "../state/passive-discovery";
+import { usePassiveRoute } from "../state/use-passive-route";
+import { PassiveRoutePanel } from "./PassiveRoutePanel";
 
 const calculation = vi.hoisted(() => ({
   broken: false,
@@ -51,7 +56,12 @@ vi.mock("@poe2-planner/domain", async (importOriginal) => {
 });
 
 const tree = buildPassiveTreeIndex(POE2_TREE);
-const loadTree = () => Promise.resolve(tree);
+const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+const discovery = discoverPassives(tree, REFERENCE_WOLF_BUILD, catalog);
+const SKILL_NAMES: ReadonlyMap<string, string> = new Map();
+const NO_MARKS: readonly PassiveMark[] = [];
+const nothingOnScreen = () => undefined;
+const noop = () => {};
 const idOf = (name: string) =>
   POE2_TREE.nodes.find((node) => node.name === name && !node.ascendancyName)!
     .id;
@@ -76,22 +86,56 @@ let root: Root;
 let build: BuildPlan;
 
 function Harness() {
+  const marks = build.passivePlan?.marks ?? NO_MARKS;
+  const { coverage, gap } = useMemo(() => {
+    const marked = marks.map((m) => m.nodeId);
+    const result = evaluateSurvivalCoverage(
+      marked,
+      discovery.survival,
+      build.focusTags,
+      discovery.fits,
+      build.meta.importedNodeIds,
+    );
+    return {
+      coverage: result,
+      gap:
+        marks.length > 0
+          ? findSurvivalGap(result, discovery, tree, [
+              ...marked,
+              ...build.meta.importedNodeIds,
+            ])
+          : undefined,
+    };
+  }, [marks, build.focusTags, build.meta.importedNodeIds]);
+  const routeView = usePassiveRoute(
+    tree,
+    build,
+    discovery,
+    coverage,
+    gap?.candidateNodeIds ?? [],
+    nothingOnScreen,
+  );
   return (
-    <PassivePlanner
+    <PassiveRoutePanel
       build={build}
-      skills={POE2_SKILLS}
-      supports={POE2_SUPPORTS}
+      tree={tree}
+      discovery={discovery}
+      coverage={coverage}
+      gap={gap}
+      routeView={routeView}
+      damageGains={undefined}
+      skillNameBySlotId={SKILL_NAMES}
       locale="de"
       onMark={(nodeId, priority) => {
         build = setPassiveMark(build, nodeId, priority);
         root.render(<Harness />);
       }}
-      onUpdateBuild={() => {}}
-      onPointLimit={() => {}}
-      onGoToProfile={() => {}}
-      onAdoptSkill={() => {}}
-      onGoToMacroBoard={() => {}}
-      loadTree={loadTree}
+      onPointLimit={noop}
+      onReset={() => {
+        build = resetPassivePlan(build);
+        root.render(<Harness />);
+      }}
+      onGoToProfile={noop}
     />
   );
 }

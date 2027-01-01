@@ -1,15 +1,11 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 import { decodeSnapshot } from "./decode.js";
+import { runDecodeCli } from "./decode-cli.js";
 import { serializeManifest } from "./schema.js";
-
-// `--import tsx` is resolved from the working directory.
-const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 
 function encode(xml: string) {
   return deflateSync(xml).toString("base64url");
@@ -38,24 +34,27 @@ function run(...codes: string[]) {
 }
 
 describe("PoB2 snapshot decoding", () => {
-  it("writes only valid cases to stdout and safe diagnostics to stderr on partial failure", () => {
+  it("writes only valid cases to stdout and safe diagnostics to stderr on partial failure", async () => {
     const dir = mkdtempSync(join(tmpdir(), "decode-"));
     try {
       const path = join(dir, "sentinel.json");
-      const cli = fileURLToPath(new URL("./decode-cli.ts", import.meta.url));
       const code = build('<Skill><Gem nameSpec="Arc"/></Skill>');
       writeFileSync(path, JSON.stringify(snapshot("sentinel!", code)));
-      const result = spawnSync(process.execPath, ["--import", "tsx", cli, path], { cwd: packageDir, encoding: "utf8" });
-      expect(result.status).toBe(5);
-      expect(result.stdout).toBe(serializeManifest({ schemaVersion: 1, cases: run("sentinel!", code).cases }));
-      expect(JSON.parse(result.stderr).results[0]).toEqual({ caseId: "case-000001", error: "base64url" });
-      expect(result.stdout + result.stderr).not.toContain("sentinel");
-      expect(result.stdout + result.stderr).not.toContain(code);
+      let stdout = "";
+      let stderr = "";
+      const status = await runDecodeCli([path], {
+        stdout: (chunk) => { stdout += chunk; },
+        stderr: (chunk) => { stderr += chunk; },
+      });
+      expect(status).toBe(5);
+      expect(stdout).toBe(serializeManifest({ schemaVersion: 1, cases: run("sentinel!", code).cases }));
+      expect(JSON.parse(stderr).results[0]).toEqual({ caseId: "case-000001", error: "base64url" });
+      expect(stdout + stderr).not.toContain("sentinel");
+      expect(stdout + stderr).not.toContain(code);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    // Starting Node processes takes many times longer on a busy machine.
-  }, 60_000);
+  });
 
   it("keeps the active set, trigger order, duplicate sockets and independent enable flags", () => {
     const code = build(`

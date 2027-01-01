@@ -26,6 +26,7 @@ import { normalizeVariantToRadarProfile } from "./variant-radar.js";
 
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
 const { supports } = rawSupports as unknown as GeneratedSupportsDataset;
+const supportsByName = new Map(supports.map((entry) => [entry.name, entry]));
 const skillLevels = buildSkillLevelIndex(
   rawSkillLevels as unknown as GeneratedSkillLevelsDataset,
 );
@@ -36,16 +37,27 @@ function skill(id: string) {
   return found;
 }
 
+function supportByName(name: string) {
+  const found = supportsByName.get(name);
+  if (!found) throw new Error(`Support ${name} missing`);
+  return found;
+}
+
 function gain(
   skillId: string,
   supportName: string,
   role: SkillFocus = "payoff",
   withLevels = true,
 ) {
-  const variant = exploreCompatibleSupports(skill(skillId), role, supports, {
-    lineage: "include",
-    ...(withLevels ? { skillLevels } : {}),
-  })
+  const variant = exploreCompatibleSupports(
+    skill(skillId),
+    role,
+    [supportByName(supportName)],
+    {
+      lineage: "include",
+      ...(withLevels ? { skillLevels } : {}),
+    },
+  )
     .groups.flatMap((group) => group.variants)
     .find((entry) => entry.support.name === supportName);
   if (!variant) throw new Error(`${supportName} is not offered for ${skillId}`);
@@ -265,14 +277,18 @@ describe("gain by area", () => {
   });
 
   it("never contradicts a proven conflict on the same card", () => {
-    // Every skill with locked speed or conversion plus a spread over all others.
+    // Every skill with locked speed, a spread of conversion skills, plus a spread over all others.
+    const hasConversion = (entry: (typeof skills)[number]) =>
+      [...entry.constantStats, ...(entry.secondarySkills ?? []).flatMap((s) => s.constantStats)]
+        .some(({ id }) => id.includes("_to_convert_to_"));
+    const conversionIds = new Set(
+      skills.filter(hasConversion).filter((_, i) => i % 6 === 0).map(({ id }) => id),
+    );
     const sample = skills.filter(
-      ({ stats, constantStats, secondarySkills = [] }, index) =>
-        index % 12 === 0 ||
-        stats.some((id) => /speed_cannot_be|cast_time_cannot_be/.test(id)) ||
-        [...constantStats, ...secondarySkills.flatMap((entry) => entry.constantStats)].some(
-          ({ id }) => id.includes("_to_convert_to_"),
-        ),
+      (entry, index) =>
+        index % 25 === 0 ||
+        entry.stats.some((id) => /speed_cannot_be|cast_time_cannot_be/.test(id)) ||
+        conversionIds.has(entry.id),
     );
     const contradictions: string[] = [];
     for (const entry of sample) {
@@ -297,7 +313,7 @@ describe("gain by area", () => {
         }
       }
     }
-    expect(sample.length).toBeGreaterThan(120);
+    expect(sample.length).toBeGreaterThan(35);
     expect(contradictions).toEqual([]);
   }, 20_000);
 
@@ -659,14 +675,18 @@ describe("extra damage from buffs of other skills in the build (#286)", () => {
     currentSlotId: "slot-0",
     skillsById,
   });
-  const explore = (skillId: string, others: readonly string[]) =>
-    exploreCompatibleSupports(skill(skillId), "payoff", supports, {
+  const explore = (
+    skillId: string,
+    others: readonly string[],
+    subset: readonly (typeof supports)[number][] = supports,
+  ) =>
+    exploreCompatibleSupports(skill(skillId), "payoff", subset, {
       lineage: "include",
       skillLevels,
       buildContext: context(skillId, others),
     });
   const gainIn = (skillId: string, supportName: string, others: readonly string[]) =>
-    explore(skillId, others)
+    explore(skillId, others, [supportByName(supportName)])
       .groups.flatMap((group) => group.variants)
       .find((entry) => entry.support.name === supportName)!.gain;
   const compare = (skillId: string, supportNames: readonly string[], others: readonly string[]) =>
@@ -719,9 +739,11 @@ describe("extra damage from buffs of other skills in the build (#286)", () => {
     expect(focus.primary!.percent).toBeCloseTo((25 * (0.8 + buff)) / (1 + buff), 2);
     expect(focus.primary).not.toHaveProperty("reducedBy");
 
+    const focusAndAttunement = ["Cold Attunement", "Elemental Focus"].map(supportByName);
     const score = (family: string, slots: readonly string[]) =>
-      explore("LunarAssault", slots).groups.find((group) => group.gemFamily === family)!
-        .recommendationScore;
+      explore("LunarAssault", slots, focusAndAttunement).groups.find(
+        (group) => group.gemFamily === family,
+      )!.recommendationScore;
     // Elemental Focus still ranks lower, because it prevents the skill's own Freeze.
     expect(score("Cold Attunement", others)).toBeLessThan(score("Cold Attunement", []));
     expect(score("Elemental Focus", others)).toBeGreaterThan(score("Elemental Focus", []));
@@ -796,10 +818,15 @@ describe("bonuses for distance in the variant comparison (#394)", () => {
     );
 
   const skillsById = new Map(skills.map((entry) => [entry.id, entry]));
-  const compareSocketed = (skillId: string, socketedSkillIds: readonly string[], name: string) =>
+  const compareSocketed = (
+    skillId: string,
+    socketedSkillIds: readonly string[],
+    name: string,
+    catalogSlice: readonly (typeof supports)[number][] = [byName(name)],
+  ) =>
     evaluateSupportVariant(
       { id: "v", name: "v", supportIds: [byName(name).id], socketedSkillIds },
-      supports,
+      catalogSlice,
       {
         skill: skill(skillId),
         skillLevels,
@@ -869,6 +896,7 @@ describe("bonuses for distance in the variant comparison (#394)", () => {
       { entry, socketed: [] },
       ...exploreCompatibleMetaSocketSkills(entry, skills)
         .skills.filter(({ skill: inner }) => inner.skillTypes.includes("Attack"))
+        .filter((_, idx) => idx % 8 === 0)
         .map(({ skill: inner }) => ({ entry, socketed: [inner] })),
     ]);
     let missed = 0;

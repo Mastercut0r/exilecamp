@@ -27,6 +27,7 @@ const tree = buildPassiveTreeIndex(dataset);
 const { skills } = rawSkills as unknown as GeneratedSkillsDataset;
 const { supports } = rawSupports as unknown as GeneratedSupportsDataset;
 const skillsById = new Map(skills.map((skill) => [skill.id, skill]));
+const supportsByName = new Map(supports.map((support) => [support.name, support]));
 const skillLevels = buildSkillLevelIndex(
   rawSkillLevels as unknown as GeneratedSkillLevelsDataset,
 );
@@ -56,14 +57,18 @@ function setup(
 ) {
   const plan = planWith(names, skillIds, role);
   const passives = collectPlannedPassiveBonuses(tree, plan, { skills, supports });
-  const explore = (bonuses?: PlannedPassiveBonuses, skillId = skillIds[0]!) =>
-    exploreCompatibleSupports(skillsById.get(skillId)!, role, supports, {
+  const explore = (
+    bonuses?: PlannedPassiveBonuses,
+    skillId = skillIds[0]!,
+    subset: readonly (typeof supports)[number][] = supports,
+  ) =>
+    exploreCompatibleSupports(skillsById.get(skillId)!, role, subset, {
       lineage: "include",
       skillLevels,
       buildContext: { plan, currentSlotId: skillId, skillsById, passives: bonuses },
     });
   const find = (supportName: string, bonuses: PlannedPassiveBonuses | undefined = passives) =>
-    explore(bonuses)
+    explore(bonuses, skillIds[0]!, [supportsByName.get(supportName)!])
       .groups.flatMap(({ variants }) => variants)
       .find(({ support }) => support.name === supportName)!;
   return { plan, passives, explore, find };

@@ -1,16 +1,12 @@
-import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { deflateSync } from "node:zlib";
 import { parseBuildPlanJson, validateBuildPlan } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
 import { convertBuilds } from "./convert.js";
+import { runConvertCli } from "./convert-cli.js";
 import sample from "./fixtures/sample.json";
-
-// `--import tsx` is resolved from the working directory.
-const packageDir = fileURLToPath(new URL("../..", import.meta.url));
 
 function snapshot(...groups: string[][]) {
   const skills = groups.map(ids =>
@@ -103,7 +99,7 @@ describe("offline build conversion", () => {
     }
   });
 
-  it("writes standalone plans and safe diagnostics even with decoder failures", () => {
+  it("writes standalone plans and safe diagnostics even with decoder failures", async () => {
     const dir = mkdtempSync(join(tmpdir(), "convert-"));
     try {
       const file = join(dir, "private.json");
@@ -111,15 +107,22 @@ describe("offline build conversion", () => {
       const raw = snapshot(["LightningArrow"]);
       raw.cases.push({ ...raw.cases[0]!, caseId: "case-000002", code: "private!" });
       writeFileSync(file, JSON.stringify(raw));
-      const cli = fileURLToPath(new URL("./convert-cli.ts", import.meta.url));
-      const run = () => spawnSync(process.execPath, ["--import", "tsx", cli, file, out], { cwd: packageDir, encoding: "utf8" });
-      const result = run();
+      const run = async () => {
+        let stdout = "";
+        let stderr = "";
+        const status = await runConvertCli([file, out], {
+          stdout: (chunk) => { stdout += chunk; },
+          stderr: (chunk) => { stderr += chunk; },
+        });
+        return { status, stdout, stderr };
+      };
+      const result = await run();
       expect(result.status).toBe(5);
       const json = readFileSync(join(out, "case-000001.json"), "utf8");
       expect(parseBuildPlanJson(json).ok).toBe(true);
       const report = readFileSync(join(out, "report.json"), "utf8");
       expect(JSON.parse(report).decoder.results[1].error).toBe("base64url");
-      const retry = run();
+      const retry = await run();
       expect(retry.status).toBe(1);
       const output = result.stdout + result.stderr + retry.stderr + json + report;
       expect(output).not.toContain("private");
@@ -127,6 +130,5 @@ describe("offline build conversion", () => {
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
-    // Starting Node processes takes many times longer on a busy machine.
-  }, 60_000);
+  });
 });

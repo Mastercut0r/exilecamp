@@ -15,13 +15,38 @@ import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
 import { REFERENCE_WOLF_BUILD } from "../../../../packages/domain/src/__fixtures__/reference-builds";
-import { discoverPassives } from "../state/passive-discovery";
+import {
+  discoverPassives,
+  type PassiveDiscovery,
+} from "../state/passive-discovery";
 import { PassivePlanner } from "./PassivePlanner";
+
+vi.mock("./AscendancyPanel", () => ({ AscendancyPanel: () => null }));
 
 vi.mock("../state/passive-discovery", async (importOriginal) => {
   const original =
     await importOriginal<typeof import("../state/passive-discovery")>();
-  return { ...original, discoverPassives: vi.fn(original.discoverPassives) };
+  const cache = new Map<string, PassiveDiscovery>();
+  return {
+    ...original,
+    discoverPassives: vi.fn((...args: Parameters<typeof original.discoverPassives>) => {
+      const [, plan] = args;
+      const key = JSON.stringify([
+        plan.focusTags,
+        plan.skillSlots,
+        plan.profilePriorities,
+        plan.meta.className,
+        plan.meta.ascendancyName,
+        plan.meta.importedNodeIds,
+      ]);
+      let cached = cache.get(key);
+      if (!cached) {
+        cached = original.discoverPassives(...args);
+        cache.set(key, cached);
+      }
+      return cached;
+    }),
+  };
 });
 
 const tree = buildPassiveTreeIndex(POE2_TREE);
@@ -66,8 +91,9 @@ function Harness({ locale = "de", load = loadTree }: RenderOptions) {
 
 /** Lets the tree promise and the deferred route tasks finish. */
 async function settle() {
-  for (let i = 0; i < 4; i += 1) {
-    await act(() => new Promise((done) => setTimeout(done, 5)));
+  for (let step = 0; vi.getTimerCount() > 0; step += 1) {
+    if (step === 200) throw new Error("The calculation does not end.");
+    await act(async () => vi.runOnlyPendingTimers());
   }
 }
 
@@ -108,6 +134,7 @@ const hitIds = () =>
   ].map((card) => Number(card.dataset.nodeId));
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.clearAllMocks();
   build = REFERENCE_WOLF_BUILD;
@@ -118,6 +145,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -314,25 +342,17 @@ describe("PassivePlanner", () => {
       find(`passive-card-${idOf("Hidden Forms")}`)!.textContent,
     ).toContain("Nur mit der Aszendenz Oracle.");
 
-    const anointOnly = `passive-card-${idOf("Grace of the Ancestors")}`;
-    const isShown = () =>
-      find(anointOnly) !== null &&
-      host.textContent!.includes("Senkt dein");
-    for (let more = 0; more < 60 && !isShown(); more += 1) {
-      const button = host.querySelector<HTMLElement>(
-        '[data-testid^="passive-more-"]',
-      );
-      if (!button) break;
-      await act(async () => button.click());
-    }
-    expect(host.textContent).toContain("Senkt dein");
-    const card = find(anointOnly)!;
+    await search("Grace of the Ancestors");
+    const card = find(`passive-card-${idOf("Grace of the Ancestors")}`)!;
     expect(card.textContent).toContain("Nur per Salbung");
     expect(card.textContent).toContain("Melancholy · Envy · Fear");
     expect(
       card.querySelector('[data-testid^="passive-points-"]'),
     ).toBeNull();
-  }, 30_000);
+
+    await search("Chaos Inoculation");
+    expect(host.textContent).toContain("Senkt dein");
+  });
 
   it("guides an empty build to skills and goals and still suggests survival", async () => {
     build = {
