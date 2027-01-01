@@ -441,7 +441,7 @@ describe("SupportExplorerWorkbench", () => {
     expect(heraldLegacyHtmlDe).toContain(
       'data-ui="status-badge" data-variant="spirit" data-testid="workbench-spirit-badge"',
     );
-    expect(heraldLegacyHtmlDe).toContain("Spirit-Skill · 30 Spirit");
+    expect(heraldLegacyHtmlDe).toContain("Wille-Skill · 30 Wille");
     expect(heraldLegacyHtmlDe).toContain(
       `data-active-focus="${inferDefaultSkillFocus(heraldOfIce)}"`,
     );

@@ -206,7 +206,7 @@ export const FOCUS_TAG_CATALOG: readonly FocusTagDefinition[] = [
     category: "archetype",
     profileSection: "identity",
     profileGroup: "archetype",
-    label: { en: "Companion", de: "Begleiter" },
+    label: { en: "Companion", de: "Gefährten" },
   },
 
   // Damage Type (Damage)

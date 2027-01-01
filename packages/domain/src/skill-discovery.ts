@@ -6,7 +6,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
-import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
+import { matchesGermanMechanicName, matchesGermanTagName } from "./mechanic-taxonomy.js";
 import {
   getSkillBoardCategory,
   isSpiritBoardSkill,
@@ -685,7 +685,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     label: { en: "Minions & Totems", de: "Kreaturen & Totems" },
     description: {
       en: "Summoned minions, companions & totems",
-      de: "Beschworene Kreaturen, Begleiter & Totems",
+      de: "Beschworene Kreaturen, Gefährten & Totems",
     },
     focusTags: ["Minion", "Totem", "Companion"],
     preferredRoles: ["clear", "setup", "spirit"],
@@ -706,7 +706,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
       },
       {
         id: "companion",
-        label: { en: "Companions", de: "Begleiter" },
+        label: { en: "Companions", de: "Gefährten" },
         focusTags: ["Companion"],
         matches: (skill) => hasTag(skill, "companion"),
       },
@@ -752,10 +752,10 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
   },
   {
     id: "spiritBuffs",
-    label: { en: "Spirit & Persistent Buffs", de: "Spirit & Dauerhafte Buffs" },
+    label: { en: "Spirit & Persistent Buffs", de: "Wille & Dauerhafte Buffs" },
     description: {
       en: "Spirit reservations, heralds, auras & meta triggers",
-      de: "Spirit-Reservierungen, Herolde, Auren & Meta-Trigger",
+      de: "Wille-Reservierungen, Herolde, Auren & Meta-Trigger",
     },
     focusTags: ["Armour", "Evasion", "EnergyShield", "Block", "Life", "Mana"],
     preferredRoles: ["spirit", "utility"],
@@ -763,7 +763,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     subforms: [
       {
         id: "spiritReserved",
-        label: { en: "Spirit Reservation", de: "Spirit-Reservierung" },
+        label: { en: "Spirit Reservation", de: "Wille-Reservierung" },
         focusTags: [],
         matches: (skill) =>
           skill.spiritReservation !== undefined && skill.spiritReservation > 0,
@@ -992,7 +992,8 @@ function matchesSearchQuery(
   return tokens.every(
     (token) =>
       haystack.includes(token) ||
-      matchesGermanMechanicName(mechanics, token, locale),
+      matchesGermanMechanicName(mechanics, token, locale) ||
+      matchesGermanTagName(skill.tags, token, locale),
   );
 }
 

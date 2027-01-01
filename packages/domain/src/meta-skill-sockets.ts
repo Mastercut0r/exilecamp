@@ -10,7 +10,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
-import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
+import { matchesGermanMechanicName, matchesGermanTagName } from "./mechanic-taxonomy.js";
 import {
   checkSupportCompatibility,
   getSupportableSecondarySkills,
@@ -696,7 +696,8 @@ function matchesMetaSkillSearch(
   return tokens.every(
     (token) =>
       haystack.includes(token) ||
-      matchesGermanMechanicName(mechanics, token, locale),
+      matchesGermanMechanicName(mechanics, token, locale) ||
+      matchesGermanTagName(skill.tags, token, locale),
   );
 }
 

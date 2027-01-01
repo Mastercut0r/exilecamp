@@ -31,10 +31,10 @@ export const SKILL_BOARD_CATEGORY_META: readonly SkillBoardCategoryMeta[] = [
   },
   {
     id: "spirit",
-    label: { en: "Spirit & Persistent Buffs", de: "Spirit & Dauerhafte Buffs" },
+    label: { en: "Spirit & Persistent Buffs", de: "Wille & Dauerhafte Buffs" },
     description: {
       en: "Persistent spirit reservations, heralds, auras, triggers, and companions.",
-      de: "Dauerhafte Spirit-Reservierungen, Herolde, Auren, Trigger und Begleiter.",
+      de: "Dauerhafte Wille-Reservierungen, Herolde, Auren, Trigger und Gefährten.",
     },
   },
 ] as const;

@@ -313,7 +313,7 @@ entries:
       de: "Eingesammelte Überreste wirken auf Verbündete in deiner Präsenz statt auf dich."
     ruleOfThumb:
       en: "Only useful with minions, companions or other players."
-      de: "Nur sinnvoll mit Kreaturen, Begleitern oder Mitspielern."
+      de: "Nur sinnvoll mit Kreaturen, Gefährten oder Mitspielern."
 
   remnantBuff:
     category: mechanic
