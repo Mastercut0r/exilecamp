@@ -1367,8 +1367,8 @@ export function SupportExplorerWorkbench({
         title={copy.workbenchBadge}
         headerMeta={<StatusBadge variant="meta" items={[skill.gemType]} />}
       >
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-3">
+        <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+          <div className="min-w-0 space-y-3 sm:flex-1">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               <h1
                 id="support-explorer-heading"
@@ -1515,7 +1515,7 @@ export function SupportExplorerWorkbench({
             )}
           </div>
 
-          <SurfaceCard padding="sm" className="min-w-[168px] text-right">
+          <SurfaceCard padding="sm" className="min-w-[168px] sm:text-right">
             <div className="text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted">
               {copy.combinedManaLabel}
             </div>
@@ -1524,7 +1524,7 @@ export function SupportExplorerWorkbench({
             </div>
             <StatusBadge
               variant="meta"
-              className="mt-0.5 justify-end"
+              className="mt-0.5 sm:justify-end"
               items={[
                 `${totalOccupiedSockets} / ${socketLimit} ${copy.socketsUsedSuffix}`,
               ]}
