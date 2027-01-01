@@ -439,7 +439,7 @@ function isDisplayableRankingReasonForSupport(
 /**
  * Computes the complete, reusable card display decision for a support variant:
  * - Selects a specific, grounded ranking reason over generic placeholders
- * - Suppresses unspecific "Uncertain effect" / "Ungeklärte Wirkung" placeholders
+ * - Suppresses unspecific "Works under a condition" / "Wirkt unter Bedingung" placeholders
  * - Decides whether structured effect badges are reliable or should fall back
  *   to the localized game description only
  */

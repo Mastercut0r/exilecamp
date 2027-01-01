@@ -1,5 +1,4 @@
 import type {
-  DamageElementTag,
   DamagePartBonus,
   EffectCondition,
   ElementalDamageType,
@@ -440,7 +439,6 @@ export interface UiMessages {
         skill: string,
         breaksArmourFromPhysicalDamage: boolean,
         targetHasPhysicalHit: boolean,
-        targetNonPhysicalDamageTypes: readonly DamageElementTag[],
         state: "proven" | "uncertain" | "blocked",
       ) => string;
       readonly heraldConvertedAttackPart: (

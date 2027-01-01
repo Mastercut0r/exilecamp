@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 import {
+  MECHANIC_TAXONOMY,
   SUPPORT_RANKING_REASON_CODES,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
+  type MechanicTag,
   type SkillDefinition,
   type SupportDefinition,
   type SupportGain,
@@ -226,7 +228,7 @@ describe("support-ranking-reasons formatter (#149)", () => {
         ),
       ).toBe(locale === "de" ? "Konflikt" : "Conflict");
       expect(getSupportRankingReasonKindLabel("openCondition", messages)).toBe(
-        locale === "de" ? "Ungeklärte Wirkung" : "Uncertain effect",
+        locale === "de" ? "Wirkt unter Bedingung" : "Works under a condition",
       );
       expect(getSupportRankingReasonKindLabel("conditionalSynergy", messages)).toBe(
         locale === "de" ? "Bekannte Voraussetzung" : "Known prerequisite",
@@ -268,6 +270,69 @@ describe("support-ranking-reasons formatter (#149)", () => {
         ),
       ).toContain(locale === "de" ? "Eingebettet" : "Socketed");
     }
+  });
+});
+
+describe("clear statements instead of doubts (#377)", () => {
+  const arc = { skillId: "Arc", skillName: { en: "Arc", de: "Lichtbogen" } };
+  const spark = { skillId: "Spark", skillName: { en: "Spark", de: "Funke" } };
+  const format = (
+    code: SupportRankingReason["code"],
+    overrides: Partial<SupportRankingReason> = {},
+  ) => {
+    const reason = makeReason({
+      kind: REASON_KIND_BY_CODE[code],
+      code,
+      target: { ...arc, targetKind: "main" },
+      ...overrides,
+    });
+    return [formatSupportRankingReason(reason, "de"), formatSupportRankingReason(reason, "en")];
+  };
+
+  it("never says that something is unproven or unknown", () => {
+    const doubts =
+      /beleg|bestätig|bekannte|nicht eindeutig|bleibt offen|einschätz|prove|confirm|known|predictable|uncertain/i;
+    for (const code of SUPPORT_RANKING_REASON_CODES) {
+      for (const mechanic of [undefined, ...Object.keys(MECHANIC_TAXONOMY)] as const) {
+        for (const text of format(code, mechanic ? { mechanic: mechanic as MechanicTag } : {})) {
+          expect(text, `${code} ${mechanic}`).not.toMatch(doubts);
+        }
+      }
+    }
+  });
+
+  it("says that the damage of the skill can trigger the effect", () => {
+    expect(format("unprovenSelfTriggerMechanic", { mechanic: "Shock", preparationSources: [arc] })).toEqual([
+      "Lichtbogen muss selbst schocken. Das geht, weil die Treffer Blitzschaden verursachen.",
+      "Arc must shock the enemy itself. It can, because its hits deal Lightning damage.",
+    ]);
+    expect(format("unprovenSelfTriggerMechanic", { mechanic: "Ignite" })).toEqual([
+      "Lichtbogen muss selbst entzünden. Dafür brauchen die Treffer Feuerschaden.",
+      "Arc must ignite the enemy itself. That takes hits with Fire damage.",
+    ]);
+  });
+
+  it("names the skills of the plan that cause a required state", () => {
+    expect(format("unmetTargetStateMechanic", { mechanic: "Shock", preparationSources: [arc, spark] })).toEqual([
+      "Benötigt Schock am Ziel. Im Plan können Lichtbogen und Funke das mit Treffern verursachen.",
+      "Requires Shock on the target. In this plan, hits of Arc and Spark can cause it.",
+    ]);
+    expect(format("unmetTargetStateMechanic", { mechanic: "Pin" })).toEqual([
+      "Benötigt Festnageln am Ziel. Plane dafür einen Skill oder Support ein, der das verursacht.",
+      "Requires Pin on the target. Plan a skill or support that causes it.",
+    ]);
+  });
+
+  it("does not look for your own charges on the enemy", () => {
+    expect(format("unmetTargetStateMechanic", { mechanic: "EnduranceCharge" })).toEqual([
+      "Benötigt eine Ausdauer-Ladung. Plane dafür einen Skill oder Support ein, der sie erzeugt.",
+      "Requires an Endurance Charge. Plan a skill or support that generates it.",
+    ]);
+  });
+
+  it("states the distances of Longshot and Close Combat", () => {
+    for (const text of format("farRangeOnMeleeTarget")) expect(text).toMatch(/3[.,]5 m.* 7 m/);
+    for (const text of format("closeRangeOnRangedTarget")) expect(text).toMatch(/1 m.*3[.,]5 m/);
   });
 });
 
@@ -1208,7 +1273,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     }
   });
 
-  it("falls back to localized game description (with EN fallback) for Execute II/III, suppresses generic Uncertain effect notices and unjustified stage recommendations, and preserves costs/conflicts/socketing (#189)", () => {
+  it("falls back to localized game description (with EN fallback) for Execute II/III, suppresses generic condition notices and unjustified stage recommendations, and preserves costs/conflicts/socketing (#189)", () => {
     const executeII = makeSupport({
       id: "ExecuteSupportTwo",
       name: "Execute II",
@@ -1316,7 +1381,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       "de",
     );
 
-    // Stage II: description fallback, no generic "Ungeklärte Wirkung", no unjustified Stage III attribution, no bare +50%
+    // Stage II: description fallback, no generic "Wirkt unter Bedingung", no unjustified Stage III attribution, no bare +50%
     expect(
       container
         .querySelector('[data-testid="support-effects-section"]')
@@ -1325,7 +1390,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(container.querySelector('[data-testid="support-core-effects"]')).toBeNull();
     expect(container.querySelector('[data-testid="support-ranking-reason"]')).toBeNull();
     expect(container.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
-    expect(container.textContent).not.toContain("Ungeklärte Wirkung");
+    expect(container.textContent).not.toContain("Wirkt unter Bedingung");
     expect(container.textContent).not.toContain("+50% more Damage");
     expect(
       container.querySelector('[data-testid="support-game-description"]')?.textContent,
@@ -1828,7 +1893,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
       ),
     ).toBe("Beschleunigt die Ausführung von Kreuzschlitzer, verkürzt die Abklingzeit aber nicht.");
     expect(formatSupportRankingReason(rageCooldownReason, "en")).toBe(
-      "Cross Slash has a cooldown. Rage gain per hit is less predictable here than on freely repeatable attacks.",
+      "Cross Slash has a cooldown. You hit less often and build up Rage more slowly than with freely repeatable attacks.",
     );
   });
 

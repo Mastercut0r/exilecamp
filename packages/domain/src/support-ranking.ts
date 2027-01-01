@@ -194,8 +194,8 @@ export interface SupportRankingReason {
   readonly conditionScope?: SupportConditionScope;
   readonly focusTag?: string;
   /**
-   * Optional grounded preparation skills in the current build plan
-   * (e.g. Freeze Buildup sources for a primed-freeze cull).
+   * Skills of the plan that can supply what the reason asks for, e.g. Freeze Buildup for a
+   * primed-freeze cull, or Shock through their Lightning damage.
    */
   readonly preparationSources?: readonly SupportRankingReasonSourceRef[];
   /** Planned notables and ascendancy nodes that build on the blocked mechanic. */
@@ -453,6 +453,16 @@ export function assessTargetOwnMechanicCapability(
   }
 
   return { status: "none" };
+}
+
+/**
+ * True if the hits of the skill can cause the ailment, although its data does not name it. By the
+ * in-game keywords "Shock", "Ignite", "Chill" and "Freeze", the damage type is enough.
+ */
+export function hitCanInflict(target: TargetSkillProfile, mechanic: MechanicTag): boolean {
+  if (target.targetKind === "secondary") return secondaryHitCanInflict(target, mechanic);
+  const capability = assessTargetOwnMechanicCapability(target, mechanic);
+  return capability.status === "uncertain" && capability.reason === "unprovenHitElement";
 }
 
 /**

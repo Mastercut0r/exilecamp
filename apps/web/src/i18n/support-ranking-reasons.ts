@@ -36,6 +36,156 @@ const EN_SELF_BLOCK_CLAUSES: Readonly<Partial<Record<MechanicTag, string>>> = {
   Rage: "generate Rage on its own",
 };
 
+/**
+ * What the skill itself has to do, and what that takes. The rules come from the in-game keywords
+ * (`data/generated/keywords.json`). Whether a skill deals a damage type only at times, e.g. after
+ * consuming an infusion, is not in the data. So the texts state the rule and never rule it out.
+ */
+const SELF_TRIGGER_TEXTS: Readonly<
+  Partial<Record<MechanicTag, Readonly<Record<SupportedLocale, { must: string; how: string }>>>>
+> = {
+  Freeze: {
+    de: { must: "selbst einfrieren", how: "Dafür brauchen die Treffer Kälteschaden." },
+    en: { must: "freeze the enemy itself", how: "That takes hits with Cold damage." },
+  },
+  Chill: {
+    de: { must: "selbst unterkühlen", how: "Dafür brauchen die Treffer Kälteschaden." },
+    en: { must: "chill the enemy itself", how: "That takes hits with Cold damage." },
+  },
+  Ignite: {
+    de: { must: "selbst entzünden", how: "Dafür brauchen die Treffer Feuerschaden." },
+    en: { must: "ignite the enemy itself", how: "That takes hits with Fire damage." },
+  },
+  Shock: {
+    de: { must: "selbst schocken", how: "Dafür brauchen die Treffer Blitzschaden." },
+    en: { must: "shock the enemy itself", how: "That takes hits with Lightning damage." },
+  },
+  Electrocute: {
+    de: { must: "selbst elektrisieren", how: "Dafür brauchen die Treffer Blitzschaden." },
+    en: { must: "electrocute the enemy itself", how: "That takes hits with Lightning damage." },
+  },
+  Bleed: {
+    de: {
+      must: "selbst Blutung verursachen",
+      how: "Das geht nur mit einer Chance auf Blutung, z. B. durch einen Support oder die Ausrüstung.",
+    },
+    en: {
+      must: "inflict Bleeding itself",
+      how: "That takes a chance to inflict Bleeding, e.g. from a support or your equipment.",
+    },
+  },
+  Poison: {
+    de: {
+      must: "selbst vergiften",
+      how: "Das geht nur mit einer Chance auf Gift, z. B. durch einen Support oder die Ausrüstung.",
+    },
+    en: {
+      must: "poison the enemy itself",
+      how: "That takes a chance to Poison, e.g. from a support or your equipment.",
+    },
+  },
+  Stun: {
+    de: {
+      must: "selbst schwer betäuben",
+      how: "Treffer bauen das nach und nach auf, je nach Schaden.",
+    },
+    en: {
+      must: "inflict the Heavy Stun itself",
+      how: "Hits build it up bit by bit, based on their damage.",
+    },
+  },
+  ArmourBreak: {
+    de: {
+      must: "die Rüstung selbst vollständig brechen",
+      how: "Das geht nur mit einem Effekt, der Rüstung bricht, z. B. durch einen Support.",
+    },
+    en: {
+      must: "fully break the enemy's armour itself",
+      how: "That takes an effect that breaks armour, e.g. from a support.",
+    },
+  },
+  Pin: {
+    de: {
+      must: "selbst festnageln",
+      how: "Das geht nur mit einem Effekt, der Festnageln aufbaut, z. B. durch einen Support.",
+    },
+    en: {
+      must: "pin the enemy itself",
+      how: "That takes an effect that builds up Pin, e.g. from a support.",
+    },
+  },
+};
+
+const DAMAGE_OF_AILMENT: Readonly<
+  Partial<Record<MechanicTag, Readonly<Record<SupportedLocale, string>>>>
+> = {
+  Freeze: { de: "Kälteschaden", en: "Cold damage" },
+  Chill: { de: "Kälteschaden", en: "Cold damage" },
+  Ignite: { de: "Feuerschaden", en: "Fire damage" },
+  Shock: { de: "Blitzschaden", en: "Lightning damage" },
+};
+
+function formatSelfTriggerReason(
+  skillName: string,
+  { mechanic, preparationSources }: SupportRankingReason,
+  locale: SupportedLocale,
+): string {
+  const texts = mechanic && SELF_TRIGGER_TEXTS[mechanic]?.[locale];
+  if (!texts) {
+    return locale === "de"
+      ? `${skillName} muss die Bedingung selbst erfüllen.`
+      : `${skillName} must meet the condition itself.`;
+  }
+  const damage = DAMAGE_OF_AILMENT[mechanic]?.[locale];
+  const canDoIt = damage !== undefined && (preparationSources?.length ?? 0) > 0;
+  if (locale === "de") {
+    const how = canDoIt ? `Das geht, weil die Treffer ${damage} verursachen.` : texts.how;
+    return `${skillName} muss ${texts.must}. ${how}`;
+  }
+  const how = canDoIt ? `It can, because its hits deal ${damage}.` : texts.how;
+  return `${skillName} must ${texts.must}. ${how}`;
+}
+
+/** You hold these yourself, they are no state of the enemy. */
+const OWN_RESOURCES: ReadonlySet<MechanicTag> = new Set<MechanicTag>([
+  "EnduranceCharge",
+  "FrenzyCharge",
+  "PowerCharge",
+  "Rage",
+]);
+
+function formatMissingStateReason(
+  mechanic: MechanicTag | undefined,
+  sourceNames: readonly string[],
+  locale: SupportedLocale,
+): string {
+  const label = mechanic ? getMechanicLabel(mechanic, locale) : undefined;
+  const sources = formatSkillNameList(sourceNames, locale);
+  if (mechanic && OWN_RESOURCES.has(mechanic)) {
+    if (locale === "de") {
+      return `Benötigt ${mechanic === "Rage" ? label : `eine ${label}`}. Plane dafür einen Skill oder Support ein, der sie erzeugt.`;
+    }
+    const article = mechanic === "Rage" ? "" : mechanic === "EnduranceCharge" ? "an " : "a ";
+    return `Requires ${article}${label}. Plan a skill or support that generates it.`;
+  }
+  if (locale === "de") {
+    const need = `Benötigt ${label ?? "einen bestimmten Zustand"} am Ziel.`;
+    if (mechanic === "Stun") {
+      return "Das Ziel muss schwer betäubt sein. Treffer bauen das nach und nach auf, je nach Schaden.";
+    }
+    return sources
+      ? `${need} Im Plan ${sourceNames.length > 1 ? "können" : "kann"} ${sources} das mit Treffern verursachen.`
+      : `${need} Plane dafür einen Skill oder Support ein, der das verursacht.`;
+  }
+  if (mechanic === "Stun") {
+    return "The target must be Heavy Stunned. Hits build that up bit by bit, based on their damage.";
+  }
+  const need = `Requires ${label ?? "a certain state"} on the target.`;
+  return sources
+    ? `${need} In this plan, hits of ${sources} can cause it.`
+    : `${need} Plan a skill or support that causes it.`;
+}
+
 export function getSupportRankingReasonKindLabel(
   kind: SupportRankingReasonKind,
   messages: UiMessages,
@@ -216,7 +366,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
             ? ` Im Plan kann ${preparationNames[0]} dafür Einfrierungsaufbau liefern.`
             : preparationNames.length > 1
               ? ` Im Plan können ${formatSkillNameList(preparationNames, "de")} dafür Einfrierungsaufbau liefern.`
-              : " Im Plan ist dafür noch kein Einfrierungsaufbau belegt.";
+              : " Plane dafür einen Skill ein, der Gegner mit Kälteschaden vorbereitet.";
         return `${skillName} verursacht keinen Einfrierungsaufbau. Nur vorbereitete Gegner kann die Fertigkeit selbst einfrieren.${prepClause}`;
       }
       case "freezePrimedTarget":
@@ -240,11 +390,11 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
         return `Mit dieser Unterstützung kann ${skillName} vorbereitete Gegner nicht mehr selbst einfrieren.`;
       case "supportBlocksUncertainTargetAilment":
         if (reason.mechanic === "Freeze") {
-          return `Die Skilldaten belegen nicht eindeutig, ob ${skillName} selbst einfrieren kann. Mit dieser Unterstützung kann ${skillName} nicht einfrieren.`;
+          return `Mit dieser Unterstützung kann ${skillName} nicht einfrieren.`;
         }
         return mechanicLabel
-          ? `Die Skilldaten belegen nicht eindeutig, ob ${skillName} ${mechanicLabel} selbst auslöst. Mit dieser Unterstützung kann ${skillName} ${mechanicLabel} nicht auslösen.`
-          : `Die Skilldaten belegen nicht eindeutig, ob ${skillName} diese Mechanik selbst auslöst.`;
+          ? `Mit dieser Unterstützung kann ${skillName} ${mechanicLabel} nicht auslösen.`
+          : `Mit dieser Unterstützung fehlt ${skillName} eine eigene Mechanik.`;
       case "targetBlocksSpeedModification":
         return `${skillName} übernimmt keine Tempo-Modifikatoren.`;
 
@@ -260,43 +410,22 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
       case "conditionalSpeedWhileNotAtMaxRage":
         return "Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.";
       case "cooldownLimitedRageGeneration":
-        return `${skillName} hat eine Abklingzeit. Wutgewinn pro Treffer ist dadurch schwerer einschätzbar als bei frei wiederholbaren Angriffen.`;
-      case "unprovenSelfTriggerMechanic": {
-        const suffix =
-          reason.conditionScope === "profileGoal"
-            ? "Das Profilziel allein belegt diese Auslösung nicht."
-            : "Die App kann diese Auslösung aus den Skilldaten nicht bestätigen.";
-        if (reason.mechanic === "Stun") {
-          return `${skillName} muss für den Effekt selbst schwer betäuben. ${suffix}`;
-        }
-        if (reason.mechanic === "ArmourBreak") {
-          return `${skillName} muss für den Effekt Rüstung selbst vollständig brechen. ${suffix}`;
-        }
-        if (mechanicLabel) {
-          return `${skillName} muss ${mechanicLabel} selbst auslösen. ${suffix}`;
-        }
-        return `${skillName} muss die Auslösebedingung selbst erfüllen. ${suffix}`;
-      }
+        return `${skillName} hat eine Abklingzeit. Du triffst damit seltener und baust langsamer Wut auf als mit frei wiederholbaren Angriffen.`;
+      case "unprovenSelfTriggerMechanic":
+        return formatSelfTriggerReason(skillName, reason, "de");
       case "targetStateProfileGoalOnly":
-        if (reason.mechanic === "Rage") return "Benötigt Wut. Das Profilziel allein belegt keine aktive Quelle im Plan.";
-        return mechanicLabel
-          ? `Benötigt ${mechanicLabel} am Ziel. Das Profilziel allein belegt keine aktive Quelle im Plan.`
-          : "Benötigt einen Zielzustand. Das Profilziel allein belegt keine aktive Quelle im Plan.";
       case "unmetTargetStateMechanic":
-        if (reason.mechanic === "Rage") return "Benötigt Wut. Der Plan enthält dafür derzeit keine bekannte Quelle.";
-        return mechanicLabel
-          ? `Benötigt ${mechanicLabel} am Ziel. Der Plan enthält dafür derzeit keine bekannte Quelle.`
-          : "Benötigt einen Zielzustand. Der Plan enthält dafür derzeit keine bekannte Quelle.";
+        return formatMissingStateReason(reason.mechanic, preparationNames, "de");
       case "farRangeOnMeleeTarget":
-        return `Skaliert auf große Distanz. Für den Nahkampf-Einsatz von ${skillName} ist dieser Nutzen nicht belegt.`;
+        return `Kein Bonus bis 3,5 m Abstand, der volle ab 7 m. ${skillName} ist ein Nahkampf-Skill und gewinnt direkt am Gegner nichts.`;
       case "closeRangeOnRangedTarget":
-        return `Skaliert auf kurze Distanz. Für den Fernkampf-Einsatz von ${skillName} ist dieser Nutzen nicht belegt.`;
+        return `Voller Bonus bis 1 m Abstand, ab 3,5 m keiner mehr. ${skillName} ist ein Fernkampf-Skill und gewinnt nur, wenn du nah am Gegner stehst.`;
       case "dotSupportOnNonDotTarget":
-        return `Skaliert Schaden über Zeit. Für Treffer-Skill ${skillName} ist kein Zeitschaden belegt.`;
+        return `Stärkt nur Schaden über Zeit. Die Treffer von ${skillName} werden nicht stärker.`;
       case "usageOrCooldownCondition":
-        return "Die Wirkung hängt von Einsatz- oder Abklingzeit-Bedingungen ab, die der Plan nicht belegen kann.";
+        return "Schränkt den Einsatz ein, z. B. durch eine Abklingzeit. Die Beschreibung nennt die Bedingung.";
       case "unknownRuntimeCondition":
-        return "Die Wirkung hängt von einer Kampf- oder Zustandsbedingung ab, die der Plan nicht belegen kann.";
+        return "Wirkt nur unter einer Bedingung im Kampf. Die Beschreibung nennt sie.";
 
       // provenSynergy
       case "fillsMissingComboMechanic":
@@ -312,7 +441,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
           : `${skillName} erfüllt die Auslösebedingung selbst.`;
       case "provenTargetStateMechanic":
         if (reason.mechanic === "Freeze") return "Der Build enthält eine mögliche Quelle. Das Ziel muss beim Treffer bereits gefroren sein.";
-        if (reason.mechanic === "Rage") return "Der Build enthält eine Wutquelle. Deine aktuelle Wut bleibt offen.";
+        if (reason.mechanic === "Rage") return "Der Build enthält eine Wutquelle. Beim Einsatz brauchst du genug Wut.";
         return mechanicLabel
           ? `Nutzt ${mechanicLabel} aus einer aktiven Quelle im Build.`
           : "Nutzt einen aktiv erzeugten Zielzustand aus dem Build.";
@@ -345,7 +474,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
       const prepClause =
         preparationNames.length > 0
           ? ` In this plan, ${formatSkillNameList(preparationNames, "en")} can supply Freeze Buildup to prime targets.`
-          : " No Freeze Buildup source is proven in the plan yet.";
+          : " Plan a skill that primes them with Cold damage.";
       return `${skillName} causes no Freeze Buildup. It can only freeze enemies Primed for Freeze.${prepClause}`;
     }
     case "freezePrimedTarget":
@@ -369,11 +498,11 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
       return `With this support, ${skillName} can no longer freeze enemies Primed for Freeze.`;
     case "supportBlocksUncertainTargetAilment":
       if (reason.mechanic === "Freeze") {
-        return `Skill data does not confirm whether ${skillName} can freeze on its own. With this support, ${skillName} cannot freeze.`;
+        return `With this support, ${skillName} cannot freeze.`;
       }
       return mechanicLabel
-        ? `Skill data does not confirm whether ${skillName} inflicts ${mechanicLabel} on its own. With this support, ${skillName} cannot inflict ${mechanicLabel}.`
-        : `Skill data does not confirm whether ${skillName} triggers this mechanic on its own.`;
+        ? `With this support, ${skillName} cannot inflict ${mechanicLabel}.`
+        : `With this support, ${skillName} lacks an own mechanic.`;
     case "targetBlocksSpeedModification":
       return `${skillName} cannot benefit from speed modifiers.`;
 
@@ -389,43 +518,22 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
     case "conditionalSpeedWhileNotAtMaxRage":
       return "Extra speed applies only while Rage is below maximum.";
     case "cooldownLimitedRageGeneration":
-      return `${skillName} has a cooldown. Rage gain per hit is less predictable here than on freely repeatable attacks.`;
-    case "unprovenSelfTriggerMechanic": {
-      const suffix =
-        reason.conditionScope === "profileGoal"
-          ? "A profile goal alone does not prove this trigger."
-          : "Skill data alone cannot confirm this trigger.";
-      if (reason.mechanic === "Stun") {
-        return `${skillName} must inflict a Heavy Stun itself to trigger this effect. ${suffix}`;
-      }
-      if (reason.mechanic === "ArmourBreak") {
-        return `${skillName} must fully break armour itself to trigger this effect. ${suffix}`;
-      }
-      if (mechanicLabel) {
-        return `${skillName} must trigger ${mechanicLabel} itself. ${suffix}`;
-      }
-      return `${skillName} must satisfy this trigger condition itself. ${suffix}`;
-    }
+      return `${skillName} has a cooldown. You hit less often and build up Rage more slowly than with freely repeatable attacks.`;
+    case "unprovenSelfTriggerMechanic":
+      return formatSelfTriggerReason(skillName, reason, "en");
     case "targetStateProfileGoalOnly":
-      if (reason.mechanic === "Rage") return "Requires Rage. A profile goal alone does not prove an active source in the plan.";
-      return mechanicLabel
-        ? `Requires ${mechanicLabel} on the target. A profile goal alone does not prove an active source in the plan.`
-        : "Requires a target state. A profile goal alone does not prove an active source in the plan.";
     case "unmetTargetStateMechanic":
-      if (reason.mechanic === "Rage") return "Requires Rage. The plan has no known source for it yet.";
-      return mechanicLabel
-        ? `Requires ${mechanicLabel} on the target. The plan has no known source for it yet.`
-        : "Requires a target state. The plan has no known source for it yet.";
+      return formatMissingStateReason(reason.mechanic, preparationNames, "en");
     case "farRangeOnMeleeTarget":
-      return `Scales at long range. Benefit for ${skillName}'s melee use is not proven.`;
+      return `No bonus within 3.5 metres, the full one from 7 metres. ${skillName} is a melee skill and gains nothing right next to the enemy.`;
     case "closeRangeOnRangedTarget":
-      return `Scales at close range. Benefit for ${skillName}'s ranged use is not proven.`;
+      return `Full bonus within 1 metre, none from 3.5 metres. ${skillName} is a ranged skill and only gains if you stand close to the enemy.`;
     case "dotSupportOnNonDotTarget":
-      return `Scales damage over time. No damage over time is proven for hit-based ${skillName}.`;
+      return `Only boosts damage over time. ${skillName}'s hits do not get stronger.`;
     case "usageOrCooldownCondition":
-      return "This effect depends on usage or cooldown conditions that the plan cannot confirm.";
+      return "Limits how you can use the skill, e.g. with a cooldown. The description names the condition.";
     case "unknownRuntimeCondition":
-      return "This effect depends on a combat or runtime condition that the plan cannot confirm.";
+      return "Only works under a condition in combat. The description names it.";
 
     // provenSynergy
     case "fillsMissingComboMechanic":
@@ -441,7 +549,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
         : `${skillName} satisfies the trigger condition on its own.`;
     case "provenTargetStateMechanic":
       if (reason.mechanic === "Freeze") return "The build has a possible source. The target must already be frozen when hit.";
-      if (reason.mechanic === "Rage") return "The build has a Rage source. Your current Rage is unknown.";
+      if (reason.mechanic === "Rage") return "The build has a Rage source. You need enough Rage when you use the skill.";
       return mechanicLabel
         ? `Uses ${mechanicLabel} supplied by an active build source.`
         : "Uses a target state supplied by an active build source.";

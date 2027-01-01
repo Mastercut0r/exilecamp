@@ -2347,6 +2347,19 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
     );
   });
 
+  it("names the skills whose hits cause the ailment (#377)", () => {
+    const sources = (skillId: string, supportId: string, mechanic: string) =>
+      explore(skill(skillId), { lineage: "include" })
+        .variant(supportId)
+        .rankingReasons.find((reason) => reason.mechanic === mechanic)
+        ?.preparationSources?.map((source) => source.skillId);
+    // Arc's own Lightning damage Shocks, both for "when you Shock" and for "against Shocked enemies".
+    expect(sources("Arc", "LightningExposureSupport", "Shock")).toEqual(["Arc"]);
+    expect(sources("Arc", "ShockingRiftSupport", "Shock")).toEqual(["Arc"]);
+    expect(sources("Fireball", "LightningExposureSupport", "Shock")).toBeUndefined();
+    expect(sources("Fireball", "ShockingRiftSupport", "Shock")).toBeUndefined();
+  });
+
   it("asks for a source of the state an enemy has to die in (#328)", () => {
     const codes = (skillId: string, supportId: string) =>
       explore(skill(skillId), { lineage: "include" })
@@ -2409,7 +2422,6 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
       kind: "fullArmourBreakEnduranceCharge",
       breaksArmourFromPhysicalDamage: false,
       targetHasPhysicalHit: false,
-      targetNonPhysicalDamageTypes: ["cold"],
       state: "uncertain",
     });
     for (const id of ["ArmourBreakSupportTwo", "ArmourBreakSupportThree"] as const) {
@@ -2423,7 +2435,6 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
         kind: "fullArmourBreakEnduranceCharge",
         breaksArmourFromPhysicalDamage: true,
         targetHasPhysicalHit: false,
-        targetNonPhysicalDamageTypes: ["cold"],
         state: "uncertain",
       });
     }

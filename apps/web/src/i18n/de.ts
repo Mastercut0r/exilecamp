@@ -529,10 +529,8 @@ export const DE_MESSAGES: UiMessages = {
         if (state === "proven") {
           return `Nur wenn der unterstützte Treffer von ${skill} eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung. Der Gegner muss dafür für Betäubung vorbereitet sein.`;
         }
-        const insufficient = hasKnockback
-          ? "Rückstoß oder ein gewöhnlicher Treffer genügen dafür nicht."
-          : "Ein gewöhnlicher Treffer genügt dafür nicht.";
-        return `Nur wenn der unterstützte Treffer von ${skill} selbst eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung. ${insufficient} Fehlende Angaben im Skilltext schließen das nicht aus, reichen aber nicht als Beleg.`;
+        const knockback = hasKnockback ? " Rückstoß allein genügt nicht." : "";
+        return `Nur wenn der unterstützte Treffer von ${skill} selbst eine schwere Betäubung auslöst, besteht eine Chance auf eine Widerstands-Ladung.${knockback}`;
       },
       heavyStunDamageBuff: (skill, triggeredBy, value, bonus, durationSeconds, state) => {
         const effect =
@@ -549,7 +547,7 @@ export const DE_MESSAGES: UiMessages = {
           : ` ${skill} selbst trifft nicht und kann das nicht auslösen.`;
         return state === "proven"
           ? `${text}${noHit} Der Gegner muss dafür für Betäubung vorbereitet sein.`
-          : `${text}${noHit} Treffer bauen Betäubung je nach Schaden auf. Wie oft das reicht, kann die App nicht sagen.`;
+          : `${text}${noHit} Treffer bauen Betäubung je nach Schaden auf.`;
       },
       killExplosion: (triggeredBy, explosion) =>
         getKillExplosionText(triggeredBy, explosion, "de"),
@@ -557,7 +555,6 @@ export const DE_MESSAGES: UiMessages = {
         skill,
         breaksArmourFromPhysicalDamage,
         targetHasPhysicalHit,
-        targetNonPhysicalDamageTypes,
         state,
       ) => {
         if (state === "blocked") {
@@ -567,27 +564,12 @@ export const DE_MESSAGES: UiMessages = {
           if (state === "proven") {
             return `Nur wenn ${skill} die gegnerische Rüstung vollständig bricht, besteht eine Chance auf eine Widerstands-Ladung. Diese Stufe trägt selbst keinen Rüstungsbruch bei.`;
           }
-          return `Für die Chance auf eine Widerstands-Ladung muss ${skill} die gegnerische Rüstung selbst vollständig brechen. Diese Stufe trägt selbst keinen Rüstungsbruch bei; externe Quellen werden nicht unterstellt.`;
+          return `Für die Chance auf eine Widerstands-Ladung muss ${skill} die gegnerische Rüstung selbst vollständig brechen. Diese Stufe trägt selbst keinen Rüstungsbruch bei. Den braucht ${skill} aus einer anderen Quelle, z. B. einem Support.`;
         }
         if (targetHasPhysicalHit) {
           return `Diese Stufe bricht Rüstung anteilig über den physischen Trefferschaden von ${skill}. Die Chance auf eine Widerstands-Ladung entsteht erst, wenn dieser Treffer die Rüstung vollständig bricht.`;
         }
-        const deDamageNames: Readonly<Record<string, string>> = {
-          cold: "Kälteschaden",
-          fire: "Feuerschaden",
-          lightning: "Blitzschaden",
-          chaos: "Chaosschaden",
-        };
-        const listed = targetNonPhysicalDamageTypes
-          .map((dmg) => deDamageNames[dmg])
-          .filter((name): name is string => Boolean(name));
-        const listedPhrase =
-          listed.length === 1
-            ? `Der ausgewiesene ${listed[0]} von ${skill} belegt keinen physischen Anteil.`
-            : listed.length > 1
-              ? `Der ausgewiesene Elementar- oder Chaosschaden von ${skill} belegt keinen physischen Anteil.`
-              : `Für ${skill} ist kein physischer Trefferschaden belegt.`;
-        return `Diese Stufe bricht Rüstung nur über physischen Trefferschaden. ${listedPhrase} Für die Chance auf eine Widerstands-Ladung muss ${skill} die Rüstung zudem vollständig brechen; externe Quellen werden nicht unterstellt.`;
+        return `Diese Stufe bricht Rüstung nur mit physischem Trefferschaden. Die Chance auf eine Widerstands-Ladung entsteht erst, wenn ${skill} damit die Rüstung vollständig bricht.`;
       },
       eternalMark: (skill, markKind, durationSeconds) => {
         const rest = durationSeconds ? ` (${durationSeconds} s)` : "";
@@ -719,7 +701,7 @@ export const DE_MESSAGES: UiMessages = {
     rankingReasonKindProvenConflict: "Bedingung unerfüllbar",
     rankingReasonKindLocalConflict: "Konflikt",
     rankingReasonKindLocalTradeoff: "Lokaler Trade-off",
-    rankingReasonKindOpenCondition: "Ungeklärte Wirkung",
+    rankingReasonKindOpenCondition: "Wirkt unter Bedingung",
     rankingReasonKindConditionalSynergy: "Bekannte Voraussetzung",
     rankingReasonKindProvenSynergy: "Belegte Synergie",
     rankingReasonKindDirectBenefit: "Direkter Nutzen",

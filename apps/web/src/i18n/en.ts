@@ -526,10 +526,8 @@ export const EN_MESSAGES: UiMessages = {
         if (state === "proven") {
           return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun. The enemy must be Primed for Stun first.`;
         }
-        const insufficient = hasKnockback
-          ? "Knockback or an ordinary hit is not enough."
-          : "An ordinary hit is not enough.";
-        return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun itself. ${insufficient} Missing details in the skill text do not rule this out, but they cannot confirm it.`;
+        const knockback = hasKnockback ? " Knockback alone is not enough." : "";
+        return `You only have a chance to gain an Endurance Charge when ${skill}'s supported hit inflicts a Heavy Stun itself.${knockback}`;
       },
       heavyStunDamageBuff: (skill, triggeredBy, value, bonus, durationSeconds, state) => {
         const effect =
@@ -546,7 +544,7 @@ export const EN_MESSAGES: UiMessages = {
           : ` ${skill} itself does not hit and cannot trigger this.`;
         return state === "proven"
           ? `${text}${noHit} The enemy must be Primed for Stun first.`
-          : `${text}${noHit} Hits build up stun based on their damage. The app cannot tell how often that is enough.`;
+          : `${text}${noHit} Hits build up stun based on their damage.`;
       },
       killExplosion: (triggeredBy, explosion) =>
         getKillExplosionText(triggeredBy, explosion, "en"),
@@ -554,7 +552,6 @@ export const EN_MESSAGES: UiMessages = {
         skill,
         breaksArmourFromPhysicalDamage,
         targetHasPhysicalHit,
-        targetNonPhysicalDamageTypes,
         state,
       ) => {
         if (state === "blocked") {
@@ -564,27 +561,12 @@ export const EN_MESSAGES: UiMessages = {
           if (state === "proven") {
             return `You only have a chance to gain an Endurance Charge when ${skill} fully breaks an enemy's armour. This stage adds no armour break of its own.`;
           }
-          return `For the Endurance Charge chance, ${skill} must fully break enemy armour itself. This stage adds no armour break of its own; external sources are not assumed.`;
+          return `For the Endurance Charge chance, ${skill} must fully break enemy armour itself. This stage adds no armour break of its own. ${skill} needs it from another source, e.g. a support.`;
         }
         if (targetHasPhysicalHit) {
           return `This stage breaks armour based on a portion of ${skill}'s physical hit damage. The Endurance Charge chance only triggers when that hit fully breaks the enemy's armour.`;
         }
-        const enDamageNames: Readonly<Record<string, string>> = {
-          cold: "Cold damage",
-          fire: "Fire damage",
-          lightning: "Lightning damage",
-          chaos: "Chaos damage",
-        };
-        const listed = targetNonPhysicalDamageTypes
-          .map((dmg) => enDamageNames[dmg])
-          .filter((name): name is string => Boolean(name));
-        const listedPhrase =
-          listed.length === 1
-            ? `${skill}'s listed ${listed[0]} does not prove a physical portion.`
-            : listed.length > 1
-              ? `${skill}'s listed non-physical damage does not prove a physical portion.`
-              : `No physical hit damage is proven for ${skill}.`;
-        return `This stage only breaks armour from physical hit damage. ${listedPhrase} For the Endurance Charge chance, ${skill} must also fully break armour itself; external sources are not assumed.`;
+        return `This stage only breaks armour with physical hit damage. The Endurance Charge chance only triggers when ${skill} fully breaks the armour that way.`;
       },
       eternalMark: (skill, markKind, durationSeconds) => {
         const rest = durationSeconds ? ` (${durationSeconds}s)` : "";
@@ -685,7 +667,7 @@ export const EN_MESSAGES: UiMessages = {
     rankingReasonKindProvenConflict: "Cannot apply",
     rankingReasonKindLocalConflict: "Conflict",
     rankingReasonKindLocalTradeoff: "Local trade-off",
-    rankingReasonKindOpenCondition: "Uncertain effect",
+    rankingReasonKindOpenCondition: "Works under a condition",
     rankingReasonKindConditionalSynergy: "Known prerequisite",
     rankingReasonKindProvenSynergy: "Proven synergy",
     rankingReasonKindDirectBenefit: "Direct fit",

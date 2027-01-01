@@ -64,7 +64,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
       "Helps against groups, because slain enemies explode. The skill itself does not get stronger.",
     survival: "Helps with survival or comfort.",
     unprovenTrigger:
-      "The bonus needs a trigger that this skill does not reliably provide.",
+      "More damage only if this skill meets the trigger itself.",
   },
   de: {
     damage: "Mehr Schaden.",
@@ -100,7 +100,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
       "Hilft gegen Gruppen, weil getötete Gegner explodieren. Der Skill selbst wird nicht stärker.",
     survival: "Hilft beim Überleben oder beim Komfort.",
     unprovenTrigger:
-      "Der Bonus braucht einen Auslöser, den dieser Skill nicht sicher liefert.",
+      "Mehr Schaden nur, wenn dieser Skill den Auslöser selbst schafft.",
   },
 };
 
