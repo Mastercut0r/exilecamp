@@ -2520,6 +2520,31 @@ describe("open condition explanations and grounded prerequisites (#177)", () => 
     expect(withoutBuildup.primaryRankingReason?.preparationSources).toBeUndefined();
   });
 
+  it("spares a state only for skills that need it to last (#372)", () => {
+    const score = (...otherSkillIds: string[]) =>
+      explore(lunar, {
+        buildContext: {
+          plan: createEmptyBuildPlan({
+            id: "states",
+            name: "Wolf",
+            className: "Druid",
+            skillSlots: ["LunarAssault", ...otherSkillIds].map((skillId) => ({
+              id: `slot-${skillId}`,
+              role: "setup" as const,
+              skillId,
+              variants: [],
+            })),
+          }),
+          currentSlotId: "slot-LunarAssault",
+          skillsById: skillById,
+        },
+      }).variant("BitingFrostSupport").recommendationScore;
+    // Biting Frost keeps Lunar Assault from Freezing, which both other skills need. It also ends the
+    // state of Frozen enemies. Combat Frenzy only needs the moment in which they Freeze.
+    expect(score("CombatFrenzy")).toBeLessThan(score());
+    expect(score("WolfShred")).toBeLessThan(score("CombatFrenzy"));
+  });
+
   it("updates Endurance and Cold Exposure conditions across Meta target filter switches", () => {
     const meta = { socketedActiveSkills: [lunar] };
     const main = explore(howl, { ...meta, targetFilter: "main" });

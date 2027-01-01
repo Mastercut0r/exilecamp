@@ -21,6 +21,7 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
+import { findEffectInputs } from "./effect-inputs.js";
 import { MECHANIC_TAXONOMY } from "./mechanic-taxonomy.js";
 import {
   evaluateSupportTargets,
@@ -609,6 +610,8 @@ interface ScoringContext {
    * setup dependencies without counting the current target skill's own `consumes`.
    */
   readonly otherSlotsConsumedMechanics: ReadonlySet<MechanicTag>;
+  /** Those that have to last, not just happen. "When you Freeze an enemy" is over by then (#372). */
+  readonly otherSlotsNeededStates: ReadonlySet<MechanicTag>;
   readonly buildHasElementalFocus: boolean;
   readonly buildHasMinionFocus: boolean;
   /**
@@ -772,6 +775,14 @@ function buildScoringContext(
   }
 
   const otherSlotsConsumedMechanics = new Set<MechanicTag>();
+  const otherSlotsNeededStates = new Set<MechanicTag>();
+  const addOtherConsumer = ({ consumes, description }: SkillDefinition) => {
+    const inputs = findEffectInputs(description);
+    for (const consumed of consumes) {
+      otherSlotsConsumedMechanics.add(consumed);
+      if (!inputs.has(consumed)) otherSlotsNeededStates.add(consumed);
+    }
+  };
   const freezeBuildupSources: SupportRankingReasonSourceRef[] = [];
   const seenFreezeSourceIds = new Set<string>();
   const addFreezeBuildupSource = (candidate: SkillDefinition) => {
@@ -793,22 +804,19 @@ function buildScoringContext(
       for (const sup of otherSupports) {
         for (const consumed of sup.addsConsumes) {
           otherSlotsConsumedMechanics.add(consumed);
+          otherSlotsNeededStates.add(consumed);
         }
       }
 
       if (!buildContext.skillsById || !slot.skillId) continue;
       const otherSkill = buildContext.skillsById.get(slot.skillId);
       if (!otherSkill) continue;
-      for (const consumed of otherSkill.consumes) {
-        otherSlotsConsumedMechanics.add(consumed);
-      }
+      addOtherConsumer(otherSkill);
       const otherSocketedSkills = (activeVariant?.socketedSkillIds ?? [])
         .map((skillId) => buildContext.skillsById?.get(skillId))
         .filter((entry): entry is SkillDefinition => entry !== undefined);
       for (const otherSocketed of otherSocketedSkills) {
-        for (const consumed of otherSocketed.consumes) {
-          otherSlotsConsumedMechanics.add(consumed);
-        }
+        addOtherConsumer(otherSocketed);
       }
 
       const mainSupportsForOther: SupportDefinition[] = [];
@@ -879,6 +887,7 @@ function buildScoringContext(
     focusMechanics,
     explicitFocusMechanics,
     otherSlotsConsumedMechanics,
+    otherSlotsNeededStates,
     buildHasElementalFocus,
     buildHasMinionFocus,
     buildActiveProducers,
@@ -3072,7 +3081,7 @@ function scoreSupportForTarget(
   if (
     ctx.role !== "payoff" &&
     [...signals.explicitConsumes].some((mechanic) =>
-      ctx.otherSlotsConsumedMechanics.has(mechanic),
+      ctx.otherSlotsNeededStates.has(mechanic),
     )
   ) {
     score -= 16;

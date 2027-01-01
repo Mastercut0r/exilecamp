@@ -181,6 +181,20 @@ describe("generated PoB2 datasets (data/generated/*.json)", () => {
       expect(new Set(s.skillTypes).size).toBe(s.skillTypes.length);
     }
 
+    // Sources of an effect, and skills that only ask for it (#372)
+    const mechanicsOf = (id: string) => dataset.skills.find((s) => s.id === id)!;
+    for (const id of ["WaveOfFrost", "WolfArcticHowl", "LunarAssault"]) {
+      expect(mechanicsOf(id).produces, id).toContain("Freeze");
+    }
+    for (const id of ["Boneshatter", "HollowFocus", "ShieldBlock", "WingBlast"]) {
+      expect(mechanicsOf(id).produces, id).toContain("Stun");
+    }
+    expect(mechanicsOf("SpearOfSolaris").produces).toContain("Ignite");
+    for (const id of ["AscendancyMomentOfVulnerability", "CombatFrenzy", "SiphonElements"]) {
+      expect(mechanicsOf(id).produces, id).not.toContain("Freeze");
+      expect(mechanicsOf(id).consumes, id).toContain("Freeze");
+    }
+
     // Verify Druid Shapeshift Producer -> Consumer loops (auto + curated)
     const bearMaul = dataset.skills.find((s) => s.id === "BearMaul");
     expect(bearMaul?.produces).toContain("Rage");

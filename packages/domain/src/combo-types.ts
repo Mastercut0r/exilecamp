@@ -44,6 +44,8 @@ export type ComboDependencySeverity =
 export interface ComboConsumerExplanation {
   readonly severity: ComboDependencySeverity;
   readonly usageSummary: LocalizedText;
+  /** Mechanics that serve the consumer just as well. If the build has one, nothing is missing. */
+  readonly alternatives?: readonly MechanicTag[];
 }
 
 export interface ComboLink {
@@ -73,6 +75,8 @@ export interface ComboConsumerReference extends ComboSlotReference {
   readonly severity: ComboDependencySeverity;
   /** Short localized explanation of why/how this slot consumes the mechanic. */
   readonly usageSummary: LocalizedText;
+  /** See `ComboConsumerExplanation.alternatives`. */
+  readonly alternatives?: readonly MechanicTag[];
 }
 
 export const SKILL_WEAPON_COMPATIBILITIES = [
