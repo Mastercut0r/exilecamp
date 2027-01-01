@@ -249,6 +249,7 @@ export function analyzeMacroCombos(
         sources: entry.sources,
         severity: explanation.severity,
         usageSummary: explanation.usageSummary,
+        ...(explanation.alternatives ? { alternatives: explanation.alternatives } : {}),
       };
       const list = consumersByMechanic.get(entry.mechanic);
       if (list) {
@@ -276,8 +277,14 @@ export function analyzeMacroCombos(
   );
 
   for (const mechanic of consumedMechanics) {
-    const consumers = consumersByMechanic.get(mechanic) ?? [];
+    const allConsumers = consumersByMechanic.get(mechanic) ?? [];
     const producers = producersByMechanic.get(mechanic);
+    const consumers = producers
+      ? allConsumers
+      : allConsumers.filter(
+          ({ alternatives }) => !alternatives?.some((other) => producersByMechanic.has(other)),
+        );
+    if (consumers.length === 0) continue;
 
     if (!producers || producers.length === 0) {
       const taxonomy = getMechanicTaxonomy(mechanic);

@@ -256,6 +256,7 @@ ist der Vorschlag kaum noch Zufall und darf in der Oberfläche erscheinen (#335)
 | Nach #334 | 24 | 10,5 | 8,42 | 14 |
 | Nach #336 | 26 | 12,33 | 9,42 | 15 |
 | Nach #341 | 26 | 12,33 | 9,42 | 15 |
+| Nach #372 | 26 | 12,83 | 9,42 | 15 |
 
 #341 betrifft nur Assassin und Infiltrator. Unter den 34 Builds ist kein Shadow, deshalb kann
 diese Stichprobe die Wirkung nicht messen.

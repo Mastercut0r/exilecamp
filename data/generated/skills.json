@@ -773,11 +773,11 @@
       ],
       "produces": [
         "Empower",
-        "Glory",
-        "Ignite"
+        "Glory"
       ],
       "consumes": [
-        "EnduranceCharge"
+        "EnduranceCharge",
+        "Ignite"
       ],
       "isCurated": false
     },
@@ -5083,10 +5083,10 @@
           "de": "+20% des Schadens, der bei Zeitriss-Antlitzen verursacht wird, wird auch bei den ursprünglichen Zielen verursacht"
         }
       ],
-      "produces": [
-        "Freeze"
-      ],
+      "produces": [],
       "consumes": [
+        "Electrocute",
+        "Freeze",
         "Stun"
       ],
       "isCurated": false
@@ -10568,10 +10568,11 @@
         }
       ],
       "produces": [
-        "Electrocute",
+        "Electrocute"
+      ],
+      "consumes": [
         "Ignite"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -10671,10 +10672,11 @@
         }
       ],
       "produces": [
-        "Freeze",
+        "Freeze"
+      ],
+      "consumes": [
         "Ignite"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -11995,10 +11997,7 @@
           "de": "Explosionsradius beträgt 0.4 Meter"
         }
       ],
-      "produces": [
-        "Freeze",
-        "Pin"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -13303,12 +13302,12 @@
           "de": "Energieerhalt-Modifikator: 15%"
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Freeze",
         "Ignite",
         "Shock"
       ],
-      "consumes": [],
       "metaSocketRules": {
         "supportEffectId": "SupportMetaCastOnElementalAilmentPlayer",
         "requireSkillTypes": [
@@ -13476,10 +13475,10 @@
           ]
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Stun"
       ],
-      "consumes": [],
       "metaSocketRules": {
         "supportEffectId": "SupportMetaCastOnMeleeStunPlayer",
         "requireSkillTypes": [
@@ -15184,11 +15183,13 @@
         }
       ],
       "produces": [
+        "FrenzyCharge"
+      ],
+      "consumes": [
+        "Electrocute",
         "Freeze",
-        "FrenzyCharge",
         "Pin"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -19866,9 +19867,7 @@
           "de": "Schatten haben 60% erhöhtes maximales Leben"
         }
       ],
-      "produces": [
-        "Stun"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -20973,12 +20972,12 @@
           "de": "Maximale Energie beträgt 100"
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Freeze",
         "Ignite",
         "Shock"
       ],
-      "consumes": [],
       "metaSocketRules": {
         "supportEffectId": "SupportElementalInvocationPlayer",
         "requireSkillTypes": [
@@ -28232,10 +28231,11 @@
         }
       ],
       "produces": [
-        "Freeze",
+        "Freeze"
+      ],
+      "consumes": [
         "Ignite"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -32014,7 +32014,9 @@
       "produces": [
         "Glory"
       ],
-      "consumes": [],
+      "consumes": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -37252,9 +37254,7 @@
           "de": "20% mehr Wirkungsbereich"
         }
       ],
-      "produces": [
-        "Stun"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -43484,8 +43484,7 @@
         }
       ],
       "produces": [
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -43621,8 +43620,7 @@
         }
       ],
       "produces": [
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -43760,8 +43758,7 @@
         }
       ],
       "produces": [
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -43897,8 +43894,7 @@
         }
       ],
       "produces": [
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -48835,7 +48831,9 @@
       "produces": [
         "Glory"
       ],
-      "consumes": [],
+      "consumes": [
+        "Stun"
+      ],
       "isCurated": false
     },
     {
@@ -50144,8 +50142,7 @@
       ],
       "produces": [
         "Blind",
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -50301,8 +50298,7 @@
         }
       ],
       "produces": [
-        "Parried",
-        "Stun"
+        "Parried"
       ],
       "consumes": [],
       "isCurated": false
@@ -51047,9 +51043,7 @@
           "de": "Kreaturen haben 20% mehr maximales Leben"
         }
       ],
-      "produces": [
-        "Stun"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -51676,9 +51670,7 @@
           "de": "Erhöhte Betäubungsschwelle während Fertigkeitennutzung: 40%"
         }
       ],
-      "produces": [
-        "Stun"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -54861,10 +54853,11 @@
         }
       ],
       "produces": [
-        "Glory",
+        "Glory"
+      ],
+      "consumes": [
         "Shock"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -56504,9 +56497,7 @@
           "de": "Maximale Phasen: 2"
         }
       ],
-      "produces": [
-        "Freeze"
-      ],
+      "produces": [],
       "consumes": [],
       "isCurated": false
     },
@@ -56880,12 +56871,13 @@
         }
       ],
       "produces": [
+        "Infusion"
+      ],
+      "consumes": [
         "Freeze",
         "Ignite",
-        "Infusion",
         "Shock"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -58163,10 +58155,11 @@
         }
       ],
       "produces": [
-        "ArmourBreak",
+        "ArmourBreak"
+      ],
+      "consumes": [
         "Stun"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -59808,12 +59801,13 @@
         }
       ],
       "produces": [
-        "Freeze",
         "Glory",
-        "Ignite",
+        "Ignite"
+      ],
+      "consumes": [
+        "Freeze",
         "Shock"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -61139,11 +61133,12 @@
         }
       ],
       "produces": [
-        "Chill",
-        "Freeze",
         "Glory"
       ],
-      "consumes": [],
+      "consumes": [
+        "Chill",
+        "Freeze"
+      ],
       "isCurated": false
     },
     {
@@ -66940,10 +66935,10 @@
           ]
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Stun"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -67307,10 +67302,10 @@
           ]
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Poison"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {
@@ -71241,10 +71236,10 @@
           "de": "+0.4 Sekunden zur Scheibendauer"
         }
       ],
-      "produces": [
+      "produces": [],
+      "consumes": [
         "Stun"
       ],
-      "consumes": [],
       "isCurated": false
     },
     {

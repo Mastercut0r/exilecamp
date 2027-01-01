@@ -43,6 +43,44 @@ describe("classifySkillMechanics", () => {
     }
   });
 
+  it("does not take a skill for the source of an effect that it only asks for (#372)", () => {
+    const tag = (description: string) =>
+      classifySkillMechanics({ skillTypes: [], description, constantStats: [], stats: [] });
+    expect(tag("Gain a Frenzy Charge when you Freeze, Electrocute or Pin an enemy.")).toEqual({
+      produces: ["FrenzyCharge"],
+      consumes: ["Electrocute", "Freeze", "Pin"],
+    });
+    expect(tag("Hitting enemies that are Primed for Stun, Electrocution, or Freeze")).toEqual({
+      produces: [],
+      consumes: ["Electrocute", "Freeze", "Stun"],
+    });
+    expect(tag("Build Glory by applying Shock.")).toEqual({ produces: [], consumes: ["Shock"] });
+    for (const description of [
+      "moving towards it, removing Freeze and Pin from that Minion if affected",
+      "Trigger Halt the Flow, freezing time for enemies around you.",
+      "Parrying causes you to accumulate Heavy Stun buildup.",
+      "Blocking too much damage may Heavy Stun you.",
+    ]) {
+      expect(tag(description), description).toEqual({ produces: [], consumes: [] });
+    }
+  });
+
+  it("keeps the source of an effect that the text asks for as well (#372)", () => {
+    const tag = (description: string) =>
+      classifySkillMechanics({ skillTypes: [], description, constantStats: [], stats: [] });
+    expect(tag("immediately Freezing enemies which are Primed for Freeze.")).toEqual({
+      produces: ["Freeze"],
+      consumes: [],
+    });
+    expect(tag("ice latches onto enemies you Ignite, rapidly Freezing them")).toEqual({
+      produces: ["Freeze"],
+      consumes: ["Ignite"],
+    });
+    expect(
+      tag("damaging and Stunning enemies. Blocking too much damage may Heavy Stun you.").produces,
+    ).toEqual(["Stun"]);
+  });
+
   it("extracts Rage and Power Charge generation from description when SkillType omits them", () => {
     const maul = classifySkillMechanics({
       skillTypes: ["Bear", "Shapeshift"],

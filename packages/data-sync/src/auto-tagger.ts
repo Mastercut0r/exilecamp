@@ -1,10 +1,12 @@
-import type {
-  MechanicTag,
-  StatValue,
-  SupportDrawback,
-  SupportEffectKind,
-  SupportEffectSummary,
-  SupportIntent,
+import {
+  findEffectInputs,
+  removeUncausedEffects,
+  type MechanicTag,
+  type StatValue,
+  type SupportDrawback,
+  type SupportEffectKind,
+  type SupportEffectSummary,
+  type SupportIntent,
 } from "@poe2-planner/domain";
 
 export interface AutoTaggedSkillMechanics {
@@ -156,51 +158,56 @@ export function classifySkillMechanics(input: {
   if (/\bprimed for stun\b/i.test(desc)) {
     consumes.add("Stun");
   }
-  if (/\b(heavy stun|stun buildup|stuns? enemies)\b/i.test(desc)) {
+  // "When you Freeze an enemy" or "Primed for Freeze" does not cause the effect.
+  const causing = removeUncausedEffects(desc);
+  if (/\b(heavy stun|stun buildup|stuns? enemies|damaging and stunning enemies|be stunned)\b/i.test(causing)) {
     produces.add("Stun");
   }
   if (
-    /\b(freezes?|freezing|freeze buildup)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+(?:the\s+)?freeze\b/i.test(desc) &&
-    !/\bfreeze\s+is\s+consumed\b/i.test(desc) &&
+    /\b(freezes?|freezing|freeze buildup)\b/i.test(causing) &&
+    !/\b(cannot|never|consum\w*)\s+(?:the\s+)?freeze\b/i.test(causing) &&
+    !/\bfreeze\s+is\s+consumed\b/i.test(causing) &&
     !/\bnever_freeze(?:_or_chill)?\b/i.test(statIds)
   ) {
     produces.add("Freeze");
   }
   if (
-    /\b(chills?|chilling)\b/i.test(desc) &&
-    !/\b(cannot|never)\s+chill\b/i.test(desc)
+    /\b(chills?|chilling)\b/i.test(causing) &&
+    !/\b(cannot|never)\s+chill\b/i.test(causing)
   ) {
     produces.add("Chill");
   }
   if (
-    /\b(ignites?|igniting)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+ignite\b/i.test(desc)
+    /\b(ignites?|igniting)\b/i.test(causing) &&
+    !/\b(cannot|never|consum\w*)\s+ignite\b/i.test(causing)
   ) {
     produces.add("Ignite");
   }
+  if (/\bcreates\s+(?:\w+\s+)?ignited ground\b/i.test(causing)) {
+    produces.add("Ignite");
+  }
   if (
-    /\b(shocks?|shocking)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+shock\b/i.test(desc)
+    /\b(shocks?|shocking)\b/i.test(causing) &&
+    !/\b(cannot|never|consum\w*)\s+shock\b/i.test(causing)
   ) {
     produces.add("Shock");
   }
   if (
-    /\b(bleeds?|bleeding)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+bleed/i.test(desc)
+    /\b(bleeds?|bleeding)\b/i.test(causing) &&
+    !/\b(cannot|never|consum\w*)\s+bleed/i.test(causing)
   ) {
     produces.add("Bleed");
   }
   if (
-    /\b(poisons?|poisoning)\b/i.test(desc) &&
-    !/\b(cannot|never|consum\w*)\s+poison/i.test(desc)
+    /\b(poisons?|poisoning)\b/i.test(causing) &&
+    !/\b(cannot|never|consum\w*)\s+poison/i.test(causing)
   ) {
     produces.add("Poison");
   }
-  if (/\b(blinds?|blinding)\b/i.test(desc)) {
+  if (/\b(blinds?|blinding)\b/i.test(causing)) {
     produces.add("Blind");
   }
-  if (/\b(pins?|pinning)\b/i.test(desc)) {
+  if (/\b(pins?|pinning)\b/i.test(causing)) {
     produces.add("Pin");
   }
   // Only what causes Electrocution. Voltaic Mark or Stormhunt merely add to buildup from elsewhere.
@@ -209,15 +216,15 @@ export function classifySkillMechanics(input: {
       statIds,
     ) ||
     /\belectrocuting\s+(?:them|enemies|targets|rod)\b|\bapply(?:ing)?\s+electrocution\s+buildup\b/i.test(
-      desc,
+      causing,
     )
   ) {
     produces.add("Electrocute");
   }
-  if (/\b(hinders?|hindering)\b/i.test(desc)) {
+  if (/\b(hinders?|hindering)\b/i.test(causing)) {
     produces.add("Hinder");
   }
-  if (/\bdaze\b/i.test(desc) && !/\bconsum\w*\s+daze/i.test(desc)) {
+  if (/\bdaze\b/i.test(causing) && !/\bconsum\w*\s+daze/i.test(causing)) {
     produces.add("Daze");
   }
 
@@ -235,6 +242,11 @@ export function classifySkillMechanics(input: {
           && !new RegExp(`\\b(?:inflicts?|causes?)\\s+${name}\\b`, "i").test(desc))) {
       produces.delete(mechanic);
     }
+  }
+
+  // A skill that causes the effect itself needs no other skill for it.
+  for (const mechanic of findEffectInputs(desc).keys()) {
+    if (!produces.has(mechanic)) consumes.add(mechanic);
   }
 
   return {

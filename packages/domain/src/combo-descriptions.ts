@@ -9,6 +9,7 @@ import type {
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
+import { findEffectInputs } from "./effect-inputs.js";
 import type { LocalizedText } from "./i18n.js";
 import { getMechanicTaxonomy } from "./mechanic-taxonomy.js";
 
@@ -250,7 +251,35 @@ export function describeSkillMechanicConsumption(
     }
   }
 
-  // 4) Core mechanic-specific payoff summaries
+  // 4) Reacts to an effect without consuming it
+  const input = findEffectInputs(desc).get(mechanic);
+  if (input && input.alternatives.length > 0) {
+    return {
+      severity: "core",
+      alternatives: input.alternatives,
+      usageSummary:
+        input.kind === "primed"
+          ? {
+              en: `Exploits enemies Primed for ${labelEn}, among other effects. One of them is enough.`,
+              de: `Nutzt unter anderem für ${labelDe} vorbereitete Gegner (Primed for ${labelEn}). Einer dieser Effekte genügt.`,
+            }
+          : {
+              en: `Reacts to ${labelEn} on enemies, among other effects. One of them is enough.`,
+              de: `Reagiert unter anderem auf ${labelDe} bei Gegnern. Einer dieser Effekte genügt.`,
+            },
+    };
+  }
+  if (input?.kind === "inflicted") {
+    return {
+      severity: "core",
+      usageSummary: {
+        en: `Reacts to ${labelEn} on enemies without consuming it.`,
+        de: `Reagiert auf ${labelDe} bei Gegnern, ohne den Effekt zu verbrauchen.`,
+      },
+    };
+  }
+
+  // 5) Core mechanic-specific payoff summaries
   switch (mechanic) {
     case "Freeze": {
       if (skill.id === "HeraldOfIce" || /shattering an enemy/i.test(desc)) {
@@ -652,12 +681,19 @@ export function resolveSlotConsumerExplanation(
     }
   }
 
+  // Every source has to do without the mechanic, e.g. a support may still need it.
+  const [first, ...others] = explanations.map(({ alternatives }) => alternatives ?? []);
+  const alternatives = first!.filter((mechanic) =>
+    others.every((list) => list.includes(mechanic)),
+  );
+
   return {
     severity,
     usageSummary: {
       en: enParts.join(" · "),
       de: deParts.join(" · "),
     },
+    ...(alternatives.length > 0 ? { alternatives } : {}),
   };
 }
 

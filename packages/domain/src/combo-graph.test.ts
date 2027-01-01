@@ -16,6 +16,7 @@ import {
 import type {
   GeneratedSkillsDataset,
   GeneratedSupportsDataset,
+  MechanicTag,
   SkillDefinition,
   SupportDefinition,
 } from "./data-types.js";
@@ -1128,6 +1129,48 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     const totemConsumer = gap?.consumers.find((c) => c.slotId === "slot-totem");
     expect(howlConsumer?.severity).toBe("optional");
     expect(totemConsumer?.severity).toBe("core");
+  });
+
+  it("misses nothing if one of several effects is there (#372)", () => {
+    const missing = (...skillIds: string[]) =>
+      analyzeMacroCombos(
+        {
+          focusTags: [],
+          skillSlots: skillIds.map((skillId) => ({
+            id: `slot-${skillId}`,
+            role: "setup",
+            skillId,
+            variants: [],
+          })),
+        },
+        realCatalog,
+      );
+    const open = missing("CombatFrenzy");
+    // Without any of them the skill does nothing, so this is no optional bonus.
+    expect(open.coreGaps.map(({ mechanic }) => mechanic)).toEqual([
+      "Electrocute",
+      "Freeze",
+      "Pin",
+    ]);
+    const served = missing("CombatFrenzy", "WaveOfFrost");
+    expect(served.missingMechanics).toEqual([]);
+    expect(served.activeSynergies).toEqual(["Freeze"]);
+  });
+
+  it("does not claim that a skill consumes what it only reacts to (#372)", () => {
+    const describeFor = (skillId: string, mechanic: MechanicTag) =>
+      describeSkillMechanicConsumption(
+        skillsDataset.skills.find(({ id }) => id === skillId)!,
+        mechanic,
+      );
+    expect(describeFor("CombatFrenzy", "Freeze").alternatives).toEqual(["Electrocute", "Pin"]);
+    expect(describeFor("AscendancyMomentOfVulnerability", "Freeze").usageSummary.en).toBe(
+      "Exploits enemies Primed for Freeze, among other effects. One of them is enough.",
+    );
+    expect(describeFor("ShockAndAwe", "Shock")).toMatchObject({
+      severity: "core",
+      usageSummary: { en: "Reacts to Shock on enemies without consuming it." },
+    });
   });
 
   it("classifies 'if possible' Infusion / Rage / FrenzyCharge enhancers as optional synergies", () => {
