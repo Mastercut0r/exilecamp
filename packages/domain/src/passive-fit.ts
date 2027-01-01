@@ -23,6 +23,7 @@ import {
   readPassiveStatEffects,
   type PassiveLineReading,
 } from "./passive-stat-effects.js";
+import { finishSteps, type Steps } from "./passive-steiner.js";
 import type { SurvivalPillar } from "./passive-survival.js";
 import {
   analyzePassiveSentences,
@@ -2544,13 +2545,18 @@ export const getLockedReason = (
       }
     : undefined;
 
+/** `assessPassivesInSteps` in one go. Takes up to 200 milliseconds the first time. */
+export function assessPassives(input: AssessPassivesInput): AssessPassivesResult {
+  return finishSteps(assessPassivesInSteps(input));
+}
+
 /**
  * Evaluates all main-tree Notables & Keystones against the active BuildPlan's
  * skills, active support variants, macro combos, and profile priorities.
  */
-export function assessPassives(
+export function* assessPassivesInSteps(
   input: AssessPassivesInput,
-): AssessPassivesResult {
+): Steps<AssessPassivesResult> {
   const { tree, buildPlan, catalog } = input;
   const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
   const traits = collectBuildTraits(input);
@@ -2595,9 +2601,11 @@ export function assessPassives(
   const rankedActive: RankedNodeEntry[] = [];
   const rankedWouldFit: RankedNodeEntry[] = [];
 
+  yield;
   for (const rawNode of tree.dataset.nodes) {
     if (rawNode.kind !== "notable" && rawNode.kind !== "keystone") continue;
     if (rawNode.ascendancyName) continue;
+    yield;
 
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
     const unlockCond = evaluateNodeUnlockCondition(node, context);

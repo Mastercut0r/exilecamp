@@ -15,8 +15,10 @@ import { buildPassiveTreeIndex } from "./notable-advisor.js";
 import {
   collectPlannedNotableIds,
   collectPlannedPassiveBonuses,
+  collectPlannedPassiveBonusesInSteps,
   isSupportRelevantNotable,
   type PlannedPassiveBonuses,
+  type PlannedRouteCache,
 } from "./passive-gain-sources.js";
 import { buildSkillLevelIndex } from "./skill-levels.js";
 import { exploreCompatibleSupports } from "./support-explorer.js";
@@ -125,6 +127,43 @@ describe("planned notables (#287)", () => {
     expect(
       collectPlannedNotableIds(tree, planWith(CLAWS_AND_OWL, { pointLimit: 1 }), catalog),
     ).toEqual([]);
+  });
+
+  it("only calculates the route again when something it depends on changes (#423)", () => {
+    const cache: PlannedRouteCache = {};
+    const calculate = (plan: BuildPlan) => {
+      const steps = collectPlannedPassiveBonusesInSteps(tree, plan, catalog, cache);
+      let step = steps.next();
+      while (!step.done) step = steps.next();
+      expect(step.value).toEqual(collectPlannedPassiveBonuses(tree, plan, catalog));
+      return cache.last!.route;
+    };
+    const plan = planWith(CLAWS_AND_OWL);
+    const route = calculate(plan);
+    const [slot] = plan.skillSlots;
+    const withSupports: BuildPlan = {
+      ...plan,
+      skillSlots: [
+        { ...slot!, variants: [{ id: "v", name: "v", supportIds: ["SupportRapidAttacks"] }] },
+      ],
+    };
+    for (const same of [
+      { ...plan },
+      withSupports,
+      planWith(CLAWS_AND_OWL, { pointLimit: 1 }),
+      { ...plan, passivePlan: { marks: [...plan.passivePlan!.marks].reverse() } },
+    ]) {
+      expect(calculate(same)).toBe(route);
+    }
+    for (const changed of [
+      planWith(CLAWS_AND_OWL.slice(1)),
+      planWith(CLAWS_AND_OWL, { priority: "must", skillId: "FireballPlayer" }),
+      { ...plan, meta: { ...plan.meta, className: "Ranger" } },
+      { ...plan, meta: { ...plan.meta, importedNodeIds: [BOND_OF_THE_OWL] } },
+    ]) {
+      const last = cache.last!.route;
+      expect(calculate(changed)).not.toBe(last);
+    }
   });
 
   it("counts allocated notables without a mark and only once with one (#366)", () => {

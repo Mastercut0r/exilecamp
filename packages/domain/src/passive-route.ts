@@ -474,6 +474,24 @@ export function* planPassiveRouteInSteps(
   };
 }
 
+/** Equal for two inputs with the same route. Calculating it is fast. */
+export function getPassiveRouteKey(input: PlanPassiveRouteInput): string {
+  const { passivePlan, meta } = input.buildPlan;
+  const marks = [...(passivePlan?.marks ?? [])].sort((a, b) => a.nodeId - b.nodeId);
+  return JSON.stringify([
+    marks.map(({ nodeId, priority }) => [
+      nodeId,
+      priority,
+      isActiveSurvivalFit(input.survival.get(nodeId)),
+    ]),
+    meta.importedNodeIds,
+    meta.className,
+    meta.ascendancyName,
+    // The ratings only matter through their rank, so most changes of a build keep the route.
+    [...buildFitQualities(input)].sort(([a], [b]) => a - b),
+  ]);
+}
+
 /**
  * Shows what a point limit already covers when following the recommended order.
  * Cheap enough to run on every slider change, the route itself stays untouched.

@@ -7,7 +7,7 @@ import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { readIncreasedDamage } from "./passive-damage-gain.js";
 import { EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import {
-  assessPassives,
+  assessPassivesInSteps,
   buildSlotProfiles,
   lineMatchesSlotConstraints,
   parsePassiveStatLine,
@@ -23,7 +23,13 @@ import {
   isMechanicTag,
   reachesSlot,
 } from "./passive-reach.js";
-import { evaluateRouteProgress, planPassiveRoute } from "./passive-route.js";
+import {
+  evaluateRouteProgress,
+  getPassiveRouteKey,
+  planPassiveRouteInSteps,
+  type PassiveRoute,
+  type Steps,
+} from "./passive-route.js";
 import {
   readGainedDamage,
   readUptimeBonuses,
@@ -35,7 +41,8 @@ import {
   PREVENTABLE_MECHANICS,
   type PlannedPassiveName,
 } from "./support-ranking.js";
-import { assessSurvival } from "./passive-survival.js";
+import { finishSteps } from "./passive-steiner.js";
+import { assessSurvivalInSteps } from "./passive-survival.js";
 
 interface PlannedBonusOrigin {
   /** Name of the ascendancy node that gives the bonus. Missing for notables of the main tree. */
@@ -204,15 +211,34 @@ export function isSupportRelevantNotable(
   });
 }
 
-/**
- * Allocated notables, and those marked "must" that the recommended route pays for within the point
- * limit. Each only once.
- */
+/** Keeps the last route, so that it is only calculated again when something it depends on changes. */
+export interface PlannedRouteCache {
+  last?: {
+    readonly tree: PassiveTreeIndex;
+    readonly key: string;
+    readonly route: PassiveRoute;
+  };
+}
+
+/** `collectPlannedNotableIdsInSteps` in one go. */
 export function collectPlannedNotableIds(
   tree: PassiveTreeIndex,
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
 ): readonly number[] {
+  return finishSteps(collectPlannedNotableIdsInSteps(tree, buildPlan, catalog));
+}
+
+/**
+ * Allocated notables, and those marked "must" that the recommended route pays for within the point
+ * limit. Each only once.
+ */
+export function* collectPlannedNotableIdsInSteps(
+  tree: PassiveTreeIndex,
+  buildPlan: BuildPlan,
+  catalog: ComboCatalog,
+  cache: PlannedRouteCache = {},
+): Steps<readonly number[]> {
   const isNotable = (nodeId: number) => tree.getNodeById(nodeId)?.kind === "notable";
   const allocated = buildPlan.meta.importedNodeIds.filter(isNotable);
   // Only marks need the route, which takes long to calculate.
@@ -221,12 +247,16 @@ export function collectPlannedNotableIds(
   }
   const input = { tree, buildPlan, catalog };
   // The ratings decide the order of the route, so they have to be the same as in the tree planner.
-  const route = planPassiveRoute({
-    tree,
-    buildPlan,
-    fits: assessPassives(input).fits,
-    survival: assessSurvival(input).fits,
-  });
+  const { fits } = yield* assessPassivesInSteps(input);
+  yield;
+  const { fits: survival } = yield* assessSurvivalInSteps(input);
+  yield;
+  const routeInput = { tree, buildPlan, fits, survival };
+  const key = getPassiveRouteKey(routeInput);
+  if (cache.last?.tree !== tree || cache.last.key !== key) {
+    cache.last = { tree, key, route: yield* planPassiveRouteInSteps(routeInput) };
+  }
+  const { route } = cache.last;
   const { reachedNodeIds } = evaluateRouteProgress(route, buildPlan.passivePlan.pointLimit);
   const reached = new Set([...reachedNodeIds, ...route.alreadyOwned]);
   const marked = buildPlan.passivePlan.marks
@@ -279,9 +309,9 @@ export function listPlannedAscendancyNodes(
 function listPlannedNotables(
   tree: PassiveTreeIndex,
   buildPlan: BuildPlan,
-  catalog: ComboCatalog,
+  nodeIds: readonly number[],
 ): PlannedPassive[] {
-  return collectPlannedNotableIds(tree, buildPlan, catalog).map((nodeId) => {
+  return nodeIds.map((nodeId) => {
     const { name, localizedName, stats } = resolvePassiveNodeForClass(
       tree.getNodeById(nodeId)!,
       buildPlan.meta.className,
@@ -300,17 +330,30 @@ const BUILD_CONDITION_KINDS: ReadonlySet<string> = new Set([
   "companion", "form", "minion", "shield", "totem", "weapon",
 ]);
 
+/** `collectPlannedPassiveBonusesInSteps` in one go. May take more than a hundred milliseconds. */
+export function collectPlannedPassiveBonuses(
+  tree: PassiveTreeIndex,
+  buildPlan: BuildPlan,
+  catalog: ComboCatalog,
+): PlannedPassiveBonuses {
+  return finishSteps(collectPlannedPassiveBonusesInSteps(tree, buildPlan, catalog));
+}
+
 /**
  * Reads what the planned notables and ascendancy nodes mean for supports. The choice of an
  * ascendancy alone changes nothing. Only lines that PoB2 interprets count. Extra
  * damage and uptime with a condition are left out, except for the form, which each skill can be
  * checked for.
  */
-export function collectPlannedPassiveBonuses(
+export function* collectPlannedPassiveBonusesInSteps(
   tree: PassiveTreeIndex,
   buildPlan: BuildPlan,
   catalog: ComboCatalog,
-): PlannedPassiveBonuses {
+  /** Pass the same object for every calculation of an app. */
+  cache?: PlannedRouteCache,
+): Steps<PlannedPassiveBonuses> {
+  const nodeIds = yield* collectPlannedNotableIdsInSteps(tree, buildPlan, catalog, cache);
+  yield;
   const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
   const traits = collectBuildTraits({ buildPlan, catalog });
   const gains: PassiveGain[] = [];
@@ -319,10 +362,11 @@ export function collectPlannedPassiveBonuses(
   const attackIncreaseNodes: LocalizedText[] = [];
   let attackIncrease = 0;
   const planned = [
-    ...listPlannedNotables(tree, buildPlan, catalog),
+    ...listPlannedNotables(tree, buildPlan, nodeIds),
     ...listPlannedAscendancyNodes(tree, buildPlan),
   ];
   for (const { name, stats, isAscendancy, isForOneWeaponSet } of planned) {
+    yield;
     const origin: PlannedBonusOrigin = isAscendancy ? { ascendancyNode: name } : {};
     const lines = stats.map((stat, index) => parsePassiveStatLine(stat, index, context));
     const sentences = analyzePassiveSentences(stats, lines, traits);

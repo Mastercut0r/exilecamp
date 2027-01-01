@@ -1,12 +1,14 @@
 import {
-  collectPlannedPassiveBonuses,
+  collectPlannedPassiveBonusesInSteps,
   type BuildPlan,
   type ComboCatalog,
   type PlannedPassiveBonuses,
+  type PlannedRouteCache,
 } from "@poe2-planner/domain";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { POE2_SUPPORT_NOTABLE_IDS } from "virtual:poe2-classes";
 import { loadPassiveTree } from "./passive-tree-loader";
+import { runSlice, scheduleTask } from "./schedule-task";
 
 const SUPPORT_NOTABLE_IDS: ReadonlySet<number> = new Set(POE2_SUPPORT_NOTABLE_IDS);
 
@@ -29,9 +31,9 @@ export function hasPlannedSupportPassive(build: BuildPlan | null): boolean {
 
 /**
  * What the planned passives mean for supports. Loads the tree only if the plan has such passives, and
- * calculates after painting. `undefined` until then and without such passives: supports are then
- * rated without the tree. While the build changes, the last result stays, so that the ranking does
- * not jump back and forth.
+ * calculates after painting, in short tasks that keep the page responsive. `undefined` until then
+ * and without such passives: supports are then rated without the tree. While the build changes, the
+ * last result stays, so that the ranking does not jump back and forth.
  */
 export function usePlannedPassives(
   build: BuildPlan | null,
@@ -44,35 +46,46 @@ export function usePlannedPassives(
     readonly buildId: string;
     readonly bonuses: PlannedPassiveBonuses;
   }>();
+  const routeCache = useRef<PlannedRouteCache>({});
   const isRelevant = hasPlannedSupportPassive(build);
   const isActive = isNeeded && isRelevant;
 
   useEffect(() => {
     if (!isActive || !build) return;
     let isCancelled = false;
-    const timer = window.setTimeout(async () => {
+    let cancel = scheduleTask(async () => {
       try {
         const tree = await loadTree();
         if (isCancelled) return;
-        const bonuses = collectPlannedPassiveBonuses(tree, build, catalog);
-        setResult((last) =>
-          // An equal result keeps its identity, so nothing is rated again.
-          last?.buildId === build.id &&
-          JSON.stringify(last.bonuses) === JSON.stringify(bonuses)
-            ? last
-            : { buildId: build.id, bonuses },
-        );
+        const steps = collectPlannedPassiveBonusesInSteps(tree, build, catalog, routeCache.current);
+        const runTask = () => {
+          const slice = runSlice(steps);
+          if (slice) finish(slice.value);
+          else cancel = scheduleTask(runTask);
+        };
+        cancel = scheduleTask(runTask);
       } catch (error) {
         if (isCancelled) return;
         console.error(error);
-        // An outdated result would be wrong, so supports are rated without the tree.
-        setResult(undefined);
+        finish(undefined);
       }
     });
     return () => {
       isCancelled = true;
-      window.clearTimeout(timer);
+      cancel();
     };
+
+    function finish(bonuses: PlannedPassiveBonuses | undefined) {
+      setResult((last) => {
+        // An outdated result would be wrong, so supports are rated without the tree.
+        if (!build || !bonuses) return undefined;
+        // An equal result keeps its identity, so nothing is rated again.
+        return last?.buildId === build.id &&
+          JSON.stringify(last.bonuses) === JSON.stringify(bonuses)
+          ? last
+          : { buildId: build.id, bonuses };
+      });
+    }
   }, [isActive, build, catalog, loadTree]);
 
   return isRelevant && result?.buildId === build?.id ? result?.bonuses : undefined;

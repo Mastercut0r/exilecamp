@@ -1,3 +1,5 @@
+import type { Steps } from "@poe2-planner/domain";
+
 interface TaskScheduler {
   postTask(
     task: () => void,
@@ -25,4 +27,25 @@ export function scheduleTask(task: () => void, delay = 0): () => void {
     if (!signal.aborted) throw error;
   });
   return () => controller.abort();
+}
+
+/** Longest time anything is calculated without a pause. Leaves the rest of a frame to the page. */
+const SLICE_MS = 10;
+
+/**
+ * Continues for one time slice. `undefined`: there is more to do. A failed calculation ends without
+ * a `value`, it must not keep the others, or the page, waiting.
+ */
+export function runSlice<T>(steps: Steps<T>): { readonly value?: T } | undefined {
+  const end = performance.now() + SLICE_MS;
+  try {
+    do {
+      const step = steps.next();
+      if (step.done) return { value: step.value };
+    } while (performance.now() < end);
+    return undefined;
+  } catch (error) {
+    console.error(error);
+    return {};
+  }
 }

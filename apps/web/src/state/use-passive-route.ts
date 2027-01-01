@@ -14,7 +14,7 @@ import {
 } from "@poe2-planner/domain";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PassiveDiscovery } from "./passive-discovery";
-import { scheduleTask } from "./schedule-task";
+import { runSlice, scheduleTask } from "./schedule-task";
 
 interface RouteCalculation {
   readonly key: string;
@@ -79,27 +79,6 @@ const NO_NODE_IDS: readonly number[] = [];
 const NO_HINTS: readonly PassiveRouteHint[] = [];
 /** Otherwise a retry that fails at once would look and sound as if nothing had happened. */
 const RETRY_DELAY_MS = 400;
-
-/** Longest time anything is calculated without a pause. Leaves the rest of a frame to the page. */
-const SLICE_MS = 10;
-
-/**
- * Continues for one time slice. `undefined`: there is more to do. A failed calculation ends without
- * a `value`, it must not keep the others, or the page, waiting.
- */
-function runSlice<T>(steps: Steps<T>): { readonly value?: T } | undefined {
-  const end = performance.now() + SLICE_MS;
-  try {
-    do {
-      const step = steps.next();
-      if (step.done) return { value: step.value };
-    } while (performance.now() < end);
-    return undefined;
-  } catch (error) {
-    console.error(error);
-    return {};
-  }
-}
 
 function* calculateRoute(
   key: string,
