@@ -352,6 +352,8 @@ export interface TargetSkillProfile {
   readonly isPurePrimaryMelee: boolean;
   readonly isPrimaryRanged: boolean;
   readonly isHybridMeleeRanged: boolean;
+  /** Where the skill hits enemies. `undefined` if that can be near and far. */
+  readonly reach: "near" | "far" | undefined;
   readonly isPrimarySpell: boolean;
   readonly isPurePrimarySpell: boolean;
   readonly isPrimaryStrike: boolean;
@@ -696,6 +698,28 @@ export function toStandaloneSkill(
   };
 }
 
+/** Distances in the data count 10 units per metre. Longshot starts to work beyond 3.5 metres. */
+const MELEE_REACH_LIMIT = 35;
+const REACH_STAT_IDS: ReadonlySet<string> = new Set([
+  "active_skill_base_area_of_effect_radius",
+  "attack_maximum_action_distance_+",
+  "cascade_attack_base_total_distance",
+]);
+/** Hits that the data gives no distance for, e.g. the anvil of Molten Forge or the wave of Sunder. */
+const FAR_MELEE_TEXT_RE = /from the sky|slam your target|\bhurl\b|\bfissures?\b/i;
+
+/**
+ * True if a skill with the type "Melee" also hits distant enemies. Strikes and
+ * movement skills take the player to the enemy, however far they dash.
+ */
+function hitsBeyondMelee({ skillTypes, constantStats, description }: SkillDefinition): boolean {
+  if (skillTypes.includes("Strike") || skillTypes.includes("Travel")) return false;
+  return (
+    constantStats.some(({ id, value }) => REACH_STAT_IDS.has(id) && value > MELEE_REACH_LIMIT) ||
+    FAR_MELEE_TEXT_RE.test(description ?? "")
+  );
+}
+
 /**
  * Derives an objective primary execution & damage profile for a single target
  * skill (never mixing unrelated skills from a Meta slot and never inspecting
@@ -723,6 +747,12 @@ export function buildTargetSkillProfile(
     isPrimaryMelee && !rangedClassification.isRangedAttack;
   const isPrimaryRanged = rangedClassification.kind === "primary";
   const isHybridMeleeRanged = rangedClassification.kind === "hybrid";
+  const reach = isPurePrimaryMelee
+    ? hitsBeyondMelee(skill) ? undefined : "near"
+    // Whirling Blades dashes through the enemies before it throws its knives.
+    : isPrimaryRanged && !skill.constantStats.some(({ id }) => id === "base_melee_dash_range")
+      ? "far"
+      : undefined;
   const isPrimarySpell =
     skillTypeSet.has("Spell") ||
     (!hasPrimarySkillTypes && skill.gemType === "Spell");
@@ -1035,6 +1065,7 @@ export function buildTargetSkillProfile(
     isPurePrimaryMelee,
     isPrimaryRanged,
     isHybridMeleeRanged,
+    reach,
     isPrimarySpell,
     isPurePrimarySpell,
     isPrimaryStrike,
