@@ -50,7 +50,7 @@ describe("support-effects reusable desired-effect signals (#147)", () => {
       "Generate Rage",
     );
     expect(getSupportDesiredEffectLabel("rageGeneration", "de")).toBe(
-      "Wut erzeugen",
+      "Rausch erzeugen",
     );
     expect(getSupportDesiredEffectLabel("closeRangeDamage", "en")).toBe(
       "Close-Range Damage",

@@ -85,7 +85,7 @@ entries:
       de: "Multipliziert dein finales Angriffs- bzw. Zaubertempo als eigenen Faktor – steigert sowohl DPS als auch das Spielgefühl."
     ruleOfThumb:
       en: "Feels noticeably snappier and also speeds up ailment buildup, Rage generation, and combo setups."
-      de: "Fühlt sich sofort flüssiger an und beschleunigt nebenbei Ailment-Aufbau, Rage-Aufbau und Kombo-Setups."
+      de: "Fühlt sich sofort flüssiger an und beschleunigt nebenbei Ailment-Aufbau, Rausch-Aufbau und Kombo-Setups."
 
   increasedSpeed:
     category: additive
@@ -391,10 +391,10 @@ entries:
     category: mechanic
     title:
       en: "Charge / Rage Generation"
-      de: "Ladungs- / Rage-Erzeugung"
+      de: "Ladungs- / Rausch-Erzeugung"
     summary:
       en: "Builds Power, Frenzy, Endurance Charges, or Rage during combat to fuel buffs and payoff skills."
-      de: "Erzeugt Power-, Frenzy-, Endurance-Ladungen oder Rage im Kampf für Buffs und Payoff-Skills."
+      de: "Erzeugt Power-, Frenzy-, Endurance-Ladungen oder Rausch im Kampf für Buffs und Payoff-Skills."
     ruleOfThumb:
       en: "Socket on your frequent Clear or Setup skill so your heavy Payoff skill always has fuel ready."
       de: "Am besten im häufig genutzten Clear- oder Setup-Skill sockeln, damit dein Payoff immer genug Ressourcen hat."
@@ -550,7 +550,7 @@ entries:
       de: "Verbraucht Ressource / Status"
     summary:
       en: "Spends Charges, Rage, or removes an active enemy ailment (like Freeze) in exchange for a stronger payoff."
-      de: "Verbraucht Ladungen, Rage oder entfernt ein aktives Ailment (z. B. Freeze) für einen stärkeren Payoff-Effekt."
+      de: "Verbraucht Ladungen, Rausch oder entfernt ein aktives Ailment (z. B. Freeze) für einen stärkeren Payoff-Effekt."
     ruleOfThumb:
       en: "Ensure your build reliably regenerates the resource — consuming Freeze early can also end your safety window."
       de: "Stelle sicher, dass dein Build die Ressource stetig nachliefert – verbrauchtes Freeze beendet z. B. auch die Betäubung."

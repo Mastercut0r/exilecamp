@@ -35,6 +35,15 @@ describe("segmentInlineIngameKeywords", () => {
     ]);
   });
 
+  it("does not take the Fury of Savage Fury for Rage (#380)", () => {
+    const keywordsOf = (text: string) =>
+      segmentInlineIngameKeywords(text, "de", ALL_RULE_KEYWORD_INDEX).filter(
+        (segment) => segment.kind === "keyword",
+      );
+    expect(keywordsOf("Maximale Wut: 20")).toEqual([]);
+    expect(keywordsOf("Maximaler Rausch")).toHaveLength(1);
+  });
+
   it("detects Low Life in EN and inflected forms in DE", () => {
     const enText =
       "Supports any Skill that Hits, dealing more damage against targets on Low Life and while you are on Low Life.";

@@ -20,7 +20,7 @@ const DE_SELF_BLOCK_CLAUSES: Readonly<Partial<Record<MechanicTag, string>>> = {
   Stun: "selbst nicht betäuben",
   ArmourBreak: "selbst keine Rüstung brechen",
   Pin: "selbst nicht festnageln",
-  Rage: "selbst keine Wut erzeugen",
+  Rage: "selbst keinen Rausch erzeugen",
 };
 
 const EN_SELF_BLOCK_CLAUSES: Readonly<Partial<Record<MechanicTag, string>>> = {
@@ -163,7 +163,9 @@ function formatMissingStateReason(
   const sources = formatSkillNameList(sourceNames, locale);
   if (mechanic && OWN_RESOURCES.has(mechanic)) {
     if (locale === "de") {
-      return `Benötigt ${mechanic === "Rage" ? label : `eine ${label}`}. Plane dafür einen Skill oder Support ein, der sie erzeugt.`;
+      return mechanic === "Rage"
+        ? `Benötigt ${label}. Plane dafür einen Skill oder Support ein, der ihn erzeugt.`
+        : `Benötigt eine ${label}. Plane dafür einen Skill oder Support ein, der sie erzeugt.`;
     }
     const article = mechanic === "Rage" ? "" : mechanic === "EnduranceCharge" ? "an " : "a ";
     return `Requires ${article}${label}. Plan a skill or support that generates it.`;
@@ -408,9 +410,9 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
 
       // openCondition
       case "conditionalSpeedWhileNotAtMaxRage":
-        return "Zusätzliches Tempo wirkt nur, solange die Wut unter dem Maximum liegt.";
+        return "Zusätzliches Tempo wirkt nur, solange der Rausch unter dem Maximum liegt.";
       case "cooldownLimitedRageGeneration":
-        return `${skillName} hat eine Abklingzeit. Du triffst damit seltener und baust langsamer Wut auf als mit frei wiederholbaren Angriffen.`;
+        return `${skillName} hat eine Abklingzeit. Du triffst damit seltener und baust langsamer Rausch auf als mit frei wiederholbaren Angriffen.`;
       case "unprovenSelfTriggerMechanic":
         return formatSelfTriggerReason(skillName, reason, "de");
       case "targetStateProfileGoalOnly":
@@ -430,7 +432,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
       // provenSynergy
       case "fillsMissingComboMechanic":
         return mechanicLabel
-          ? `Liefert fehlendes ${mechanicLabel} für die offene Build-Kombo.`
+          ? `Liefert ${mechanicLabel} für die offene Build-Kombo.`
           : "Schließt eine offene Kombo-Lücke im Build.";
       case "provenSelfTriggerMechanic":
         if (reason.mechanic === "Stun") {
@@ -441,12 +443,12 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
           : `${skillName} erfüllt die Auslösebedingung selbst.`;
       case "provenTargetStateMechanic":
         if (reason.mechanic === "Freeze") return "Der Build enthält eine mögliche Quelle. Das Ziel muss beim Treffer bereits gefroren sein.";
-        if (reason.mechanic === "Rage") return "Der Build enthält eine Wutquelle. Beim Einsatz brauchst du genug Wut.";
+        if (reason.mechanic === "Rage") return "Der Build enthält eine Rauschquelle. Beim Einsatz brauchst du genug Rausch.";
         return mechanicLabel
           ? `Nutzt ${mechanicLabel} aus einer aktiven Quelle im Build.`
           : "Nutzt einen aktiv erzeugten Zielzustand aus dem Build.";
       case "focusRageGenerationMatch":
-        return "Erzeugt Wut bei Nahkampftreffern – passend zum Wut-Ziel.";
+        return "Erzeugt Rausch bei Nahkampftreffern – passend zum Rausch-Ziel.";
 
       // directBenefit
       case "directAttackSpeedForAttack":
@@ -458,7 +460,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
       case "farRangeDamageForRanged":
         return "Erhöht den Schaden auf größere Distanz.";
       case "rageGenerationOnMeleeHit":
-        return "Erzeugt Wut bei Nahkampftreffern.";
+        return "Erzeugt Rausch bei Nahkampftreffern.";
       case "directPrimaryDamageMatch":
         return `Skaliert den primären Schaden von ${skillName}.`;
     }

@@ -373,7 +373,7 @@ export const FOCUS_TAG_CATALOG: readonly FocusTagDefinition[] = [
     category: "synergy",
     profileSection: "synergy",
     profileGroup: "mechanic",
-    label: { en: "Rage", de: "Wut" },
+    label: { en: "Rage", de: "Rausch" },
   },
   {
     id: "Charges",

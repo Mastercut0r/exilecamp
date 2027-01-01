@@ -1345,7 +1345,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     );
     expect(rageforgedExp.severity).toBe("core");
     expect(rageforgedExp.usageSummary.en).toMatch(/10 Rage.*\+35% more Damage/i);
-    expect(rageforgedExp.usageSummary.de).toMatch(/10 Wut.*\+35 % More Damage/i);
+    expect(rageforgedExp.usageSummary.de).toMatch(/10 Rausch.*\+35 % More Damage/i);
 
     const enragedWarcry = supportsById.get("EnragedWarcrySupport");
     expect(enragedWarcry).toBeDefined();
@@ -1355,7 +1355,7 @@ describe("analyzeMacroCombos (real generated PoB2 dataset)", () => {
     );
     expect(enragedWarcryExp.severity).toBe("core");
     expect(enragedWarcryExp.usageSummary.en).toMatch(/20 Rage.*cooldown/i);
-    expect(enragedWarcryExp.usageSummary.de).toMatch(/20 Wut.*Cooldown/i);
+    expect(enragedWarcryExp.usageSummary.de).toMatch(/20 Rausch.*Cooldown/i);
 
     const armourExplosion = supportsById.get("ArmourExplosionSupport");
     expect(armourExplosion).toBeDefined();

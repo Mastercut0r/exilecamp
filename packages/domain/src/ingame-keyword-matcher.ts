@@ -232,7 +232,7 @@ export const INLINE_INGAME_KEYWORD_RULES: readonly InlineKeywordRule[] = [
     keywordId: "Rage",
     phrases: {
       en: ["rage"],
-      de: ["Rausch", "Wut"],
+      de: ["Rausch"],
     },
   },
   {
