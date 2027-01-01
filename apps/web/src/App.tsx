@@ -814,6 +814,31 @@ function PlannerApp() {
         )}
       </main>
 
+      <footer className="mt-12 border-t border-border-hairline px-4 py-4 text-xs text-ink-muted sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="leading-relaxed">{messages.footer.disclaimer}</p>
+          <div className="flex shrink-0 items-center gap-3 font-mono">
+            <a
+              href="https://github.com/Mastercut0r/path-of-exile-2/blob/main/LICENSE"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-accent-brass-bright"
+            >
+              {messages.footer.licenseLabel}
+            </a>
+            <span aria-hidden="true">·</span>
+            <a
+              href="https://github.com/Mastercut0r/path-of-exile-2"
+              target="_blank"
+              rel="noreferrer"
+              className="transition-colors hover:text-accent-brass-bright"
+            >
+              {messages.footer.githubLabel}
+            </a>
+          </div>
+        </div>
+      </footer>
+
       {createModalOpen && (
         <CreateBuildModal
           classes={POE2_CLASSES}

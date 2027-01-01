@@ -37,6 +37,14 @@ Run `pnpm sync-data` once to cache RePoE's German gem and passive tree exports, 
 - `data/curated` – Human-editable YAML overrides (PR-friendly)
 - `data/generated` – Generated JSON data bundles (never edit manually)
 
-## Attribution
+## License
 
-Game data and passive tree icons sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) and official gem icon metadata/WebP assets via [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT). *Path of Exile 2* and all related game data, names, and assets are the property of Grinding Gear Games.
+The source code in this repository (`apps/`, `packages/`, `data/curated/`) is licensed under the [MIT License](LICENSE).
+
+Game data, text, and visual assets (`data/generated/`, `apps/web/public/passive-icons/`, and official gem icons) are **not** covered by the MIT License and remain the intellectual property of Grinding Gear Games.
+
+## Attribution & Disclaimer
+
+This project is an unofficial, non-commercial community tool and is **not affiliated with, endorsed, sponsored, or specifically approved by Grinding Gear Games**. *Path of Exile 2* and all related game data, names, icons, and assets are trademarks and property of Grinding Gear Games.
+
+Game data and passive tree icons are sourced from [PathOfBuildingCommunity/PathOfBuilding-PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) (MIT) and official gem icon metadata/WebP assets via [repoe-fork/poe2](https://github.com/repoe-fork/poe2) (MIT).
