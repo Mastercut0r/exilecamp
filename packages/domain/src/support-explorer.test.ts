@@ -826,6 +826,30 @@ describe("support-explorer domain engine (S4.1)", () => {
     }
   });
 
+  it("finds charges by the names of the game and by the former names of the app (#400)", () => {
+    const shred = requireSkill((skill) => skill.id === "WolfShred");
+    const curse = requireSkill((skill) => skill.skillTypes.includes("AppliesCurse"));
+    const search = (skill: SkillDefinition, searchQuery: string) =>
+      exploreCompatibleSupports(skill, "payoff", SUPPORTS_DATA.supports, {
+        lineage: "exclude",
+        includeUntiered: true,
+        locale: "de",
+        searchQuery,
+      })
+        .groups.filter((group) => group.searchMatch?.kind === "mechanic")
+        .map((group) => group.gemFamily);
+
+    for (const [skill, english, name, formerName] of [
+      [shred, "Endurance Charge", "Widerstands-Ladung", "Ausdauer-Ladung"],
+      [curse, "Power Charge", "Energie-Ladung", "Kraft-Ladung"],
+    ] as const) {
+      const expected = search(skill, english);
+      expect(expected.length, english).toBeGreaterThan(0);
+      expect(search(skill, name), name).toEqual(expected);
+      expect(search(skill, formerName), formerName).toEqual(expected);
+    }
+  });
+
   it("resolves stage previews for Rage III / Rausch III and respects active tier/lineage/untiered filters (#146)", () => {
     const shred = requireSkill((skill) => skill.id === "WolfShred");
 

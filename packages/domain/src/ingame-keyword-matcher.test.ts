@@ -35,6 +35,18 @@ describe("segmentInlineIngameKeywords", () => {
     ]);
   });
 
+  it("detects charges in the spelling of the German game (#400)", () => {
+    const text = "Erzeugt Widerstands-Ladungen und eine Energie-Ladung.";
+    expect(
+      segmentInlineIngameKeywords(text, "de", ALL_RULE_KEYWORD_INDEX).filter(
+        (segment) => segment.kind === "keyword",
+      ),
+    ).toEqual([
+      { kind: "keyword", text: "Widerstands-Ladungen", keywordId: "Charges" },
+      { kind: "keyword", text: "Energie-Ladung", keywordId: "Charges" },
+    ]);
+  });
+
   it("does not take the Fury of Savage Fury for Rage (#380)", () => {
     const keywordsOf = (text: string) =>
       segmentInlineIngameKeywords(text, "de", ALL_RULE_KEYWORD_INDEX).filter(

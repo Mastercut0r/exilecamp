@@ -508,6 +508,12 @@ export const INLINE_INGAME_KEYWORD_RULES: readonly InlineKeywordRule[] = [
         "power charge",
       ],
       de: [
+        "Widerstands-Ladungen",
+        "Widerstands-Ladung",
+        "Raserei-Ladungen",
+        "Raserei-Ladung",
+        "Energie-Ladungen",
+        "Energie-Ladung",
         "Widerstandsladungen",
         "Widerstandsladung",
         "Rasereiladungen",

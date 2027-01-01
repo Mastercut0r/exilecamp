@@ -42781,7 +42781,7 @@
       "isCurated": true,
       "curatedNotes": {
         "en": "Consumes Power Charges for heavy projectile barrages and creates flammable Oil Ground.",
-        "de": "Verbraucht Power Charges für starke Projektil-Salven und legt brennbaren Öl-Boden aus."
+        "de": "Verbraucht Energie-Ladungen für starke Projektil-Salven und legt brennbaren Öl-Boden aus."
       }
     },
     {
@@ -72766,7 +72766,7 @@
       "isCurated": true,
       "curatedNotes": {
         "en": "Disengage and Power Charge generator when priming enemies for Wyvern spenders.",
-        "de": "Rückzugs-Skill und Power-Charge-Generator zum Vorbereiten von Wyvern-Spendern."
+        "de": "Rückzugs-Skill und Generator für Energie-Ladungen zum Vorbereiten von Wyvern-Spendern."
       }
     },
     {
@@ -74182,7 +74182,7 @@
       "isCurated": true,
       "curatedNotes": {
         "en": "Reliable Power Charge generator via corpses/culls — fuels Oil Barrage, Rend, and Flame Breath.",
-        "de": "Verlässlicher Power-Charge-Generator über Leichen/Culls – füttert Oil Barrage, Rend und Flame Breath."
+        "de": "Verlässlicher Generator für Energie-Ladungen über Leichen/Culls – füttert Oil Barrage, Rend und Flame Breath."
       }
     },
     {
@@ -74367,7 +74367,7 @@
       "isCurated": true,
       "curatedNotes": {
         "en": "Channeled aerial fire finisher that supercharges off Power Charges and Rage.",
-        "de": "Kanalisierter Feuer-Finisher aus der Luft, der durch Power Charges und Rausch stark skaliert."
+        "de": "Kanalisierter Feuer-Finisher aus der Luft, der durch Energie-Ladungen und Rausch stark skaliert."
       }
     },
     {
@@ -74485,7 +74485,7 @@
       "isCurated": true,
       "curatedNotes": {
         "en": "Fast melee cleave that spends Power Charges for empowered lightning-charged slashes.",
-        "de": "Schneller Nahkampf-Cleave, der Power Charges für verstärkte Treffer verbraucht."
+        "de": "Schneller Nahkampf-Cleave, der Energie-Ladungen für verstärkte Treffer verbraucht."
       }
     }
   ],

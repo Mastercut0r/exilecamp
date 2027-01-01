@@ -595,10 +595,10 @@ const describeUtilities = (utilities: string, locale: SupportedLocale): string =
 const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
   Corpse: { de: "Leichen", en: "Corpses" },
   Curse: { de: "Flüche", en: "Curses" },
-  EnduranceCharge: { de: "Ausdauer-Ladungen", en: "Endurance Charges" },
+  EnduranceCharge: { de: "Widerstands-Ladungen", en: "Endurance Charges" },
   FrenzyCharge: { de: "Raserei-Ladungen", en: "Frenzy Charges" },
   Mark: { de: "Male", en: "Marks" },
-  PowerCharge: { de: "Kraft-Ladungen", en: "Power Charges" },
+  PowerCharge: { de: "Energie-Ladungen", en: "Power Charges" },
 };
 
 /** Topics arrive as one comma-separated list, e.g. "damage.Fire,damage.Chaos". */
