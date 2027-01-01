@@ -8,46 +8,66 @@ import type {
   PassiveCondition,
   PassiveDamageType,
 } from "./passive-fit.js";
+import {
+  PREVENTS_CONSUMING_INFUSIONS_RE,
+  collectTextTraces,
+  isInfusionConsumption,
+} from "./passive-topic-benefits.js";
 
 /** Things a passive can build on besides damage types and mechanics. */
 export const PASSIVE_SKILL_TOPICS = [
   "allies",
   "area",
   "attack",
+  "aura",
   "ballista",
   "banner",
+  "buriedBlade",
   "channelling",
+  "coldInfusion",
   "combo",
   "command",
   "companion",
   "cooldown",
   "damageOverTime",
   "damagingSpell",
+  "darkness",
   "detonatable",
   "detonator",
   "duration",
   "empoweredAttack",
+  "energy",
+  "fireInfusion",
+  "fissure",
   "fragment",
+  "glory",
   "grenade",
   "hazard",
   "herald",
   "impale",
+  "infusion",
+  "invocation",
+  "lightningInfusion",
   "limitedElemental",
   "melee",
   "metaBuff",
   "minion",
+  "moltenFissure",
   "offering",
+  "orb",
   "plant",
   "projectile",
   "ranged",
   "remnant",
   "repeatableSpell",
   "sandDisk",
+  "shade",
   "slam",
   "spell",
   "stealth",
   "strike",
   "totem",
+  "trap",
   "warcry",
 ] as const;
 export type PassiveSkillTopic = (typeof PASSIVE_SKILL_TOPICS)[number];
@@ -90,6 +110,8 @@ export const IMMOBILISING_MECHANICS = [
  * every skill and support found this way.
  */
 const TOPIC_TEXTS = {
+  /** Gains, spends, or scales with Darkness. */
+  darkness: /\bdarkness\b/i,
   /**
    * Leaves something behind that Detonator Skills set off: gas, Oil, or explosives. Grenades only
    * with a support, as their fuse sets them off.
@@ -125,6 +147,8 @@ export interface BuildTraits {
   readonly hasEmpoweredAttack: boolean;
   /** From the descriptions of skills, socketed skills, and active supports. */
   readonly textTopics: ReadonlySet<PassiveSkillTopic>;
+  /** The traces of every single effect, for bonuses that one effect has to meet on its own. */
+  readonly parts: readonly ReadonlySet<string>[];
   /** The same per skill slot. */
   readonly slots: ReadonlyMap<string, BuildTraits>;
 }
@@ -159,9 +183,22 @@ export function collectBuildTraits({
       ...support.tags,
       ...support.addSkillTypes,
     ]);
+    const keepsInfusions = resolved.activeSupports.some(({ description }) =>
+      PREVENTS_CONSUMING_INFUSIONS_RE.test(description),
+    );
+    const slotParts: ReadonlySet<string>[] = [];
     const parts = [resolved.skill, ...resolved.activeSocketedSkills].flatMap(
       (skill) => [
-        { ...skill, types: [...skill.skillTypes, ...skill.tags] },
+        {
+          ...skill,
+          types: [
+            ...skill.skillTypes,
+            ...skill.tags,
+            ...collectTextTraces(skill).filter(
+              (trace) => !keepsInfusions || !isInfusionConsumption(trace),
+            ),
+          ],
+        },
         ...(skill.secondarySkills ?? []).map((secondary) => ({
           ...secondary,
           types: secondary.skillTypes,
@@ -178,6 +215,7 @@ export function collectBuildTraits({
           ),
         ].map((type) => type.toLowerCase()),
       );
+      slotParts.push(own);
       for (const type of own) slotTraces.add(type);
       hasDamagingSpell ||=
         own.has("spell") &&
@@ -206,6 +244,7 @@ export function collectBuildTraits({
       hasRepeatableSpell,
       hasEmpoweredAttack: empoweredSlotIds.has(slot.id),
       textTopics,
+      parts: slotParts,
       slots: EMPTY_SLOTS,
     });
   }
@@ -218,6 +257,7 @@ export function collectBuildTraits({
     hasRepeatableSpell: [...slots.values()].some((s) => s.hasRepeatableSpell),
     hasEmpoweredAttack: empowered.size > 0,
     textTopics: new Set([...slots.values()].flatMap((s) => [...s.textTopics])),
+    parts: [...slots.values()].flatMap(({ parts }) => parts),
     slots,
   };
 }
@@ -235,9 +275,12 @@ const SKILL_TOPIC_TRACES: Readonly<
   allies: [],
   area: ["area"],
   attack: ["attack"],
+  aura: ["aura"],
   ballista: ["totemsareballistae"],
   banner: ["banner"],
+  buriedBlade: ["buriedblade", "createsburiedblades"],
   channelling: ["channel", "channelled", "channelling"],
+  coldInfusion: ["consumes cold infusion"],
   /** Skills that use up Combo. Strikes build it for them. */
   combo: ["combostacking"],
   command: ["command", "commandableminion", "commandsminions"],
@@ -245,14 +288,25 @@ const SKILL_TOPIC_TRACES: Readonly<
   cooldown: ["cooldown", "dynamiccooldown"],
   // Fire damage can ignite.
   damageOverTime: ["damageovertime", "degenonlyspelldamage", "fire"],
+  // Attacks from Stealth spend it, and ascendancies grant it without a skill.
+  darkness: ["grantsstealth"],
   detonatable: ["createsgascloud"],
   detonator: ["detonator"],
   duration: ["duration", "auraduration"],
+  energy: ["generatesenergy"],
+  fireInfusion: ["consumes fire infusion"],
+  fissure: ["createsfissure"],
   fragment: ["fragment", "icefragment"],
+  /** Skills that spend Glory. Banners do so with their second skill. */
+  glory: ["cangainglory"],
   grenade: ["grenade"],
   hazard: ["hazard"],
   herald: ["herald"],
   impale: [],
+  /** Skills that consume infusions. Creating them alone gains nothing. */
+  infusion: ["consumesinfusion"],
+  invocation: ["invocation"],
+  lightningInfusion: ["consumes lightning infusion"],
   melee: ["melee", "meleesingletarget"],
   minion: [
     "minion",
@@ -264,13 +318,16 @@ const SKILL_TOPIC_TRACES: Readonly<
     "commandsminions",
     "golem",
   ],
+  moltenFissure: ["molten fissure"],
   offering: ["offering"],
+  orb: ["orb"],
   plant: ["plant"],
   projectile: ["projectile"],
   ranged: ["rangedattack", "bow", "crossbowskill", "projectile"],
   /** Creates objects that the player walks over, e.g. Elemental Infusions. */
   remnant: ["generatesremnants"],
   sandDisk: ["createssanddisk"],
+  shade: ["createsshades"],
   slam: ["slam"],
   spell: ["spell"],
   stealth: ["grantsstealth"],
@@ -282,6 +339,7 @@ const SKILL_TOPIC_TRACES: Readonly<
     "totemsareballistae",
     "usedbytotem",
   ],
+  trap: ["throwstrap"],
   warcry: ["warcry"],
 };
 
@@ -370,18 +428,41 @@ const GRANTS_MECHANIC_RE = /\bchance\s+to\s+(?:\w+\s+){1,3}on\s+hit\b/i;
 const SPELL_SUBJECT_RE =
   /\b(?:fire|cold|lightning|chaos|physical|echoed|triggered)\s+spells?\b/i;
 
+const ALLIES_RE = /\ballies\s+in\s+your\s+presence\b/i;
+
 const SKILL_SUBJECT_RULES: readonly (readonly [RegExp, PassiveSkillTopic])[] = [
   [/\bsand\s+disks?\b/i, "sandDisk"],
   [/\bplant\s+skills?\b/i, "plant"],
-  [/\bgrenade\s+skills?\b|\bgrenades?\s+fired\b/i, "grenade"],
-  [/\bhazard\s+skills?\b/i, "hazard"],
-  [/\bbanner\s+skills?\b/i, "banner"],
+  [/\bgrenades?\b/i, "grenade"],
+  [/\bhazards?\b/i, "hazard"],
+  [/\bbanner\s+skills?\b|\bbanner\s+expires\b/i, "banner"],
   [/\boffering\s+skills?\b/i, "offering"],
   [/\bballista\s+skills?\b/i, "ballista"],
   [/\bfragment\s+skills?\b/i, "fragment"],
   [/\bherald\s+skills?\b/i, "herald"],
   [/\bwarcr(?:y|ies|ied)\b/i, "warcry"],
+  [/\btraps?\b/i, "trap"],
+  [/\bremnants?\b(?<!\binfusion\s+remnants)/i, "remnant"],
+  [/\belemental\s+infusions?\b|\binfusion\s+remnants\b/i, "infusion"],
+  [/\bmaximum\s+cold\s+infusions\b/i, "coldInfusion"],
+  [/\bmaximum\s+fire\s+infusions\b/i, "fireInfusion"],
+  [/\bmaximum\s+lightning\s+infusions\b/i, "lightningInfusion"],
+  [/\bglory\b/i, "glory"],
+  [/(?<!\bmolten\s+)\bfissures?\b/i, "fissure"],
+  [/\bmolten\s+fissures?\b/i, "moltenFissure"],
+  [/\bshades?\b/i, "shade"],
+  [/\bdarkness\b/i, "darkness"],
+  [/\binvocat(?:ion|ed)\s+(?:skills|spells)\b|\binvoked\s+spells\b/i, "invocation"],
+  [/\bmeta\s+skills\s+gain\b.*\benergy\b|\benergy\s+spent\b/i, "energy"],
+  [/\bmeta\s+skills\s+have\b.*\breservation\b/i, "metaBuff"],
+  [/\baura\s+skills\b|\baura\s+buffs\b/i, "aura"],
+  [/\borb\s+skills\b/i, "orb"],
+  [/\bburied\s+blades?\b/i, "buriedBlade"],
 ];
+
+/** Lines that say what they are for, even if the planner cannot tell what they are worth. */
+export const namesSkillTopic = (lower: string): boolean =>
+  !ALLIES_RE.test(lower) && SKILL_SUBJECT_RULES.some(([re]) => re.test(lower));
 
 /** Topic of a skill type that PoB2 names as a requirement. */
 const TOPIC_BY_SKILL_TYPE: ReadonlyMap<string, PassiveSkillTopic> = new Map(
@@ -415,7 +496,7 @@ const CHARGE_RULES: readonly (readonly [RegExp, MechanicTag])[] = [
 
 /** Things the rating does not know about, so it cannot tell whether the build has them. */
 const UNRATED_SUBJECT_RE =
-  /\b(?:detonator\s+skills|archon\s+buffs?|(?:jagged|blood|chilled|shocked|ignited)\s+ground|molten\s+fissures|storm\s+and\s+plant\s+spells|thorns|ancestrally\s+boosted\s+attacks|consuming\s+heat|traps\s+triggered|per\s+combo\s+consumed|opening\s+blows)\b/i;
+  /\b(?:detonator\s+skills|archon\s+buffs?|(?:jagged|blood|chilled|shocked|ignited)\s+ground|storm\s+and\s+plant\s+spells|thorns|ancestrally\s+boosted\s+attacks|consuming\s+heat|per\s+combo\s+consumed|opening\s+blows)\b/i;
 
 export function isMechanicTag(value: string | undefined): value is MechanicTag {
   return (MECHANIC_TAGS as readonly (string | undefined)[]).includes(value);
@@ -480,6 +561,7 @@ const HARMLESS_SPELL_BONUSES: ReadonlySet<OffensiveEffectKind> = new Set([
   "cooldown",
   "duration",
   "skillSpeed",
+  "topic",
 ]);
 
 /** Per parsed line, which exists only once. The rating reads all of them for every change. */
@@ -521,6 +603,10 @@ function readLineTopics(line: ParsedPassiveStatLine, build: BuildTraits): LineTo
   for (const [re, topic] of SKILL_SUBJECT_RULES) {
     if (re.test(line.lower) && !re.test(subject)) shared.add(`skill.${topic}`);
   }
+  // "Consuming Glory grants you ...": the attacks that gain from it need no Glory themselves.
+  if (/^consuming\s+glory\b/i.test(subject)) shared.add("skill.glory");
+  // "Your Warcries cause your Molten Fissures to Aftershock"
+  if (/^your\s+warcries\s+cause\s+your\b/i.test(subject)) shared.add("skill.warcry");
   if (!/\btotems?\b/i.test(subject)) shared.add("skill.totem");
   if (!/\bofferings?\b/i.test(subject)) shared.add("skill.offering");
   const conditional = new Set(
@@ -542,7 +628,7 @@ function getTopicGroups(
     ),
   ];
   // For allies nothing else matters, e.g. not whether a skill deals the damage type.
-  if (/\ballies\s+in\s+your\s+presence\b/i.test(lower)) return [["skill.allies"]];
+  if (ALLIES_RE.test(lower)) return [["skill.allies"]];
   if (
     line.target === "minion" ||
     line.target === "totem" ||
@@ -658,6 +744,7 @@ function getTopicGroups(
       case "genericDamage":
       case "skillSpeed":
       case "crit":
+      case "topic":
         break;
     }
   }

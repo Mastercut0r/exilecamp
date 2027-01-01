@@ -60,16 +60,16 @@ const wolf = judge(REFERENCE_WOLF_BUILD);
 const bow = judge(REFERENCE_BOW_BUILD);
 const noSkills = judge({ ...REFERENCE_WOLF_BUILD, skillSlots: [] });
 const noGoals = judge({ ...REFERENCE_WOLF_BUILD, focusTags: [] });
-const withSkills = (...skillIds: string[]) =>
-  judge({
-    ...REFERENCE_BOW_BUILD,
-    skillSlots: skillIds.map((skillId) => ({
-      id: `slot-${skillId}`,
-      role: "payoff",
-      skillId,
-      variants: [],
-    })),
-  });
+const planWithSkills = (...skillIds: string[]): BuildPlan => ({
+  ...REFERENCE_BOW_BUILD,
+  skillSlots: skillIds.map((skillId) => ({
+    id: `slot-${skillId}`,
+    role: "payoff",
+    skillId,
+    variants: [],
+  })),
+});
+const withSkills = (...skillIds: string[]) => judge(planWithSkills(...skillIds));
 /** Chaos damage over time: no hits, no elements, nothing that immobilises. */
 const contagion = withSkills("Contagion");
 const flameWall = withSkills("FlameWall");
@@ -430,8 +430,8 @@ describe("skills a suggestion names (#258)", () => {
     ]);
     // "Traps Triggered by breaking Stealth grant bonuses ...:"
     expect(suggestWolf("Careful Planning")).toEqual(none);
-    expect(paramsOf(wolf.byName("Careful Planning"), "verdict.dependsOn")).toEqual({
-      condition: "Traps Triggered",
+    expect(paramsOf(wolf.byName("Careful Planning"), "verdict.unusedSkills")).toEqual({
+      topics: "skill.trap",
     });
   });
 
@@ -832,5 +832,147 @@ describe("drawbacks (#259)", () => {
   it("include lines that go on in lower case below a heading", () => {
     // "Storm and Plant Spells:" ... "have 75% less duration"
     expect(wolf.byName("Wildsurge Incantation").drawbackStatIndexes).toEqual([3]);
+  });
+});
+
+describe("topics such as traps, Remnants, and Glory (#270)", () => {
+  /** [notable, topic, skills that use it, verdict with them, slots it then names] */
+  it.each<[string, string, string[], PassiveVerdict["verdict"], string[]]>([
+    ["Clever Construction", "trap", ["FireTrap"], "fits", ["FireTrap"]],
+    ["Engineering Enigma", "trap", ["Contagion", "PoisonTrap"], "fits", ["PoisonTrap"]],
+    ["Efficient Contraptions", "hazard", ["BonespearField"], "fits", ["BonespearField"]],
+    ["Pefected Priming", "hazard", ["BonespearField"], "fits", ["BonespearField"]],
+    ["Escalating Mayhem", "hazard", ["BonespearField"], "partial", ["BonespearField"]],
+    ["Repeating Explosives", "grenade", ["ExplosiveGrenade"], "fits", ["ExplosiveGrenade"]],
+    ["Volatile Grenades", "grenade", ["ExplosiveGrenade"], "unknown", []],
+    ["Remnant Attraction", "remnant", ["FrostBomb"], "fits", ["FrostBomb"]],
+    ["Vigorous Remnants", "remnant", ["FrostBomb"], "partial", []],
+    ["Oath of the Brotherhood", "remnant", ["ManaRemnants"], "fits", ["ManaRemnants"]],
+    // A stronger Remnant still grants one infusion.
+    ["Oath of the Brotherhood", "remnant", ["FrostBomb"], "unknown", []],
+    ["Infused Limits", "infusion", ["FrostBomb", "IceNova"], "fits", ["IceNova"]],
+    ["Everlasting Infusions", "infusion", ["SiphonElements", "Arc"], "fits", ["Arc"]],
+    ["Infusing Power", "infusion", ["LivingBombPlayer", "Comet"], "fits", ["Comet"]],
+    // Comet consumes Fire, Frost Bomb creates Cold.
+    ["Infused Limits", "infusion", ["FrostBomb", "Comet"], "unknown", []],
+    ["Elemental Equilibrium", "infusion", ["FrostBomb", "IceNova"], "unknown", []],
+    ["Frozen Limit", "coldInfusion", ["FrostBomb", "IceNova"], "fits", ["IceNova"]],
+    ["Infernal Limit", "fireInfusion", ["LivingBombPlayer", "Comet"], "fits", ["Comet"]],
+    ["Shocking Limit", "lightningInfusion", ["OrbOfStorms", "Arc"], "fits", ["Arc"]],
+    ["Everlasting Glory", "glory", ["HammerOfTheGods"], "fits", ["HammerOfTheGods"]],
+    ["Everlasting Glory", "glory", ["WarBanner"], "fits", ["WarBanner"]],
+    ["Glorious Anticipation", "glory", ["Apocalypse"], "partial", ["Apocalypse"]],
+    ["Devastation", "fissure", ["GlacialCascade"], "fits", ["GlacialCascade"]],
+    ["Proliferating Weeds", "fissure", ["Entangle"], "fits", ["Entangle"]],
+    // These fissures have no Limit.
+    ["Proliferating Weeds", "fissure", ["GlacialCascade"], "unknown", []],
+    ["Cataclysm", "moltenFissure", ["VolcanicFissure"], "fits", ["VolcanicFissure"]],
+    ["Substitution", "shade", ["ShadowstepReservation"], "fits", ["ShadowstepReservation"]],
+    ["Veil Beyond Death", "shade", ["ShadowstepReservation"], "unknown", []],
+    ["A Debt to Darkness", "darkness", ["ShadowstepReservation"], "fits", ["ShadowstepReservation"]],
+    ["Invocated Limit", "invocation", ["ElementalInvocation"], "fits", ["ElementalInvocation"]],
+    ["Ritual Cadence", "invocation", ["ElementalInvocation"], "unknown", []],
+    ["Evocational Practitioner", "energy", ["CastOnCriticalStrike"], "partial", ["CastOnCriticalStrike"]],
+    ["Energise", "energy", ["CastOnCriticalStrike"], "unknown", []],
+    ["Efficient Inscriptions", "metaBuff", ["Blasphemy"], "fits", ["Blasphemy"]],
+    ["Bolstering Presence", "aura", ["WitheringPresence"], "fits", ["WitheringPresence"]],
+    ["Secrets of the Orb", "orb", ["SolarOrb"], "fits", ["SolarOrb"]],
+    ["Blademaster", "buriedBlade", ["Earthrend"], "fits", ["Earthrend"]],
+    ["Throne of Blades", "buriedBlade", ["Earthrend"], "partial", ["Earthrend"]],
+  ])("%s needs %s: %j makes it %s", (name, topic, skillIds, kind, named) => {
+    // Chaos damage over time uses none of the topics.
+    const without = contagion.byName(name);
+    expect(without.verdict).toBe("noFit");
+    expect(String(paramsOf(without, "verdict.unusedSkills")?.topics).split(",")).toContain(
+      `skill.${topic}`,
+    );
+
+    const verdict = withSkills(...skillIds).byName(name);
+    expect(verdict.verdict).toBe(kind);
+    expect(verdict.purpose.slotIds).toEqual(named.map((id) => `slot-${id}`));
+    if (kind === "unknown") {
+      expect(String(paramsOf(verdict, "verdict.usableTopics")?.topics).split(",")).toContain(
+        `skill.${topic}`,
+      );
+    }
+    const plan = planWithSkills(...skillIds);
+    const offered = assessPassives({ tree, buildPlan: plan, catalog }).groups.flatMap(
+      ({ nodeIds }) => nodeIds.map(nameOf),
+    );
+    expect(offered.includes(name)).toBe(named.length > 0);
+  });
+
+  it("counts socketed skills and supports", () => {
+    const build = (skillId: string, variant: object) => {
+      const plan = planWithSkills(skillId);
+      const [slot] = plan.skillSlots;
+      return judge({
+        ...plan,
+        skillSlots: [
+          {
+            ...slot!,
+            activeVariantId: "v",
+            variants: [{ id: "v", name: "V", supportIds: [], ...variant }],
+          },
+        ],
+      });
+    };
+    const socketed = build("CastOnCriticalStrike", { socketedSkillIds: ["FrostBomb"] });
+    expect(socketed.byName("Remnant Attraction").purpose.slotIds).toEqual([
+      "slot-CastOnCriticalStrike",
+    ]);
+    const supported = build("Boneshatter", { supportIds: ["MeginordsPrideSupport"] });
+    expect(supported.byName("Everlasting Glory").verdict).toBe("fits");
+    expect(build("Boneshatter", {}).byName("Everlasting Glory").verdict).toBe("noFit");
+  });
+
+  it("gives no credit for infusions that a support keeps from being consumed", () => {
+    const plan = planWithSkills("FrostBomb", "IceNova");
+    const inhibited = judge({
+      ...plan,
+      skillSlots: plan.skillSlots.map((slot) =>
+        slot.skillId === "IceNova"
+          ? {
+              ...slot,
+              activeVariantId: "v",
+              variants: [{ id: "v", name: "V", supportIds: ["InfusionInhibitionSupport"] }],
+            }
+          : slot,
+      ),
+    });
+    expect(inhibited.byName("Everlasting Infusions").verdict).toBe("unknown");
+  });
+
+  it("needs Stealth for what traps gain from breaking it", () => {
+    for (const name of ["Careful Planning", "Devastating Devices", "Prospero's Pact"]) {
+      const withoutStealth = withSkills("FireTrap").byName(name);
+      expect(withoutStealth.verdict).toBe("wouldFit");
+      expect(paramsOf(withoutStealth, "verdict.dependsOn")).toEqual({
+        condition: "Traps Triggered by breaking Stealth",
+      });
+      const withStealth = withSkills("FireTrap", "ShadowstepReservation").byName(name);
+      expect(withStealth.verdict).toBe("partial");
+      expect(withStealth.purpose.slotIds).toEqual(["slot-FireTrap"]);
+    }
+  });
+
+  it("does not suggest life for something the build cannot do", () => {
+    const suggested = (plan: BuildPlan) =>
+      assessSurvival({ tree, buildPlan: plan, catalog }).rankedNodeIds.map(nameOf);
+    const names = ["Mechanical Genius", "Vigorous Remnants"];
+    expect(suggested(REFERENCE_WOLF_BUILD)).not.toEqual(expect.arrayContaining([names[0]]));
+    expect(suggested(REFERENCE_WOLF_BUILD)).not.toEqual(expect.arrayContaining([names[1]]));
+    const plan = planWithSkills("FireTrap", "FrostBomb");
+    expect(suggested({ ...plan, focusTags: ["Life"] })).toEqual(expect.arrayContaining(names));
+  });
+
+  it("leaves Glory of allies alone", () => {
+    expect(withSkills("HammerOfTheGods").byName("Lead by Example").verdict).toBe("unknown");
+    expect(wolf.byName("Lead by Example").verdict).toBe("unknown");
+  });
+
+  it("knows that unlucky damage of enemies protects the player", () => {
+    expect(wolf.byName("Deceptive Coin").purpose.pillars).toEqual(["mitigation"]);
+    expect(wolf.byName("Deceptive Coin").verdict).toBe("partial");
   });
 });
