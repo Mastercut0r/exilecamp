@@ -103,12 +103,13 @@ describe("passives rated by hand (#323)", () => {
       status: "partial",
       offense: { matchedGoals: ["Fire"] },
     });
-    expect(rateFury("Cold").status).toBe("open");
+    expect(rateFury("Cold").status).toBe("wouldFit");
   });
 
-  it("stay open if the benefit depends on equipment, but still have a text", () => {
+  it("would fit if the benefit depends on equipment, and name the condition", () => {
     const fit = rate("Martial Artist", "Way of the Stonefist", ["Tempest Bell"]);
-    expect(fit.status).toBe("open");
+    expect(fit.status).toBe("wouldFit");
+    expect(fit.curated?.fitsWhen.en).toContain("gloves");
     expect(fit.curated?.drawback?.en).toContain("base type");
   });
 
@@ -131,10 +132,96 @@ describe("passives rated by hand (#323)", () => {
     expect(rate("Lich", "Blackened Heart", skills).curated?.needs?.en).toContain("Unholy Might");
   });
 
-  it("claim nothing without skills", () => {
+  it("claim nothing to be missing without skills", () => {
     const fit = rate("Lich", "Price of Power", []);
-    expect(fit.status).toBe("open");
+    expect(fit.status).toBe("wouldFit");
     expect(fit.verdict.reasons).toEqual([{ code: "verdict.noSkills", params: {} }]);
+  });
+
+  // #375
+  it("are useful if nearly every build gains from them", () => {
+    for (const name of ["Wisdom of the Maji", "Avatar of Evolution"]) {
+      expect(rate("Shaman", name, ["Fireball"]).status).toBe("useful");
+    }
+    expect(rate("Shaman", "Avatar of Evolution", []).status).toBe("useful");
+    // Only with a Totem.
+    expect(rate("Warbringer", "Wooden Wall", ["Ancestral Warrior Totem"]).status).toBe("useful");
+    expect(rate("Warbringer", "Wooden Wall", ["Fireball"]).status).toBe("wouldFit");
+  });
+
+  it("name the skills that need Spirit", () => {
+    const spiritFor = (name: string, ascendancyName: string, skills: readonly string[]) =>
+      rate(ascendancyName, name, skills).verdict.reasons.find(
+        ({ code }) => code === "passive.spiritFor",
+      )?.params.slotIds;
+    const skills = ["Fireball", "Herald of Ice", "Skeletal Arsonist"];
+    expect(rate("Shaman", "Sacred Flow", skills).status).toBe("fits");
+    expect(spiritFor("Sacred Flow", "Shaman", skills)).toBe("Herald of Ice,Skeletal Arsonist");
+    // "Persistent Buffs have 50% less Reservation"
+    expect(spiritFor("A Solid Plan", "Tactician", skills)).toBe("Herald of Ice");
+    // A third of the Life is a high price.
+    expect(rate("Infernalist", "Beidat's Will", skills).status).toBe("partial");
+    expect(rate("Shaman", "Sacred Flow", ["Fireball"]).status).toBe("wouldFit");
+  });
+
+  it("only help persistent Meta Skills if they say so", () => {
+    const rateSprings = (...skills: string[]) =>
+      rate("Invoker", "The Soul Springs Eternal", skills).status;
+    expect(rateSprings("Cast on Critical")).toBe("fits");
+    // Pounce is a Meta Skill, but reserves nothing.
+    expect(rateSprings("Pounce", "Herald of Ice")).toBe("wouldFit");
+  });
+
+  it("can keep the automatic rating and explain it", () => {
+    const { curatedPassives: _none, ...automatic } = dataset;
+    const without = buildPassiveTreeIndex(automatic);
+    const skills = ["Lightning Arrow"];
+    const fit = rate("Invoker", "I am the Thunder...", skills);
+    const own = rate("Invoker", "I am the Thunder...", skills, [], without);
+    expect(fit.status).toBe("fits");
+    expect(fit.offense).toEqual(own.offense);
+    expect(own.verdict.reasons.map(({ code }) => code)).toContain("verdict.openLines");
+    expect(fit.verdict.reasons.map(({ code }) => code)).not.toContain("verdict.openLines");
+    expect(fit.openStatIndexes).toEqual([]);
+    // What the automatic rating rules out stays ruled out.
+    expect(rate("Titan", "Earthbreaker", ["Lightning Arrow"]).status).toBe("noFit");
+    // Unless the entry knows better: it breaks Armour by itself, no skill has to.
+    expect(rate("Warbringer", "Anvil's Weight", ["Lightning Arrow"]).status).toBe("partial");
+  });
+
+  it.each([
+    ["spells", ["Fireball", "Herald of Ice"]],
+    ["attacks", ["Lightning Arrow", "Earthquake"]],
+    ["minions and totems", ["Skeletal Arsonist", "Ancestral Warrior Totem"]],
+    ["no damage", ["Despair"]],
+    ["no skills", []],
+  ])("leave no notable of any ascendancy without an answer: %s", (_name, skills) => {
+    const unrated = [
+      "verdict.dependsOn",
+      "verdict.openLines",
+      "verdict.unratedUtility",
+      "verdict.usableTopics",
+    ];
+    const names = dataset.classes.flatMap(({ ascendancies }) => ascendancies);
+    expect(names.length).toBeGreaterThan(20);
+    for (const ascendancyName of names.map((entry) =>
+      typeof entry === "string" ? entry : (entry as { name: string }).name,
+    )) {
+      const fits = assessAscendancyNodes(
+        { tree, buildPlan: makePlan(skills), catalog },
+        ascendancyName,
+      );
+      for (const { nodeId, status, verdict, curated } of fits) {
+        const where = `${ascendancyName}: ${tree.getNodeById(nodeId)!.name}`;
+        expect(status, where).not.toBe("open");
+        // Nodes without a use show their lines anyway.
+        const codes = verdict.reasons
+          .map(({ code }) => code)
+          .filter((code) => status !== "noFit" || code !== "verdict.openLines");
+        expect(codes.filter((code) => unrated.includes(code)), where).toEqual([]);
+        if (!curated) expect(codes, where).not.toContain("verdict.unknown");
+      }
+    }
   });
 
   it("count for the comparison of ascendancies", () => {

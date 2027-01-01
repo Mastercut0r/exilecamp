@@ -283,6 +283,10 @@ const SKILL_TOPIC_LABELS: Readonly<Record<PassiveSkillTopic, Localized>> = {
     en: "Elemental Skills with a Limit",
   },
   melee: { de: "Nahkampf", en: "Melee" },
+  metaBuff: {
+    de: "dauerhafte Meta-Skills wie „Zaubern bei kritischem Treffer“",
+    en: "persistent Meta Skills such as Cast on Critical",
+  },
   minion: { de: "Kreaturen", en: "Minions" },
   offering: { de: "Opfergaben", en: "Offerings" },
   plant: { de: "Pflanzen-Skills", en: "Plant skills" },
@@ -599,6 +603,13 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     return locale === "de"
       ? `Stärkt zeitweise auch ${skills} („${condition}“).`
       : `At times also boosts ${skills} (“${condition}”).`;
+  },
+  "passive.spiritFor": ({ slotIds = "" }, { locale, skillNameBySlotId }) => {
+    const names = slotIds.split(",").flatMap((id) => skillNameBySlotId?.get(id) ?? []);
+    const skills = describeSkills({ locale, skillNames: [...new Set(names)] });
+    return locale === "de"
+      ? `Schafft Spirit für ${skills || "deine dauerhaften Skills"}.`
+      : `Frees up Spirit for ${skills || "your persistent skills"}.`;
   },
   "passive.missingCondition": describeMissingReason,
   "survival.matchesGoal": describeGoal,

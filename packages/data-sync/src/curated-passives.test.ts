@@ -126,6 +126,14 @@ describe("passives.yaml (#323)", () => {
     expect(() => validate(entry, nodes)).toThrow(message);
   });
 
+  it("never tells the player what the planner cannot do (#375)", () => {
+    for (const { name, fitsWhen, needs, drawback } of curated.passives.passives) {
+      for (const text of [fitsWhen, needs, drawback]) {
+        expect(`${text?.en} ${text?.de}`, name).not.toMatch(/\bplan(?:n)?er\b/i);
+      }
+    }
+  });
+
   it("has a German text for every entry", () => {
     for (const { name, fitsWhen, needs, drawback } of curated.passives.passives) {
       for (const text of [fitsWhen, needs, drawback]) {

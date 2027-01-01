@@ -215,6 +215,12 @@ describe("passive planner texts", () => {
         }
       }
     }
-    expect([...seen].sort()).toEqual([...PASSIVE_REASON_CODES].sort());
+    // Only entries by hand say that a passive gives Spirit, and only ascendancies have them (#375).
+    const spirit: PassiveFitReason = { code: "passive.spiritFor", params: { slotIds: "a,b" } };
+    const skillNameBySlotId = new Map([["a", "Herald of Ice"]]);
+    expect(describeReason(spirit, { locale: "en", skillNames: [], skillNameBySlotId })).toBe(
+      "Frees up Spirit for Herald of Ice.",
+    );
+    expect([...seen, spirit.code].sort()).toEqual([...PASSIVE_REASON_CODES].sort());
   });
 });

@@ -5,7 +5,9 @@ import type { ComboCatalog } from "./combo-types.js";
 import {
   findCuratedPassive,
   rateCuratedPassive,
+  type CuratedPassive,
   type CuratedPassiveNotes,
+  type PassiveRating,
 } from "./curated-passives.js";
 import type {
   GeneratedTreeDataset,
@@ -41,11 +43,14 @@ import { skillMatchesFocusTag } from "./skill-discovery.js";
 // ---------------------------------------------------------------------------
 
 /**
- * Like `PassiveVerdictKind`, but `open` instead of `unknown`: the planner cannot judge the notable.
- * That is no downside.
+ * Like `PassiveVerdictKind`, with two differences:
+ * - `useful`: helps all the time, but the build is not made for it, e.g. less damage taken.
+ * - `open` instead of `unknown`: the planner cannot judge the notable. Only notables without an entry
+ *   in `data/curated/passives.yaml` end up here, e.g. after a patch. That is no downside.
  */
 export type AscendancyNodeStatus =
   | Exclude<PassiveVerdictKind, "unknown">
+  | "useful"
   | "open";
 
 /**
@@ -355,7 +360,33 @@ const isMissingSomething = ({ weapons, topics }: AscendancyGrantedSkill["missing
 // Rating
 // ---------------------------------------------------------------------------
 
+const isHelping = ({ status }: { readonly status: string }) =>
+  status === "fits" || status === "situational";
+
+/** Helps the whole time and costs nothing, just no skill and no goal in particular. */
+const isUseful = ({ verdict, offense, survival, isGeneral }: PassiveRating) =>
+  isGeneral ||
+  (verdict.verdict === "partial" &&
+    survival.status === "fits" &&
+    !isHelping(offense) &&
+    verdict.drawbackStatIndexes.length === 0 &&
+    verdict.conflictsWithGoals.length === 0);
+
 function getStatus(
+  rating: PassiveRating,
+  grantedSkills: readonly AscendancyGrantedSkill[],
+  openStatIndexes: readonly number[],
+  curated: CuratedPassive | undefined,
+): AscendancyNodeStatus {
+  const status = getBasicStatus(rating.verdict, grantedSkills, openStatIndexes, curated !== undefined);
+  // The entry tells when the notable fits, so nothing is left open.
+  const answered = status === "open" && curated ? "wouldFit" : status;
+  // An entry that replaces the rating says itself whether the notable helps every build.
+  const canBeUseful = curated && !curated.keepsRating ? rating.isGeneral : isUseful(rating);
+  return canBeUseful && answered !== "fits" ? "useful" : answered;
+}
+
+function getBasicStatus(
   { verdict }: PassiveVerdict,
   grantedSkills: readonly AscendancyGrantedSkill[],
   openStatIndexes: readonly number[],
@@ -438,8 +469,10 @@ export function assessAscendancyNodes(
     return {
       nodeId: option.nodeId,
       ...(option.choiceId !== undefined ? { choiceId: option.choiceId } : {}),
-      status: getStatus(rating.verdict, grantedSkills, openStatIndexes, curated !== undefined),
-      ...rating,
+      status: getStatus(rating, grantedSkills, openStatIndexes, curated),
+      verdict: rating.verdict,
+      offense: rating.offense,
+      survival: rating.survival,
       grantedSkills,
       openStatIndexes,
       ...(curated ? { curated: toNotes(curated) } : {}),

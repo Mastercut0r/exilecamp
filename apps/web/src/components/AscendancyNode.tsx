@@ -22,6 +22,7 @@ const STATUS_STYLES: Readonly<
   Record<AscendancyNodeStatus, { readonly glyph: string; readonly className: string }>
 > = {
   fits: { glyph: "✓", className: "text-accent-jade" },
+  useful: { glyph: "＋", className: "text-accent-jade" },
   partial: { glyph: "◐", className: "text-accent-brass-bright" },
   wouldFit: { glyph: "○", className: "text-[#9bd0f0]" },
   open: { glyph: "?", className: "text-ink-secondary" },
@@ -30,7 +31,7 @@ const STATUS_STYLES: Readonly<
 
 /** Whether the planner sees a use for the build, at least under a condition. */
 export const isSupporting = ({ fit: { status } }: AscendancyNodeView) =>
-  status === "fits" || status === "partial" || status === "wouldFit";
+  status !== "open" && status !== "noFit";
 
 function describeReasons(
   { fit }: AscendancyNodeView,
@@ -43,6 +44,8 @@ function describeReasons(
     .filter(({ code }) => {
       // The panel says it once for all nodes.
       if (code === "verdict.noSkills") return false;
+      // It helps all the time. That the profile names no such goal takes nothing away.
+      if (code === "verdict.notYourGoal" || code === "verdict.noGoals") return status !== "useful";
       if (code === "verdict.unknown") return !isExplained;
       // Nodes without a use show all their lines anyway.
       if (code === "verdict.openLines") return status !== "open" && status !== "noFit";
