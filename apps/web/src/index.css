@@ -388,6 +388,24 @@
     box-shadow: 0 0 8px rgba(227, 200, 136, 0.52);
   }
 
+  /* Side panel on phones: the accent moves to the left edge. */
+  [aria-orientation="vertical"] > .ui-workspace-tab {
+    border-radius: var(--radius-control);
+    border-bottom: 1px solid transparent;
+  }
+
+  [aria-orientation="vertical"] > .ui-workspace-tab[aria-selected="true"] {
+    border-color: rgba(156, 129, 75, 0.42);
+  }
+
+  [aria-orientation="vertical"] > .ui-workspace-tab[aria-selected="true"]::after {
+    top: 0;
+    right: auto;
+    width: 2px;
+    height: auto;
+    background: var(--color-accent-brass-bright);
+  }
+
   .ui-workspace-pulse-alert {
     border-radius: var(--radius-control);
     color: #f3dc9e;

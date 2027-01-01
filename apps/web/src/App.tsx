@@ -442,7 +442,7 @@ function PlannerApp() {
   }
 
   return (
-    <div className="min-h-screen bg-surface-canvas text-ink-primary">
+    <div className="min-h-screen bg-surface-canvas text-ink-primary has-[header[data-placement=side]]:pb-12">
       <HeaderBar
         builds={store.builds}
         activeBuildId={activeBuild?.id ?? null}
@@ -452,9 +452,10 @@ function PlannerApp() {
         onOpenCreateModal={() => setCreateModalOpen(true)}
         onOpenImportExport={(tab) => setImportExportTab(tab)}
         onChangeLocale={setLocale}
-        workspaceNav={
+        renderWorkspaceNav={(orientation) =>
           activeBuild !== null ? (
             <WorkspaceNavBar
+              orientation={orientation}
               build={activeBuild}
               activeTab={activeTab}
               assignedSkillsCount={assignedSkillsCount}
@@ -469,7 +470,7 @@ function PlannerApp() {
               onSelectTab={selectWorkspaceTab}
               onJumpToComboGaps={handleJumpToComboGaps}
             />
-          ) : undefined
+          ) : null
         }
       />
 
@@ -835,7 +836,7 @@ function PlannerApp() {
         <div
           role="status"
           aria-live="polite"
-          className="ui-popover-frame fixed right-4 bottom-4 z-50 flex items-center gap-2 px-4 py-2.5 text-sm font-medium text-accent-brass-bright"
+          className="ui-popover-frame fixed right-4 bottom-4 z-50 flex max-w-[calc(100vw-6rem)] items-center gap-2 px-4 py-2.5 text-sm font-medium text-accent-brass-bright"
         >
           <span
             aria-hidden="true"

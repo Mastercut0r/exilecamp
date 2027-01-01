@@ -11,6 +11,11 @@ export const EN_MESSAGES: UiMessages = {
     importExport: "Import / Export",
     importOnly: "Import",
     languageLabel: "Language",
+    menuTitle: "Menu",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    moveToTop: "Show at the top",
+    moveToSide: "Collapse to the left",
   },
   navigation: {
     ariaLabel: "Build workspace navigation",
