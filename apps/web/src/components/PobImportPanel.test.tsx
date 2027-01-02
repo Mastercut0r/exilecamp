@@ -80,8 +80,31 @@ function readCode(code: string) {
   click(copy.read);
 }
 
-const waitForPreview = () =>
-  vi.waitFor(() => expect(findDialog()!.textContent).toContain(copy.previewTitle));
+const isReading = () =>
+  [...findDialog()!.querySelectorAll("button")].some(
+    ({ textContent }) => textContent === copy.reading,
+  );
+/**
+ * Waits until the panel has finished reading. That is real work: inflating up to the limit takes
+ * hundreds of steps and the first build loads the tree. A busy machine may need seconds for it, so
+ * only the timeout of the test limits it.
+ */
+async function waitForReading() {
+  // Otherwise this would also pass without reading anything.
+  expect(isReading()).toBe(true);
+  await new Promise<void>((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (isReading()) return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(findDialog()!, { childList: true, subtree: true, characterData: true });
+  });
+}
+async function waitForPreview() {
+  await waitForReading();
+  expect(findDialog()!.textContent).toContain(copy.previewTitle);
+}
 const findChip = (label: string) =>
   findDialog()!.querySelector<HTMLButtonElement>(`button[aria-label^="${label},"]`)!;
 const saved = (): { builds: BuildPlan[]; activeBuildId: string | null } =>
@@ -173,7 +196,8 @@ describe("PobImportPanel", () => {
     ] as const;
     for (const [code, expected] of cases) {
       readCode(code);
-      await vi.waitFor(() => expect(alertText()).toContain(expected));
+      await waitForReading();
+      expect(alertText()).toContain(expected);
       type(findDialog()!.querySelector("textarea")!, "x");
       expect(alertText()).toBe("");
     }
@@ -185,7 +209,8 @@ describe("PobImportPanel", () => {
     readCode(KNIGHT);
     type(findDialog()!.querySelector("textarea")!, "Hello World");
     click(copy.read);
-    await vi.waitFor(() => expect(alertText()).toContain(copy.errors.notACode()));
+    await waitForReading();
+    expect(alertText()).toContain(copy.errors.notACode());
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(findDialog()!.textContent).not.toContain(copy.previewTitle);
   });
