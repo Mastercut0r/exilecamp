@@ -1,4 +1,4 @@
-import { resolveSlotMechanics } from "./combo-graph.js";
+import { resolveViewedSlots, type ChargeView } from "./charge-views.js";
 import { collectEmpoweredSlots, EMPOWERED_ATTACKS } from "./empowered-attacks.js";
 import { MECHANIC_TAGS, type MechanicTag } from "./data-types.js";
 import type {
@@ -136,6 +136,8 @@ export interface BuildTraits {
    */
   readonly traces: ReadonlySet<string>;
   readonly mechanics: ReadonlySet<MechanicTag>;
+  /** See `ViewedSlots`. */
+  readonly unusableCharges: ReadonlySet<MechanicTag>;
   readonly hasDamagingSpell: boolean;
   /** An Elemental Skill with a Limit, e.g. Orb of Storms. */
   readonly hasLimitedElemental: boolean;
@@ -156,14 +158,11 @@ export interface BuildTraits {
 
 const EMPTY_SLOTS: ReadonlyMap<string, BuildTraits> = new Map();
 
-export function collectBuildTraits({
-  buildPlan,
-  catalog,
-}: Pick<AssessPassivesInput, "buildPlan" | "catalog">): BuildTraits {
-  const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
-  const supportsById = new Map(
-    catalog.supports.map((support) => [support.id, support]),
-  );
+export function collectBuildTraits(
+  { buildPlan, catalog }: Pick<AssessPassivesInput, "buildPlan" | "catalog">,
+  view?: ChargeView,
+): BuildTraits {
+  const { slots: resolvedSlots, unusableCharges } = resolveViewedSlots({ buildPlan, catalog }, view);
   const traces = new Set<string>();
   const mechanics = new Set<MechanicTag>();
   const slots = new Map<string, BuildTraits>();
@@ -171,7 +170,7 @@ export function collectBuildTraits({
   const empoweredSlotIds = empowered.size > 0 ? empowered : attacks;
 
   for (const slot of buildPlan.skillSlots) {
-    const resolved = resolveSlotMechanics(slot, skillsById, supportsById);
+    const resolved = resolvedSlots.get(slot.id);
     if (!resolved) continue;
     const slotTraces = new Set<string>();
     const slotMechanics = new Set(
@@ -240,6 +239,7 @@ export function collectBuildTraits({
       hasSkills: true,
       traces: slotTraces,
       mechanics: slotMechanics,
+      unusableCharges,
       hasDamagingSpell,
       hasLimitedElemental,
       hasRepeatableSpell,
@@ -253,6 +253,7 @@ export function collectBuildTraits({
     hasSkills: slots.size > 0,
     traces,
     mechanics,
+    unusableCharges,
     hasDamagingSpell: [...slots.values()].some((s) => s.hasDamagingSpell),
     hasLimitedElemental: [...slots.values()].some((s) => s.hasLimitedElemental),
     hasRepeatableSpell: [...slots.values()].some((s) => s.hasRepeatableSpell),
@@ -378,6 +379,7 @@ export function canUseTopic(topic: PassiveTopic, build: BuildTraits): boolean {
 
   if (group === "mechanic") {
     const mechanic = value as MechanicTag;
+    if (build.unusableCharges.has(mechanic)) return false;
     return (
       mechanics.has(mechanic) ||
       traces.has(value.toLowerCase()) ||

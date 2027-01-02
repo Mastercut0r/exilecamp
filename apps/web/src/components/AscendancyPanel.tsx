@@ -11,6 +11,7 @@ import {
   type AscendancyPick,
   type BuildPlan,
   type PassiveTreeIndex,
+  type ProfilePassive,
   type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
@@ -34,6 +35,7 @@ import {
   type AscendancyNodeView,
   type AscendancyPickOption,
 } from "../state/ascendancy-view";
+import { getChargePlan } from "../state/charge-plan";
 import { useAscendancyChange } from "../state/use-ascendancy-change";
 import { AscendancyChangeNotice } from "./AscendancyChangeNotice";
 import { AscendancyNode, isSupporting, NotableMention } from "./AscendancyNode";
@@ -48,6 +50,8 @@ export interface AscendancyPanelProps {
   readonly tree: PassiveTreeIndex;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
+  /** See `ComboCatalog.passives`. */
+  readonly passives: readonly ProfilePassive[];
   readonly skillNameBySlotId: ReadonlyMap<string, string>;
   readonly locale: SupportedLocale;
   readonly onUpdateBuild: (update: (build: BuildPlan) => BuildPlan) => void;
@@ -66,6 +70,7 @@ export function AscendancyPanel({
   tree,
   skills,
   supports,
+  passives,
   skillNameBySlotId,
   locale,
   onUpdateBuild,
@@ -82,13 +87,14 @@ export function AscendancyPanel({
   );
   const chosen = names.find((name) => name === meta.ascendancyName);
 
-  // Planned points do not influence the rating.
+  const chargePlan = getChargePlan(build, passives);
+  // Apart from `chargePlan`, planned points do not influence the rating.
   const nodesByName = useMemo(
     () =>
       new Map(
         names.map((name) => [
           name,
-          listAscendancyNodes({ tree, buildPlan: build, catalog: { skills, supports } }, name),
+          listAscendancyNodes({ tree, buildPlan: build, catalog: { skills, supports, passives } }, name),
         ]),
       ),
     [
@@ -96,6 +102,8 @@ export function AscendancyPanel({
       tree,
       skills,
       supports,
+      passives,
+      chargePlan,
       skillSlots,
       focusTags,
       profilePriorities,

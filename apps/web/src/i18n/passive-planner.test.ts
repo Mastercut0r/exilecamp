@@ -6,6 +6,7 @@ import {
   type PassiveFitReason,
 } from "@poe2-planner/domain";
 import { describe, expect, it } from "vitest";
+import { POE2_PASSIVES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
@@ -39,6 +40,16 @@ describe("passive planner texts", () => {
       expect(en, code).toBeTruthy();
       expect(de, code).not.toBe(en);
     }
+  });
+
+  it("names the keystone that takes the charges away", () => {
+    const reason: PassiveFitReason = {
+      code: "verdict.chargesTaken",
+      params: { topics: "mechanic.FrenzyCharge", passive: "Conduit", passiveDe: "Leitung" },
+    };
+    const [de, en] = LOCALES.map((locale) => describeReason(reason, { locale, skillNames: [] }));
+    expect(de).toMatch(/^Setzt auf Raserei-Ladung.* Mit Leitung bekommst du keine davon\.$/);
+    expect(en).toMatch(/^Builds on Frenzy Charge.* You gain none of them with Conduit\.$/);
   });
 
   it("names the skills that a passive only helps at times", () => {
@@ -182,12 +193,14 @@ describe("passive planner texts", () => {
     const tree = buildPassiveTreeIndex(POE2_TREE);
     const seen = new Set<string>();
     const checkedReasons = new Set<string>();
-    const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+    const catalog = { skills: POE2_SKILLS, supports: POE2_SUPPORTS, passives: POE2_PASSIVES };
+    const conduit = { ...REFERENCE_BOW_BUILD.meta, importedNodeIds: [33979] };
     for (const build of [
       REFERENCE_WOLF_BUILD,
       REFERENCE_BOW_BUILD,
       { ...REFERENCE_WOLF_BUILD, focusTags: [] },
       { ...REFERENCE_WOLF_BUILD, skillSlots: [] },
+      { ...REFERENCE_BOW_BUILD, meta: conduit },
     ]) {
       const { fits, survival } = discoverPassives(tree, build, catalog);
       const getVerdict = createPassiveVerdicts({

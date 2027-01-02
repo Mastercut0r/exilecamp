@@ -16,7 +16,8 @@ export interface ComboCatalog {
   readonly supports: readonly SupportDefinition[];
   /**
    * Passives that generate resources or change charges (`selectProfilePassives`). Without them,
-   * resources from the allocated tree and the ascendancy are unknown and their needs stay open.
+   * resources from the allocated tree and the ascendancy are unknown and their needs stay open,
+   * and passives are rated as if "Conduit" and "Resonance" were not allocated.
    */
   readonly passives?: readonly ProfilePassive[];
 }

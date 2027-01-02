@@ -1,5 +1,12 @@
 import type { BuildPlan, BuildSkillSlot } from "./build-plan-types.js";
-import { analyzeMacroCombos, resolveSlotMechanics } from "./combo-graph.js";
+import { getGainedMechanics, NO_CHARGE_CHANGES } from "./charge-gains.js";
+import {
+  createChargeViews,
+  getChargeView,
+  resolveViewedSlots,
+  type ChargeView,
+} from "./charge-views.js";
+import { analyzeMacroCombos } from "./combo-graph.js";
 import type { ComboCatalog } from "./combo-types.js";
 import type {
   GeneratedTreeDataset,
@@ -8,7 +15,6 @@ import type {
   PassiveStatEffect,
   SecondarySkillDefinition,
   SkillDefinition,
-  SupportDefinition,
 } from "./data-types.js";
 import { resolveBuildProfilePriorities } from "./focus-tags.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
@@ -123,6 +129,7 @@ export const PASSIVE_REASON_CODES = [
   "verdict.noGoals",
   "verdict.wouldSupportPillar",
   "verdict.needsMechanic",
+  "verdict.chargesTaken",
   "verdict.dependsOn",
   "verdict.unusedDamage",
   "verdict.unusedMechanics",
@@ -753,6 +760,7 @@ export function buildSlotProfiles(
   catalog: ComboCatalog,
   /** Only `context` needs it, to interpret stat lines. */
   tree: PassiveTreeIndex | undefined,
+  view?: ChargeView,
 ): {
   readonly slots: readonly ResolvedSlotProfile[];
   readonly context: BuildConditionContext;
@@ -761,10 +769,7 @@ export function buildSlotProfiles(
   for (const s of catalog.skills) {
     skillsById.set(s.id, s);
   }
-  const supportsById = new Map<string, SupportDefinition>();
-  for (const sup of catalog.supports) {
-    supportsById.set(sup.id, sup);
-  }
+  const { slots: viewedSlots } = resolveViewedSlots({ buildPlan, catalog }, view);
 
   const slots: ResolvedSlotProfile[] = [];
   const allForms = new Set<string>();
@@ -784,11 +789,7 @@ export function buildSlotProfiles(
 
     const typesLower = normalizeLowerSet(skill.skillTypes);
     const tagsLower = normalizeLowerSet(skill.tags);
-    const resolvedMechanics = resolveSlotMechanics(
-      slot,
-      skillsById,
-      supportsById,
-    );
+    const resolvedMechanics = viewedSlots.get(slot.id);
 
     const produces = new Set<MechanicTag>();
     const consumes = new Set<MechanicTag>();
@@ -921,7 +922,7 @@ export function buildSlotProfiles(
     });
   }
 
-  const traits = collectBuildTraits({ buildPlan, catalog });
+  const traits = collectBuildTraits({ buildPlan, catalog }, view);
   const context: BuildConditionContext = {
     statEffects: tree?.dataset.statEffects,
     className: buildPlan.meta.className,
@@ -2558,9 +2559,18 @@ export function* assessPassivesInSteps(
   input: AssessPassivesInput,
 ): Steps<AssessPassivesResult> {
   const { tree, buildPlan, catalog } = input;
-  const { slots, context } = buildSlotProfiles(buildPlan, catalog, tree);
-  const traits = collectBuildTraits(input);
-  const curatedBuild: CuratedBuild = { traits, slots, focusTags: buildPlan.focusTags };
+  const getBuild = createChargeViews(input, (view) => {
+    const profiles = buildSlotProfiles(buildPlan, catalog, tree, view);
+    const traits = collectBuildTraits(input, view);
+    const curatedBuild: CuratedBuild = {
+      traits,
+      slots: profiles.slots,
+      focusTags: buildPlan.focusTags,
+    };
+    return { ...profiles, traits, curatedBuild };
+  });
+  // Weights and order are the same for every passive.
+  const { slots } = getBuild({ stats: [] });
   const slotById = new Map<string, ResolvedSlotProfile>(
     slots.map((s) => [s.slot.id, s]),
   );
@@ -2608,6 +2618,10 @@ export function* assessPassivesInSteps(
     yield;
 
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
+    const { slots: viewedSlots, context, traits, curatedBuild } = getBuild(node);
+    // The combos know the charges you gain, a source names the one from before the swap.
+    const comboGains =
+      getChargeView(node) === "source" ? macroCombos.chargeGains : NO_CHARGE_CHANGES;
     const unlockCond = evaluateNodeUnlockCondition(node, context);
 
     const effectiveLines = parsePassiveStatLines(node.stats, context);
@@ -2682,19 +2696,15 @@ export function* assessPassivesInSteps(
           ? situationalSlotBenefitCounts
           : metSlotBenefitCounts;
 
-      for (const slotProfile of slots) {
+      for (const slotProfile of viewedSlots) {
         let bestRole: "direct" | "enables" | "payoff" | undefined;
         for (const effect of line.offensiveEffects) {
           const role = matchLineEffectToSlot(line, effect, slotProfile, traits);
           if (!role || !reaches(line, slotProfile)) continue;
 
-          if (
-            effect.kind === "mechanic" &&
-            effect.mechanic &&
-            !effect.isGroupMember &&
-            comboByMechanic.has(effect.mechanic)
-          ) {
-            targetComboSet.add(effect.mechanic);
+          if (effect.kind === "mechanic" && effect.mechanic && !effect.isGroupMember) {
+            const [mechanic] = getGainedMechanics([effect.mechanic], comboGains);
+            if (mechanic && comboByMechanic.has(mechanic)) targetComboSet.add(mechanic);
           }
 
           // Prefer enables/payoff over direct when a single stat line matches both

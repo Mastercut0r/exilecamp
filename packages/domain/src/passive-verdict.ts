@@ -1,10 +1,12 @@
+import { getGainedMechanics, hasChargeChanges, type ChargeGains } from "./charge-gains.js";
+import { createChargeViews, getChargeGains, getChargeView } from "./charge-views.js";
 import {
   explainByEntry,
   findCuratedPassive,
   rateMainTreePassive,
   type CuratedBuild,
 } from "./curated-passives.js";
-import type { PassiveNode } from "./data-types.js";
+import type { MechanicTag, PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import {
   buildSlotProfiles,
@@ -675,6 +677,49 @@ function nameLastingDefence(
   };
 }
 
+const getMechanics = (topics: readonly string[]): MechanicTag[] =>
+  topics.map((topic) => topic.slice(topic.indexOf(".") + 1)).filter(isMechanicTag);
+
+/**
+ * "None of your skills is built for it" is wrong if only "Conduit" or "Resonance" takes the charges
+ * away. The reasons then name the keystone.
+ */
+export function explainTakenCharges(
+  verdict: PassiveVerdict,
+  gains: ChargeGains,
+  /** Without the keystones. */
+  named: BuildTraits,
+): PassiveVerdict {
+  const reasons = verdict.reasons.flatMap((reason): PassiveFitReason[] => {
+    const { code, params } = reason;
+    if (code !== "verdict.needsMechanic" && code !== "verdict.unusedMechanics") return [reason];
+    const topics = (params.topics ?? "").split(",");
+    const taken = topics.filter((topic) =>
+      getMechanics([topic]).some(
+        (mechanic) => named.mechanics.has(mechanic) && mechanic.endsWith("Charge"),
+      ),
+    );
+    const [charge] = getMechanics(taken);
+    const keystone = charge && (gains.toAllies ?? gains.swaps.get(charge)?.passive);
+    if (!keystone) return [reason];
+    // One of several that would do is enough, so the others say nothing.
+    const others =
+      code === "verdict.needsMechanic" ? [] : topics.filter((topic) => !taken.includes(topic));
+    return [
+      {
+        code: "verdict.chargesTaken",
+        params: {
+          topics: taken.join(),
+          passive: keystone.localizedName?.en ?? keystone.name,
+          passiveDe: keystone.localizedName?.de ?? keystone.name,
+        },
+      },
+      ...(others.length > 0 ? [{ code, params: { topics: others.join() } }] : []),
+    ];
+  });
+  return { ...verdict, reasons };
+}
+
 /**
  * Joins both ratings into one verdict with reasons. Nodes are judged on demand and only once.
  * `undefined` for anything but notables and keystones of the main tree.
@@ -682,14 +727,24 @@ function nameLastingDefence(
 export function createPassiveVerdicts(
   input: PassiveVerdictInput,
 ): (nodeId: number) => PassiveVerdict | undefined {
-  const { context, slots } = buildSlotProfiles(input.buildPlan, input.catalog, input.tree);
-  const build = collectBuildTraits(input);
-  const curatedBuild: CuratedBuild = {
-    traits: build,
-    slots,
-    focusTags: input.buildPlan.focusTags,
-  };
+  const getBuild = createChargeViews(input, (view) => {
+    const { context, slots } = buildSlotProfiles(
+      input.buildPlan,
+      input.catalog,
+      input.tree,
+      view,
+    );
+    const build = collectBuildTraits(input, view);
+    const curatedBuild: CuratedBuild = {
+      traits: build,
+      slots,
+      focusTags: input.buildPlan.focusTags,
+    };
+    return { context, build, curatedBuild };
+  });
+  const chargeGains = getChargeGains(input);
   const judge = (node: PassiveNode, offense: PassiveFit, survival: SurvivalFit) => {
+    const { context, build, curatedBuild } = getBuild(node);
     const entry = findCuratedPassive(input.tree.dataset, node.id, node.name);
     if (entry && !entry.keepsRating) {
       return rateMainTreePassive(
@@ -706,6 +761,21 @@ export function createPassiveVerdicts(
     const verdict = assessNode(node, offense, survival, input, context, build);
     return entry ? explainByEntry(verdict) : verdict;
   };
+  let named: BuildTraits | undefined;
+  /** In the words of the charges that you really gain. */
+  const nameRealCharges = (verdict: PassiveVerdict, node: PassiveNode): PassiveVerdict => {
+    if (!hasChargeChanges(chargeGains)) return verdict;
+    named ??= collectBuildTraits(input, "named");
+    const explained = explainTakenCharges(verdict, chargeGains, named);
+    if (getChargeView(node) !== "source") return explained;
+    const topics = explained.gains.topics.flatMap((topic): PassiveTopic[] => {
+      const mechanics = getMechanics([topic]);
+      return mechanics.length > 0
+        ? getGainedMechanics(mechanics, chargeGains).map((m): PassiveTopic => `mechanic.${m}`)
+        : [topic];
+    });
+    return { ...explained, gains: { ...explained.gains, topics } };
+  };
   const cache = new Map<number, PassiveVerdict>();
   return (nodeId) => {
     const cached = cache.get(nodeId);
@@ -714,11 +784,8 @@ export function createPassiveVerdicts(
     const offense = input.fits.get(nodeId);
     const survival = input.survival.get(nodeId);
     if (!node || !offense || !survival) return undefined;
-    const own = judge(
-      resolvePassiveNodeForClass(node, input.buildPlan.meta.className),
-      offense,
-      survival,
-    );
+    const resolved = resolvePassiveNodeForClass(node, input.buildPlan.meta.className);
+    const own = nameRealCharges(judge(resolved, offense, survival), resolved);
     const verdict = input.isAscendancy ? own : nameLastingDefence(own, offense, survival);
     cache.set(nodeId, verdict);
     return verdict;

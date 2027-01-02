@@ -83,7 +83,11 @@ import {
   type RememberedSupportSlotsByBuildId,
 } from "./storage/build-storage";
 
-const SUPPORT_CATALOG = { skills: POE2_SKILLS, supports: POE2_SUPPORTS };
+const SUPPORT_CATALOG = {
+  skills: POE2_SKILLS,
+  supports: POE2_SUPPORTS,
+  passives: POE2_PASSIVES,
+};
 
 const DevUiKitShowcase = import.meta.env.DEV
   ? lazy(() =>
@@ -813,6 +817,7 @@ function PlannerApp({
                 build={activeBuild}
                 skills={POE2_SKILLS}
                 supports={POE2_SUPPORTS}
+                passives={POE2_PASSIVES}
                 locale={locale}
                 onMark={(nodeId, priority) =>
                   updateActiveBuild((current) =>
