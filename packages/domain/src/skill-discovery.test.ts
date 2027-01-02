@@ -793,3 +793,191 @@ describe("search by the names of mechanics (#409)", () => {
     }
   });
 });
+
+describe("Build-context skill picker ranking (#448)", () => {
+  const wolfFocusTags = [
+    "Shapeshift",
+    "Physical",
+    "Cold",
+    "Freeze",
+    "Wolf",
+    "Armour",
+    "Melee",
+    "Energy Shield",
+    "Life",
+  ];
+
+  const wolfBuildSkillIds = new Set([
+    "LunarAssault",
+    "WolfShred",
+    "WolfPounce",
+    "WolfLunarBlessing",
+    "HeraldOfIce",
+  ]);
+
+  it("ranks direct compatible Spirit buffs above Crossbow, Spell-Meta, Remnant, and In-Build skills for a Wolf build", () => {
+    const results = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      subformId: "spiritReserved",
+      damageType: "cold",
+      focusTags: wolfFocusTags,
+      existingSkillIds: wolfBuildSkillIds,
+    });
+
+    const names = results.map((entry) => entry.skill.name);
+    const byName = (name: string) =>
+      results.find((entry) => entry.skill.name === name)!;
+
+    // All 10 Cold Spirit Reservation skills stay selectable (no lockout)
+    expect(names).toContain("Shard Scavenger");
+    expect(names).toContain("Herald of Ice");
+    expect(names).toContain("Arctic Armour");
+
+    // Arctic Armour leads as a direct Cold defensive buff
+    expect(names[0]).toBe("Arctic Armour");
+    expect(byName("Arctic Armour").isProfileMatch).toBe(true);
+
+    // Foreign weapon (Crossbow), Spell-Meta triggers, and Remnant consumer without Remnants
+    // lose Matches Profile and rank below Arctic Armour
+    for (const unsuitable of [
+      "Shard Scavenger",
+      "Cast on Elemental Ailment",
+      "Elemental Invocation",
+      "Explosive Transmutation",
+      "Skeletal Frost Mage",
+    ]) {
+      expect(byName(unsuitable).isProfileMatch, unsuitable).toBe(false);
+      expect(names.indexOf("Arctic Armour"), unsuitable).toBeLessThan(
+        names.indexOf(unsuitable),
+      );
+    }
+
+    // Already-in-build Herald of Ice sorts to the very bottom without Matches Profile
+    expect(names[names.length - 1]).toBe("Herald of Ice");
+    expect(byName("Herald of Ice").isProfileMatch).toBe(false);
+  });
+
+  it("keeps Crossbow, Spell-Meta, Remnant, and weapon-swap skills matched when the build supports them", () => {
+    const permafrost = allSkills.find((s) => s.name === "Permafrost Bolts")!;
+    const crossbowResults = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      subformId: "spiritReserved",
+      damageType: "cold",
+      focusTags: ["Crossbow", "Ranged", "Cold", "Freeze"],
+      existingSkillIds: [permafrost.id],
+    });
+    const shardInCrossbow = crossbowResults.find(
+      (entry) => entry.skill.name === "Shard Scavenger",
+    )!;
+    expect(shardInCrossbow.isProfileMatch).toBe(true);
+    expect(
+      crossbowResults.slice(0, 2).map((entry) => entry.skill.name),
+    ).toContain("Shard Scavenger");
+
+    // In All Spirit & Persistent Buffs + Cold on a Cold/Physical Wolf build (no Fire/Ignite),
+    // Frostflame (consumes Ignite) loses Matches Profile and ranks below Arctic Armour.
+    const allColdSpiritForWolf = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      damageType: "cold",
+      focusTags: wolfFocusTags,
+      existingSkillIds: wolfBuildSkillIds,
+    });
+    const frostflame = allColdSpiritForWolf.find(
+      (entry) => entry.skill.name === "Frostflame",
+    )!;
+    expect(frostflame.isProfileMatch).toBe(false);
+    expect(
+      allColdSpiritForWolf.findIndex((entry) => entry.skill.name === "Arctic Armour"),
+    ).toBeLessThan(
+      allColdSpiritForWolf.findIndex((entry) => entry.skill.name === "Frostflame"),
+    );
+
+    const frostbolt = allSkills.find((s) => s.name === "Frostbolt")!;
+    const spellResults = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      subformId: "spiritReserved",
+      damageType: "cold",
+      focusTags: ["Spell", "Cold", "Freeze"],
+      existingSkillIds: [frostbolt.id],
+    });
+    const castOnAilment = spellResults.find(
+      (entry) => entry.skill.name === "Cast on Elemental Ailment",
+    )!;
+    const elementalInvocation = spellResults.find(
+      (entry) => entry.skill.name === "Elemental Invocation",
+    )!;
+    expect(castOnAilment.isProfileMatch).toBe(true);
+    expect(elementalInvocation.isProfileMatch).toBe(true);
+    expect(
+      spellResults
+        .slice(0, 3)
+        .map((entry) => entry.skill.name),
+    ).toContain("Cast on Elemental Ailment");
+
+    const siphonElements = allSkills.find((s) => s.name === "Siphon Elements")!;
+    const remnantResults = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      subformId: "spiritReserved",
+      damageType: "cold",
+      focusTags: ["Cold", "Physical"],
+      existingSkillIds: [siphonElements.id],
+    });
+    const explosiveTransmutation = remnantResults.find(
+      (entry) => entry.skill.name === "Explosive Transmutation",
+    )!;
+    expect(explosiveTransmutation.isProfileMatch).toBe(true);
+
+    // Weapon-swap build holding both Talisman and Crossbow keeps Crossbow skills compatible
+    const swapResults = filterAndRankSkills(allSkills, {
+      archetypeId: "spiritBuffs",
+      subformId: "spiritReserved",
+      damageType: "cold",
+      focusTags: ["Shapeshift", "Cold", "Freeze"],
+      existingSkillIds: ["LunarAssault", permafrost.id],
+    });
+    expect(
+      swapResults.find((entry) => entry.skill.name === "Shard Scavenger")
+        ?.isProfileMatch,
+    ).toBe(true);
+  });
+
+  it("respects broad weapon groups (Any Martial Weapon vs Any non-Talisman Melee Martial Weapon)", () => {
+    const talismanSkill = createSkillFixture({
+      id: "TalismanBase",
+      name: "Talisman Base",
+      weaponRequirements: ["Talisman"],
+      tags: ["attack", "cold"],
+      skillTypes: ["Attack"],
+    });
+    const martialSkill = createSkillFixture({
+      id: "AnyMartialCandidate",
+      name: "Any Martial Candidate",
+      weaponRequirements: ["Any Martial Weapon"],
+      tags: ["attack", "cold"],
+      skillTypes: ["Attack"],
+    });
+    const nonTalismanSkill = createSkillFixture({
+      id: "NonTalismanCandidate",
+      name: "Non-Talisman Candidate",
+      weaponRequirements: ["Any non-Talisman Melee Martial Weapon"],
+      tags: ["attack", "cold"],
+      skillTypes: ["Attack"],
+    });
+
+    const ranked = filterAndRankSkills(
+      [talismanSkill, martialSkill, nonTalismanSkill],
+      {
+        focusTags: ["Cold"],
+        existingSkillIds: [talismanSkill.id],
+      },
+    );
+    expect(ranked.map((entry) => entry.skill.id)).toEqual([
+      "AnyMartialCandidate",
+      "NonTalismanCandidate",
+      "TalismanBase",
+    ]);
+    expect(ranked[0]?.isProfileMatch).toBe(true);
+    expect(ranked[1]?.isProfileMatch).toBe(false);
+    expect(ranked[2]?.isProfileMatch).toBe(false);
+  });
+});
