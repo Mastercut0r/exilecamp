@@ -13,6 +13,8 @@ const WRONG_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[
   { term: "Gefährte", pattern: /begleiter/i },
   { term: "Festsetzen", pattern: /festnagel|festgenagel|\bnagel\w*\b.*\bfest\b/i },
   { term: "Lähmen", pattern: /behinder/i },
+  // Case-sensitive, so that ids such as `ManaFlaskCharges` do not count.
+  { term: "Fläschchen", pattern: /(?:Lebens|Mana)-?flas(?:k|che)|Flask-[A-ZÄÖÜ]/ },
 ];
 
 /** The same for German texts that keep the English name. */
@@ -20,6 +22,9 @@ const ENGLISH_TERMS: readonly { readonly term: string; readonly pattern: RegExp 
   { term: "Rausch", pattern: /\brage\b/i },
   { term: "Ladung", pattern: /\b(?:power|frenzy|endurance)[- ,]/i },
   { term: "Phiole", pattern: /\bcharms?\b/i },
+  { term: "Fläschchen", pattern: /flask|flasche/i },
+  // Flasks and Charms have "Füllungen". "Ladungen" are Power, Frenzy and Endurance Charges.
+  { term: "Füllung", pattern: /(?:fläschchen|phiole)[^.]*ladung|ladung[^.]*(?:fläschchen|phiole)/i },
   { term: "Gefährte", pattern: /\bcompanions?\b/i },
   { term: "Götze", pattern: /\bidole?[ns]?\b/i },
   { term: "Wille", pattern: /\bspirits?\b/i },
@@ -75,7 +80,7 @@ function findLines(
   );
 }
 
-describe("German terms match the game (#380, #400, #419, #424)", () => {
+describe("German terms match the game (#380, #400, #419, #424, #436)", () => {
   const sourceFiles = [
     ...listSourceFiles("apps/web/src"),
     ...listSourceFiles("packages/domain/src"),
