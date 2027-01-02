@@ -576,11 +576,29 @@ describe("support-explorer domain engine (S4.1)", () => {
 
     expect(aeActive).toBeDefined();
     expect(aeInactive).toBeDefined();
-    expect(aeActive!.categories).toContain("recommended");
+    // Without an actual Armour Break source on Bear Slam (or in the build),
+    // Armour Explosion still ranks higher with the ArmourBreak profile focus
+    // than without it, but stays out of Recommended (#447).
+    expect(aeActive!.categories).not.toContain("recommended");
     expect(aeActive!.matchedFocusTags).toContain("ArmourBreak");
     expect(aeActive!.recommendationScore).toBeGreaterThan(
       aeInactive!.recommendationScore + 30,
     );
+
+    // Once the skill itself can break armour, Armour Explosion qualifies for Recommended.
+    const withOwnArmourBreak = exploreCompatibleSupports(
+      { ...bearSlam, produces: [...bearSlam.produces, "ArmourBreak"] },
+      "clear",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: ["Shapeshift", "Bear", "Physical", "ArmourBreak"],
+      },
+    );
+    const aeProven = withOwnArmourBreak.groups.find(
+      (group) => group.gemFamily === "Armour Explosion",
+    );
+    expect(aeProven?.categories).toContain("recommended");
   });
 
   it("treats isCurated only as a gentle tie-breaker and does not force curated supports ahead in category tabs (#38)", () => {
@@ -3779,5 +3797,94 @@ describe("delta-based ailment conflicts and context-dependent scoring for Elemen
       findSupportVariant(heraldOfIce, "payoff", "ElementalFocusSupport")
         .variant.effectCondition?.kind,
     ).toBe("heraldConvertedAttackPart");
+  });
+
+  it("never recommends supports with unproven self-triggers or unmet target states, and opens Recommended cards on the qualifying stage (#447)", () => {
+    const lunarBlessing = requireSkill((skill) => skill.id === "WolfLunarBlessing");
+
+    // 1. Even with matching focus tags and external ArmourBreak in the build,
+    //    Armour Explosion (Stage I, requires Moonbeam itself to break armour) is
+    //    excluded from Recommended, while Armour Implosion (Stage II, consumes
+    //    already-broken armour) can qualify — and the Recommended card opens on
+    //    Armour Implosion rather than Stage I.
+    const setupWithArmourBreak = exploreCompatibleSupports(
+      lunarBlessing,
+      "setup",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: ["ArmourBreak", "Fire", "Area"],
+        buildProducedMechanics: ["ArmourBreak"],
+      },
+    );
+    const aeInRecommended = setupWithArmourBreak.groupsByCategory.recommended.find(
+      (group) => group.gemFamily === "Armour Explosion",
+    );
+    expect(aeInRecommended).toBeDefined();
+    expect(aeInRecommended!.matchedSupportIds).toEqual(["ArmourImplosionSupport"]);
+    expect(aeInRecommended!.previewSupportId).toBe("ArmourImplosionSupport");
+
+    // Without external ArmourBreak in the build, neither stage is recommended.
+    const setupWithoutArmourBreak = exploreCompatibleSupports(
+      lunarBlessing,
+      "setup",
+      SUPPORTS_DATA.supports,
+      {
+        lineage: "exclude",
+        focusTags: ["ArmourBreak", "Fire", "Area"],
+      },
+    );
+    expect(
+      setupWithoutArmourBreak.groupsByCategory.recommended.some(
+        (group) => group.gemFamily === "Armour Explosion",
+      ),
+    ).toBe(false);
+
+    // 2. Catalog invariant: across representative skills and roles, no variant
+    //    that only qualified via score ever enters Recommended while carrying
+    //    unprovenSelfTriggerMechanic or unmetTargetStateMechanic.
+    const sampleSkills = [
+      lunarBlessing,
+      requireSkill((skill) => skill.name === "Fireball"),
+      requireSkill((skill) => skill.name === "Armour Breaker"),
+      requireSkill((skill) => skill.name === "Boneshatter"),
+      requireSkill((skill) => skill.name === "Maul"),
+      requireSkill((skill) => skill.name === "Earthrend"),
+    ];
+    for (const skill of sampleSkills) {
+      for (const role of ["clear", "setup", "utility"] as const) {
+        const result = exploreCompatibleSupports(
+          skill,
+          role,
+          SUPPORTS_DATA.supports,
+          {
+            lineage: "exclude",
+            focusTags: ["ArmourBreak", "Freeze", "Shock", "Ignite", "Fire", "Cold", "Area"],
+          },
+        );
+        for (const group of result.groupsByCategory.recommended) {
+          for (const supportId of group.matchedSupportIds) {
+            const variant = group.variants.find(
+              (entry) => entry.support.id === supportId,
+            )!;
+            const badReasons = variant.rankingReasons.filter(
+              (reason) =>
+                reason.code === "unprovenSelfTriggerMechanic" ||
+                reason.code === "unmetTargetStateMechanic",
+            );
+            expect(
+              badReasons,
+              `${skill.name}[${role}] -> ${variant.support.id}`,
+            ).toEqual([]);
+          }
+          const shownStageId =
+            group.previewSupportId ?? group.defaultSelectedSupportId;
+          expect(
+            group.matchedSupportIds,
+            `${skill.name}[${role}] -> ${group.gemFamily}`,
+          ).toContain(shownStageId);
+        }
+      }
+    }
   });
 });

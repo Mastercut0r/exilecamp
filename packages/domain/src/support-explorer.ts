@@ -2361,6 +2361,15 @@ function scoreSupportForTarget(
         return false;
       }
     }
+    for (const requiredState of signals.targetStateMechanics) {
+      if (requiredState === mechanic) continue;
+      if (
+        !target.selfProduces.has(requiredState) &&
+        !ctx.externalBuildProducers.has(requiredState)
+      ) {
+        return false;
+      }
+    }
     return true;
   });
   if (fillsMissingMechanics.length > 0) {
@@ -3478,10 +3487,15 @@ function scoreSupportForContext(
     : undefined;
   const cardDisplay = evaluateSupportCardDisplay({
     support,
-    // Reasons describe the main skill, so they would be wrong on the card of a
-    // support that only affects a secondary skill.
+    // For supports that only affect a secondary skill (e.g. Moonbeam on Lunar
+    // Blessing), keep only reasons targeting that secondary skill so main-skill
+    // fallback reasons never leak onto the card.
     rankingReasons:
-      supportTargets.scope === "secondaryOnly" ? [] : fallback.rankingReasons,
+      supportTargets.scope === "secondaryOnly"
+        ? fallback.rankingReasons.filter(
+            (reason) => reason.target.targetKind === "secondary",
+          )
+        : fallback.rankingReasons,
     ...(effectCondition ? { effectCondition } : {}),
     signals,
     ...pickPassiveConflict(passiveConflicts),
@@ -3579,6 +3593,16 @@ function isPersistentBuff(skill: SkillDefinition): boolean {
   return skill.skillTypes.includes("Persistent") && skill.skillTypes.includes("Buff");
 }
 
+function hasUnprovenRecommendationCondition(
+  reasons: readonly SupportRankingReason[],
+): boolean {
+  return reasons.some(
+    (reason) =>
+      reason.code === "unprovenSelfTriggerMechanic" ||
+      reason.code === "unmetTargetStateMechanic",
+  );
+}
+
 /**
  * Many buffs only have supports without a comparable number, or none at all that
  * improve the skill. The best families are recommended there, too.
@@ -3591,7 +3615,11 @@ function getBuffRecommendedThreshold(
       Math.max(
         0,
         ...results
-          .filter(({ hasBlockingConflict }) => !hasBlockingConflict)
+          .filter(
+            ({ hasBlockingConflict, rankingReasons }) =>
+              !hasBlockingConflict &&
+              !hasUnprovenRecommendationCondition(rankingReasons),
+          )
           .map(({ score }) => score),
       ),
     )
@@ -3938,9 +3966,12 @@ export function exploreCompatibleSupports(
 
     const evaluatedVariants: EvaluatedVariant[] = rawEvaluated.map((item) => {
       const variantCategories: SupportExplorerCategory[] = [];
+      const hasUnprovenCondition = hasUnprovenRecommendationCondition(
+        item.explored.rankingReasons,
+      );
       if (
         !item.hasBlockingConflict &&
-        (item.score >= recommendedThreshold ||
+        ((item.score >= recommendedThreshold && !hasUnprovenCondition) ||
           item.fillsMissingMechanics.length > 0)
       ) {
         variantCategories.push("recommended");
@@ -4051,6 +4082,7 @@ export function exploreCompatibleSupports(
     const buildGroupForMatchingVariants = (
       scopedMatchingVariants: readonly EvaluatedVariant[],
       restrictToCategories?: readonly SupportExplorerCategory[],
+      activeCategory?: SupportExplorerCategory,
     ): ExploredSupportGroup => {
       // Only qualifying variants contribute to family rank, reasons, focus matches,
       // and combo gap coverage; filtered-out stages never leak into the family summary.
@@ -4110,6 +4142,20 @@ export function exploreCompatibleSupports(
           : undefined;
         previewSupportId =
           socketedMatch?.supportId ?? scopedMatchingVariants[0]!.supportId;
+      } else if (
+        previewSupportId === undefined &&
+        activeCategory === "recommended" &&
+        !scopedMatchingVariants.some(
+          (variant) => variant.supportId === defaultSelectedSupportId,
+        )
+      ) {
+        const socketedMatch = group.socketedSupportId
+          ? scopedMatchingVariants.find(
+              (variant) => variant.supportId === group.socketedSupportId,
+            )
+          : undefined;
+        previewSupportId =
+          socketedMatch?.supportId ?? rankingVariant.supportId;
       }
 
       const representativeVariant =
@@ -4160,6 +4206,7 @@ export function exploreCompatibleSupports(
         buildGroupForMatchingVariants(
           categoryMatchingVariants,
           allScopeGroup.categories,
+          category,
         ),
       );
     }

@@ -187,12 +187,14 @@ describe("conflicts with the tree (#288)", () => {
 
   it("names the skill that could freeze if it is a secondary one", () => {
     const { cardDisplay } = setup([FREEZE]).find("Elemental Focus");
-    expect(cardDisplay!.passiveConflict).toMatchObject({
+    expect(cardDisplay!.rankingReason).toMatchObject({
       kind: "openCondition",
       code: "supportBlocksUncertainTargetAilment",
       mechanic: "Freeze",
       target: { targetKind: "secondary" },
     });
+    expect(cardDisplay!.rankingReason!.passiveNotables?.map(({ en }) => en)).toEqual([FREEZE]);
+    expect(cardDisplay).not.toHaveProperty("passiveConflict");
   });
 
   it.each(["HeraldOfIce", "WolfShred"])("does not warn for %s, which cannot freeze", (skillId) => {

@@ -25,6 +25,7 @@ const TESTED_FAMILIES = new Set([
   "Mastery",
   "Prolonged Duration",
   "Elemental Penetration",
+  "Armour Explosion",
 ]);
 const TESTED_SUPPORTS = POE2_SUPPORTS.filter(({ gemFamily }) =>
   TESTED_FAMILIES.has(gemFamily),
@@ -116,5 +117,18 @@ describe("supports through secondary skills in the workbench (#230)", () => {
     search("Cold Attunement");
     expect(card("Cold Attunement")).not.toBeNull();
     expect(scopeText("Cold Attunement")).toBeUndefined();
+  });
+
+  it("shows the unproven self-trigger warning for Armour Explosion on Lunar Blessing's Moonbeam (#447)", () => {
+    renderWorkbench("WolfLunarBlessing", "de");
+    search("Rüstungsexplosion");
+    expect(scopeText("Armour Explosion")).toContain(
+      "Wirkt nur auf Mondstrahl, nicht auf Mondsegen selbst",
+    );
+    const reasonText = card("Armour Explosion").querySelector(
+      '[data-testid="support-ranking-reason"]',
+    )?.textContent;
+    expect(reasonText).toContain("Mondstrahl");
+    expect(reasonText).toContain("Rüstung selbst vollständig brechen");
   });
 });
