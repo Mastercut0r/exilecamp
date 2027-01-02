@@ -13,6 +13,7 @@ const WRONG_TERMS: readonly { readonly term: string; readonly pattern: RegExp }[
   { term: "Gefährte", pattern: /begleiter/i },
   { term: "Festsetzen", pattern: /festnagel|festgenagel|\bnagel\w*\b.*\bfest\b/i },
   { term: "Lähmen", pattern: /behinder/i },
+  { term: "Hieb", pattern: /schmetterschl/i },
   // Case-sensitive, so that ids such as `ManaFlaskCharges` do not count.
   { term: "Fläschchen", pattern: /(?:Lebens|Mana)-?flas(?:k|che)|Flask-[A-ZÄÖÜ]/ },
 ];
@@ -30,6 +31,7 @@ const ENGLISH_TERMS: readonly { readonly term: string; readonly pattern: RegExp 
   { term: "Wille", pattern: /\bspirits?\b/i },
   { term: "Anfälligkeit", pattern: /\bexposures?\b/i },
   { term: "Festsetzen", pattern: /\bpin(?:ned|ning|s)?\b/i },
+  { term: "Lindwurm", pattern: /\bwyvern/i },
   { term: "Lähmen", pattern: /\bhinder(?:ed|ing|s)?\b/i },
 ];
 
@@ -80,7 +82,7 @@ function findLines(
   );
 }
 
-describe("German terms match the game (#380, #400, #419, #424, #436)", () => {
+describe("German terms match the game (#380, #400, #419, #424, #436, #437)", () => {
   const sourceFiles = [
     ...listSourceFiles("apps/web/src"),
     ...listSourceFiles("packages/domain/src"),

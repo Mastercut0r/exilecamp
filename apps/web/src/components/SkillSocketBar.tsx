@@ -1,4 +1,5 @@
 import {
+  getSkillTagLabel,
   getGemSocketColorLabel,
   getGemSocketMonogram,
   getGemSocketVisualProfile,
@@ -487,7 +488,7 @@ function FilledMetaSkillSocket({
               variant="meta"
               items={[
                 copy.socketedSkillBadge,
-                skill ? skill.gemType : null,
+                skill ? getSkillTagLabel(skill.gemType, locale) : null,
                 skill && skill.tier > 0
                   ? `${copy.tierPrefix} ${skill.tier}`
                   : null,
@@ -682,7 +683,10 @@ export function SkillSocketBar({
                     <div className="mt-1">
                       <StatusBadge
                         variant="meta"
-                        items={[copy.activeSkillBadge, skill.gemType]}
+                        items={[
+                          copy.activeSkillBadge,
+                          getSkillTagLabel(skill.gemType, locale),
+                        ]}
                       />
                     </div>
                     <SkillExplanation skill={skill} locale={locale} />

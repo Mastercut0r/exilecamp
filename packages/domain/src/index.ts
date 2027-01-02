@@ -19,6 +19,7 @@ export * from "./support-card-display.js";
 export * from "./support-card-audit.js";
 export { addBlockedMechanicsFromStat } from "./support-ranking.js";
 export * from "./mechanic-taxonomy.js";
+export * from "./skill-tags.js";
 export * from "./effect-inputs.js";
 export * from "./charge-gains.js";
 export * from "./combo-graph.js";
