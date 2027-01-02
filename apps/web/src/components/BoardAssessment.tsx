@@ -358,7 +358,9 @@ export function BoardAssessment({
                       ? "crimson"
                       : f.kind === "open"
                         ? "brass"
-                        : "frost"
+                        : f.kind === "met"
+                          ? "jade"
+                          : "frost"
                   }
                   title={m[f.kind]}
                 >
