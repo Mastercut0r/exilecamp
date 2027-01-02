@@ -1,7 +1,6 @@
 import { getGainedMechanics, NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import {
   describeSupportMechanicProduction,
-  formatWeaponRequirementSummary,
   normalizeComboTag,
 } from "./combo-descriptions.js";
 import type {
@@ -35,6 +34,7 @@ import {
   isSupportCompatible,
   matchesSupportFilter,
 } from "./support-compatibility.js";
+import { formatWeaponRequirementSummary } from "./weapon-names.js";
 
 const GENERIC_WEAPON_REQUIREMENTS = new Set<string>([
   "anymartialweapon",

@@ -22,7 +22,7 @@ import { createPortal } from "react-dom";
 import { getUiMessages, type UiMessages } from "../i18n/messages";
 import { getSupportLabel } from "../i18n/support-labels";
 import { GEM_COLOR_THEMES, GemIconOrb } from "./GemIconOrb";
-import { SkillExplanation } from "./GameText";
+import { SkillDescription, SkillExplanation } from "./GameText";
 import {
   computeTooltipViewportPosition,
   InfoTooltip,
@@ -501,18 +501,20 @@ function FilledMetaSkillSocket({
             )}
           </div>
 
-          {skill?.description && (
-            <p className="mt-2 text-xs leading-relaxed text-ink-secondary">
-              {skill.description}
-            </p>
-          )}
-
           {skill && (
-            <SkillCoreEffectsSection
-              skill={skill}
-              locale={locale}
-              copy={copy}
-            />
+            <>
+              <SkillDescription
+                skill={skill}
+                locale={locale}
+                className="mt-2 text-xs leading-relaxed text-ink-secondary"
+                isInteractive={false}
+              />
+              <SkillCoreEffectsSection
+                skill={skill}
+                locale={locale}
+                copy={copy}
+              />
+            </>
           )}
 
           {isRemovable && (

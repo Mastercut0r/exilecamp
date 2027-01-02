@@ -4,6 +4,7 @@
   getDisplayName,
   getFocusTagLabel,
   getMechanicTagsForFocusTag,
+  getWeaponLabel,
   resolveLocalizedText,
   type BoardMechanicFinding,
   type BuildPlan,
@@ -193,7 +194,10 @@ export function BoardAssessment({
         return (
           <>
             {slot(f.attack.slotId)} {m.excludes} {tag(f.form)} (
-            {[...f.otherForms.map(tag), ...f.weaponRequirements].join(", ")}).
+            {[
+              ...f.otherForms.map(tag),
+              ...f.weaponRequirements.map((weapon) => getWeaponLabel(weapon, locale)),
+            ].join(", ")}).
             {onGoToProfile && (
               <div>
                 <Button size="sm" onClick={onGoToProfile}>

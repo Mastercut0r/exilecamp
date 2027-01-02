@@ -104,6 +104,7 @@ export function getRepoeSourceFiles(): readonly string[] {
     "data/German/keywords.json",
     "data/stat_value_handlers.json",
     "data/German/skill_gems.json",
+    "data/skills.json",
     "data/German/skills.json",
     "data/German/passive_skill_trees/Default.json",
     ...scopes.map((scope) => `data/stat_translations/${scope}.json`),

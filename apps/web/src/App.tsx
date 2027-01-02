@@ -27,6 +27,7 @@ import {
   type BuildPlan,
   type BuildProfileUpdate,
   type SkillDefinition,
+  type SupportedLocale,
 } from "@poe2-planner/domain";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { POE2_CLASSES, POE2_PASSIVES } from "virtual:poe2-classes";
@@ -41,7 +42,7 @@ import {
 import { CreateBuildModal } from "./components/CreateBuildModal";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { AppErrorView } from "./components/ErrorView";
-import { SkillNamesProvider } from "./components/GameText";
+import { GermanSkillTextsContext, SkillNamesProvider } from "./components/GameText";
 import { HeaderBar } from "./components/HeaderBar";
 import {
   ImportExportModal,
@@ -59,6 +60,7 @@ import { getPobImportCopy } from "./i18n/pob-import";
 import { useLocale } from "./i18n/useLocale";
 import { quickAddSetupSkill } from "./state/quick-add-setup-skill";
 import { useBuildPersistence } from "./state/use-build-persistence";
+import { useGermanSkillTexts } from "./state/use-german-skill-texts";
 import { useGrantedSkills } from "./state/use-granted-skills";
 import { usePlannedPassives } from "./state/use-planned-passives";
 import {
@@ -115,15 +117,27 @@ function AppContent() {
     );
   }
 
+  return <LocalizedPlannerApp />;
+}
+
+function LocalizedPlannerApp() {
+  const [locale, setLocale] = useLocale();
   return (
     <SkillNamesProvider skills={POE2_SKILLS} describedSkills={POE2_DESCRIBED_SKILLS}>
-      <PlannerApp />
+      <GermanSkillTextsContext.Provider value={useGermanSkillTexts(locale)}>
+        <PlannerApp locale={locale} setLocale={setLocale} />
+      </GermanSkillTextsContext.Provider>
     </SkillNamesProvider>
   );
 }
 
-function PlannerApp() {
-  const [locale, setLocale] = useLocale();
+function PlannerApp({
+  locale,
+  setLocale,
+}: {
+  readonly locale: SupportedLocale;
+  readonly setLocale: (locale: SupportedLocale) => void;
+}) {
   const messages = getUiMessages(locale);
 
   const [store, setStore] = useState<PersistedBuildsState>(() =>

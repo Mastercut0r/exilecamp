@@ -1138,3 +1138,30 @@ it("has the German text for nearly all lines of the tree (#207)", async () => {
   }
   expect(germanStatTexts["while Surrounded"]).toMatch(/^während /);
 });
+
+it("has the German description for nearly all skills (#458)", async () => {
+  const { skills, germanDescriptions = {} } =
+    await readGeneratedJson<GeneratedSkillsDataset>("skills.json");
+  const { entries: keywords } = await readGeneratedJson<GeneratedKeywordsDataset>("keywords.json");
+  const described = skills.filter(({ description }) => description);
+  // Something in the source has changed if there are many more.
+  expect(described.filter(({ id }) => germanDescriptions[id] === undefined).length).toBeLessThan(35);
+  expect(described.length).toBeGreaterThan(550);
+  expect(Object.keys(germanDescriptions)).toEqual(Object.keys(germanDescriptions).sort());
+
+  const skillsById = new Map(skills.map((skill) => [skill.id, skill]));
+  const keywordIds = new Set(keywords.map(({ id }) => id));
+  const numbersIn = (text: string) => (text.match(/\d+(?:[.,]\d+)?/g) ?? []).sort();
+  for (const [id, german] of Object.entries(germanDescriptions)) {
+    for (const [, keywordId] of german.matchAll(/\[([^|\]]+)\|[^\]]+\]/g)) {
+      expect(keywordIds.has(keywordId!), keywordId).toBe(true);
+    }
+    const plain = stripStatTextMarks(german);
+    expect(plain).not.toMatch(/[[\]{}|]|\s{2}/);
+    expect(numbersIn(plain), id).toEqual(numbersIn(skillsById.get(id)!.description));
+  }
+  // The game still describes these as they were in an older patch.
+  expect(germanDescriptions["Disengage"]).toBeUndefined();
+  expect(germanDescriptions["LightningSpear"]).toBeUndefined();
+  expect(germanDescriptions["AzmerianWolf"]).toMatch(/^Beschwört einen uralten /);
+});

@@ -4,6 +4,7 @@ import {
   resolveLocalizedText,
   segmentGermanStatText,
   segmentSkillNames,
+  stripStatTextMarks,
   type DescribedSkill,
   type LocalizedNamedEntity,
   type NamedSkill,
@@ -12,9 +13,10 @@ import {
   type StatTextSegment,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { createContext, Fragment, useContext, useMemo, type ReactNode } from "react";
+import { createContext, Fragment, useContext, useMemo, useState, type ReactNode } from "react";
 import { getUiMessages } from "../i18n/messages";
 import type { GermanStatTexts } from "../i18n/stat-texts";
+import type { GermanSkillTexts } from "../state/use-german-skill-texts";
 import { IngameKeywordTerm, IngameKeywordText } from "./IngameKeywordTooltip";
 import { SkillCoreEffectsSection } from "./SkillCoreEffectsSection";
 import { InfoTrigger, type InfoTriggerTone } from "./ui";
@@ -39,6 +41,45 @@ export function SkillNamesProvider({
   return <SkillNamesContext.Provider value={index}>{children}</SkillNamesContext.Provider>;
 }
 
+/** German skill descriptions. Missing in the English app and until they are loaded. */
+export const GermanSkillTextsContext = createContext<GermanSkillTexts | undefined>(undefined);
+
+/** Description of a skill in the chosen language, or in English if there is no certain German one. */
+export function SkillDescription({
+  skill,
+  locale,
+  className,
+  isInteractive = true,
+}: {
+  readonly skill: SkillDefinition;
+  readonly locale: SupportedLocale;
+  readonly className: string;
+  /** `false` inside tooltips that the pointer cannot reach. Then no term is explained. */
+  readonly isInteractive?: boolean;
+}) {
+  const index = useContext(SkillNamesContext);
+  const loadedTexts = useContext(GermanSkillTextsContext);
+  // Texts that arrive later count from the next opening on, so nothing jumps while it is read.
+  const [germanTexts] = useState(loadedTexts);
+  const german = locale === "de" ? germanTexts?.[skill.id] : undefined;
+  if (!skill.description) return null;
+  return (
+    <p lang={german === undefined ? "en" : undefined} className={className}>
+      {!isInteractive ? (
+        stripStatTextMarks(german ?? skill.description)
+      ) : german === undefined ? (
+        <GameText text={skill.description} locale={locale} ownSkillId={skill.id} />
+      ) : (
+        <GameTextSegments
+          segments={segmentGermanStatText(german, skill.description, index, skill.id)}
+          locale={locale}
+          tone="brass"
+        />
+      )}
+    </p>
+  );
+}
+
 /** Description and core effects of a skill, with its terms explained. */
 export function SkillExplanation({
   skill,
@@ -49,12 +90,11 @@ export function SkillExplanation({
 }) {
   return (
     <>
-      {skill.description && (
-        // Descriptions are only available in English so far.
-        <p lang="en" className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-          <GameText text={skill.description} locale={locale} ownSkillId={skill.id} />
-        </p>
-      )}
+      <SkillDescription
+        skill={skill}
+        locale={locale}
+        className="mt-1.5 text-xs leading-relaxed text-ink-secondary"
+      />
       <SkillCoreEffectsSection
         skill={skill}
         locale={locale}

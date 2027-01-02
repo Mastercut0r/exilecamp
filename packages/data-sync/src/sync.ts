@@ -66,6 +66,7 @@ import {
   type AscendancyDataGaps,
 } from "./ascendancy-report.js";
 import { buildGermanStatTexts } from "./parse-passive-texts.js";
+import { buildGermanSkillDescriptions } from "./parse-skill-texts.js";
 import { parseRepoeKeywords } from "./parse-repoe-keywords.js";
 import {
   cleanSupportDescriptionText,
@@ -803,6 +804,12 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
     curated,
   });
 
+  const germanDescriptions = buildGermanSkillDescriptions(
+    skillsDataset.skills,
+    loadedRepoe.get("data/skills.json")!,
+    loadedRepoe.get("data/German/skills.json")!,
+  );
+
   const skillLevelsDataset = buildSkillLevelsDataset(
     meta,
     skillsDataset.skills,
@@ -933,7 +940,11 @@ export async function runDataSync(config: SyncConfig): Promise<SyncSummary> {
   const keywordsPath = path.join(config.outputDir, "keywords.json");
 
   await Promise.all([
-    writeFile(skillsPath, `${JSON.stringify(skillsDataset, null, 2)}\n`, "utf8"),
+    writeFile(
+      skillsPath,
+      `${JSON.stringify({ ...skillsDataset, germanDescriptions }, null, 2)}\n`,
+      "utf8",
+    ),
     writeFile(
       skillLevelsPath,
       serializeSkillLevelsDataset(skillLevelsDataset),
