@@ -97,6 +97,14 @@ export interface SkillFilterInput {
   readonly searchQuery?: string;
   readonly focusTags?: readonly string[];
   readonly role?: SkillRole;
+  /** Skill IDs already present in the build (demoted to the bottom of the list). */
+  readonly existingSkillIds?: readonly string[] | ReadonlySet<string>;
+  /**
+   * Skills currently in the build, used to evaluate weapon compatibility,
+   * Spell/Attack alignment, and Remnant/Infusion prerequisites.
+   * Falls back to resolving `existingSkillIds` from `skills` when omitted.
+   */
+  readonly buildSkills?: readonly SkillDefinition[];
   readonly locale?: SupportedLocale;
 }
 
@@ -997,9 +1005,345 @@ function matchesSearchQuery(
   );
 }
 
+const DAMAGE_TYPE_TAG_SET: ReadonlySet<string> = new Set<string>(
+  DAMAGE_TYPE_FILTERS,
+);
+
+const BROAD_WEAPON_REQUIREMENTS: ReadonlySet<string> = new Set([
+  "any martial weapon",
+  "any melee martial weapon",
+  "any melee martial weapon or unarmed",
+  "any non-talisman martial weapon",
+  "any non-talisman melee martial weapon",
+]);
+
+const MELEE_MARTIAL_WEAPONS: ReadonlySet<string> = new Set([
+  "talisman",
+  "dagger",
+  "dual daggers",
+  "dagger & parrying shield",
+  "one hand mace",
+  "two hand mace",
+  "one hand sword",
+  "two hand sword",
+  "dual swords",
+  "quarterstaff",
+  "spear",
+]);
+
+const RANGED_MARTIAL_WEAPONS: ReadonlySet<string> = new Set([
+  "bow",
+  "crossbow",
+]);
+
+const SHIELD_COMPATIBLE_WEAPONS: ReadonlySet<string> = new Set([
+  "one hand mace",
+  "one hand sword",
+  "dagger",
+  "spear",
+  "dagger & parrying shield",
+  "any shield",
+  "armoured shield",
+]);
+
+const SHAPESHIFT_FOCUS_TAGS: ReadonlySet<string> = new Set([
+  "shapeshift",
+  "wolf",
+  "bear",
+  "wyvern",
+]);
+
+const ATTACK_OR_WEAPON_FOCUS_TAGS: ReadonlySet<string> = new Set([
+  "attack",
+  "melee",
+  "ranged",
+  "shapeshift",
+  "wolf",
+  "bear",
+  "wyvern",
+  "bow",
+  "crossbow",
+]);
+
+const REMNANT_CONSUMER_DESC_RE =
+  /\b(?:picking up|consum\w*)\s+(?:\w+\s+)?remnants?\b/i;
+
+function deriveBuildWeapons(
+  buildSkills: readonly SkillDefinition[],
+  focusTagSet: ReadonlySet<string>,
+): ReadonlySet<string> {
+  const weapons = new Set<string>();
+  for (const skill of buildSkills) {
+    for (const req of skill.weaponRequirements) {
+      const lower = req.trim().toLowerCase();
+      if (lower.length > 0 && !BROAD_WEAPON_REQUIREMENTS.has(lower)) {
+        weapons.add(lower);
+      }
+    }
+  }
+  if (
+    weapons.size === 0 &&
+    [...SHAPESHIFT_FOCUS_TAGS].some((tag) => focusTagSet.has(tag))
+  ) {
+    weapons.add("talisman");
+  }
+  return weapons;
+}
+
+function weaponRequirementMatchesBuildWeapon(
+  requirementLower: string,
+  buildWeaponLower: string,
+): boolean {
+  if (requirementLower === buildWeaponLower) return true;
+  switch (requirementLower) {
+    case "any martial weapon":
+      return (
+        MELEE_MARTIAL_WEAPONS.has(buildWeaponLower) ||
+        RANGED_MARTIAL_WEAPONS.has(buildWeaponLower)
+      );
+    case "any melee martial weapon":
+      return MELEE_MARTIAL_WEAPONS.has(buildWeaponLower);
+    case "any melee martial weapon or unarmed":
+      return (
+        MELEE_MARTIAL_WEAPONS.has(buildWeaponLower) ||
+        buildWeaponLower === "unarmed"
+      );
+    case "any non-talisman martial weapon":
+      return (
+        buildWeaponLower !== "talisman" &&
+        (MELEE_MARTIAL_WEAPONS.has(buildWeaponLower) ||
+          RANGED_MARTIAL_WEAPONS.has(buildWeaponLower))
+      );
+    case "any non-talisman melee martial weapon":
+      return (
+        buildWeaponLower !== "talisman" &&
+        MELEE_MARTIAL_WEAPONS.has(buildWeaponLower)
+      );
+    case "any shield":
+    case "armoured shield":
+      return SHIELD_COMPATIBLE_WEAPONS.has(buildWeaponLower);
+    default:
+      return false;
+  }
+}
+
+function isSkillWeaponCompatibleWithBuild(
+  skill: SkillDefinition,
+  buildWeapons: ReadonlySet<string>,
+): boolean {
+  if (buildWeapons.size === 0 || skill.weaponRequirements.length === 0) {
+    return true;
+  }
+  return skill.weaponRequirements.some((req) => {
+    const reqLower = req.trim().toLowerCase();
+    for (const buildWeapon of buildWeapons) {
+      if (weaponRequirementMatchesBuildWeapon(reqLower, buildWeapon)) {
+        return true;
+      }
+    }
+    return false;
+  });
+}
+
+function isActiveNonPersistentSpell(skill: SkillDefinition): boolean {
+  return (
+    !hasSkillType(skill, "Persistent") &&
+    !hasSkillType(skill, "HasReservation") &&
+    (hasSkillType(skill, "Spell") || skill.gemType === "Spell")
+  );
+}
+
+function isPrimaryAttackBuildSkill(skill: SkillDefinition): boolean {
+  return hasSkillType(skill, "Attack") || skill.gemType === "Attack";
+}
+
+interface BuildRankingContext {
+  readonly buildWeapons: ReadonlySet<string>;
+  readonly hasBuildContext: boolean;
+  readonly isNonSpellBuild: boolean;
+  readonly buildGeneratesRemnants: boolean;
+  readonly buildConsumesInfusionsOrRemnants: boolean;
+  readonly isNonMinionBuild: boolean;
+  readonly hasBuildSkills: boolean;
+  readonly buildAvailableMechanics: ReadonlySet<string>;
+}
+
+const ELEMENT_IMPLIED_MECHANICS: Readonly<Record<string, readonly string[]>> = {
+  cold: ["freeze", "chill"],
+  fire: ["ignite"],
+  lightning: ["shock", "electrocute"],
+  physical: ["bleed", "stun", "armourbreak", "pin", "maim"],
+  chaos: ["poison"],
+};
+
+function buildSkillRankingContext(
+  buildSkills: readonly SkillDefinition[],
+  focusTags: readonly string[],
+): BuildRankingContext {
+  const focusTagSet = new Set(focusTags.map((tag) => tag.trim().toLowerCase()));
+  const buildWeapons = deriveBuildWeapons(buildSkills, focusTagSet);
+  const hasBuildSkills = buildSkills.length > 0;
+  const hasBuildContext = hasBuildSkills || focusTagSet.size > 0;
+
+  const hasSpellFocus = focusTagSet.has("spell");
+  const hasActiveSpell = buildSkills.some(isActiveNonPersistentSpell);
+  const hasAttackEvidence =
+    [...ATTACK_OR_WEAPON_FOCUS_TAGS].some((tag) => focusTagSet.has(tag)) ||
+    buildSkills.some(isPrimaryAttackBuildSkill);
+  const isNonSpellBuild = !hasSpellFocus && !hasActiveSpell && hasAttackEvidence;
+
+  const buildGeneratesRemnants =
+    focusTagSet.has("remnant") ||
+    buildSkills.some(
+      (skill) =>
+        hasSkillType(skill, "GeneratesRemnants") || hasTag(skill, "remnant"),
+    );
+
+  const buildConsumesInfusionsOrRemnants =
+    focusTagSet.has("infusion") ||
+    focusTagSet.has("remnant") ||
+    buildSkills.some(
+      (skill) =>
+        skill.consumes.includes("Infusion") ||
+        REMNANT_CONSUMER_DESC_RE.test(skill.description),
+    );
+
+  const hasMinionFocus =
+    focusTagSet.has("minion") || focusTagSet.has("totem");
+  const hasMinionSkill = buildSkills.some(
+    (skill) =>
+      hasSkillType(skill, "CreatesMinion") || hasSkillType(skill, "Minion"),
+  );
+  const isNonMinionBuild =
+    hasBuildContext && !hasMinionFocus && !hasMinionSkill;
+
+  const buildAvailableMechanics = new Set<string>();
+  for (const tag of focusTagSet) {
+    buildAvailableMechanics.add(tag);
+    for (const implied of ELEMENT_IMPLIED_MECHANICS[tag] ?? []) {
+      buildAvailableMechanics.add(implied);
+    }
+  }
+  for (const skill of buildSkills) {
+    for (const mechanic of skill.produces) {
+      buildAvailableMechanics.add(mechanic.toLowerCase());
+    }
+    for (const tag of skill.tags) {
+      for (const implied of ELEMENT_IMPLIED_MECHANICS[tag] ?? []) {
+        buildAvailableMechanics.add(implied);
+      }
+    }
+  }
+
+  return {
+    buildWeapons,
+    hasBuildContext,
+    isNonSpellBuild,
+    buildGeneratesRemnants,
+    buildConsumesInfusionsOrRemnants,
+    isNonMinionBuild,
+    hasBuildSkills,
+    buildAvailableMechanics,
+  };
+}
+
+function computeFocusMatchScore(
+  skill: SkillDefinition,
+  matchedFocusTags: readonly string[],
+): number {
+  if (matchedFocusTags.length === 0) return 0;
+  let skillDamageTypeCount = 0;
+  for (const dmgType of DAMAGE_TYPE_FILTERS) {
+    if (hasTag(skill, dmgType)) {
+      skillDamageTypeCount += 1;
+    }
+  }
+  if (skillDamageTypeCount < 3) {
+    return matchedFocusTags.length * 4;
+  }
+  // Multi-element / rainbow skills carry 3-5 damage-type tags; cap their
+  // damage-type focus contribution so they do not artificially outscore
+  // single-element skills solely by matching multiple damage tags.
+  let damageMatches = 0;
+  let otherMatches = 0;
+  for (const tag of matchedFocusTags) {
+    if (DAMAGE_TYPE_TAG_SET.has(tag.trim().toLowerCase())) {
+      damageMatches += 1;
+    } else {
+      otherMatches += 1;
+    }
+  }
+  return (damageMatches > 0 ? 3 : 0) + otherMatches * 4;
+}
+
+function evaluateBuildFitAdjustment(
+  skill: SkillDefinition,
+  ctx: BuildRankingContext,
+): { readonly penalty: number; readonly blocksProfileMatch: boolean } {
+  let penalty = 0;
+  let blocksProfileMatch = false;
+
+  if (!isSkillWeaponCompatibleWithBuild(skill, ctx.buildWeapons)) {
+    penalty -= 24;
+    blocksProfileMatch = true;
+  }
+
+  if (
+    ctx.isNonSpellBuild &&
+    skill.metaSocketRules?.requireSkillTypes.includes("Spell")
+  ) {
+    penalty -= 12;
+    blocksProfileMatch = true;
+  }
+
+  if (
+    ctx.hasBuildContext &&
+    !ctx.buildGeneratesRemnants &&
+    !hasSkillType(skill, "GeneratesRemnants") &&
+    REMNANT_CONSUMER_DESC_RE.test(skill.description)
+  ) {
+    penalty -= 12;
+    blocksProfileMatch = true;
+  }
+
+  if (
+    ctx.hasBuildSkills &&
+    !ctx.buildConsumesInfusionsOrRemnants &&
+    hasSkillType(skill, "Persistent") &&
+    hasSkillType(skill, "GeneratesInfusion") &&
+    skill.produces.includes("Infusion")
+  ) {
+    penalty -= 6;
+  }
+
+  if (
+    ctx.isNonMinionBuild &&
+    hasSkillType(skill, "HasReservation") &&
+    (hasSkillType(skill, "CreatesMinion") || hasSkillType(skill, "Minion")) &&
+    !hasTag(skill, "companion")
+  ) {
+    penalty -= 6;
+  }
+
+  if (
+    ctx.hasBuildContext &&
+    hasSkillType(skill, "Persistent") &&
+    skill.consumes.length > 0 &&
+    !skill.consumes.some((mechanic) =>
+      ctx.buildAvailableMechanics.has(mechanic.toLowerCase()),
+    )
+  ) {
+    penalty -= 10;
+    blocksProfileMatch = true;
+  }
+
+  return { penalty, blocksProfileMatch };
+}
+
 /**
  * Filters and ranks active skills for the top-down skill picker.
- * Never locks out skills outside the build profile; profile tags only boost and highlight matches.
+ * Never locks out skills outside the build profile; profile tags and build
+ * context only rank and highlight matches.
  */
 export function filterAndRankSkills(
   skills: readonly SkillDefinition[],
@@ -1018,8 +1362,20 @@ export function filterAndRankSkills(
   const searchQuery = input.searchQuery?.trim() ?? "";
   const focusTags = input.focusTags ?? [];
   const locale = input.locale ?? DEFAULT_LOCALE;
+  const existingIdSet = input.existingSkillIds
+    ? new Set(input.existingSkillIds)
+    : new Set<string>();
+  const resolvedBuildSkills =
+    input.buildSkills ??
+    (existingIdSet.size > 0
+      ? skills.filter((skill) => existingIdSet.has(skill.id))
+      : []);
+  const buildCtx = buildSkillRankingContext(resolvedBuildSkills, focusTags);
 
-  const ranked: RankedSkillResult[] = [];
+  const ranked: {
+    readonly result: RankedSkillResult;
+    readonly isAlreadyInBuild: boolean;
+  }[] = [];
 
   for (const skill of skills) {
     if (boardCategory && getSkillBoardCategory(skill) !== boardCategory) {
@@ -1032,32 +1388,53 @@ export function filterAndRankSkills(
       continue;
     }
 
+    const isAlreadyInBuild = existingIdSet.has(skill.id);
     const matchedFocusTags = focusTags.filter((tag) =>
       skillMatchesFocusTag(skill, tag),
     );
-    const focusScore = matchedFocusTags.length * 4;
+    const focusScore = computeFocusMatchScore(skill, matchedFocusTags);
     const roleScore = input.role ? getRoleAffinityScore(skill, input.role) : 0;
+    const { penalty, blocksProfileMatch } = evaluateBuildFitAdjustment(
+      skill,
+      buildCtx,
+    );
+
+    const totalScore = focusScore + roleScore + penalty;
 
     ranked.push({
-      skill,
-      score: focusScore + roleScore,
-      matchedFocusTags,
-      isProfileMatch: matchedFocusTags.length > 0,
+      result: {
+        skill,
+        score: totalScore,
+        matchedFocusTags,
+        isProfileMatch:
+          !isAlreadyInBuild &&
+          !blocksProfileMatch &&
+          matchedFocusTags.length > 0 &&
+          totalScore > 0,
+      },
+      isAlreadyInBuild,
     });
   }
 
-  return ranked.sort((a, b) => {
-    if (a.score !== b.score) {
-      return b.score - a.score;
-    }
-    const nameA =
-      resolveLocalizedText(a.skill.localizedName, locale) ?? a.skill.name;
-    const nameB =
-      resolveLocalizedText(b.skill.localizedName, locale) ?? b.skill.name;
-    const cmp = nameA.localeCompare(nameB);
-    if (cmp !== 0) return cmp;
-    return a.skill.id.localeCompare(b.skill.id);
-  });
+  return ranked
+    .sort((a, b) => {
+      if (a.isAlreadyInBuild !== b.isAlreadyInBuild) {
+        return a.isAlreadyInBuild ? 1 : -1;
+      }
+      if (a.result.score !== b.result.score) {
+        return b.result.score - a.result.score;
+      }
+      const nameA =
+        resolveLocalizedText(a.result.skill.localizedName, locale) ??
+        a.result.skill.name;
+      const nameB =
+        resolveLocalizedText(b.result.skill.localizedName, locale) ??
+        b.result.skill.name;
+      const cmp = nameA.localeCompare(nameB);
+      if (cmp !== 0) return cmp;
+      return a.result.skill.id.localeCompare(b.result.skill.id);
+    })
+    .map((entry) => entry.result);
 }
 
 const LOW_PRIORITY_DISPLAY_TAGS: ReadonlySet<string> = new Set([

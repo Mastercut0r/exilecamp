@@ -105,6 +105,23 @@ export function TopDownSkillPickerModal({
   const hasSearch = searchQuery.trim().length > 0;
   const showingResultsStep = selectedArchetypeId !== null || hasSearch;
 
+  const demotedExistingSkillIds = useMemo(() => {
+    if (!existingSkillIds || existingSkillIds.size === 0) return undefined;
+    if (!currentSkillId || !existingSkillIds.has(currentSkillId)) {
+      return existingSkillIds;
+    }
+    const next = new Set(existingSkillIds);
+    next.delete(currentSkillId);
+    return next;
+  }, [existingSkillIds, currentSkillId]);
+
+  const buildSkills = useMemo(() => {
+    if (!demotedExistingSkillIds || demotedExistingSkillIds.size === 0) {
+      return undefined;
+    }
+    return skills.filter((skill) => demotedExistingSkillIds.has(skill.id));
+  }, [demotedExistingSkillIds, skills]);
+
   const rankedSkills = useMemo(() => {
     if (!showingResultsStep) return [];
     return filterAndRankSkills(skills, {
@@ -114,6 +131,10 @@ export function TopDownSkillPickerModal({
       searchQuery,
       focusTags,
       ...(role ? { role } : {}),
+      ...(demotedExistingSkillIds
+        ? { existingSkillIds: demotedExistingSkillIds }
+        : {}),
+      ...(buildSkills ? { buildSkills } : {}),
       locale,
     });
   }, [
@@ -125,6 +146,8 @@ export function TopDownSkillPickerModal({
     searchQuery,
     focusTags,
     role,
+    demotedExistingSkillIds,
+    buildSkills,
     locale,
   ]);
 
