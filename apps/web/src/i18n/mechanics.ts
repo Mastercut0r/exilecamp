@@ -43,6 +43,25 @@ export function getMechanicLabel(
   return resolveLocalizedText(MECHANIC_LABELS[mechanic], locale) ?? mechanic;
 }
 
+/** Mechanics that sound wrong in the singular. */
+const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, LocalizedText>>> = {
+  Corpse: { de: "Leichen", en: "Corpses" },
+  Curse: { de: "Flüche", en: "Curses" },
+  EnduranceCharge: { de: "Widerstands-Ladungen", en: "Endurance Charges" },
+  FrenzyCharge: { de: "Raserei-Ladungen", en: "Frenzy Charges" },
+  Mark: { de: "Male", en: "Marks" },
+  PowerCharge: { de: "Energie-Ladungen", en: "Power Charges" },
+};
+
+export function getMechanicPluralLabel(
+  mechanic: MechanicTag,
+  locale: SupportedLocale = DEFAULT_LOCALE,
+): string {
+  return (
+    resolveLocalizedText(MECHANIC_PLURALS[mechanic], locale) ?? getMechanicLabel(mechanic, locale)
+  );
+}
+
 /** "Freeze, Ignite, or Shock" */
 export function formatMechanicChoice(
   mechanics: readonly MechanicTag[],

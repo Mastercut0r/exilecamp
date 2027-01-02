@@ -1,3 +1,4 @@
+import { getGainedMechanics, NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import type {
   MechanicTag,
   MetaSocketRules,
@@ -83,6 +84,8 @@ export interface MetaSocketSkillExplorerOptions {
   readonly focusTags?: readonly string[];
   /** Open missing combo mechanics in the build (boosts skills with matching `produces`). */
   readonly missingMechanics?: readonly MechanicTag[];
+  /** From `analyzeMacroCombos`. */
+  readonly chargeGains?: ChargeGains;
   /** Free-text search query matching EN/DE name, tags, gemType, description, and curated notes. */
   readonly searchQuery?: string;
   /** Active UI locale for localized text search. */
@@ -760,9 +763,10 @@ export function exploreCompatibleMetaSocketSkills(
       }
     }
 
-    const fillsMissingMechanics = candidate.produces.filter((mechanic) =>
-      missingMechanicsSet.has(mechanic),
-    );
+    const fillsMissingMechanics = getGainedMechanics(
+      candidate.produces,
+      options.chargeGains ?? NO_CHARGE_CHANGES,
+    ).filter((mechanic) => missingMechanicsSet.has(mechanic));
 
     let score = 0;
     if (fillsMissingMechanics.length > 0) {

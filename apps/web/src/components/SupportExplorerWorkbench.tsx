@@ -340,7 +340,7 @@ export function SupportExplorerWorkbench({
     () => analyzeMacroCombos(build, { skills, supports, passives: resourcePassives }),
     [build, skills, supports, resourcePassives],
   );
-  const { missingMechanics } = comboAnalysis;
+  const { missingMechanics, chargeGains } = comboAnalysis;
 
   const effectiveFocus = resolveSkillFocus(slot.role, skill);
   const defaultFocus = useMemo(() => inferDefaultSkillFocus(skill), [skill]);
@@ -374,6 +374,7 @@ export function SupportExplorerWorkbench({
         buildSkillIds: buildTopLevelSkillIds,
         focusTags: build.focusTags,
         missingMechanics,
+        chargeGains,
         searchQuery: metaSearchQuery,
         locale,
       }),
@@ -384,6 +385,7 @@ export function SupportExplorerWorkbench({
       buildTopLevelSkillIds,
       build.focusTags,
       missingMechanics,
+      chargeGains,
       metaSearchQuery,
       locale,
     ],
@@ -412,6 +414,7 @@ export function SupportExplorerWorkbench({
           currentSlotId: slot.id,
           skillsById,
           passives: plannedPassives,
+          chargeGains,
         },
       }),
     [
@@ -432,6 +435,7 @@ export function SupportExplorerWorkbench({
       locale,
       missingMechanics,
       comboAnalysis.producedMechanics,
+      chargeGains,
       build,
     ],
   );
@@ -466,9 +470,10 @@ export function SupportExplorerWorkbench({
         currentSlotId: slot.id,
         skillsById,
         passives: plannedPassives,
+        chargeGains,
       },
     });
-  }, [editingVariant, supportsById, skill, build, slot.id, skillsById, plannedPassives]);
+  }, [editingVariant, supportsById, skill, build, slot.id, skillsById, plannedPassives, chargeGains]);
 
   const combinedManaMultiplier = resolvedSocketedSupports.reduce(
     (product, item) => {
@@ -1292,6 +1297,7 @@ export function SupportExplorerWorkbench({
               group={group}
               mainSkillName={resolvedSkillName}
               secondarySkills={skill.secondarySkills}
+              chargeGains={chargeGains}
               socketLimit={socketLimit}
               socketedCount={totalOccupiedSockets}
               skillsById={skillsById}
@@ -1675,6 +1681,7 @@ export function SupportExplorerWorkbench({
         editingVariantId={editingVariant?.id}
         socketLimit={socketLimit}
         missingMechanics={missingMechanics}
+        chargeGains={chargeGains}
         locale={locale}
         messages={messages}
         onSelectEditingVariant={setEditingVariantId}

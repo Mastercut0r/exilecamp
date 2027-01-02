@@ -15,6 +15,7 @@ import {
 import { useMemo, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { ChargeNotes } from "./ChargeNotes";
 import {
   FOCUS_ACCENT_DOT,
   FlowPassiveNode,
@@ -772,6 +773,14 @@ export function ComboLoopView({
                       ))}
                     </div>
                   </div>
+                  <ChargeNotes
+                    mechanics={[group.mechanic]}
+                    chargeGains={analysis.chargeGains}
+                    role="gained"
+                    locale={locale}
+                    messages={messages}
+                    className="border-t border-border-hairline px-4 py-2.5"
+                  />
                 </SurfaceCard>
               );
             })}
@@ -893,11 +902,19 @@ export function ComboLoopView({
                         })}
                       </ul>
                     </div>
+                    <ChargeNotes
+                      mechanics={gap.mechanics}
+                      chargeGains={analysis.chargeGains}
+                      role="missing"
+                      locale={locale}
+                      messages={messages}
+                    />
                   </div>
 
                   {/* #72 Weapon-aware skills + grouped support families + best-fit slots */}
                   <ComboGapSuggestionsGrid
                     gap={gap}
+                    chargeGains={analysis.chargeGains}
                     resolvedSlotsById={resolvedSlotsById}
                     skillsById={skillsById}
                     locale={locale}
@@ -1031,6 +1048,13 @@ export function ComboLoopView({
                           );
                         })}
                       </ul>
+                      <ChargeNotes
+                        mechanics={gap.mechanics}
+                        chargeGains={analysis.chargeGains}
+                        role="missing"
+                        locale={locale}
+                        messages={messages}
+                      />
                     </div>
 
                     <Button
@@ -1055,6 +1079,7 @@ export function ComboLoopView({
                     >
                       <ComboGapSuggestionsGrid
                         gap={gap}
+                        chargeGains={analysis.chargeGains}
                         resolvedSlotsById={resolvedSlotsById}
                         skillsById={skillsById}
                         locale={locale}
@@ -1255,6 +1280,13 @@ export function ComboLoopView({
                     <p className="text-xs leading-snug text-ink-secondary">
                       {summaryText}
                     </p>
+                    <ChargeNotes
+                      mechanics={[item.mechanic]}
+                      chargeGains={analysis.chargeGains}
+                      role="gained"
+                      locale={locale}
+                      messages={messages}
+                    />
                   </div>
 
                   <div className="flex flex-wrap items-center gap-1.5 text-ink-secondary">

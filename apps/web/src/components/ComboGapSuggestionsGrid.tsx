@@ -1,6 +1,8 @@
 import {
   getFocusTagLabel,
+  getGainedMechanics,
   resolveLocalizedText,
+  type ChargeGains,
   type ComboGap,
   type ResolvedBuildSlotMechanics,
   type SkillDefinition,
@@ -40,6 +42,7 @@ function formatSupportFamilyMetaItems(
 
 export interface ComboGapSuggestionsGridProps {
   readonly gap: ComboGap;
+  readonly chargeGains: ChargeGains;
   readonly resolvedSlotsById: ReadonlyMap<string, ResolvedBuildSlotMechanics>;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
   readonly locale: SupportedLocale;
@@ -54,6 +57,7 @@ export interface ComboGapSuggestionsGridProps {
 
 export function ComboGapSuggestionsGrid({
   gap,
+  chargeGains,
   resolvedSlotsById,
   skillsById,
   locale,
@@ -73,7 +77,7 @@ export function ComboGapSuggestionsGrid({
       <span className="text-[11px] text-ink-secondary">
         ·{" "}
         {gap.mechanics
-          .filter((mechanic) => skill.produces.includes(mechanic))
+          .filter((mechanic) => getGainedMechanics(skill.produces, chargeGains).includes(mechanic))
           .map((mechanic) => getMechanicLabel(mechanic, locale))
           .join(", ")}
       </span>

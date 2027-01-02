@@ -78,6 +78,7 @@ describe("isProfileResourcePassive", () => {
 
 /**
  * Lines that name the gain of a resource but are no source, by reason. Numbers are written as "#".
+ * What changes the gain of charges is read by `charge-gains.ts`.
  * A new line belongs into `triggers` of `profile-resources.ts`, or in here if it is no source.
  */
 const NO_SOURCE: Readonly<Record<string, readonly string[]>> = {
@@ -96,16 +97,12 @@ const NO_SOURCE: Readonly<Record<string, readonly string[]>> = {
     "When a Banner expires, recover #% of the Glory required for that Banner",
   ],
   "only replaces one resource with another": [
-    "Gain Endurance Charges instead of Power Charges",
-    "Gain Frenzy Charges instead of Endurance Charges",
-    "Gain Power Charges instead of Frenzy Charges",
     "Create Cold Infusion Remnants instead of Lightning",
     "Create Fire Infusion Remnants instead of Cold",
     "Create Lightning Infusion Remnants instead of Fire",
   ],
   "goes to allies": [
     "Allies in your Presence Regenerate # Rage per second if you have gained Rage Recently",
-    "If you would gain a Charge, Allies in your Presence gain that Charge instead",
   ],
   // Prospero's Due uses up all Power Charges itself as soon as a Shade is created.
   "is spent by the same passive": ["#% chance to gain a Power Charge when your Shades die"],

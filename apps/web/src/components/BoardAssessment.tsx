@@ -3,6 +3,7 @@
   evaluateBuildProfileGoalEvidence,
   getDisplayName,
   getFocusTagLabel,
+  getMechanicTagsForFocusTag,
   resolveLocalizedText,
   type BoardMechanicFinding,
   type BuildPlan,
@@ -13,11 +14,12 @@
   type ProfilePlausibilityCatalogIndex,
   type SupportedLocale,
 } from "@poe2-planner/domain";
-import { useMemo, type ReactNode } from "react";
+import { useMemo, type ComponentProps, type ReactNode } from "react";
 import { POE2_PROFILE_RULES } from "virtual:poe2-profile-rules";
 import { formatMechanicChoice, getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { BoardCoach } from "./BoardCoach";
+import { ChargeNotes } from "./ChargeNotes";
 import { scrollElementIntoViewBelowHeader } from "./scroll-below-header";
 import { Button, Callout, StatusBadge, SurfaceCard } from "./ui";
 
@@ -83,7 +85,7 @@ export function BoardAssessment({
     () => evaluateBuildProfileGoalEvidence({ buildPlan: build, catalog }),
     [build, catalog],
   );
-  const { findings, links } = useMemo(
+  const { findings, links, chargeGains } = useMemo(
     () =>
       evaluateBoardMechanics({
         buildPlan: build,
@@ -96,6 +98,10 @@ export function BoardAssessment({
   const overview = messages.profile.overview;
   const tag = (id: string) => getFocusTagLabel(id, locale);
   const mechanic = (id: MechanicTag) => getMechanicLabel(id, locale);
+  const chargeNotes = (
+    mechanics: readonly MechanicTag[],
+    role: ComponentProps<typeof ChargeNotes>["role"],
+  ) => <ChargeNotes {...{ mechanics, role, chargeGains, locale, messages }} />;
   function name(id: string, support = false) {
     const gem = support
       ? catalog.supportsById.get(id)
@@ -232,6 +238,9 @@ export function BoardAssessment({
                   ": " +
                   formatMechanicChoice(f.mechanics, locale)}
             </strong>
+            {f.code === "passiveTrigger"
+              ? chargeNotes([f.mechanic], "gained")
+              : chargeNotes(f.mechanics, "missing")}
             {f.consumers.map((consumer) => (
               <div key={consumer.slotId}>
                 {participant(consumer.slotId, consumer.sources)}
@@ -294,6 +303,7 @@ export function BoardAssessment({
                   g.reason !== "conditionalSource" && (
                     <p className="text-ink-secondary">{m[g.reason]}</p>
                   )}
+                {!g.sources.length && chargeNotes(getMechanicTagsForFocusTag(g.tagId), "missing")}
                 {g.sources.map((s, i) => (
                   <div className="text-ink-secondary" key={i}>
                     {source(s)}
@@ -364,6 +374,7 @@ export function BoardAssessment({
                     {resolveLocalizedText(link.consumerUsageSummary, locale)}{" "}
                     {m.possible}
                   </p>
+                  {chargeNotes([link.mechanic], "gained")}
                 </Callout>
               </li>
             ))}

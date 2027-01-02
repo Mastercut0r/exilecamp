@@ -1,4 +1,5 @@
 import { getActiveSupportVariant } from "./build-plan.js";
+import { NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import {
   analyzeMacroCombos,
   type ComboConsumerReference,
@@ -81,6 +82,8 @@ export interface BoardMechanics {
   readonly findings: readonly BoardMechanicFinding[];
   /** Potential links, including self-links. Neither trigger nor uptime is guaranteed. */
   readonly links: readonly ComboLink[];
+  /** For notes on charges, see `getChargeNotes`. */
+  readonly chargeGains: ChargeGains;
   /** Supporting explanations only. Never display raw M3 issues as board warnings. */
   readonly explanations: readonly ProfilePlausibilityFinding[];
 }
@@ -201,6 +204,7 @@ export function evaluateBoardMechanics(
       assessedSlotIds: [],
       findings,
       links: [],
+      chargeGains: NO_CHARGE_CHANGES,
       explanations: [],
     };
 
@@ -285,6 +289,7 @@ export function evaluateBoardMechanics(
     assessedSlotIds: combos.slots.map((slot) => slot.slotId),
     findings,
     links: combos.links,
+    chargeGains: combos.chargeGains,
     explanations: raw.findings.filter(
       (f) =>
         f.source === "activeBuild" &&

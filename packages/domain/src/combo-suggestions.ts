@@ -1,3 +1,4 @@
+import { getGainedMechanics, NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import {
   describeSupportMechanicProduction,
   formatWeaponRequirementSummary,
@@ -311,7 +312,8 @@ export function suggestProducerSkillsForMechanics(
     if (excludedSkillIds.has(skill.id)) {
       continue;
     }
-    if (!skill.produces.some((mechanic) => mechanics.includes(mechanic))) {
+    const gained = getGainedMechanics(skill.produces, options.chargeGains ?? NO_CHARGE_CHANGES);
+    if (!gained.some((mechanic) => mechanics.includes(mechanic))) {
       continue;
     }
 
@@ -695,6 +697,7 @@ export function suggestProducerSupportFamiliesForMechanics(
       ...(options.requireCompatibleSlot !== undefined
         ? { requireCompatibleSlot: options.requireCompatibleSlot }
         : {}),
+      ...(options.chargeGains ? { chargeGains: options.chargeGains } : {}),
     },
   );
 
@@ -799,8 +802,12 @@ export function suggestProducerSupportFamiliesForMechanics(
         ? repBase
         : undefined;
 
+    const gained = getGainedMechanics(
+      representative.addsProduces,
+      options.chargeGains ?? NO_CHARGE_CHANGES,
+    );
     const conditions = mechanics
-      .filter((mechanic) => representative.addsProduces.includes(mechanic))
+      .filter((mechanic) => gained.includes(mechanic))
       .map((mechanic) => describeSupportMechanicProduction(representative, mechanic));
     const conditionSummary: LocalizedText = {
       en: [...new Set(conditions.map(({ en }) => en))].join(" "),
@@ -910,7 +917,11 @@ export function suggestProducerSupportsForMechanics(
   const candidates: SuggestedProducerSupport[] = [];
 
   for (const support of allSupports) {
-    if (!support.addsProduces.some((mechanic) => mechanics.includes(mechanic))) {
+    const gained = getGainedMechanics(
+      support.addsProduces,
+      options.chargeGains ?? NO_CHARGE_CHANGES,
+    );
+    if (!gained.some((mechanic) => mechanics.includes(mechanic))) {
       continue;
     }
     if (!matchesSupportFilter(support, options.supportFilter)) {
@@ -1004,6 +1015,7 @@ export function buildGapSuggestions(
   resolvedSlots: readonly ResolvedBuildSlotMechanics[],
   catalog: ComboCatalog,
   options: ComboSuggestionOptions,
+  chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ComboGapSuggestions {
   const excludeBuildSkills = options.excludeBuildSkills ?? true;
   const excludedSkillIds = excludeBuildSkills
@@ -1022,6 +1034,7 @@ export function buildGapSuggestions(
       focusTags,
       excludedSkillIds,
       preferredWeaponRequirements,
+      chargeGains,
     },
   );
 
@@ -1029,7 +1042,7 @@ export function buildGapSuggestions(
     limitCoveringAll(
       entries,
       mechanics,
-      ({ skill }) => skill.produces,
+      ({ skill }) => getGainedMechanics(skill.produces, chargeGains),
       options.maxSkillSuggestions,
     );
   const skills = limitSkills(allRankedSkills);
@@ -1049,12 +1062,14 @@ export function buildGapSuggestions(
       ...(options.requireCompatibleSlot !== undefined
         ? { requireCompatibleSlot: options.requireCompatibleSlot }
         : {}),
+      chargeGains,
     },
   );
   const supportFamilies = limitCoveringAll(
     allRankedFamilies,
     mechanics,
-    ({ variants }) => variants.flatMap(({ support }) => support.addsProduces),
+    ({ variants }) =>
+      variants.flatMap(({ support }) => getGainedMechanics(support.addsProduces, chargeGains)),
     options.maxSupportSuggestions,
   );
 
