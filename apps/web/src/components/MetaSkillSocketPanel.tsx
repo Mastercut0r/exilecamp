@@ -141,6 +141,7 @@ export function MetaSkillSocketPanel({
             placeholder={copy.metaSearchPlaceholder}
             aria-label={copy.metaSearchPlaceholder}
             leadingIcon={<SearchIcon />}
+            className="!pr-16"
             trailingElement={
               searchQuery.length > 0 ? (
                 <Button

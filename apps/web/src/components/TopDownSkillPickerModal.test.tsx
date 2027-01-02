@@ -53,6 +53,26 @@ function clickButtonByText(text: string) {
   act(() => button.click());
 }
 
+describe("TopDownSkillPickerModal search field (#446)", () => {
+  it.each(["wolf", " "])("offers one clear button for the text %j", (text) => {
+    renderPicker({ focusTags: [] });
+    const input = container!.querySelector<HTMLInputElement>('input[type="search"]')!;
+    const findClearButtons = () =>
+      [...container!.querySelectorAll("button")].filter((btn) => btn.textContent === "Clear");
+    expect(findClearButtons()).toHaveLength(0);
+
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, text);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(findClearButtons()).toHaveLength(1);
+
+    act(() => findClearButtons()[0]!.click());
+    expect(input.value).toBe("");
+    expect(findClearButtons()).toHaveLength(0);
+  });
+});
+
 describe("TopDownSkillPickerModal build-aware ranking (#448)", () => {
   it("puts Arctic Armour first, drops Matches Profile on Crossbow/Spell/Remnant mismatches, and moves In Build skills to the bottom", () => {
     renderPicker({

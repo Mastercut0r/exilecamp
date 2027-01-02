@@ -622,7 +622,6 @@ function PassiveDiscoveryPanel({
           autoComplete="off"
           spellCheck={false}
           wrapperClassName="max-w-xl"
-          className="[&::-webkit-search-cancel-button]:hidden"
           leadingIcon={<SearchIcon />}
           trailingElement={
             query !== "" ? (

@@ -167,6 +167,15 @@ describe("UI Primitives — behavior & accessibility", () => {
     expect(html).toContain("Multiplicative damage factor");
   });
 
+  it("TextInput hides the clear icon of the browser, with and without an own clear button (#446)", () => {
+    for (const trailingElement of [undefined, <Button key="clear">Clear</Button>]) {
+      const html = renderToStaticMarkup(
+        <TextInput type="search" defaultValue="wolf" trailingElement={trailingElement} />,
+      );
+      expect(html).toContain("[&amp;::-webkit-search-cancel-button]:hidden");
+    }
+  });
+
   it("TextInput and Select forward onChange events", () => {
     const onInputChange = vi.fn();
     const onSelectChange = vi.fn();

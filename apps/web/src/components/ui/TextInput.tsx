@@ -17,6 +17,9 @@ const SIZE_CLASSES: Readonly<Record<TextInputSize, string>> = {
   md: "h-[34px] text-sm",
 };
 
+/** The clear button next to the field is the only one, browsers add their own to `type="search"`. */
+const HIDE_BROWSER_CLEAR = "[&::-webkit-search-cancel-button]:hidden";
+
 /**
  * Class 2 Control — Recessed obsidian text input with 4px radius and brass focus rim.
  */
@@ -42,7 +45,7 @@ export function TextInput({
       <input
         type={type}
         data-ui="text-input"
-        className={`ui-inset-field ${SIZE_CLASSES[size]} ${paddingLeft} ${paddingRight} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
+        className={`ui-inset-field ${HIDE_BROWSER_CLEAR} ${SIZE_CLASSES[size]} ${paddingLeft} ${paddingRight} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
         {...rest}
       />
     );
@@ -63,7 +66,7 @@ export function TextInput({
       )}
       <input
         type={type}
-        className={`ui-inset-field ${SIZE_CLASSES[size]} ${paddingLeft} ${paddingRight} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
+        className={`ui-inset-field ${HIDE_BROWSER_CLEAR} ${SIZE_CLASSES[size]} ${paddingLeft} ${paddingRight} ${fullWidth ? "w-full" : ""} ${className}`.trim()}
         {...rest}
       />
       {trailingElement && (
