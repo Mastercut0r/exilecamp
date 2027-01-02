@@ -23,6 +23,7 @@ import {
   type SupportCompatibilityInput,
   type SupportCompatibilityResult,
 } from "./support-compatibility.js";
+import { matchesGermanWeaponName } from "./weapon-names.js";
 
 export type MetaSocketIncompatibilityReason =
   | "notAMetaSkill"
@@ -701,7 +702,8 @@ function matchesMetaSkillSearch(
     (token) =>
       haystack.includes(token) ||
       matchesGermanMechanicName(mechanics, token, locale) ||
-      matchesGermanTagName([skill.gemType, ...skill.tags], token, locale),
+      matchesGermanTagName([skill.gemType, ...skill.tags], token, locale) ||
+      matchesGermanWeaponName(skill.weaponRequirements, token, locale),
   );
 }
 

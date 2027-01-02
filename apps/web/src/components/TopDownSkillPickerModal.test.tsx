@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { getUiMessages } from "../i18n/messages";
+import { GermanSkillTextsContext } from "./GameText";
 import { TopDownSkillPickerModal } from "./TopDownSkillPickerModal";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -52,6 +53,30 @@ function clickButtonByText(text: string) {
   if (!button) throw new Error(`Button containing "${text}" not found`);
   act(() => button.click());
 }
+
+it("shows the description and the weapons of a skill in German (#458)", () => {
+  container = document.body.appendChild(document.createElement("div"));
+  root = createRoot(container);
+  const skill = POE2_SKILLS.find(({ id }) => id === "HollowForm")!;
+  act(() =>
+    root!.render(
+      <GermanSkillTextsContext.Provider value={{ HollowForm: "Erzeugt flüchtige Abbilder." }}>
+        <TopDownSkillPickerModal
+          initialArchetypeId="all"
+          focusTags={[]}
+          skills={[skill]}
+          locale="de"
+          messages={getUiMessages("de")}
+          onSelectSkill={() => {}}
+          onClose={() => {}}
+        />
+      </GermanSkillTextsContext.Provider>,
+    ),
+  );
+  expect(container.textContent).toContain("Erzeugt flüchtige Abbilder.");
+  expect(container.textContent).toContain("Beliebige Nahkampfwaffe");
+  expect(container.textContent).not.toContain("Any Melee");
+});
 
 describe("TopDownSkillPickerModal search field (#446)", () => {
   it.each(["wolf", " "])("offers one clear button for the text %j", (text) => {

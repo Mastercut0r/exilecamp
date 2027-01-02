@@ -11,6 +11,8 @@ export const VIRTUAL_TREE_ID = "virtual:poe2-tree";
 const RESOLVED_VIRTUAL_TREE_ID = `\0${VIRTUAL_TREE_ID}`;
 const VIRTUAL_SKILLS_ID = "virtual:poe2-skills";
 const RESOLVED_VIRTUAL_SKILLS_ID = `\0${VIRTUAL_SKILLS_ID}`;
+export const VIRTUAL_GERMAN_SKILL_TEXTS_ID = "virtual:poe2-german-skill-texts";
+const RESOLVED_VIRTUAL_GERMAN_SKILL_TEXTS_ID = `\0${VIRTUAL_GERMAN_SKILL_TEXTS_ID}`;
 const VIRTUAL_SKILL_LEVELS_ID = "virtual:poe2-skill-levels";
 const RESOLVED_VIRTUAL_SKILL_LEVELS_ID = `\0${VIRTUAL_SKILL_LEVELS_ID}`;
 const VIRTUAL_SUPPORTS_ID = "virtual:poe2-supports";
@@ -63,6 +65,7 @@ export function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === VIRTUAL_SKILLS_ID) {
         return RESOLVED_VIRTUAL_SKILLS_ID;
       }
+      if (id === VIRTUAL_GERMAN_SKILL_TEXTS_ID) return RESOLVED_VIRTUAL_GERMAN_SKILL_TEXTS_ID;
       if (id === VIRTUAL_SKILL_LEVELS_ID) return RESOLVED_VIRTUAL_SKILL_LEVELS_ID;
       if (id === VIRTUAL_SUPPORTS_ID) {
         return RESOLVED_VIRTUAL_SUPPORTS_ID;
@@ -99,6 +102,10 @@ export function poe2DataVirtualModulesPlugin(): Plugin {
         const raw = readFileSync(SKILLS_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as { skills: unknown; describedSkills?: unknown };
         return `export const POE2_SKILLS = ${serializeJsonExport(parsed.skills)}; export const POE2_DESCRIBED_SKILLS = ${serializeJsonExport(parsed.describedSkills ?? [])};\n`;
+      }
+      if (id === RESOLVED_VIRTUAL_GERMAN_SKILL_TEXTS_ID) {
+        const { germanDescriptions } = JSON.parse(readFileSync(SKILLS_JSON_PATH, "utf8"));
+        return `export const POE2_GERMAN_SKILL_TEXTS = ${serializeJsonExport(germanDescriptions)};\n`;
       }
       if (id === RESOLVED_VIRTUAL_SKILL_LEVELS_ID) {
         const parsed = JSON.parse(readFileSync(SKILL_LEVELS_JSON_PATH, "utf8"));

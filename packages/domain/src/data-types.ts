@@ -454,6 +454,11 @@ export interface GeneratedSkillsDataset {
   readonly skills: readonly SkillDefinition[];
   /** From `data/curated/granted-skills.yaml`, sorted by name. */
   readonly describedSkills?: readonly DescribedSkill[];
+  /**
+   * Skill ID -> German description of the game. Explained terms stand as `[Id|label]`. Skills without
+   * a certain counterpart are missing. Only for display, all rules read `SkillDefinition.description`.
+   */
+  readonly germanDescriptions?: Readonly<Record<string, string>>;
 }
 
 /**

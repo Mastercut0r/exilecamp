@@ -8,6 +8,7 @@ import {
 } from "./i18n.js";
 import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
 import { matchesGermanTagName } from "./skill-tags.js";
+import { matchesGermanWeaponName } from "./weapon-names.js";
 import {
   getSkillBoardCategory,
   isSpiritBoardSkill,
@@ -1002,7 +1003,8 @@ function matchesSearchQuery(
     (token) =>
       haystack.includes(token) ||
       matchesGermanMechanicName(mechanics, token, locale) ||
-      matchesGermanTagName([skill.gemType, ...skill.tags], token, locale),
+      matchesGermanTagName([skill.gemType, ...skill.tags], token, locale) ||
+      matchesGermanWeaponName(skill.weaponRequirements, token, locale),
   );
 }
 

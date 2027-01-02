@@ -7,7 +7,6 @@ import {
   describeSkillMechanicConsumption,
   describeSupportMechanicConsumption,
   describeSupportMechanicProduction,
-  formatWeaponRequirementSummary,
   rankCompatibleSlotsForSupportFamily,
   suggestProducerSkillsForMechanics,
   suggestProducerSupportFamiliesForMechanics,
@@ -21,6 +20,7 @@ import type {
   SupportDefinition,
 } from "./data-types.js";
 import { isSupportCompatible } from "./support-compatibility.js";
+import { formatWeaponRequirementSummary } from "./weapon-names.js";
 
 const skillsDataset = rawSkillsData as unknown as GeneratedSkillsDataset;
 const supportsDataset = rawSupportsData as unknown as GeneratedSupportsDataset;

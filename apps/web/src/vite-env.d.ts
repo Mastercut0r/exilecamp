@@ -30,6 +30,11 @@ declare module "virtual:poe2-skills" {
   export const POE2_DESCRIBED_SKILLS: readonly DescribedSkill[];
 }
 
+/** `GeneratedSkillsDataset.germanDescriptions`. Import dynamically, only the German app needs it. */
+declare module "virtual:poe2-german-skill-texts" {
+  export const POE2_GERMAN_SKILL_TEXTS: Readonly<Record<string, string>>;
+}
+
 declare module "virtual:poe2-skill-levels" {
   import type { GeneratedSkillLevelsDataset } from "@poe2-planner/domain";
 

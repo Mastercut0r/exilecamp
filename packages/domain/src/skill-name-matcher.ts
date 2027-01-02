@@ -74,7 +74,7 @@ export function buildSkillNameIndex(
 
 const MARKED_TERM_RE = /\[([^|\]]+)\|([^\]]+)\]/g;
 
-/** Plain text of a line in `GeneratedTreeDataset.germanStatTexts`. */
+/** Plain text of a German game text with marked terms. */
 export const stripStatTextMarks = (text: string): string =>
   text.replace(MARKED_TERM_RE, "$2");
 
@@ -87,13 +87,15 @@ export type StatTextSegment =
 const GERMAN_ENDINGS = "(?:e[mnrs]?|n|s)?";
 
 /**
- * Splits a German line of `germanStatTexts` at its marked terms and at the skills that `english`, the
- * same line in English, names. A skill whose German name is not in the text stays plain text.
+ * Splits a German text with marked terms (`germanStatTexts`, `germanDescriptions`) at these terms and
+ * at the skills that `english`, the same text in English, names. A skill whose German name is not in
+ * the text stays plain text. `ownSkillId` is not linked to itself.
  */
 export function segmentGermanStatText(
   german: string,
   english: string,
   index: SkillNameIndex,
+  ownSkillId?: string,
 ): readonly StatTextSegment[] {
   let text = "";
   let cursor = 0;
@@ -107,7 +109,7 @@ export function segmentGermanStatText(
   }
   text += german.slice(cursor);
 
-  for (const named of segmentSkillNames(english, index)) {
+  for (const named of segmentSkillNames(english, index, ownSkillId)) {
     if (named.kind !== "skill" && named.kind !== "describedSkill") continue;
     const entity =
       named.kind === "describedSkill"

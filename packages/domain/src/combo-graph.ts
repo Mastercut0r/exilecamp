@@ -46,7 +46,6 @@ export {
   describeSkillMechanicConsumption,
   describeSupportMechanicConsumption,
   describeSupportMechanicProduction,
-  formatWeaponRequirementSummary,
 } from "./combo-descriptions.js";
 export {
   rankCompatibleSlotsForSupportFamily,

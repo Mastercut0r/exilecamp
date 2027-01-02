@@ -6,8 +6,10 @@ import { POE2_DESCRIBED_SKILLS, POE2_SKILLS } from "virtual:poe2-skills";
 import { getUiMessages } from "../i18n/messages";
 import {
   GameText,
+  GermanSkillTextsContext,
   GermanStatTextsContext,
   PassiveStatText,
+  SkillDescription,
   SkillNamesProvider,
 } from "./GameText";
 import { SkillSocketBar } from "./SkillSocketBar";
@@ -137,5 +139,62 @@ describe("PassiveStatText (#207)", () => {
     expect(host.textContent).toBe("Gewährt Fertigkeit: Apokalypse");
     renderStat("Grants Skill: Apocalypse", "en");
     expect(host.textContent).toBe("Grants Skill: Apocalypse");
+  });
+});
+
+describe("SkillDescription (#458)", () => {
+  const TEXTS = {
+    Apocalypse: "Verbraucht [Glory|Ruhm], um Zerstörung herbeizurufen.",
+    AzmerianWolf: "Der Wolf kann durch Mondsegen verstärkt werden.",
+  };
+  const renderSkill = (
+    id: string,
+    texts: Readonly<Record<string, string>> | undefined,
+    { locale = "de", ...props }: { locale?: "de" | "en"; isInteractive?: boolean } = {},
+  ) =>
+    render(
+      <GermanSkillTextsContext.Provider value={texts}>
+        <SkillDescription
+          key={id + locale}
+          skill={POE2_SKILLS.find((skill) => skill.id === id)!}
+          locale={locale}
+          className=""
+          {...props}
+        />
+      </GermanSkillTextsContext.Provider>,
+    );
+  const english = (id: string) => POE2_SKILLS.find((skill) => skill.id === id)!.description;
+
+  it("shows the German text with its terms and skills explained", () => {
+    renderSkill("Apocalypse", TEXTS);
+    expect(host.textContent).toBe("Verbraucht Ruhm, um Zerstörung herbeizurufen.");
+    expect(host.querySelector("[lang=en]")).toBeNull();
+    click("inline-keyword-trigger-Glory");
+    expect(find("ingame-keyword-tooltip-Glory")!.textContent).toContain("Ruhm");
+
+    renderSkill("AzmerianWolf", TEXTS);
+    click("skill-name-trigger-WolfLunarBlessing");
+    expect(find("skill-name-tooltip-WolfLunarBlessing")!.textContent).toContain("Mondsegen");
+  });
+
+  it("stays English without a German text and in the English app", () => {
+    renderSkill("Disengage", TEXTS);
+    expect(host.querySelector("[lang=en]")!.textContent).toBe(english("Disengage"));
+    renderSkill("Apocalypse", TEXTS, { locale: "en" });
+    expect(host.textContent).toBe(english("Apocalypse"));
+  });
+
+  it("does not change while it is read when the texts arrive", () => {
+    renderSkill("Apocalypse", undefined);
+    renderSkill("Apocalypse", TEXTS);
+    expect(host.textContent).toBe(english("Apocalypse"));
+    renderSkill("AzmerianWolf", TEXTS);
+    expect(host.textContent).toBe(TEXTS.AzmerianWolf);
+  });
+
+  it("explains nothing where the pointer cannot reach it", () => {
+    renderSkill("Apocalypse", TEXTS, { isInteractive: false });
+    expect(host.textContent).toBe("Verbraucht Ruhm, um Zerstörung herbeizurufen.");
+    expect(host.querySelector("button")).toBeNull();
   });
 });

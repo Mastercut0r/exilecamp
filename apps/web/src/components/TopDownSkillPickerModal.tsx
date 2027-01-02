@@ -7,6 +7,7 @@ import {
   getSkillArchetypeById,
   getSkillArchetypeOptions,
   getSkillRoleLabel,
+  getWeaponLabel,
   resolveLocalizedText,
   type DamageTypeFilter,
   type SkillArchetypeId,
@@ -16,6 +17,7 @@ import {
 } from "@poe2-planner/domain";
 import { useEffect, useMemo, useState } from "react";
 import type { UiMessages } from "../i18n/messages";
+import { SkillDescription } from "./GameText";
 import { GemIconBadge } from "./GemIconOrb";
 import { IngameKeywordBadge } from "./IngameKeywordTooltip";
 import {
@@ -581,11 +583,12 @@ export function TopDownSkillPickerModal({
                               )}
                             </div>
 
-                            {skill.description && (
-                              <p className="line-clamp-2 text-xs leading-relaxed text-ink-secondary">
-                                {skill.description}
-                              </p>
-                            )}
+                            {/* The keyboard also reaches terms behind the second line. */}
+                            <SkillDescription
+                              skill={skill}
+                              locale={locale}
+                              className="line-clamp-2 text-xs leading-relaxed text-ink-secondary has-[:focus-visible]:line-clamp-none"
+                            />
 
                             <div className="flex flex-wrap items-center gap-1.5">
                               {displayTags.map((tag) => (
@@ -601,7 +604,11 @@ export function TopDownSkillPickerModal({
                               {skill.weaponRequirements.length > 0 && (
                                 <StatusBadge
                                   variant="meta"
-                                  items={[skill.weaponRequirements.join(", ")]}
+                                  items={[
+                                    skill.weaponRequirements
+                                      .map((weapon) => getWeaponLabel(weapon, locale))
+                                      .join(", "),
+                                  ]}
                                 />
                               )}
                             </div>
