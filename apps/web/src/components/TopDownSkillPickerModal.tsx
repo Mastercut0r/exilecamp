@@ -250,7 +250,7 @@ export function TopDownSkillPickerModal({
                 placeholder={messages.skillPicker.searchPlaceholder}
               />
             </div>
-            {hasSearch && (
+            {searchQuery !== "" && (
               <Button
                 variant="ghost"
                 size="md"
