@@ -74,6 +74,19 @@ describe("ascendancy report", () => {
     ]);
   });
 
+  it("counts every line of a sentence that PoB2 only reads as a whole (#326)", () => {
+    const tree = makeTree(
+      [node({ name: "Base", ascendancyNotable: true, stats: ["10% more", "of it", "Open"] })],
+      { statEffects: { "10% more of it": [] } },
+    );
+    expect(buildAscendancyCoverage(tree)[1]).toMatchObject({
+      ascendancyName: "Lich",
+      interpretedLines: 2,
+      openLines: 1,
+      openNotables: [],
+    });
+  });
+
   it("counts notables described by hand apart from open ones", () => {
     const tree = makeTree(
       [

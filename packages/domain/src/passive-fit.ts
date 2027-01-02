@@ -38,9 +38,9 @@ import {
   getSentenceText,
   IMMOBILISED_STATE,
   IMMOBILISING_MECHANICS,
-  isContinuation,
   namesSkillTopic,
   reachesSlot,
+  splitStatSentences,
   type BuildTraits,
   type PassiveSentence,
   type PassiveSkillTopic,
@@ -2052,15 +2052,9 @@ export function parsePassiveStatLines(
   context: BuildConditionContext,
 ): ParsedPassiveStatLine[] {
   let headingConditions: readonly PassiveCondition[] = [];
-  let isBelowHeading = false;
   const lines: ParsedPassiveStatLine[] = [];
-  for (const [index, stat] of stats.entries()) {
-    // "Storm and Plant Spells:" is followed by lower-case lines that stand on their own.
-    if (index > 0 && !isBelowHeading && isContinuation(stat)) continue;
-    const isHeading = stat.trimEnd().endsWith(":");
-    isBelowHeading ||= isHeading;
-    const text = isBelowHeading ? stat : getSentenceText(stats, index);
-    const line = parsePassiveStatLine(text, index, context);
+  for (const { text, statIndex, isHeading } of splitStatSentences(stats)) {
+    const line = parsePassiveStatLine(text, statIndex, context);
     if (isHeading) headingConditions = line.conditions;
     lines.push(
       isHeading || headingConditions.length === 0

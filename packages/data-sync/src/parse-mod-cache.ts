@@ -1,8 +1,9 @@
 import luaparse from "luaparse";
-import type {
-  PassiveNode,
-  PassiveStatEffect,
-  PassiveStatEffectActor,
+import {
+  splitStatSentences,
+  type PassiveNode,
+  type PassiveStatEffect,
+  type PassiveStatEffectActor,
 } from "@poe2-planner/domain";
 import { evalScalar } from "./lua-ast.js";
 
@@ -153,7 +154,16 @@ function toStatEffect(
 
   let value: number | boolean | undefined;
   let keyword: string | undefined;
-  if (isTable(mod.value)) {
+  let lifePercent: number | undefined;
+  if (isTable(mod.value) && mod.name === "ExplodeMod") {
+    // { type = "Fire", amount = 10, value = 5 }: 5% chance, 10% of the enemy's Life
+    if (typeof mod.value.type !== "string" || typeof mod.value.amount !== "number") {
+      return undefined;
+    }
+    keyword = `explode:${mod.value.type.toLowerCase()}`;
+    lifePercent = mod.value.amount;
+    value = Number(mod.value.value);
+  } else if (isTable(mod.value)) {
     // Gem levels and quality: { key = "level", keyword = "cold", value = 1 }
     if (typeof mod.value.key !== "string") return undefined;
     keyword = `${mod.value.key}:${String(mod.value.keyword ?? "")}`;
@@ -172,6 +182,7 @@ function toStatEffect(
     value,
     ...(actor ? { actor } : {}),
     ...(keyword !== undefined ? { keyword } : {}),
+    ...(lifePercent !== undefined ? { lifePercent } : {}),
     ...(allFlags.length > 0 ? { flags: allFlags } : {}),
     ...(skillTypes.length > 0 ? { skillTypes: skillTypes.sort() } : {}),
     ...(excludedSkillTypes.length > 0
@@ -224,7 +235,8 @@ export function parseModCache(
 
 /**
  * Lines of all notables and keystones of the main tree and of all ascendancy nodes, with class
- * variants and options.
+ * variants and options. A sentence over several lines also counts as a whole, because PoB2 may only
+ * interpret it that way.
  */
 export function collectPlannerStatLines(
   nodes: readonly PassiveNode[],
@@ -239,6 +251,7 @@ export function collectPlannerStatLines(
     const variants = Object.values(node.classVariants ?? {});
     for (const { stats } of [node, ...variants, ...(node.choices ?? [])]) {
       for (const line of stats ?? []) lines.add(line);
+      for (const { text } of splitStatSentences(stats ?? [])) lines.add(text);
     }
   }
   return lines;

@@ -100,6 +100,24 @@ describe("parseModCache (#269)", () => {
     expect(result.enemies?.[0]?.actor).toBe("enemy");
   });
 
+  it("keeps chance, damage type and amount of explosions (#326)", () => {
+    const explode = (value: string) =>
+      `{[1]={flags=0,keywordFlags=0,name="ExplodeMod",type="LIST",value={${value}}}}`;
+    const result = parse(
+      [
+        row("fire", explode('amount=10,keyOfScaledMod="value",type="Fire",value=5')),
+        row("unknown amount", explode('keyOfScaledMod="value",type="Fire",value=5')),
+      ],
+      "fire",
+      "unknown amount",
+    );
+    expect(result).toEqual({
+      fire: [
+        { name: "ExplodeMod", type: "LIST", value: 5, keyword: "explode:fire", lifePercent: 10 },
+      ],
+    });
+  });
+
   it("matches lines with quotes and sorts the result", () => {
     const rows = [row("b", mod("Life", 1)), row('a \\"x\\"', mod("Life", 1))];
     expect(Object.keys(parse(rows, "b", 'a "x"'))).toEqual(['a "x"', "b"]);
@@ -126,5 +144,24 @@ describe("collectPlannerStatLines", () => {
         }),
       ]),
     ]).toEqual(["a", "b", "c", "e", "f", "g"]);
+  });
+
+  it("adds sentences over several lines, but never joins lines of their own (#326)", () => {
+    const collect = (...stats: string[]) => [
+      ...collectPlannerStatLines([{ kind: "notable", stats } as unknown as PassiveNode]),
+    ];
+    expect(collect("10% more", "of it", "Own line")).toEqual([
+      "10% more",
+      "of it",
+      "Own line",
+      "10% more of it",
+    ]);
+    expect(collect("Gains, up to", "50% more")).toContain("Gains, up to 50% more");
+    expect(collect("One", "Two")).toEqual(["One", "Two"]);
+    expect(collect("Spells:", "deal more", "cost less")).toEqual([
+      "Spells:",
+      "deal more",
+      "cost less",
+    ]);
   });
 });

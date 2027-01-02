@@ -186,9 +186,9 @@ export const TOPIC_CIRCUMSTANCES: readonly (readonly [RegExp, PassiveSkillTopic]
   [/\bper\s+buried\s+blade\s+in\s+your\s+presence\b/i, "buriedBlade"],
 ];
 
-/** Part of how the topic works, so nothing else has to be met. */
+/** Part of how the topic or the bonus works, so nothing else has to be met. */
 export const EXPLAINED_CLAUSE_RE =
-  /\bwhen\s+collecting\s+an\s+elemental\s+infusion\b|\bwhen\s+a\s+banner\s+expires\b|\bwhile\s+armed\b[^;.]*/i;
+  /\bwhen\s+collecting\s+an\s+elemental\s+infusion\b|\bwhen\s+a\s+banner\s+expires\b|\bwhile\s+armed\b[^;.]*|\bas\s+they\s+travel\s+farther,\s+up\s+to\b[^;.]*/i;
 
 /** Value of the condition "Traps Triggered by breaking Stealth", which a heading states. */
 export const TRAPS_BY_STEALTH = "Traps Triggered by breaking Stealth";
