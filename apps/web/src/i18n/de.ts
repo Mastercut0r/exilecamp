@@ -922,6 +922,7 @@ export const DE_MESSAGES: UiMessages = {
     open: "Offen",
     unknown: "Nicht beurteilbar",
     conditional: "Bedingt",
+    met: "Erfüllt",
     conflict: "Widerspruch",
     unassessable: "Nicht beurteilbar",
     primary: "Primär",

@@ -49,7 +49,8 @@ export type BoardMechanicFinding =
       readonly consumers: readonly ComboConsumerReference[];
     }
   | {
-      readonly kind: "conditional";
+      /** "met" if the passive works without any condition. */
+      readonly kind: "met" | "conditional";
       readonly code: "passiveTrigger";
       readonly mechanic: MechanicTag;
       readonly consumers: readonly ComboConsumerReference[];
@@ -271,7 +272,7 @@ export function evaluateBoardMechanics(
   // One finding per need, so that the board counts like the combo loop (#374, #406).
   for (const { mechanic, passive, consumers } of combos.passiveLinks)
     findings.push({
-      kind: "conditional",
+      kind: passive.always ? "met" : "conditional",
       code: "passiveTrigger",
       mechanic,
       passive,

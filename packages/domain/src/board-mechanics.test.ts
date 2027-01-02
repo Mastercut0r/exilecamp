@@ -24,6 +24,7 @@ const catalog = createProfilePlausibilityCatalogIndex({
     { id: 4, name: "Ignite", stats: ["Gain 1 Rage when your Hit Ignites a target"] },
     { id: 5, name: "Flask", stats: ["Gain 8 Rage when you use a Life Flask"] },
     { id: 6, name: "Axe", stats: ["Gain 1 Rage on Melee Axe Hit"] },
+    { id: 7, name: "Regeneration", stats: ["Regenerate 6% of your maximum Rage per second"] },
   ],
 });
 function slot(
@@ -241,6 +242,21 @@ describe("board mechanics", () => {
       const covered = findings.flatMap((f) => (f.code === "passiveTrigger" ? [f.passive.id] : []));
       expect(combos.passiveLinks.map(({ passive }) => passive.id)).toEqual(covered);
       expect(covered).toEqual(passiveId === undefined ? [] : [passiveId]);
+    }
+  });
+
+  it("counts a passive as met only if it always works (#462)", () => {
+    const slots = [slot("WolfLunarBlessing", "utility"), slot("LunarAssault")];
+    for (const [ids, kind, passiveId] of [
+      [[7], "met", 7],
+      [[1], "conditional", 1],
+      [[5], "conditional", 5],
+      // The one without a condition wins.
+      [[1, 7], "met", 7],
+    ] as const) {
+      expect(evaluateBoardMechanics(input(slots, [], [...ids])).findings).toMatchObject([
+        { kind, code: "passiveTrigger", mechanic: "Rage", passive: { id: passiveId } },
+      ]);
     }
   });
 
