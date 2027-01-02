@@ -7,6 +7,7 @@ import {
   createProfilePlausibilityCatalogIndex,
   evaluateBoardMechanics,
   evaluateBuildProfilePlausibility,
+  NO_CHARGE_CHANGES,
   type BuildSkillSlot,
   type GeneratedProfileRulesDataset,
   type GeneratedSkillsDataset,
@@ -53,6 +54,7 @@ describe("board mechanics", () => {
       assessedSlotIds: [],
       findings: [],
       links: [],
+      chargeGains: NO_CHARGE_CHANGES,
       explanations: [],
     });
     expect(

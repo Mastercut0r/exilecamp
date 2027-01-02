@@ -16,6 +16,7 @@ import {
   summarizeVariantEvaluationMechanics,
   type BuildPlan,
   type BuildSkillSlot,
+  type ChargeGains,
   type ComparedSupportVariant,
   type MechanicTag,
   type PlannedPassiveBonuses,
@@ -61,6 +62,7 @@ interface SupportVariantComparisonPanelProps {
   readonly editingVariantId: string | undefined;
   readonly socketLimit?: number;
   readonly missingMechanics: readonly MechanicTag[];
+  readonly chargeGains?: ChargeGains;
   readonly locale: SupportedLocale;
   readonly messages: UiMessages;
   readonly onSelectEditingVariant: (variantId: string) => void;
@@ -164,6 +166,7 @@ export function SupportVariantComparisonPanel({
   editingVariantId,
   socketLimit = MAX_SUPPORT_SOCKETS,
   missingMechanics,
+  chargeGains,
   locale,
   messages,
   onSelectEditingVariant,
@@ -221,6 +224,7 @@ export function SupportVariantComparisonPanel({
           currentSlotId: slot.id,
           skillsById,
           passives: plannedPassives,
+          chargeGains,
         },
         ...(activeMacroVariant?.id
           ? { baselineVariantId: activeMacroVariant.id }
@@ -233,6 +237,7 @@ export function SupportVariantComparisonPanel({
       skillsById,
       build,
       plannedPassives,
+      chargeGains,
       slot.id,
       activeMacroVariant?.id,
     ],

@@ -95,3 +95,29 @@ describe("Rage from an allocated passive (#406)", () => {
     expect(find("board-assessment")?.textContent).toContain("Offen 1");
   });
 });
+
+describe("Charges with an allocated keystone (#440)", () => {
+  const CONDUIT = 33979;
+  const RESONANCE = 25520;
+  const note = () => find("charge-notes")?.textContent;
+
+  it.each([
+    [CONDUIT, "CullTheWeak", "Conduit gibt deine Ladungen deinen Verbündeten."],
+    [RESONANCE, "CullTheWeak", "Mit Resonance erhältst du Energie-Ladungen statt Raserei-Ladungen"],
+  ])("opens the same gap everywhere and says why (%i)", async (keystone, source, reason) => {
+    await start([source, "EchoingStrikes"], [keystone], "#combos");
+    expect(find("workspace-pulse-gaps")).not.toBeNull();
+    expect(find("combo-gap-card-FrenzyCharge")?.textContent).toContain(reason);
+    await open("macro");
+    expect(find("board-assessment")?.textContent).toContain("Offen 1");
+    expect(note()).toContain(reason);
+  });
+
+  it("covers the need with the swapped charge", async () => {
+    await start(["Boneshatter", "EchoingStrikes"], [RESONANCE], "#combos");
+    expect(find("workspace-pulse-gaps")).toBeNull();
+    expect(find("combo-flow-group-FrenzyCharge")?.textContent).toContain(
+      "Mit Resonance erhältst du Raserei-Ladungen statt Widerstands-Ladungen.",
+    );
+  });
+});

@@ -1,3 +1,9 @@
+import {
+  changesChargeGains,
+  getGainedMechanics,
+  NO_CHARGE_CHANGES,
+  type ChargeGains,
+} from "./charge-gains.js";
 import type { ResolvedBuildSlotMechanics } from "./combo-types.js";
 import type { MechanicTag, PassiveNode, SkillDefinition } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
@@ -120,11 +126,13 @@ export function isTotemSkill({ skillTypes, tags, gemType }: SkillDefinition): bo
   );
 }
 
+/** Passives that generate a resource or change which charges you gain. */
 export function isProfileResourcePassive(
   node: Pick<PassiveNode, "stats">,
 ): boolean {
-  return node.stats.some((stat) =>
-    triggers.some(({ pattern }) => pattern.test(stat)),
+  return (
+    node.stats.some((stat) => triggers.some(({ pattern }) => pattern.test(stat))) ||
+    changesChargeGains(node)
   );
 }
 
@@ -133,13 +141,15 @@ export function findPassiveSource(
   targets: ReadonlySet<MechanicTag>,
   selected: ReadonlySet<string>,
   allocated: ReadonlySet<number>,
+  chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): PassiveResourceSource | undefined {
   // Prefer an allocated source, then a trigger matching the intended style
   // over a generic option like being hit. Never suggest another ascendancy.
   let option: PassiveResourceSource | undefined;
   for (const { mechanic, requires, pattern, trigger } of triggers) {
-    if (!targets.has(mechanic) || !requires.every((need) => selected.has(need)))
+    if (!getGainedMechanics([mechanic], chargeGains).some((gained) => targets.has(gained)))
       continue;
+    if (!requires.every((need) => selected.has(need))) continue;
     for (const node of nodes) {
       const owned = allocated.has(node.id);
       if (!owned && (option || node.ascendancyName)) continue;
@@ -209,9 +219,14 @@ function suppliesFrenzyWithoutRage({
   );
 }
 
-/** Which passive triggers the skills can set off. Wished-for tags never count. */
+/**
+ * Which passive triggers the build can set off. Wished-for tags never count. `owned` are the
+ * allocated passives: one of them may supply the charge that another one waits for.
+ */
 export function collectPassiveTriggers(
   slots: readonly ResolvedBuildSlotMechanics[],
+  owned: readonly ProfilePassive[] = [],
+  chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ReadonlySet<string> {
   const found = new Set<string>();
   let spendsFrenzy = false;
@@ -230,27 +245,45 @@ export function collectPassiveTriggers(
       if (isTotemSkill(used)) found.add("Totem");
     }
   }
-  if (spendsFrenzy && slots.some(suppliesFrenzyWithoutRage)) found.add(FRENZY_USE);
+  // No passive needs Rage to generate a charge.
+  const suppliesFrenzy = () =>
+    slots.some(suppliesFrenzyWithoutRage) ||
+    findPassiveSource(
+      owned,
+      new Set(["FrenzyCharge"]),
+      found,
+      new Set(owned.map(({ id }) => id)),
+      chargeGains,
+    ) !== undefined;
+  if (spendsFrenzy && suppliesFrenzy()) found.add(FRENZY_USE);
   return found;
 }
 
 /**
  * Resources that allocated passives generate with the skills of the build. This is the only place
  * that decides it, for the combo loop, the header, the board and the Support Lab alike (#406).
+ * The keys are what you really gain (`ChargeGains`), and so are the `slots`.
  */
 export function collectAllocatedResources(
   passives: readonly ProfilePassive[],
   allocatedNodeIds: readonly number[],
   slots: readonly ResolvedBuildSlotMechanics[],
+  chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ReadonlyMap<MechanicTag, PassiveResourceSource> {
   const allocated = new Set(allocatedNodeIds);
   const owned = passives.filter(({ id }) => allocated.has(id));
   const resources = new Map<MechanicTag, PassiveResourceSource>();
   if (!owned.length) return resources;
-  const available = collectPassiveTriggers(slots);
-  for (const { mechanic } of triggers) {
-    if (resources.has(mechanic)) continue;
-    const source = findPassiveSource(owned, new Set([mechanic]), available, allocated);
+  const available = collectPassiveTriggers(slots, owned, chargeGains);
+  const named = [...new Set(triggers.map(({ mechanic }) => mechanic))];
+  for (const mechanic of getGainedMechanics(named, chargeGains)) {
+    const source = findPassiveSource(
+      owned,
+      new Set([mechanic]),
+      available,
+      allocated,
+      chargeGains,
+    );
     if (source) resources.set(mechanic, source);
   }
   return resources;

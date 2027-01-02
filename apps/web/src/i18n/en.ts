@@ -754,6 +754,9 @@ export const EN_MESSAGES: UiMessages = {
     slotMissingPrefix: "Missing",
     slotSelfTarget: "Self",
     slotViaSupportSuffix: "Support",
+    chargesToAllies: (passive) => `${passive} gives your Charges to your Allies. You gain none.`,
+    chargesSwapped: (passive, swaps) =>
+      `With ${passive}, you gain ${swaps.map(({ gained, insteadOf }) => `${gained} instead of ${insteadOf}`).join(" and ")}.`,
   },
   skillPicker: {
     modalTitleAdd: "Add Skill",

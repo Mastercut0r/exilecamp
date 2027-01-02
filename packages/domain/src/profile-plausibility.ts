@@ -1,3 +1,4 @@
+import { collectChargeGains, getGainedMechanics } from "./charge-gains.js";
 import {
   evaluateBuildProfileFocus,
   mechanicRole,
@@ -731,6 +732,9 @@ export function evaluateBuildProfilePlausibility(
     }
   }
 
+  const allocated = new Set(input.buildPlan.meta?.importedNodeIds);
+  const chargeGains = collectChargeGains(index.passives.filter(({ id }) => allocated.has(id)));
+
   // Resolve active build slots strictly via `resolveSlotMechanics` (active variants only).
   const resolvedSlots: ResolvedBuildSlotMechanics[] = [];
   const unresolvedSlotIds: string[] = [];
@@ -740,6 +744,7 @@ export function evaluateBuildProfilePlausibility(
       slot,
       index.skillsById,
       index.supportsById,
+      chargeGains,
     );
     if (resolved) {
       resolvedSlots.push(resolved);
@@ -1186,13 +1191,16 @@ export function evaluateBuildProfilePlausibility(
 
   // 5. Mechanic producer checks (for each selected mechanic tag independently)
   const resourcePlans: ResourcePlan[] = [];
-  const allocated = new Set(input.buildPlan.meta?.importedNodeIds);
   for (const mechanicFocusTag of mechanics) {
     const possible = getMechanicTagsForFocusTag(mechanicFocusTag);
     // When a slot spends a specific charge, a different charge cannot feed it.
     const consumed = possible.filter(tag=>resolvedSlots.some(slot=>slot.consumes.some(entry=>entry.mechanic===tag)));
     const targetMechanics = consumed.length ? consumed : possible;
     const targetMechanicSet = new Set<MechanicTag>(targetMechanics);
+    // What a gem has to name so that you gain one of them.
+    const namedMechanics = MECHANIC_TAGS.filter((tag) =>
+      getGainedMechanics([tag], chargeGains).some((gained) => targetMechanicSet.has(gained)),
+    );
     const matchingRules = (rulesByTargetTag.get(mechanicFocusTag) ?? []).filter(
       (rule) => rule.kind === "typicalAilmentSource",
     );
@@ -1235,12 +1243,12 @@ export function evaluateBuildProfilePlausibility(
 
     // 5b. Catalog producer options (strictly `produces` / `addsProduces`, never `consumes`)
     const allCatalogProducerSkillIds = sortUniqueAscii(
-      targetMechanics.flatMap(
+      namedMechanics.flatMap(
         (m) => index.producerSkillIdsByMechanic.get(m) ?? [],
       ),
     );
     const allCatalogProducerSupportIds = sortUniqueAscii(
-      targetMechanics.flatMap(
+      namedMechanics.flatMap(
         (m) => index.producerSupportIdsByMechanic.get(m) ?? [],
       ),
     );
@@ -1345,6 +1353,7 @@ export function evaluateBuildProfilePlausibility(
         // No profile tag asks for Infusions, so the use is taken for granted here.
         new Set([...selectedSet, INFUSION_USE]),
         allocated,
+        chargeGains,
       );
       resourcePlans.push({
         tag: mechanicFocusTag,

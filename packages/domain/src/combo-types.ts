@@ -1,4 +1,5 @@
 import type { SkillRole } from "./build-plan.js";
+import type { ChargeGains } from "./charge-gains.js";
 import type {
   MechanicTag,
   SkillDefinition,
@@ -14,8 +15,8 @@ export interface ComboCatalog {
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
   /**
-   * Passives that can generate resources (`isProfileResourcePassive`). Without them, resources
-   * from the allocated tree are unknown and their needs stay open.
+   * Passives that generate resources or change charges (`isProfileResourcePassive`). Without them,
+   * resources from the allocated tree are unknown and their needs stay open.
    */
   readonly passives?: readonly ProfilePassive[];
 }
@@ -240,6 +241,8 @@ export interface UnconsumedComboMechanic {
 export interface MacroComboAnalysis {
   /** Resolved mechanics for every build slot with a known `skillId` (in slot order). */
   readonly slots: readonly ResolvedBuildSlotMechanics[];
+  /** Applied to everything produced below. To be passed on wherever gems are rated. */
+  readonly chargeGains: ChargeGains;
   /** All fulfilled Producer -> Consumer links (including self-links marked `isSelfLink: true`). */
   readonly links: readonly ComboLink[];
   /** Needs that an allocated passive covers, because the build sets off its trigger. Never in `gaps`. */
@@ -289,6 +292,7 @@ export interface SuggestProducerSkillsOptions {
   readonly focusTags?: readonly string[];
   readonly excludedSkillIds?: ReadonlySet<string>;
   readonly preferredWeaponRequirements?: ReadonlySet<string>;
+  readonly chargeGains?: ChargeGains;
   readonly limit?: number;
 }
 
@@ -299,6 +303,7 @@ export interface SuggestProducerSupportsOptions {
    * at least one resolved slot in the current build.
    */
   readonly requireCompatibleSlot?: boolean;
+  readonly chargeGains?: ChargeGains;
   readonly limit?: number;
 }
 
