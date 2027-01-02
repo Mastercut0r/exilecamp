@@ -100,7 +100,7 @@ skills:
       - PowerCharge
     curatedNotes:
       en: "Disengage and Power Charge generator when priming enemies for Wyvern spenders."
-      de: "Rückzugs-Skill und Generator für Energie-Ladungen zum Vorbereiten von Wyvern-Spendern."
+      de: "Rückzugs-Skill und Generator für Energie-Ladungen zum Vorbereiten von Lindwurm-Spendern."
 
   OilBarrage:
     addConsumes:
@@ -115,7 +115,7 @@ skills:
       - Ignite
     curatedNotes:
       en: "Wyvern fire projectile and detonator — ignites Oil Ground and detonates fissures/hazards."
-      de: "Wyvern-Feuerprojektil und Detonator – entzündet Öl-Boden und zündet Fissures/Hazards."
+      de: "Lindwurm-Feuerprojektil und Detonator – entzündet Öl-Boden und zündet Fissures/Hazards."
 
   WyvernFlameBreath:
     addConsumes:

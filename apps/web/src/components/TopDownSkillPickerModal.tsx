@@ -1,4 +1,5 @@
 import {
+  getSkillTagLabel,
   DAMAGE_TYPE_FILTER_META,
   filterAndRankSkills,
   getFocusTagLabel,
@@ -551,7 +552,7 @@ export function TopDownSkillPickerModal({
                               </span>
                               <StatusBadge
                                 variant="meta"
-                                items={[skill.gemType]}
+                                items={[getSkillTagLabel(skill.gemType, locale)]}
                               />
                               {skill.spiritReservation !== undefined &&
                                 skill.spiritReservation > 0 && (
@@ -594,7 +595,7 @@ export function TopDownSkillPickerModal({
                                   locale={locale}
                                   messages={messages}
                                 >
-                                  {tag.charAt(0).toUpperCase() + tag.slice(1)}
+                                  {getSkillTagLabel(tag, locale)}
                                 </IngameKeywordBadge>
                               ))}
                               {skill.weaponRequirements.length > 0 && (

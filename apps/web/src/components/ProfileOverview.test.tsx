@@ -58,7 +58,7 @@ it.each(["en", "de"] as const)("allows empty and wolf-only starts and a broad id
   expect(location.hash).toBe("#macro");
   expect(saved().focusTags).toEqual([]);
   shortcut("1");
-  click("Wolf");
+  click(getFocusTagLabel("Wolf", locale));
   click(ui.navigation.supportLabEmptyCta);
   expect(location.hash).toBe("#macro");
   expect(saved().focusTags).toEqual(["Wolf"]);

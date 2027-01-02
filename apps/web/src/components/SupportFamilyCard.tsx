@@ -1,4 +1,5 @@
 import {
+  formatTagString,
   evaluateSupportCardDisplay,
   getFocusTagLabel,
   getSkillFocusLabel,
@@ -587,7 +588,7 @@ export function SupportFamilyCard({
                   variant="meta"
                   items={[
                     tierMetaLabel,
-                    support.tagString ? support.tagString : null,
+                    formatTagString(support.tagString, locale) || null,
                   ]}
                 />
               </div>

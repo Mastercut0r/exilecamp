@@ -1,4 +1,5 @@
 import {
+  getSkillTagLabel,
   evaluateSupportVariant,
   getActiveSupportVariant,
   getDisplayName,
@@ -93,11 +94,6 @@ function getTagInfoTone(tag: string): InfoTriggerTone {
     default:
       return "neutral";
   }
-}
-
-function formatTagLabel(tag: string): string {
-  if (tag.length === 0) return tag;
-  return tag.charAt(0).toUpperCase() + tag.slice(1);
 }
 
 function resolveSkillDisplayName(
@@ -329,7 +325,7 @@ export function SkillSlotCard({
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             {skill ? (
-              <StatusBadge variant="meta" items={[skill.gemType]} />
+              <StatusBadge variant="meta" items={[getSkillTagLabel(skill.gemType, locale)]} />
             ) : (
               <span />
             )}
@@ -394,7 +390,7 @@ export function SkillSlotCard({
                 locale={locale}
                 messages={messages}
               >
-                {formatTagLabel(tag)}
+                {getSkillTagLabel(tag, locale)}
               </IngameKeywordBadge>
             ))}
             {remainingTagCount > 0 && (

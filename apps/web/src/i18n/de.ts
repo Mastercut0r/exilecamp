@@ -209,7 +209,7 @@ export const DE_MESSAGES: UiMessages = {
     guide: {
       identity: {
         question: "Wie möchtest du kämpfen?",
-        hint: "Eine Form wie Wolf reicht für den Einstieg. Einen Kampfstil kannst du ergänzen.",
+        hint: "Eine Gestalt wie Werwolf reicht für den Einstieg. Einen Kampfstil kannst du ergänzen.",
       },
       damage: {
         question: "Welche Schadensarten willst du nutzen?",

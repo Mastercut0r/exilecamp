@@ -27,6 +27,7 @@ import {
 } from "./i18n.js";
 import { findEffectInputs } from "./effect-inputs.js";
 import { isEnglishMechanicWord, matchesMechanicName } from "./mechanic-taxonomy.js";
+import { matchesGermanTagName } from "./skill-tags.js";
 import {
   evaluateSupportTargets,
   getEffectiveMetaSocketedSkillTypes,
@@ -1425,7 +1426,8 @@ function evaluateVariantSearchMatch(
     return (
       fullText.english.includes(token) ||
       includesInGermanText(fullText.german, token) ||
-      matchesMechanicName(mechanics, token, locale)
+      matchesMechanicName(mechanics, token, locale) ||
+      matchesGermanTagName(variant.tags, token, locale)
     );
   });
 

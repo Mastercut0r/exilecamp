@@ -1,4 +1,5 @@
 import {
+  getSkillTagLabel,
   analyzeMacroCombos,
   DEFAULT_SUPPORT_SOCKETS,
   exploreCompatibleMetaSocketSkills,
@@ -1366,7 +1367,9 @@ export function SupportExplorerWorkbench({
       <SectionPanel
         aria-labelledby="support-explorer-heading"
         title={copy.workbenchBadge}
-        headerMeta={<StatusBadge variant="meta" items={[skill.gemType]} />}
+        headerMeta={
+          <StatusBadge variant="meta" items={[getSkillTagLabel(skill.gemType, locale)]} />
+        }
       >
         <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
           <div className="min-w-0 space-y-3 sm:flex-1">
@@ -1509,7 +1512,7 @@ export function SupportExplorerWorkbench({
                     locale={locale}
                     messages={messages}
                   >
-                    {tag.charAt(0).toUpperCase() + tag.slice(1)}
+                    {getSkillTagLabel(tag, locale)}
                   </IngameKeywordBadge>
                 ))}
               </div>

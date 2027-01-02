@@ -1,4 +1,6 @@
 import {
+  formatTagString,
+  getSkillTagLabel,
   getFocusTagLabel,
   resolveLocalizedText,
   type MetaSocketSkillExplorerResult,
@@ -211,11 +213,11 @@ export function MetaSkillSocketPanel({
                         <StatusBadge
                           variant="meta"
                           items={[
-                            skill.gemType,
+                            getSkillTagLabel(skill.gemType, locale),
                             skill.tier > 0
                               ? `${copy.tierPrefix} ${skill.tier}`
                               : null,
-                            skill.tagString || null,
+                            formatTagString(skill.tagString, locale) || null,
                           ]}
                         />
                       </div>
@@ -272,7 +274,7 @@ export function MetaSkillSocketPanel({
                               <StatusBadge
                                 variant="meta"
                                 items={[
-                                  skill.gemType,
+                                  getSkillTagLabel(skill.gemType, locale),
                                   skill.tier > 0
                                     ? `${copy.tierPrefix} ${skill.tier}`
                                     : null,
@@ -281,7 +283,7 @@ export function MetaSkillSocketPanel({
                             </div>
                             {skill.tagString && (
                               <div className="font-mono text-[11px] text-ink-muted">
-                                {skill.tagString}
+                                {formatTagString(skill.tagString, locale)}
                               </div>
                             )}
                             <SkillExplanation skill={skill} locale={locale} />
