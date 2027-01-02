@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import rawSkillsData from "../../../data/generated/skills.json";
 import rawSupportsData from "../../../data/generated/supports.json";
 import rawTreeData from "../../../data/generated/tree.json";
-import { fastestRunMs } from "./__fixtures__/fastest-run.js";
+import { countWork } from "./__fixtures__/count-work.js";
 import {
   REFERENCE_BOW_BUILD,
   REFERENCE_WOLF_BUILD,
@@ -686,16 +686,16 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
     expect(seenInGroups.size).toBe(activeIds.size);
   });
 
-  it("reports the unknown notable ratio and evaluates the full tree in under 50 ms", () => {
+  it("reports the unknown notable ratio and evaluates the full tree without repeated work", () => {
     const assess = () =>
       assessPassives({
         tree: treeIndex,
         buildPlan: REFERENCE_WOLF_BUILD,
         catalog: realCatalog,
       });
-    // Warm up JIT
+    // The first run fills the caches, later ones in the app profit from them.
     const result = assess();
-    const fastestMs = fastestRunMs(10, assess);
+    const work = countWork(assess);
 
     let total = 0;
     let unknownCount = 0;
@@ -704,12 +704,16 @@ describe("passive-fit (real PoE 2 1.0 tree.json & catalog)", () => {
       if (fit.status === "unknown") unknownCount += 1;
     }
     const unknownPct = ((unknownCount / total) * 100).toFixed(2);
+    const regexRunsPerNode = work.regexRuns / total;
+    const listEntriesPerNode = work.listEntries / total;
     console.info(
-      `[passive-fit] Evaluated ${total} main-tree notables/keystones in ${fastestMs.toFixed(2)} ms | unknown: ${unknownCount}/${total} (${unknownPct}%)`,
+      `[passive-fit] Evaluated ${total} main-tree notables/keystones | per node: ${regexRunsPerNode.toFixed(1)} regex runs, ${listEntriesPerNode.toFixed(1)} list entries | unknown: ${unknownCount}/${total} (${unknownPct}%)`,
     );
 
     expect(total).toBeGreaterThan(1000);
-    expect(fastestMs).toBeLessThan(50);
+    // Twice the work of January 2027 (8 and 130). Reading every line anew takes about 350 regex runs.
+    expect(regexRunsPerNode).toBeLessThan(16);
+    expect(listEntriesPerNode).toBeLessThan(260);
   });
 
   it("marks shield-dependent offensive notables as open (wouldFit) when no shield is in the build and is deterministic", () => {

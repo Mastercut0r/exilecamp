@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import rawTreeData from "../../../data/generated/tree.json";
-import { fastestRunMs } from "./__fixtures__/fastest-run.js";
 import type { GeneratedTreeDataset, PassiveNode } from "./data-types.js";
 import {
   buildPassiveTreeIndex,
@@ -450,12 +449,23 @@ describe("notable-advisor (real PoE 2 1.0 tree.json BFS integration)", () => {
     }
   });
 
-  it("runs repeated Multi-Source BFS queries in under 5 ms", () => {
-    // Warm up
-    computePassiveTreeBfs(treeIndex, { className: "Druid" });
-    const fastestMs = fastestRunMs(10, () =>
-      computePassiveTreeBfs(treeIndex, { className: "Druid" }),
+  it("looks at every node once per Multi-Source BFS query", () => {
+    let reads = 0;
+    const nodes = realTree.nodes.map(
+      (node) =>
+        new Proxy(node, {
+          get: (target, key) => {
+            reads += 1;
+            return Reflect.get(target, key);
+          },
+        }),
     );
-    expect(fastestMs).toBeLessThan(5);
+    const index = buildPassiveTreeIndex({ ...realTree, nodes });
+    reads = 0;
+    const { reachableCount } = computePassiveTreeBfs(index, { className: "Druid" });
+    expect(reachableCount).toBeGreaterThan(2000);
+    // Locked nodes are looked at again from each neighbor. Building the index anew for a query
+    // reads every node several times.
+    expect(reads).toBeLessThan(1.5 * nodes.length);
   });
 });

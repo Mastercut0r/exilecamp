@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POE2_TREE } from "virtual:poe2-tree";
+import { waitFor } from "../__fixtures__/wait-for";
 import { App } from "../App";
 import { getUiMessages } from "../i18n/messages";
 import {
@@ -172,7 +173,7 @@ const saved = (): { builds: BuildPlan[]; activeBuildId: string | null } =>
   JSON.parse(localStorage.getItem(BUILDS_STORAGE_KEY)!);
 /** The app saves shortly after the dialog closes. */
 const waitForImport = (buildCount: number) =>
-  vi.waitFor(() => {
+  waitFor(() => {
     expect(findDialog()).toBeNull();
     expect(saved().builds).toHaveLength(buildCount);
   });
@@ -246,7 +247,7 @@ describe("import", () => {
   it("reads the same file again when it is chosen twice in a row", async () => {
     openDialog("import");
     chooseFile("{ broken");
-    await vi.waitFor(() => expect(alertText()).toBeDefined());
+    await waitFor(() => expect(alertText()).toBeDefined());
     // The file was corrected on disk. The dialog stays open, so it is still the same input.
     chooseFile(FULL_JSON);
     await waitForImport(1);
@@ -296,7 +297,7 @@ describe.each(["en", "de"] as const)("import errors (%s)", (locale) => {
   ])("explains a file with invalid %s and shows its content", async (_, content, message) => {
     openDialog("import", [OTHER_BUILD], locale);
     chooseFile(content);
-    await vi.waitFor(() => expectRejected(message));
+    await waitFor(() => expectRejected(message));
     expect(dialog().querySelector("textarea")!.value).toBe(content);
   });
 
@@ -308,7 +309,7 @@ describe.each(["en", "de"] as const)("import errors (%s)", (locale) => {
       queueMicrotask(() => this.dispatchEvent(new ProgressEvent("error")));
     });
     chooseFile(FULL_JSON);
-    await vi.waitFor(() => expectRejected(text.importExport.fileReadError));
+    await waitFor(() => expectRejected(text.importExport.fileReadError));
 
     paste("{");
     expect(alertText()).toBeUndefined();
@@ -349,7 +350,7 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
         state([FULL_BUILD, { ...THIRD_BUILD, focusTags: "x" }]),
       ].join("\n"),
     );
-    await vi.waitFor(() => expect(alertText()).toBeDefined());
+    await waitFor(() => expect(alertText()).toBeDefined());
 
     expect(alertText()).toContain(text.importExport.backupWholeLine);
     expect(alertText()).toContain(text.importExport.backupLines("1", 1));
@@ -357,10 +358,10 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
     expect(alertText()).toContain({ en: "must be an array", de: "muss ein Array" }[locale]);
     expect(dialog().textContent).toContain(text.importExport.backupImported(1));
     // The focus moves in an effect, which may run after the alert is visible.
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(document.activeElement?.textContent).toBe(text.importExport.close),
     );
-    await vi.waitFor(() => expect(saved().builds).toEqual([FULL_BUILD]));
+    await waitFor(() => expect(saved().builds).toEqual([FULL_BUILD]));
   });
 
   it("offers older versions once and keeps the selected build", async () => {
@@ -397,7 +398,7 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
     expect(content).toContain(text.importExport.backupImported(1));
     expect(content).toContain(text.importExport.backupPresentTitle);
     expect(content).toContain(`${text.importExport.backupPresentHint}Storm, Third`);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(saved()).toMatchObject({
         builds: [OTHER_BUILD, THIRD_BUILD, FULL_BUILD],
         activeBuildId: THIRD_BUILD.id,
@@ -434,7 +435,7 @@ describe.each(["en", "de"] as const)("backup with several builds (%s)", (locale)
     expect(content).toContain(text.importExport.backupImported(1));
     expect(content).toContain(`${text.importExport.backupPresentHint}Older`);
     expect(content).not.toContain(text.importExport.backupOlderTitle);
-    await vi.waitFor(() => expect(names()).toEqual(["Older", FULL_BUILD.meta.name]));
+    await waitFor(() => expect(names()).toEqual(["Older", FULL_BUILD.meta.name]));
     expect(saved().builds[0]).toEqual(older);
   });
 
@@ -468,14 +469,14 @@ describe("export", () => {
     vi.useFakeTimers();
 
     click(text.importExport.copyButton);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(findButton(text.importExport.copiedFeedback)).toBeDefined(),
     );
     expect(writeText).toHaveBeenCalledExactlyOnceWith(FULL_JSON);
     expect(alertText()).toBeUndefined();
 
     vi.advanceTimersByTime(1800);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(findButton(text.importExport.copyButton)).toBeDefined(),
     );
   });
@@ -488,7 +489,7 @@ describe("export", () => {
       openDialog("export", [FULL_BUILD], locale);
       click(text.importExport.copyButton);
 
-      await vi.waitFor(() =>
+      await waitFor(() =>
         expect(alertText()).toBe(text.importExport.copyError),
       );
       expect(findButton(text.importExport.copiedFeedback)).toBeUndefined();
@@ -509,11 +510,11 @@ describe("export", () => {
     openDialog("export", [FULL_BUILD]);
 
     click(text.importExport.copyButton);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(alertText()).toBe(text.importExport.copyError),
     );
     click(text.importExport.copyButton);
-    await vi.waitFor(() => expect(alertText()).toBeUndefined());
+    await waitFor(() => expect(alertText()).toBeUndefined());
     expect(findButton(text.importExport.copiedFeedback)).toBeDefined();
   });
 
