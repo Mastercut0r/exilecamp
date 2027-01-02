@@ -6,7 +6,8 @@ import {
   type LocalizedText,
   type SupportedLocale,
 } from "./i18n.js";
-import { matchesGermanMechanicName, matchesGermanTagName } from "./mechanic-taxonomy.js";
+import { matchesGermanMechanicName } from "./mechanic-taxonomy.js";
+import { matchesGermanTagName } from "./skill-tags.js";
 import {
   getSkillBoardCategory,
   isSpiritBoardSkill,
@@ -539,7 +540,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     label: { en: "Shapeshift", de: "Gestaltwandeln" },
     description: {
       en: "Bear, Wolf & Wyvern primal forms",
-      de: "Bär-, Wolf- & Wyvern-Formen",
+      de: "Bären-, Werwolf- & Lindwurm-Gestalt",
     },
     focusTags: ["Shapeshift", "Bear", "Wolf", "Wyvern"],
     preferredRoles: ["clear", "setup", "payoff"],
@@ -553,13 +554,13 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
       },
       {
         id: "wolf",
-        label: { en: "Wolf", de: "Wolf" },
+        label: { en: "Wolf", de: "Werwolf" },
         focusTags: ["Wolf"],
         matches: (skill) => isShapeshiftSkill(skill) && isWolfSkill(skill),
       },
       {
         id: "wyvern",
-        label: { en: "Wyvern", de: "Wyvern" },
+        label: { en: "Wyvern", de: "Lindwurm" },
         focusTags: ["Wyvern"],
         matches: (skill) => isShapeshiftSkill(skill) && isWyvernSkill(skill),
       },
@@ -570,7 +571,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     label: { en: "Melee", de: "Nahkampf" },
     description: {
       en: "Slams, Strikes & close-quarters attacks",
-      de: "Schmetterschläge, Hiebe & Nahkampf-Angriffe",
+      de: "Hiebe, Schläge & Nahkampf-Angriffe",
     },
     focusTags: ["Melee", "Slam", "Strike", "Stun", "ArmourBreak", "Rage"],
     preferredRoles: ["clear", "setup", "payoff"],
@@ -578,19 +579,19 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
     subforms: [
       {
         id: "slam",
-        label: { en: "Slam", de: "Schmetterschlag" },
+        label: { en: "Slam", de: "Hieb" },
         focusTags: ["Slam"],
         matches: (skill) => isMeleeSkill(skill) && hasTag(skill, "slam"),
       },
       {
         id: "strike",
-        label: { en: "Strike", de: "Hieb" },
+        label: { en: "Strike", de: "Schlag" },
         focusTags: ["Strike"],
         matches: (skill) => isMeleeSkill(skill) && hasTag(skill, "strike"),
       },
       {
         id: "meleeArea",
-        label: { en: "Area / AoE", de: "Fläche / AoE" },
+        label: { en: "Area / AoE", de: "Wirkungsbereich" },
         focusTags: ["Area"],
         matches: (skill) => isMeleeSkill(skill) && hasTag(skill, "area"),
       },
@@ -778,7 +779,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
       },
       {
         id: "metaTrigger",
-        label: { en: "Meta & Trigger", de: "Meta & Trigger" },
+        label: { en: "Meta & Trigger", de: "Meta & Auslöser" },
         focusTags: [],
         matches: (skill) =>
           hasTag(skill, "meta") ||
@@ -1001,7 +1002,7 @@ function matchesSearchQuery(
     (token) =>
       haystack.includes(token) ||
       matchesGermanMechanicName(mechanics, token, locale) ||
-      matchesGermanTagName(skill.tags, token, locale),
+      matchesGermanTagName([skill.gemType, ...skill.tags], token, locale),
   );
 }
 

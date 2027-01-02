@@ -152,13 +152,13 @@ describe("PassiveNotableCard", () => {
       {
         node: FROST,
         reason: "Stützt deine Kombo.",
-        condition: { tone: "met", text: "Wolfsform" },
+        condition: { tone: "met", text: "Werwolf-Gestalt" },
       },
       "de",
     );
     expect(met).toContain("Warum passt das?");
     expect(met).toContain("Stützt deine Kombo.");
-    expect(met).toContain("✓ Bedingung erfüllt: Wolfsform");
+    expect(met).toContain("✓ Bedingung erfüllt: Werwolf-Gestalt");
 
     expect(
       cardText(

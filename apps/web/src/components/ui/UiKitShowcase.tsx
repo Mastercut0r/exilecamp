@@ -92,7 +92,7 @@ function getPassiveNotableDemos(
           "Strengthens all of your wolf skills.",
           "Stärkt alle deine Wolf-Skills.",
         ),
-        condition: { tone: "met", text: t("Wolf form", "Wolfsform") },
+        condition: { tone: "met", text: t("Wolf form", "Werwolf-Gestalt") },
       },
     },
     {

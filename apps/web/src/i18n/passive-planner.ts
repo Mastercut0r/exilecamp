@@ -414,9 +414,9 @@ const REQUIREMENT_LABELS: Readonly<
   TwoHanded: { de: "eine Zweihandwaffe", en: "a Two-Handed weapon" },
   Unarmed: { de: "leere Hände statt einer Waffe", en: "empty hands" },
   Wand: { de: "einen Zauberstab", en: "a Wand" },
-  Wolf: { de: "einen Skill in Wolfsform", en: "a Wolf form skill" },
-  Bear: { de: "einen Skill in Bärenform", en: "a Bear form skill" },
-  Wyvern: { de: "einen Skill in Wyvernform", en: "a Wyvern form skill" },
+  Wolf: { de: "einen Skill in Werwolf-Gestalt", en: "a Wolf form skill" },
+  Bear: { de: "einen Skill in Bärengestalt", en: "a Bear form skill" },
+  Wyvern: { de: "einen Skill in Lindwurm-Gestalt", en: "a Wyvern form skill" },
   Demon: { de: "die Dämonenform", en: "Demon form" },
   Shapeshift: {
     de: "einen Skill in Tiergestalt",
@@ -439,9 +439,9 @@ const MET_LABELS: Readonly<
   Record<string, Readonly<Record<SupportedLocale, string>>>
 > = {
   Shapeshift: { de: "Tiergestalt", en: "Shapeshifted" },
-  Wolf: { de: "Wolfsform", en: "Wolf form" },
-  Bear: { de: "Bärenform", en: "Bear form" },
-  Wyvern: { de: "Wyvernform", en: "Wyvern form" },
+  Wolf: { de: "Werwolf-Gestalt", en: "Wolf form" },
+  Bear: { de: "Bärengestalt", en: "Bear form" },
+  Wyvern: { de: "Lindwurm-Gestalt", en: "Wyvern form" },
   Demon: { de: "Dämonenform", en: "Demon form" },
 };
 

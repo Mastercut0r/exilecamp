@@ -170,7 +170,7 @@ export const FOCUS_TAG_CATALOG: readonly FocusTagDefinition[] = [
     profileSection: "identity",
     profileGroup: "archetype",
     parentTagId: "Shapeshift",
-    label: { en: "Wolf", de: "Wolf" },
+    label: { en: "Wolf", de: "Werwolf" },
   },
   {
     id: "Wyvern",
@@ -178,7 +178,7 @@ export const FOCUS_TAG_CATALOG: readonly FocusTagDefinition[] = [
     profileSection: "identity",
     profileGroup: "archetype",
     parentTagId: "Shapeshift",
-    label: { en: "Wyvern", de: "Wyvern" },
+    label: { en: "Wyvern", de: "Lindwurm" },
   },
   {
     id: "Minion",
@@ -280,21 +280,21 @@ export const FOCUS_TAG_CATALOG: readonly FocusTagDefinition[] = [
     category: "playstyle",
     profileSection: "synergy",
     profileGroup: "playstyleTrait",
-    label: { en: "Area / AoE", de: "Fläche / AoE" },
+    label: { en: "Area / AoE", de: "Wirkungsbereich" },
   },
   {
     id: "Slam",
     category: "playstyle",
     profileSection: "synergy",
     profileGroup: "playstyleTrait",
-    label: { en: "Slam", de: "Schmetterschlag" },
+    label: { en: "Slam", de: "Hieb" },
   },
   {
     id: "Strike",
     category: "playstyle",
     profileSection: "synergy",
     profileGroup: "playstyleTrait",
-    label: { en: "Strike", de: "Hieb" },
+    label: { en: "Strike", de: "Schlag" },
   },
   {
     id: "Channelling",
