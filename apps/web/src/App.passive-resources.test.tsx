@@ -131,9 +131,9 @@ describe("Charges with an allocated keystone (#440)", () => {
 
 describe("Resources from a planned ascendancy (#441)", () => {
   it.each([
-    [LUNAR_BLESSING, "Rage", "Shaman", { nodeId: 35762 }, "Quelle des Zorns", "Dein Rausch regeneriert sich von selbst."],
-    ["EchoingStrikes", "FrenzyCharge", "Master at Arms", { nodeId: 57008, choiceId: 25284 }, "Falscher Köder", "Du wendest einen Treffer ab"],
-  ])("covers the need of %s and names the ascendancy", async (skillId, mechanic, name, pick, source, reason) => {
+    [LUNAR_BLESSING, "Rage", "Shaman", { nodeId: 35762 }, "Quelle des Zorns", "Dein Rausch regeneriert sich von selbst.", "Erfüllt 1"],
+    ["EchoingStrikes", "FrenzyCharge", "Master at Arms", { nodeId: 57008, choiceId: 25284 }, "Falscher Köder", "Du wendest einen Treffer ab", "Bedingt 1"],
+  ])("covers the need of %s and names the ascendancy", async (skillId, mechanic, name, pick, source, reason, status) => {
     await start([skillId], [], "#combos", { name, picks: [pick] });
     expect(find("workspace-pulse-gaps")).toBeNull();
     const node = find(`combo-flow-passive-${mechanic}-${pick.nodeId}`)?.textContent;
@@ -143,6 +143,8 @@ describe("Resources from a planned ascendancy (#441)", () => {
     await open("macro");
     const board = find("board-assessment")?.textContent;
     expect(board).toContain(`Geplante Aszendenz · ${source}`);
+    for (const label of ["Erfüllt 1", "Bedingt 1"])
+      expect(board?.includes(label)).toBe(label === status);
     expect(board).not.toContain("Im importierten Baum");
     expect(board).not.toContain("Offen 1");
 

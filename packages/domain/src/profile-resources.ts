@@ -53,7 +53,8 @@ export type PassiveOwner = Partial<Pick<BuildPlan, "ascendancyPlan">> & {
 
 // Only direct generation. Increased gains, maximums, decay and charge
 // conversion require an existing source and cannot establish one. `requires` lists
-// everything the build must provide (`collectPassiveTriggers`).
+// everything the build must provide (`collectPassiveTriggers`). `always` marks the lines
+// that need nothing to happen in a fight either. In doubt, leave it out.
 const triggers = [
   {
     // Starts without any other source and never stops.
@@ -61,6 +62,7 @@ const triggers = [
     mechanic: "Rage",
     requires: [],
     trigger: "regeneration",
+    always: true,
   },
   {
     pattern: /^Gain \d+ Rage on Melee Hit$/,
@@ -141,12 +143,16 @@ const triggers = [
   },
 ] as const;
 
+type ResourceTrigger = (typeof triggers)[number];
+
 /** A passive that generates a resource, and what makes it do so. */
 export interface PassiveResourceSource {
   readonly id: number;
   readonly name: string;
   readonly localizedName?: LocalizedText;
-  readonly trigger: (typeof triggers)[number]["trigger"];
+  readonly trigger: ResourceTrigger["trigger"];
+  /** Supplies the resource without any condition. */
+  readonly always?: true;
   /** In the tree or the ascendancy plan of the build. */
   readonly allocated: boolean;
   /** Only in the ascendancy plan. */
@@ -312,7 +318,8 @@ export function findPassiveSource(
   // Prefer an allocated source, then a trigger matching the intended style
   // over a generic option like being hit. Never suggest another ascendancy.
   let option: PassiveResourceSource | undefined;
-  for (const { mechanic, requires, pattern, trigger } of triggers) {
+  for (const resourceTrigger of triggers) {
+    const { mechanic, requires, pattern, trigger } = resourceTrigger;
     if (!getGainedMechanics([mechanic], chargeGains).some((gained) => targets.has(gained)))
       continue;
     if (!requires.every((need) => selected.has(need))) continue;
@@ -325,6 +332,7 @@ export function findPassiveSource(
         name: node.name,
         ...(node.localizedName ? { localizedName: node.localizedName } : {}),
         trigger,
+        ...("always" in resourceTrigger ? { always: resourceTrigger.always } : {}),
         allocated: owned,
         ...(node.planned ? { planned: true as const } : {}),
       };

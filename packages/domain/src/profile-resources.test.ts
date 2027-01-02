@@ -84,6 +84,23 @@ describe("isProfileResourcePassive", () => {
   });
 });
 
+it("calls only the regeneration of Rage a source without any condition (#462)", () => {
+  const { nodes } = JSON.parse(
+    readFileSync(resolve(DATA_DIR, "tree.json"), "utf8"),
+  ) as GeneratedTreeDataset;
+  const every = new Set([
+    ...["Melee", "Ignite", "Totem", "Bleed", "Stun"],
+    ...["InfusionUse", "FrenzyUse", "AxeMelee", "BuriedBlade"],
+  ]);
+  const always = nodes.filter(({ id, name, stats }) =>
+    (["Rage", "EnduranceCharge", "FrenzyCharge", "PowerCharge"] as const).some(
+      (mechanic) =>
+        findPassiveSource([{ id, name, stats }], new Set([mechanic]), every, new Set([id]))?.always,
+    ),
+  );
+  expect(always.map(({ name }) => name)).toEqual(["Furious Wellspring"]);
+});
+
 /**
  * Lines that name the gain of a resource but are no source, by reason. Numbers are written as "#".
  * What changes the gain of charges is read by `charge-gains.ts`.
@@ -457,6 +474,7 @@ describe("planned ascendancy nodes as a source (#441)", () => {
     );
     expect(evaluateBoardMechanics(input).findings).toContainEqual(
       expect.objectContaining({
+        kind: "met",
         code: "passiveTrigger",
         passive: expect.objectContaining({ id: FURIOUS_WELLSPRING, planned: true }),
       }),
