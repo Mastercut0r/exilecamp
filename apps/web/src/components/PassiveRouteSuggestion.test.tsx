@@ -134,6 +134,8 @@ let seen: string[];
 let texts: string[];
 let hints: readonly PassiveRouteHint[];
 let observer: MutationObserver;
+/** Time the calculations see. Only `pause` moves it, so a busy machine changes nothing. */
+let now: number;
 
 const readSuggestion = () => {
   const gap = host.querySelector('[data-testid="passive-route-gap"]');
@@ -156,16 +158,31 @@ const record = () => {
 async function show(build: BuildPlan) {
   await act(async () => root.render(<RouteSection build={build} />));
 }
+/** Runs the next task of the calculations. Without this, none of them continues. */
+const runTask = () => act(async () => vi.runOnlyPendingTimers());
 /** Runs all calculations, one task at a time. */
 async function settle() {
-  for (let quiet = 0; quiet < 4; ) {
-    const before = order.length;
-    await act(() => new Promise((done) => setTimeout(done, 2)));
-    quiet = order.length === before ? quiet + 1 : 0;
+  for (let step = 0; vi.getTimerCount() > 0; step += 1) {
+    if (step === 200) throw new Error("The calculation does not end.");
+    await runTask();
   }
 }
+/** Runs the calculations until `entry` is in `order`. */
+async function waitFor(entry: string) {
+  for (let step = 0; !order.includes(entry); step += 1) {
+    if (step === 200) throw new Error("The calculation does not get there.");
+    await runTask();
+  }
+}
+/** Takes longer than a time slice, so the next step runs in a task of its own. */
+const pause = () => {
+  now += 12;
+};
 
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  now = 0;
+  vi.spyOn(performance, "now").mockImplementation(() => now);
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   order = [];
   seen = [];
@@ -190,6 +207,7 @@ afterEach(async () => {
   observer.disconnect();
   await act(async () => root.unmount());
   host.remove();
+  vi.useRealTimers();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -305,12 +323,10 @@ describe("last suggestion while calculating", () => {
 });
 
 describe("hints calculated in several steps", () => {
-  // Every step takes longer than a time slice, so each one runs in a task of its own.
   const slowly = (steps: number, result: readonly PassiveRouteHint[]) =>
     function* () {
       for (let i = 1; i <= steps; i += 1) {
-        const end = performance.now() + 12;
-        while (performance.now() < end);
+        pause();
         order.push(`step ${i}`);
         yield;
       }
@@ -329,11 +345,9 @@ describe("hints calculated in several steps", () => {
       slowly(3, [hintFor(FIRST)]),
     );
     await show(withMarks([offense[10]!], plan));
-    for (let i = 0; !order.includes("step 2"); i += 1) {
-      if (i === 200) throw new Error("The calculation does not start.");
-      await act(() => new Promise((done) => setTimeout(done, 1)));
-    }
-    if (!order.includes("hints")) expect(readSuggestion()).toBe(String(HINTED));
+    await waitFor("step 2");
+    expect(order).toEqual(["step 1", "step 2"]);
+    expect(readSuggestion()).toBe(String(HINTED));
     await settle();
     expect(order.slice(0, 4)).toEqual(["step 1", "step 2", "step 3", "hints"]);
     expect(seen).toEqual([String(HINTED), String(FIRST)]);
@@ -348,10 +362,7 @@ describe("hints calculated in several steps", () => {
       .mockImplementationOnce(slowly(50, [hintFor(FIRST)]))
       .mockImplementationOnce(slowly(2, [hintFor(HINTED)]));
     await show(withMarks([offense[10]!], plan));
-    for (let i = 0; !order.includes("step 3"); i += 1) {
-      if (i === 200) throw new Error("The calculation does not start.");
-      await act(() => new Promise((done) => setTimeout(done, 1)));
-    }
+    await waitFor("step 3");
     order = [];
     await show(withMarks([offense[11]!], plan));
     await settle();
@@ -363,18 +374,7 @@ describe("hints calculated in several steps", () => {
 });
 
 describe("route and points calculated in several steps", () => {
-  // Every step takes longer than a time slice, so each one runs in a task of its own.
-  const pause = () => {
-    const end = performance.now() + 12;
-    while (performance.now() < end);
-  };
   const plan = withMarks(offense.slice(0, 2));
-  const waitFor = async (entry: string) => {
-    for (let i = 0; !order.includes(entry); i += 1) {
-      if (i === 200) throw new Error("The calculation does not start.");
-      await act(() => new Promise((done) => setTimeout(done, 1)));
-    }
-  };
 
   it("an outdated route never continues or shows up", async () => {
     const { planPassiveRoute: calculate } = await vi.importActual<
@@ -393,8 +393,8 @@ describe("route and points calculated in several steps", () => {
     });
     await show(plan);
     await waitFor("route 2 step 2");
-    await show(withMarks(offense.slice(0, 3)));
     order = [];
+    await show(withMarks(offense.slice(0, 3)));
     await settle();
     expect(plannedFor).toEqual([3]);
     expect(order.slice(0, 2)).toEqual(["route 3 step 1", "route 3 step 2"]);
@@ -417,8 +417,8 @@ describe("route and points calculated in several steps", () => {
     });
     await show(plan);
     await waitFor("points 2 step 2");
-    await show(withMarks(offense.slice(0, 3)));
     order = [];
+    await show(withMarks(offense.slice(0, 3)));
     await settle();
     expect(order.some((entry) => entry.startsWith("points 2"))).toBe(false);
     expect(order.filter((entry) => entry === "points 3")).toHaveLength(1);
