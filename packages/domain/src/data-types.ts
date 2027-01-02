@@ -385,8 +385,10 @@ export interface PassiveStatEffect {
   readonly type: string;
   readonly value: number | boolean;
   readonly actor?: PassiveStatEffectActor;
-  /** Only for gem levels and quality, e.g. "level:cold". */
+  /** Gem levels and quality, e.g. "level:cold", or the damage of explosions, e.g. "explode:fire". */
   readonly keyword?: string;
+  /** Only for explosions: percent of the enemy's Life dealt as damage. `value` is their chance. */
+  readonly lifePercent?: number;
   /** Names of PoB2's ModFlags and KeywordFlags, e.g. "Attack" or "Poison". */
   readonly flags?: readonly string[];
   /** The skill needs all of these types. */
@@ -511,7 +513,8 @@ export interface GeneratedTreeDataset {
   readonly nodes: readonly PassiveNode[];
   /**
    * Stat line -> what PoB2 reads from it, for notables and keystones of the main tree and for all
-   * ascendancy nodes. Only lines that PoB2 interprets completely.
+   * ascendancy nodes. Only lines that PoB2 interprets completely. A sentence over several lines has
+   * one entry, joined with spaces as `splitStatSentences` returns it.
    */
   readonly statEffects?: Readonly<Record<string, readonly PassiveStatEffect[]>>;
   /**

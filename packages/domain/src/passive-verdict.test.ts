@@ -19,6 +19,7 @@ import {
   buildPassiveConditionContext,
   parsePassiveStatLines,
 } from "./passive-fit.js";
+import { collectPlannedPassiveBonuses } from "./passive-gain-sources.js";
 import { getSentenceText } from "./passive-reach.js";
 import { assessSurvival } from "./passive-survival.js";
 import {
@@ -899,6 +900,27 @@ describe("skills a suggestion names (#258)", () => {
       });
       // No "if you've" that ends with the line and stays unexplained.
       expect(fits.get(nodeId)!.conditions.map(({ value }) => value)).toEqual(values);
+    });
+
+    it("Sniper: helps arrows as one sentence, and no other weapon (#326)", () => {
+      const { nodeId } = wolf.byName("Sniper");
+      const { stats } = tree.getNodeById(nodeId)!;
+      const fitOf = (buildPlan: BuildPlan) =>
+        assessPassives({ tree, buildPlan, catalog }).fits.get(nodeId)!;
+      const bowFit = fitOf(REFERENCE_BOW_BUILD);
+      expect(bowFit.status).toBe("fits");
+      expect(new Set(bowFit.benefits.map(({ statIndex }) => statIndex))).toEqual(new Set([0]));
+      expect(bowFit.conditions).toEqual([{ kind: "weapon", value: "Bow", state: "met" }]);
+      expect(fitOf(planOf("ExplosiveGrenade", "Fireball")).status).toBe("wouldFit");
+      expect(getSentenceText(stats, 1)).toBe(stats.join(" "));
+    });
+
+    it("keeps the condition of Demolitionist out of the lasting extra damage (#326)", () => {
+      const buildPlan = {
+        ...grenades,
+        meta: { ...grenades.meta, importedNodeIds: [wolf.byName("Demolitionist").nodeId] },
+      };
+      expect(collectPlannedPassiveBonuses(tree, buildPlan, catalog).gains).toEqual([]);
     });
 
     it("keeps the lines below a heading apart", () => {

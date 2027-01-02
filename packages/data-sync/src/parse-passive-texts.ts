@@ -1,6 +1,7 @@
 import {
   INGAME_GLOSSARY_TERMS,
   INLINE_INGAME_KEYWORD_RULES,
+  isContinuation,
   quoteCondition,
   resolveKeywordReferenceAlias,
   type PassiveNode,
@@ -211,12 +212,12 @@ interface TextBlock {
   readonly de: readonly string[];
 }
 
-/** Sentences of a block in both languages. They go on in a line that starts in lower case. */
+/** Sentences of a block in both languages. */
 function joinSentences({ en, de }: TextBlock): (readonly [en: string, de: string])[] {
   const sentences: [string, string][] = [];
   en.forEach((line, i) => {
     const last = sentences.at(-1);
-    if (last && /^[a-z]/.test(line)) {
+    if (last && isContinuation(en, i)) {
       last[0] += `\n${line}`;
       last[1] += ` ${de[i]!}`;
     } else {

@@ -2,6 +2,7 @@ import {
   findCuratedPassive,
   resolveAscendancyTreeName,
   resolvePassiveNodeForClass,
+  splitStatSentences,
   type GeneratedTreeDataset,
   type PassiveNode,
   type SkillDefinition,
@@ -126,6 +127,18 @@ function listAscendancyNodes(
   });
 }
 
+/** Lines that PoB2 interprets on their own, or as part of a sentence over several lines. */
+function listInterpretedLines(
+  stats: readonly string[],
+  { statEffects = {} }: GeneratedTreeDataset,
+): string[] {
+  const sentences = splitStatSentences(stats);
+  return sentences.flatMap(({ statIndex, text }, index) => {
+    const lines = stats.slice(statIndex, sentences[index + 1]?.statIndex);
+    return statEffects[text] ? lines : lines.filter((line) => statEffects[line]);
+  });
+}
+
 export function buildAscendancyCoverage(
   tree: GeneratedTreeDataset,
 ): AscendancyCoverage[] {
@@ -141,10 +154,12 @@ export function buildAscendancyCoverage(
       const openNotables: string[] = [];
       const openNotablesWithSkill: string[] = [];
       for (const node of nodes) {
-        const lines = [
-          ...new Set(listStatSources(node).flatMap(({ stats }) => stats)),
-        ];
-        const open = lines.filter((line) => !tree.statEffects?.[line]);
+        const sources = listStatSources(node);
+        const lines = [...new Set(sources.flatMap(({ stats }) => stats))];
+        const interpreted = new Set(
+          sources.flatMap(({ stats }) => listInterpretedLines(stats, tree)),
+        );
+        const open = lines.filter((line) => !interpreted.has(line));
         const withSkill = open.filter((line) => tree.grantedSkills?.[line]);
         interpretedLines += lines.length - open.length;
         openLines += open.length;

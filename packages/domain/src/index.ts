@@ -37,7 +37,10 @@ export {
   IMMOBILISING_MECHANICS,
   PASSIVE_SKILL_TOPICS,
   PASSIVE_TOPICS,
+  isContinuation,
+  splitStatSentences,
   type PassiveSkillTopic,
+  type PassiveStatSentence,
   type PassiveTopic,
   type TopicGroup,
 } from "./passive-reach.js";

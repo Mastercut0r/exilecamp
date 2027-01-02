@@ -800,17 +800,56 @@ export interface PassiveSentence {
   readonly conditionalGroups: ReadonlySet<TopicGroup>;
 }
 
-/** Goes on with the sentence of the line before. */
-export const isContinuation = (stat: string | undefined) =>
-  stat !== undefined && /^[a-z]/.test(stat);
+/** "..., up to" has to go on, even if the next line starts with a number. */
+const UNFINISHED_LINE_RE = /\bup\s+to$/i;
+
+/** Whether the line goes on with the sentence of the line before. */
+export function isContinuation(stats: readonly string[], statIndex: number): boolean {
+  const stat = stats[statIndex];
+  const previous = stats[statIndex - 1];
+  return (
+    stat !== undefined &&
+    previous !== undefined &&
+    (/^[a-z]/.test(stat) || UNFINISHED_LINE_RE.test(previous.trimEnd()))
+  );
+}
 
 /** The whole sentence of a stat line, as the data splits some over two lines. */
 export function getSentenceText(stats: readonly string[], statIndex: number): string {
   let start = statIndex;
-  while (start > 0 && isContinuation(stats[start])) start -= 1;
+  while (isContinuation(stats, start)) start -= 1;
   let end = statIndex + 1;
-  while (isContinuation(stats[end])) end += 1;
+  while (isContinuation(stats, end)) end += 1;
   return stats.slice(start, end).join(" ");
+}
+
+export interface PassiveStatSentence {
+  /** The line that the sentence starts with. */
+  readonly statIndex: number;
+  /** The whole sentence. Also the key in `statEffects`. */
+  readonly text: string;
+  /** "Unarmed Attacks ... have:" */
+  readonly isHeading: boolean;
+}
+
+/**
+ * The sentences of a passive, for the data and all ratings alike. Every line below a heading such as
+ * "Storm and Plant Spells:" stands on its own, even if it starts in lower case.
+ */
+export function splitStatSentences(stats: readonly string[]): PassiveStatSentence[] {
+  const sentences: PassiveStatSentence[] = [];
+  let isBelowHeading = false;
+  for (const [statIndex, stat] of stats.entries()) {
+    if (!isBelowHeading && isContinuation(stats, statIndex)) continue;
+    const isHeading = stat.trimEnd().endsWith(":");
+    isBelowHeading ||= isHeading;
+    sentences.push({
+      statIndex,
+      text: isBelowHeading ? stat : getSentenceText(stats, statIndex),
+      isHeading,
+    });
+  }
+  return sentences;
 }
 
 /** `lines` are the parsed `stats`, with the conditions of their headings. */
@@ -827,10 +866,10 @@ export function analyzePassiveSentences(
   /** "Skills used by Overgrown Totems have:" holds for every line below it. */
   let heading: ParsedPassiveStatLine | undefined;
   const sentences = lines
-    .filter((line) => line.statIndex === 0 || !isContinuation(line.raw))
+    .filter(({ statIndex }) => !isContinuation(stats, statIndex))
     .map((line): PassiveSentence => {
       const statIndexes = [line.statIndex];
-      while (isContinuation(stats[statIndexes.at(-1)! + 1])) {
+      while (isContinuation(stats, statIndexes.at(-1)! + 1)) {
         statIndexes.push(statIndexes.at(-1)! + 1);
       }
       const text = getSentenceText(stats, line.statIndex);

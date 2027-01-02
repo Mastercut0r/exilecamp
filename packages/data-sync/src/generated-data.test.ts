@@ -7,6 +7,7 @@ import {
   INGAME_GLOSSARY_TERMS,
   segmentInlineIngameKeywords,
   segmentSkillNames,
+  splitStatSentences,
   stripStatTextMarks,
   FOCUS_TAG_CATALOG,
   GEM_ICON_BASE_URL,
@@ -1100,6 +1101,31 @@ it("stores what PoB2 reads from the lines of notables, keystones and ascendancy 
   for (const effects of Object.values(statEffects)) {
     expect(effects.length).toBeGreaterThan(0);
   }
+
+  // Sentences over several lines, which PoB2 only reads as a whole (#326).
+  const ownLines = new Set(
+    nodes
+      .flatMap((node) => [node, ...Object.values(node.classVariants ?? {}), ...(node.choices ?? [])])
+      .flatMap(({ stats }) => stats ?? []),
+  );
+  const sentences = new Set(lines.filter((line) => !ownLines.has(line)));
+  const names = nodes
+    .filter(({ stats }) => splitStatSentences(stats).some(({ text }) => sentences.has(text)))
+    .map(({ name }) => name);
+  expect(names.sort()).toEqual([
+    "Crystalline Resistance",
+    "Demolitionist",
+    "Distilled Power",
+    "Explosive Impact",
+    "Fortified Flask",
+    "Lavianga's Brew",
+    "Penetrate",
+    "Reusable Ammunition",
+    "Sacred Rituals",
+    "Sniper",
+    "Watch How I Do It",
+    "Zealous Inquisition",
+  ]);
 });
 
 it("has the German text for nearly all lines of the tree (#207)", async () => {

@@ -11,6 +11,7 @@ import {
   buildSlotProfiles,
   lineMatchesSlotConstraints,
   parsePassiveStatLine,
+  parsePassiveStatLines,
   type BuildConditionContext,
   type ParsedPassiveStatLine,
 } from "./passive-fit.js";
@@ -22,6 +23,7 @@ import {
   collectBuildTraits,
   isMechanicTag,
   reachesSlot,
+  splitStatSentences,
 } from "./passive-reach.js";
 import {
   evaluateRouteProgress,
@@ -199,7 +201,8 @@ export function isSupportRelevantNotable(
 ): boolean {
   if (node.kind !== "notable") return false;
   const variants = Object.values(node.classVariants ?? {});
-  return [...node.stats, ...variants.flatMap(({ stats }) => stats ?? [])].some((stat) => {
+  const sentences = [node, ...variants].flatMap(({ stats }) => splitStatSentences(stats ?? []));
+  return sentences.some(({ text: stat }) => {
     const effects = statEffects?.[stat];
     if (!effects) return false;
     return (
@@ -368,7 +371,7 @@ export function* collectPlannedPassiveBonusesInSteps(
   for (const { name, stats, isAscendancy, isForOneWeaponSet } of planned) {
     yield;
     const origin: PlannedBonusOrigin = isAscendancy ? { ascendancyNode: name } : {};
-    const lines = stats.map((stat, index) => parsePassiveStatLine(stat, index, context));
+    const lines = parsePassiveStatLines(stats, context);
     const sentences = analyzePassiveSentences(stats, lines, traits);
     for (const line of lines) {
       const { raw: stat, known, conditions, statIndex } = line;
