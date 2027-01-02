@@ -1,4 +1,5 @@
 import type { BuildPlan } from "./build-plan-types.js";
+import { createChargeViews } from "./charge-views.js";
 import type { ComboCatalog } from "./combo-types.js";
 import type { PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
@@ -484,12 +485,15 @@ export function* assessSurvivalInSteps(
   input: AssessSurvivalInput,
 ): Steps<AssessSurvivalResult> {
   const { tree, buildPlan, catalog } = input;
-  const { context, slots } = buildSlotProfiles(buildPlan, catalog, tree);
-  const curatedBuild: CuratedBuild = {
-    traits: collectBuildTraits(input),
-    slots,
-    focusTags: buildPlan.focusTags,
-  };
+  const getBuild = createChargeViews(input, (view) => {
+    const { context, slots } = buildSlotProfiles(buildPlan, catalog, tree, view);
+    const curatedBuild: CuratedBuild = {
+      traits: collectBuildTraits(input, view),
+      slots,
+      focusTags: buildPlan.focusTags,
+    };
+    return { context, curatedBuild };
+  });
   const selectedGoals = getSelectedSurvivalGoals(buildPlan.focusTags);
   const selectedGoalSet = new Set<string>(selectedGoals);
 
@@ -503,6 +507,7 @@ export function* assessSurvivalInSteps(
     yield;
 
     const node = resolvePassiveNodeForClass(rawNode, buildPlan.meta.className);
+    const { context, curatedBuild } = getBuild(node);
     const unlockCond = evaluateNodeUnlockCondition(node, context);
     const effectiveLines = parsePassiveStatLines(node.stats, context);
 

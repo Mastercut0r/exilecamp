@@ -1,6 +1,7 @@
 import { resolveAscendancyTreeName } from "./ascendancy-points.js";
 import type { BuildPlan } from "./build-plan-types.js";
-import { resolveSlotMechanics } from "./combo-graph.js";
+import { getGainedMechanics, hasChargeChanges } from "./charge-gains.js";
+import { createChargeViews, getChargeGains, resolveViewedSlots, type ChargeView } from "./charge-views.js";
 import type { ComboCatalog } from "./combo-types.js";
 import {
   findCuratedPassive,
@@ -33,6 +34,7 @@ import {
 import { assessSurvival, type SurvivalFit } from "./passive-survival.js";
 import {
   createPassiveVerdicts,
+  explainTakenCharges,
   isLastingDefence,
   type PassiveVerdict,
   type PassiveVerdictKind,
@@ -278,20 +280,19 @@ const getTriggerLines = (stats: readonly string[]) =>
 
 type BuildSkills = ReturnType<typeof collectBuildSkills>;
 
-function collectBuildSkills({ tree, buildPlan, catalog }: AssessAscendancyInput) {
-  const skillsById = new Map(catalog.skills.map((skill) => [skill.id, skill]));
-  const supportsById = new Map(catalog.supports.map((support) => [support.id, support]));
-  const { context, slots: profiles } = buildSlotProfiles(buildPlan, catalog, tree);
+function collectBuildSkills(
+  { tree, buildPlan, catalog }: AssessAscendancyInput,
+  view?: ChargeView,
+) {
+  const { context, slots: profiles } = buildSlotProfiles(buildPlan, catalog, tree, view);
   return {
-    skillsById,
+    skillsById: new Map(catalog.skills.map((skill) => [skill.id, skill])),
     context,
     profiles,
-    traits: collectBuildTraits({ buildPlan, catalog }),
+    traits: collectBuildTraits({ buildPlan, catalog }, view),
     focusTags: buildPlan.focusTags,
-    slots: buildPlan.skillSlots.flatMap((slot) => {
-      const resolved = resolveSlotMechanics(slot, skillsById, supportsById);
-      return resolved ? [resolved] : [];
-    }),
+    chargeGains: getChargeGains({ buildPlan, catalog }),
+    slots: [...resolveViewedSlots({ buildPlan, catalog }, view).slots.values()],
   };
 }
 
@@ -324,7 +325,7 @@ function assessGrantedSkill(
     .filter((slot) => slot.skill.id === skill.id)
     .map(({ slotId }) => slotId);
   const matchedGoals = build.focusTags.filter((tag) => skillMatchesFocusTag(skill, tag));
-  const enables = skill.produces.filter((mechanic) =>
+  const enables = getGainedMechanics(skill.produces, build.chargeGains).filter((mechanic) =>
     others.some(({ consumes }) => consumes.some((entry) => entry.mechanic === mechanic)),
   );
   const usesFromBuild = skill.consumes.filter((mechanic) =>
@@ -439,9 +440,12 @@ export function assessAscendancyNodes(
     survival,
     isAscendancy: true,
   });
-  const build = collectBuildSkills(input);
+  const getBuild = createChargeViews(input, (view) => collectBuildSkills(input, view));
+  const chargeGains = getChargeGains(input);
+  const named = hasChargeChanges(chargeGains) ? collectBuildTraits(input, "named") : undefined;
 
   return options.map((option): AscendancyNodeFit => {
+    const build = getBuild(option);
     const key = optionKey(option);
     const automatic = {
       verdict: withoutGeneralStats(getVerdict(key)!),
@@ -475,7 +479,10 @@ export function assessAscendancyNodes(
       nodeId: option.nodeId,
       ...(option.choiceId !== undefined ? { choiceId: option.choiceId } : {}),
       status: getStatus(rating, grantedSkills, openStatIndexes, curated),
-      verdict: rating.verdict,
+      // An entry by hand has reasons of its own.
+      verdict: named
+        ? explainTakenCharges(rating.verdict, chargeGains, named)
+        : rating.verdict,
       offense: rating.offense,
       survival: rating.survival,
       grantedSkills,

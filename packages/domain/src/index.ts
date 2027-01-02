@@ -23,6 +23,7 @@ export * from "./skill-tags.js";
 export * from "./weapon-names.js";
 export * from "./effect-inputs.js";
 export * from "./charge-gains.js";
+export { getChargeGains } from "./charge-views.js";
 export * from "./combo-graph.js";
 export * from "./board-mechanics.js";
 export * from "./variant-comparison.js";
