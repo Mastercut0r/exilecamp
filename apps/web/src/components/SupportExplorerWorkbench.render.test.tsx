@@ -102,7 +102,7 @@ describe("SupportExplorerWorkbench", () => {
     // Desired-effect quick filters & collapsed "Weitere Filter" summary
     expect(htmlDe).toContain("Gewünschte Wirkung");
     expect(htmlDe).toContain("Weitere Filter");
-    expect(htmlDe).toContain("Lineage-Supports: Ausgeblendet");
+    expect(htmlDe).toContain("Abstammungs-Supports: Ausgeblendet");
 
     // All 5 required categories
     expect(htmlDe).toContain("Empfohlen für Fokus");

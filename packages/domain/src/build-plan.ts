@@ -123,7 +123,7 @@ const SKILL_ROLE_LABELS: ReadonlyMap<SkillRole, LocalizedText> = new Map([
   ...SKILL_FOCUS_META.map(
     (meta): readonly [SkillRole, LocalizedText] => [meta.id, meta.label],
   ),
-  ["spirit", { en: "Spirit / Buffs", de: "Wille / Buffs" }],
+  ["spirit", { en: "Spirit / Buffs", de: "Wille / Stärkungen" }],
 ]);
 
 export function getSkillRoleLabel(

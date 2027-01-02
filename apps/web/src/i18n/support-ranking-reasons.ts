@@ -452,7 +452,7 @@ function formatReasonText(reason: SupportRankingReason, locale: SupportedLocale)
 
       // directBenefit
       case "directAttackSpeedForAttack":
-        return "Beschleunigt die Schlagfolge.";
+        return "Beschleunigt die Angriffe.";
       case "directCastSpeedForSpell":
         return "Beschleunigt das Wirken des Zaubers.";
       case "closeRangeDamageForMelee":

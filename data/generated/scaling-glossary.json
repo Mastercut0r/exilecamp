@@ -19,7 +19,7 @@
       },
       "ruleOfThumb": {
         "en": "Essential for Attack builds if you miss frequently, especially against agile or distant enemies.",
-        "de": "Wichtig für Angriffs-Builds, wenn Schläge spürbar verfehlen – besonders gegen agile oder entfernte Gegner."
+        "de": "Wichtig für Angriffs-Builds, wenn deine Angriffe spürbar oft verfehlen – besonders gegen agile oder entfernte Gegner."
       }
     },
     {
@@ -51,7 +51,7 @@
       },
       "ruleOfThumb": {
         "en": "Great for boosting base damage or enabling new elemental ailments — multiple 'Gain as Extra' sources add together.",
-        "de": "Stark für mehr Basisschaden oder neue Elementar-Ailments – mehrere „Extra-Schaden“-Quellen werden miteinander addiert."
+        "de": "Stark für mehr Basisschaden oder neue elementare Beeinträchtigungen – mehrere „Extra-Schaden“-Quellen werden miteinander addiert."
       }
     },
     {
@@ -127,11 +127,11 @@
       },
       "summary": {
         "en": "Grants a chance or trigger for a delayed follow-up slam, shockwave, or explosion.",
-        "de": "Gewährt eine Chance oder Auslösung für einen verzögerten Folge-Slam, eine Schockwelle oder Explosion."
+        "de": "Gewährt eine Chance oder Auslösung für einen verzögerten Folge-Hieb, eine Schockwelle oder Explosion."
       },
       "ruleOfThumb": {
         "en": "Boosts both pack clearing and boss burst, especially on heavy Slam skills.",
-        "de": "Stärkt sowohl Pack-Clear als auch Boss-Burst – besonders lohnend auf wuchtigen Slam-Skills."
+        "de": "Stärkt sowohl Pack-Clear als auch Boss-Burst – besonders lohnend auf wuchtigen Hieb-Skills."
       }
     },
     {
@@ -139,11 +139,11 @@
       "category": "mechanic",
       "title": {
         "en": "Ailment & Control Buildup",
-        "de": "Ailment- & Kontroll-Aufbau"
+        "de": "Aufbau von Beeinträchtigungen & Kontrolle"
       },
       "summary": {
         "en": "Increases how fast or reliably the skill inflicts status ailments like Freeze, Shock, Ignite, Bleed, or Poison.",
-        "de": "Erhöht, wie schnell oder zuverlässig der Skill Status-Effekte wie Freeze, Shock, Ignite, Bleed oder Poison aufbaut."
+        "de": "Erhöht, wie schnell oder zuverlässig der Skill Beeinträchtigungen wie Freeze, Shock, Ignite, Bleed oder Poison aufbaut."
       },
       "ruleOfThumb": {
         "en": "Ideal for Setup skills that feed a Payoff combo or add safety through Chill/Freeze/Pin.",
@@ -159,7 +159,7 @@
       },
       "summary": {
         "en": "Expands the area covered by slams, blasts, and ground effects (area scales with radius squared).",
-        "de": "Vergrößert die getroffene Fläche von Slams, Explosionen und Bodeneffekten (Fläche wächst quadratisch zum Radius)."
+        "de": "Vergrößert die getroffene Fläche von Hieben, Explosionen und Bodeneffekten (Fläche wächst quadratisch zum Radius)."
       },
       "ruleOfThumb": {
         "en": "Doesn't raise single-target DPS numbers, but dramatically improves pack clear speed and comfort.",
@@ -203,11 +203,11 @@
       "category": "tradeoff",
       "title": {
         "en": "Cannot Inflict Ailment",
-        "de": "Kann Ailment nicht auslösen"
+        "de": "Kann eine Beeinträchtigung nicht auslösen"
       },
       "summary": {
         "en": "Prevents the supported skill from applying a specific status effect (such as Freeze, Shock, Ignite, or Bleed).",
-        "de": "Verhindert, dass der unterstützte Skill einen bestimmten Status-Effekt (z. B. Freeze, Shock, Ignite oder Bleed) auslöst."
+        "de": "Verhindert, dass der unterstützte Skill eine bestimmte Beeinträchtigung (z. B. Freeze, Shock, Ignite oder Bleed) auslöst."
       },
       "ruleOfThumb": {
         "en": "Watch out for broken combos: don't disable Freeze on the only skill meant to set up Freeze for your build.",
@@ -239,7 +239,7 @@
       },
       "summary": {
         "en": "Builds Power, Frenzy, Endurance Charges, or Rage during combat to fuel buffs and payoff skills.",
-        "de": "Erzeugt Energie-, Raserei- oder Widerstands-Ladungen oder Rausch im Kampf für Buffs und Payoff-Skills."
+        "de": "Erzeugt Energie-, Raserei- oder Widerstands-Ladungen oder Rausch im Kampf für Stärkungen und Payoff-Skills."
       },
       "ruleOfThumb": {
         "en": "Socket on your frequent Clear or Setup skill so your heavy Payoff skill always has fuel ready.",
@@ -271,7 +271,7 @@
       },
       "summary": {
         "en": "Spends Charges, Rage, or removes an active enemy ailment (like Freeze) in exchange for a stronger payoff.",
-        "de": "Verbraucht Ladungen, Rausch oder entfernt ein aktives Ailment (z. B. Freeze) für einen stärkeren Payoff-Effekt."
+        "de": "Verbraucht Ladungen, Rausch oder entfernt eine aktive Beeinträchtigung (z. B. Freeze) für einen stärkeren Payoff-Effekt."
       },
       "ruleOfThumb": {
         "en": "Ensure your build reliably regenerates the resource — consuming Freeze early can also end your safety window.",
@@ -351,7 +351,7 @@
       },
       "summary": {
         "en": "Extends how long buffs, debuffs, ground effects, or damage-over-time effects remain active.",
-        "de": "Verlängert, wie lange Buffs, Debuffs, Bodeneffekte oder Schaden-über-Zeit aktiv bleiben."
+        "de": "Verlängert, wie lange Stärkungen, Schwächungen, Bodeneffekte oder Schaden-über-Zeit aktiv bleiben."
       },
       "ruleOfThumb": {
         "en": "Saves casts on utility/setup skills and extends damage windows on DoT or ground-effect builds.",
@@ -415,7 +415,7 @@
       },
       "summary": {
         "en": "Raises the skill's effective gem level, directly scaling its base damage, ailment values, or utility scaling.",
-        "de": "Erhöht die effektive Stufe des Skills und steigert damit direkt Grundschaden, Ailment-Werte oder Basis-Skalierung."
+        "de": "Erhöht die effektive Stufe des Skills und steigert damit direkt Grundschaden, Werte von Beeinträchtigungen oder Basis-Skalierung."
       },
       "ruleOfThumb": {
         "en": "How much a level adds depends on the skill: from level 20 to 21 about 5% for Lunar Assault, but about 15% for Arctic Howl. It often raises the base mana cost too.",
@@ -611,7 +611,7 @@
       },
       "ruleOfThumb": {
         "en": "Feels noticeably snappier and also speeds up ailment buildup, Rage generation, and combo setups.",
-        "de": "Fühlt sich sofort flüssiger an und beschleunigt nebenbei Ailment-Aufbau, Rausch-Aufbau und Kombo-Setups."
+        "de": "Fühlt sich sofort flüssiger an und beschleunigt nebenbei den Aufbau von Beeinträchtigungen und Rausch sowie Kombo-Setups."
       }
     },
     {
@@ -731,11 +731,11 @@
       "category": "mechanic",
       "title": {
         "en": "Buff from Remnants",
-        "de": "Buff durch Überreste"
+        "de": "Stärkung durch Überreste"
       },
       "summary": {
         "en": "Collecting a Remnant grants a stacking buff for a short time that makes cooldowns recover faster.",
-        "de": "Das Einsammeln eines Überrests gibt für kurze Zeit einen stapelbaren Buff, durch den sich Abklingzeiten schneller erholen."
+        "de": "Das Einsammeln eines Überrests gibt für kurze Zeit eine stapelbare Stärkung, durch die sich Abklingzeiten schneller erholen."
       },
       "ruleOfThumb": {
         "en": "Only helps if you collect Remnants often and use skills with a cooldown.",
@@ -815,7 +815,7 @@
       },
       "summary": {
         "en": "Automates follow-up effects, spreads debuffs, or converts resources into triggered actions.",
-        "de": "Automatisiert Folge-Effekte, verteilt Debuffs weiter oder wandelt Ressourcen in ausgelöste Aktionen um."
+        "de": "Automatisiert Folge-Effekte, verteilt Schwächungen weiter oder wandelt Ressourcen in ausgelöste Aktionen um."
       },
       "ruleOfThumb": {
         "en": "Can reshape how a skill plays — always read the exact trigger condition in the description.",

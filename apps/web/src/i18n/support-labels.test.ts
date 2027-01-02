@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import rawSupports from "../../../../data/generated/supports.json";
-import { getSupportLabel, translateSupportLabel } from "./support-labels";
+import { getStageLabel, getSupportLabel, translateSupportLabel } from "./support-labels";
 
 const labels = [
   ...new Set(
@@ -181,5 +181,14 @@ describe("German texts for effects and drawbacks of supports (#408)", () => {
         "Warcry Triggers Paquates Pact",
       ]
     `);
+  });
+});
+
+describe("stages of a support (#459)", () => {
+  it("names Lineage in German and keeps everything else", () => {
+    expect(getStageLabel("Esh's Radiance · Lineage", "de")).toBe("Esh's Radiance · Abstammung");
+    expect(getStageLabel("Lineage", "de")).toBe("Abstammung");
+    expect(getStageLabel("II", "de")).toBe("II");
+    expect(getStageLabel("Esh's Radiance · Lineage", "en")).toBe("Esh's Radiance · Lineage");
   });
 });

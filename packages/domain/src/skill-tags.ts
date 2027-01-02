@@ -32,6 +32,7 @@ const GAME_TAG_NAMES_DE: Readonly<Record<string, string>> = {
   herald: "Herold",
   intelligence: "Intelligenz",
   invocation: "Beschwörung",
+  lineage: "Abstammung",
   link: "Verbindung",
   merging: "Zusammenfügend",
   meta: "Meta",

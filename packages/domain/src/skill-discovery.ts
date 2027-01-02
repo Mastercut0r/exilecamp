@@ -762,7 +762,7 @@ export const SKILL_ARCHETYPES: readonly SkillArchetypeDefinition[] = [
   },
   {
     id: "spiritBuffs",
-    label: { en: "Spirit & Persistent Buffs", de: "Wille & Dauerhafte Buffs" },
+    label: { en: "Spirit & Persistent Buffs", de: "Wille & dauerhafte Stärkungen" },
     description: {
       en: "Spirit reservations, heralds, auras & meta triggers",
       de: "Wille-Reservierungen, Herolde, Auren & Meta-Trigger",

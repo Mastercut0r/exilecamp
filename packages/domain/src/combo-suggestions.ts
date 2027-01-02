@@ -438,7 +438,7 @@ function buildSlotRecommendationReason(params: {
   if (isSpirit) {
     return {
       en: `Spirit buff${fullSuffixEn}`,
-      de: `Wille-Buff${fullSuffixDe}`,
+      de: `Wille-Stärkung${fullSuffixDe}`,
     };
   }
 

@@ -76,14 +76,14 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     gemLevelBreakpoint:
       "Ab Stufe 20 bringt die höhere Stufe mehr Schaden und einen weiteren Strahl oder ein weiteres Projektil.",
     buffDuration: "Die Wirkung hält länger.",
-    buffUptime: "Der Buff ist öfter aktiv.",
+    buffUptime: "Die Stärkung ist öfter aktiv.",
     cooldown: "Der Skill ist öfter bereit.",
     repeatInterval: "Die Wirkung wiederholt sich öfter.",
     speed: "Der Skill wird schneller ausgeführt.",
     cooldownLimitedSpeed:
       "Schneller ausgeführt, aber die Abklingzeit begrenzt den Nutzen.",
     area: "Trifft eine größere Fläche.",
-    control: "Verstärkt Kontrolle oder Zustände.",
+    control: "Verstärkt Kontrolle oder Beeinträchtigungen.",
     cost: "Senkt die Kosten.",
     additionalUses: "Gibt zusätzliche Einsätze.",
     additionalHits: "Trifft öfter oder erreicht mehr Gegner.",
@@ -95,7 +95,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
     remnantsForAllies:
       "Kein Gewinn für dich: Die Überreste wirken stattdessen auf Verbündete in deiner Präsenz.",
     remnantBuff:
-      "Beim Einsammeln eines Überrests erhältst du einen Buff, durch den sich Abklingzeiten schneller erholen.",
+      "Beim Einsammeln eines Überrests erhältst du eine Stärkung, durch die sich Abklingzeiten schneller erholen.",
     killExplosion:
       "Hilft gegen Gruppen, weil getötete Gegner explodieren. Der Skill selbst wird nicht stärker.",
     survival: "Hilft beim Überleben oder beim Komfort.",
@@ -106,7 +106,7 @@ const REASON_TEXTS: Texts<SupportGainReason> = {
 
 const INDEPENDENT_BONUS_TEXTS: Readonly<Record<SupportedLocale, string>> = {
   en: "Does not depend on this skill. Any other persistent buff provides it, too.",
-  de: "Hängt nicht von diesem Skill ab. Jeder andere dauerhafte Buff gibt ihn genauso.",
+  de: "Hängt nicht von diesem Skill ab. Jede andere dauerhafte Stärkung gibt ihn genauso.",
 };
 
 /** Texts for gains that turn out to be zero or negative. */
@@ -119,7 +119,7 @@ const NO_GAIN_TEXTS: Texts<"none" | "negative" | "uptime"> = {
   de: {
     none: "Ändert nichts, was bei diesem Skill zählt.",
     negative: "Der Nachteil überwiegt.",
-    uptime: "Der Buff hält schon jetzt bis zum Ende der Abklingzeit.",
+    uptime: "Die Stärkung hält schon jetzt bis zum Ende der Abklingzeit.",
   },
 };
 

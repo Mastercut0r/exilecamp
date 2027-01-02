@@ -31,7 +31,7 @@ export const SKILL_BOARD_CATEGORY_META: readonly SkillBoardCategoryMeta[] = [
   },
   {
     id: "spirit",
-    label: { en: "Spirit & Persistent Buffs", de: "Wille & Dauerhafte Buffs" },
+    label: { en: "Spirit & Persistent Buffs", de: "Wille & dauerhafte Stärkungen" },
     description: {
       en: "Persistent spirit reservations, heralds, auras, triggers, and companions.",
       de: "Dauerhafte Wille-Reservierungen, Herolde, Auren, Trigger und Gefährten.",
@@ -93,7 +93,7 @@ export const SKILL_FOCUS_META: readonly SkillFocusMeta[] = [
     shortLabel: { en: "Setup", de: "Setup" },
     description: {
       en: "Skills that apply ailments, armour break, rage, or charges.",
-      de: "Skills, die Ailments, Rüstungsbruch, Rausch oder Ladungen erzeugen.",
+      de: "Skills, die Beeinträchtigungen, Rüstungsbruch, Rausch oder Ladungen erzeugen.",
     },
   },
   {

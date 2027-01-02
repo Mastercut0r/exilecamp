@@ -37,7 +37,7 @@ passives:
     helps: { skills: [skill.strike, skill.slam], atTimes: true }
     fitsWhen:
       en: "Your main attacks are Strikes or Slams and you fight around one spot."
-      de: "Deine Hauptangriffe sind Strikes oder Slams und du kämpfst an einer Stelle."
+      de: "Deine Hauptangriffe sind Schläge oder Hiebe und du kämpfst an einer Stelle."
     needs:
       en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
       de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
@@ -51,7 +51,7 @@ passives:
     helps: { skills: [skill.projectile, skill.slam], atTimes: true }
     fitsWhen:
       en: "You use Slams or Projectiles that do not return. Both make the Tempest trigger bursts of ice."
-      de: "Du nutzt Slams oder Projektile, die nicht zurückkehren. Beide lassen den Sturm Eis entladen."
+      de: "Du nutzt Hiebe oder Projektile, die nicht zurückkehren. Beide lassen den Sturm Eis entladen."
     needs:
       en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
       de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
@@ -65,7 +65,7 @@ passives:
     helps: { skills: [skill.projectile, skill.strike], atTimes: true }
     fitsWhen:
       en: "You use Strikes or Projectiles. Both make the Conduit fire lightning."
-      de: "Du nutzt Strikes oder Projektile. Beide lassen die Leitung Blitze abfeuern."
+      de: "Du nutzt Schläge oder Projektile. Beide lassen die Leitung Blitze abfeuern."
     needs:
       en: "A melee weapon other than a talisman, and a second one to attack with while the first is thrown."
       de: "Eine Nahkampfwaffe außer Talismanen und eine zweite, mit der du angreifst, solange die erste geworfen ist."
@@ -86,10 +86,10 @@ passives:
     helps: { skills: [skill.strike], atTimes: true }
     fitsWhen:
       en: "You attack with Strikes near your Molten Sphere."
-      de: "Du greifst nahe deiner geschmolzenen Sphäre mit Strikes an."
+      de: "Du greifst nahe deiner geschmolzenen Sphäre mit Schlägen an."
     needs:
       en: "Redblade-Forged. You gain it while standing near the Molten Sphere, and your Strikes consume it."
-      de: "Den Effekt „Rotklingegeschmiedet“. Du erhältst ihn nahe der geschmolzenen Sphäre, deine Strikes verbrauchen ihn."
+      de: "Den Effekt „Rotklingegeschmiedet“. Du erhältst ihn nahe der geschmolzenen Sphäre, deine Schläge verbrauchen ihn."
     sources: ["skill:RedbladeForge"]
   - nodeId: 29066
     name: From the Ashes
@@ -110,10 +110,10 @@ passives:
     helps: { skills: [skill.strike], atTimes: true }
     fitsWhen:
       en: "You switch between Slams and Strikes."
-      de: "Du wechselst zwischen Slams und Strikes."
+      de: "Du wechselst zwischen Hieben und Schlägen."
     needs:
       en: "A Slam that hits the Molten Sphere, and Strikes that consume Redblade-Forged."
-      de: "Einen Slam, der die geschmolzene Sphäre trifft, und Strikes, die „Rotklingegeschmiedet“ verbrauchen."
+      de: "Einen Hieb, der die geschmolzene Sphäre trifft, und Schläge, die „Rotklingegeschmiedet“ verbrauchen."
     sources: ["skill:RedbladeForge"]
   - nodeId: 26959
     name: Avalanche
@@ -140,7 +140,7 @@ passives:
     helps: { skills: [skill.slam], atTimes: true }
     fitsWhen:
       en: "You slam your Tempests. Slams still trigger bursts of ice."
-      de: "Du triffst deine Stürme mit Slams. Diese lösen weiterhin Eis aus."
+      de: "Du triffst deine Stürme mit Hieben. Diese lösen weiterhin Eis aus."
     drawback:
       en: "Tempests no longer copy Projectiles and break sooner."
       de: "Stürme kopieren keine Projektile mehr und zerbrechen früher."
@@ -163,7 +163,7 @@ passives:
     helps: { skills: [skill.projectile, skill.strike], atTimes: true }
     fitsWhen:
       en: "You use your Conduits with Strikes or Projectiles."
-      de: "Du nutzt deine Leitungen mit Strikes oder Projektilen."
+      de: "Du nutzt deine Leitungen mit Schlägen oder Projektilen."
     needs:
       en: "Projectiles for Brinerot Arc, unless you also take Lightning Strikes."
       de: "Projektile für „Lichtbogen der Gischtfäulnis“, außer du nimmst auch „Blitzeinschläge“."
@@ -175,7 +175,7 @@ passives:
     helps: { skills: [skill.strike], atTimes: true }
     fitsWhen:
       en: "You attack with Strikes near your Conduit."
-      de: "Du greifst nahe deiner Leitung mit Strikes an."
+      de: "Du greifst nahe deiner Leitung mit Schlägen an."
   - nodeId: 62321
     name: Tsoatha's Blessing
     lines: ["Gain added Lightning Attack damage equal to 30% of thrown weapon's Lightning damage"]
@@ -189,7 +189,7 @@ passives:
     helps: { skills: [skill.slam] }
     fitsWhen:
       en: "You use Slams. Each one triggers blades at its target."
-      de: "Du nutzt Slams. Jeder löst Klingen am Ziel aus."
+      de: "Du nutzt Hiebe. Jeder löst Klingen am Ziel aus."
     sources: ["skill:WeaponmasterTriggeredBladePillar"]
   - nodeId: 30726
     name: Pit Fighter
@@ -270,7 +270,7 @@ passives:
     helps: { skills: [skill.strike, skill.warcry, mechanic.Glory] }
     fitsWhen:
       en: "You use Strikes, Warcries, or skills that need Glory."
-      de: "Du nutzt Strikes, Kriegsschreie oder Skills, die Ruhm brauchen."
+      de: "Du nutzt Schläge, Kriegsschreie oder Skills, die Ruhm brauchen."
   - nodeId: 46444
     name: "Weapon Mastery: Determination"
     lines:
@@ -280,7 +280,7 @@ passives:
     helps: { skills: [skill.attack, skill.damagingSpell], atTimes: true }
     fitsWhen:
       en: "You kill many enemies, parry, or use Strikes with Physical damage."
-      de: "Du tötest viele Gegner, parierst oder nutzt Strikes mit physischem Schaden."
+      de: "Du tötest viele Gegner, parierst oder nutzt Schläge mit physischem Schaden."
     needs:
       en: "Kills for Intimidate, and a skill that parries for the longer debuff."
       de: "Kills zum Einschüchtern und einen Skill, der pariert, für die längere Schwächung."
@@ -309,7 +309,7 @@ passives:
     keepsRating: true
     fitsWhen:
       en: "Your Hits deal Physical damage. You gain most with skills that end in a Final Strike, as it then happens twice."
-      de: "Deine Treffer machen physischen Schaden. Am meisten bringt es bei Skills mit Abschlussschlag, denn der kommt dann zweimal."
+      de: "Deine Treffer machen physischen Schaden. Am meisten bringt es bei Skills mit finalem Schlag, denn der kommt dann zweimal."
     needs:
       en: "A source of Blood Loss for the Life Leech."
       de: "Für den Lebensraub eine Quelle von Blutverlust."
@@ -384,7 +384,7 @@ passives:
     helps: { goals: [Minion, Physical, Stun], atTimes: true }
     fitsWhen:
       en: "You want a single strong blow from Kelari that also stuns well."
-      de: "Du willst einen einzelnen starken Schlag von Kelari, der auch gut betäubt."
+      de: "Du willst einen einzelnen starken Treffer von Kelari, der auch gut betäubt."
     drawback:
       en: "You have to channel for it and cannot use other skills meanwhile."
       de: "Du musst dafür kanalisieren und kannst solange keine anderen Skills nutzen."
@@ -602,7 +602,7 @@ passives:
       de: "Du nutzt einen Skill, der Kombo verbraucht. Mit Energieschild beginnt auch die Wiederaufladung früher."
     needs:
       en: "Strikes to build Combo."
-      de: "Strikes, um Kombo aufzubauen."
+      de: "Schläge, um Kombo aufzubauen."
     sources: ["keyword:Combo"]
   - nodeId: 61586
     name: Martial Master
@@ -613,7 +613,7 @@ passives:
     helps: { skills: [skill.combo] }
     fitsWhen:
       en: "You use a skill that expends Combo, and attacks other than Strikes or two weapon sets."
-      de: "Du nutzt einen Skill, der Kombo verbraucht, dazu andere Angriffe als Strikes oder zwei Waffensets."
+      de: "Du nutzt einen Skill, der Kombo verbraucht, dazu andere Angriffe als Schläge oder zwei Waffensets."
     sources: ["keyword:Combo"]
   - nodeId: 51546
     name: Way of the Mountain
@@ -2098,7 +2098,7 @@ passives:
     helps: { skills: [skill.strike], pillars: [armour, evasion], atTimes: true }
     fitsWhen:
       en: "You attack with Strikes, or rely on Armour or Evasion. Valour raises both, and at its maximum your Strikes send out waves."
-      de: "Du greifst mit Strikes an oder setzt auf Rüstung oder Ausweichen. Tapferkeit erhöht beides, und am Maximum senden deine Strikes Wellen aus."
+      de: "Du greifst mit Schlägen an oder setzt auf Rüstung oder Ausweichen. Tapferkeit erhöht beides, und am Maximum senden deine Schläge Wellen aus."
     needs:
       en: "Rare or Unique monsters nearby, or skills that consume Glory."
       de: "Seltene oder einzigartige Monster in der Nähe oder Skills, die Ruhm verbrauchen."
@@ -3087,10 +3087,10 @@ passives:
     helps: { skills: [skill.slam] }
     fitsWhen:
       en: "You use Slams yourself. Every third one covers a much larger area."
-      de: "Du nutzt selbst Slams. Jeder dritte deckt eine viel größere Fläche ab."
+      de: "Du nutzt selbst Hiebe. Jeder dritte deckt eine viel größere Fläche ab."
     drawback:
       en: "Does not work with Slams that create Fissures or that Totems use."
-      de: "Wirkt nicht bei Slams, die Spalten erzeugen oder von Totems kommen."
+      de: "Wirkt nicht bei Hieben, die Spalten erzeugen oder von Totems kommen."
   - nodeId: 60634
     name: Colossal Capacity
     lines: ["Carry a Chest which adds 20 Inventory Slots"]
@@ -3123,10 +3123,10 @@ passives:
     keepsRating: true
     fitsWhen:
       en: "You use Slams yourself. Every second one deals 30% more damage in a larger area."
-      de: "Du nutzt selbst Slams. Jeder zweite macht 30% mehr Schaden in einer größeren Fläche."
+      de: "Du nutzt selbst Hiebe. Jeder zweite macht 30% mehr Schaden in einer größeren Fläche."
     drawback:
       en: "Slams that your Totems use gain nothing."
-      de: "Slams deiner Totems haben nichts davon."
+      de: "Hiebe deiner Totems haben nichts davon."
     sources: ["keyword:AncestralBoost"]
   - nodeId: 42275
     name: Earthbreaker
@@ -3134,10 +3134,10 @@ passives:
     keepsRating: true
     fitsWhen:
       en: "You use Slams yourself. About every third one hits again with an Aftershock."
-      de: "Du nutzt selbst Slams. Etwa jeder dritte trifft mit einem Nachbeben noch einmal."
+      de: "Du nutzt selbst Hiebe. Etwa jeder dritte trifft mit einem Nachbeben noch einmal."
     drawback:
       en: "Slams that your Totems use gain nothing."
-      de: "Slams deiner Totems haben nichts davon."
+      de: "Hiebe deiner Totems haben nichts davon."
 
   # --- Warbringer ---
   - nodeId: 6127
@@ -3918,7 +3918,7 @@ passives:
     helps: { skills: [skill.strike], atTimes: true }
     fitsWhen:
       en: "You attack groups with Strikes."
-      de: "Du greifst Gruppen mit Strikes an."
+      de: "Du greifst Gruppen mit Schlägen an."
     drawback:
       en: "Does nothing against a single enemy."
       de: "Bringt gegen einen einzelnen Gegner nichts."

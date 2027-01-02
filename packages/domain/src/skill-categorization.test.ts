@@ -65,7 +65,7 @@ describe("Skill board categorization & localized metadata (#59)", () => {
       "Spirit & Persistent Buffs",
     );
     expect(getSkillBoardCategoryLabel("spirit", "de")).toBe(
-      "Wille & Dauerhafte Buffs",
+      "Wille & dauerhafte Stärkungen",
     );
 
     expect(SKILL_FOCUSES).toEqual(["clear", "setup", "payoff", "utility"]);

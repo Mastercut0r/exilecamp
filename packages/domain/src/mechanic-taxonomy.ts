@@ -92,7 +92,7 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
     label: { en: "Curse", de: "Fluch" },
     summary: {
       en: "Applies a hex debuff that weakens enemies (such as lowering resistances, damage, or speed) on its own.",
-      de: "Belegt Gegner mit einem Fluch-Debuff, der sie eigenständig schwächt (z. B. Resistenzen, Schaden oder Tempo senkt).",
+      de: "Belegt Gegner mit einem Fluch. Diese Schwächung wirkt eigenständig und senkt z. B. Resistenzen, Schaden oder Tempo.",
     },
   },
   Daze: {
@@ -157,7 +157,7 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
     label: { en: "Frenzy Charge", de: "Raserei-Ladung" },
     summary: {
       en: "Consumable Charge resource spent by Bow, Spear, and Strike skills for extra projectiles, repeats, or bursts.",
-      de: "Verbrauchbare Ladungs-Ressource, die Bogen-, Speer- und Strike-Skills für zusätzliche Projektile, Wiederholungen oder Explosionen ausgeben.",
+      de: "Verbrauchbare Ladungs-Ressource, die Bogen-, Speer- und Schlag-Skills für zusätzliche Projektile, Wiederholungen oder Explosionen ausgeben.",
     },
   },
   Glory: {
@@ -206,7 +206,7 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
     label: { en: "Mark", de: "Mal" },
     summary: {
       en: "Target debuff designed to be activated or consumed by follow-up hits for bursts, debuffs, or charges.",
-      de: "Ziel-Debuff, der durch Folgetreffer aktiviert oder verbraucht wird, um Explosionen, Effekte oder Ladungen auszulösen.",
+      de: "Schwächung am Ziel, die durch Folgetreffer aktiviert oder verbraucht wird, um Explosionen, Effekte oder Ladungen auszulösen.",
     },
   },
   Parried: {
@@ -240,7 +240,7 @@ const RAW_MECHANIC_TAXONOMY: Readonly<
     searchAliases: ["Kraft-Ladung"],
     summary: {
       en: "Consumable Charge resource spent by payoff skills and totems for extra damage, projectiles, or buffs.",
-      de: "Verbrauchbare Ladungs-Ressource, die Payoff-Skills und Totems für Bonusschaden, Projektile oder Buffs ausgeben.",
+      de: "Verbrauchbare Ladungs-Ressource, die Payoff-Skills und Totems für Bonusschaden, Projektile oder Stärkungen ausgeben.",
     },
   },
   Rage: {

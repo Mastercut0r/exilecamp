@@ -19,11 +19,7 @@ describe("German names of skill tags and gem types (#437)", () => {
       ...supports.flatMap((support) => [...support.tags, ...splitTags(support.tagString)]),
     ]);
     expect(names.size).toBeGreaterThan(60);
-    // The whole app says "Lineage" for these supports, also in the filter and on the same card.
-    expect([...names].filter((name) => !getGermanTagName(name)).sort()).toEqual([
-      "Lineage",
-      "lineage",
-    ]);
+    expect([...names].filter((name) => !getGermanTagName(name))).toEqual([]);
   });
 
   it("names tags like the filters and goals", () => {
