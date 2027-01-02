@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import {
   buildPassiveTreeIndex,
   parseBuildPlanJson,
+  selectProfilePassives,
   type GeneratedSkillsDataset,
   type GeneratedSupportsDataset,
   type GeneratedTreeDataset,
@@ -40,7 +41,11 @@ async function main(args: string[]) {
     ]);
     console.log(
       JSON.stringify(
-        measureAscendancySuggestions(plans, buildPassiveTreeIndex(tree), { skills, supports }),
+        measureAscendancySuggestions(plans, buildPassiveTreeIndex(tree), {
+          skills,
+          supports,
+          passives: selectProfilePassives(tree.nodes),
+        }),
         null,
         2,
       ),

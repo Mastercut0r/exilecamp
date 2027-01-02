@@ -35,7 +35,7 @@ export type ChargeNote =
 export const NO_CHARGE_CHANGES: ChargeGains = { swaps: new Map() };
 
 const CHARGES = { Endurance: "EnduranceCharge", Frenzy: "FrenzyCharge", Power: "PowerCharge" } as const;
-const CHARGE_TAGS: ReadonlySet<MechanicTag> = new Set(Object.values(CHARGES));
+export const CHARGE_TAGS: ReadonlySet<MechanicTag> = new Set(Object.values(CHARGES));
 const TO_ALLIES_RE =
   /^If you would gain a Charge, Allies in your Presence gain that Charge instead$/;
 const SWAP_RE =
@@ -64,6 +64,22 @@ export function collectChargeGains(
     }
   }
   return { ...(toAllies ? { toAllies } : {}), swaps };
+}
+
+export const hasChargeChanges = ({ toAllies, swaps }: ChargeGains): boolean =>
+  toAllies !== undefined || swaps.size > 0;
+
+/** What a source has to name, so that you gain these effects. The reverse of `getGainedMechanics`. */
+export function getNamedMechanics(
+  gained: readonly MechanicTag[],
+  { toAllies, swaps }: ChargeGains,
+): readonly MechanicTag[] {
+  if (toAllies) return gained.filter((mechanic) => !CHARGE_TAGS.has(mechanic));
+  if (!swaps.size) return gained;
+  return gained.flatMap((mechanic) => {
+    const sources = [...swaps].flatMap(([named, swap]) => (swap.gained === mechanic ? [named] : []));
+    return sources.length || swaps.has(mechanic) ? sources : [mechanic];
+  });
 }
 
 /** What you gain from a source that names these effects. Everything but charges stays. */

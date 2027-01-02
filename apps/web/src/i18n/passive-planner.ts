@@ -729,6 +729,10 @@ export const PASSIVE_REASON_TEXTS: Readonly<
     locale === "de"
       ? `Setzt ${describeTopics(topics, locale, "disjunction")} voraus. Keiner deiner Skills ist darauf ausgelegt.`
       : `Requires ${describeTopics(topics, locale, "disjunction")}. None of your skills is built for it.`,
+  "verdict.chargesTaken": ({ topics = "", passive = "", passiveDe = passive }, { locale }) =>
+    locale === "de"
+      ? `Setzt auf ${describeTopics(topics, locale)}. Mit ${passiveDe} bekommst du keine davon.`
+      : `Builds on ${describeTopics(topics, locale)}. You gain none of them with ${passive}.`,
   "verdict.dependsOn": ({ condition = "" }, { locale, germanStatTexts }) => {
     const quote = quoteStatText(condition, locale, germanStatTexts);
     const isScaling = /^(?:per|for each)\b/i.test(condition);

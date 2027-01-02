@@ -9,6 +9,7 @@ import {
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { POE2_PASSIVES } from "virtual:poe2-classes";
 import { POE2_SKILLS } from "virtual:poe2-skills";
 import { POE2_SUPPORTS } from "virtual:poe2-supports";
 import { POE2_TREE } from "virtual:poe2-tree";
@@ -79,6 +80,7 @@ function Harness({ locale }: { readonly locale: SupportedLocale }) {
       build={build}
       skills={POE2_SKILLS}
       supports={POE2_SUPPORTS}
+      passives={POE2_PASSIVES}
       locale={locale}
       onMark={(nodeId, priority) => {
         build = setPassiveMark(build, nodeId, priority);

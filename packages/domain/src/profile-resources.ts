@@ -188,6 +188,17 @@ export function isProfileResourcePassive(
   );
 }
 
+/** Lines that are a source of charges without naming the type. */
+const ANY_CHARGE_RE = /^Grants Thaumaturgical Dynamism$/;
+
+/** Whether the passive itself gives you charges, not only more of them. */
+export const isChargeSource = ({ stats }: Pick<PassiveNode, "stats">): boolean =>
+  stats.some(
+    (stat) =>
+      ANY_CHARGE_RE.test(stat) ||
+      triggers.some(({ mechanic, pattern }) => mechanic !== "Rage" && pattern.test(stat)),
+  );
+
 /** Also the lines of options and of variants for a class or ascendancy. */
 function listAllStats({
   stats,

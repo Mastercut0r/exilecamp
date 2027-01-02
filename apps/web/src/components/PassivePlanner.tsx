@@ -12,6 +12,7 @@ import {
   type PassiveMark,
   type PassiveMarkPriority,
   type PassiveTreeIndex,
+  type ProfilePassive,
   type SkillDefinition,
   type SupportDefinition,
   type SupportedLocale,
@@ -30,6 +31,7 @@ import {
   getPassivePlannerCopy,
   type PassivePlannerCopy,
 } from "../i18n/passive-planner";
+import { getChargePlan } from "../state/charge-plan";
 import {
   INITIAL_CARD_COUNT,
   INITIAL_GOAL_CARD_COUNT,
@@ -68,6 +70,8 @@ export interface PassivePlannerProps {
   readonly build: BuildPlan;
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
+  /** See `ComboCatalog.passives`. */
+  readonly passives: readonly ProfilePassive[];
   readonly locale: SupportedLocale;
   readonly onMark: (
     nodeId: number,
@@ -168,6 +172,7 @@ function PassiveDiscoveryPanel({
   build,
   skills,
   supports,
+  passives,
   locale,
   onMark,
   onPointLimit,
@@ -182,13 +187,16 @@ function PassiveDiscoveryPanel({
   const copy = getPassivePlannerCopy(locale);
   const { skillSlots, focusTags, profilePriorities, meta } = build;
 
+  const chargePlan = getChargePlan(build, passives);
   // Marks, the point limit, and the build name do not influence the rating.
   const discovery = useMemo(
-    () => discoverPassives(tree, build, { skills, supports }),
+    () => discoverPassives(tree, build, { skills, supports, passives }),
     [
       tree,
       skills,
       supports,
+      passives,
+      chargePlan,
       skillSlots,
       focusTags,
       profilePriorities,
@@ -252,7 +260,7 @@ function PassiveDiscoveryPanel({
       createPassiveVerdicts({
         tree,
         buildPlan: build,
-        catalog: { skills, supports },
+        catalog: { skills, supports, passives },
         fits: discovery.fits,
         survival: discovery.survival,
       }),
@@ -371,7 +379,7 @@ function PassiveDiscoveryPanel({
         getGains: createPassiveDamageGains({
           tree,
           buildPlan: build,
-          catalog: { skills, supports },
+          catalog: { skills, supports, passives },
           route,
         }),
         takenNodeIds: new Set([...route.nodeIds, ...meta.importedNodeIds]),
@@ -587,6 +595,7 @@ function PassiveDiscoveryPanel({
         tree={tree}
         skills={skills}
         supports={supports}
+        passives={passives}
         skillNameBySlotId={skillNameBySlotId}
         locale={locale}
         onUpdateBuild={onUpdateBuild}
