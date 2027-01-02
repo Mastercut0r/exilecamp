@@ -366,7 +366,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Consuming Fully Broken Armour (or ailments) reloads your Crossbow and grants a bolt buff.",
-            de: "Beim Verbrauch von vollständig gebrochener Rüstung (oder Ailments) wird die Armbrust nachgeladen.",
+            de: "Beim Verbrauch von vollständig gebrochener Rüstung (oder Beeinträchtigungen) wird die Armbrust nachgeladen.",
           },
         };
       }
@@ -383,7 +383,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Exploits enemies Primed for Stun to trigger Heavy Stuns, shockwaves, or buffs.",
-            de: "Nutzt für Betäubung vorbereitete Gegner (Primed for Stun) für Heavy Stuns, Schockwellen oder Buffs.",
+            de: "Nutzt für Betäubung vorbereitete Gegner (Primed for Stun) für Heavy Stuns, Schockwellen oder Stärkungen.",
           },
         };
       }
@@ -391,7 +391,7 @@ export function describeSkillMechanicConsumption(
         severity: "core",
         usageSummary: {
           en: "Exploits or consumes Stunned enemies for payoff damage or buffs.",
-          de: "Nutzt oder verbraucht betäubte Gegner für Payoff-Schaden oder Buffs.",
+          de: "Nutzt oder verbraucht betäubte Gegner für Payoff-Schaden oder Stärkungen.",
         },
       };
     case "Parried":
@@ -399,7 +399,7 @@ export function describeSkillMechanicConsumption(
         severity: "core",
         usageSummary: {
           en: "Consumes the Parried debuff on hit for a counterattack burst or Frenzy Charge.",
-          de: "Verbraucht den Pariert-Debuff beim Treffer für eine Gegenangriff-Explosion oder Raserei-Ladung.",
+          de: "Verbraucht die Schwächung „Pariert“ beim Treffer für eine Gegenangriff-Explosion oder Raserei-Ladung.",
         },
       };
     case "Corpse":
@@ -443,7 +443,7 @@ export function describeSkillMechanicConsumption(
           severity: "core",
           usageSummary: {
             en: "Spends Rage to empower the buff and extend its duration.",
-            de: "Verbraucht Rausch, um den Buff zu verstärken und seine Dauer zu verlängern.",
+            de: "Verbraucht Rausch, um die Stärkung zu verbessern und ihre Dauer zu verlängern.",
           },
         };
       }
@@ -605,7 +605,7 @@ export function describeSupportMechanicConsumption(
         severity: "core",
         usageSummary: {
           en: "Requires spending Rage elsewhere to build a buff that grants Rage on use.",
-          de: "Erfordert Rausch-Verbrauch durch einen anderen Skill, um einen Buff für zusätzlichen Rausch aufzubauen.",
+          de: "Erfordert Rausch-Verbrauch durch einen anderen Skill, um eine Stärkung für zusätzlichen Rausch aufzubauen.",
         },
       };
     }
@@ -869,7 +869,7 @@ export function describeSupportMechanicProduction(
   if (/shapeshift/i.test(desc)) {
     return {
       en: `Grants a ${labelEn} buff when shapeshifting.`,
-      de: `Gewährt einen ${labelDe}-Buff beim Gestaltwandeln.`,
+      de: `Gewährt eine ${labelDe}-Stärkung beim Gestaltwandeln.`,
     };
   }
   if (/warcry|warcries|monster power/i.test(desc)) {
@@ -887,7 +887,7 @@ export function describeSupportMechanicProduction(
   if (/final strike/i.test(desc)) {
     return {
       en: `Applies ${targetEn} on the Final Strike of a combo.`,
-      de: `Erzeugt ${targetDeAcc} beim letzten Schlag einer Kombo.`,
+      de: `Erzeugt ${targetDeAcc} beim finalen Schlag einer Kombo.`,
     };
   }
   if (/minion|companion/i.test(desc)) {

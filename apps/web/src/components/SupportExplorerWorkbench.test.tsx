@@ -628,7 +628,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
 
     clickButton(moreToggle);
     expect(moreToggle?.getAttribute("aria-expanded")).toBe("true");
-    expect(host.textContent).toContain("Was sind Lineage-Supports?");
+    expect(host.textContent).toContain("Was sind Abstammungs-Supports?");
     expect(host.textContent).toContain("Ohne Tier (Tier 0):");
 
     const panelButtons = [
@@ -840,7 +840,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
     expect(
       rapidAttacksDe?.querySelector('[data-testid="support-ranking-reason-text"]')
         ?.textContent,
-    ).toBe("Beschleunigt die Schlagfolge.");
+    ).toBe("Beschleunigt die Angriffe.");
 
     const closeCombatDe = findCardByHeading("Gefecht I");
     expect(closeCombatDe).toBeDefined();
@@ -912,7 +912,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
         ?.textContent,
     ).toBe("Zerfetzen kann selbst nicht einfrieren.");
     expect(iceBiteDe?.textContent).toContain(
-      "Zerfetzen kann den Buff für +25 % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.",
+      "Zerfetzen kann die Stärkung für +25 % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.",
     );
     // Still socketable (not locked by compatibility)
     const iceBiteSocketBtn = Array.from(
@@ -1044,7 +1044,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
           expect(tooltip()).toBeUndefined();
         }
         expect(host.textContent).toContain(de
-          ? `30 % mehr Chaosschaden über Zeit. Der Effekt dauert ${duration} % kürzer. Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert.`
+          ? `30 % mehr Chaosschaden über Zeit. Der Effekt dauert ${duration} % kürzer. Der direkte Schaden des Projektiltreffers bleibt auch bei aktiver Schwächung unverändert.`
           : `30% more Chaos damage over time. The effect lasts ${duration}% less time. The projectile’s direct hit damage stays the same even if the debuff is already active.`);
       }
       stage("SwiftAfflictionSupportThree");
@@ -1660,7 +1660,7 @@ describe("SupportExplorerWorkbench cross-category search & stage preview (#146)"
       findCardByHeading("Schnelle Angriffe I")?.querySelector(
         '[data-testid="support-ranking-reason-text"]',
       )?.textContent,
-    ).toBe("Beschleunigt die Schlagfolge.");
+    ).toBe("Beschleunigt die Angriffe.");
 
     // 4. Slot switch (Shred -> Arc) updates reasons to spell casting
     mountWorkbench({

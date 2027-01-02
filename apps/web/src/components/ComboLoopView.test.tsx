@@ -229,7 +229,7 @@ describe("ComboLoopView redesign & WorkspaceNavBar pulse alignment (#73)", () =>
     );
 
     // Section 4: Positive Active Buffs, Debuffs & Control (Chill, Empower, Exposure, Rage)
-    expect(htmlDe).toContain("Aktive Buffs, Debuffs &amp; Kontrolle");
+    expect(htmlDe).toContain("Aktive Stärkungen, Schwächungen &amp; Kontrolle");
     expect(htmlDe).toContain(
       "Diese Effekte wendet dein Build bereits automatisch an – kein zusätzlicher Consumer nötig.",
     );

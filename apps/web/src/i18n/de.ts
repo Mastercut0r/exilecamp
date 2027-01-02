@@ -45,7 +45,7 @@ export const DE_MESSAGES: UiMessages = {
       "Build-Name, Klasse, Aszendenz und Fokus-Tags verwalten, um Vorschläge vorzusortieren.",
     tooltipProfileNoTags: "Noch keine Fokus-Tags gewählt",
     tooltipMacroDesc:
-      "Aktive Skills & Wille-Buffs frei zusammenstellen, Support-Fokus wählen und aktive Supports überblicken.",
+      "Aktive Skills & Wille-Stärkungen frei zusammenstellen, Support-Fokus wählen und aktive Supports überblicken.",
     tooltipMacroSkillsSingular: "Skill zugewiesen",
     tooltipMacroSkillsPlural: "Skills zugewiesen",
     tooltipMacroNoSkills: "Noch keine Skills zugewiesen",
@@ -295,7 +295,7 @@ export const DE_MESSAGES: UiMessages = {
   macroBoard: {
     sectionTitle: "Makro-Board",
     sectionSubtitle:
-      "Füge aktive Skills und dauerhafte Wille-Buffs frei hinzu – jeder Skill wird automatisch einsortiert und erhält einen anpassbaren Support-Fokus.",
+      "Füge aktive Skills und dauerhafte Wille-Stärkungen frei hinzu – jeder Skill wird automatisch einsortiert und erhält einen anpassbaren Support-Fokus.",
     skillsCountSingular: "Skill",
     skillsCountPlural: "Skills",
     activeCountSuffix: "Aktiv",
@@ -309,7 +309,7 @@ export const DE_MESSAGES: UiMessages = {
     emptyActiveTitle: "Noch keine aktiven Skills hinzugefügt",
     emptyActiveDescription:
       "Füge Angriffe, Zauber, Kriegsschreie, Male oder Utility-Skills direkt hinzu, um deinen Kampf-Loop aufzubauen.",
-    emptySpiritTitle: "Noch keine Wille-Buffs oder dauerhaften Skills",
+    emptySpiritTitle: "Noch keine Wille-Stärkungen oder dauerhaften Skills",
     emptySpiritDescription:
       "Füge Herolde, Auren, Trigger oder Gefährten hinzu – der reservierte Wille wird automatisch summiert.",
     emptySlotLabel: "Leerer Skill-Slot",
@@ -422,19 +422,19 @@ export const DE_MESSAGES: UiMessages = {
     desiredEffectsLabel: "Gewünschte Wirkung",
     clearDesiredEffectsButton: "Wirkungen leeren",
     moreFiltersLabel: "Weitere Filter",
-    moreFiltersShowAria: "Weitere Filter einblenden (Tier und Lineage)",
-    moreFiltersHideAria: "Weitere Filter ausblenden (Tier und Lineage)",
+    moreFiltersShowAria: "Weitere Filter einblenden (Tier und Abstammung)",
+    moreFiltersHideAria: "Weitere Filter ausblenden (Tier und Abstammung)",
     moreFiltersUntieredOffBadge: "Ohne Tier aus",
     resetMoreFiltersButton: "Zurücksetzen",
     resetAllFiltersButton: "Alle Filter zurücksetzen",
     compatibleSummarySupports: "kompatible Supports",
     compatibleSummaryFamilies: "Gem-Familien",
-    lineageFilterLabel: "Lineage-Supports",
+    lineageFilterLabel: "Abstammungs-Supports",
     lineageExclude: "Ausgeblendet",
     lineageInclude: "Alle anzeigen",
-    lineageOnly: "Nur Lineage",
+    lineageOnly: "Nur Abstammung",
     lineageHiddenCountSuffix: "ausgeblendet",
-    lineageBeginnerHintTitle: "Was sind Lineage-Supports?",
+    lineageBeginnerHintTitle: "Was sind Abstammungs-Supports?",
     lineageBeginnerHint:
       "Spezielle Endgame-Supports, die zu Spielbeginn nicht verfügbar sind – deshalb für Einsteiger standardmäßig ausgeblendet.",
     tierFilterLabel: "Support-Tier",
@@ -454,7 +454,7 @@ export const DE_MESSAGES: UiMessages = {
     manaCostPrefix: "Mana",
     manaNoPenalty: "100 % Mana (kein Aufschlag)",
     tierUntieredBadge: "Ohne Tier",
-    lineageBadge: "Lineage",
+    lineageBadge: "Abstammung",
     matchesProfileBadgePrefix: "Passt zum Profil:",
     fillsGapBadgePrefix: "Schließt Kombo-Lücke:",
     addsProducesPrefix: "Liefert:",
@@ -493,7 +493,7 @@ export const DE_MESSAGES: UiMessages = {
     effectCondition: {
       timedChaos: (skill, value, lessDuration, projectileHit) =>
         `${skill} verursacht ${value} % mehr Chaosschaden über Zeit. Der Effekt dauert ${lessDuration} % kürzer.` +
-        (projectileHit ? " Der direkte Schaden des Projektiltreffers bleibt auch bei aktivem Debuff unverändert." : ""),
+        (projectileHit ? " Der direkte Schaden des Projektiltreffers bleibt auch bei aktiver Schwächung unverändert." : ""),
       fireInfusionRing: (skill, value, fixedFirebolts) =>
         `Beim Abschuss von ${skill} entstehen ${value} zusätzliche Projektile. Nur wenn die Explosion eine Feuerinfusion verbraucht, entsteht ein Ring mit ${fixedFirebolts} Feuerblitzen.` +
         (value === 2 && fixedFirebolts === 12 ? " Drei Feuerbälle garantieren keine 36 Blitze." : ""),
@@ -522,9 +522,9 @@ export const DE_MESSAGES: UiMessages = {
       lightningBlocked: (skill, seconds) =>
         `${skill} kann selbst nicht schocken und daher auch an bereits geschockten Zielen keine Blitz-Anfälligkeit für ${seconds} s auslösen.`,
       selfBlocked: (skill, value) =>
-        `${skill} kann den Buff für +${value} % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.`,
+        `${skill} kann die Stärkung für +${value} % Kälteschaden auch an bereits eingefrorenen Zielen nicht auslösen.`,
       selfRequired: (skill, value) =>
-        `Nur wenn ${skill} selbst einfriert, erhältst du den Buff für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
+        `Nur wenn ${skill} selbst einfriert, erhältst du die Stärkung für +${value} % Kälteschaden. Einfrierungsaufbau allein reicht nicht.`,
       consumeFrozen: (skill, value) =>
         `${skill} verursacht ${value} % mehr Schaden, wenn der Treffer eine Einfrierung verbraucht. Mit diesem Support kann ${skill} selbst nicht einfrieren.`,
       heraldExplosionConsumeFrozen: (skill, value) =>
@@ -582,9 +582,9 @@ export const DE_MESSAGES: UiMessages = {
         const rest = durationSeconds ? ` (${durationSeconds} s)` : "";
         switch (markKind) {
           case "freezingMark":
-            return `Beim ersten Einfrieren aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Ein zweites Einfrieren löst erneut aus und verbraucht das Mal – der Kälte-Buff erneuert sich dabei nur, statt doppelt zu stapeln.`;
+            return `Beim ersten Einfrieren aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Ein zweites Einfrieren löst erneut aus und verbraucht das Mal – die Kälte-Stärkung erneuert sich dabei nur, statt doppelt zu stapeln.`;
           case "voltaicMark":
-            return `Bei der ersten Elektrisierung aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Eine zweite Elektrisierung löst erneut aus und verbraucht das Mal – der Blitz-Buff erneuert sich dabei nur, statt doppelt zu stapeln.`;
+            return `Bei der ersten Elektrisierung aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Eine zweite Elektrisierung löst erneut aus und verbraucht das Mal – die Blitz-Stärkung erneuert sich dabei nur, statt doppelt zu stapeln.`;
           case "snipersMark":
             return `Beim ersten kritischen Treffer aktiviert ${skill}, bleibt aber für seine Restdauer${rest} auf dem Ziel. Ein zweiter kritischer Treffer löst Extraschaden und Raserei-Ladung erneut aus und verbraucht das Mal.`;
           case "assassinsMark":
@@ -673,7 +673,7 @@ export const DE_MESSAGES: UiMessages = {
     conflictWithSocketedPrefix: "Konflikt mit:",
     noResultsTitle: "Keine kompatiblen Supports für diese Ansicht gefunden.",
     noResultsHint:
-      "Wechsle die Kategorie, leere die Suche oder passe die Lineage- bzw. Tier-Filter an.",
+      "Wechsle die Kategorie, leere die Suche oder passe die Abstammungs- bzw. Tier-Filter an.",
     matchesInOtherCategoriesPrefix: "Treffer in anderen Kategorien:",
     resetFiltersButton: "Filter zurücksetzen",
     metaSkillBadge: "Meta-Skill",
@@ -723,7 +723,7 @@ export const DE_MESSAGES: UiMessages = {
       "Sieh auf einen Blick, wie deine Skills und Supports im Kampf ineinandergreifen, schließe echte Setup-Lücken und überblicke deine automatisch aktiven Effekte.",
     emptyTitle: "Noch keine Skills für die Kombo-Analyse",
     emptyDescription:
-      "Füge zuerst aktive Skills oder Wille-Buffs auf dem Makro-Board hinzu, um deinen aktiven Kombo-Loop, offene Setup-Lücken, optionale Synergien und aktive Effekte zu sehen.",
+      "Füge zuerst aktive Skills oder Wille-Stärkungen auf dem Makro-Board hinzu, um deinen aktiven Kombo-Loop, offene Setup-Lücken, optionale Synergien und aktive Effekte zu sehen.",
     activeCombosBadgeSingular: "aktive Synergie",
     activeCombosBadgePlural: "aktive Synergien",
     missingSetupsBadgeSingular: "offene Setup-Lücke",
@@ -773,11 +773,11 @@ export const DE_MESSAGES: UiMessages = {
     spiritSlotTag: "Wille",
     openSupportLabAction: "Im Support-Labor öffnen",
     alreadyUsedBadge: "Im Build",
-    lineageBadge: "Lineage",
+    lineageBadge: "Abstammung",
     tierPrefix: "T",
     noSupportSuggestions:
       "Kein RPN-kompatibler Support ergänzt das bei deinen aktuellen Skills.",
-    activeEffectsHeading: "Aktive Buffs, Debuffs & Kontrolle",
+    activeEffectsHeading: "Aktive Stärkungen, Schwächungen & Kontrolle",
     activeEffectsSubtitle:
       "Diese Effekte wendet dein Build bereits automatisch an – kein zusätzlicher Consumer nötig.",
     hybridResourceNote: "Wirkt passiv · optional konsumierbar",
@@ -874,7 +874,7 @@ export const DE_MESSAGES: UiMessages = {
     effectsRowLabel: "Effekte",
     unknownSupportLabel: "Unbekannter Support",
     overLimitBadge: "Über Socket-Limit",
-    lineageBadge: "Lineage",
+    lineageBadge: "Abstammung",
     tierPrefix: "Tier",
     manaCostSuffix: "Mana",
     removeSupportAriaPrefix: "Support entfernen",

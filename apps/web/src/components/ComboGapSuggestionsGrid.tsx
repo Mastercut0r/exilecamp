@@ -11,17 +11,21 @@ import {
 } from "@poe2-planner/domain";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
+import { getStageLabel } from "../i18n/support-labels";
 import { FOCUS_ACCENT_DOT, resolveSlotDisplay } from "./ComboFlowNode";
 import { Button, StatusBadge, ToggleChip } from "./ui";
 
 function formatSupportFamilyMetaItems(
   family: SuggestedProducerSupportFamily,
   tierPrefix: string,
+  locale: SupportedLocale,
 ): readonly string[] {
   const items: string[] = [];
 
   if (family.variants.length > 1) {
-    const stagesText = family.stageLabels.join(" / ");
+    const stagesText = family.stageLabels
+      .map((stageLabel) => getStageLabel(stageLabel, locale))
+      .join(" / ");
     if (family.representativeBaseName) {
       items.push(`${family.representativeBaseName} ${stagesText}`);
     } else if (stagesText.length > 0) {
@@ -239,6 +243,7 @@ export function ComboGapSuggestionsGrid({
               const metaItems = formatSupportFamilyMetaItems(
                 family,
                 copy.tierPrefix,
+                locale,
               );
               const expandKey = `${gap.id}::${family.gemFamily}`;
               const isExpanded = isOtherSlotsExpanded(expandKey);

@@ -182,7 +182,7 @@ describe("web UI render smoke checks", () => {
     expect(emptyHtmlDe).toContain("+ Skill hinzufügen");
     expect(emptyHtmlDe).toContain("+ Wille-Skill");
     expect(emptyHtmlDe).toContain("Aktive Skills");
-    expect(emptyHtmlDe).toContain("Wille &amp; Dauerhafte Buffs");
+    expect(emptyHtmlDe).toContain("Wille &amp; dauerhafte Stärkungen");
     expect(emptyHtmlDe).toContain("0 Wille reserviert");
     expect(emptyHtmlDe).toContain('data-testid="macro-section-active"');
     expect(emptyHtmlDe).toContain('data-testid="macro-section-spirit"');

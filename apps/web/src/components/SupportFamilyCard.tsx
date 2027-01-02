@@ -28,7 +28,7 @@ import { Fragment, useEffect, useState } from "react";
 import { getMechanicLabel } from "../i18n/mechanics";
 import type { UiMessages } from "../i18n/messages";
 import { getSupportGainLabel, getSupportGainText } from "../i18n/support-gain";
-import { getSupportLabel } from "../i18n/support-labels";
+import { getStageLabel, getSupportLabel } from "../i18n/support-labels";
 import {
   formatSupportRankingReason,
   formatSupportRankingReasonTarget,
@@ -560,7 +560,7 @@ export function SupportFamilyCard({
                       dataTestId="support-card-socketed-stage-badge"
                     >
                       {copy.socketedBadge}
-                      {socketedVariant ? `: ${socketedVariant.stageLabel}` : ""}
+                      {socketedVariant ? `: ${getStageLabel(socketedVariant.stageLabel, locale)}` : ""}
                     </StatusBadge>
                     <StatusBadge
                       variant="highlight"
@@ -648,10 +648,10 @@ export function SupportFamilyCard({
               onChange={setSelectedSupportId}
               options={group.variants.map((variant) => ({
                 value: variant.support.id,
-                label: variant.stageLabel,
+                label: getStageLabel(variant.stageLabel, locale),
                 indicator: variant.isSocketed ? "jade" : undefined,
                 title: variant.isSocketed
-                  ? `${variant.stageLabel} · ${copy.socketedBadge}`
+                  ? `${getStageLabel(variant.stageLabel, locale)} · ${copy.socketedBadge}`
                   : undefined,
               }))}
             />
@@ -1005,7 +1005,8 @@ export function SupportFamilyCard({
               onSocketSupport(support.id, group.socketedSupportId)
             }
           >
-            {copy.switchStageButtonPrefix} {activeVariant.stageLabel}
+            {copy.switchStageButtonPrefix}{" "}
+            {getStageLabel(activeVariant.stageLabel, locale)}
           </Button>
         ) : (
           <Button

@@ -83,7 +83,7 @@ export const FOCUS_TAG_CATEGORY_META: readonly FocusTagCategoryMeta[] = [
   },
   {
     id: "synergy",
-    label: { en: "Ailments & Synergies", de: "Ailments & Synergien" },
+    label: { en: "Ailments & Synergies", de: "Beeinträchtigungen & Synergien" },
   },
   {
     id: "defense",
@@ -133,7 +133,7 @@ export const PROFILE_TAG_GROUP_META: readonly ProfileTagGroupMeta[] = [
   {
     id: "mechanic",
     section: "synergy",
-    label: { en: "Ailments & Synergies", de: "Ailments & Synergien" },
+    label: { en: "Ailments & Synergies", de: "Beeinträchtigungen & Synergien" },
   },
   {
     id: "playstyleTrait",

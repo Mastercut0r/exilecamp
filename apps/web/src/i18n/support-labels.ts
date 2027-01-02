@@ -310,3 +310,8 @@ export function translateSupportLabel(label: string): string | undefined {
 export function getSupportLabel(label: string, locale: SupportedLocale): string {
   return locale === "de" ? (translateSupportLabel(label) ?? label) : label;
 }
+
+/** What the app shows for the `stageLabel` of a support, e.g. "II" or "Esh's Radiance · Lineage". */
+export function getStageLabel(stageLabel: string, locale: SupportedLocale): string {
+  return locale === "de" ? stageLabel.replace(/\bLineage$/, "Abstammung") : stageLabel;
+}

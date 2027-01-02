@@ -254,7 +254,7 @@ describe("support-ranking-reasons formatter (#149)", () => {
       );
       expect(
         formatSupportRankingStageAttribution("Lineage", true, messages),
-      ).toContain("Lineage");
+      ).toContain(locale === "de" ? "Abstammung" : "Lineage");
       expect(
         formatSupportRankingReasonTarget(
           makeReason({
@@ -453,7 +453,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
           primary: { area: "duration", reason: "buffUptime", percent: 0 },
           areas: [],
         },
-        "Kaum Gewinn: Der Buff hält schon jetzt",
+        "Kaum Gewinn: Die Stärkung hält schon jetzt",
         "Hardly any gain: The buff already lasts",
       ],
       [
@@ -561,7 +561,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
             { area: "duration", reason: "buffUptime", percent: 26, reducedByTreeUptime: true },
           ],
         },
-        "Der Buff ist öfter aktiv. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
+        "Die Stärkung ist öfter aktiv. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
         "The buff is active more often. Less gain, because the passive tree already improves the uptime.",
       ],
       [
@@ -572,7 +572,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
             { area: "duration", reason: "buffUptime", percent: 0, reducedByTreeUptime: true },
           ],
         },
-        "Der Buff hält schon jetzt bis zum Ende der Abklingzeit. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
+        "Die Stärkung hält schon jetzt bis zum Ende der Abklingzeit. Weniger Gewinn, weil der Skillbaum die Laufzeit schon verbessert.",
         "The buff already lasts until the cooldown is over. Less gain, because the passive tree already improves the uptime.",
       ],
       [
@@ -657,7 +657,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
             { area: "damage", reason: "damage", percent: 20, reducedByTreeIncrease: true },
           ],
         },
-        "Allgemeiner Bonus: Hängt nicht von diesem Skill ab. Jeder andere dauerhafte Buff gibt ihn genauso.",
+        "Allgemeiner Bonus: Hängt nicht von diesem Skill ab. Jede andere dauerhafte Stärkung gibt ihn genauso.",
         "General bonus: Does not depend on this skill. Any other persistent buff provides it, too.",
       ],
     ];
@@ -777,7 +777,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
     expect(
       host?.querySelector('[data-testid="support-ranking-stage-note"]')?.textContent,
     ).toContain("Familienrang über Stufe II");
-    expect(host?.textContent).not.toContain("Beschleunigt die Schlagfolge.");
+    expect(host?.textContent).not.toContain("Beschleunigt die Angriffe.");
 
     // Switching to Stage II shows Stage II's own reason and hides the other-stage attribution
     const stageTwoBtn = host?.querySelector<HTMLButtonElement>(
@@ -790,7 +790,7 @@ describe("SupportFamilyCard ranking reason presentation (#149)", () => {
 
     expect(
       host?.querySelector('[data-testid="support-ranking-reason-text"]')?.textContent,
-    ).toBe("Beschleunigt die Schlagfolge.");
+    ).toBe("Beschleunigt die Angriffe.");
     expect(host?.querySelector('[data-testid="support-ranking-stage-note"]')).toBeNull();
   });
 

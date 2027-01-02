@@ -47,7 +47,7 @@
       "allowAlternativeSources": true,
       "rationale": {
         "en": "Cold Hit damage typically contributes to Freeze buildup, though a Cold focus tag alone does not guarantee reliable Freezes (non-Hit skills, low buildup vs. enemy Ailment Threshold, or cannot-inflict drawbacks can prevent it). Alternative sources such as Chaotic Freeze, Tul's Stillness, Olroth's Hubris, or dedicated Freeze skills can enable Freeze without a Cold damage focus.",
-        "de": "Kälte-Trefferschaden trägt typischerweise zum Einfrieren-Aufbau bei, doch ein Kälte-Tag allein garantiert kein verlässliches Einfrieren (Nicht-Treffer-Skills, zu wenig Aufbau gegen die Ailment-Schwelle oder Einschränkungen können es verhindern). Alternative Quellen wie Chaotic Freeze, Tul's Stillness, Olroth's Hubris oder explizite Freeze-Skills können Einfrieren auch ohne Kälte-Fokus ermöglichen."
+        "de": "Kälte-Trefferschaden trägt typischerweise zum Einfrieren-Aufbau bei, doch ein Kälte-Tag allein garantiert kein verlässliches Einfrieren (Nicht-Treffer-Skills, Einschränkungen oder zu wenig Aufbau gegen die Schwelle für Beeinträchtigungen können es verhindern). Alternative Quellen wie Chaotic Freeze, Tul's Stillness, Olroth's Hubris oder explizite Freeze-Skills können Einfrieren auch ohne Kälte-Fokus ermöglichen."
       },
       "provenance": {
         "source": "poe2Keywords",
@@ -133,7 +133,7 @@
       "allowAlternativeSources": true,
       "rationale": {
         "en": "Lightning Hit damage typically contributes to Shock chance, though a Lightning focus tag alone does not guarantee reliable Shocks (depends on Hit damage vs. Ailment Threshold, Hit capability, and restrictions). Missing Lightning does not make Shock impossible — explicit sources like Shocked Ground (Shocking Leap, Charged Mark), Esh's Radiance, passives, or gear can still apply Shock.",
-        "de": "Blitz-Trefferschaden trägt typischerweise zur Schock-Chance bei, doch ein Blitz-Tag allein garantiert keinen verlässlichen Schock (abhängig von Trefferschaden gegen die Ailment-Schwelle, Trefferfähigkeit und Einschränkungen). Fehlendes Blitz-Tag macht Schock nicht unmöglich – explizite Quellen wie Shocked Ground (Shocking Leap, Charged Mark), Esh's Radiance, Passives oder Ausrüstung können dennoch Schock auslösen."
+        "de": "Blitz-Trefferschaden trägt typischerweise zur Schock-Chance bei, doch ein Blitz-Tag allein garantiert keinen verlässlichen Schock (abhängig von Trefferschaden gegen die Schwelle für Beeinträchtigungen, Trefferfähigkeit und Einschränkungen). Fehlendes Blitz-Tag macht Schock nicht unmöglich – explizite Quellen wie Shocked Ground (Shocking Leap, Charged Mark), Esh's Radiance, Passives oder Ausrüstung können dennoch Schock auslösen."
       },
       "provenance": {
         "source": "poe2Keywords",

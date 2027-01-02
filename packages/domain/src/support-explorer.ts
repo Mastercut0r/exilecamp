@@ -184,7 +184,7 @@ const ROLE_SUPPORT_FOCUS: Readonly<
     role: "setup",
     summary: {
       en: "Focus on control, ailments, debuffs & fast application",
-      de: "Fokus auf Kontrolle, Ailments, Debuffs & schnelles Auslösen",
+      de: "Fokus auf Kontrolle, Beeinträchtigungen, Schwächungen & schnelles Auslösen",
     },
     primaryIntents: ["controlSynergy"],
     secondaryIntents: ["utilityDefense", "clearAoe"],

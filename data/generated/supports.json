@@ -821,7 +821,7 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Adds a second delayed slam pulse — boosts both pack clear and boss burst.",
-        "de": "Löst einen zweiten verzögerten Slam aus – stärkt sowohl Pack-Clear als auch Boss-Burst."
+        "de": "Löst einen zweiten verzögerten Hieb aus – stärkt sowohl Pack-Clear als auch Boss-Burst."
       }
     },
     {
@@ -887,7 +887,7 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Higher aftershock chance makes Slams feel much punchier across packs and bosses.",
-        "de": "Höhere Aftershock-Chance lässt Slams gegen Gruppen und Bosse deutlich wuchtiger wirken."
+        "de": "Höhere Aftershock-Chance lässt Hiebe gegen Gruppen und Bosse deutlich wuchtiger wirken."
       }
     },
     {
@@ -17407,11 +17407,11 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Turns periodic Slams into huge ancestral screen-clears — shines on slower rotation skills.",
-        "de": "Macht periodische Slams zu riesigen Ancestral-Treffern – glänzt auf langsameren Rotations-Skills."
+        "de": "Lässt periodische Hiebe riesige Flächen treffen, verstärkt durch Ahnen – glänzt auf langsameren Rotations-Skills."
       },
       "curatedNotes": {
         "en": "High 50% mana multiplier and 6s interval make this best on a deliberate cooldown/payoff Slam.",
-        "de": "Durch 50 % Mana-Multiplikator und 6s-Intervall ideal auf einem gezielten Payoff-Slam statt Spam-Skill."
+        "de": "Durch 50 % Mana-Multiplikator und 6s-Intervall ideal auf einem gezielten Payoff-Hieb statt Spam-Skill."
       }
     },
     {
@@ -20075,7 +20075,7 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Raises peak physical hit ceiling — especially rewarding on big Slams and Stun setups.",
-        "de": "Hebt die maximale physische Trefferspitze an – besonders lohnend auf großen Slams und Stun-Setups."
+        "de": "Hebt die maximale physische Trefferspitze an – besonders lohnend auf großen Hieben und Stun-Setups."
       }
     },
     {
@@ -21050,7 +21050,7 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Rewards freezing enemies with a juicy cold damage buff — shines in Frost/Wolf setups.",
-        "de": "Belohnt das Einfrieren von Gegnern mit einem spürbaren Kälteschaden-Buff – glänzt in Frost-/Wolf-Setups."
+        "de": "Belohnt das Einfrieren von Gegnern mit einer spürbaren Stärkung für Kälteschaden – glänzt in Frost-/Wolf-Setups."
       }
     },
     {
@@ -21698,7 +21698,7 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Adds AoE splash whenever you Heavy Stun — great clear helper for single-target Strikes.",
-        "de": "Fügt bei Heavy Stuns eine Schockwelle hinzu – starker Clear-Helfer für Single-Target-Strikes."
+        "de": "Fügt bei Heavy Stuns eine Schockwelle hinzu – starker Clear-Helfer für Schläge gegen Einzelziele."
       }
     },
     {
@@ -26082,11 +26082,11 @@
       "isCurated": true,
       "feelSummary": {
         "en": "Heavy, slower hits — high raw physical multiplier at the cost of a slightly clunkier swing.",
-        "de": "Wuchtige, langsamere Treffer – starker physischer Multiplikator auf Kosten eines etwas trägeren Schlags."
+        "de": "Wuchtige, langsamere Treffer – starker physischer Multiplikator auf Kosten eines etwas trägeren Angriffs."
       },
       "curatedNotes": {
         "en": "Pair with attack speed (tree or Rapid Attacks) if the -10% speed penalty makes slow Slams feel sluggish.",
-        "de": "Mit Attack Speed aus Baum oder Rapid Attacks kombinieren, falls -10 % Tempo langsame Slams zu träge machen."
+        "de": "Mit Attack Speed aus Baum oder Rapid Attacks kombinieren, falls -10 % Tempo langsame Hiebe zu träge machen."
       }
     },
     {
