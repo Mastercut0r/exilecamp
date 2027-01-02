@@ -9,6 +9,7 @@ import { flushSync } from "react-dom";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import realCodes from "../../../../packages/domain/src/__fixtures__/pob-codes.json";
+import { waitFor } from "../__fixtures__/wait-for";
 import { App } from "../App";
 import { getUiMessages } from "../i18n/messages";
 import { getPobImportCopy } from "../i18n/pob-import";
@@ -121,7 +122,7 @@ describe("PobImportPanel", () => {
     expect(text).toContain("Late Endgame");
     expect(text).toContain("Weapon set points (24 + 24)");
     expect(text).toContain(copy.neverImported);
-    await vi.waitFor(() =>
+    await waitFor(() =>
       expect(document.activeElement?.textContent).toBe(copy.previewTitle),
     );
     // Nothing is created before the confirmation.
@@ -131,7 +132,7 @@ describe("PobImportPanel", () => {
     flushSync(() => findChip("Chaos").click());
     type(findDialog()!.querySelector("input")!, "My Mage");
     click(copy.create);
-    await vi.waitFor(() => expect(saved().builds).toHaveLength(1));
+    await waitFor(() => expect(saved().builds).toHaveLength(1));
     expect(findDialog()).toBeNull();
     const [build] = saved().builds;
     expect(build!.meta).toMatchObject({
@@ -150,14 +151,14 @@ describe("PobImportPanel", () => {
     await waitForPreview();
     expect(findDialog()!.textContent).toContain("132 Knoten im Hauptbaum");
     click(copy.create);
-    await vi.waitFor(() => expect(saved().builds).toHaveLength(2));
+    await waitFor(() => expect(saved().builds).toHaveLength(2));
 
     click(getUiMessages("de").header.importExport, host);
     click(copy.tab);
     readCode(KNIGHT);
     await waitForPreview();
     click(copy.create);
-    await vi.waitFor(() => expect(saved().builds).toHaveLength(3));
+    await waitFor(() => expect(saved().builds).toHaveLength(3));
 
     const { builds, activeBuildId } = saved();
     expect(builds.find(({ id }) => id === OTHER_BUILD.id)).toEqual(OTHER_BUILD);
