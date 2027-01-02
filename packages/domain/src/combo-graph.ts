@@ -35,7 +35,11 @@ import type {
   SupportDefinition,
 } from "./data-types.js";
 import { getMechanicTaxonomy } from "./mechanic-taxonomy.js";
-import { collectAllocatedResources } from "./profile-resources.js";
+import {
+  collectAllocatedResources,
+  collectOwnedPassives,
+  type PassiveOwner,
+} from "./profile-resources.js";
 
 export * from "./combo-types.js";
 export {
@@ -273,21 +277,18 @@ function collectOpenNeeds(
  * Analyzes a `BuildPlan`'s skill slots (including active support variants) to:
  * 1. Identify all fulfilled `Producer -> Consumer` links (including self-links
  *    marked with `isSelfLink: true`),
- * 2. Cover remaining needs with allocated passives whose trigger the build sets off
- *    (`collectAllocatedResources`, needs `catalog.passives`),
+ * 2. Cover remaining needs with allocated passives or planned ascendancy nodes whose trigger the
+ *    build sets off (`collectAllocatedResources`, needs `catalog.passives`),
  * 3. Detect open gaps (one per need, see `collectOpenNeeds`) along with profile-prioritized
  *    producer skill suggestions and RPN-compatible support suggestions,
  * 4. Surface unconsumed produced mechanics for incremental / opener-first flows.
  */
 export function analyzeMacroCombos(
-  plan: Pick<BuildPlan, "focusTags" | "skillSlots"> & {
-    readonly meta?: Pick<BuildPlan["meta"], "importedNodeIds"> | undefined;
-  },
+  plan: Pick<BuildPlan, "focusTags" | "skillSlots"> & PassiveOwner,
   catalog: ComboCatalog,
   options: ComboSuggestionOptions = {},
 ): MacroComboAnalysis {
-  const allocated = new Set(plan.meta?.importedNodeIds);
-  const ownedPassives = (catalog.passives ?? []).filter(({ id }) => allocated.has(id));
+  const ownedPassives = collectOwnedPassives(catalog.passives ?? [], plan);
   const chargeGains = collectChargeGains(ownedPassives);
   const { resolvedSlots, unresolvedSlotIds } = resolveBuildSlots(
     plan.skillSlots,
@@ -348,7 +349,6 @@ export function analyzeMacroCombos(
   );
   const treeResources = collectAllocatedResources(
     ownedPassives,
-    [...allocated],
     resolvedSlots,
     chargeGains,
   );

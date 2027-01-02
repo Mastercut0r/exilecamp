@@ -15,10 +15,12 @@ import {
   type SupportDefinition,
 } from "./data-types.js";
 import {
+  collectOwnedPassives,
   findPassiveSource,
   INFUSION_USE,
   isMeleeSkill,
   isTotemSkill,
+  type PassiveOwner,
   type ResourcePlan,
   type ProfilePassive,
 } from "./profile-resources.js";
@@ -249,7 +251,8 @@ export interface BuildProfilePlausibilityInput {
   readonly buildPlan: Pick<
     BuildPlan,
     "focusTags" | "profilePriorities" | "skillSlots"
-  > & { readonly meta?: Pick<BuildPlan["meta"], "importedNodeIds"> };
+  > &
+    PassiveOwner;
   readonly catalog:
     | ProfilePlausibilityCatalog
     | ProfilePlausibilityCatalogIndex;
@@ -732,8 +735,10 @@ export function evaluateBuildProfilePlausibility(
     }
   }
 
-  const allocated = new Set(input.buildPlan.meta?.importedNodeIds);
-  const chargeGains = collectChargeGains(index.passives.filter(({ id }) => allocated.has(id)));
+  const hasTree = Boolean(input.buildPlan.meta?.importedNodeIds.length);
+  const ownedPassives = collectOwnedPassives(index.passives, input.buildPlan);
+  const allocated = new Set(ownedPassives.map(({ id }) => id));
+  const chargeGains = collectChargeGains(ownedPassives);
 
   // Resolve active build slots strictly via `resolveSlotMechanics` (active variants only).
   const resolvedSlots: ResolvedBuildSlotMechanics[] = [];
@@ -1348,7 +1353,7 @@ export function evaluateBuildProfilePlausibility(
     if (mechanicRole(mechanicFocusTag) === "resource") {
       // A catalog example is a planning lead, never an equipped producer.
       const passive = findPassiveSource(
-        index.passives,
+        [...ownedPassives, ...index.passives.filter(({ id }) => !allocated.has(id))],
         targetMechanicSet,
         // No profile tag asks for Infusions, so the use is taken for granted here.
         new Set([...selectedSet, INFUSION_USE]),
@@ -1357,7 +1362,7 @@ export function evaluateBuildProfilePlausibility(
       );
       resourcePlans.push({
         tag: mechanicFocusTag,
-        stage: allocated.size
+        stage: hasTree || passive?.planned
           ? "tree"
           : resolvedSlots.length
             ? "skills"
@@ -1375,7 +1380,7 @@ export function evaluateBuildProfilePlausibility(
       }
       // A consumer is actionable once a tree has actually been supplied.
       // Until then an unplanned resource does not penalize the concept.
-      if (!allocated.size || !activeConsumerSlotIds.length) {
+      if (!hasTree || !activeConsumerSlotIds.length) {
         if (contextCatalogProducerSkillIds.length) {
           addFinding({
             code: "MECHANIC_SOURCE_SUPPORTED",

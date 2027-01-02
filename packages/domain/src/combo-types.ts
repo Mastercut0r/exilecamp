@@ -15,8 +15,8 @@ export interface ComboCatalog {
   readonly skills: readonly SkillDefinition[];
   readonly supports: readonly SupportDefinition[];
   /**
-   * Passives that generate resources or change charges (`isProfileResourcePassive`). Without them,
-   * resources from the allocated tree are unknown and their needs stay open.
+   * Passives that generate resources or change charges (`selectProfilePassives`). Without them,
+   * resources from the allocated tree and the ascendancy are unknown and their needs stay open.
    */
   readonly passives?: readonly ProfilePassive[];
 }

@@ -1,3 +1,5 @@
+import { planAscendancyPoints, type AscendancyNodeSource } from "./ascendancy-points.js";
+import type { BuildPlan } from "./build-plan-types.js";
 import {
   changesChargeGains,
   getGainedMechanics,
@@ -7,6 +9,7 @@ import {
 import type { ResolvedBuildSlotMechanics } from "./combo-types.js";
 import type { MechanicTag, PassiveNode, SkillDefinition } from "./data-types.js";
 import type { LocalizedText } from "./i18n.js";
+import { resolvePassiveNodeForClass } from "./passive-node.js";
 import { getSupportedSkillEffects } from "./support-compatibility.js";
 
 /** Trigger for passives that need a skill to use up an Elemental Infusion. */
@@ -20,12 +23,45 @@ const BURIED_BLADE = "BuriedBlade";
 export type ProfilePassive = Pick<
   PassiveNode,
   "id" | "name" | "localizedName" | "stats" | "ascendancyName"
->;
+> &
+  // Only the nodes of an ascendancy need these, for its points and options.
+  Partial<
+    Pick<
+      PassiveNode,
+      | "kind"
+      | "neighbors"
+      | "decorative"
+      | "unlock"
+      | "classVariants"
+      | "choices"
+      | "choiceRequirement"
+      | "freeAllocate"
+      | "onePerWeaponSet"
+    >
+  >;
+
+/** A passive the build has. */
+export interface OwnedPassive extends ProfilePassive {
+  /** From the ascendancy plan instead of the allocated tree. */
+  readonly planned?: true;
+}
+
+/** The part of a build that says which passives it has. */
+export type PassiveOwner = Partial<Pick<BuildPlan, "ascendancyPlan">> & {
+  readonly meta?: Pick<BuildPlan["meta"], "importedNodeIds" | "ascendancyName"> | undefined;
+};
 
 // Only direct generation. Increased gains, maximums, decay and charge
 // conversion require an existing source and cannot establish one. `requires` lists
 // everything the build must provide (`collectPassiveTriggers`).
 const triggers = [
+  {
+    // Starts without any other source and never stops.
+    pattern: /^Regenerate \d+% of your maximum Rage per second$/,
+    mechanic: "Rage",
+    requires: [],
+    trigger: "regeneration",
+  },
   {
     pattern: /^Gain \d+ Rage on Melee Hit$/,
     mechanic: "Rage",
@@ -91,6 +127,13 @@ const triggers = [
     trigger: "stun",
   },
   {
+    // "Bait and Switch" itself deflects the hit, so no Deflection Rating is needed.
+    pattern: /^Deflecting grants a Frenzy Charge if you haven't Deflected Recently$/,
+    mechanic: "FrenzyCharge",
+    requires: [],
+    trigger: "deflect",
+  },
+  {
     pattern: /^Gain a Power Charge when you consume an Elemental Infusion$/,
     mechanic: "PowerCharge",
     requires: [INFUSION_USE],
@@ -104,7 +147,10 @@ export interface PassiveResourceSource {
   readonly name: string;
   readonly localizedName?: LocalizedText;
   readonly trigger: (typeof triggers)[number]["trigger"];
+  /** In the tree or the ascendancy plan of the build. */
   readonly allocated: boolean;
+  /** Only in the ascendancy plan. */
+  readonly planned?: true;
 }
 
 export interface ResourcePlan {
@@ -136,8 +182,128 @@ export function isProfileResourcePassive(
   );
 }
 
+/** Also the lines of options and of variants for a class or ascendancy. */
+function listAllStats({
+  stats,
+  choices = [],
+  classVariants = {},
+}: Pick<PassiveNode, "stats" | "choices" | "classVariants">): string[] {
+  return [
+    ...stats,
+    ...choices.flatMap((choice) => choice.stats),
+    ...Object.values(classVariants).flatMap((variant) => variant.stats ?? []),
+  ];
+}
+
+/**
+ * The passives to pass as `passives` of a catalog: those of `isProfileResourcePassive`, and every
+ * node of an ascendancy that has one. The points of a planned ascendancy depend on all its nodes.
+ */
+export function selectProfilePassives(nodes: readonly PassiveNode[]): readonly ProfilePassive[] {
+  const ascendancies = new Set(
+    nodes
+      .filter((node) => isProfileResourcePassive({ stats: listAllStats(node) }))
+      .flatMap(({ ascendancyName }) => ascendancyName ?? []),
+  );
+  return nodes.flatMap((node): ProfilePassive[] => {
+    const { id, name, localizedName, stats, ascendancyName } = node;
+    const base = { id, name, ...(localizedName ? { localizedName } : {}), stats };
+    if (!ascendancyName) return isProfileResourcePassive(node) ? [base] : [];
+    if (!ascendancies.has(ascendancyName)) return [];
+    const {
+      kind,
+      neighbors,
+      decorative,
+      unlock,
+      classVariants,
+      choices,
+      choiceRequirement,
+      freeAllocate,
+      onePerWeaponSet,
+    } = node;
+    return [
+      {
+        ...base,
+        ascendancyName,
+        kind,
+        neighbors,
+        ...(decorative ? { decorative } : {}),
+        ...(unlock ? { unlock } : {}),
+        ...(classVariants ? { classVariants } : {}),
+        ...(choices ? { choices } : {}),
+        ...(choiceRequirement ? { choiceRequirement } : {}),
+        ...(freeAllocate ? { freeAllocate } : {}),
+        ...(onePerWeaponSet ? { onePerWeaponSet } : {}),
+      },
+    ];
+  });
+}
+
+type AscendancyPassive = ProfilePassive & Pick<PassiveNode, "kind" | "neighbors">;
+interface AscendancySource extends AscendancyNodeSource {
+  readonly getNodeById: (nodeId: number) => AscendancyPassive | undefined;
+}
+const ASCENDANCY_SOURCES = new WeakMap<readonly ProfilePassive[], AscendancySource>();
+
+function getAscendancySource(passives: readonly ProfilePassive[]): AscendancySource {
+  let source = ASCENDANCY_SOURCES.get(passives);
+  if (!source) {
+    const nodes = passives.filter(
+      (node): node is AscendancyPassive =>
+        node.ascendancyName !== undefined && node.kind !== undefined && node.neighbors !== undefined,
+    );
+    const nodesById = new Map(nodes.map((node) => [node.id, node]));
+    source = { dataset: { nodes }, getNodeById: (id) => nodesById.get(id) };
+    ASCENDANCY_SOURCES.set(passives, source);
+  }
+  return source;
+}
+
+/**
+ * The known passives a build has: allocated ones, and those its ascendancy plan pays for. A node
+ * with options counts with the chosen one only, and without one not at all. Weapon Masteries are
+ * left out, because the planner does not know which skills use their weapon set.
+ */
+export function collectOwnedPassives(
+  passives: readonly ProfilePassive[],
+  { meta, ascendancyPlan }: PassiveOwner,
+): readonly OwnedPassive[] {
+  const allocated = new Set(meta?.importedNodeIds);
+  const owned = allocated.size ? passives.filter(({ id }) => allocated.has(id)) : [];
+  if (!meta?.ascendancyName || !ascendancyPlan?.picks.length) return owned;
+  const { ascendancyName } = meta;
+  const source = getAscendancySource(passives);
+  const { nodes, choiceIds } = planAscendancyPoints({
+    tree: source,
+    ascendancyName,
+    picks: ascendancyPlan.picks,
+  });
+  const planned = nodes.flatMap(({ nodeId }): OwnedPassive[] => {
+    const known = source.getNodeById(nodeId);
+    if (!known || known.onePerWeaponSet || allocated.has(nodeId)) return [];
+    const node = resolvePassiveNodeForClass(known, ascendancyName);
+    // An option with a node of its own is allocated itself.
+    const choice = node.choices?.find(
+      ({ id, ownNode }) => !ownNode && id === choiceIds.get(nodeId),
+    );
+    const { name, localizedName, stats } = choice ?? node;
+    return [
+      {
+        id: nodeId,
+        name,
+        ...(localizedName ? { localizedName } : {}),
+        stats,
+        ascendancyName: known.ascendancyName!,
+        planned: true,
+      },
+    ];
+  });
+  return [...owned, ...planned];
+}
+
+/** `allocated` has the IDs of all passives of the build, see `collectOwnedPassives`. */
 export function findPassiveSource(
-  nodes: readonly ProfilePassive[],
+  nodes: readonly OwnedPassive[],
   targets: ReadonlySet<MechanicTag>,
   selected: ReadonlySet<string>,
   allocated: ReadonlySet<number>,
@@ -160,6 +326,7 @@ export function findPassiveSource(
         ...(node.localizedName ? { localizedName: node.localizedName } : {}),
         trigger,
         allocated: owned,
+        ...(node.planned ? { planned: true as const } : {}),
       };
       if (owned) return match;
       option = match;
@@ -221,11 +388,11 @@ function suppliesFrenzyWithoutRage({
 
 /**
  * Which passive triggers the build can set off. Wished-for tags never count. `owned` are the
- * allocated passives: one of them may supply the charge that another one waits for.
+ * passives of the build: one of them may supply the charge that another one waits for.
  */
 export function collectPassiveTriggers(
   slots: readonly ResolvedBuildSlotMechanics[],
-  owned: readonly ProfilePassive[] = [],
+  owned: readonly OwnedPassive[] = [],
   chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ReadonlySet<string> {
   const found = new Set<string>();
@@ -260,18 +427,16 @@ export function collectPassiveTriggers(
 }
 
 /**
- * Resources that allocated passives generate with the skills of the build. This is the only place
+ * Resources that the passives of the build generate with the skills of the build. This is the only place
  * that decides it, for the combo loop, the header, the board and the Support Lab alike (#406).
  * The keys are what you really gain (`ChargeGains`), and so are the `slots`.
  */
 export function collectAllocatedResources(
-  passives: readonly ProfilePassive[],
-  allocatedNodeIds: readonly number[],
+  owned: readonly OwnedPassive[],
   slots: readonly ResolvedBuildSlotMechanics[],
   chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ReadonlyMap<MechanicTag, PassiveResourceSource> {
-  const allocated = new Set(allocatedNodeIds);
-  const owned = passives.filter(({ id }) => allocated.has(id));
+  const allocated = new Set(owned.map(({ id }) => id));
   const resources = new Map<MechanicTag, PassiveResourceSource>();
   if (!owned.length) return resources;
   const available = collectPassiveTriggers(slots, owned, chargeGains);

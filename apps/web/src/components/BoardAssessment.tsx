@@ -98,6 +98,8 @@ export function BoardAssessment({
   const overview = messages.profile.overview;
   const tag = (id: string) => getFocusTagLabel(id, locale);
   const mechanic = (id: MechanicTag) => getMechanicLabel(id, locale);
+  const passiveOrigin = ({ planned }: { readonly planned?: true }) =>
+    planned ? overview.ascendancySource : overview.treeSource;
   const chargeNotes = (
     mechanics: readonly MechanicTag[],
     role: ComponentProps<typeof ChargeNotes>["role"],
@@ -153,9 +155,7 @@ export function BoardAssessment({
   }
   function source(s: ProfileGoalSource) {
     if (s.kind === "passive")
-      return [overview.treeSource, getDisplayName(s, locale), overview.trigger[s.condition]].join(
-        " · ",
-      );
+      return [passiveOrigin(s), getDisplayName(s, locale), overview.trigger[s.condition]].join(" · ");
     return (
       <>
         {slot(s.slotId)}{" "}
@@ -228,7 +228,7 @@ export function BoardAssessment({
               {f.code === "passiveTrigger"
                 ? [
                     mechanic(f.mechanic),
-                    overview.treeSource,
+                    passiveOrigin(f.passive),
                     getDisplayName(f.passive, locale),
                     overview.trigger[f.passive.trigger],
                   ].join(" · ")

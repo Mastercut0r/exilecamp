@@ -65,6 +65,7 @@ export * from "./profile-goal-evidence.js";
 export * from "./profile-plausibility.js";
 export {
   isProfileResourcePassive,
+  selectProfilePassives,
   type PassiveResourceSource,
   type ProfilePassive,
   type ResourcePlan,

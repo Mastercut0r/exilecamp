@@ -22,10 +22,12 @@ function findClassVariant(
  * Resolves a passive node's effective name, localizedName, and stats for a
  * given character class when `classVariants` overrides exist.
  */
-export function resolvePassiveNodeForClass(
-  node: PassiveNode,
+export function resolvePassiveNodeForClass<
+  T extends Pick<PassiveNode, "name" | "localizedName" | "stats" | "iconFile" | "classVariants">,
+>(
+  node: T,
   className?: string,
-): PassiveNode {
+): T {
   if (!className || !node.classVariants) return node;
 
   const variant = findClassVariant(node.classVariants, className);
