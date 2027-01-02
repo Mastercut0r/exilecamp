@@ -4,6 +4,12 @@ import {
   type BuildSkillSlot,
 } from "./build-plan.js";
 import {
+  collectChargeGains,
+  getGainedMechanics,
+  NO_CHARGE_CHANGES,
+  type ChargeGains,
+} from "./charge-gains.js";
+import {
   describeSourceMechanicConsumption,
   mergeConsumerExplanations,
 } from "./combo-descriptions.js";
@@ -81,6 +87,8 @@ function indexById<T extends { readonly id: string }>(
  * slot by combining the active skill with its currently active support variant
  * (`addsProduces` and `addsConsumes`).
  *
+ * `produces` contains what you really gain with `chargeGains`, unlike the gems themselves.
+ *
  * Returns `undefined` when the slot has no `skillId` or the skill is missing
  * from `skillsById`.
  */
@@ -88,6 +96,7 @@ export function resolveSlotMechanics(
   slot: BuildSkillSlot,
   skillsById: ReadonlyMap<string, SkillDefinition>,
   supportsById: ReadonlyMap<string, SupportDefinition>,
+  chargeGains: ChargeGains = NO_CHARGE_CHANGES,
 ): ResolvedBuildSlotMechanics | undefined {
   if (!slot.skillId) {
     return undefined;
@@ -135,7 +144,7 @@ export function resolveSlotMechanics(
   const consumesMap = new Map<MechanicTag, ComboMechanicSource[]>();
 
   const skillSource: ComboMechanicSource = { kind: "skill", skillId: skill.id };
-  for (const mechanic of skill.produces) {
+  for (const mechanic of getGainedMechanics(skill.produces, chargeGains)) {
     addMechanicSource(producesMap, mechanic, skillSource);
   }
   for (const mechanic of skill.consumes) {
@@ -147,7 +156,7 @@ export function resolveSlotMechanics(
       kind: "socketedSkill",
       skillId: socketedSkill.id,
     };
-    for (const mechanic of socketedSkill.produces) {
+    for (const mechanic of getGainedMechanics(socketedSkill.produces, chargeGains)) {
       addMechanicSource(producesMap, mechanic, socketedSource);
     }
     for (const mechanic of socketedSkill.consumes) {
@@ -160,7 +169,7 @@ export function resolveSlotMechanics(
       kind: "support",
       supportId: support.id,
     };
-    for (const mechanic of support.addsProduces) {
+    for (const mechanic of getGainedMechanics(support.addsProduces, chargeGains)) {
       addMechanicSource(producesMap, mechanic, supportSource);
     }
     for (const mechanic of support.addsConsumes) {
@@ -184,6 +193,7 @@ export function resolveSlotMechanics(
 function resolveBuildSlots(
   skillSlots: readonly BuildSkillSlot[],
   catalog: ComboCatalog,
+  chargeGains: ChargeGains,
 ): {
   readonly resolvedSlots: readonly ResolvedBuildSlotMechanics[];
   readonly unresolvedSlotIds: readonly string[];
@@ -195,7 +205,7 @@ function resolveBuildSlots(
   const unresolvedSlotIds: string[] = [];
 
   for (const slot of skillSlots) {
-    const resolved = resolveSlotMechanics(slot, skillsById, supportsById);
+    const resolved = resolveSlotMechanics(slot, skillsById, supportsById, chargeGains);
     if (resolved) {
       resolvedSlots.push(resolved);
     } else {
@@ -276,9 +286,13 @@ export function analyzeMacroCombos(
   catalog: ComboCatalog,
   options: ComboSuggestionOptions = {},
 ): MacroComboAnalysis {
+  const allocated = new Set(plan.meta?.importedNodeIds);
+  const ownedPassives = (catalog.passives ?? []).filter(({ id }) => allocated.has(id));
+  const chargeGains = collectChargeGains(ownedPassives);
   const { resolvedSlots, unresolvedSlotIds } = resolveBuildSlots(
     plan.skillSlots,
     catalog,
+    chargeGains,
   );
 
   const producersByMechanic = new Map<MechanicTag, ComboSlotReference[]>();
@@ -333,9 +347,10 @@ export function analyzeMacroCombos(
     a.localeCompare(b, "en"),
   );
   const treeResources = collectAllocatedResources(
-    catalog.passives ?? [],
-    plan.meta?.importedNodeIds ?? [],
+    ownedPassives,
+    [...allocated],
     resolvedSlots,
+    chargeGains,
   );
 
   const openNeeds = collectOpenNeeds(resolvedSlots, (mechanic) =>
@@ -359,6 +374,7 @@ export function analyzeMacroCombos(
       resolvedSlots,
       catalog,
       options,
+      chargeGains,
     ),
   }));
 
@@ -427,6 +443,7 @@ export function analyzeMacroCombos(
 
   return {
     slots: resolvedSlots,
+    chargeGains,
     links,
     passiveLinks,
     activeSynergies,

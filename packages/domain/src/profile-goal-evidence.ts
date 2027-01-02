@@ -2,6 +2,7 @@ import {
   getActiveSupportVariant,
   getResolvedBuildProfilePriorities,
 } from "./build-plan.js";
+import { collectChargeGains, type ChargeGains } from "./charge-gains.js";
 import {
   resolveSlotMechanics,
   type ResolvedBuildSlotMechanics,
@@ -92,6 +93,7 @@ export interface ProfileGoalEvidenceResult {
 function resolveBoard(
   plan: ProfileGoalEvidenceInput["buildPlan"],
   index: ProfilePlausibilityCatalogIndex,
+  chargeGains: ChargeGains,
 ) {
   const slots: ResolvedBuildSlotMechanics[] = [];
   const unresolved: ProfileGoalEvidenceResult["unresolved"][number][] = [];
@@ -107,6 +109,7 @@ function resolveBoard(
       slot,
       index.skillsById,
       index.supportsById,
+      chargeGains,
     );
     if (!resolved) {
       unresolved.push(ref);
@@ -167,15 +170,16 @@ export function evaluateBuildProfileGoalEvidence({
   const selected = new Set(
     buildPlan.focusTags.map((tag) => tag.trim()).filter(Boolean),
   );
-  const { slots, unresolved } = resolveBoard(buildPlan, index);
   const allocated = new Set(buildPlan.meta?.importedNodeIds);
   const unresolvedNodes = new Set(allocated);
   const nodes = allocated.size
     ? index.passives.filter((node) => unresolvedNodes.delete(node.id))
     : [];
+  const chargeGains = collectChargeGains(nodes);
+  const { slots, unresolved } = resolveBoard(buildPlan, index, chargeGains);
 
   // A passive trigger may fit an actual skill even without a separate goal for it.
-  const triggers = new Set([...selected, ...collectPassiveTriggers(slots)]);
+  const triggers = new Set([...selected, ...collectPassiveTriggers(slots, nodes, chargeGains)]);
 
   const goals = [...selected].map((tagId): ProfileGoalEvidence => {
     const primary =
@@ -203,6 +207,7 @@ export function evaluateBuildProfileGoalEvidence({
             targets,
             triggers,
             allocated,
+            chargeGains,
           );
           if (passive?.allocated) {
             sources.push({

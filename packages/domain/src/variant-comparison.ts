@@ -14,6 +14,7 @@ import type {
   SupportEffectKind,
   SupportEffectSummary,
 } from "./data-types.js";
+import { getGainedMechanics, NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import { collectBuildEffects, findCoveringEffects, type BuildEffect } from "./build-effects.js";
 import type { LocalizedText } from "./i18n.js";
 import type { SkillLevelIndex } from "./skill-levels.js";
@@ -284,6 +285,8 @@ export interface BuildConflictContext {
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
   /** What the planned notables mean for supports, as in the support list. */
   readonly passives?: PlannedPassiveBonuses | undefined;
+  /** From `analyzeMacroCombos`, as in the support list. */
+  readonly chargeGains?: ChargeGains | undefined;
 }
 
 export interface EvaluateSupportVariantOptions {
@@ -902,7 +905,10 @@ export function evaluateSupportVariant(
     }
 
     // Added produces / consumes
-    for (const mechanic of support.addsProduces) {
+    for (const mechanic of getGainedMechanics(
+      support.addsProduces,
+      options.buildContext?.chargeGains ?? NO_CHARGE_CHANGES,
+    )) {
       addMechanicContributor(producesMap, mechanic, support.id);
       controlBreakdown.push({
         supportId: support.id,

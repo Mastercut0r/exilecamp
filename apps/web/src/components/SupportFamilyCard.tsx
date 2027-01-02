@@ -2,7 +2,9 @@ import {
   formatTagString,
   evaluateSupportCardDisplay,
   getFocusTagLabel,
+  getGainedMechanics,
   getSkillFocusLabel,
+  NO_CHARGE_CHANGES,
   PROLONGED_DURATION_STAT_ID,
   resolveDrawbackGlossaryKey,
   resolveEffectGlossaryKey,
@@ -11,6 +13,7 @@ import {
   resolveSkillFocus,
   resolveSupportCardDescription,
   shouldShowRankingStageAttribution,
+  type ChargeGains,
   type EffectCondition,
   type ExploredSupportGroup,
   type ExploredSupportVariant,
@@ -32,6 +35,7 @@ import {
   formatSupportRankingStageAttribution,
   getSupportRankingReasonHeading,
 } from "../i18n/support-ranking-reasons";
+import { ChargeNotes } from "./ChargeNotes";
 import { GemIconBadge } from "./GemIconOrb";
 import {
   IngameKeywordBadge,
@@ -278,6 +282,7 @@ interface SupportFamilyCardProps {
   readonly group: ExploredSupportGroup;
   readonly mainSkillName?: string;
   readonly secondarySkills?: SkillDefinition["secondarySkills"];
+  readonly chargeGains?: ChargeGains;
   readonly socketLimit: number;
   readonly socketedCount: number;
   readonly skillsById: ReadonlyMap<string, SkillDefinition>;
@@ -326,6 +331,7 @@ export function SupportFamilyCard({
   group,
   mainSkillName,
   secondarySkills = [],
+  chargeGains = NO_CHARGE_CHANGES,
   socketLimit,
   socketedCount,
   skillsById,
@@ -418,7 +424,8 @@ export function SupportFamilyCard({
         (usage) => usage.matchKind === "exact",
       )
     : [];
-  const variantMissingMechanics = support.addsProduces.filter((mechanic) =>
+  const gainedMechanics = getGainedMechanics(support.addsProduces, chargeGains);
+  const variantMissingMechanics = gainedMechanics.filter((mechanic) =>
     group.fillsMissingMechanics.includes(mechanic),
   );
   const matchedFocusLabels = activeVariant.matchedFocusTags.map((tagId) =>
@@ -697,7 +704,7 @@ export function SupportFamilyCard({
         {/* Build profile match (flat StatusBadge), open combo gap & added mechanics (flat InfoTriggers) */}
         {(matchedFocusLabels.length > 0 ||
           variantMissingMechanics.length > 0 ||
-          support.addsProduces.length > 0) && (
+          gainedMechanics.length > 0) && (
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
             {matchedFocusLabels.length > 0 && (
               <StatusBadge
@@ -720,7 +727,7 @@ export function SupportFamilyCard({
                 {getMechanicLabel(mechanic, locale)}
               </IngameKeywordBadge>
             ))}
-            {support.addsProduces
+            {gainedMechanics
               .filter((mechanic) => !variantMissingMechanics.includes(mechanic))
               .map((mechanic) => (
                 <IngameKeywordBadge
@@ -736,6 +743,13 @@ export function SupportFamilyCard({
               ))}
           </div>
         )}
+        <ChargeNotes
+          mechanics={support.addsProduces}
+          chargeGains={chargeGains}
+          role="named"
+          locale={locale}
+          messages={messages}
+        />
 
         {/* Core effects (flat InfoTriggers) or localized game description fallback */}
         {(showStructuredEffects || effectCondition || displayDescription) && (

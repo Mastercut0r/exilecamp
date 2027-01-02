@@ -582,6 +582,11 @@ export interface UiMessages {
     readonly slotMissingPrefix: string;
     readonly slotSelfTarget: string;
     readonly slotViaSupportSuffix: string;
+    readonly chargesToAllies: (passive: string) => string;
+    readonly chargesSwapped: (
+      passive: string,
+      swaps: readonly { readonly gained: string; readonly insteadOf: string }[],
+    ) => string;
   };
   readonly skillPicker: {
     readonly modalTitleAdd: string;

@@ -17,7 +17,7 @@ import {
   type SupportedLocale,
   type SurvivalPillar,
 } from "@poe2-planner/domain";
-import { getMechanicLabel } from "./mechanics";
+import { getMechanicLabel, getMechanicPluralLabel } from "./mechanics";
 import { quoteStatText, type GermanStatTexts } from "./stat-texts";
 
 export interface PassivePlannerCopy {
@@ -610,16 +610,6 @@ const describeUtilities = (utilities: string, locale: SupportedLocale): string =
     locale,
   );
 
-/** Mechanics that sound wrong in the singular. */
-const MECHANIC_PLURALS: Readonly<Partial<Record<MechanicTag, Localized>>> = {
-  Corpse: { de: "Leichen", en: "Corpses" },
-  Curse: { de: "Flüche", en: "Curses" },
-  EnduranceCharge: { de: "Widerstands-Ladungen", en: "Endurance Charges" },
-  FrenzyCharge: { de: "Raserei-Ladungen", en: "Frenzy Charges" },
-  Mark: { de: "Male", en: "Marks" },
-  PowerCharge: { de: "Energie-Ladungen", en: "Power Charges" },
-};
-
 /** Topics arrive as one comma-separated list, e.g. "damage.Fire,damage.Chaos". */
 export function describeTopics(
   topics: string,
@@ -629,7 +619,7 @@ export function describeTopics(
   const labels = topics.split(",").map((topic) => {
     const [group, id = ""] = topic.split(".");
     if (group === "mechanic" && isMechanicTag(id)) {
-      return MECHANIC_PLURALS[id]?.[locale] ?? getMechanicLabel(id, locale);
+      return getMechanicPluralLabel(id, locale);
     }
     if (group === "damage") {
       return locale === "de" ? (DAMAGE_LABELS_DE[id] ?? id) : `${id} Damage`;

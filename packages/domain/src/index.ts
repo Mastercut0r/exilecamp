@@ -21,6 +21,7 @@ export { addBlockedMechanicsFromStat } from "./support-ranking.js";
 export * from "./mechanic-taxonomy.js";
 export * from "./skill-tags.js";
 export * from "./effect-inputs.js";
+export * from "./charge-gains.js";
 export * from "./combo-graph.js";
 export * from "./board-mechanics.js";
 export * from "./variant-comparison.js";

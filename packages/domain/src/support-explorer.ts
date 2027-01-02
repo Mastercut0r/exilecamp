@@ -3,6 +3,7 @@ import {
   findCoveringEffects,
   type BuildEffect,
 } from "./build-effects.js";
+import { getGainedMechanics, NO_CHARGE_CHANGES, type ChargeGains } from "./charge-gains.js";
 import { getKillExplosion, type KillExplosion } from "./kill-explosions.js";
 import {
   DEFAULT_SUPPORT_SOCKETS,
@@ -242,6 +243,8 @@ export interface SupportExplorerBuildContext {
   readonly skillsById?: ReadonlyMap<string, SkillDefinition>;
   /** What the planned passives mean for supports, see `collectPlannedPassiveBonuses`. */
   readonly passives?: PlannedPassiveBonuses | undefined;
+  /** From `analyzeMacroCombos`, so that gaps and supports speak of the same charges. */
+  readonly chargeGains?: ChargeGains | undefined;
 }
 
 export type SupportExplorerTargetFilter = "all" | "main" | "socketed";
@@ -589,6 +592,7 @@ const CHARGE_MECHANICS: readonly MechanicTag[] = [
 ];
 
 interface ScoringContext {
+  readonly chargeGains: ChargeGains;
   readonly mainTarget: TargetSkillProfile;
   readonly socketedTargets: readonly TargetSkillProfile[];
   /** Secondary skills of the main gem, keyed by effect ID. */
@@ -662,6 +666,17 @@ function buildScoringContext(
   socketedActiveSkills: readonly SkillDefinition[] = [],
   skillLevels?: SkillLevelIndex,
 ): ScoringContext {
+  const chargeGains = buildContext?.chargeGains ?? NO_CHARGE_CHANGES;
+  const gain = (named: readonly MechanicTag[]) => getGainedMechanics(named, chargeGains);
+  const buildProfile = (...args: Parameters<typeof buildTargetSkillProfile>) => {
+    const profile = buildTargetSkillProfile(...args);
+    const selfProduces = new Set(gain([...profile.selfProduces]));
+    return {
+      ...profile,
+      selfProduces,
+      skillMechanics: new Set([...selfProduces, ...profile.skill.consumes]),
+    };
+  };
   const focusTagSetLower = new Set(
     focusTags.map((tag) => tag.trim().toLowerCase()).filter(Boolean),
   );
@@ -724,7 +739,7 @@ function buildScoringContext(
     }
   }
 
-  const mainTarget = buildTargetSkillProfile(
+  const mainTarget = buildProfile(
     skill,
     "main",
     mainSocketedSupports,
@@ -732,7 +747,7 @@ function buildScoringContext(
   const secondaryTargets = new Map(
     secondarySkills.map((secondary) => [
       secondary.effectId,
-      buildTargetSkillProfile(
+      buildProfile(
         toStandaloneSkill(skill, secondary),
         "secondary",
         socketedSupportsBySkillId.get(secondary.effectId) ?? [],
@@ -740,7 +755,7 @@ function buildScoringContext(
     ]),
   );
   const socketedTargets = socketedActiveSkills.map((socketedSkill) =>
-    buildTargetSkillProfile(
+    buildProfile(
       socketedSkill,
       "socketed",
       socketedSupportsBySkillId.get(socketedSkill.id) ?? [],
@@ -756,7 +771,7 @@ function buildScoringContext(
     buildProducedMechanics ?? [],
   );
   for (const socketed of resolvedSocketedSupports) {
-    for (const produced of socketed.addsProduces) {
+    for (const produced of gain(socketed.addsProduces)) {
       buildActiveProducers.add(produced);
     }
   }
@@ -767,7 +782,7 @@ function buildScoringContext(
       if (!isCurrentSlot && buildContext.skillsById && slot.skillId) {
         const otherSkill = buildContext.skillsById.get(slot.skillId);
         if (otherSkill) {
-          for (const produced of otherSkill.produces) {
+          for (const produced of gain(otherSkill.produces)) {
             buildActiveProducers.add(produced);
             externalBuildProducers.add(produced);
           }
@@ -777,7 +792,7 @@ function buildScoringContext(
       for (const supportId of activeVariant.supportIds) {
         const resolved = supportsById.get(supportId);
         if (!resolved) continue;
-        for (const produced of resolved.addsProduces) {
+        for (const produced of gain(resolved.addsProduces)) {
           buildActiveProducers.add(produced);
           if (!isCurrentSlot) {
             externalBuildProducers.add(produced);
@@ -861,7 +876,7 @@ function buildScoringContext(
         }
       }
 
-      const otherProfile = buildTargetSkillProfile(
+      const otherProfile = buildProfile(
         otherSkill,
         "main",
         mainSupportsForOther,
@@ -871,7 +886,7 @@ function buildScoringContext(
         addFreezeBuildupSource(otherSkill);
       }
       for (const otherSocketed of otherSocketedSkills) {
-        const socketedProfile = buildTargetSkillProfile(
+        const socketedProfile = buildProfile(
           otherSocketed,
           "socketed",
           socketedSupportsForOther.get(otherSocketed.id) ?? [],
@@ -890,6 +905,7 @@ function buildScoringContext(
   }
 
   return {
+    chargeGains,
     mainTarget,
     socketedTargets,
     secondaryTargets,
@@ -2328,7 +2344,8 @@ function scoreSupportForTarget(
     ctx.role === "payoff" && target.hasOwnCooldown && target.isPrimaryAttack;
 
   // 2. Open macro combo gaps (#38 baseline)
-  if (ctx.role === "setup" && support.addsProduces.length > 0) {
+  const gainedMechanics = getGainedMechanics(support.addsProduces, ctx.chargeGains);
+  if (ctx.role === "setup" && gainedMechanics.length > 0) {
     score += 10;
   }
 
@@ -2345,7 +2362,10 @@ function scoreSupportForTarget(
     return mechanic !== "Freeze";
   }
 
-  const fillsMissingMechanics = support.addsProduces.filter((mechanic) => {
+  const grantable = support.addsProduces.filter(
+    (mechanic) => !target.blockedMechanics.has(mechanic) && !signals.blockedMechanics.has(mechanic),
+  );
+  const fillsMissingMechanics = getGainedMechanics(grantable, ctx.chargeGains).filter((mechanic) => {
     if (
       !ctx.missingMechanicsSet.has(mechanic) ||
       support.triggerMechanics?.includes("Freeze") ||
