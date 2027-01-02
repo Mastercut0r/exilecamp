@@ -91,6 +91,8 @@ function snapshot(plan: Plan): string {
     plan.profilePriorities?.primaryDamage,
     plan.skillSlots,
     plan.meta?.importedNodeIds,
+    plan.meta?.ascendancyName,
+    plan.ascendancyPlan,
   ]);
 }
 

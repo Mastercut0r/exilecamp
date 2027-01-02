@@ -224,6 +224,8 @@ function buildContextKey(
     build.id,
     build.skillSlots,
     build.meta.importedNodeIds,
+    build.meta.ascendancyName,
+    build.ascendancyPlan,
     selection,
   ]);
 }
@@ -244,6 +246,8 @@ export function useCoachActions(
       build.id,
       build.skillSlots,
       build.meta.importedNodeIds,
+      build.meta.ascendancyName,
+      build.ascendancyPlan,
       build.focusTags,
       build.profilePriorities?.primaryIdentity,
       build.profilePriorities?.primaryDamage,

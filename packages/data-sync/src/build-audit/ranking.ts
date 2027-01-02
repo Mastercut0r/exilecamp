@@ -1,6 +1,6 @@
 import {
   analyzeMacroCombos, buildSkillLevelIndex, exploreCompatibleSupports,
-  type BuildPlan, type GeneratedSkillLevelsDataset, type SkillDefinition, type SkillRole, type SupportDefinition,
+  type BuildPlan, type GeneratedSkillLevelsDataset, type GeneratedTreeDataset, type SkillDefinition, type SkillRole, type SupportDefinition,
 } from "@poe2-planner/domain";
 import skillData from "../../../../data/generated/skills.json";
 import supportData from "../../../../data/generated/supports.json";
@@ -8,6 +8,7 @@ import levelData from "../../../../data/generated/skill-levels.json";
 import tree from "../../../../data/generated/tree.json";
 
 const skills = skillData.skills as SkillDefinition[];
+const passives = (tree as unknown as GeneratedTreeDataset).nodes;
 const supports = supportData.supports as SupportDefinition[];
 const skillsById = new Map(skills.map(s => [s.id, s]));
 const supportsById = new Map(supports.map(s => [s.id, s]));
@@ -25,7 +26,7 @@ function rankSlot(plan: BuildPlan, slotId: string) {
   if (!slot || !skill || !variant?.supportIds.length) return [];
   const empty = { ...plan, skillSlots: plan.skillSlots.map(s =>
     s === slot ? { ...slot, variants: [{ ...variant, supportIds: [] }] } : s) };
-  const combos = analyzeMacroCombos(empty, { skills, supports, passives: tree.nodes }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
+  const combos = analyzeMacroCombos(empty, { skills, supports, passives }, { maxSkillSuggestions: 0, maxSupportSuggestions: 0 });
   const { groups } = exploreCompatibleSupports(skill, slot.role, supports, {
     socketedActiveSkills: (variant.socketedSkillIds ?? []).flatMap(id => skillsById.get(id) ?? []),
     missingMechanics: combos.missingMechanics,

@@ -134,7 +134,9 @@ export const DE_MESSAGES: UiMessages = {
       mechanics: "Mechanische Plausibilität",
       focus: "Offensiver Fokus",
       treeSource: "Im importierten Baum",
+      ascendancySource: "Geplante Aszendenz",
       trigger: {
+        regeneration: "Dein Rausch regeneriert sich von selbst.",
         melee: "Nahkampftreffer erzeugen Rausch.",
         ignite: "Du erhältst Rausch, wenn dein Treffer ein Ziel entzündet.",
         totem: "Du erhältst Rausch, wenn du ein Totem beschwörst.",
@@ -145,6 +147,7 @@ export const DE_MESSAGES: UiMessages = {
         frenzy: "Nahkampftreffer erzeugen Rausch, wenn du kürzlich eine Raserei-Ladung verbraucht hast.",
         buriedBlade: "Nahkampftreffer erzeugen Rausch, während eine vergrabene Klinge in deiner Präsenz ist.",
         stun: "Eine schwere Betäubung eines seltenen oder einzigartigen Gegners gewährt eine Widerstands-Ladung.",
+        deflect: "Du wendest einen Treffer ab und erhältst eine Raserei-Ladung, wenn du kürzlich keinen abgewendet hast.",
         infusion: "Der Verbrauch einer elementaren Infusion gewährt eine Energie-Ladung.",
       },
       typical: "Typische Quelle",

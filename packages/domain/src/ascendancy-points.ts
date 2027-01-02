@@ -1,9 +1,5 @@
 import type { AscendancyPick, BuildPlan } from "./build-plan-types.js";
-import type {
-  GeneratedTreeDataset,
-  PassiveChoiceRequirement,
-  PassiveNode,
-} from "./data-types.js";
+import type { PassiveChoiceRequirement, PassiveNode } from "./data-types.js";
 import type { PassiveTreeIndex } from "./notable-advisor.js";
 import { resolvePassiveNodeForClass } from "./passive-node.js";
 
@@ -66,7 +62,7 @@ export interface AscendancyPointPlan {
 }
 
 export interface PlanAscendancyPointsInput {
-  readonly tree: PassiveTreeIndex;
+  readonly tree: AscendancyNodeSource;
   readonly ascendancyName: string | undefined;
   /** In the order of allocation, each node at most once. */
   readonly picks: readonly AscendancyPick[];
@@ -74,9 +70,30 @@ export interface PlanAscendancyPointsInput {
   readonly pointLimit?: number;
 }
 
+/** What the points need of a tree, so that the nodes of a single ascendancy are enough. */
+export interface AscendancyNodeSource {
+  readonly dataset: { readonly nodes: readonly AscendancyPointNode[] };
+  readonly getNodeById: (nodeId: number) => AscendancyPointNode | undefined;
+}
+
+export type AscendancyPointNode = Pick<
+  PassiveNode,
+  | "id"
+  | "kind"
+  | "neighbors"
+  | "ascendancyName"
+  | "decorative"
+  | "unlock"
+  | "classVariants"
+  | "choices"
+  | "choiceRequirement"
+  | "freeAllocate"
+  | "onePerWeaponSet"
+>;
+
 interface AscendancyTree {
   readonly startNodeId: number;
-  readonly nodesById: ReadonlyMap<number, PassiveNode>;
+  readonly nodesById: ReadonlyMap<number, AscendancyPointNode>;
   /** Option with a node of its own -> node with the choice. */
   readonly choiceNodeIdByOption: ReadonlyMap<number, number>;
   /** Filled by `listWays`. */
@@ -84,7 +101,7 @@ interface AscendancyTree {
 }
 
 const TREES_BY_INDEX = new WeakMap<
-  PassiveTreeIndex,
+  AscendancyNodeSource,
   Map<string, AscendancyTree | undefined>
 >();
 
@@ -93,7 +110,7 @@ const TREES_BY_INDEX = new WeakMap<
  * some of those of Lich.
  */
 export function resolveAscendancyTreeName(
-  dataset: GeneratedTreeDataset,
+  dataset: AscendancyNodeSource["dataset"],
   ascendancyName: string,
 ): string | undefined {
   const wanted = ascendancyName.trim().toLowerCase();
@@ -109,7 +126,7 @@ export function resolveAscendancyTreeName(
 }
 
 function getAscendancyTree(
-  tree: PassiveTreeIndex,
+  tree: AscendancyNodeSource,
   ascendancyName: string | undefined,
 ): AscendancyTree | undefined {
   if (!ascendancyName) return undefined;
@@ -125,7 +142,7 @@ function getAscendancyTree(
 }
 
 function buildAscendancyTree(
-  { dataset }: PassiveTreeIndex,
+  { dataset }: AscendancyNodeSource,
   ascendancyName: string,
 ): AscendancyTree | undefined {
   const treeName = resolveAscendancyTreeName(dataset, ascendancyName);
@@ -148,7 +165,7 @@ function buildAscendancyTree(
   };
 }
 
-function isSelectable(node: PassiveNode): boolean {
+function isSelectable(node: AscendancyPointNode): boolean {
   const isPlaceholder =
     node.choiceRequirement && node.choiceRequirement.choiceId === undefined;
   return node.kind === "ascendancy" && !node.decorative && !isPlaceholder;
@@ -418,18 +435,17 @@ export function previewAscendancyChange(
 
   const currentNodes = getAscendancyTree(tree, currentName)?.nodesById;
   const nextNodes = getAscendancyTree(tree, nextName)?.nodesById;
-  const getText = (node: PassiveNode, ascendancyName: string | undefined) => {
-    const { name, stats } = resolvePassiveNodeForClass(node, ascendancyName);
+  const getText = (nodeId: number, ascendancyName: string | undefined) => {
+    const { name, stats } = resolvePassiveNodeForClass(tree.getNodeById(nodeId)!, ascendancyName);
     return [name, ...stats].join("\n");
   };
 
   const lostPickIds: number[] = [];
   const changedPickIds: number[] = [];
   for (const { nodeId } of plan.ascendancyPlan?.picks ?? []) {
-    const node = currentNodes?.get(nodeId);
-    if (!node) continue;
+    if (!currentNodes?.has(nodeId)) continue;
     if (!nextNodes?.has(nodeId)) lostPickIds.push(nodeId);
-    else if (getText(node, currentName) !== getText(node, nextName)) {
+    else if (getText(nodeId, currentName) !== getText(nodeId, nextName)) {
       changedPickIds.push(nodeId);
     }
   }

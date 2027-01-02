@@ -128,6 +128,7 @@ export interface UiMessages {
       readonly mechanics: string;
       readonly focus: string;
       readonly treeSource: string;
+      readonly ascendancySource: string;
       readonly trigger: Record<PassiveResourceSource["trigger"], string>;
       readonly typical: string;
       readonly active: string;

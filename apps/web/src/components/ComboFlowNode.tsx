@@ -133,7 +133,9 @@ export function FlowPassiveNode({
         <span className="text-sm font-semibold text-ink-primary">
           {getDisplayName(passive, locale)}
         </span>
-        <span className="text-[11px] text-ink-muted">{copy.treeSource}</span>
+        <span className="text-[11px] text-ink-muted">
+          {passive.planned ? copy.ascendancySource : copy.treeSource}
+        </span>
       </p>
       <p className="text-xs leading-snug text-ink-secondary">{copy.trigger[passive.trigger]}</p>
     </div>

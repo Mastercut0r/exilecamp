@@ -21,6 +21,7 @@ import {
   type ProfilePlausibilityCatalogIndex,
 } from "./profile-plausibility.js";
 import {
+  collectOwnedPassives,
   collectPassiveTriggers,
   findPassiveSource,
   type PassiveResourceSource,
@@ -56,6 +57,7 @@ export type ProfileGoalSource =
       readonly name: string;
       readonly localizedName?: LocalizedText;
       readonly condition: PassiveResourceSource["trigger"];
+      readonly planned?: true;
     };
 
 export interface ProfileGoalEvidence {
@@ -170,11 +172,11 @@ export function evaluateBuildProfileGoalEvidence({
   const selected = new Set(
     buildPlan.focusTags.map((tag) => tag.trim()).filter(Boolean),
   );
-  const allocated = new Set(buildPlan.meta?.importedNodeIds);
-  const unresolvedNodes = new Set(allocated);
-  const nodes = allocated.size
-    ? index.passives.filter((node) => unresolvedNodes.delete(node.id))
-    : [];
+  const nodes = collectOwnedPassives(index.passives, buildPlan);
+  const allocated = new Set(nodes.map(({ id }) => id));
+  const unresolvedNodes = new Set(
+    buildPlan.meta?.importedNodeIds.filter((id) => !allocated.has(id)),
+  );
   const chargeGains = collectChargeGains(nodes);
   const { slots, unresolved } = resolveBoard(buildPlan, index, chargeGains);
 
@@ -216,6 +218,7 @@ export function evaluateBuildProfileGoalEvidence({
               name: passive.name,
               ...(passive.localizedName ? { localizedName: passive.localizedName } : {}),
               condition: passive.trigger,
+              ...(passive.planned ? { planned: passive.planned } : {}),
             });
           }
         }

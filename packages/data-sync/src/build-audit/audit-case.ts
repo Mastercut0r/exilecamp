@@ -2,7 +2,7 @@ import {
   analyzeMacroCombos, calculateBuildSpiritSummary, checkMetaSocketSkillCompatibility,
   createProfilePlausibilityCatalogIndex, evaluateBuildProfileFocus, evaluateBuildProfilePlausibility,
   evaluateSupportTargets, getBuildSlotBoardCategory, parseBuildPlanJson,
-  type BuildPlan, type ProfileRule, type SkillDefinition, type SupportDefinition,
+  type BuildPlan, type GeneratedTreeDataset, type ProfileRule, type SkillDefinition, type SupportDefinition,
 } from "@poe2-planner/domain";
 import skillData from "../../../../data/generated/skills.json";
 import supportData from "../../../../data/generated/supports.json";
@@ -13,7 +13,7 @@ import type { NormalizedCase } from "./schema.js";
 
 type Conversion = ReturnType<typeof convertBuilds>["report"]["results"][number];
 const catalog = { skills: skillData.skills as SkillDefinition[], supports: supportData.supports as SupportDefinition[] };
-const index = createProfilePlausibilityCatalogIndex({ ...catalog, passives: tree.nodes });
+const index = createProfilePlausibilityCatalogIndex({ ...catalog, passives: (tree as unknown as GeneratedTreeDataset).nodes });
 const nodes = new Map(tree.nodes.map(n => [n.id, n]));
 export const catalogPatch = tree.meta.treeVersion.replaceAll("_", ".");
 

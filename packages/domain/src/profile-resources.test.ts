@@ -2,12 +2,18 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { resolveSlotMechanics } from "./combo-graph.js";
+import { planAscendancyPoints } from "./ascendancy-points.js";
+import { evaluateBoardMechanics } from "./board-mechanics.js";
+import { createEmptyBuildPlan } from "./build-plan.js";
+import type { AscendancyPick, BuildPlan } from "./build-plan-types.js";
+import { analyzeMacroCombos, resolveSlotMechanics } from "./combo-graph.js";
 import type {
   GeneratedSkillsDataset,
   GeneratedSupportsDataset,
   GeneratedTreeDataset,
 } from "./data-types.js";
+import { buildPassiveTreeIndex } from "./notable-advisor.js";
+import { evaluateBuildProfileGoalEvidence } from "./profile-goal-evidence.js";
 import {
   createProfilePlausibilityCatalogIndex,
   evaluateBuildProfileOrientation,
@@ -15,8 +21,10 @@ import {
 } from "./profile-plausibility.js";
 import {
   collectAllocatedResources,
+  collectOwnedPassives,
   findPassiveSource,
   isProfileResourcePassive,
+  selectProfilePassives,
 } from "./profile-resources.js";
 import { assessBuildProfile } from "./profile-suggestions.js";
 
@@ -112,16 +120,11 @@ const NO_SOURCE: Readonly<Record<string, readonly string[]>> = {
   ],
   // Every skill that needs Glory also builds it, the passives only speed that up.
   "adds to the Glory a skill builds itself": [
+    "Banners gain # Glory per second",
+    "Generate # Glory when you kill an enemy",
+    "Skills which require Glory generate # Glory every # seconds",
     "Skills gain # Glory every # seconds for each Rare or Unique monster in your Presence",
     "Skills gain # Glory when you use a Boosted Skill",
-  ],
-  // Planned ascendancy passives are no part of the allocated nodes (`importedNodeIds`).
-  "belongs to an ascendancy": [
-    "Banners gain # Glory per second",
-    "Deflecting grants a Frenzy Charge if you haven't Deflected Recently",
-    "Generate # Glory when you kill an enemy",
-    "Regenerate #% of your maximum Rage per second",
-    "Skills which require Glory generate # Glory every # seconds",
   ],
   "changes or uses the resource": [
     "#% increased Critical Damage Bonus if you've gained a Power Charge Recently",
@@ -184,8 +187,7 @@ describe("passives that generate a resource (#417)", () => {
   /** The trigger of the Rage source with these skills, each written as "skill" or "skill+support". */
   const rageFrom = (nodeId: number, board: readonly string[], known = skillsById) =>
     collectAllocatedResources(
-      nodes,
-      [nodeId],
+      nodes.filter(({ id }) => id === nodeId),
       board.map((entry) => {
         const [skillId = "", ...supportIds] = entry.split("+");
         const slot = resolveSlotMechanics(
@@ -325,5 +327,152 @@ describe("evaluateBuildProfileOrientation", () => {
     expect(wolfRanged?.evidence.secondaryProjectileSkillIds).toEqual([
       "WolfShred",
     ]);
+  });
+});
+
+describe("planned ascendancy nodes as a source (#441)", () => {
+  const read = <T>(file: string) => JSON.parse(readFileSync(resolve(DATA_DIR, file), "utf8")) as T;
+  const { nodes } = read<GeneratedTreeDataset>("tree.json");
+  const { skills } = read<GeneratedSkillsDataset>("skills.json");
+  const { supports } = read<GeneratedSupportsDataset>("supports.json");
+  const passives = selectProfilePassives(nodes);
+  const catalog = { skills, supports, passives };
+  const index = createProfilePlausibilityCatalogIndex(catalog);
+
+  const FURIOUS_WELLSPRING = 35762;
+  const DEFENSIVE_STYLES = 57008;
+  const BAIT_AND_SWITCH = 25284;
+  const SHORT_TEMPER = 10201;
+  const CONDUIT = 33979;
+  const RESONANCE = 25520;
+
+  const plan = (
+    skillIds: readonly string[],
+    ascendancyName: string | undefined,
+    picks: readonly AscendancyPick[],
+    nodeIds: readonly number[] = [],
+  ): BuildPlan => {
+    const base = createEmptyBuildPlan({
+      id: "b",
+      name: "",
+      className: "Druid",
+      ...(ascendancyName ? { ascendancyName } : {}),
+      skillSlots: skillIds.map((skillId) => ({ id: skillId, role: "clear", skillId, variants: [] })),
+    });
+    return {
+      ...base,
+      focusTags: ["Rage", "Charges"],
+      meta: { ...base.meta, importedNodeIds: nodeIds },
+      ascendancyPlan: { picks },
+    };
+  };
+  const combos = (build: BuildPlan) => analyzeMacroCombos(build, catalog);
+  const sources = (build: BuildPlan) =>
+    combos(build).passiveLinks.map(({ mechanic, passive }) => [
+      mechanic,
+      passive.name,
+      passive.trigger,
+      passive.planned,
+    ]);
+  const gaps = (build: BuildPlan) => combos(build).gaps.flatMap(({ mechanics }) => mechanics);
+
+  const wellspring = [{ nodeId: FURIOUS_WELLSPRING }];
+  const bait = [{ nodeId: DEFENSIVE_STYLES, choiceId: BAIT_AND_SWITCH }];
+
+  it("takes Furious Wellspring for Rage, whatever else the build does", () => {
+    const build = plan(["WolfLunarBlessing"], "Shaman", wellspring);
+    expect(sources(build)).toEqual([["Rage", "Furious Wellspring", "regeneration", true]]);
+    expect(gaps(build)).not.toContain("Rage");
+  });
+
+  it("takes Bait and Switch for Frenzy Charges, which deflects the hit itself", () => {
+    const build = plan(["EchoingStrikes"], "Master at Arms", bait);
+    expect(sources(build)).toEqual([["FrenzyCharge", "Bait and Switch", "deflect", true]]);
+    expect(gaps(build)).not.toContain("FrenzyCharge");
+  });
+
+  it.each([
+    ["another option", "Master at Arms", [{ nodeId: DEFENSIVE_STYLES, choiceId: 14514 }]],
+    ["no option yet", "Master at Arms", [{ nodeId: DEFENSIVE_STYLES }]],
+    ["an unknown option", "Master at Arms", [{ nodeId: DEFENSIVE_STYLES, choiceId: 1 }]],
+    ["another ascendancy", "Shaman", bait],
+    ["no ascendancy", undefined, bait],
+    ["no pick", "Master at Arms", []],
+  ])("leaves the gap open with %s", (_, ascendancyName, picks) => {
+    const build = plan(["EchoingStrikes"], ascendancyName, picks);
+    expect(sources(build)).toEqual([]);
+    expect(gaps(build)).toContain("FrenzyCharge");
+  });
+
+  it("counts only what the points pay for", () => {
+    const shaman = nodes.filter(
+      (node) =>
+        node.ascendancyName === "Shaman" && node.ascendancyNotable && node.id !== FURIOUS_WELLSPRING,
+    );
+    const others = shaman.map(({ id }) => ({ nodeId: id }));
+    expect(sources(plan(["WolfLunarBlessing"], "Shaman", [...others, ...wellspring]))).toEqual([]);
+    expect(
+      sources(plan(["WolfLunarBlessing"], "Shaman", [...wellspring, ...others])),
+    ).toHaveLength(1);
+  });
+
+  it("leaves out nodes for one weapon set", () => {
+    const oneSet = passives.map((node) =>
+      node.id === FURIOUS_WELLSPRING ? { ...node, onePerWeaponSet: true as const } : node,
+    );
+    const build = plan([], "Shaman", wellspring);
+    expect(collectOwnedPassives(passives, build).map(({ id }) => id)).toContain(FURIOUS_WELLSPRING);
+    expect(collectOwnedPassives(oneSet, build).map(({ id }) => id)).not.toContain(
+      FURIOUS_WELLSPRING,
+    );
+  });
+
+  it("follows Conduit, Resonance and Short Temper of the tree", () => {
+    const withNode = (nodeId: number, ...skillIds: string[]) =>
+      plan(skillIds, "Master at Arms", bait, [nodeId]);
+    expect(sources(withNode(CONDUIT, "EchoingStrikes"))).toEqual([]);
+    expect(sources(withNode(RESONANCE, "EchoingStrikes"))).toEqual([]);
+    expect(gaps(withNode(RESONANCE, "EchoingStrikes"))).toContain("FrenzyCharge");
+    // Bloodied Blade spends the charge and hits, Lunar Blessing needs the Rage.
+    expect(
+      sources(withNode(SHORT_TEMPER, "BloodiedBlade", "WolfLunarBlessing")).map(([, name]) => name),
+    ).toEqual(["Bait and Switch", "Short Temper"]);
+  });
+
+  it("is the same source for goals, plausibility and board, without an allocated tree", () => {
+    const buildPlan = plan(["WolfLunarBlessing"], "Shaman", wellspring);
+    const goal = evaluateBuildProfileGoalEvidence({ buildPlan, catalog: index }).goals.find(
+      ({ tagId }) => tagId === "Rage",
+    );
+    expect(goal?.sources).toContainEqual(
+      expect.objectContaining({ kind: "passive", nodeId: FURIOUS_WELLSPRING, planned: true }),
+    );
+    const input = { buildPlan, catalog: index, profileRules: [] };
+    expect(evaluateBuildProfilePlausibility(input).resourcePlans).toContainEqual(
+      expect.objectContaining({
+        tag: "Rage",
+        stage: "tree",
+        passive: expect.objectContaining({ allocated: true, planned: true }),
+      }),
+    );
+    expect(evaluateBoardMechanics(input).findings).toContainEqual(
+      expect.objectContaining({
+        code: "passiveTrigger",
+        passive: expect.objectContaining({ id: FURIOUS_WELLSPRING, planned: true }),
+      }),
+    );
+  });
+
+  it("needs only the selected passives for the same points as the whole tree", () => {
+    const tree = buildPassiveTreeIndex(read<GeneratedTreeDataset>("tree.json"));
+    for (const [ascendancyName, picks] of [
+      ["Shaman", wellspring],
+      ["Master at Arms", bait],
+    ] as const) {
+      const { nodes: paid } = planAscendancyPoints({ tree, ascendancyName, picks });
+      expect(
+        collectOwnedPassives(passives, plan([], ascendancyName, picks)).map(({ id }) => id),
+      ).toEqual(paid.map(({ nodeId }) => nodeId));
+    }
   });
 });

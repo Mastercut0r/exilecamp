@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isSupportRelevantNotable } from "../../packages/domain/src/passive-gain-sources";
-import { isProfileResourcePassive } from "../../packages/domain/src/profile-resources";
+import { selectProfilePassives } from "../../packages/domain/src/profile-resources";
 import type { Plugin } from "vite";
 
 const VIRTUAL_CLASSES_ID = "virtual:poe2-classes";
@@ -84,15 +84,7 @@ export function poe2DataVirtualModulesPlugin(): Plugin {
       if (id === RESOLVED_VIRTUAL_CLASSES_ID) {
         const raw = readFileSync(TREE_JSON_PATH, "utf8");
         const parsed = JSON.parse(raw) as import("@poe2-planner/domain").GeneratedTreeDataset;
-        const passives = parsed.nodes
-          .filter(isProfileResourcePassive)
-          .map(({ id, name, localizedName, stats, ascendancyName }) => ({
-            id,
-            name,
-            localizedName,
-            stats,
-            ascendancyName,
-          }));
+        const passives = selectProfilePassives(parsed.nodes);
         const supportNotableIds = parsed.nodes
           .filter((node) => isSupportRelevantNotable(node, parsed.statEffects))
           .map(({ id }) => id);

@@ -134,7 +134,9 @@ export const EN_MESSAGES: UiMessages = {
       mechanics: "Mechanical plausibility",
       focus: "Offensive focus",
       treeSource: "Imported passive",
+      ascendancySource: "Planned ascendancy",
       trigger: {
+        regeneration: "Your Rage regenerates on its own.",
         melee: "Gain Rage on melee hit.",
         ignite: "Gain Rage when your hit ignites a target.",
         totem: "Gain Rage when you summon a totem.",
@@ -145,6 +147,7 @@ export const EN_MESSAGES: UiMessages = {
         frenzy: "Gain Rage on melee hit if you've spent a Frenzy Charge recently.",
         buriedBlade: "Gain Rage on melee hit while a Buried Blade is in your Presence.",
         stun: "Gain an Endurance Charge when you Heavy Stun a rare or unique enemy.",
+        deflect: "You Deflect a hit and gain a Frenzy Charge if you haven't Deflected recently.",
         infusion: "Gain a Power Charge when you consume an Elemental Infusion.",
       },
       typical: "Typical source",

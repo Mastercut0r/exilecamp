@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createEmptyBuildPlan } from "@poe2-planner/domain";
+import { createEmptyBuildPlan, type AscendancyPick } from "@poe2-planner/domain";
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -17,11 +17,17 @@ const LUNAR_ASSAULT = "LunarAssault";
 let host: HTMLElement;
 let root: Root;
 
-async function start(skillIds: readonly string[], nodeIds: number[], tab: string) {
+async function start(
+  skillIds: readonly string[],
+  nodeIds: number[],
+  tab: string,
+  ascendancy?: { name: string; picks: readonly AscendancyPick[] },
+) {
   const plan = createEmptyBuildPlan({
     id: "b-406",
     name: "Rage",
     className: "Druid",
+    ...(ascendancy ? { ascendancyName: ascendancy.name } : {}),
     skillSlots: skillIds.map((skillId) => ({
       id: `slot-${skillId}`,
       role: skillId === LUNAR_BLESSING ? "utility" : "clear",
@@ -29,7 +35,7 @@ async function start(skillIds: readonly string[], nodeIds: number[], tab: string
       variants: [],
     })),
   });
-  const build = { ...plan, meta: { ...plan.meta, importedNodeIds: nodeIds } };
+  const build = { ...plan, meta: { ...plan.meta, importedNodeIds: nodeIds }, ...(ascendancy ? { ascendancyPlan: { picks: ascendancy.picks } } : {}) };
   localStorage.setItem(
     BUILDS_STORAGE_KEY,
     JSON.stringify({ schemaVersion: 1, activeBuildId: build.id, builds: [build] }),
@@ -46,6 +52,7 @@ const open = (tab: string) =>
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   localStorage.clear();
+  loadPassiveTree.mockClear();
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
 });
@@ -119,5 +126,35 @@ describe("Charges with an allocated keystone (#440)", () => {
     expect(find("combo-flow-group-FrenzyCharge")?.textContent).toContain(
       "Mit Resonance erhältst du Raserei-Ladungen statt Widerstands-Ladungen.",
     );
+  });
+});
+
+describe("Resources from a planned ascendancy (#441)", () => {
+  it.each([
+    [LUNAR_BLESSING, "Rage", "Shaman", { nodeId: 35762 }, "Quelle des Zorns", "Dein Rausch regeneriert sich von selbst."],
+    ["EchoingStrikes", "FrenzyCharge", "Master at Arms", { nodeId: 57008, choiceId: 25284 }, "Falscher Köder", "Du wendest einen Treffer ab"],
+  ])("covers the need of %s and names the ascendancy", async (skillId, mechanic, name, pick, source, reason) => {
+    await start([skillId], [], "#combos", { name, picks: [pick] });
+    expect(find("workspace-pulse-gaps")).toBeNull();
+    const node = find(`combo-flow-passive-${mechanic}-${pick.nodeId}`)?.textContent;
+    for (const text of [source, "Geplante Aszendenz", reason]) expect(node).toContain(text);
+    expect(loadPassiveTree).not.toHaveBeenCalled();
+
+    await open("macro");
+    const board = find("board-assessment")?.textContent;
+    expect(board).toContain(`Geplante Aszendenz · ${source}`);
+    expect(board).not.toContain("Im importierten Baum");
+    expect(board).not.toContain("Offen 1");
+
+    await open("supports");
+    expect(host.textContent).not.toContain("Offene Kombo-Lücken im Build:");
+  });
+
+  it("stays an open gap with another option", async () => {
+    await start(["EchoingStrikes"], [], "#combos", {
+      name: "Master at Arms",
+      picks: [{ nodeId: 57008, choiceId: 14514 }],
+    });
+    expect(find("combo-gap-card-FrenzyCharge")).not.toBeNull();
   });
 });
