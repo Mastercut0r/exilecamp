@@ -377,7 +377,7 @@ const UTILITY_LABELS: Readonly<Record<PassiveUtility, Localized>> = {
   mana: { de: "Mana", en: "Mana" },
   movementSpeed: { de: "Bewegungstempo", en: "Movement Speed" },
   attributes: { de: "Attribute", en: "attributes" },
-  flasks: { de: "Flasks", en: "Flasks" },
+  flasks: { de: "Fläschchen", en: "Flasks" },
   charms: { de: "Phiolen", en: "Charms" },
   spirit: { de: "Willen", en: "Spirit" },
   presence: { de: "deine Präsenz", en: "your Presence" },

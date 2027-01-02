@@ -944,6 +944,13 @@ describe("searchPassivesByName", () => {
     expect(wolf.search("   ")).toEqual([]);
   });
 
+  it("finds a Flask notable by its English and its German name (#436)", () => {
+    const names = (query: string) =>
+      wolf.search(query).map((nodeId) => dataset.nodes.find((node) => node.id === nodeId)?.name);
+    expect(names("Flask")).toContain("Fortified Flask");
+    expect(names("Fläschchen")).toContain("Fortified Flask");
+  });
+
   it("ignores case, extra spaces, and the kind of apostrophe", () => {
     const expected = wolf.search("Kaom's Blessing");
     expect(expected).toHaveLength(1);

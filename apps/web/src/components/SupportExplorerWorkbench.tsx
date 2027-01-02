@@ -929,6 +929,7 @@ export function SupportExplorerWorkbench({
           placeholder={copy.searchPlaceholder}
           aria-label={copy.searchPlaceholder}
           leadingIcon={<SearchIcon />}
+          className="!pr-16"
           wrapperClassName="min-w-[220px] flex-1"
           trailingElement={
             searchQuery.length > 0 ? (

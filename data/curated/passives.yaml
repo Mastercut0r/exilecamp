@@ -1270,7 +1270,7 @@ passives:
       de: "Du hast nützliche Phiolen und Mana übrig."
     needs:
       en: "20% of your maximum Mana for each Charm without enough charges."
-      de: "20 % deines maximalen Manas für jede Phiole ohne genug Ladungen."
+      de: "20 % deines maximalen Manas für jede Phiole ohne genug Füllungen."
     drawback:
       en: "Your skills may lack that Mana."
       de: "Dieses Mana kann deinen Skills fehlen."
@@ -2352,10 +2352,10 @@ passives:
     helps: { pillars: [recovery], goals: [Mana], atTimes: true }
     fitsWhen:
       en: "You often need Life and Mana at the same time. Each Flask then recovers both."
-      de: "Du brauchst oft gleichzeitig Leben und Mana. Jede Flask stellt dann beides wieder her."
+      de: "Du brauchst oft gleichzeitig Leben und Mana. Jedes Fläschchen stellt dann beides wieder her."
     needs:
       en: "Flask charges."
-      de: "Flask-Ladungen."
+      de: "Fläschchenfüllungen."
   - nodeId: 9294
     name: Critical Strike
     lines:
@@ -2932,13 +2932,13 @@ passives:
     helps: { goals: [Fire, Ignite], atTimes: true }
     fitsWhen:
       en: "You want to fight without a weapon and Ignite enemies. Ignited ones draw additional flasks."
-      de: "Du willst ohne Waffe kämpfen und Gegner entzünden. Entzündete ziehen zusätzliche Flaschen an."
+      de: "Du willst ohne Waffe kämpfen und Gegner entzünden. Entzündete ziehen zusätzliche Fläschchen an."
     needs: &concoctionNeeds
       en: "Free hands and enough charges for your Mana Flask."
-      de: "Freie Hände und genug Ladungen für deine Mana-Flask."
+      de: "Freie Hände und genug Füllungen für dein Manafläschchen."
     drawback: &concoctionDrawback
       en: "Uses up Mana Flask charges, and you cannot use weapon damage."
-      de: "Verbraucht Ladungen der Mana-Flask, und Waffenschaden hilft dir nicht."
+      de: "Verbraucht Manafläschchenfüllungen, und Waffenschaden hilft dir nicht."
     sources: ["skill:AscendancyExplosiveConcoction"]
   - nodeId: 57141
     name: Shattering Concoction
@@ -2988,7 +2988,7 @@ passives:
     helps: { general: true, pillars: [recovery] }
     fitsWhen:
       en: "You use your Life Flask early. It keeps healing you even after your Life was full."
-      de: "Du nutzt deine Lebensflasche früh. Sie heilt dich weiter, auch wenn dein Leben schon voll war."
+      de: "Du nutzt dein Lebensfläschchen früh. Es heilt dich weiter, auch wenn dein Leben schon voll war."
     drawback:
       en: "Using it several times in a row does not line up the recovery."
       de: "Mehrere Schlucke hintereinander reihen die Heilung nicht aneinander."
@@ -3378,7 +3378,7 @@ passives:
     helps: { pillars: [lifePool, mitigation] }
     fitsWhen:
       en: "You want to survive longer. You gain Life, and Guard whenever you use a Mana Flask."
-      de: "Du willst länger überleben. Du erhältst Leben und bei jeder Mana-Flask Wache."
+      de: "Du willst länger überleben. Du erhältst Leben und bei jedem Einsatz eines Manafläschchens Wache."
     needs:
       en: "Attacks that cost Life for the added damage."
       de: "Angriffe, die Leben kosten, für den zusätzlichen Schaden."
@@ -3500,7 +3500,7 @@ passives:
       - "30% more Recovery from Flasks"
     fitsWhen:
       en: "You use Flasks often and can do without Charms."
-      de: "Du nutzt oft Flasks und kommst ohne Phiolen aus."
+      de: "Du nutzt oft Fläschchen und kommst ohne Phiolen aus."
     drawback:
       en: "You lose the protection of all your Charms."
       de: "Du verlierst den Schutz aller deiner Phiolen."
@@ -3555,7 +3555,7 @@ passives:
       de: "Dein Gefährte stirbt oft fast."
     drawback:
       en: "Uses up charges of your Life Flasks that you may need yourself."
-      de: "Verbraucht Ladungen deiner Lebensflasks, die du vielleicht selbst brauchst."
+      de: "Verbraucht Füllungen deiner Lebensfläschchen, die du vielleicht selbst brauchst."
     sources: ["keyword:Flask"]
   - nodeId: 33369
     name: Vaal Pact
@@ -3572,7 +3572,7 @@ passives:
       de: "Lebensraub. Ohne ihn erhältst du gar kein Leben zurück."
     drawback:
       en: "Life Flasks, Regeneration and Recoup no longer recover Life, and Leech works more slowly."
-      de: "Lebensflasks, Regeneration und Wiedergewinnung bringen kein Leben mehr, und Lebensraub wirkt langsamer."
+      de: "Lebensfläschchen, Regeneration und Wiedergewinnung bringen kein Leben mehr, und Lebensraub wirkt langsamer."
   - nodeId: 33404
     name: Eternal Youth
     lines:
@@ -3587,7 +3587,7 @@ passives:
       de: "4 Sekunden ohne Lebensverlust, bis die Wiederaufladung beginnt."
     drawback:
       en: "Your Energy Shield no longer recharges, and Life Flasks only recover half as much."
-      de: "Dein Energieschild lädt sich nicht mehr auf, und Lebensflasks bringen nur noch die Hälfte."
+      de: "Dein Energieschild lädt sich nicht mehr auf, und Lebensfläschchen bringen nur noch die Hälfte."
     sources: ["keyword:ESRecharge"]
   - nodeId: 33420
     name: Trarthan Ingenuity
@@ -3600,10 +3600,10 @@ passives:
       de: "Du willst Granaten ohne Armbrust werfen."
     needs:
       en: "A Mana Flask with enough charges."
-      de: "Eine Manaflask mit genug Ladungen."
+      de: "Ein Manafläschchen mit genug Füllungen."
     drawback:
       en: "Each use costs 10 charges of your Mana Flask, also with a Crossbow."
-      de: "Jeder Einsatz kostet 10 Ladungen deiner Manaflask, auch mit Armbrust."
+      de: "Jeder Einsatz kostet 10 Füllungen deines Manafläschchens, auch mit Armbrust."
     sources: ["keyword:Grenade"]
   - nodeId: 33979
     name: Conduit
@@ -4164,7 +4164,7 @@ passives:
     helps: { pillars: [mitigation], atTimes: true }
     fitsWhen:
       en: "You have Mana to spare and use a Mana Flask regularly."
-      de: "Du hast Mana übrig und nutzt regelmäßig eine Manaflask."
+      de: "Du hast Mana übrig und nutzt regelmäßig ein Manafläschchen."
     drawback:
       en: "The Mana that is lost is missing for your skills."
       de: "Das verlorene Mana fehlt für deine Skills."
@@ -4351,7 +4351,7 @@ passives:
       - "50% of Skill Mana costs Converted to Life Costs if you've used a Life Flask in the past 8 seconds"
     fitsWhen:
       en: "Your Mana often runs out and you use a Life Flask regularly."
-      de: "Dein Mana wird oft knapp und du nutzt regelmäßig eine Lebensflask."
+      de: "Dein Mana wird oft knapp und du nutzt regelmäßig ein Lebensfläschchen."
     drawback:
       en: "Your skills then also cost Life."
       de: "Deine Skills kosten dann auch Leben."
@@ -4362,7 +4362,7 @@ passives:
       - "apply to amount of Mana Recovered by Flasks"
     fitsWhen:
       en: "You have a lot of increased Mana Regeneration and use Mana Flasks."
-      de: "Du hast stark erhöhte Manaregeneration und nutzt Manaflasks."
+      de: "Du hast stark erhöhte Manaregeneration und nutzt Manafläschchen."
     needs:
       en: "Bonuses to Mana Regeneration. Without them it does nothing."
       de: "Boni für Manaregeneration. Ohne sie bringt es nichts."
@@ -4409,7 +4409,7 @@ passives:
       - "Mana Flasks gain 0.5 charges per Second while they have less than 10 charges"
     fitsWhen:
       en: "You often use your Mana Flask on Low Mana, i.e. at 35% or less."
-      de: "Du nutzt deine Manaflask oft bei niedrigem Mana, also bei höchstens 35 %."
+      de: "Du nutzt dein Manafläschchen oft bei niedrigem Mana, also bei höchstens 35 %."
     sources: ["keyword:LowMana"]
   - nodeId: 60992
     name: Nurturing Guardian
@@ -4417,7 +4417,7 @@ passives:
     helps: { skills: [skill.companion], atTimes: true }
     fitsWhen:
       en: "You use Life Flasks regularly and your Companion needs healing."
-      de: "Du nutzt regelmäßig Lebensflasks und dein Gefährte braucht Heilung."
+      de: "Du nutzt regelmäßig Lebensfläschchen und dein Gefährte braucht Heilung."
   - nodeId: 62455
     name: Bannerman
     lines: ["Banner Buffs linger on you for 2 seconds after you leave the Area"]
