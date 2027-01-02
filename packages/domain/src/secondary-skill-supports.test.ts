@@ -344,14 +344,30 @@ describe("one decision everywhere (#230)", () => {
     });
   });
 
-  it("shows no reason about the main skill for a support that does not affect it", () => {
+  it("shows secondary-skill reasons (never main-skill reasons) for a support that only affects Moonbeam (#230, #447)", () => {
     const variants = exploreCompatibleSupports(lunarBlessing, "utility", supports, {
       focusTags: ["Cold"],
     }).groups.flatMap((group) => group.variants);
     const byName = (name: string) =>
       variants.find((entry) => entry.support.name === name);
-    expect(byName("Cold Attunement")?.rankingReasons).not.toEqual([]);
-    expect(byName("Cold Attunement")?.cardDisplay?.rankingReason).toBeUndefined();
+    const coldAttunementReason = byName("Cold Attunement")?.cardDisplay?.rankingReason;
+    expect(coldAttunementReason).toMatchObject({
+      code: "directPrimaryDamageMatch",
+      target: {
+        targetKind: "secondary",
+        skillName: { en: "Moonbeam", de: "Mondstrahl" },
+      },
+    });
+    const armourExplosionReason = byName("Armour Explosion")?.cardDisplay?.rankingReason;
+    expect(armourExplosionReason).toMatchObject({
+      kind: "openCondition",
+      code: "unprovenSelfTriggerMechanic",
+      mechanic: "ArmourBreak",
+      target: {
+        targetKind: "secondary",
+        skillName: { en: "Moonbeam", de: "Mondstrahl" },
+      },
+    });
     expect(byName("Cold Mastery")?.cardDisplay?.rankingReason).toBeDefined();
   });
 
